@@ -1,0 +1,12 @@
+(defmacro s7-settings-record
+  (name tag &rest body)
+  `(record ,name
+    :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag ,tag
+    ,@body
+    (projections (cpp))))
+
+(export s7-settings-record)

@@ -45,7 +45,10 @@
     :types compiler-types
     :output-root (project-path "native/lispb/material/lib/include/material_gen"))
 
-  (module native-simulation-model "lispb/schema/native_simulation_model.lispb")
+  (module s7-settings-records "lispb/schema/s7_settings_records.lispb")
+
+  (module native-simulation-model "lispb/schema/native_simulation_model.lispb"
+    :imports (s7-settings-records))
 
   (module native-levels "lispb/schema/native_levels.lispb")
 
@@ -67,11 +70,14 @@
 
   (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb")
 
-  (module simulation-settings "lispb/schema/simulation_settings.lispb")
+  (module simulation-settings "lispb/schema/simulation_settings.lispb"
+    :imports (s7-settings-records))
 
-  (module s7-starfield-settings "lispb/schema/s7_starfield_settings.lispb")
+  (module s7-starfield-settings "lispb/schema/s7_starfield_settings.lispb"
+    :imports (s7-settings-records))
 
-  (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb")
+  (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb"
+    :imports (s7-settings-records))
 
   (module native-traces "lispb/schema/native_traces.lispb")
 
@@ -127,7 +133,7 @@
 
   (module player-input "lispb/schema/player_input.lispb")
 
-  (module settings "lispb/schema/settings.lispb")
+  (module settings "lispb/schema/settings.lispb" :imports (s7-settings-records))
 
   (module sandbox-code "lispb/entries/sandbox-code.lispb"
     :imports (native-simulation-model native-levels level-inputs profile-saves expression-types

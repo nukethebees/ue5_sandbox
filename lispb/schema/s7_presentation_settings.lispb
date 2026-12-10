@@ -1,40 +1,25 @@
+(import s7-settings-records s7-settings-record)
+
 (schema spark_range_endpoints
   :header "native/levels/lib/include/ioj/settings/spark_range_endpoints.h"
   :header-include "ioj/settings/spark_range_endpoints.h"
   :namespace ioj::presentation
-  (record SparkRangeEndpoints
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "spark-range"
+  (s7-settings-record SparkRangeEndpoints "spark-range"
     (member min float :initializer 0.f :finite true :nonnegative true)
-    (member max float :initializer 0.f :finite true :nonnegative true)
-    (projections (cpp))))
+    (member max float :initializer 0.f :finite true :nonnegative true)))
 
 (schema presentation_sparks
   :header "native/levels/lib/include/ioj/settings/spark_settings.h"
   :header-include "ioj/settings/spark_settings.h"
   :namespace ioj::presentation
-  (record SparkRendererSettings
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "gpu-sparks"
+  (s7-settings-record SparkRendererSettings "gpu-sparks"
     (member capacity @native_int32 :initializer 100000 :positive true)
     (member maximum_draw_distance float :initializer 200000.f :finite true :nonnegative true)
     (member acceleration @native_vector_3f :initializer "0.f, 0.f, -980.f" :finite true)
     (member minimum_thickness_pixels float :initializer 0.75f :finite true :nonnegative true)
     (member maximum_thickness_pixels float :initializer 12.f :finite true :nonnegative true)
-    (member maximum_length_pixels float :initializer 128.f :finite true :nonnegative true)
-    (projections (cpp)))
-  (record SparkBurstStyle
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "impact-sparks"
+    (member maximum_length_pixels float :initializer 128.f :finite true :nonnegative true))
+  (s7-settings-record SparkBurstStyle "impact-sparks"
     :s7-reader-includes ("ioj/settings/spark_range_reader.h")
     :s7-writer-includes ("ioj/settings/spark_range_writer.h")
     (member count @native_int32 :initializer 16 :nonnegative true)
@@ -43,8 +28,7 @@
     (member size @spark_scalar_range :initializer "4.f, 12.f")
     (member intensity float :initializer 20.f :finite true :nonnegative true)
     (member spread_angle_degrees float :initializer 90.f :finite true :minimum 0 :maximum 180)
-    (member streak_time float :initializer 0.025f :finite true :nonnegative true)
-    (projections (cpp))))
+    (member streak_time float :initializer 0.025f :finite true :nonnegative true)))
 
 (schema presentation_space_dust
   :header "native/levels/lib/include/ioj/settings/space_dust.h"
@@ -55,12 +39,7 @@
     :bits 1
     (member enabled bool :bits 1)
     (projections (cpp :storage std::uint8_t)))
-  (record Tuning
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "space-dust"
+  (s7-settings-record Tuning "space-dust"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member visibility @Visibility :inline-members true :initializer true)
@@ -82,19 +61,13 @@
       :initializer 0.15f
       :finite true
       :minimum 0
-      :maximum 0.49)
-    (projections (cpp))))
+      :maximum 0.49)))
 
 (schema presentation_styles
   :header "native/levels/lib/include/ioj/settings/presentation_styles.h"
   :header-include "ioj/settings/presentation_styles.h"
   :namespace ioj::settings
-  (record TeamColours
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "team-colours"
+  (s7-settings-record TeamColours "team-colours"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member white @srgb_colour :initializer "255, 255, 255")
@@ -102,84 +75,50 @@
     (member green @srgb_colour :initializer "0, 255, 0")
     (member blue @srgb_colour :initializer "0, 0, 255")
     (member magenta @srgb_colour :initializer "255, 0, 255")
-    (member yellow @srgb_colour :initializer "255, 255, 0")
-    (projections (cpp)))
-  (record AimingCursor
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "aiming-cursor"
+    (member yellow @srgb_colour :initializer "255, 255, 0"))
+  (s7-settings-record AimingCursor "aiming-cursor"
     (member near_distance float :initializer 3000.f :finite true :nonnegative true)
-    (member far_distance float :initializer 6000.f :finite true :nonnegative true)
-    (projections (cpp)))
-  (record CollisionVisualization
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "collision-visualization"
+    (member far_distance float :initializer 6000.f :finite true :nonnegative true))
+  (s7-settings-record CollisionVisualization "collision-visualization"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member line_thickness float :initializer 1.f :finite true :positive true)
-    (member line_colour @srgb_colour :initializer "0, 255, 255")
-    (projections (cpp))))
+    (member line_colour @srgb_colour :initializer "0, 255, 255")))
 
 (schema presentation_player
   :header "native/levels/lib/include/ioj/settings/player_presentation.h"
   :header-include "ioj/settings/player_presentation.h"
   :namespace ioj::settings
-  (record PlayerPresentation
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "player-ship-presentation"
+  (s7-settings-record PlayerPresentation "player-ship-presentation"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member engine_colour @srgb_colour :initializer "0, 0, 255")
     (member space_dust ioj::space_dust::Tuning :initializer "")
-    (member boost_effect_colour_intensity float :initializer 75.f :finite true)
-    (projections (cpp))))
+    (member boost_effect_colour_intensity float :initializer 75.f :finite true)))
 
 (schema presentation_lasers
   :header "native/levels/lib/include/ioj/settings/laser_presentation.h"
   :header-include "ioj/settings/laser_presentation.h"
   :namespace ioj::settings
-  (record LaserPresentation
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "laser-projectiles-presentation"
+  (s7-settings-record LaserPresentation "laser-projectiles-presentation"
     (member impact_sparks ioj::presentation::SparkBurstStyle :initializer "")
     (member min_cull_distance float :initializer 0.f :finite true)
-    (member max_cull_distance float :initializer 50000.f :finite true)
-    (projections (cpp))))
+    (member max_cull_distance float :initializer 50000.f :finite true)))
 
 (schema presentation_turrets
   :header "native/levels/lib/include/ioj/settings/turret_presentation.h"
   :header-include "ioj/settings/turret_presentation.h"
   :namespace ioj::settings
-  (record TurretPresentation
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "turrets-presentation"
-    (member debug_status_text_offset @native_vector_3f :initializer "0.f, 0.f, 500.f" :finite true)
-    (projections (cpp))))
+  (s7-settings-record TurretPresentation "turrets-presentation"
+    (member debug_status_text_offset @native_vector_3f
+      :initializer "0.f, 0.f, 500.f"
+      :finite true)))
 
 (schema presentation_soft_target
   :header "native/levels/lib/include/ioj/settings/soft_target.h"
   :header-include "ioj/settings/soft_target.h"
   :namespace ioj::settings
-  (record SoftTarget
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "soft-target"
+  (s7-settings-record SoftTarget "soft-target"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member neutral_colour @srgb_colour :initializer "183, 178, 164")
@@ -196,19 +135,13 @@
     (member opacity float :initializer 0.70f :finite true)
     (member pulse_opacity_boost float :initializer 0.08f :finite true)
     (member pulse_duration @settings_nonnegative_float :initializer 0.15f)
-    (member fade_out_duration @settings_nonnegative_float :initializer 0.15f)
-    (projections (cpp))))
+    (member fade_out_duration @settings_nonnegative_float :initializer 0.15f)))
 
 (schema presentation_entity_overlay
   :header "native/levels/lib/include/ioj/settings/entity_overlay.h"
   :header-include "ioj/settings/entity_overlay.h"
   :namespace ioj::settings
-  (record EntityOverlay
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "entity-overlay"
+  (s7-settings-record EntityOverlay "entity-overlay"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member background_colour @srgb_colour :initializer "39, 39, 39, 217")
@@ -220,19 +153,13 @@
     (member maximum_bar_scale float :initializer 2.f :finite true)
     (member inset_pixels float :initializer 1.f :finite true)
     (member maximum_inset_height_ratio float :initializer 0.4f :finite true)
-    (member soft_target ioj::settings::SoftTarget :initializer "")
-    (projections (cpp))))
+    (member soft_target ioj::settings::SoftTarget :initializer "")))
 
 (schema presentation_radar
   :header "native/levels/lib/include/ioj/settings/radar.h"
   :header-include "ioj/settings/radar.h"
   :namespace ioj::settings
-  (record Radar
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "radar"
+  (s7-settings-record Radar "radar"
     (member combat_range float :initializer 100000.f :finite true)
     (member tactical_range float :initializer 400000.f :finite true)
     (member maximum_range float :initializer 2000000.f :finite true)
@@ -242,8 +169,7 @@
     (member combat_cell_radius float :initializer 0.075f :finite true)
     (member tactical_cell_radius float :initializer 0.045f :finite true)
     (member strategic_cell_radius float :initializer 0.025f :finite true)
-    (member glyph_size_scale float :initializer 1.f :finite true)
-    (projections (cpp))))
+    (member glyph_size_scale float :initializer 1.f :finite true)))
 
 (schema presentation_settings
   :header "native/levels/lib/include/ioj/settings/presentation.h"
@@ -257,12 +183,7 @@
     (member turret_debug_targets bool :bits 1)
     (member turret_debug_entities bool :bits 1)
     (projections (cpp :storage std::uint8_t)))
-  (record Presentation
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "presentation"
+  (s7-settings-record Presentation "presentation"
     (member team_colours ioj::settings::TeamColours :initializer "")
     (member aiming_cursor ioj::settings::AimingCursor :initializer "")
     (member collision_visualization ioj::settings::CollisionVisualization :initializer "")
@@ -271,8 +192,7 @@
     (member laser_projectiles ioj::settings::LaserPresentation :initializer "")
     (member debug_visibility DebugVisibility :inline-members true :initializer "")
     (member turrets ioj::settings::TurretPresentation :initializer "")
-    (member entity_overlay ioj::settings::EntityOverlay :initializer "")
-    (projections (cpp))))
+    (member entity_overlay ioj::settings::EntityOverlay :initializer "")))
 
 (schema hud_changes
   :header "native/presentation/lib/include/ioj/presentation/hud_changes.h"

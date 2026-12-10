@@ -1,3 +1,5 @@
+(import s7-settings-records s7-settings-record)
+
 (schema launch_display_mode
   :header "native/levels/lib/include/ioj/settings/launch_display_mode.h"
   :header-include "ioj/settings/launch_display_mode.h"
@@ -117,12 +119,7 @@
     (member bloom bool :bits 1 :required true)
     (member motion_blur bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (record VideoSettings
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "video-settings"
+  (s7-settings-record VideoSettings "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
     (member resolution @int_point :initializer "" :s7-default ":none")
@@ -145,24 +142,17 @@
     (member post_processing_quality @game_quality_level :initializer "" :required true)
     (member texture_quality @game_quality_level :initializer "" :required true)
     (member effects_quality @game_quality_level :initializer "" :required true)
-    (member shading_quality @game_quality_level :initializer "" :required true)
-    (projections (cpp))))
+    (member shading_quality @game_quality_level :initializer "" :required true)))
 
 (schema audio_settings
   :header "native/levels/lib/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
-  (record AudioSettings
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "audio-settings"
+  (s7-settings-record AudioSettings "audio-settings"
     (member master_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
     (member music_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
     (member sfx_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
-    (member ui_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)
-    (projections (cpp))))
+    (member ui_volume float :initializer "" :required true :finite true :minimum 0 :maximum 1)))
 
 (schema controls_settings
   :header "native/levels/lib/include/ioj/settings/controls_settings.h"
@@ -176,12 +166,7 @@
     (member invert_gamepad_pitch bool :bits 1 :required true)
     (member invert_gamepad_yaw bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (record ControlsSettings
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "controls-settings"
+  (s7-settings-record ControlsSettings "controls-settings"
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
     :s7-writer-includes ("ioj/settings/binding_value_schema.h")
     (member mouse_turn_sensitivity float
@@ -205,8 +190,7 @@
     (member bit_options @ControlSettingsBitOptions :inline-members true :initializer "")
     (member bindings @flight_bindings :initializer "" :required true)
     (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
-    (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)
-    (projections (cpp))))
+    (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)))
 
 (schema game_settings_state
   :header "native/levels/lib/include/ioj/settings/game_settings_state.h"
@@ -214,20 +198,14 @@
   :namespace ioj
   :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
     "#include <ioj/settings/video_settings.h>")
-  (record GameSettingsState
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "user-settings"
+  (s7-settings-record GameSettingsState "user-settings"
     :s7-reader-includes ("ioj/settings/video_settings_reader.h"
       "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
     :s7-writer-includes ("ioj/settings/video_settings_writer.h"
       "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h")
     (member video VideoSettings :initializer "" :required true)
     (member audio AudioSettings :initializer "" :required true)
-    (member controls ControlsSettings :initializer "" :required true)
-    (projections (cpp))))
+    (member controls ControlsSettings :initializer "" :required true)))
 
 (settings-module game_settings
   :header "native/levels/lib/include/ioj/settings/game_settings.h"

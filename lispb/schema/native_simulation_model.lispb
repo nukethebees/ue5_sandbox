@@ -1,3 +1,5 @@
+(import s7-settings-records s7-settings-record)
+
 (schema native_level_state
   :header "native/levels/lib/include/ioj/sim/levels/level_state.h"
   :header-include "ioj/sim/levels/level_state.h"
@@ -95,15 +97,9 @@
   :header "native/levels/lib/include/ioj/world_aabb.h"
   :header-include "ioj/world_aabb.h"
   :namespace ioj
-  (record WorldAABB
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "world-aabb"
+  (s7-settings-record WorldAABB "world-aabb"
     (member min @native_vector_3f :initializer "" :required true)
-    (member max @native_vector_3f :initializer "" :required true)
-    (projections (cpp))))
+    (member max @native_vector_3f :initializer "" :required true)))
 
 (schema attack_distance_band
   :header "native/levels/lib/include/ioj/settings/attack_distance_band.h"
@@ -126,56 +122,33 @@
   :header "native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config.h"
   :header-include "ioj/sim/lasers/laser_weapon_sim_config.h"
   :namespace ioj::sim
-  (record LaserWeaponSimConfig
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "laser"
+  (s7-settings-record LaserWeaponSimConfig "laser"
     (member damage std::int32_t :initializer "5")
     (member projectile_speed @settings_positive_float :initializer "10000.f")
     (member max_distance @settings_positive_float :initializer "10000.f")
-    (member fire_cooldown @settings_nonnegative_float :initializer "0.33f")
-    (projections (cpp))))
+    (member fire_cooldown @settings_nonnegative_float :initializer "0.33f")))
 
 (schema native_base_sim_config_laser_sim_config
   :header "native/levels/lib/include/ioj/sim/lasers/laser_sim_config.h"
   :header-include "ioj/sim/lasers/laser_sim_config.h"
   :namespace ioj::sim
-  (record LaserSimConfig
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "laser-projectiles"
-    (member n_preallocated_instances @settings_nonnegative_int :initializer "5000")
-    (projections (cpp))))
+  (s7-settings-record LaserSimConfig "laser-projectiles"
+    (member n_preallocated_instances @settings_nonnegative_int :initializer "5000")))
 
 (schema native_base_sim_config_overlap_response_config
   :header "native/levels/lib/include/ioj/sim/collision/overlap_response_config.h"
   :header-include "ioj/sim/collision/overlap_response_config.h"
   :namespace ioj::sim
-  (record OverlapResponseConfig
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "collision-grid"
+  (s7-settings-record OverlapResponseConfig "collision-grid"
     (member damage_per_overlap_detection @settings_positive_int :initializer 50)
     (member level_size @native_vector_3f :initializer "2000000.f, 2000000.f, 100000.f" :finite true)
-    (member cell_size @native_vector_3f :initializer "5000.f, 5000.f, 20000.f" :finite true)
-    (projections (cpp))))
+    (member cell_size @native_vector_3f :initializer "5000.f, 5000.f, 20000.f" :finite true)))
 
 (schema native_base_sim_config_fighter_sim_config
   :header "native/levels/lib/include/ioj/sim/fighters/fighter_sim_config.h"
   :header-include "ioj/sim/fighters/fighter_sim_config.h"
   :namespace ioj::sim
-  (record FighterSimConfig
-    :comparison equality
-    :generate-member-names true
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "fighters"
+  (s7-settings-record FighterSimConfig "fighters"
     (member max_live_auto_spawned_fighters @settings_nonnegative_int :initializer "2000")
     (member fire_point_distance float :initializer "" :s7-exclude true)
     (member fire_dot_product_threshold @settings_dot_product :initializer "0.95f")
@@ -195,8 +168,7 @@
     (member laser ioj::sim::LaserWeaponSimConfig :initializer "")
     (member health @settings_positive_health :initializer "Health{50}")
     (member attack_retry_cooldown @settings_nonnegative_float :initializer "0.15f")
-    (member los_check_buffer float :initializer "100.f" :finite true)
-    (projections (cpp))))
+    (member los_check_buffer float :initializer "100.f" :finite true)))
 
 (schema native_player_physical_movement_state
   :header "native/simulation/include/ioj/sim/player/physical_movement_state.h"
