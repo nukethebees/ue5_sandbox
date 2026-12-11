@@ -54,6 +54,15 @@ class SANDBOXSHADERS_API UGpuStarfieldComponent final : public UPrimitiveCompone
     void SendRenderDynamicData_Concurrent() override;
     void GetUsedMaterials(TArray<UMaterialInterface*>& out_materials,
                           bool get_debug_materials = false) const override;
+
+#if WITH_EDITOR
+    // Marquee selection tests the sky bounds independently of bSelectable.
+    bool ComponentIsTouchingSelectionBox(FBox const&, bool, bool) const override { return false; }
+    bool ComponentIsTouchingSelectionFrustum(FConvexVolume const&, bool, bool) const override {
+        return false;
+    }
+#endif
+
   private:
     void generate_stars();
 
