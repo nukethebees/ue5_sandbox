@@ -235,7 +235,7 @@ void LevelSim::advance_tick(float const tick_period) {
         fighters_phase.prepare_tick(spawn_context.fighter_inputs);
         turrets_phase.prepare_tick(entity_tables_, clock_);
 
-        refresh_spatial_index();
+        spatial_queries_.bind_motion(read_access());
     }
 
     {

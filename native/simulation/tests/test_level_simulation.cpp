@@ -251,7 +251,7 @@ TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     }));
 }
 
-TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {
+TEST(NativeSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
     auto data{make_scheduled_acquisition_battle()};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
@@ -264,13 +264,11 @@ TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {
     simulation.advance(dt);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     simulation.advance(dt);
-    EXPECT_EQ(simulation.turrets().get_entities().target_ids()[0],
-              simulation.capital_ships().get_entities().entity_ids()[1])
-        << "Thinking acquires the entity created in Preparation";
+    ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
+    EXPECT_FALSE(simulation.turrets().get_entities().target_ids()[0].is_valid());
     simulation.advance(dt);
-    EXPECT_TRUE(simulation.turrets().get_entities().target_ids()[0] ==
-                simulation.capital_ships().get_entities().entity_ids()[1])
-        << "Thinking retains the spawned enemy on the following tick";
+    EXPECT_EQ(simulation.turrets().get_entities().target_ids()[0],
+              simulation.capital_ships().get_entities().entity_ids()[1]);
 }
 
 TEST(NativeSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {

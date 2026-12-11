@@ -161,10 +161,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Zero["Tick zero<br/>Commit initial spawns and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and publish the lookup tables and spatial index"]
-    P --> T["Thinking<br/>Read the snapshot and choose actions"]
-    T --> A["Action<br/>Move and fire"]
+    Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns, publish lookups and bind motion views"]
+    P --> T["Thinking<br/>Choose actions using the last published grid"]
+    T --> A["Action<br/>Trace against the published grid, move, then rebuild for overlaps including spawns"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
     R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
     C -->|row handles expire| B

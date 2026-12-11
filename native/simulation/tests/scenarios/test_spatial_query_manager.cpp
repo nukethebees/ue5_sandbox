@@ -1,3 +1,4 @@
+#include "../support/collision_agent_storage.h"
 #include "../support/simulation_test_support.h"
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -80,4 +81,82 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryResolvesLineOfSightBatches) {
         << "Clear lines remain visible; other targets at or beyond a hit are blocked";
 }
 
+TEST(SpatialQueries, RetiredBoundsBlockTracesUntilNextRebuild) {
+    tests::CollisionQueryFixture fixture;
+    fixture.initialise_queries();
+    auto& owners{fixture.owners};
+    auto const near_id{owners.spawn(EntityType::CapitalShip, {50, 0, 0})};
+    auto const far_id{owners.spawn(EntityType::CapitalShip, {250, 0, 0})};
+    fixture.rebuild();
+    owners.remove(near_id);
+    owners.publish();
+    auto const& queries{fixture.queries};
+    owners.bind_motion(fixture.queries);
+
+    Vectors3f starts;
+    Vectors3f ends;
+    starts.add({0, 0, 0});
+    ends.add({300, 0, 0});
+    auto const start{starts.const_view().resolve()};
+    auto const end{ends.const_view().resolve()};
+    TraceHits hits;
+    hits.set_num(1);
+    auto const expect_hit{[&](EntityId expected) {
+        queries.trace_closest_lines(start, end, hits.view());
+        EXPECT_EQ(hits.entities()[0], expected);
+        queries.sweep_closest_aabbs(start, end, {5, 5, 5}, hits.view());
+        EXPECT_EQ(hits.entities()[0], expected);
+    }};
+    expect_hit(near_id);
+    fixture.rebuild();
+    expect_hit(far_id);
+}
+
+TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
+    tests::CollisionQueryFixture fixture;
+    fixture.initialise_queries();
+    auto& owners{fixture.owners};
+    auto const removed{owners.spawn(EntityType::Fighter, {50, 0, 0})};
+    auto const survivor{owners.spawn(EntityType::Fighter, {100, 0, 0})};
+    fixture.rebuild();
+    owners.remove(removed);
+    owners.fighters.reserve(128);
+    auto const spawned{owners.spawn(EntityType::Fighter, {200, 0, 0})};
+    owners.fighters.view().view_velocities().set(0, {1, 2, 3});
+    owners.publish();
+    owners.bind_motion(fixture.queries);
+
+    auto const& queries{fixture.queries};
+    auto const& lookups{owners.entity_tables.lookups};
+    std::array<EntityId, 3> results{};
+    ASSERT_EQ(queries.collect_non_team_entities_in_range(lookups, {}, Team::Red, 300, results), 1u);
+    EXPECT_EQ(results[0], survivor);
+    ASSERT_EQ(queries.collect_entities_of_type_in_range(
+                  lookups, {}, EntityType::Fighter, 300, {}, results),
+              1u);
+    EXPECT_EQ(results[0], survivor);
+
+    FrameMemoryResource scratch{4096};
+    FrameScratchScope scope{scratch};
+    Vectors3f locations;
+    Vectors3f velocities;
+    locations.set_num(2);
+    velocities.set_num(2);
+    std::array<EntityInstanceHandle, 2> handles{};
+    queries.copy_entity_motion(lookups,
+                               std::array{survivor, spawned},
+                               locations.view().resolve(),
+                               velocities.view().resolve(),
+                               handles,
+                               &scratch);
+    EXPECT_EQ(locations.const_view().resolve()[0], (Vector3f{100, 0, 0}));
+    EXPECT_EQ(velocities.const_view().resolve()[0], (Vector3f{1, 2, 3}));
+    EXPECT_EQ(locations.const_view().resolve()[1], (Vector3f{200, 0, 0}));
+
+    fixture.rebuild();
+    ASSERT_EQ(queries.collect_entities_of_type_in_range(
+                  lookups, {}, EntityType::Fighter, 300, survivor, results),
+              1u);
+    EXPECT_EQ(results[0], spawned);
+}
 }

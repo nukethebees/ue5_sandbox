@@ -170,7 +170,7 @@ struct CollisionAgentStorage {
                                  Vector3f{player_transform.location},
                                  to_quaternion(Rotator3f{player_transform.rotator()})};
     }
-    void refresh(SpatialQueryManager& queries) const {
+    void bind_motion(SpatialQueryManager& queries) const {
         SpatialQueryManagerTestAccess::set_motion(
             queries, EntityType::CapitalShip, capitals.const_view().view_locations().resolve());
         SpatialQueryManagerTestAccess::set_motion(
@@ -186,7 +186,9 @@ struct CollisionAgentStorage {
             SpatialQueryManagerTestAccess::set_player_motion(
                 queries, Vector3f{player_transform.location}, Vector3f{player_velocity});
         }
-
+    }
+    void refresh(SpatialQueryManager& queries) const {
+        bind_motion(queries);
         rebuild(SpatialQueryManagerTestAccess::uniform_grid(queries),
                 queries.local_entity_bounds());
     }

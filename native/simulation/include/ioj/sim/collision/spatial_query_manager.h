@@ -28,10 +28,9 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-// Query published entity motion through the collision grid.
-// Query after publishing lookup rows and refreshing the grid, during Thinking, Action,
-// or pre-compaction Resolution.
-// Supplied lookups must correspond to the current grid and borrowed motion views.
+// Thinking and pre-movement Action use the last published grid. Traces and sweeps
+// can hit retired bounds until the post-movement rebuild publishes new spawns.
+// Range queries resolve live IDs against current rows before reading motion views.
 struct SpatialQueryManager {
   public:
     /* **************************************** */
@@ -121,6 +120,7 @@ struct SpatialQueryManager {
     void set_static_collision(
         collision::WorldAABBs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
+    void bind_motion(LevelReadAccess const& level);
     void refresh_spatial_index(LevelReadAccess const& level);
     void detect_overlaps(EntityLookupTables const& lookups,
                          std::span<EntityId const> overlap_candidates,

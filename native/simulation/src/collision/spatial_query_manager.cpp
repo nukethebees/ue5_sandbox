@@ -176,7 +176,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!include_entity(id, handle.team())) {
+                    if (!handle.is_valid() || !include_entity(id, handle.team())) {
                         continue;
                     }
                     auto const local_index{handle.index()};
@@ -433,6 +433,10 @@ void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
 }
 void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
+    bind_motion(level);
+    collision_system_.refresh_spatial_index(level);
+}
+void SpatialQueryManager::bind_motion(LevelReadAccess const& level) {
     locations_ = {};
     velocities_ = {};
     locations_[EntityType::CapitalShip] =
@@ -444,8 +448,6 @@ void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
         auto const& physical{player->physical_state()};
         set_player_motion(Vector3f{physical.transform.location}, Vector3f{physical.velocity});
     }
-
-    collision_system_.refresh_spatial_index(level);
 }
 void SpatialQueryManager::set_player_motion(Vector3f location, Vector3f velocity) {
     player_location_ = location;

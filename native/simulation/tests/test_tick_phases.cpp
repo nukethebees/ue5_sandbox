@@ -7,6 +7,7 @@
 #include <ioj/sim/testing/laser_spawns.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
+#include <algorithm>
 #include <array>
 #include <memory_resource>
 
@@ -126,7 +127,7 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
 }
 
-TEST(TickPhases, AuthoredSpawnHasPhysicalPresenceBeforeItsFirstThinking) {
+TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
     auto data{make_world()};
     add_capital_spawn(data,
                       {},
@@ -261,7 +262,7 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
     EXPECT_EQ(player->health(simulation.entity_tables().health).health.value(), 75);
 }
 
-TEST(TickPhases, AuthoredSpawnCanBeHitOnItsDispatchTick) {
+TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
     auto data{make_world()};
     add_capital_spawn(data,
                       {{-2000.f, 0.f, 0.f}},
@@ -282,12 +283,18 @@ TEST(TickPhases, AuthoredSpawnCanBeHitOnItsDispatchTick) {
 
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
     auto const turret{simulation.read_access().turrets().get_entities().entity_ids()[0]};
-    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
-    EXPECT_EQ(simulation.lasers().num_instances(), 0);
+    EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 100);
+    auto const shooter{simulation.capital_ships().get_entities().entity_ids()[0]};
+    auto const shot_in_flight{[&] {
+        auto const instigators{simulation.lasers().get_entities().instigator_ids()};
+        return std::ranges::find(instigators, shooter) != instigators.end();
+    }};
+    EXPECT_TRUE(shot_in_flight());
 
     simulation.advance(period);
 
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
+    EXPECT_FALSE(shot_in_flight());
 }
 
 TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverlaps) {
