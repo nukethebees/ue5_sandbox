@@ -25,7 +25,8 @@ SANDBOXEDITOR_API auto prepare_staged_level(AS7LevelAuthoringDocument& document)
     -> S7AuthoringResult<FString>;
 SANDBOXEDITOR_API auto launch_staged_level(FString const& level,
                                            bool exit_when_ready = false,
-                                           levels::ObserverCameraPose const* view = nullptr)
+                                           levels::ObserverCameraPose const* view = nullptr,
+                                           FString const& user_directory = {})
     -> S7AuthoringResult<FProcHandle>;
 enum class CookAction { CookOnly, CookAndStage };
 SANDBOXEDITOR_API auto start_development_cook(CookAction action) -> TUniquePtr<FMonitoredProcess>;

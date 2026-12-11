@@ -590,7 +590,9 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
     }
 
     void launch(FString const& path) {
-        auto player{ioj::editor::launch_staged_level(path, true)};
+        auto const user_directory{
+            FPaths::ConvertRelativePathToFull(source_directory_ / TEXT("User"))};
+        auto player{ioj::editor::launch_staged_level(path, true, nullptr, user_directory)};
         if (s7_level_playable_tests::assert_success(
                 *TestRunner, TEXT("Launch staged level"), player)) {
             process_ = *player;

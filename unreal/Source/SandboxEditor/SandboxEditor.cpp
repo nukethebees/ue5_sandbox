@@ -124,7 +124,8 @@ auto start_development_cook(CookAction action) -> TUniquePtr<FMonitoredProcess> 
 }
 auto launch_staged_level(FString const& level,
                          bool exit_when_ready,
-                         levels::ObserverCameraPose const* view) -> S7AuthoringResult<FProcHandle> {
+                         levels::ObserverCameraPose const* view,
+                         FString const& user_directory) -> S7AuthoringResult<FProcHandle> {
     FString executable;
     auto const marker{to_unreal_path(paths::staged_player_marker(*FPaths::ProjectSavedDir()))};
     FFileHelper::LoadFileToString(executable, *marker);
@@ -151,6 +152,9 @@ auto launch_staged_level(FString const& level,
 
     if (exit_when_ready) {
         args += TEXT(" --exit-when-ready");
+    }
+    if (!user_directory.IsEmpty()) {
+        args += FString::Printf(TEXT(" --user-dir \"%s\""), *user_directory);
     }
 
     auto const directory{FPaths::GetPath(executable)};

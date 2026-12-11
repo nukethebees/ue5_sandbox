@@ -80,7 +80,6 @@ void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
     }
 }
 void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
-    SANDBOX_PROFILE_SCOPE("UE messages");
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     auto* const player{world ? Cast<ASpaceGamePlayerController>(world->GetFirstPlayerController())
