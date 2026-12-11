@@ -12,7 +12,7 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<space_dust::Tuning> : RecordReader<space_dust::Tuning> {
+struct TypeReader<SpaceDustTuning> : RecordReader<SpaceDustTuning> {
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 1ULL) {

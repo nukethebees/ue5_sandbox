@@ -8,11 +8,12 @@
 #include <cstdint>
 #include <limits>
 
-namespace ioj::space_dust {
-inline constexpr std::int32_t maximum_particle_count{2048};
+namespace ioj {
+inline constexpr std::int32_t maximum_space_dust_particle_count{2048};
 
-[[nodiscard]] inline auto normalise_tuning(Tuning tuning) noexcept -> Tuning {
-    tuning.particle_count = std::clamp(tuning.particle_count, 0, maximum_particle_count);
+[[nodiscard]] inline auto normalise_space_dust_tuning(SpaceDustTuning tuning) noexcept
+    -> SpaceDustTuning {
+    tuning.particle_count = std::clamp(tuning.particle_count, 0, maximum_space_dust_particle_count);
     tuning.volume_dimensions.x() = std::max(tuning.volume_dimensions.x(), 1.0f);
     tuning.volume_dimensions.y() = std::max(tuning.volume_dimensions.y(), 1.0f);
     tuning.volume_dimensions.z() = std::max(tuning.volume_dimensions.z(), 1.0f);
@@ -33,20 +34,26 @@ inline constexpr std::int32_t maximum_particle_count{2048};
     return tuning;
 }
 
-[[nodiscard]] inline auto positive_modulo(double const value, double const divisor) noexcept
-    -> float {
-    auto remainder{std::fmod(value, divisor)};
-    if (remainder < 0.0) {
-        remainder += divisor;
-    }
-    return static_cast<float>(remainder);
-}
-
-[[nodiscard]] inline auto
-    make_translation_phase(double x, double y, double z, Vector3f const volume_dimensions) noexcept
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-vector3d"
+#endif
+[[nodiscard]] inline auto make_translation_phase(Vector<double, 3> const location,
+                                                 Vector3f const volume_dimensions) noexcept
     -> Vector3f {
-    return Vector3f{positive_modulo(x, volume_dimensions.x()),
-                    positive_modulo(y, volume_dimensions.y()),
-                    positive_modulo(z, volume_dimensions.z())};
+    auto const positive_modulo{[](double value, double divisor) -> float {
+        auto remainder{std::fmod(value, divisor)};
+        if (remainder < 0.0) {
+            remainder += divisor;
+        }
+        return static_cast<float>(remainder);
+    }};
+
+    return Vector3f{positive_modulo(location.x(), volume_dimensions.x()),
+                    positive_modulo(location.y(), volume_dimensions.y()),
+                    positive_modulo(location.z(), volume_dimensions.z())};
 }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 }

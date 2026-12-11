@@ -2,8 +2,10 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+
 TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
-    ioj::space_dust::Tuning tuning;
+    ioj::SpaceDustTuning tuning;
     tuning.particle_count = -7;
     tuning.volume_dimensions = ioj::Vector3f{-2.0f, 0.0f, -30.0f};
     tuning.particle_size = -1.0f;
@@ -17,8 +19,8 @@ TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
     tuning.maximum_streak_pixels = -3.0f;
     tuning.volume_edge_fade_fraction = 1.0f;
 
-    auto const normalised{ioj::space_dust::normalise_tuning(tuning)};
-    auto const normalised_again{ioj::space_dust::normalise_tuning(normalised)};
+    auto const normalised{ioj::normalise_space_dust_tuning(tuning)};
+    auto const normalised_again{ioj::normalise_space_dust_tuning(normalised)};
 
     EXPECT_EQ(normalised.particle_count, 0);
     EXPECT_EQ(normalised.volume_dimensions, (ioj::Vector3f{1.0f, 1.0f, 1.0f}));
@@ -34,21 +36,21 @@ TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
 }
 
 TEST(NativeCoreSpaceDustMath, ClampsParticleCountToProductionMaximum) {
-    ioj::space_dust::Tuning tuning;
+    ioj::SpaceDustTuning tuning;
     tuning.particle_count = 65536;
 
-    auto const normalised{ioj::space_dust::normalise_tuning(tuning)};
+    auto const normalised{ioj::normalise_space_dust_tuning(tuning)};
 
-    EXPECT_EQ(ioj::space_dust::maximum_particle_count, 2048);
-    EXPECT_EQ(normalised.particle_count, ioj::space_dust::maximum_particle_count);
+    EXPECT_EQ(ioj::maximum_space_dust_particle_count, 2048);
+    EXPECT_EQ(normalised.particle_count, ioj::maximum_space_dust_particle_count);
 }
 
 TEST(NativeCoreSpaceDustMath, OrdersMotionVisibilityThresholds) {
-    ioj::space_dust::Tuning tuning;
+    ioj::SpaceDustTuning tuning;
     tuning.minimum_motion_pixels = 6.0f;
     tuning.full_motion_pixels = 2.0f;
 
-    auto const normalised{ioj::space_dust::normalise_tuning(tuning)};
+    auto const normalised{ioj::normalise_space_dust_tuning(tuning)};
 
     EXPECT_FLOAT_EQ(normalised.minimum_motion_pixels, 6.0f);
     EXPECT_GT(normalised.full_motion_pixels, normalised.minimum_motion_pixels);
@@ -56,10 +58,10 @@ TEST(NativeCoreSpaceDustMath, OrdersMotionVisibilityThresholds) {
 
 TEST(NativeCoreSpaceDustMath, WrapsLargeNegativeAndPeriodicLocations) {
     auto const dimensions{ioj::Vector3f{16000.0f, 12000.0f, 8000.0f}};
-    auto const phase{ioj::space_dust::make_translation_phase(
-        16'000'000'125.0, -12'000'000'250.0, 8'000'000'999.0, dimensions)};
-    auto const repeated_phase{ioj::space_dust::make_translation_phase(
-        16'000'016'125.0, -12'000'012'250.0, 8'000'008'999.0, dimensions)};
+    auto const phase{ioj::make_translation_phase(
+        std::array{16'000'000'125.0, -12'000'000'250.0, 8'000'000'999.0}, dimensions)};
+    auto const repeated_phase{ioj::make_translation_phase(
+        std::array{16'000'016'125.0, -12'000'012'250.0, 8'000'008'999.0}, dimensions)};
 
     EXPECT_EQ(phase, (ioj::Vector3f{125.0f, 11750.0f, 999.0f}));
     EXPECT_EQ(repeated_phase, phase);

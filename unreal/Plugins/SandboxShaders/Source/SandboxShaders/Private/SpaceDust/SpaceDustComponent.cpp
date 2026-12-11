@@ -40,7 +40,7 @@ struct FSpaceDustRenderParameters {
     float volume_edge_fade_fraction{};
 };
 
-auto make_render_parameters(ioj::space_dust::Tuning const& settings,
+auto make_render_parameters(ioj::SpaceDustTuning const& settings,
                             FVector3f const translation_phase,
                             FVector3f const world_velocity) -> FSpaceDustRenderParameters {
     return {
@@ -329,8 +329,8 @@ USpaceDustComponent::USpaceDustComponent() {
     }
 }
 
-void USpaceDustComponent::apply_settings(space_dust::Tuning const& settings) {
-    auto const normalised{space_dust::normalise_tuning(settings)};
+void USpaceDustComponent::apply_settings(SpaceDustTuning const& settings) {
+    auto const normalised{normalise_space_dust_tuning(settings)};
     auto const bounds_change{settings_.volume_dimensions != normalised.volume_dimensions};
 
     settings_ = normalised;
@@ -391,8 +391,8 @@ void USpaceDustComponent::GetUsedMaterials(TArray<UMaterialInterface*>& out_mate
 
 void USpaceDustComponent::update_translation_phase() {
     auto const location{GetComponentLocation()};
-    auto const phase{space_dust::make_translation_phase(
-        location.X, location.Y, location.Z, settings_.volume_dimensions)};
+    auto const phase{
+        make_translation_phase({location.X, location.Y, location.Z}, settings_.volume_dimensions)};
     translation_phase_ = FVector3f{phase.x(), phase.y(), phase.z()};
 }
 

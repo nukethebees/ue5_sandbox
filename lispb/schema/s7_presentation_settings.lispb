@@ -35,16 +35,16 @@
 (schema presentation_space_dust
   :header "native/levels/lib/include/ioj/settings/space_dust.h"
   :header-include "ioj/settings/space_dust.h"
-  :namespace ioj::space_dust
-  (record Visibility
+  :namespace ioj
+  (record SpaceDustVisibility
     :layout packed
     :bits 1
     (member enabled bool :bits 1)
     (projections (cpp :storage std::uint8_t)))
-  (s7-settings-record Tuning "space-dust"
+  (s7-settings-record SpaceDustTuning "space-dust"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
-    (member visibility @Visibility :inline-members true :initializer true)
+    (member visibility @SpaceDustVisibility :inline-members true :initializer true)
     (member particle_count @native_int32 :initializer 96 :minimum 0 :maximum 2048)
     (member random_seed @native_uint32 :initializer 1337)
     (member volume_dimensions @native_vector_3f
@@ -132,7 +132,7 @@
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member engine_colour @srgb_colour :initializer #cpp{0, 0, 255}cpp#)
-    (member space_dust ioj::space_dust::Tuning :initializer #cpp{}cpp#)
+    (member space_dust ioj::SpaceDustTuning :initializer #cpp{}cpp#)
     (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2500.f, 1.2f}cpp#)
     (finite-float boost_effect_colour_intensity 75f32)))
 

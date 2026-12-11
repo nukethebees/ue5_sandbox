@@ -287,7 +287,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:engine-colour` | `srgb_colour` | |
-| `:space-dust` | `Tuning` | |
+| `:space-dust` | `SpaceDustTuning` | |
 | `:death-explosion` | `ExplosionEffect` | |
 | `:boost-effect-colour-intensity` | `float` | |
 

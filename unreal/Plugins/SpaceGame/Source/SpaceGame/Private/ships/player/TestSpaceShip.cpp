@@ -149,7 +149,7 @@ void ATestSpaceShip::apply_space_dust_debug_preset(FStringView const preset) {
     if (preset.Equals(FStringView{TEXT("off")}, ESearchCase::IgnoreCase)) {
         settings.visibility.set_enabled(false);
     } else if (preset.Equals(FStringView{TEXT("default")}, ESearchCase::IgnoreCase)) {
-        settings = ioj::space_dust::Tuning{};
+        settings = ioj::SpaceDustTuning{};
     } else if (preset.Equals(FStringView{TEXT("strong")}, ESearchCase::IgnoreCase)) {
         settings.visibility.set_enabled(true);
         settings.particle_count = 192;

@@ -14,27 +14,28 @@
 #include <cstdint>
 #include <string_view>
 
-namespace ioj::space_dust {
-struct Visibility;
+namespace ioj {
+struct SpaceDustVisibility;
 
 namespace detail {
-using VisibilityBase = PackedValueBase<Visibility, PackedStorage<std::uint8_t, 1>{0}>;
+using SpaceDustVisibilityBase =
+    PackedValueBase<SpaceDustVisibility, PackedStorage<std::uint8_t, 1>{0}>;
 } // namespace detail
 
-struct Visibility : detail::VisibilityBase {
+struct SpaceDustVisibility : detail::SpaceDustVisibilityBase {
   public:
     // Storage
-    using Base = detail::VisibilityBase;
+    using Base = detail::SpaceDustVisibilityBase;
     using packed_integer_tag = packed::integer_tag;
 
     // enabled
     static constexpr PackedField<storage_type, bool, 0, 1> enabled_layout{};
 
-    constexpr Visibility() noexcept = default;
-    constexpr explicit Visibility(bool const enabled_value) noexcept
+    constexpr SpaceDustVisibility() noexcept = default;
+    constexpr explicit SpaceDustVisibility(bool const enabled_value) noexcept
         : Base{packed_pack<decltype(enabled_layout)>(enabled_value)} {}
 
-    [[nodiscard]] constexpr auto operator<=>(Visibility const&) const noexcept = default;
+    [[nodiscard]] constexpr auto operator<=>(SpaceDustVisibility const&) const noexcept = default;
 
     [[nodiscard]] constexpr auto enabled() const noexcept -> bool {
         return extract<decltype(enabled_layout)>();
@@ -44,9 +45,9 @@ struct Visibility : detail::VisibilityBase {
     }
 };
 
-static_assert(valid_packed_value_layout<Visibility>());
+static_assert(valid_packed_value_layout<SpaceDustVisibility>());
 
-struct Tuning {
+struct SpaceDustTuning {
     static constexpr std::array<std::string_view, 14> member_names{
         "visibility",
         "particle_count",
@@ -64,9 +65,9 @@ struct Tuning {
         "volume_edge_fade_fraction",
     };
 
-    bool operator==(Tuning const&) const = default;
+    bool operator==(SpaceDustTuning const&) const = default;
 
-    Visibility visibility{true};
+    SpaceDustVisibility visibility{true};
     std::int32_t particle_count{96};
     std::uint32_t random_seed{1337};
     Vector3f volume_dimensions{16000.f, 12000.f, 8000.f};
@@ -81,26 +82,26 @@ struct Tuning {
     float maximum_streak_pixels{24.0f};
     float volume_edge_fade_fraction{0.15f};
 };
-} // namespace ioj::space_dust
+} // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<space_dust::Tuning>
-    : RecordProjection<PackedFieldAccess<&space_dust::Visibility::enabled,
-                                         &space_dust::Visibility::set_enabled,
-                                         &space_dust::Tuning::visibility>,
-                       DirectField<&space_dust::Tuning::particle_count>,
-                       DirectField<&space_dust::Tuning::random_seed>,
-                       DirectField<&space_dust::Tuning::volume_dimensions>,
-                       DirectField<&space_dust::Tuning::particle_size>,
-                       DirectField<&space_dust::Tuning::brightness>,
-                       DirectField<&space_dust::Tuning::colour>,
-                       DirectField<&space_dust::Tuning::minimum_visible_speed>,
-                       DirectField<&space_dust::Tuning::full_visible_speed>,
-                       DirectField<&space_dust::Tuning::streak_seconds>,
-                       DirectField<&space_dust::Tuning::minimum_motion_pixels>,
-                       DirectField<&space_dust::Tuning::full_motion_pixels>,
-                       DirectField<&space_dust::Tuning::maximum_streak_pixels>,
-                       DirectField<&space_dust::Tuning::volume_edge_fade_fraction>> {
+struct RecordSchema<SpaceDustTuning>
+    : RecordProjection<PackedFieldAccess<&SpaceDustVisibility::enabled,
+                                         &SpaceDustVisibility::set_enabled,
+                                         &SpaceDustTuning::visibility>,
+                       DirectField<&SpaceDustTuning::particle_count>,
+                       DirectField<&SpaceDustTuning::random_seed>,
+                       DirectField<&SpaceDustTuning::volume_dimensions>,
+                       DirectField<&SpaceDustTuning::particle_size>,
+                       DirectField<&SpaceDustTuning::brightness>,
+                       DirectField<&SpaceDustTuning::colour>,
+                       DirectField<&SpaceDustTuning::minimum_visible_speed>,
+                       DirectField<&SpaceDustTuning::full_visible_speed>,
+                       DirectField<&SpaceDustTuning::streak_seconds>,
+                       DirectField<&SpaceDustTuning::minimum_motion_pixels>,
+                       DirectField<&SpaceDustTuning::full_motion_pixels>,
+                       DirectField<&SpaceDustTuning::maximum_streak_pixels>,
+                       DirectField<&SpaceDustTuning::volume_edge_fade_fraction>> {
     static constexpr std::string_view tag{"space-dust"};
 
     static constexpr std::array<std::string_view, 14> field_names{

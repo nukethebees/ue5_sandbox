@@ -211,10 +211,10 @@ TEST_CLASS(ShaderInfrastructure, "SandboxShaders.UnitTests")
 
     TEST_METHOD(IgnoresSpaceDustColourAlpha)
     {
-        ioj::space_dust::Tuning settings;
+        ioj::SpaceDustTuning settings;
         settings.colour.a = 64;
 
-        auto const normalised{ioj::space_dust::normalise_tuning(settings)};
+        auto const normalised{ioj::normalise_space_dust_tuning(settings)};
 
         TestRunner->TestEqual(TEXT("Colour alpha is canonical opaque"), normalised.colour.a, uint8{255});
     }

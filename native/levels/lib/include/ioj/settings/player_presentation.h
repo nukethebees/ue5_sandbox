@@ -23,7 +23,7 @@ struct PlayerPresentation {
     bool operator==(PlayerPresentation const&) const = default;
 
     SrgbColour engine_colour{0, 0, 255};
-    ioj::space_dust::Tuning space_dust{};
+    SpaceDustTuning space_dust{};
     ExplosionEffect death_explosion{2500.f, 1.2f};
     float boost_effect_colour_intensity{75.0f};
 };

@@ -16,8 +16,8 @@ class SANDBOXSHADERS_API USpaceDustComponent final : public UPrimitiveComponent 
   public:
     USpaceDustComponent();
 
-    void apply_settings(space_dust::Tuning const& settings);
-    [[nodiscard]] auto get_settings() const -> space_dust::Tuning { return settings_; }
+    void apply_settings(SpaceDustTuning const& settings);
+    [[nodiscard]] auto get_settings() const -> SpaceDustTuning { return settings_; }
     void update_motion(FVector world_velocity);
 
     FPrimitiveSceneProxy* CreateSceneProxy() override;
@@ -31,7 +31,7 @@ class SANDBOXSHADERS_API USpaceDustComponent final : public UPrimitiveComponent 
     UPROPERTY()
     TObjectPtr<UMaterialInterface> material_;
 
-    space_dust::Tuning settings_;
+    SpaceDustTuning settings_;
     FVector3f world_velocity_{FVector3f::ZeroVector};
     FVector3f translation_phase_{FVector3f::ZeroVector};
 };
