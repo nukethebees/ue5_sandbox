@@ -1,0 +1,116 @@
+#ifndef SANDBOX_EXPLOSION_EFFECT
+#define SANDBOX_EXPLOSION_EFFECT
+
+static uint const ExplosionEffectFlashVertices = 6;
+static uint const ExplosionEffectSpikeVertices = 24;
+static uint const ExplosionEffectSpikeCount = 12;
+static uint const ExplosionEffectShellColumns = 20;
+static uint const ExplosionEffectShellRows = 12;
+
+struct FExplosionEffectVertex {
+    float3 Offset;
+    float2 FlashCorner;
+    float ShellFacing;
+    float4 Colour;
+};
+
+float2 explosion_effect_quad_corner(uint vertex) {
+    static float2 const Corners[6] = {
+        float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1)};
+    return Corners[vertex];
+}
+
+FExplosionEffectVertex
+    explosion_effect_flash(uint vertex, float t, float speed, float3 view_right, float3 view_up) {
+    FExplosionEffectVertex result;
+    result.FlashCorner = explosion_effect_quad_corner(vertex) * 2.0 - 1.0;
+    result.ShellFacing = 1.0;
+    float const radius = lerp(0.045, 0.12, smoothstep(0.0, 0.065, t * speed));
+    result.Offset = (view_right * result.FlashCorner.x + view_up * result.FlashCorner.y) * radius;
+    result.Colour = float4(1.0, 0.98, 0.95, exp2(-18.0 * t) * (1.0 - smoothstep(0.12, 0.3, t)));
+    return result;
+}
+
+float3 explosion_effect_crystal_axis(uint index) {
+    // Vertices of an icosahedron space the twelve spikes evenly in three dimensions.
+    float const x = (index & 1u) != 0u ? -1.0 : 1.0;
+    float const y = (index & 2u) != 0u ? -1.618034 : 1.618034;
+    float3 const axis = float3(0, x, y) * 0.5257311;
+    return index < 4u ? axis : (index < 8u ? axis.yzx : axis.zxy);
+}
+
+FExplosionEffectVertex
+    explosion_effect_spike(uint vertex, float t, float speed, float3 tint, uint spike_step) {
+    uint const spike = (vertex / ExplosionEffectSpikeVertices) * spike_step;
+    uint const side = (vertex % ExplosionEffectSpikeVertices) / 6u;
+    uint const corner = vertex % 6u;
+    float const variation = frac((float(spike) + 1.0) * 0.618034);
+    float const age = saturate((t - 0.055 * variation) / (1.0 - 0.055 * variation));
+    float const growth_age = saturate(age * speed);
+    float const grow = 1.0 - exp2(-12.0 * growth_age);
+    float const fade =
+        (1.0 - exp2(-12.0 * age)) * exp2(-2.8 * age) * (1.0 - smoothstep(0.55, 1.0, age));
+    float3 const axis = explosion_effect_crystal_axis(spike);
+    float3 const right = normalize(cross(float3(0, 0, 1), axis));
+    float3 const up = cross(axis, right);
+    float3 const ring[4] = {right, up, -right, -up};
+    float const reach = lerp(0.83, 1.0, variation) * (0.25 * grow + 0.59 * growth_age);
+    float const width = (0.04 + 0.08 * growth_age) * grow;
+    // Let the bases overlap at the blast centre as the tips grow outward.
+    float3 const root = -axis * width * 0.5;
+    float3 const shoulder = axis * reach * 0.30;
+    float3 const a = shoulder + ring[side] * width;
+    float3 const b = shoulder + ring[(side + 1u) % 4u] * width;
+    float3 const tip = axis * reach;
+    FExplosionEffectVertex result;
+    result.Offset = corner == 0u ? root
+                  : corner == 3u ? tip
+                                 : (corner == 2u || corner == 4u ? a : b);
+    result.FlashCorner = 0.0;
+    result.ShellFacing = 1.0;
+    float const facet = saturate(
+        dot(normalize(ring[side] + ring[(side + 1u) % 4u]), float3(0.36, -0.48, 0.8)) * 0.5 + 0.5);
+    float const glint = saturate(facet * facet * 0.78 + (corner == 3u ? 0.22 : 0.0));
+    float3 const colour = lerp(lerp(tint * 0.55, 1.0, glint), tint, 0.7 * age);
+    result.Colour = float4(colour, fade * lerp(0.15, 0.60, facet));
+    return result;
+}
+
+FExplosionEffectVertex explosion_effect_shell(uint vertex,
+                                              float t,
+                                              float3 tint,
+                                              float3 camera_from_centre,
+                                              float outer_radius,
+                                              uint columns,
+                                              uint rows) {
+    uint const cell = vertex / 6u;
+    float2 const corner = explosion_effect_quad_corner(vertex % 6u);
+    float const u = (float(cell % columns) + corner.x) / columns;
+    float const v = (float(cell / columns) + corner.y) / rows;
+    float longitude_sin, longitude_cos, latitude_sin, latitude_cos;
+    sincos(6.2831853 * u, longitude_sin, longitude_cos);
+    sincos(3.1415927 * (v - 0.5), latitude_sin, latitude_cos);
+    float3 const normal =
+        float3(latitude_cos * longitude_cos, latitude_cos * longitude_sin, latitude_sin);
+    float const radius = 0.72 * (1.0 - exp2(-38.0 * t)) + 0.28 * t;
+    float const remaining = 1.0 - t;
+    float const fade = (0.94 * exp2(-14.0 * t) + 0.06) * remaining * remaining;
+    FExplosionEffectVertex result;
+    result.Offset = normal * radius;
+    result.FlashCorner = 0.0;
+    float3 const to_camera = camera_from_centre - result.Offset * outer_radius;
+    float3 const view_direction = IsOrthoProjection(ResolvedView.ViewToClip)
+                                    ? -ResolvedView.ViewForward
+                                    : to_camera * rsqrt(max(dot(to_camera, to_camera), 0.0001));
+    result.ShellFacing = dot(normal, view_direction);
+    float const rim = 1.0 - smoothstep(0.15, 0.92, abs(result.ShellFacing));
+    result.Colour = float4(lerp(tint, 1.0, 0.28 * rim), fade * (0.022 + 0.14 * rim));
+    return result;
+}
+
+float explosion_effect_flash_mask(float2 corner) {
+    float const r2 = dot(corner, corner);
+    return exp2(-4.5 * r2) * (1.0 - smoothstep(0.5, 1.0, r2));
+}
+
+#endif

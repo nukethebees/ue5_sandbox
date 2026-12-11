@@ -32,6 +32,7 @@ public class SandboxShaders : ModuleRules
         {
             "Projects",
             "RenderCore",
+            "Renderer",
             "RHI",
         });
     }
