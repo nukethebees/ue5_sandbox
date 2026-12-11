@@ -243,7 +243,7 @@
     (member entity_overlay ioj::settings::EntityOverlay :initializer #cpp{}cpp#)))
 
 (schema hud_changes
-  :header "native/presentation/lib/include/ioj/presentation/hud_changes.h"
+  :header "native/presentation/include/ioj/presentation/hud_changes.h"
   :header-include "ioj/presentation/hud_changes.h"
   :namespace ioj::presentation
   (record HudChanges

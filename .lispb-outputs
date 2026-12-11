@@ -179,7 +179,7 @@ native/player/include/ioj/input/input_command.h	player-input input_command	sandb
 native/player/include/ioj/input/physical/event_kind.h	player-input physical_event_kind	sandbox-code
 native/player/include/ioj/input/physical/physical_input_tables.h	player-input physical_input_tables	sandbox-code
 native/player/include/ioj/input/physical/window_input_events.h	player-input window_input_events	sandbox-code
-native/presentation/lib/include/ioj/presentation/hud_changes.h	s7-presentation-settings hud_changes	sandbox-code
+native/presentation/include/ioj/presentation/hud_changes.h	s7-presentation-settings hud_changes	sandbox-code
 native/profiles/lib/include/ioj/profiles/profile_metadata.h	profile-saves profile_metadata	sandbox-code
 native/profiles/lib/include/ioj/profiles/profile_metadata_reader.h	profile-saves profile_metadata	sandbox-code
 native/profiles/lib/include/ioj/profiles/profile_metadata_writer.h	profile-saves profile_metadata	sandbox-code
