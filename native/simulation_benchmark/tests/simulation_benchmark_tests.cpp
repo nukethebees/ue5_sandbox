@@ -230,7 +230,7 @@ TEST(SimulationBenchmarkRunner, RejectsPlayerBoundsOutsideTheCollisionGrid) {
     std::ofstream{file.path()} << R"((export level-definition)
         (define level-definition (level :id 'outside :title "Outside" :player 'pilot
             :settings (settings :entity-geometry (entity-geometry
-                :player-ship (mesh-bounds :half-extents '(100 100 100))))
+                :player-ship (mesh-bounds :half-extents #(100 100 100))))
             :entities (list (entity :id 'pilot :archetype 'player-fighter
                                     :team 'blue :position #(100000000 0 0))))))";
     auto result{run_benchmark({.level_path = file.path(), .simulated_seconds = 0.01})};
@@ -279,7 +279,7 @@ TEST(SimulationBenchmarkRunner, SaturatesAndMeasuresFighterStressScenario) {
 
 TEST(SimulationBenchmarkRunner, SparseChunkSizesPreserveOccupancyAndFleetOutcome) {
     auto const level_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts" /
-                          "BenchmarkFleet_01/BenchmarkFleet_01.scm"};
+                          "SparseFrontier/SparseFrontier.scm"};
     BenchmarkOptions options{.level_path = level_path, .simulated_seconds = 0.05, .chunk_side = 16};
     auto const small{run_benchmark(options)};
     ASSERT_TRUE(small) << small.error();
