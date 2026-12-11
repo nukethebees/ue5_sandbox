@@ -46,7 +46,7 @@ auto player_sim(LevelSim const& simulation) -> player::Sim const& {
     return *result;
 }
 
-auto velocity(LevelSim& simulation) -> Vector3d {
+auto velocity(LevelSim& simulation) -> Vector3f {
     return player_sim(simulation).physical_state().velocity;
 }
 

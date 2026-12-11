@@ -55,7 +55,7 @@ auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData 
     data.phase_memory_capacity_bytes = fixture.data.phase_memory_capacity_bytes;
     return data;
 }
-auto make_player_spawn(SimulationFixture const& fixture, Transform3d transform)
+auto make_player_spawn(SimulationFixture const& fixture, Transform3f transform)
     -> player::PlayerSpawnData {
     auto player{fixture.player};
     player.transform = transform;
@@ -115,7 +115,7 @@ auto add_capital_spawn(SimulationScenario& data,
         .id = levels::EntityId{"entity-" + std::to_string(index)},
         .archetype = levels::EntityArchetype::CapitalShip,
         .team = team,
-        .position = Vector3d{location},
+        .position = Vector3f{location},
         .health = health,
         .initial_spawn_delay = NonNegativeFinite<float>::make(initial_spawn_delay),
         .spawn_cooldown = NonNegativeFinite<float>::make(spawn_cooldown),
@@ -133,7 +133,7 @@ auto add_turret_spawn(SimulationScenario& data,
         .id = levels::EntityId{"entity-" + std::to_string(index)},
         .archetype = levels::EntityArchetype::StaticTurret,
         .team = team,
-        .position = Vector3d{location},
+        .position = Vector3f{location},
         .rotation = {rotation.pitch, rotation.yaw, rotation.roll},
         .health = health,
         .laser_damage = laser_damage,

@@ -41,20 +41,20 @@ auto scale(InputResponse const response, ControlsSettings const& settings) noexc
 }
 
 template <std::size_t N>
-auto apply_vector_response(Vector<double, N> value,
+auto apply_vector_response(Vector<float, N> value,
                            InputResponse const response,
                            FlightAxis const axis,
-                           ControlsSettings const& settings) noexcept -> Vector<double, N> {
+                           ControlsSettings const& settings) noexcept -> Vector<float, N> {
     if (response != InputResponse::TurnPointerDelta) {
         auto const threshold{clamp_dead_zone(settings.gamepad_turn_dead_zone)};
         auto const magnitude{size(value)};
         if (magnitude <= threshold) {
             return {};
         }
-        auto const output_magnitude{std::min((magnitude - threshold) / (1.0 - threshold), 1.0)};
+        auto const output_magnitude{std::min((magnitude - threshold) / (1.f - threshold), 1.f)};
         value *= output_magnitude / magnitude;
     }
-    value *= scale(response, settings);
+    value *= static_cast<float>(scale(response, settings));
     if (inverted(response, axis, settings)) {
         value.y() = -value.y();
     }
@@ -83,16 +83,16 @@ auto apply_response(float value,
     return static_cast<float>(value * scale(response, settings) *
                               (inverted(response, axis, settings) ? -1.0 : 1.0));
 }
-auto apply_response(Vector2d const value,
+auto apply_response(Vector2f const value,
                     InputResponse const response,
                     FlightAxis const axis,
-                    ControlsSettings const& settings) noexcept -> Vector2d {
+                    ControlsSettings const& settings) noexcept -> Vector2f {
     return apply_vector_response(value, response, axis, settings);
 }
-auto apply_response(Vector3d const value,
+auto apply_response(Vector3f const value,
                     InputResponse const response,
                     FlightAxis const axis,
-                    ControlsSettings const& settings) noexcept -> Vector3d {
+                    ControlsSettings const& settings) noexcept -> Vector3f {
     return apply_vector_response(value, response, axis, settings);
 }
 }

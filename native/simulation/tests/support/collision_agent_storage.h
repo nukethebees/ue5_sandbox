@@ -209,8 +209,8 @@ struct CollisionAgentStorage {
     FighterEntityData fighters;
     TurretEntityData turrets;
     std::vector<EntityId> player_ids;
-    Transform3d player_transform;
-    Vector3d player_velocity{};
+    Transform3f player_transform;
+    Vector3f player_velocity{};
     Team player_team{};
 };
 

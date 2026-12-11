@@ -456,8 +456,8 @@ void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_c
     }
 }
 void LevelSim::track_player_movement(EntityId const player,
-                                     Transform3d const& before,
-                                     Transform3d const& after) {
+                                     Transform3f const& before,
+                                     Transform3f const& after) {
     auto const before_location{Vector3f{before.location}};
     auto const after_location{Vector3f{after.location}};
     auto const before_rotation{Rotator3f{before.rotator()}};

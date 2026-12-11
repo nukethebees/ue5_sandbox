@@ -5,7 +5,7 @@
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/rotator3d.h>
 #include <ioj/sim/levels/level_sim.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 
 #include <sandbox/profiling/scope.h>
 
@@ -78,10 +78,10 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
                             settings.turrets.max_health.get().value()},
         .laser_reserve = settings.laser_projectiles.n_preallocated_instances.get()};
     if (auto const& view{options.observer_camera}) {
-        init.camera = Transform3d{.rotation = to_quaternion(Rotator3d{view->orientation}),
-                                  .location = Vector3d{view->position}};
+        init.camera = Transform3f{.rotation = to_quaternion(Rotator3d{view->orientation}),
+                                  .location = Vector3f{view->position}};
     } else if (auto const& camera{definition.camera()}) {
-        std::vector<Vector3d> positions;
+        std::vector<Vector3f> positions;
         positions.reserve(camera->target_entity_ids.size());
         for (auto const& id : camera->target_entity_ids) {
             positions.push_back(definition.entity(id).position);

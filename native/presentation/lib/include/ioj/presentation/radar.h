@@ -2,7 +2,7 @@
 
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/settings/radar.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 #include <ioj/ui/radar.h>
 #include <ioj/vector.h>
 
@@ -26,7 +26,7 @@ struct RadarCollectionResult {
 // The player marker is emitted last.
 auto collect_radar_instances(std::span<AgentDisplayBatch const> batches,
                              RadarContactColours const& contact_colours,
-                             Transform3d const& player_transform,
+                             Transform3f const& player_transform,
                              sim::EntityId player_id,
                              Team player_team,
                              settings::Radar const& settings,

@@ -31,8 +31,8 @@ struct EntityOverlay {
     SrgbColour background_colour{39, 39, 39, 217};
     SrgbColour fill_colour{89, 237, 124};
     float maximum_range{1e+06f};
-    ioj::Vector<double, 2> bar_size_pixels{64.0, 8.0};
-    ioj::Vector<double, 2> screen_offset_pixels{0.0, -24.0};
+    ioj::Vector<float, 2> bar_size_pixels{64.0, 8.0};
+    ioj::Vector<float, 2> screen_offset_pixels{0.0, -24.0};
     float minimum_bar_scale{0.5f};
     float maximum_bar_scale{2.0f};
     float inset_pixels{1.0f};

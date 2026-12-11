@@ -167,7 +167,7 @@ void update_turn(FlightInputState const& flight,
         auto direction{state.pointer_steering};
         direction.x() += flight.keyboard_turn.x();
         direction.y() += flight.keyboard_turn.y();
-        auto const scale{std::max(1.0, size(direction))};
+        auto const scale{std::max(1.f, size(direction))};
         auto const mouse{controls.unpack_mouse()};
         turn.x() =
             static_cast<float>(direction.x() / scale) * (mouse.invert_mouse_yaw ? -1.f : 1.f);

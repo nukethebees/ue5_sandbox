@@ -9,9 +9,11 @@
 #include <string>
 
 namespace numeric_conversion_test {
-template <auto Count>
+template <auto Count, typename T = float>
 struct IndexedSource {
-    constexpr auto operator[](int const index) const -> double { return index + 0.25; }
+    constexpr auto operator[](int const index) const -> T {
+        return static_cast<T>(index) + T{0.25};
+    }
 
     static constexpr auto NumComponents{Count};
 };
@@ -89,7 +91,7 @@ struct UpperEulerAccessors {
 };
 }
 
-TEST(NativeCoreVector3d, ExplicitStructuralConversionsPreserveComponentsAndDefaults) {
+TEST(NativeCoreVector, ExplicitStructuralConversionsPreserveComponentsAndDefaults) {
     using namespace ioj;
     using namespace numeric_conversion_test;
     auto const check{[]<typename Source>(Source const source) {
@@ -100,7 +102,6 @@ TEST(NativeCoreVector3d, ExplicitStructuralConversionsPreserveComponentsAndDefau
     check(UpperFields{});
     check(Accessors{});
     check(UpperAccessors{});
-    check(Quaternion4d{1.25, 2.5, 3.75, 4.5});
     EXPECT_EQ(Vector3f{}, (Vector3f{0.f, 0.f, 0.f}));
     EXPECT_EQ(Quaternion4f{}, (Quaternion4f{0.f, 0.f, 0.f, 1.f}));
     static_assert(!std::is_constructible_v<Vector3f, Vector2f>);
@@ -109,15 +110,15 @@ TEST(NativeCoreVector3d, ExplicitStructuralConversionsPreserveComponentsAndDefau
     static_assert(Quaternion4f{UpperFields{}}.z() == 3.75f);
 }
 
-TEST(NativeCoreVector3d, IndexedConversionsPreserveDimensionsAndDeduceScalarTypes) {
+TEST(NativeCoreVector, IndexedConversionsPreserveDimensionsAndDeduceScalarTypes) {
     using namespace ioj;
     using namespace numeric_conversion_test;
-    auto const check{[]<int N>() {
-        constexpr IndexedSource<N> source;
+    auto const check{[]<int N, typename T = float>() {
+        constexpr IndexedSource<N, T> source;
         constexpr Vector<float, N> converted{source};
         constexpr Vector deduced{source};
-        static_assert(std::same_as<std::remove_cv_t<decltype(deduced)>, Vector<double, N>>);
-        static_assert(!std::is_convertible_v<IndexedSource<N>, Vector<float, N>>);
+        static_assert(std::same_as<std::remove_cv_t<decltype(deduced)>, Vector<T, N>>);
+        static_assert(!std::is_convertible_v<IndexedSource<N, T>, Vector<float, N>>);
         static_assert(converted[N - 1] == N - 0.75f);
         auto const count{converted.elements.size()};
         for (std::size_t i{}; i < count; ++i) {
@@ -125,16 +126,15 @@ TEST(NativeCoreVector3d, IndexedConversionsPreserveDimensionsAndDeduceScalarType
             EXPECT_EQ(converted[i], static_cast<float>(i) + 0.25f);
         }
     }};
-    check.operator()<1>();
+    check.operator()<1, double>();
     check.operator()<2>();
     check.operator()<3>();
     check.operator()<4>();
-    check.operator()<7>();
+    check.operator()<7, double>();
 
     constexpr Vector from_reference{ReferenceSource{}};
     static_assert(std::same_as<std::remove_cv_t<decltype(from_reference)>, Vector3f>);
     EXPECT_EQ(from_reference, (Vector3f{1.f, 2.f, 3.f}));
-    EXPECT_EQ(Vector3d{from_reference}, (Vector3d{1., 2., 3.}));
     EXPECT_EQ(Vector{from_reference}, from_reference);
     EXPECT_EQ((Vector{std::array{1.f, 2.f, 3.f}}), from_reference);
 
@@ -149,7 +149,7 @@ TEST(NativeCoreVector3d, IndexedConversionsPreserveDimensionsAndDeduceScalarType
     static_assert(!IndexedComponents<IndexedSource<-1>>);
 }
 
-TEST(NativeCoreVector3d, ExplicitEulerConversionsDelegateToComponentConstruction) {
+TEST(NativeCoreVector, ExplicitEulerConversionsDelegateToComponentConstruction) {
     using namespace ioj;
     using namespace numeric_conversion_test;
     auto const check{[]<typename Source>(Source const source) {
@@ -175,19 +175,19 @@ static_assert(!HasZComponent<ioj::Vector<float, 2>>);
 static_assert(HasZComponent<ioj::Vector<float, 3>>);
 static_assert(!HasWComponent<ioj::Vector<float, 3>>);
 static_assert(HasWComponent<ioj::Vector<float, 4>>);
-static_assert(std::is_trivially_copyable_v<ioj::Vector3d>);
-static_assert(sizeof(ioj::Vector3d) == sizeof(double) * 3);
+static_assert(std::is_trivially_copyable_v<ioj::Vector3f>);
+static_assert(sizeof(ioj::Vector3f) == sizeof(float) * 3);
 static_assert(ioj::Vector<int, 3>{1, 2, 3} < ioj::Vector<int, 3>{1, 2, 4});
-static_assert(std::same_as<decltype(std::declval<ioj::Vector3d&>().x()), double&>);
-static_assert(std::same_as<decltype(std::declval<ioj::Vector3d const&>().x()), double const&>);
+static_assert(std::same_as<decltype(std::declval<ioj::Vector3f&>().x()), float&>);
+static_assert(std::same_as<decltype(std::declval<ioj::Vector3f const&>().x()), float const&>);
 
-TEST(NativeCoreVector3d, MovesTowardsTargetWithoutOvershoot) {
-    auto const current{ioj::Vector3d{3.0, 4.0, 0.0}};
-    auto const target{ioj::Vector3d{0.0, 0.0, 0.0}};
+TEST(NativeCoreVector, MovesTowardsTargetWithoutOvershoot) {
+    auto const current{ioj::Vector3f{3.0, 4.0, 0.0}};
+    auto const target{ioj::Vector3f{0.0, 0.0, 0.0}};
 
     auto const stepped{ioj::move_towards(current, target, 2.0)};
-    EXPECT_NEAR(stepped.x(), 1.8, 1.e-12);
-    EXPECT_NEAR(stepped.y(), 2.4, 1.e-12);
+    EXPECT_NEAR(stepped.x(), 1.8, 1.e-6);
+    EXPECT_NEAR(stepped.y(), 2.4, 1.e-6);
     EXPECT_DOUBLE_EQ(stepped.z(), 0.0);
     EXPECT_EQ(ioj::move_towards(current, target, 5.0), target);
     EXPECT_EQ(ioj::move_towards(current, target, 6.0), target);
@@ -205,7 +205,7 @@ struct VectorValidity {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-using VectorDimensionsCase = ioj::testing::TestCase<ioj::Vector3d, VectorValidity>;
+using VectorDimensionsCase = ioj::testing::TestCase<ioj::Vector3f, VectorValidity>;
 using VectorDimensions = testing::TestWithParam<VectorDimensionsCase>;
 
 TEST_P(VectorDimensions, ChecksFinitePositiveDimensions) {
@@ -222,13 +222,13 @@ constexpr VectorDimensionsCase dimension_cases[]{
     {"PositiveInfinity", {std::numeric_limits<double>::infinity(), 2, 3}, {false, false}},
     {"NotANumber", {1, std::numeric_limits<double>::quiet_NaN(), 3}, {false, false}},
     {"NegativeInfinity", {1, 2, -std::numeric_limits<double>::infinity()}, {false, false}}};
-INSTANTIATE_TEST_SUITE_P(NativeCoreVector3d,
+INSTANTIATE_TEST_SUITE_P(NativeCoreVector,
                          VectorDimensions,
                          testing::ValuesIn(dimension_cases),
                          [](auto const& info) { return std::string{info.param.name}; });
 
-TEST(NativeCoreVector3d, NaNComparisonIsUnordered) {
+TEST(NativeCoreVector, NaNComparisonIsUnordered) {
     auto const nan{std::numeric_limits<double>::quiet_NaN()};
-    ioj::Vector3d const unordered{nan, 0.0, 0.0};
+    ioj::Vector3f const unordered{nan, 0.0, 0.0};
     EXPECT_EQ(unordered <=> unordered, std::partial_ordering::unordered);
 }

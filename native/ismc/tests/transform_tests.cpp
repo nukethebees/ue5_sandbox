@@ -11,9 +11,14 @@ namespace ioj::ismc {
 namespace {
 auto angular_error(Quaternion4f original, Quaternion4f decoded) -> double {
     // Double precision avoids acos amplification of float dot-product rounding.
-    auto const first{Vector<double, 4>{original.components}};
-    auto const second{Vector<double, 4>{decoded.components}};
-    auto const cosine{dot(first, second) / std::sqrt(size_squared(first) * size_squared(second))};
+    auto const precise_dot{[](Quaternion4f left, Quaternion4f right) {
+        return static_cast<double>(left.x()) * right.x() +
+               static_cast<double>(left.y()) * right.y() +
+               static_cast<double>(left.z()) * right.z() +
+               static_cast<double>(left.w()) * right.w();
+    }};
+    auto const cosine{precise_dot(original, decoded) /
+                      std::sqrt(precise_dot(original, original) * precise_dot(decoded, decoded))};
     return 2.0 * std::acos(std::clamp(std::abs(cosine), 0.0, 1.0)) * 180.0 / std::numbers::pi;
 }
 

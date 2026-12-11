@@ -53,7 +53,7 @@ struct ExprLeaves {
 
     // EntityReachedPosition
     std::pmr::vector<LevelEntityRef> reached_entities;
-    std::pmr::vector<Vector3d> positions;
+    std::pmr::vector<Vector3f> positions;
     std::pmr::vector<double> radius_squared;
 
     // TimerElapsed

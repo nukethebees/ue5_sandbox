@@ -37,7 +37,14 @@ enum Kind : std::uint32_t {
     packaged_task = 1U << 15,
     regex = 1U << 16,
     union_type = 1U << 17,
+    vector2d = 1U << 18,
+    vector3d = 1U << 19,
+    vector4d = 1U << 20,
+    quaternion4d = 1U << 21,
+    transform3d = 1U << 22,
 };
+
+inline constexpr auto double_math{vector2d | vector3d | vector4d | quaternion4d | transform3d};
 
 struct Restriction {
     Kind kind;
@@ -63,6 +70,11 @@ inline constexpr Restriction restrictions[]{
     {packaged_task, diag::warn_ioj_packaged_task},
     {regex, diag::warn_ioj_regex},
     {union_type, diag::warn_ioj_union},
+    {vector2d, diag::warn_ioj_vector2d},
+    {vector3d, diag::warn_ioj_vector3d},
+    {vector4d, diag::warn_ioj_vector4d},
+    {quaternion4d, diag::warn_ioj_quaternion4d},
+    {transform3d, diag::warn_ioj_transform3d},
 };
 
 static llvm::StringRef standard_name(NamedDecl const* declaration) {
@@ -92,6 +104,45 @@ static std::uint32_t named_restriction(NamedDecl const* declaration) {
         .Case("promise", promise)
         .Case("packaged_task", packaged_task)
         .Default(0);
+}
+
+static llvm::StringRef ioj_name(NamedDecl const* declaration) {
+    if (!declaration || !declaration->getIdentifier()) {
+        return {};
+    }
+    auto const* owner{dyn_cast<NamespaceDecl>(declaration->getDeclContext())};
+    if (!owner || !owner->getDeclContext()->isTranslationUnit() || owner->getName() != "ioj") {
+        return {};
+    }
+    return declaration->getName();
+}
+
+static std::uint32_t double_math_restriction(TemplateDecl const* declaration,
+                                             llvm::ArrayRef<TemplateArgument> arguments) {
+    auto const name{ioj_name(declaration)};
+    if ((name != "Vector" && name != "Quaternion") || arguments.empty() ||
+        arguments.front().getKind() != TemplateArgument::Type ||
+        !declaration->getASTContext().hasSameType(arguments.front().getAsType(),
+                                                  declaration->getASTContext().DoubleTy)) {
+        return 0;
+    }
+    if (name == "Quaternion") {
+        return quaternion4d;
+    }
+    if (arguments.size() != 2 || arguments[1].getKind() != TemplateArgument::Integral) {
+        return 0;
+    }
+
+    switch (arguments[1].getAsIntegral().getLimitedValue()) {
+        case 2:
+            return vector2d;
+        case 3:
+            return vector3d;
+        case 4:
+            return vector4d;
+        default:
+            return 0;
+    }
 }
 
 static std::uint32_t factory_mask(NamedDecl const* callee) {
@@ -283,11 +334,15 @@ RestrictedTypes::Mask RestrictedTypes::inspect(QualType type, VisitedTypes& visi
                 mask |= restricted_types::regex;
             }
         } else {
+            if (restricted_types::ioj_name(record) == "Transform3d") {
+                mask |= restricted_types::transform3d;
+            }
             return mask | restricted_types::named_restriction(record);
         }
     }
 
     mask |= restricted_types::named_restriction(declaration);
+    mask |= restricted_types::double_math_restriction(declaration, arguments);
     if (declaration && restricted_types::standard_implementation(*declaration)) {
         return mask;
     }
@@ -559,6 +614,10 @@ RestrictedTypes::ValueUse
 }
 
 RestrictedTypes::Mask RestrictedTypes::expression_mask(Expr const& expression, ValueUse use) {
+    if (auto const* id{dyn_cast<CXXTypeidExpr>(&expression)}; id && id->isTypeOperand()) {
+        return classify(id->getTypeOperand(policy_.ast())) & restricted_types::double_math;
+    }
+
     if (auto const* lambda{dyn_cast<LambdaExpr>(&expression)}) {
         return classify(lambda->getCallOperator()->getReturnType());
     }
@@ -730,6 +789,11 @@ void RestrictedTypes::enter(Decl const& declaration) {
         mask = classify(field->getType());
     } else if (auto const* alias{dyn_cast<TypedefNameDecl>(&declaration)}) {
         mask = classify(alias->getUnderlyingType());
+    } else if (auto const* record{dyn_cast<CXXRecordDecl>(&declaration)};
+               record && record->isThisDeclarationADefinition()) {
+        for (auto const& base : record->bases()) {
+            diagnose(base.getBeginLoc(), classify(base.getType()) & restricted_types::double_math);
+        }
     }
 
     if (auto const report_mask{mask & ~current.owned}) {

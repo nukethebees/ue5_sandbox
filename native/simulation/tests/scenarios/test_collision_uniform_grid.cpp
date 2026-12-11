@@ -286,7 +286,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
         data,
         tests::make_player_spawn(
             config,
-            Transform3d{.rotation = Quaternion4d{}, .location = Vector3d{-1500.f, -1500.f, 0.f}}));
+            Transform3f{.rotation = Quaternion4f{}, .location = Vector3f{-1500.f, -1500.f, 0.f}}));
     tests::add_capital_spawn(data,
                              Vector3f{{-500.f, -500.f, 0.f}},
                              Team::Blue,

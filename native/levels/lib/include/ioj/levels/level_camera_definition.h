@@ -4,8 +4,8 @@
 #pragma once
 
 #include "ioj/levels/identifiers.h"
+#include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
-#include "ioj/vector_value_math.h"
 
 #include <array>
 #include <string_view>
@@ -20,7 +20,7 @@ struct LevelCameraDefinition {
     };
 
     std::vector<ioj::levels::EntityId> target_entity_ids{};
-    Vector3d offset_direction{};
+    Vector3f offset_direction{};
     double distance{};
 };
 } // namespace ioj::levels

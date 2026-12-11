@@ -225,9 +225,9 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:location` | `native_vector3d` | |
+| `:location` | `native_vector_3f` | |
 | `:rotation` | `geometry_quaternion` | |
-| `:scale` | `native_vector3d` | |
+| `:scale` | `native_vector_3f` | |
 
 ## `laser`
 
@@ -330,8 +330,8 @@
 | `:background-colour` | `srgb_colour` | |
 | `:fill-colour` | `srgb_colour` | |
 | `:maximum-range` | `float` | |
-| `:bar-size-pixels` | `settings_vector2d` | |
-| `:screen-offset-pixels` | `settings_vector2d` | |
+| `:bar-size-pixels` | `settings_vector2f` | |
+| `:screen-offset-pixels` | `settings_vector2f` | |
 | `:minimum-bar-scale` | `float` | |
 | `:maximum-bar-scale` | `float` | |
 | `:inset-pixels` | `float` | |

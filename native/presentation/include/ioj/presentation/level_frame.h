@@ -11,7 +11,7 @@
 #include <ioj/sim/player/player_event_kind.h>
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/sim_tick.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 
 #include <array>
 #include <cstdint>
@@ -21,12 +21,12 @@
 namespace ioj::presentation {
 struct PlayerFrame {
     Team team;
-    Transform3d transform;
-    Transform3d body_transform;
-    Transform3d middle_socket;
+    Transform3f transform;
+    Transform3f body_transform;
+    Transform3f middle_socket;
     float weapon_range;
     sim::ShipHealth health;
-    Vector3d velocity;
+    Vector3f velocity;
     sim::player::BoostBrakeState boost_brake_state;
 };
 

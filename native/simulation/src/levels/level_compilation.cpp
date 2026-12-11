@@ -6,7 +6,7 @@
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/sim_time.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 
 #include <algorithm>
 #include <array>

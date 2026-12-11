@@ -6,7 +6,6 @@
 #include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/vector.h"
-#include "ioj/vector_value_math.h"
 
 #include <array>
 #include <string_view>
@@ -35,9 +34,9 @@ struct AttachmentTransform {
 
     bool operator==(AttachmentTransform const&) const = default;
 
-    Vector3d location{};
-    ioj::Vector<double, 4> rotation{0., 0., 0., 1.};
-    Vector3d scale{1., 1., 1.};
+    Vector3f location{};
+    ioj::Vector<float, 4> rotation{0., 0., 0., 1.};
+    Vector3f scale{1., 1., 1.};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

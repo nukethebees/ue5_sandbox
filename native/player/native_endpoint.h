@@ -47,7 +47,7 @@ struct NativeEndpoint {
     void step_viewer(ViewerStep value) {
         append(NativeMessageKind::Viewer, outgoing_.viewer_steps, value);
     }
-    void present_steering(std::optional<Vector2d> value) {
+    void present_steering(std::optional<Vector2f> value) {
         append(NativeMessageKind::Steering, outgoing_.steering, value);
     }
     void present_settings(SettingsPresentation value) {

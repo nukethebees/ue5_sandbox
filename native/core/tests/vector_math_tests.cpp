@@ -10,8 +10,8 @@ TEST(NativeCoreVectorMath, ComparesWithinTolerance) {
     ioj::Vector3f const reference{1.f, 2.f, 3.f};
     EXPECT_TRUE(ioj::almost_equal(reference, ioj::Vector3f{1.f, 2.00005f, 3.f}, 1.e-4f));
     EXPECT_FALSE(ioj::almost_equal(reference, ioj::Vector3f{1.f, 2.001f, 3.f}, 1.e-4f));
-    EXPECT_TRUE(ioj::almost_equal(ioj::Vector2d{1, 2}, ioj::Vector2d{1.5, 2}, 0.5));
-    EXPECT_FALSE(ioj::almost_equal(ioj::Vector2d{1, 2}, ioj::Vector2d{1, 2.5}, 0.25));
+    EXPECT_TRUE(ioj::almost_equal(ioj::Vector2f{1, 2}, ioj::Vector2f{1.5, 2}, 0.5));
+    EXPECT_FALSE(ioj::almost_equal(ioj::Vector2f{1, 2}, ioj::Vector2f{1, 2.5}, 0.25));
 
     ioj::Vector<float, 1> const nan{std::numeric_limits<float>::quiet_NaN()};
     EXPECT_FALSE(ioj::almost_equal(nan, nan, 1.e-4f));

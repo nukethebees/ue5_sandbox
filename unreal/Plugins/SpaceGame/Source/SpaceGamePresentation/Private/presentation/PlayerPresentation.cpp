@@ -45,8 +45,9 @@ void FPlayerPresentation::tick(presentation::PlayerFrame const& state,
     resources_.root->SetWorldTransform(
         to_unreal(state.transform), false, nullptr, ETeleportType::TeleportPhysics);
     resources_.mesh->SetRelativeTransform(to_unreal(state.body_transform));
-    resources_.engine->SetVectorParameter(TEXT("ship_velocity"), to_unreal(state.velocity));
-    resources_.space_dust->update_motion(to_unreal(state.velocity));
+    FVector const velocity{to_unreal(state.velocity)};
+    resources_.engine->SetVectorParameter(TEXT("ship_velocity"), velocity);
+    resources_.space_dust->update_motion(velocity);
     for (auto const event : events) {
         if (event == sim::player::PlayerEventKind::BoostStarted) {
             resources_.pulse->Activate();

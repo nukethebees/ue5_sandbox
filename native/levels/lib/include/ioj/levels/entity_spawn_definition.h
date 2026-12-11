@@ -7,10 +7,10 @@
 #include "ioj/levels/entity_archetype.h"
 #include "ioj/levels/identifiers.h"
 #include "ioj/levels/team.h"
+#include "ioj/math_types.h"
 #include "ioj/rotator_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
-#include "ioj/vector_value_math.h"
 
 #include <array>
 #include <cstdint>
@@ -29,7 +29,7 @@ struct EntitySpawnDefinition {
     EntityId id{};
     EntityArchetype archetype{EntityArchetype::PlayerFighter};
     Team team{};
-    Vector3d position{};
+    Vector3f position{};
     Rotator3d rotation{};
     ioj::NonNegativeFinite<double> spawn_time_seconds{};
     std::optional<ioj::settings::PositiveHealth> health{};

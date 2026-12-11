@@ -30,7 +30,7 @@ auto make_world() -> SimulationScenario {
 }
 
 void add_moving_player(SimulationScenario& data,
-                       Vector3d const location = {},
+                       Vector3f const location = {},
                        float const cruise_speed = 0.f) {
     player::PlayerSpawnData spawn{};
     spawn.transform.location = location;
@@ -236,7 +236,7 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
     auto const lasers{simulation.read_access().lasers().get_entities()};
     ASSERT_EQ(lasers.num(), 1);
     EXPECT_NEAR(lasers.view_locations().ys()[0], 200.f, 0.001f);
-    EXPECT_FLOAT_EQ(lasers.view_velocities().ys()[0], 1000.f);
+    EXPECT_NEAR(lasers.view_velocities().ys()[0], 1000.f, 0.002f);
 }
 
 TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {

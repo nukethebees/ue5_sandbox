@@ -16,7 +16,7 @@
       :initializer #cpp{}cpp#
       :required true
       :s7-name "look-at")
-    (member offset_direction @native_vector3d :initializer #cpp{}cpp# :required true)
+    (member offset_direction @native_vector_3f :initializer #cpp{}cpp# :required true)
     (member distance double :initializer #cpp{}cpp# :required true)
     (projections (cpp))))
 

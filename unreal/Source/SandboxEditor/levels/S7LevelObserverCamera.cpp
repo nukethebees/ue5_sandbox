@@ -27,7 +27,7 @@ auto make_s7_observer_camera_transform(ULevel const& level,
     for (auto const& binding : document.entities) {
         bound.Add(binding.actor);
     }
-    std::vector<Vector3d> target_positions;
+    std::vector<Vector3f> target_positions;
     target_positions.reserve(document.camera.targets.Num());
     for (auto const target : document.camera.targets) {
         if (!IsValid(target) || target->GetLevel() != &level) {
@@ -42,13 +42,13 @@ auto make_s7_observer_camera_transform(ULevel const& level,
     }
 
     auto const transform{presentation::make_observer_camera_transform(
-        target_positions, Vector3d{document.camera.offset_direction}, document.camera.distance)};
+        target_positions, Vector3f{document.camera.offset_direction}, document.camera.distance)};
     if (!transform) {
         return ioj::err<Result>(
             TEXT("Observer camera needs finite targets, a non-zero direction, and "
                  "positive distance."));
     }
     return ioj::ok<Result>(
-        FObserverCameraPreview{to_unreal(transform->focus), to_unreal(transform->transform)});
+        FObserverCameraPreview{FVector{to_unreal(transform->focus)}, to_unreal(transform->transform)});
 }
 }

@@ -12,7 +12,7 @@
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -64,7 +64,7 @@ void Sim::initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityL
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::initialise");
 
-    state_.physical.velocity = Vector3d{};
+    state_.physical.velocity = Vector3f{};
     state_.resources.thrust_energy = config_.thrust_energy_max;
     state_.controller = {};
     state_.controller.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
@@ -299,7 +299,7 @@ void Sim::update_movement(float const dt, PlayerSimulationState& state) const no
             forward * (speed - static_cast<float>(dot(physical.velocity, forward)));
     }
 
-    physical.velocity = forward * std::min(size(physical.velocity), static_cast<double>(limit));
+    physical.velocity = forward * std::min(size(physical.velocity), limit);
     physical.transform.location += physical.velocity * dt;
 }
 
@@ -416,14 +416,14 @@ void Sim::fire_laser() {
 void Sim::materialize_fire_command(ActionInputs const inputs) {
     switch (laser_mode) {
         case ShipLaserMode::Single: {
-            std::array<Transform3d, 1> const fire_points{
+            std::array<Transform3f, 1> const fire_points{
                 (middle_socket * state_.presentation.body_transform * state_.physical.transform)};
             fire_lasers_from(inputs, fire_points);
             break;
         }
         case ShipLaserMode::Double:
         case ShipLaserMode::Hyper: {
-            std::array<Transform3d, 2> const fire_points{
+            std::array<Transform3f, 2> const fire_points{
                 left_socket * state_.presentation.body_transform * state_.physical.transform,
                 right_socket * state_.presentation.body_transform * state_.physical.transform};
             fire_lasers_from(inputs, fire_points);
@@ -436,7 +436,7 @@ void Sim::materialize_fire_command(ActionInputs const inputs) {
 }
 
 void Sim::fire_lasers_from(ActionInputs const inputs,
-                           std::span<Transform3d const> const fire_points) {
+                           std::span<Transform3f const> const fire_points) {
     auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
     auto const laser_columns{inputs.laser_simulation.append_spawn_requests(laser_count)};
     auto const locations{laser_columns.view_locations().resolve()};
@@ -519,7 +519,7 @@ auto Sim::energy() const -> float {
     return state_.resources.thrust_energy / config_.thrust_energy_max;
 }
 
-auto Sim::get_middle_socket() const -> Transform3d {
+auto Sim::get_middle_socket() const -> Transform3f {
     return middle_socket * state_.presentation.body_transform * state_.physical.transform;
 }
 auto Sim::laser_effective_range() const noexcept -> float {

@@ -363,9 +363,8 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
         auto const data{leaves.data_handles[leaf].index()};
         auto const position{output[row]};
         auto const target{leaves.positions[data]};
-        Vector3d const position_double{position.x(), position.y(), position.z()};
 
-        if (size_squared(position_double - target) <= leaves.radius_squared[data]) {
+        if (size_squared(position - target) <= leaves.radius_squared[data]) {
             leaves_.results[leaf] = true;
         }
     }

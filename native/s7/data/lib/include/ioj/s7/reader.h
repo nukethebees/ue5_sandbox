@@ -325,9 +325,14 @@ template <>
 struct TypeReader<Rotator3d> {
     static auto read(Reader const& reader, NodeIndex node, std::string_view path)
         -> ReadResult<Rotator3d> {
-        return s7::read<Vector<double, 3>>(reader, node, path).transform([](auto const& angles) {
-            return Rotator3d{angles.elements[0], angles.elements[1], angles.elements[2]};
-        });
+        if (reader.ast().node(node).kind != NodeKind::Vector) {
+            return read_error(
+                AstErrorCode::InvalidType, path, "Expected a numeric vector with 3 components");
+        }
+        return TypeReader<std::array<double, 3>>::elements(
+                   reader, reader.ast().children(node), path)
+            .transform(
+                [](auto const& angles) { return Rotator3d{angles[0], angles[1], angles[2]}; });
     }
 };
 

@@ -9,7 +9,7 @@
 #include <ioj/sim/collision/collision_grid_spec.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/sim/levels/hud_settings.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 
 #include <optional>
 #include <string_view>
@@ -28,7 +28,7 @@ struct LevelPresentationSetup {
     starfield::Settings starfield;
     EntityOverlayHealthMaximums health_maximums;
     std::int32_t laser_reserve;
-    std::optional<Transform3d> camera{};
+    std::optional<Transform3f> camera{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

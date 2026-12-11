@@ -213,7 +213,11 @@ struct TypeWriter<Vector<T, N>> {
 template <>
 struct TypeWriter<Rotator3d> {
     static auto write(SExprIR& ir, Rotator3d const& rotation) -> Expr {
-        return s7::write(ir, Vector<double, 3>{rotation.pitch, rotation.yaw, rotation.roll});
+        auto form{ir.form("float-vector")};
+        form.add(s7::write(ir, rotation.pitch));
+        form.add(s7::write(ir, rotation.yaw));
+        form.add(s7::write(ir, rotation.roll));
+        return form.build();
     }
 };
 

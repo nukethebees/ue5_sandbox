@@ -21,7 +21,7 @@ struct RadarScene {
         healths.push_back(health);
     }
 
-    auto collect(settings::Radar const& settings, Transform3d const& transform = {})
+    auto collect(settings::Radar const& settings, Transform3f const& transform = {})
         -> RadarCollectionResult {
         std::vector<AgentDisplayBatch> batches;
         auto const count{locations.num()};
@@ -119,13 +119,13 @@ TEST(RadarSource, UsesPlayerRelativeContactColours) {
 }
 
 TEST(RadarSource, UsesYawAndPitchButRemovesRollFromContactsAndHeadings) {
-    Transform3d const transform{.rotation = to_quaternion(Rotator3d{28., 37., 0.}),
+    Transform3f const transform{.rotation = to_quaternion(Rotator3d{28., 37., 0.}),
                                 .location = {1200., -500., 300.}};
     Vector3f const local_contact{50.f, 25.f, 20.f};
     RadarScene scene;
     scene.add(Vector3f{transform.location}, Team::Blue, EntityType::PlayerShip);
     scene.add(
-        Vector3f{transform.location + transform.transform_vector_no_scale(Vector3d{local_contact})},
+        Vector3f{transform.location + transform.transform_vector_no_scale(Vector3f{local_contact})},
         Team::Red,
         EntityType::Fighter);
     set_vector(

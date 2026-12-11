@@ -9,9 +9,9 @@
 
 namespace ioj::tests {
 static_assert(
-    std::is_same_v<decltype(std::declval<FiniteVector<double, 3> const&>().get()), Vector3d>);
-static_assert(sizeof(FiniteVector<double, 3>) == sizeof(Vector3d));
-static_assert(FiniteVector<double, 3>{Vector3d{1, 2, 3}}.get() == Vector3d{1, 2, 3});
+    std::is_same_v<decltype(std::declval<FiniteVector<float, 3> const&>().get()), Vector3f>);
+static_assert(sizeof(FiniteVector<float, 3>) == sizeof(Vector3f));
+static_assert(FiniteVector<float, 3>{Vector3f{1, 2, 3}}.get() == Vector3f{1, 2, 3});
 static_assert(NonNegativeFinite<double>{0}.get() == 0);
 static_assert(!std::default_initializable<Positive<int>>);
 static_assert(!std::default_initializable<NonEmptyString>);
@@ -27,18 +27,18 @@ TEST(ConstrainedValue, OwnsNonEmptyStringsAndSupportsFormatting) {
 }
 
 TEST(ConstrainedValue, RejectsNonFiniteVectorComponents) {
-    using FinitePosition = FiniteVector<double, 3>;
-    for (auto const invalid : {std::numeric_limits<double>::infinity(),
-                               -std::numeric_limits<double>::infinity(),
-                               std::numeric_limits<double>::quiet_NaN()}) {
+    using FinitePosition = FiniteVector<float, 3>;
+    for (auto const invalid : {std::numeric_limits<float>::infinity(),
+                               -std::numeric_limits<float>::infinity(),
+                               std::numeric_limits<float>::quiet_NaN()}) {
         for (std::size_t component{}; component < 3; ++component) {
-            Vector3d value{1, 2, 3};
+            Vector3f value{1, 2, 3};
             value[component] = invalid;
             EXPECT_FALSE(FinitePosition::try_make(value));
         }
     }
     EXPECT_TRUE(FinitePosition::try_make(
-        {std::numeric_limits<double>::lowest(), 0, std::numeric_limits<double>::max()}));
+        {std::numeric_limits<float>::lowest(), 0, std::numeric_limits<float>::max()}));
 }
 
 TEST(ConstrainedValue, PreservesNumericPoliciesAndFormatting) {

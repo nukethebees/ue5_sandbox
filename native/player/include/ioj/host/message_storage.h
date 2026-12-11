@@ -118,7 +118,7 @@ struct NativeMessageStorage {
     std::pmr::vector<levels::ControlContext> resume_contexts;
     std::pmr::vector<BenchmarkAction> benchmark_selections;
     std::pmr::vector<ViewerStep> viewer_steps;
-    std::pmr::vector<std::optional<Vector2d>> steering;
+    std::pmr::vector<std::optional<Vector2f>> steering;
     std::pmr::vector<SettingsPresentation> settings;
     std::pmr::vector<presentation::LevelCatalog> catalogs;
     std::pmr::vector<presentation::ProfilePresentation> profiles;

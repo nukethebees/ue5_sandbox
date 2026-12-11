@@ -32,7 +32,7 @@ struct EntityReachedPositionExpr {
     static constexpr ExprKind type() { return ExprKind::EntityReachedPosition; }
 
     EntityId entity{};
-    ioj::FiniteVector<double, 3> position{};
+    ioj::FiniteVector<float, 3> position{};
     ioj::NonNegativeFinite<double> radius{};
 };
 

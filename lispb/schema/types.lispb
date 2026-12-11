@@ -149,8 +149,7 @@
   (native_navigation_risk_code "ioj::sim::fighters::NavigationRiskCode")
   (native_navigation_scan_count "ioj::sim::fighters::NavigationScanCount")
   (native_avoidance_choice "ioj::sim::fighters::AvoidanceChoice"))
-(type native_transform3d :spelling "ioj::Transform3d" :header "ioj/transform3d.h")
-(type native_vector3d :spelling "ioj::Vector3d" :header "ioj/vector_value_math.h")
+(type native_transform3f :spelling "ioj::Transform3f" :header "ioj/transform3f.h")
 (types-from-header "ioj/levels/identifiers.h" ()
   (native_campaign_id "ioj::levels::CampaignId")
   (native_entity_ids "std::vector<ioj::levels::EntityId>")
@@ -225,7 +224,7 @@
   :spelling "std::vector<ioj::levels::authoring::UnlockInput>"
   :header "ioj/levels/authoring/positional_inputs.h")
 (type input_settings :spelling "ioj::settings::Settings" :header "ioj/settings/settings.h")
-(type settings_vector2d :spelling "ioj::Vector<double, 2>" :header "ioj/vector.h")
+(type settings_vector2f :spelling "ioj::Vector<float, 2>" :header "ioj/vector.h")
 (type catalog_paths
   :spelling "std::vector<ioj::s7::ReadResult<std::string>>"
   :header "ioj/s7/ast_result.h")
@@ -283,11 +282,11 @@
 
 (type input_logic :spelling "ioj::levels::LogicDefinition" :header "ioj/levels/logic_definition.h")
 
-(type geometry_quaternion :spelling "ioj::Vector<double, 4>" :header "ioj/vector.h")
+(type geometry_quaternion :spelling "ioj::Vector<float, 4>" :header "ioj/vector.h")
 (type geometry_launch_points
   :spelling "std::vector<ioj::settings::FighterLaunchPoint>"
   :header "ioj/settings/geometry_shapes.h")
-(type finite_position :spelling "ioj::FiniteVector<double, 3>" :header "ioj/constrained_vectors.h")
+(type finite_position :spelling "ioj::FiniteVector<float, 3>" :header "ioj/constrained_vectors.h")
 (type profile_score_records
   :spelling "std::vector<ioj::profiles::ScoreRecord>"
   :header "ioj/profiles/score_record.h")

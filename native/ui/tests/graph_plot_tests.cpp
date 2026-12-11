@@ -27,7 +27,7 @@ TEST(GraphPlot, ResolvesRangesAndTransformsImplicitSeries) {
 }
 
 TEST(GraphPlot, StepAfterAddsTransitionPoints) {
-    std::array<ioj::ui::graph::Point2d, 2> const points{{{0.0, 2.0}, {1.0, 4.0}}};
+    std::array<ioj::ui::graph::Point2f, 2> const points{{{0.0, 2.0}, {1.0, 4.0}}};
     auto const rendered{ioj::ui::graph::transform_points(
         points, {0.0, 1.0}, {2.0, 4.0}, 100.0f, 50.0f, ioj::ui::graph::Interpolation::StepAfter)};
     ASSERT_EQ(rendered.size(), 3);
@@ -45,7 +45,7 @@ TEST(GraphPlot, DecimationPreservesNarrowSpike) {
 
     auto const points{ioj::ui::graph::build_data_points({x, y}, {0.0, 999.0}, 32.0f)};
     EXPECT_LE(points.size(), 66);
-    EXPECT_NE(std::ranges::find(points, ioj::ui::graph::Point2d{501.0, 100.0}), points.end());
+    EXPECT_NE(std::ranges::find(points, ioj::ui::graph::Point2f{501.0, 100.0}), points.end());
 }
 
 TEST(GraphPlot, ResolvesYRangeInsideTheFixedXWindow) {
@@ -84,7 +84,7 @@ TEST(GraphPlot, RetainsNeighboursAcrossFixedWindowEdges) {
 
     auto const points{ioj::ui::graph::build_data_points({x, y}, {1.25, 1.75}, 100.0f)};
 
-    EXPECT_EQ(points, (std::vector<ioj::ui::graph::Point2d>{{1.0, 1.0}, {2.0, 2.0}}));
+    EXPECT_EQ(points, (std::vector<ioj::ui::graph::Point2f>{{1.0, 1.0}, {2.0, 2.0}}));
 }
 
 TEST(GraphPlot, FindsNearestVisibleXAcrossSeries) {

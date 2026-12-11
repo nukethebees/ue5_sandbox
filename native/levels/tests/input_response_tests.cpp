@@ -30,17 +30,17 @@ TEST(NativeInputResponse, RadialDeadZonePreservesDirectionSaturatesAndInvertsOnl
     ControlsSettings settings{.gamepad_turn_sensitivity = 2.0f, .gamepad_turn_dead_zone = 0.25f};
     settings.bit_options.set_invert_gamepad_pitch(true);
     EXPECT_EQ(
-        apply_response(Vector2d{0.1, 0.1}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings),
-        Vector2d{});
+        apply_response(Vector2f{0.1, 0.1}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings),
+        Vector2f{});
     auto const remapped{apply_response(
-        Vector2d{0.3, 0.4}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings)};
-    EXPECT_NEAR(remapped.x(), 0.4, 1.e-12);
-    EXPECT_NEAR(remapped.y(), -8.0 / 15.0, 1.e-12);
+        Vector2f{0.3, 0.4}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings)};
+    EXPECT_NEAR(remapped.x(), 0.4, 1.e-7);
+    EXPECT_NEAR(remapped.y(), -8.0 / 15.0, 1.e-7);
     auto const saturated{
-        apply_response(Vector3d{0, 3, 4}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings)};
+        apply_response(Vector3f{0, 3, 4}, InputResponse::GamepadTurn, FlightAxis::Pitch, settings)};
     EXPECT_DOUBLE_EQ(saturated.x(), 0.0);
-    EXPECT_NEAR(saturated.y(), -1.2, 1.e-12);
-    EXPECT_NEAR(saturated.z(), 1.6, 1.e-12);
+    EXPECT_NEAR(saturated.y(), -1.2, 1.e-7);
+    EXPECT_NEAR(saturated.z(), 1.6, 1.e-7);
 }
 
 TEST(NativeInputResponse, ClampsTuningWithoutRestrictingPointerMagnitude) {
@@ -54,7 +54,7 @@ TEST(NativeInputResponse, ClampsTuningWithoutRestrictingPointerMagnitude) {
         apply_response(800.0f, InputResponse::TurnPointerDelta, FlightAxis::None, settings), 4.0f);
     EXPECT_FLOAT_EQ(apply_response(1.0f, InputResponse::GamepadTurn, FlightAxis::None, settings),
                     1.0f);
-    EXPECT_EQ(apply_response(Vector3d{}, InputResponse::GamepadTurn, FlightAxis::None, settings),
-              Vector3d{});
+    EXPECT_EQ(apply_response(Vector3f{}, InputResponse::GamepadTurn, FlightAxis::None, settings),
+              Vector3f{});
 }
 }

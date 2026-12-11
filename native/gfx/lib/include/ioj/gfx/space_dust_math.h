@@ -11,8 +11,6 @@
 namespace ioj::space_dust {
 inline constexpr std::int32_t maximum_particle_count{2048};
 
-using WorldLocation = Vector<double, 3>;
-
 [[nodiscard]] inline auto normalise_tuning(Tuning tuning) noexcept -> Tuning {
     tuning.particle_count = std::clamp(tuning.particle_count, 0, maximum_particle_count);
     tuning.volume_dimensions.x() = std::max(tuning.volume_dimensions.x(), 1.0f);
@@ -44,11 +42,11 @@ using WorldLocation = Vector<double, 3>;
     return static_cast<float>(remainder);
 }
 
-[[nodiscard]] inline auto make_translation_phase(WorldLocation const world_location,
-                                                 Vector3f const volume_dimensions) noexcept
+[[nodiscard]] inline auto
+    make_translation_phase(double x, double y, double z, Vector3f const volume_dimensions) noexcept
     -> Vector3f {
-    return Vector3f{positive_modulo(world_location.x(), volume_dimensions.x()),
-                    positive_modulo(world_location.y(), volume_dimensions.y()),
-                    positive_modulo(world_location.z(), volume_dimensions.z())};
+    return Vector3f{positive_modulo(x, volume_dimensions.x()),
+                    positive_modulo(y, volume_dimensions.y()),
+                    positive_modulo(z, volume_dimensions.z())};
 }
 }

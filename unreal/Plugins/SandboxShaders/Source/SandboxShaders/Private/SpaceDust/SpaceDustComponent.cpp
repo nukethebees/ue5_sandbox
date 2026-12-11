@@ -391,8 +391,8 @@ void USpaceDustComponent::GetUsedMaterials(TArray<UMaterialInterface*>& out_mate
 
 void USpaceDustComponent::update_translation_phase() {
     auto const location{GetComponentLocation()};
-    auto const phase{space_dust::make_translation_phase({location.X, location.Y, location.Z},
-                                                        settings_.volume_dimensions)};
+    auto const phase{space_dust::make_translation_phase(
+        location.X, location.Y, location.Z, settings_.volume_dimensions)};
     translation_phase_ = FVector3f{phase.x(), phase.y(), phase.z()};
 }
 

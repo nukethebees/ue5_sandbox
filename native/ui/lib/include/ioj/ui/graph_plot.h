@@ -33,7 +33,6 @@ struct SeriesView {
     std::span<float const> y;
 };
 
-using Point2d = Vector2d;
 using Point2f = ioj::Point2f;
 
 struct LayoutSettings {
@@ -75,8 +74,8 @@ struct Tick {
                                    AxisSettings axis,
                                    Range x_range) noexcept -> Range;
 [[nodiscard]] auto build_data_points(SeriesView series, Range x_range, float plot_width)
-    -> std::vector<Point2d>;
-[[nodiscard]] auto transform_points(std::span<Point2d const> points,
+    -> std::vector<Point2f>;
+[[nodiscard]] auto transform_points(std::span<Point2f const> points,
                                     Range x_range,
                                     Range y_range,
                                     float plot_width,

@@ -51,7 +51,7 @@ auto check_fighters(ioj::levels::LevelDefinition const& level) -> bool {
         auto const team{wing < 10 ? ioj::Team::Blue : ioj::Team::Red};
         auto const& fighter{fighters[i]};
         if (fighter.archetype != ioj::levels::EntityArchetype::Fighter || fighter.team != team ||
-            fighter.position != ioj::Vector3d{x, y, z} || fighter.spawn_time_seconds.get() != 0 ||
+            fighter.position != ioj::Vector3f{x, y, z} || fighter.spawn_time_seconds.get() != 0 ||
             fighter.rotation != ioj::Rotator3d{0., wing < 10 ? 90. : -90., 0.} ||
             fighter.id.value != std::format("{:s}-fighter-{}", team, i % 50'000)) {
             std::println(stderr, "Unexpected fighter at row {}", i);

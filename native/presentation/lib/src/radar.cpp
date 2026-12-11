@@ -105,7 +105,7 @@ auto to_radar_position(Vector3f const local_delta, ioj::settings::Radar const& s
 
 auto collect_radar_instances(std::span<AgentDisplayBatch const> const batches,
                              RadarContactColours const& contact_colours,
-                             Transform3d const& player_transform,
+                             Transform3f const& player_transform,
                              sim::EntityId const player_id,
                              Team const player_team,
                              settings::Radar const& settings,
@@ -145,12 +145,11 @@ auto collect_radar_instances(std::span<AgentDisplayBatch const> const batches,
             if (size_squared(world_delta) >= range_squared) {
                 continue;
             }
-            auto const local_delta{
-                Vector3f{unrotate_vector(no_roll_rotation, Vector3d{world_delta})}};
+            auto const local_delta{unrotate_vector(no_roll_rotation, world_delta)};
             float heading{};
             if (type == EntityType::Fighter) {
                 auto const local_velocity{
-                    unrotate_vector(no_roll_rotation, Vector3d{batch.velocity(index)})};
+                    unrotate_vector(no_roll_rotation, batch.velocity(index))};
                 if (local_velocity.x() * local_velocity.x() +
                         local_velocity.y() * local_velocity.y() >
                     1.e-8) {

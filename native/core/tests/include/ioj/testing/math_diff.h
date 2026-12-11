@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/structural_diff.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 
 namespace ioj {
 template <typename T, std::size_t N>
@@ -23,7 +23,7 @@ void diff_members(Rotator<T> const& expected, Rotator<T> const& actual, DiffCont
 }
 
 inline void
-    diff_members(Transform3d const& expected, Transform3d const& actual, DiffContext& context) {
+    diff_members(Transform3f const& expected, Transform3f const& actual, DiffContext& context) {
     context.diff("rotation", expected.rotation, actual.rotation);
     context.diff("location", expected.location, actual.location);
     context.diff("scale", expected.scale, actual.scale);

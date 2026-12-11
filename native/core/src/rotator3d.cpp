@@ -5,7 +5,7 @@
 #include <numbers>
 
 namespace ioj {
-auto to_quaternion(Rotator3d const rotation) noexcept -> Quaternion4d {
+auto to_quaternion(Rotator3d const rotation) noexcept -> Quaternion4f {
     auto const half_radians{std::numbers::pi / 360.0};
     auto const pitch{std::fmod(rotation.pitch, 360.0) * half_radians};
     auto const yaw{std::fmod(rotation.yaw, 360.0) * half_radians};
@@ -16,17 +16,20 @@ auto to_quaternion(Rotator3d const rotation) noexcept -> Quaternion4d {
     auto const cy{std::cos(yaw)};
     auto const sr{std::sin(roll)};
     auto const cr{std::cos(roll)};
-    return {cr * sp * sy - sr * cp * cy,
-            -cr * sp * cy - sr * cp * sy,
-            cr * cp * sy - sr * sp * cy,
-            cr * cp * cy + sr * sp * sy};
+    return {static_cast<float>(cr * sp * sy - sr * cp * cy),
+            static_cast<float>(-cr * sp * cy - sr * cp * sy),
+            static_cast<float>(cr * cp * sy - sr * sp * cy),
+            static_cast<float>(cr * cp * cy + sr * sp * sy)};
 }
-auto to_rotator(Quaternion4d const q) noexcept -> Rotator3d {
+auto to_rotator(Quaternion4f const q) noexcept -> Rotator3d {
+    double const x{q.x()};
+    double const y{q.y()};
+    double const z{q.z()};
+    double const w{q.w()};
     auto const degrees{180.0 / std::numbers::pi};
-    auto const singularity{q.z() * q.x() - q.w() * q.y()};
+    auto const singularity{z * x - w * y};
     if (std::abs(singularity) > 0.4999995) {
-        auto yaw{std::fmod((singularity < 0.0 ? -2.0 : 2.0) * std::atan2(q.x(), q.w()) * degrees,
-                           360.0)};
+        auto yaw{std::fmod((singularity < 0.0 ? -2.0 : 2.0) * std::atan2(x, w) * degrees, 360.0)};
         if (yaw < 0.0) {
             yaw += 360.0;
         }
@@ -36,11 +39,7 @@ auto to_rotator(Quaternion4d const q) noexcept -> Rotator3d {
         return {singularity < 0.0 ? -90.0 : 90.0, yaw, 0.0};
     }
     return {std::asin(std::clamp(2.0 * singularity, -1.0, 1.0)) * degrees,
-            std::atan2(2.0 * (q.w() * q.z() + q.x() * q.y()),
-                       1.0 - 2.0 * (q.y() * q.y() + q.z() * q.z())) *
-                degrees,
-            std::atan2(-2.0 * (q.w() * q.x() + q.y() * q.z()),
-                       1.0 - 2.0 * (q.x() * q.x() + q.y() * q.y())) *
-                degrees};
+            std::atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)) * degrees,
+            std::atan2(-2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)) * degrees};
 }
 }

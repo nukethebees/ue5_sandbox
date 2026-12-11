@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "ioj/transform3d.h"
-#include "ioj/vector_value_math.h"
+#include "ioj/math_types.h"
+#include "ioj/transform3f.h"
 
 #include <array>
 #include <string_view>
@@ -13,7 +13,7 @@ namespace ioj::sim::player {
 struct PhysicalMovementState {
     static constexpr std::array<std::string_view, 2> member_names{"transform", "velocity"};
 
-    Transform3d transform{};
-    Vector3d velocity{};
+    Transform3f transform{};
+    Vector3f velocity{};
 };
 } // namespace ioj::sim::player

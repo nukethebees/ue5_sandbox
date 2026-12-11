@@ -14,7 +14,7 @@
 
 namespace ioj::sim {
 namespace {
-auto is_finite(Transform3d const& transform) -> bool {
+auto is_finite(Transform3f const& transform) -> bool {
     return is_finite(Vector3f{transform.location}) && is_finite(Vector3f{transform.scale}) &&
            is_finite(transform.rotation.components);
 }

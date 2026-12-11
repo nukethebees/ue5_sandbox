@@ -78,9 +78,9 @@
     (member position @native_vector_3f :initializer #cpp{}cpp# :finite true)
     (member direction @native_vector_3f :initializer #cpp{1.f, 0.f, 0.f}cpp# :finite true))
   (s7-settings-record AttachmentTransform "attachment-transform"
-    (member location @native_vector3d :initializer #cpp{}cpp#)
+    (member location @native_vector_3f :initializer #cpp{}cpp#)
     (member rotation @geometry_quaternion :initializer #cpp{0., 0., 0., 1.}cpp#)
-    (member scale @native_vector3d :initializer #cpp{1., 1., 1.}cpp#)))
+    (member scale @native_vector_3f :initializer #cpp{1., 1., 1.}cpp#)))
 
 (schema entity_definitions
   :header "native/levels/lib/include/ioj/settings/entity_definitions.h"

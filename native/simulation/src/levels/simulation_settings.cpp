@@ -100,8 +100,8 @@ auto validate_settings(settings::Settings const& settings)
 }
 
 namespace {
-auto transform(settings::AttachmentTransform const& value) -> Transform3d {
-    return {Quaternion4d{value.rotation}, value.location, value.scale};
+auto transform(settings::AttachmentTransform const& value) -> Transform3f {
+    return {Quaternion4f{value.rotation}, value.location, value.scale};
 }
 }
 

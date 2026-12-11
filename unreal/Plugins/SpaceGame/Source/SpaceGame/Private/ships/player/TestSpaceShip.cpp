@@ -68,10 +68,10 @@ ATestSpaceShip::ATestSpaceShip()
     configure_ship_mesh();
 }
 
-void ATestSpaceShip::present_player(Team player_team, sim::ShipHealth health, Vector3d velocity) {
+void ATestSpaceShip::present_player(Team player_team, sim::ShipHealth health, Vector3f velocity) {
     team = to_unreal(player_team);
     player_snapshot_.emplace(FShipHealth{health.health.value(), health.max_health.value()},
-                             to_unreal(velocity));
+                             FVector{to_unreal(velocity)});
 }
 
 void ATestSpaceShip::clear_player_frame() {

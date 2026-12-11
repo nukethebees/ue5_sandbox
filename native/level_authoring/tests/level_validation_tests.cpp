@@ -127,7 +127,7 @@ TEST(LevelDefinition, CameraPlacementMustBeFiniteAndNonZero) {
         expect_error(definition, DiagnosticCode::InvalidCameraDistance);
     }
     for (auto const direction :
-         {Vector3d{}, Vector3d{std::numeric_limits<double>::quiet_NaN(), 0., 0.}}) {
+         {Vector3f{}, Vector3f{std::numeric_limits<double>::quiet_NaN(), 0., 0.}}) {
         auto definition{camera_level()};
         definition.camera->offset_direction = direction;
         expect_error(definition, DiagnosticCode::InvalidCameraOffsetDirection);

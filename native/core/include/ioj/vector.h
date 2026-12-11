@@ -109,8 +109,6 @@ Vector(Source const&) -> Vector<std::remove_cvref_t<decltype(std::declval<Source
 
 using Vector2f = Vector<float, 2>;
 using Vector3f = Vector<float, 3>;
-using Vector2d = Vector<double, 2>;
-using Vector3d = Vector<double, 3>;
 using Point2f = Vector<float, 2>;
 using Point3f = Vector<float, 3>;
 }

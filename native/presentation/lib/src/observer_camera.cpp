@@ -4,8 +4,8 @@
 #include <numbers>
 
 namespace ioj::presentation {
-auto make_observer_camera_transform(std::span<Vector3d const> const target_positions,
-                                    Vector3d const offset_direction,
+auto make_observer_camera_transform(std::span<Vector3f const> const target_positions,
+                                    Vector3f const offset_direction,
                                     double const distance)
     -> std::optional<ObserverCameraTransform> {
     if (target_positions.empty() || !is_finite(offset_direction) || !std::isfinite(distance) ||
@@ -18,8 +18,8 @@ auto make_observer_camera_transform(std::span<Vector3d const> const target_posit
         return std::nullopt;
     }
 
-    Vector3d focus;
-    auto const count{static_cast<double>(target_positions.size())};
+    Vector3f focus;
+    auto const count{static_cast<float>(target_positions.size())};
     for (auto const position : target_positions) {
         if (!is_finite(position)) {
             return std::nullopt;
@@ -27,7 +27,7 @@ auto make_observer_camera_transform(std::span<Vector3d const> const target_posit
         focus += position / count;
     }
     auto const direction{offset_direction / direction_length};
-    auto const position{focus + direction * distance};
+    auto const position{focus + direction * static_cast<float>(distance)};
     if (!is_finite(focus) || !is_finite(position)) {
         return std::nullopt;
     }

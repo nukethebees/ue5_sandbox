@@ -70,7 +70,7 @@ auto spawn_player(UWorld& world,
 
 auto spawn_initial_camera(UWorld& world,
                           ASpaceGamePlayerController& player_controller,
-                          Transform3d const& initial_camera,
+                          Transform3f const& initial_camera,
                           FLevelLoadErrors& result,
                           levels::ControlContext const control_context) -> bool {
     auto const transform{to_unreal(initial_camera)};

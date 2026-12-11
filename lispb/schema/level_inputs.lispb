@@ -99,7 +99,7 @@
       :initializer #cpp{EntityArchetype::PlayerFighter}cpp#
       :required true)
     (member team ioj::Team :initializer #cpp{}cpp# :required true)
-    (member position @native_vector3d :initializer #cpp{}cpp# :required true)
+    (member position @native_vector_3f :initializer #cpp{}cpp# :required true)
     (member rotation @native_rotator_3d :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
     (member spawn_time_seconds @nonnegative_double
       :initializer #cpp{}cpp#

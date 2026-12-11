@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ioj/transform3d.h"
+#include "ioj/transform3f.h"
 
 #include <array>
 #include <string_view>
@@ -12,6 +12,6 @@ namespace ioj::sim::player {
 struct PlayerPresentationState {
     static constexpr std::array<std::string_view, 1> member_names{"body_transform"};
 
-    Transform3d body_transform{};
+    Transform3f body_transform{};
 };
 } // namespace ioj::sim::player

@@ -64,7 +64,7 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
     EXPECT_EQ(result->metadata().title, "Player Level");
     EXPECT_EQ(result->metadata().par_time_seconds, 75.5f);
     EXPECT_EQ(result->player_entity_id(), EntityId{"player"});
-    EXPECT_EQ(result->entity(EntityId{"player"}).position, (Vector3d{100., 200., 300.}));
+    EXPECT_EQ(result->entity(EntityId{"player"}).position, (Vector3f{100., 200., 300.}));
     EXPECT_EQ(result->entity(EntityId{"player"}).rotation, (Rotator3d{0., 45., 0.}));
     ASSERT_EQ(result->logic().rules[0].effects[0].kind(), EffectKind::Win);
     EXPECT_EQ(result->logic().payloads.wins[result->logic().rules[0].effects[0].index()].team,

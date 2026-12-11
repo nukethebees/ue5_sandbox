@@ -19,7 +19,7 @@ struct SimulationScenario {
 };
 auto make_fixture() -> SimulationFixture;
 auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData;
-auto make_player_spawn(SimulationFixture const& fixture, Transform3d transform = {})
+auto make_player_spawn(SimulationFixture const& fixture, Transform3f transform = {})
     -> player::PlayerSpawnData;
 auto add_player_spawn(SimulationScenario& data, player::PlayerSpawnData spawn) -> std::uint32_t;
 auto add_capital_spawn(SimulationScenario& data,

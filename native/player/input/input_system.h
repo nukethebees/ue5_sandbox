@@ -46,7 +46,7 @@ class InputSystem {
     auto commands() const -> std::span<InputCommand const> { return commands_; }
     auto keyboard() const -> KeyboardLayout const& { return devices_.keyboard(); }
     auto ship_input() -> sim::player::PlayerInputFrame;
-    auto steering() const -> std::optional<Vector2d> {
+    auto steering() const -> std::optional<Vector2f> {
         return state_.held.hold_to_steer() ? std::optional{state_.pointer_steering} : std::nullopt;
     }
 

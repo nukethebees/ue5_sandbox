@@ -180,8 +180,8 @@
   :namespace ioj::sim::player
   (record PhysicalMovementState
     :generate-member-names true
-    (member transform @native_transform3d :initializer #cpp{}cpp#)
-    (member velocity @native_vector3d :initializer #cpp{}cpp#)
+    (member transform @native_transform3f :initializer #cpp{}cpp#)
+    (member velocity @native_vector_3f :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_held_controls
@@ -235,7 +235,7 @@
   :namespace ioj::sim::player
   (record PlayerPresentationState
     :generate-member-names true
-    (member body_transform @native_transform3d :initializer #cpp{}cpp#)
+    (member body_transform @native_transform3f :initializer #cpp{}cpp#)
     (projections (cpp))))
 
 (schema native_player_player_simulation_state

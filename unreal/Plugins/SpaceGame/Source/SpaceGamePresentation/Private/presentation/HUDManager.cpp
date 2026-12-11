@@ -382,7 +382,7 @@ void FHUDManager::update_entity_count_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_entity_count_hud);
     hud.set_entity_counts(model_.entity_count_data());
 }
-void FHUDManager::update_crosshair(UShipHudWidget& hud, Transform3d const& aim_socket) const {
+void FHUDManager::update_crosshair(UShipHudWidget& hud, Transform3f const& aim_socket) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_crosshair);
     hud.set_crosshair_widget_visibility(ESlateVisibility::Visible);
     auto* const controller{hud.GetOwningPlayer()};
@@ -395,14 +395,14 @@ void FHUDManager::update_crosshair(UShipHudWidget& hud, Transform3d const& aim_s
     FVector2d far_screen_position{};
     constexpr bool player_viewport_relative{false};
     if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(controller,
-                                                                    to_unreal(near_world_position),
+                                                                    FVector{to_unreal(near_world_position)},
                                                                     near_screen_position,
                                                                     player_viewport_relative)) {
         UE_LOG(
             LogSandboxUI, Warning, TEXT("FHUDManager: Failed to project near crosshair position."));
     }
     if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(controller,
-                                                                    to_unreal(far_world_position),
+                                                                    FVector{to_unreal(far_world_position)},
                                                                     far_screen_position,
                                                                     player_viewport_relative)) {
         UE_LOG(

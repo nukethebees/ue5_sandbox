@@ -424,7 +424,7 @@ auto collect_editor_scene(ULevel const& level,
                 .id = entity_id,
                 .archetype = archetype,
                 .team = team,
-                .position = Vector3d{actor.GetActorLocation()},
+                .position = Vector3f{actor.GetActorLocation()},
                 .rotation = {rotation.Pitch, rotation.Yaw, rotation.Roll},
                 .spawn_time_seconds = *spawn_at};
             TCHAR const* invalid_field{};
@@ -481,7 +481,7 @@ auto collect_editor_scene(ULevel const& level,
     if (document.use_observer_camera) {
         input.player = {};
         input.camera = levels::LevelCameraDefinition{.offset_direction =
-                                                         Vector3d{document.camera.offset_direction},
+                                                         Vector3f{document.camera.offset_direction},
                                                      .distance = document.camera.distance};
         for (auto const actor : document.camera.targets) {
             auto const* entity{ids.Find(actor)};

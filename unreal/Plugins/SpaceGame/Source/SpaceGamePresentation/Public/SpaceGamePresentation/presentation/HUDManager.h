@@ -75,7 +75,7 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     void update_huds(presentation::HudChanges const& changes);
     void synchronise_hud(USimulationHudWidget& hud) const;
     void update_entity_count_hud(USimulationHudWidget& hud) const;
-    void update_crosshair(UShipHudWidget& hud, Transform3d const& aim_socket) const;
+    void update_crosshair(UShipHudWidget& hud, Transform3f const& aim_socket) const;
 
     presentation::HudModel model_;
     TArray<FRegisteredHud> registered_huds_;

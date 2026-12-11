@@ -40,7 +40,7 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     // Lifecycle and simulation binding
     /* **************************************** */
     ATestSpaceShip();
-    void present_player(Team player_team, sim::ShipHealth health, Vector3d velocity);
+    void present_player(Team player_team, sim::ShipHealth health, Vector3f velocity);
     void clear_player_frame();
 
     /* **************************************** */

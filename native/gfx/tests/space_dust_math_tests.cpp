@@ -57,9 +57,9 @@ TEST(NativeCoreSpaceDustMath, OrdersMotionVisibilityThresholds) {
 TEST(NativeCoreSpaceDustMath, WrapsLargeNegativeAndPeriodicLocations) {
     auto const dimensions{ioj::Vector3f{16000.0f, 12000.0f, 8000.0f}};
     auto const phase{ioj::space_dust::make_translation_phase(
-        {16'000'000'125.0, -12'000'000'250.0, 8'000'000'999.0}, dimensions)};
+        16'000'000'125.0, -12'000'000'250.0, 8'000'000'999.0, dimensions)};
     auto const repeated_phase{ioj::space_dust::make_translation_phase(
-        {16'000'016'125.0, -12'000'012'250.0, 8'000'008'999.0}, dimensions)};
+        16'000'016'125.0, -12'000'012'250.0, 8'000'008'999.0, dimensions)};
 
     EXPECT_EQ(phase, (ioj::Vector3f{125.0f, 11750.0f, 999.0f}));
     EXPECT_EQ(repeated_phase, phase);

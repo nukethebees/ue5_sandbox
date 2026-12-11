@@ -137,7 +137,7 @@ struct LevelSim {
 
     void collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts);
     void
-        track_player_movement(EntityId player, Transform3d const& before, Transform3d const& after);
+        track_player_movement(EntityId player, Transform3f const& before, Transform3f const& after);
     void detect_and_handle_overlaps(FrameMemoryResource& scratch);
 
     LevelState state_{LevelState::Uninitialised};

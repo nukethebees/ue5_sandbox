@@ -240,8 +240,8 @@ auto resolve_y_range(std::span<SeriesView const> const series,
 }
 
 auto build_data_points(SeriesView const series, Range const x_range, float const plot_width)
-    -> std::vector<Point2d> {
-    std::vector<Point2d> result;
+    -> std::vector<Point2f> {
+    std::vector<Point2f> result;
     if (series.y.empty()) {
         return result;
     }
@@ -325,7 +325,7 @@ auto build_data_points(SeriesView const series, Range const x_range, float const
     return result;
 }
 
-auto transform_points(std::span<Point2d const> const points,
+auto transform_points(std::span<Point2f const> const points,
                       Range const x_range,
                       Range const y_range,
                       float const plot_width,
@@ -340,7 +340,7 @@ auto transform_points(std::span<Point2d const> const points,
 
     auto const x_span{x_range.max - x_range.min};
     auto const y_span{y_range.max - y_range.min};
-    auto const transform{[&](Point2d const point) {
+    auto const transform{[&](Point2f const point) {
         auto const x_alpha{(point.x() - x_range.min) / x_span};
         auto const y_alpha{(point.y() - y_range.min) / y_span};
         return Point2f{static_cast<float>(x_alpha * plot_width),

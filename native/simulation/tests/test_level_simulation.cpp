@@ -192,7 +192,7 @@ TEST(NativeSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGe
     auto built{sim::make_level_simulation_init_data(*definition, std::move(geometry), {})};
     ASSERT_TRUE(built) << built.error().front();
     ASSERT_TRUE(built->player);
-    EXPECT_EQ(built->player->transform.location, (Vector3d{1200.0, 200.0, 0.0}));
+    EXPECT_EQ(built->player->transform.location, (Vector3f{1200.0, 200.0, 0.0}));
     EXPECT_EQ(built->player->team, Team::Blue);
     EXPECT_EQ(built->player->health.health, Health{275});
     EXPECT_EQ(built->player->left_socket, fixture.player.left_socket);
@@ -315,7 +315,7 @@ TEST(NativeSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) 
     auto data{make_battle()};
     data.logic.expressions = {data.logic.payloads.add(levels::EntityReachedPositionExpr{
                                   data.entities[0].id,
-                                  FiniteVector<double, 3>{Vector3d{-1000., 0., 0.}},
+                                  FiniteVector<float, 3>{Vector3f{-1000., 0., 0.}},
                                   NonNegativeFinite<double>{1.}}),
                               data.logic.payloads.add(levels::LatchedTrueExpr{0}),
                               data.logic.payloads.add(levels::NotExpr{{0}})};

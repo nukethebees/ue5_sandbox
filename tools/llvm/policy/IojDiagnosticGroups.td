@@ -31,12 +31,19 @@ def IojIostream : DiagGroup<"ioj-iostream">;
 def IojCerr : DiagGroup<"ioj-cerr">;
 def IojCout : DiagGroup<"ioj-cout">;
 
+def IojVector2d : DiagGroup<"ioj-vector2d">;
+def IojVector3d : DiagGroup<"ioj-vector3d">;
+def IojVector4d : DiagGroup<"ioj-vector4d">;
+def IojQuaternion4d : DiagGroup<"ioj-quaternion4d">;
+def IojTransform3d : DiagGroup<"ioj-transform3d">;
+
 def IojArchitecture : DiagGroup<"ioj-architecture", [
     IojPair, IojTuple, IojVariant, IojDeque, IojList, IojForwardList,
     IojSharedPtr, IojWeakPtr, IojFunction, IojMoveOnlyFunction, IojAny,
     IojMultimap, IojMultiset, IojFuture, IojPromise, IojPackagedTask, IojRegex,
     IojUnion, IojBoolMember, IojOptionalMember, IojVirtual, IojUnionDeclaration,
-    IojUnionAccess, IojExceptions, IojRestrictedFunction, IojIostream, IojCerr, IojCout]>;
+    IojUnionAccess, IojExceptions, IojRestrictedFunction, IojIostream, IojCerr, IojCout,
+    IojVector2d, IojVector3d, IojVector4d, IojQuaternion4d, IojTransform3d]>;
 def IojSimulation : DiagGroup<"ioj-simulation", [
     IojLoopConditionCall, IojLoopViewAccessorCall, IojLoopViewConstruction]>;
 def IojPolicy : DiagGroup<"ioj-policy", [IojArchitecture, IojSimulation]>;

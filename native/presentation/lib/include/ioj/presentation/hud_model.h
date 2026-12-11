@@ -8,7 +8,7 @@
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/levels/hud_settings.h>
 #include <ioj/sim/levels/hud_update_period.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 
 #include <cstdint>
 #include <optional>
@@ -16,7 +16,7 @@
 namespace ioj::presentation {
 struct PlayerHudData {
     sim::ShipHealth health;
-    Transform3d aim_socket;
+    Transform3f aim_socket;
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

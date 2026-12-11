@@ -104,5 +104,4 @@ template <std::floating_point T>
 }
 
 using Quaternion4f = Quaternion<float>;
-using Quaternion4d = Quaternion<double>;
 }

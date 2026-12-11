@@ -23,8 +23,8 @@ target_sources(native-core
     "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
     src/rotator_math.cpp
     include/ioj/math_types.h
-    include/ioj/transform3d.h
-    src/transform3d.cpp
+    include/ioj/transform3f.h
+    src/transform3f.cpp
     include/ioj/memory/allocation.h
     include/ioj/memory/bump_resource.h
     include/ioj/memory/statistics.h

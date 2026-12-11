@@ -68,4 +68,15 @@ def warn_ioj_loop_view_accessor_call : IojWarning<IojLoopViewAccessorCall,
 def warn_ioj_loop_view_construction : IojWarning<IojLoopViewConstruction,
     "view is constructed inside a loop; resolve the view before entering the loop">;
 
+def warn_ioj_vector2d : IojWarning<IojVector2d,
+    "use Vector2f in place of ioj::Vector2d in native C++">;
+def warn_ioj_vector3d : IojWarning<IojVector3d,
+    "use Vector3f in place of ioj::Vector3d in native C++">;
+def warn_ioj_vector4d : IojWarning<IojVector4d,
+    "use Vector<float, 4> in place of ioj::Vector4d in native C++">;
+def warn_ioj_quaternion4d : IojWarning<IojQuaternion4d,
+    "use Quaternion4f in place of ioj::Quaternion4d in native C++">;
+def warn_ioj_transform3d : IojWarning<IojTransform3d,
+    "use Transform3f in place of ioj::Transform3d in native C++">;
+
 }

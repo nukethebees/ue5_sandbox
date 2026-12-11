@@ -19,7 +19,7 @@
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/player/trigger_mode.h>
 #include <ioj/sim/sim_clock.h>
-#include <ioj/transform3d.h>
+#include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 
 #include <cstdint>
@@ -43,11 +43,11 @@ struct PlayerSpawnData {
     PlayerSimConfig config;
     Team team{Team::White};
 
-    Transform3d transform{Transform3d{}};
-    Transform3d body_transform{Transform3d{}};
-    Transform3d left_socket{Transform3d{}};
-    Transform3d right_socket{Transform3d{}};
-    Transform3d middle_socket{Transform3d{}};
+    Transform3f transform{Transform3f{}};
+    Transform3f body_transform{Transform3f{}};
+    Transform3f left_socket{Transform3f{}};
+    Transform3f right_socket{Transform3f{}};
+    Transform3f middle_socket{Transform3f{}};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
     ShipTriggerMode laser_trigger_mode{ShipTriggerMode::Burst3};
@@ -99,7 +99,7 @@ struct Sim {
 
     auto speed() const noexcept -> float;
     auto energy() const -> float;
-    auto get_middle_socket() const -> Transform3d;
+    auto get_middle_socket() const -> Transform3f;
     auto laser_effective_range() const noexcept -> float;
 
     /* **************************************** */
@@ -108,9 +108,9 @@ struct Sim {
     EntityId unique_entity_id;
     Team team{Team::White};
 
-    Transform3d left_socket{Transform3d{}};
-    Transform3d right_socket{Transform3d{}};
-    Transform3d middle_socket{Transform3d{}};
+    Transform3f left_socket{Transform3f{}};
+    Transform3f right_socket{Transform3f{}};
+    Transform3f middle_socket{Transform3f{}};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
     float laser_shot_cooldown{0.f};
@@ -147,7 +147,7 @@ struct Sim {
     void update_laser_firing();
     void fire_laser();
     void materialize_fire_command(ActionInputs const inputs);
-    void fire_lasers_from(ActionInputs const inputs, std::span<Transform3d const> fire_points);
+    void fire_lasers_from(ActionInputs const inputs, std::span<Transform3f const> fire_points);
 
     /* **************************************** */
     // Health

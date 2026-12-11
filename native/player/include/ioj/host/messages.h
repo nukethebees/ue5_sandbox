@@ -133,7 +133,7 @@ struct NativeMessages {
     MessageSpan<levels::ControlContext> resume_contexts;
     MessageSpan<BenchmarkAction> benchmark_selections;
     MessageSpan<ViewerStep> viewer_steps;
-    MessageSpan<std::optional<Vector2d>> steering;
+    MessageSpan<std::optional<Vector2f>> steering;
     MessageSpan<SettingsPresentationView> settings;
     MessageSpan<presentation::LevelCatalogView> catalogs;
     MessageSpan<presentation::ProfileView> profiles;

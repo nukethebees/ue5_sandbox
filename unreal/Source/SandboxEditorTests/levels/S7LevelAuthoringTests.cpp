@@ -605,7 +605,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                                  definition->metadata().title == "Base suffix");
             TestRunner->TestTrue(TEXT("Human position transform executes once"),
                                  definition->entities().front().position ==
-                                     ioj::Vector3d{110., 10., 10.});
+                                     ioj::Vector3f{110., 10., 10.});
             if (!assert_success(*TestRunner,
                                 TEXT("Export unchanged baseline"),
                                 ioj::editor::export_s7_editor_config(level, document))) {

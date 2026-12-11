@@ -12,14 +12,14 @@ auto apply_response(float value,
                     InputResponse response,
                     FlightAxis axis,
                     ControlsSettings const& settings) noexcept -> float;
-auto apply_response(Vector2d value,
+auto apply_response(Vector2f value,
                     InputResponse response,
                     FlightAxis axis,
-                    ControlsSettings const& settings) noexcept -> Vector2d;
-auto apply_response(Vector3d value,
+                    ControlsSettings const& settings) noexcept -> Vector2f;
+auto apply_response(Vector3f value,
                     InputResponse response,
                     FlightAxis axis,
-                    ControlsSettings const& settings) noexcept -> Vector3d;
+                    ControlsSettings const& settings) noexcept -> Vector3f;
 
 auto is_pause_button(FlightBindings const& bindings, PhysicalKey key) -> bool;
 
