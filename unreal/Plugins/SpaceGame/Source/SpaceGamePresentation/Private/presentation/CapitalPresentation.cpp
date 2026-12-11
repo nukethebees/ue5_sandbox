@@ -1,5 +1,6 @@
 #include "SpaceGamePresentation/presentation/CapitalPresentation.h"
 
+#include "ExplosionEffectConversion.h"
 #include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
@@ -17,16 +18,27 @@
 
 namespace ioj {
 FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& component,
+                                           UInstancedStaticMeshComponent& dying_hulls,
+                                           UExplosionEffectRendererComponent& explosions,
                                            FTeamColours const& team_colours)
     : instances{&component}
+    , dying_hulls_{dying_hulls}
+    , explosions_{explosions}
     , team_colours_{team_colours} {}
 
-void FCapitalPresentation::set_actor_config(FCapitalShipConfig const* new_config) noexcept {
+void
+    FCapitalPresentation::set_actor_config(FCapitalShipConfig const* new_config,
+                                           settings::CapitalPresentation const& settings) noexcept {
     actor_config = new_config;
+    settings_ = &settings;
 }
 
 void FCapitalPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
+    dying_hulls_.ClearInstances();
+    pending_explosions_.Reset();
+    due_explosions_.Reset();
+    death_clock_ = 0.0;
 }
 
 void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
@@ -56,6 +68,7 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
     auto const count{changes.kinds.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
+            start_death_sequence(changes.indices[row]);
             instances->RemoveInstance(changes.indices[row]);
         } else {
             FTransform const transform{FRotator{to_unreal(changes.rotations[row])},
@@ -71,12 +84,13 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
 }
 
 void FCapitalPresentation::configure_ismc() {
-    batch::configure_ismc(*instances,
-                          {
-                              .mesh = actor_config->mesh.Get(),
-                              .material = actor_config->material.Get(),
-                              .num_custom_data_floats = n_custom_ismc_floats,
-                          });
+    batch::FIsmcConfig const config{
+        .mesh = actor_config->mesh.Get(),
+        .material = actor_config->material.Get(),
+        .num_custom_data_floats = n_custom_ismc_floats,
+    };
+    batch::configure_ismc(*instances, config);
+    batch::configure_ismc(dying_hulls_, config);
 }
 
 void FCapitalPresentation::add_initial_visual_instances(
@@ -115,6 +129,77 @@ void FCapitalPresentation::add_initial_visual_instances(
     constexpr bool update_navigation{false};
     instances->AddInstances(transforms, return_indices, is_world_space, update_navigation);
     instances->SetCustomData(0, n_to_add - 1, custom_data, true);
+}
+
+void FCapitalPresentation::start_death_sequence(int32 live_index) {
+    FTransform world_transform;
+    bool const found{instances->GetInstanceTransform(live_index, world_transform, true)};
+    check(found);
+    auto const dying_id{dying_hulls_.AddInstanceById(world_transform, true)};
+    auto const rgb{MakeArrayView(instances->PerInstanceSMCustomData)
+                       .Slice(live_index * n_custom_ismc_floats, n_custom_ismc_floats)};
+    dying_hulls_.SetCustomDataById(dying_id, rgb);
+
+    static FVector const hull_points[]{
+        {-0.65, 1.0, 0.15},
+        {0.72, -0.15, 1.0},
+        {-1.0, -0.1, -0.25},
+        {0.40, -1.0, 0.20},
+        {-0.25, 0.25, -1.0},
+        {0.88, 1.0, -0.15},
+        {-0.42, -0.80, 1.0},
+        {1.0, -0.45, -0.30},
+        {-0.72, -1.0, -0.15},
+        {0.65, 0.30, -1.0},
+        {-1.0, 0.60, 0.25},
+        {0.15, 1.0, 0.55},
+        {0.10, 0.65, 1.0},
+        {1.0, 0.15, -0.70},
+        {-0.10, -1.0, 0.55},
+        {-0.80, -0.10, -1.0},
+        {-1.0, -0.65, 0.40},
+        {1.0, 0.20, 0.15},
+    };
+    auto const burst_count{settings_->n_small_explosions};
+    auto const interval{settings_->time_between_explosions};
+    auto const finale_time{burst_count > 0 ? interval * static_cast<float>(burst_count - 1) +
+                                                 settings_->large_explosion_delay
+                                           : 0.f};
+    auto const bounds{actor_config->mesh->GetBounds()};
+    auto const burst{to_unreal(settings_->small_death_explosion)};
+    for (int32 index{}; index < burst_count; ++index) {
+        auto const point{hull_points[index % UE_ARRAY_COUNT(hull_points)]};
+        auto const location{
+            world_transform.TransformPosition(bounds.Origin + bounds.BoxExtent * point)};
+        pending_explosions_.HeapPush(FPendingExplosion{
+            death_clock_ + interval * static_cast<float>(index), {FVector3f{location}, burst}});
+    }
+
+    auto finale{to_unreal(settings_->main_death_explosion)};
+    auto const world_extent{bounds.BoxExtent * world_transform.GetScale3D().GetAbs()};
+    finale.radius = FMath::Max(finale.radius, static_cast<float>(4.0 * world_extent.GetMax()));
+    pending_explosions_.HeapPush(
+        FPendingExplosion{death_clock_ + finale_time,
+                          {FVector3f{world_transform.TransformPosition(bounds.Origin)}, finale},
+                          dying_id});
+}
+
+void FCapitalPresentation::advance_death_clock(float dt) {
+    death_clock_ += dt;
+}
+
+void FCapitalPresentation::publish_due_explosions() {
+    while (!pending_explosions_.IsEmpty() && pending_explosions_.HeapTop().due <= death_clock_) {
+        FPendingExplosion entry;
+        pending_explosions_.HeapPop(entry, EAllowShrinking::No);
+        due_explosions_.Add(entry.spawn);
+        if (entry.hull.IsValid()) {
+            dying_hulls_.RemoveInstanceById(entry.hull);
+        }
+    }
+
+    explosions_.spawn_explosions(due_explosions_);
+    due_explosions_.Reset();
 }
 
 void FCapitalPresentation::validate_array_sizes(int32 count) const {

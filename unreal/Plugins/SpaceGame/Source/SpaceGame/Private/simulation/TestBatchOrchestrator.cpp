@@ -14,6 +14,7 @@
 
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
 #include <SandboxShaders/GpuStarfield/GpuStarfieldActor.h>
 
 #include "Logging/LogVerbosity.h"
@@ -43,9 +44,15 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     laser_instances_->SetupAttachment(RootComponent);
     spark_renderer_ = CreateDefaultSubobject<USparkRendererComponent>(TEXT("Sparks"));
     spark_renderer_->SetupAttachment(RootComponent);
+    explosion_renderer_ =
+        CreateDefaultSubobject<UExplosionEffectRendererComponent>(TEXT("Explosions"));
+    explosion_renderer_->SetupAttachment(RootComponent);
     capital_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("CapitalShips"));
     capital_instances_->SetupAttachment(RootComponent);
+    dying_capital_instances_ =
+        CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("DyingCapitalShips"));
+    dying_capital_instances_->SetupAttachment(RootComponent);
     fighter_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Fighters"));
     fighter_instances_->SetupAttachment(RootComponent);
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
@@ -57,6 +64,7 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     set_actor_component_mobility(*this, EComponentMobility::Static);
     laser_instances_->SetMobility(EComponentMobility::Movable);
     fighter_instances_->SetMobility(EComponentMobility::Movable);
+    explosion_renderer_->SetMobility(EComponentMobility::Movable);
     soft_target_instances_->SetMobility(EComponentMobility::Movable);
     bind_presentation_components();
 }
@@ -239,9 +247,11 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
 void ATestBatchOrchestrator::bind_presentation_components() {
     presentation_host_.bind_components({.lasers = laser_instances_,
                                         .capital_ships = capital_instances_,
+                                        .dying_capital_ships = dying_capital_instances_,
                                         .fighters = fighter_instances_,
                                         .turrets = turret_instances_,
                                         .sparks = spark_renderer_,
+                                        .explosions = explosion_renderer_,
                                         .soft_targets = soft_target_instances_,
                                         .collision_grid = collision_grid_visualization});
 }
