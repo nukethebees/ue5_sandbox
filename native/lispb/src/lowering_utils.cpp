@@ -167,13 +167,13 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
             }
             return ir.literal(integer.magnitude);
         }
-        case InitializerKind::single:
-            return ir.literal(values.singles[index]);
-        case InitializerKind::floating:
+        case InitializerKind::float32:
+            return ir.literal(values.float32_values[index]);
+        case InitializerKind::float64:
             if (ir.types.spelling(destination) == "float") {
-                return ir.literal(static_cast<float>(values.floats[index]));
+                return ir.literal(static_cast<float>(values.float64_values[index]));
             }
-            return ir.literal(values.floats[index]);
+            return ir.literal(values.float64_values[index]);
         case InitializerKind::boolean:
             return ir.literal(index != 0);
         case InitializerKind::string:

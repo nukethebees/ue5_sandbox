@@ -280,10 +280,10 @@ class Renderer {
                 auto const magnitude{static_cast<double>(integer.magnitude)};
                 return ir_.literal(integer.negative ? -magnitude : magnitude);
             }
-            case ValueKind::single:
-                return ir_.literal(document_.values.singles[index]);
-            case ValueKind::number:
-                return ir_.literal(document_.values.numbers[index]);
+            case ValueKind::float32:
+                return ir_.literal(document_.values.float32_values[index]);
+            case ValueKind::float64:
+                return ir_.literal(document_.values.float64_values[index]);
             case ValueKind::boolean:
                 return ir_.literal(document_.values.booleans[index] != 0);
             default:

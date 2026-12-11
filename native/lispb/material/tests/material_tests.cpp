@@ -5,6 +5,7 @@
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/reader.h>
+#include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <material_gen/BlendMode.h>
@@ -326,6 +327,46 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
     ASSERT_NE(sampled, binding_ids.end());
     EXPECT_EQ(material.nodes.kind(material.bindings.node[(*sampled).value]), NodeKind::sample);
     EXPECT_EQ(material.nodes.type(material.bindings.node[(*sampled).value]), ValueType::float4);
+}
+
+TEST(MaterialFrontend, DirectEvaluatedAndMacroNumericConstantsAgree) {
+    constexpr std::string_view source{R"(
+(defmacro numeric-binding ()
+  `(let generated ,(+ 16777216f32 1e0f32)))
+(material M_Numbers
+  (asset "/Game/Generated/Materials/M_Numbers") (domain ui) (blend additive)
+  (let direct 16777217f32)
+  (let evaluated (+ 16777216f32 1e0f32))
+  (numeric-binding)
+  (let vector `(float4 010 -0B10 +1E2f32 16777217f64))
+  (emissive `(float3 direct evaluated generated)))
+)"};
+    AnalyzedMaterial const result{"numbers.lispb", source};
+    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    auto const& material{result.material};
+    ASSERT_EQ(material.bindings.node.size(), 4u);
+    for (auto const node : std::span{material.bindings.node}.first(3)) {
+        ASSERT_EQ(material.nodes.kind(node), NodeKind::constant);
+        EXPECT_EQ(material.nodes.constant(node, 0), 16777216.);
+    }
+
+    auto const vector{material.bindings.node.back()};
+    ASSERT_EQ(material.nodes.kind(vector), NodeKind::constant);
+    EXPECT_EQ(material.nodes.type(vector), ValueType::float4);
+    EXPECT_EQ(material.nodes.constant(vector, 0), 10.);
+    EXPECT_EQ(material.nodes.constant(vector, 1), -2.);
+    EXPECT_EQ(material.nodes.constant(vector, 2), 100.);
+    EXPECT_EQ(material.nodes.constant(vector, 3), 16777217.);
+}
+
+TEST(MaterialFrontend, RejectsInvalidNumericLiteralsInsideQuotedExpressions) {
+    for (auto const literal : {"0o10", "0b102", "5.0f", "1e+f64", "1e400"}) {
+        SCOPED_TRACE(literal);
+        auto const source{std::string{"(material M (asset \"/Game/Generated/Materials/M\") "
+                                      "(domain ui) (blend additive) (emissive '(float3 0 0 "} +
+                          literal + ")))"};
+        EXPECT_THROW(AnalyzedMaterial("invalid.lispb", source), lispb::SourceError);
+    }
 }
 
 TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderLeaves) {

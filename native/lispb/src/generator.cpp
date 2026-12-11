@@ -250,12 +250,12 @@ class ModuleLowering : public CppIRBuilder {
                     case InitializerKind::integer:
                         expression = lispb::to_string(payloads.integers[value.index]);
                         break;
-                    case InitializerKind::single:
+                    case InitializerKind::float32:
                         expression = std::format(
-                            "{:.17e}", static_cast<double>(payloads.singles[value.index]));
+                            "{:.17e}", static_cast<double>(payloads.float32_values[value.index]));
                         break;
-                    case InitializerKind::floating:
-                        expression = std::format("{:.17e}", payloads.floats[value.index]);
+                    case InitializerKind::float64:
+                        expression = std::format("{:.17e}", payloads.float64_values[value.index]);
                         break;
                     case InitializerKind::boolean:
                         expression = value.index != 0 ? "#t" : "#f";

@@ -11,8 +11,8 @@ namespace lispb {
 enum class InitializerKind : std::uint8_t {
     absent,
     integer,
-    single,
-    floating,
+    float32,
+    float64,
     boolean,
     string,
     target
@@ -26,8 +26,8 @@ struct SchemaInitializer {
 
 struct InitializerValues {
     std::vector<SignedMagnitude> integers;
-    std::vector<float> singles;
-    std::vector<double> floats;
+    std::vector<float> float32_values;
+    std::vector<double> float64_values;
     std::vector<StringId> texts;
 };
 }

@@ -53,8 +53,8 @@
   (enum ValueKind std::uint8_t
     :bit-width 3
     (value integer)
-    (value single)
-    (value floating)
+    (value float32)
+    (value float64)
     (value boolean)
     (value string)
     (value syntax)
@@ -74,9 +74,8 @@
     (value keyword)
     (value boolean)
     (value integer)
-    (value single)
-    (value floating)
-    (value invalid_number)
+    (value float32)
+    (value float64)
     (value attribute)
     (value string)
     (value raw_literal)
@@ -91,10 +90,9 @@
   :namespace lispb
   (record WordSpelling
     :layout packed
-    :bits 16
-    (packed-flags macro_name starts_number decimal_integer unsigned_digits plus_sign minus_sign
-      single_suffix decimal_exponent identifier qualified_identifier generated_name)
-    (projections (cpp :storage std::uint16_t))))
+    :bits 8
+    (packed-flags macro_name identifier qualified_identifier generated_name)
+    (projections (cpp :storage std::uint8_t))))
 
 (schema language_keyword
   :header "language_keyword.h"

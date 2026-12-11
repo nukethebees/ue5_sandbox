@@ -202,54 +202,36 @@ class SemanticAnalyzer {
                           OperationId const owner,
                           std::vector<bool>& used_operands) const -> ExpressionId {
         auto& expressions{document_.expressions};
-        auto& evaluator{syntax_.evaluator()};
-        if (syntax_.is_computed_number(form)) {
+        if (!syntax_.is_list(form)) {
             switch (syntax_.kind(form)) {
                 case TokenKind::integer:
                     return expressions.literal(syntax_.literal_integer(form), syntax_.span(form));
-                case TokenKind::single:
-                    return expressions.literal(static_cast<double>(syntax_.literal_single(form)),
-                                               syntax_.span(form));
-                case TokenKind::floating:
-                    return expressions.literal(syntax_.literal_double(form), syntax_.span(form));
+                case TokenKind::float32:
+                    return expressions.literal(syntax_.literal_float32(form), syntax_.span(form));
+                case TokenKind::float64:
+                    return expressions.literal(syntax_.literal_float64(form), syntax_.span(form));
                 default:
-                    fail(syntax_.span(form), "expected numeric kernel literal");
+                    break;
             }
-        }
-        if (!syntax_.is_list(form)) {
+
             auto const value{atom(form, "expected operand reference or numeric literal")};
-            if (is_identifier(value)) {
-                auto const found{std::ranges::find_if(
-                    document_.operations.operands(owner), [&](auto const& operand) {
-                        return document_.operands.name(operand) == syntax_.identifier(form);
-                    })};
-                if (found == document_.operations.operands(owner).end()) {
-                    fail(syntax_.token_span(form),
-                         std::format("expression references unknown operand '{}'", value));
-                }
-                auto const index{static_cast<std::uint32_t>(
-                    found - document_.operations.operands(owner).begin())};
-                used_operands[index] = true;
-                return expressions.reference(*found, syntax_.token_span(form));
+            if (!is_identifier(value)) {
+                fail(syntax_.span(form), "expected operand reference or numeric literal");
             }
-            auto const word{syntax_.spelling(form)};
-            if (word.decimal_integer()) {
-                return expressions.literal(syntax_.literal_integer(form), syntax_.span(form));
-            }
-            if (word.single_suffix() && syntax_.kind(form) == TokenKind::invalid_number) {
-                static_cast<void>(evaluator.evaluate(form));
-            }
-            if (syntax_.kind(form) != TokenKind::floating &&
-                syntax_.kind(form) != TokenKind::single && !word.decimal_exponent()) {
-                fail(syntax_.span(form), "expected a finite decimal literal");
-            }
-            auto const literal{syntax_.decimal_value(form)};
-            if (!literal) {
+
+            auto const operand_name{syntax_.identifier(form)};
+            auto const operands{document_.operations.operands(owner)};
+            auto const found{std::ranges::find_if(operands, [&](auto const& operand) {
+                return document_.operands.name(operand) == operand_name;
+            })};
+            if (found == operands.end()) {
                 fail(syntax_.token_span(form),
-                     std::format("expected operand reference or finite decimal literal, got '{}'",
-                                 value));
+                     std::format("expression references unknown operand '{}'", value));
             }
-            return expressions.literal(*literal, syntax_.token_span(form));
+
+            auto const index{static_cast<std::size_t>(found - operands.begin())};
+            used_operands[index] = true;
+            return expressions.reference(*found, syntax_.token_span(form));
         }
 
         auto const operation{head(form, "expression")};
@@ -290,10 +272,13 @@ class SemanticAnalyzer {
                 expression = document_.expressions.literal(integer, syntax_.span(form));
                 break;
             }
-            case ValueKind::single:
-            case ValueKind::floating:
+            case ValueKind::float32:
                 expression =
-                    document_.expressions.literal(evaluator.floating(id), syntax_.span(form));
+                    document_.expressions.literal(evaluator.float32(id), syntax_.span(form));
+                break;
+            case ValueKind::float64:
+                expression =
+                    document_.expressions.literal(evaluator.float64(id), syntax_.span(form));
                 break;
             case ValueKind::boolean:
             case ValueKind::string:
@@ -578,8 +563,11 @@ class SemanticAnalyzer {
                                  to_serialized_string(type)));
             }
         }
-        if (expression.kind() == ExpressionKind::literal) {
-            auto const value{document_.expressions.number(expression)};
+        if (expression.kind() == ExpressionKind::float32 ||
+            expression.kind() == ExpressionKind::float64) {
+            auto const value{expression.kind() == ExpressionKind::float32
+                                 ? static_cast<double>(document_.expressions.float32(expression))
+                                 : document_.expressions.float64(expression)};
             if (type == ScalarType::int32) {
                 if (std::trunc(value) != value ||
                     value < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||

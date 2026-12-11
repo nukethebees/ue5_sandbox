@@ -5,6 +5,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project_loader.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/indices.h>
@@ -78,20 +79,28 @@ auto evaluated_index(lispb::Syntax& syntax, FormId form) -> std::optional<std::u
 auto evaluated_number(lispb::Syntax& syntax, FormId form) -> std::optional<double> {
     auto& evaluator{syntax.evaluator()};
     auto const id{evaluator.evaluate(form)};
-    if (!evaluator.is_floating(id)) {
+    if (!evaluator.is_float(id)) {
         return std::nullopt;
     }
-    return evaluator.floating(id);
+    return evaluator.float_as_double(id);
 }
-auto parse_number(lispb::Syntax& syntax, FormId form) -> std::optional<double> {
-    auto const word{syntax.spelling(form)};
-    if (word.single_suffix() && syntax.kind(form) == TokenKind::invalid_number) {
-        return syntax.evaluator().single(syntax.evaluator().evaluate(form));
+
+auto material_number(lispb::SignedMagnitude integer) -> double {
+    auto const magnitude{static_cast<double>(integer.magnitude)};
+    return integer.negative ? -magnitude : magnitude;
+}
+
+auto literal_number(lispb::Syntax const& syntax, FormId form) -> std::optional<double> {
+    switch (syntax.kind(form)) {
+        case TokenKind::integer:
+            return material_number(syntax.literal_integer(form));
+        case TokenKind::float32:
+            return static_cast<double>(syntax.literal_float32(form));
+        case TokenKind::float64:
+            return syntax.literal_float64(form);
+        default:
+            return std::nullopt;
     }
-    if (word.plus_sign() && !word.single_suffix()) {
-        return std::nullopt;
-    }
-    return syntax.decimal_value(form);
 }
 
 class Analyzer {
@@ -516,43 +525,33 @@ class Analyzer {
         }
     }
 
+    auto scalar_constant(FormId form, double value) -> NodeHandle {
+        return material_.nodes.add_constant(
+            ValueType::float1, material_span(syntax_.span(form)), {}, std::array{value});
+    }
+
     auto evaluated_expression(FormId form) -> std::optional<NodeHandle> {
         auto& evaluator{syntax_.evaluator()};
         auto const id{evaluator.evaluate(form)};
         using lispb::ValueKind;
-        switch (id.kind()) {
-            case ValueKind::syntax:
-                return expression(evaluator.quoted(id));
-            case ValueKind::integer: {
-                auto const number{evaluator.integer(id)};
-                auto const magnitude{static_cast<double>(number.magnitude)};
-                return material_.nodes.add_constant(
-                    ValueType::float1,
-                    material_span(syntax_.span(form)),
-                    {},
-                    std::array{number.negative ? -magnitude : magnitude});
-            }
-            case ValueKind::single:
-            case ValueKind::floating:
-                return material_.nodes.add_constant(ValueType::float1,
-                                                    material_span(syntax_.span(form)),
-                                                    {},
-                                                    std::array{evaluator.floating(id)});
-            case ValueKind::boolean:
-            case ValueKind::string:
-                fail(syntax_.span(form), "expected a numeric value or quoted material expression");
-                return std::nullopt;
+        if (id.kind() == ValueKind::syntax) {
+            return expression(evaluator.quoted(id));
         }
-        std::unreachable();
+        if (id.kind() == ValueKind::integer) {
+            return scalar_constant(form, material_number(evaluator.integer(id)));
+        }
+        if (evaluator.is_float(id)) {
+            return scalar_constant(form, evaluator.float_as_double(id));
+        }
+
+        fail(syntax_.span(form), "expected a numeric value or quoted material expression");
+        return std::nullopt;
     }
 
     auto expression(FormId const form) -> std::optional<NodeHandle> {
         if (!syntax_.is_list(form)) {
-            if (auto const value{parse_number(syntax_, form)}) {
-                return material_.nodes.add_constant(ValueType::float1,
-                                                    material_span(syntax_.token_span(form)),
-                                                    {},
-                                                    std::array{*value});
+            if (auto const value{literal_number(syntax_, form)}) {
+                return scalar_constant(form, *value);
             }
             if (syntax_.is_bare(form)) {
                 auto const found{symbols_.find(syntax_.identifier(form))};
@@ -649,11 +648,7 @@ class Analyzer {
         std::array<double, 4> values{};
         bool is_constant{true};
         for (std::size_t index{}; index < components; ++index) {
-            if (syntax_.is_list(syntax_.child(form, index + 1))) {
-                is_constant = false;
-                break;
-            }
-            auto const value{parse_number(syntax_, syntax_.children(form)[index + 1])};
+            auto const value{literal_number(syntax_, syntax_.child(form, index + 1))};
             if (!value) {
                 is_constant = false;
                 break;

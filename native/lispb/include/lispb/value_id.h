@@ -16,8 +16,8 @@ using ValueKindUnderlying = std::uint8_t;
 // Logical bit width: 3.
 enum class ValueKind : ValueKindUnderlying {
     integer,
-    single,
-    floating,
+    float32,
+    float64,
     boolean,
     string,
     syntax,

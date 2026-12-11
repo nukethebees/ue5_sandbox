@@ -21,7 +21,7 @@
                 :MinSliderValue 1
                 :MaxSliderValue 512
                 :Delta 1
-                :MinDesiredWidth 120.0f
+                :MinDesiredWidth 120.0f32
                 :Value 5
                 :OnValueChanged (callback on_value_changed))))
           (auto
@@ -31,4 +31,4 @@
                 "Runs a short 512x512 benchmark at 32, 128, 256, and 512 contacts.")
               :OnClicked (uobject run_benchmark)
               (benchmark-output benchmark_output_ "Radar3D")))))
-      (square-preview radar_widget 512.0f))))
+      (square-preview radar_widget 512.0f32))))

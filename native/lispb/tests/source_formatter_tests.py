@@ -23,7 +23,7 @@ class FormatterTests(unittest.TestCase):
         directory.mkdir()
         source = directory / "input.lispb"
         source.write_bytes(b'(record   Foo :value (item   x) :other 0x001)\n\n\n(short   expr); keep\n')
-        (self.root / ".lispb-format").write_text("(format :line-length 24 :indent-width 3)")
+        (self.root / ".lispb-format").write_text("(format :line-length 0x18 :indent-width 0b11)")
         (directory / ".lispb-format").write_text("(invalid)")
         before = source.read_bytes()
         self.fmt("--check", ".", status=1)
@@ -81,9 +81,20 @@ class FormatterTests(unittest.TestCase):
     def test_invalid_configuration(self):
         for config in ["(format :unknown 1)", "(format :indent-width 0)",
                        "(format :line-length 2 :line-length 3)", "(format :indent-width)",
-                       "(format :line-length 999999999999)", "(format) (format)"]:
+                       "(format :line-length 999999999999)", "(format) (format)",
+                       "(format :line-length 1e2)", "(format :indent-width -3)",
+                       "(format :indent-width 3f64)"]:
             (self.root / ".lispb-format").write_text(config)
             self.assertIn(b".lispb-format", self.fmt(".", status=2).stderr)
+
+    def test_numeric_spellings(self):
+        source = self.root / "numbers.lispb"
+        source.write_bytes(b"(values   010 -0xFF +0b1010 .5f32 5f64 1e3 1e3f32)\n")
+        self.fmt(source)
+        self.assertEqual(source.read_bytes(), b"(values 010 -0xFF +0b1010 .5f32 5f64 1e3 1e3f32)\n")
+        source.write_bytes(b"(values 5.0f)\n")
+        self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
+        self.assertEqual(source.read_bytes(), b"(values 5.0f)\n")
 
     def test_expanded_syntax_is_equivalent(self):
         project = self.root / "project.lispb"

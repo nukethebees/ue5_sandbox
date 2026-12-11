@@ -1581,8 +1581,8 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
                                                             dimensions))};
         expect_invalid_module(ctx, manifest.modules.front(), diagnostic);
     };
-    check("((field_index 4) (field_index 2))", "duplicate dimension names");
-    check("((4index 4))", "must be a C++ identifier");
+    check(R"(((field_index "4") (field_index "2")))", "duplicate dimension names");
+    check(R"(((field-index "4")))", "must be a C++ identifier");
 }
 
 struct InvalidSchemaTextCase {

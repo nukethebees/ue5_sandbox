@@ -20,8 +20,8 @@ void Evaluator::clear() {
         origins.clear();
     }
     integers_.clear();
-    singles_.clear();
-    floats_.clear();
+    float32_values_.clear();
+    float64_values_.clear();
     booleans_.clear();
     strings_.clear();
     forms_.clear();
@@ -84,16 +84,16 @@ auto Evaluator::integer(ValueId id) const -> SignedMagnitude {
     assert(id.kind() == ValueKind::integer);
     return integers_[id.index()];
 }
-auto Evaluator::single(ValueId id) const -> float {
-    assert(id.kind() == ValueKind::single);
-    return singles_[id.index()];
+auto Evaluator::float32(ValueId id) const -> float {
+    assert(id.kind() == ValueKind::float32);
+    return float32_values_[id.index()];
 }
-auto Evaluator::floating(ValueId id) const -> double {
-    if (id.kind() == ValueKind::single) {
-        return single(id);
-    }
-    assert(id.kind() == ValueKind::floating);
-    return floats_[id.index()];
+auto Evaluator::float64(ValueId id) const -> double {
+    assert(id.kind() == ValueKind::float64);
+    return float64_values_[id.index()];
+}
+auto Evaluator::float_as_double(ValueId id) const -> double {
+    return id.kind() == ValueKind::float32 ? static_cast<double>(float32(id)) : float64(id);
 }
 auto Evaluator::boolean(ValueId id) const -> bool {
     assert(id.kind() == ValueKind::boolean);
@@ -122,19 +122,12 @@ auto Evaluator::spelling(ValueId id) const -> std::string {
             return "string";
         case ValueKind::syntax:
             return "quoted syntax";
-        case ValueKind::integer: {
-            auto n = integer(id);
-            return std::format("{}{}", n.negative ? "-" : "", n.magnitude);
-        }
-        case ValueKind::single:
-        case ValueKind::floating: {
-            auto s = id.kind() == ValueKind::single ? std::format("{}", single(id))
-                                                    : std::format("{}", floating(id));
-            if (!s.contains('.')) {
-                s.insert(s.find_first_of("eE") == s.npos ? s.size() : s.find_first_of("eE"), ".0");
-            }
-            return id.kind() == ValueKind::single ? s + "f" : s;
-        }
+        case ValueKind::integer:
+            return to_string(integer(id));
+        case ValueKind::float32:
+            return format_float_literal(float32(id));
+        case ValueKind::float64:
+            return format_float_literal(float64(id));
     }
     std::unreachable();
 }
@@ -147,47 +140,46 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
         integers_.push_back(n);
         return append(ValueKind::integer, form, integers_.size() - 1);
     };
-    auto store_single = [&](float n) {
-        singles_.push_back(n);
-        return append(ValueKind::single, form, singles_.size() - 1);
+    auto store_float32 = [&](float n) {
+        float32_values_.push_back(n);
+        return append(ValueKind::float32, form, float32_values_.size() - 1);
     };
-    auto store_float = [&](double n) {
-        floats_.push_back(n);
-        return append(ValueKind::floating, form, floats_.size() - 1);
+    auto store_float64 = [&](double n) {
+        float64_values_.push_back(n);
+        return append(ValueKind::float64, form, float64_values_.size() - 1);
     };
     if (!syntax_.is_list(form)) {
-        if (syntax_.kind(form) == TokenKind::string) {
-            strings_.push_back(syntax_.text_id(form));
-            return append(ValueKind::string, form, strings_.size() - 1);
-        }
-        if (!syntax_.is_bare(form)) {
-            fail(form, "expected a numeric literal");
-        }
-        auto const name{syntax_.identifier(form)};
-        for (auto frame{&scope}; frame; frame = frame->parent) {
-            auto const found{std::ranges::find(frame->bindings, name, &Binding::name)};
-            if (found != frame->bindings.end()) {
-                return found->value;
-            }
-        }
-        if (auto id{lookup(syntax_.token_span(form).file, name)};
-            id && binding(*id).kind == BindingKind::value) {
-            return resolve(*id);
-        }
         switch (syntax_.kind(form)) {
+            case TokenKind::string:
+                strings_.push_back(syntax_.text_id(form));
+                return append(ValueKind::string, form, strings_.size() - 1);
             case TokenKind::boolean:
                 booleans_.push_back(static_cast<std::uint8_t>(syntax_.payload(form)));
                 return append(ValueKind::boolean, form, booleans_.size() - 1);
             case TokenKind::integer:
                 return store_integer(syntax_.literal_integer(form));
-            case TokenKind::single:
-                return store_single(syntax_.literal_single(form));
-            case TokenKind::floating:
-                return store_float(syntax_.literal_double(form));
-            case TokenKind::invalid_number:
-                fail(form, syntax_.strings().view(StringId{syntax_.payload(form)}));
-            default:
+            case TokenKind::float32:
+                return store_float32(syntax_.literal_float32(form));
+            case TokenKind::float64:
+                return store_float64(syntax_.literal_float64(form));
+            case TokenKind::symbol:
+            case TokenKind::keyword: {
+                auto const name{syntax_.identifier(form)};
+                for (auto frame{&scope}; frame; frame = frame->parent) {
+                    auto const found{std::ranges::find(frame->bindings, name, &Binding::name)};
+                    if (found != frame->bindings.end()) {
+                        return found->value;
+                    }
+                }
+
+                if (auto id{lookup(syntax_.token_span(form).file, name)};
+                    id && binding(*id).kind == BindingKind::value) {
+                    return resolve(*id);
+                }
                 fail(form, std::format("unbound symbol '{}'", syntax_.text(form)));
+            }
+            default:
+                fail(form, "expected a numeric literal");
         }
     }
     auto const head{syntax_.head(form)};
@@ -283,7 +275,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     }
     auto first = evaluate(syntax_.child(form, 1), scope);
     auto type = first.kind();
-    if (is_floating(first)) {
+    if (is_float(first)) {
         auto fold = [&](auto result) {
             using Float = decltype(result);
             if (op == LanguageKeyword::subtract && count == 2) {
@@ -295,7 +287,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
                     fail(origin(rhs),
                          std::format("incompatible operand {} for {}", spelling(rhs), head));
                 }
-                auto const value{static_cast<Float>(floating(rhs))};
+                auto const value{static_cast<Float>(float_as_double(rhs))};
                 switch (op) {
                     case LanguageKeyword::add:
                         result += value;
@@ -321,8 +313,8 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
             }
             return result;
         };
-        return type == ValueKind::single ? store_single(fold(single(first)))
-                                         : store_float(fold(floating(first)));
+        return type == ValueKind::float32 ? store_float32(fold(float32(first)))
+                                          : store_float64(fold(float64(first)));
     }
     if (type != ValueKind::integer) {
         fail(origin(first), std::format("expected number, got {}", spelling(first)));
@@ -428,10 +420,10 @@ auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
             return syntax_.add_leaf(syntax_.add_token(TokenKind::string, string(value), span));
         case ValueKind::integer:
             return literal(TokenKind::integer, syntax_.store_literal(integer(value)));
-        case ValueKind::single:
-            return literal(TokenKind::single, syntax_.store_literal(single(value)));
-        case ValueKind::floating:
-            return literal(TokenKind::floating, syntax_.store_literal(floating(value)));
+        case ValueKind::float32:
+            return literal(TokenKind::float32, syntax_.store_literal(float32(value)));
+        case ValueKind::float64:
+            return literal(TokenKind::float64, syntax_.store_literal(float64(value)));
         case ValueKind::boolean:
             return literal(TokenKind::boolean, boolean(value));
     }
@@ -511,10 +503,10 @@ auto Evaluator::bounded_integer(FormId const form, std::string_view const purpos
 
 auto Evaluator::number(FormId const form, std::string_view const purpose) -> double {
     auto const id{evaluate(form)};
-    if (!is_floating(id)) {
+    if (!is_float(id)) {
         fail(form, std::format("{} requires a float, got {}", purpose, spelling(id)));
     }
-    return floating(id);
+    return float_as_double(id);
 }
 
 }

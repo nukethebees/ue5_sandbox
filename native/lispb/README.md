@@ -73,7 +73,7 @@ flowchart LR
     D --> I[Target IR]
 ```
 
-Each evaluated value handle contains its kind and its index within that kind's payload store. A parallel origin column identifies the expression that produced the value. Macro expansion uses the same integer, float, boolean and string leaf types as the parser and retains the computation span.
+Each evaluated value handle contains its kind and its index within that kind's payload store. A parallel origin column identifies the expression that produced the value. Macro expansion uses the same integer, float32, float64, boolean and string leaf types as the parser and retains the computation span.
 
 ```lisp
 (record Foo
@@ -81,7 +81,19 @@ Each evaluated value handle contains its kind and its index within that kind's p
   (projections (cpp)))
 ```
 
-The array count is the integer 65536. Integers have a sign and a magnitude through UINT64_MAX. Floating-point literals use a decimal point. `5.f` and `5.0f` are single precision, while `5.` and `5.0` are double precision. Arithmetic preserves that precision through each operation. Arithmetic requires operands of one kind. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
+The array count is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
+
+#### Numeric literals
+
+| Kind | Syntax and examples |
+| --- | --- |
+| Integer | Decimal digits, `0x` hexadecimal digits, or `0b` binary digits. Leading zeros are decimal, so `010` is 10. `0xFF` is 255 and `0b1010` is 10. Uppercase radix prefixes are accepted. |
+| Float64 | A decimal point, an exponent, or an explicit `f64` suffix. Examples include `5.0`, `5.`, `.5`, `5f64`, `1e3`, and `1e3f64`. |
+| Float32 | A decimal number with an explicit `f32` suffix. Examples include `5f32`, `5.5f32`, and `1e3f32`. |
+
+Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an optional sign, and one or more decimal digits. Integer magnitudes range through `UINT64_MAX`. Floating-point literals are rounded directly to their specified precision and preserve negative zero. The lexer reports malformed or out-of-range literals, including octal prefix syntax such as `0o10` and the old suffix in `5.0f`.
+
+The lexer assigns each literal its type and value before parsing. Evaluation, expansion, and domain analysis must consume typed payloads. Downstream stages must never reinterpret the original numeric spelling. Domain analysis may convert typed values for target properties. C++ generation supplies C++ literal syntax and suffixes.
 
 Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
@@ -111,7 +123,7 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 ```lisp
 (record Weapon :generate-s7-reader true :s7-tag "weapon"
-  (member damage float :initializer 5.f :s7-default "5" :nonnegative true)
+  (member damage float :initializer 5f32 :s7-default "5" :nonnegative true)
   (member count int :required true)
   (projections (cpp)))
 ```

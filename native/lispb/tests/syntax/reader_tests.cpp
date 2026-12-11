@@ -1,5 +1,7 @@
 #include <lispb/diagnostics.h>
+#include <lispb/format_expansion.h>
 #include <lispb/schema/declarations/schema_property.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
@@ -15,6 +17,9 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdint>
+#include <limits>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -39,39 +44,142 @@ struct Fixture {
 TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     Fixture fixture;
     auto& syntax{fixture.syntax};
-    auto const forms{
-        fixture.read("tokens", "import texture :output -0xFF 5.f 1.5 true 18446744073709551616")};
+    auto const forms{fixture.read("tokens", "import texture :output -0xFF 5f32 1.5 true")};
     EXPECT_EQ(syntax.keyword(forms[0]), LanguageKeyword::import_names);
     EXPECT_EQ(syntax.kind(forms[1]), TokenKind::symbol);
     EXPECT_EQ(syntax.kind(forms[2]), TokenKind::attribute);
     ASSERT_EQ(syntax.kind(forms[3]), TokenKind::integer);
     EXPECT_EQ(syntax.literal_integer(forms[3]), SignedMagnitude::from_parts(true, 255));
     EXPECT_EQ(syntax.text(forms[3]), "-0xFF");
-    ASSERT_EQ(syntax.kind(forms[4]), TokenKind::single);
-    EXPECT_EQ(syntax.literal_single(forms[4]), 5.f);
-    ASSERT_EQ(syntax.kind(forms[5]), TokenKind::floating);
-    EXPECT_EQ(syntax.literal_double(forms[5]), 1.5);
+    EXPECT_EQ(syntax.span(forms[3]).end_offset - syntax.span(forms[3]).offset, 5u);
+    ASSERT_EQ(syntax.kind(forms[4]), TokenKind::float32);
+    EXPECT_EQ(syntax.literal_float32(forms[4]), 5.f);
+    ASSERT_EQ(syntax.kind(forms[5]), TokenKind::float64);
+    EXPECT_EQ(syntax.literal_float64(forms[5]), 1.5);
     EXPECT_EQ(syntax.kind(forms[6]), TokenKind::boolean);
-    EXPECT_EQ(syntax.kind(forms[7]), TokenKind::invalid_number);
 }
 
-TEST(Lexer, RetainsContextualDecimalValuesAlongsideLispIntegers) {
+TEST(Lexer, ReadsSignedIntegersInEachRadix) {
     Fixture fixture;
-    auto& syntax{fixture.syntax};
-    auto forms{fixture.read("numbers", "010 09 +1e2 -0 0x10 18446744073709551616")};
-    EXPECT_EQ(syntax.literal_integer(forms[0]).magnitude, 8u);
-    EXPECT_EQ(syntax.decimal_value(forms[0]), 10.);
-    EXPECT_TRUE(syntax.spelling(forms[0]).unsigned_digits());
-    EXPECT_FALSE(syntax.spelling(forms[0]).decimal_integer());
-    EXPECT_EQ(syntax.kind(forms[1]), TokenKind::invalid_number);
-    EXPECT_EQ(syntax.decimal_value(forms[1]), 9.);
-    EXPECT_TRUE(syntax.spelling(forms[2]).plus_sign());
-    EXPECT_TRUE(syntax.spelling(forms[2]).decimal_exponent());
-    EXPECT_EQ(syntax.decimal_value(forms[2]), 100.);
-    ASSERT_TRUE(syntax.decimal_value(forms[3]));
-    EXPECT_TRUE(std::signbit(*syntax.decimal_value(forms[3])));
-    EXPECT_FALSE(syntax.decimal_value(forms[4]));
-    EXPECT_EQ(syntax.decimal_value(forms[5]), 0x1p64);
+    auto const& syntax{fixture.syntax};
+    auto const maximum{std::numeric_limits<std::uint64_t>::max()};
+    struct Case {
+        std::string_view spelling;
+        SignedMagnitude value;
+    };
+    for (auto const& test :
+         {Case{"010", 10},
+          Case{"09", 9},
+          Case{"-010", -10},
+          Case{"+00", 0},
+          Case{"-0", 0},
+          Case{"0xFF", 255},
+          Case{"+0XfF", 255},
+          Case{"0x1e3", 483},
+          Case{"0x1f32", 7986},
+          Case{"0b1010", 10},
+          Case{"-0B1010", -10},
+          Case{"18446744073709551615", maximum},
+          Case{"-0xFFFFFFFFFFFFFFFF", SignedMagnitude::from_parts(true, maximum)}}) {
+        auto const form{fixture.read(test.spelling, test.spelling).front()};
+        ASSERT_EQ(syntax.kind(form), TokenKind::integer) << test.spelling;
+        EXPECT_EQ(syntax.literal_integer(form), test.value) << test.spelling;
+        EXPECT_EQ(syntax.text(form), test.spelling);
+    }
+}
+
+TEST(Lexer, ReadsDecimalAndScientificFloat32Literals) {
+    Fixture fixture;
+    auto const& syntax{fixture.syntax};
+    struct Case {
+        std::string_view spelling;
+        float value;
+    };
+    for (auto const& test : {Case{"5f32", 5.f},
+                             Case{"5.5f32", 5.5f},
+                             Case{"-.5f32", -0.5f},
+                             Case{"+5.f32", 5.f},
+                             Case{"1e3f32", 1000.f},
+                             Case{"-2E-1f32", -0.2f},
+                             Case{"+2.5e+2f32", 250.f},
+                             Case{"16777217f32", 16777216.f},
+                             Case{"1e-45f32", std::numeric_limits<float>::denorm_min()},
+                             Case{"-0f32", -0.f}}) {
+        auto const form{fixture.read(test.spelling, test.spelling).front()};
+        ASSERT_EQ(syntax.kind(form), TokenKind::float32) << test.spelling;
+        auto const value{syntax.literal_float32(form)};
+        EXPECT_EQ(value, test.value) << test.spelling;
+        EXPECT_EQ(std::signbit(value), std::signbit(test.value)) << test.spelling;
+    }
+}
+
+TEST(Lexer, ReadsDecimalAndScientificFloat64Literals) {
+    Fixture fixture;
+    auto const& syntax{fixture.syntax};
+    struct Case {
+        std::string_view spelling;
+        double value;
+    };
+    for (auto const& test : {Case{"5f64", 5.},
+                             Case{"5.0", 5.},
+                             Case{"5.", 5.},
+                             Case{"-.5", -0.5},
+                             Case{"+5.f64", 5.},
+                             Case{"1e3", 1000.},
+                             Case{"-2E-1f64", -0.2},
+                             Case{"+2.5e+2", 250.},
+                             Case{"16777217f64", 16777217.},
+                             Case{"5e-324f64", std::numeric_limits<double>::denorm_min()},
+                             Case{"-0e0", -0.},
+                             Case{"-0f64", -0.}}) {
+        auto const form{fixture.read(test.spelling, test.spelling).front()};
+        ASSERT_EQ(syntax.kind(form), TokenKind::float64) << test.spelling;
+        auto const value{syntax.literal_float64(form)};
+        EXPECT_EQ(value, test.value) << test.spelling;
+        EXPECT_EQ(std::signbit(value), std::signbit(test.value)) << test.spelling;
+    }
+}
+
+TEST(Lexer, RejectsMalformedNumericLiteralsAtTheirSpans) {
+    for (auto const spelling :
+         {"0o10",   "0O10",  "5.0f",  "5f",    "1e3f", "5F32",   "5f16",   "5f32f64",
+          "0x",     "0xG",   "0x1.5", "0x1p4", "0b",   "0b102",  "0b1f32", "1e",
+          "1e+f32", "1e--2", "1e2.0", "1..0",  ".f64", "--2f32", "+-3",    "1_000"}) {
+        SCOPED_TRACE(spelling);
+        Fixture fixture;
+        auto const source{std::string{"\n  "} + spelling};
+        try {
+            static_cast<void>(fixture.tokens("number", source));
+            FAIL() << "Expected invalid literal";
+        } catch (SourceError const& error) {
+            auto const span{fixture.diagnostics.span(error.diagnostic())};
+            EXPECT_EQ(span.offset, 3u);
+            EXPECT_EQ(span.end_offset, source.size());
+            EXPECT_TRUE(fixture.diagnostics.message(error.diagnostic()).contains("literal"));
+        }
+    }
+}
+
+TEST(Lexer, RejectsOutOfRangeNumericLiterals) {
+    for (auto const spelling :
+         {"18446744073709551616",
+          "-18446744073709551616",
+          "0x10000000000000000",
+          "0b10000000000000000000000000000000000000000000000000000000000000000",
+          "3.5e38f32",
+          "1e-100f32",
+          "1e309",
+          "1e309f64",
+          "-1e-400f64"}) {
+        SCOPED_TRACE(spelling);
+        Fixture fixture;
+        try {
+            static_cast<void>(fixture.tokens("overflow", spelling));
+            FAIL() << "Expected range error";
+        } catch (SourceError const& error) {
+            EXPECT_TRUE(fixture.diagnostics.message(error.diagnostic()).contains("out of range"));
+        }
+    }
 }
 
 TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
@@ -86,16 +194,57 @@ TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     EXPECT_EQ(fixture.strings.view(evaluator.string(string)), "true");
 }
 
-TEST(SemanticEvaluation, SinglePrecisionLiteralsRoundAtEachOperation) {
+TEST(SemanticEvaluation, FloatLiteralsRoundAtTheirOwnPrecisionAfterEachOperation) {
     Fixture fixture;
     auto& evaluator{fixture.syntax.evaluator()};
-    auto const forms{
-        fixture.read("precision", "5.f 5.0f (+ 16777216.f 1.f 1.f) (+ 16777216.0 1.0 1.0) 0xff")};
-    EXPECT_EQ(evaluator.single(evaluator.evaluate(forms[0])), 5.f);
-    EXPECT_EQ(evaluator.single(evaluator.evaluate(forms[1])), 5.f);
-    EXPECT_EQ(evaluator.single(evaluator.evaluate(forms[2])), 16777216.f);
-    EXPECT_EQ(evaluator.floating(evaluator.evaluate(forms[3])), 16777218.0);
-    EXPECT_EQ(evaluator.integer(evaluator.evaluate(forms[4])), SignedMagnitude{255});
+    auto const forms{fixture.read("precision",
+                                  "(+ 16777216f32 1e0f32 1f32) (+ 16777216f64 1e0 1.) "
+                                  "(+ 010 -0b11 0xff) (- 0f32) (/ -0f64 1e0)")};
+    auto const float32_sum{evaluator.evaluate(forms[0])};
+    auto const float64_sum{evaluator.evaluate(forms[1])};
+    ASSERT_EQ(float32_sum.kind(), ValueKind::float32);
+    ASSERT_EQ(float64_sum.kind(), ValueKind::float64);
+    EXPECT_EQ(evaluator.float32(float32_sum), 16777216.f);
+    EXPECT_EQ(evaluator.float64(float64_sum), 16777218.0);
+    EXPECT_EQ(evaluator.integer(evaluator.evaluate(forms[2])), SignedMagnitude{262});
+    EXPECT_TRUE(std::signbit(evaluator.float32(evaluator.evaluate(forms[3]))));
+    EXPECT_TRUE(std::signbit(evaluator.float64(evaluator.evaluate(forms[4]))));
+}
+
+TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues) {
+    Fixture fixture;
+    auto& syntax{fixture.syntax};
+    auto const file{fixture.sources.add("numeric-macro", R"(
+        (defmacro numbers ()
+          `(values ,(+ 010 -0b11) ,(+ 16777216f32 1f32) ,(- 1e-100f64) ,(- 0f32) ,(- 0.0)))
+        (numbers)
+    )")};
+    auto const expansion{expand_source(syntax, file)};
+    auto const original{syntax.forms(expansion).front()};
+    auto const formatted{format_expansion(syntax, expansion)};
+    EXPECT_TRUE(formatted.contains("f32"));
+    EXPECT_FALSE(formatted.contains("f64"));
+    auto const reread{fixture.read("round-trip", formatted).front()};
+    auto const children{syntax.children(reread)};
+    ASSERT_EQ(children.size(), 6u);
+    for (std::size_t index{1}; index < children.size(); ++index) {
+        auto const literal{syntax.child(original, index)};
+        ASSERT_EQ(syntax.kind(children[index]), syntax.kind(literal));
+        EXPECT_NE(syntax.span(literal).expansion.value, 0u);
+        EXPECT_EQ(syntax.scalar_spelling(children[index]), syntax.scalar_spelling(literal));
+    }
+    EXPECT_EQ(syntax.literal_integer(children[1]), SignedMagnitude{7});
+    EXPECT_EQ(syntax.literal_float32(children[2]), 16777216.f);
+    EXPECT_EQ(syntax.literal_float64(children[3]), -1e-100);
+    EXPECT_TRUE(std::signbit(syntax.literal_float32(children[4])));
+    EXPECT_TRUE(std::signbit(syntax.literal_float64(children[5])));
+}
+
+TEST(SemanticEvaluation, RejectsNumericBindingNames) {
+    Fixture fixture;
+    auto& evaluator{fixture.syntax.evaluator()};
+    auto const form{fixture.read("bad-binding", "(let ((010 2)) 010)").front()};
+    EXPECT_THROW(evaluator.evaluate(form), SourceError);
 }
 TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     Fixture fixture;
@@ -137,8 +286,10 @@ TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
     for (auto input : {"(+ 4. 1)",
                        "(/ 1)",
                        "(/ 2 0)",
-                       "(+ 1.f 1.0)",
-                       "3.5e38f",
+                       "(+ 1f32 1e0)",
+                       "(* 3e38f32 2f32)",
+                       "(* 1e308f64 2.)",
+                       "(/ 1f32 -0f32)",
                        "(* 18446744073709551615 2)",
                        ",4",
                        "(+ 1 'x)"}) {

@@ -8,6 +8,7 @@
 #include <lispb/syntax/source_location.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
+#include <lispb/token_kind.h>
 
 #include <algorithm>
 #include <cctype>
@@ -79,12 +80,15 @@ auto configuration() -> Config {
     fields.validate({"line-length", "indent-width"});
     auto number = [&](View name, unsigned& result) {
         if (auto const id{fields.optional(name)}) {
-            auto const value{doc.syntax.decimal_value(*id)};
-            if (!doc.syntax.spelling(*id).unsigned_digits() || !value || *value == 0 ||
-                *value > std::numeric_limits<unsigned>::max()) {
+            if (doc.syntax.kind(*id) != TokenKind::integer) {
                 doc.syntax.fail(*id, "expected a positive integer");
             }
-            result = static_cast<unsigned>(*value);
+            auto const value{doc.syntax.literal_integer(*id)};
+            if (value.negative || value.magnitude == 0 ||
+                value.magnitude > std::numeric_limits<unsigned>::max()) {
+                doc.syntax.fail(*id, "expected a positive integer");
+            }
+            result = static_cast<unsigned>(value.magnitude);
         }
     };
     number("line-length", config.width);

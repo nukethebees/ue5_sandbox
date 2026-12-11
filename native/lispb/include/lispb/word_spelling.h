@@ -12,8 +12,7 @@ namespace lispb {
 struct WordSpelling;
 
 namespace detail {
-using WordSpellingBase =
-    ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint16_t, 16>{0}>;
+using WordSpellingBase = ioj::PackedValueBase<WordSpelling, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
 
 struct WordSpelling : detail::WordSpellingBase {
@@ -25,57 +24,22 @@ struct WordSpelling : detail::WordSpellingBase {
     // macro_name
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> macro_name_layout{};
 
-    // starts_number
-    static constexpr ioj::PackedField<storage_type, bool, 1, 1> starts_number_layout{};
-
-    // decimal_integer
-    static constexpr ioj::PackedField<storage_type, bool, 2, 1> decimal_integer_layout{};
-
-    // unsigned_digits
-    static constexpr ioj::PackedField<storage_type, bool, 3, 1> unsigned_digits_layout{};
-
-    // plus_sign
-    static constexpr ioj::PackedField<storage_type, bool, 4, 1> plus_sign_layout{};
-
-    // minus_sign
-    static constexpr ioj::PackedField<storage_type, bool, 5, 1> minus_sign_layout{};
-
-    // single_suffix
-    static constexpr ioj::PackedField<storage_type, bool, 6, 1> single_suffix_layout{};
-
-    // decimal_exponent
-    static constexpr ioj::PackedField<storage_type, bool, 7, 1> decimal_exponent_layout{};
-
     // identifier
-    static constexpr ioj::PackedField<storage_type, bool, 8, 1> identifier_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 1, 1> identifier_layout{};
 
     // qualified_identifier
-    static constexpr ioj::PackedField<storage_type, bool, 9, 1> qualified_identifier_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 2, 1> qualified_identifier_layout{};
 
     // generated_name
-    static constexpr ioj::PackedField<storage_type, bool, 10, 1> generated_name_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 3, 1> generated_name_layout{};
 
     constexpr WordSpelling() noexcept = default;
     constexpr explicit WordSpelling(bool const macro_name_value,
-                                    bool const starts_number_value,
-                                    bool const decimal_integer_value,
-                                    bool const unsigned_digits_value,
-                                    bool const plus_sign_value,
-                                    bool const minus_sign_value,
-                                    bool const single_suffix_value,
-                                    bool const decimal_exponent_value,
                                     bool const identifier_value,
                                     bool const qualified_identifier_value,
                                     bool const generated_name_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(macro_name_layout)>(macro_name_value) |
-              ioj::packed_pack<decltype(starts_number_layout)>(starts_number_value) |
-              ioj::packed_pack<decltype(decimal_integer_layout)>(decimal_integer_value) |
-              ioj::packed_pack<decltype(unsigned_digits_layout)>(unsigned_digits_value) |
-              ioj::packed_pack<decltype(plus_sign_layout)>(plus_sign_value) |
-              ioj::packed_pack<decltype(minus_sign_layout)>(minus_sign_value) |
-              ioj::packed_pack<decltype(single_suffix_layout)>(single_suffix_value) |
-              ioj::packed_pack<decltype(decimal_exponent_layout)>(decimal_exponent_value) |
               ioj::packed_pack<decltype(identifier_layout)>(identifier_value) |
               ioj::packed_pack<decltype(qualified_identifier_layout)>(qualified_identifier_value) |
               ioj::packed_pack<decltype(generated_name_layout)>(generated_name_value))} {}
@@ -87,55 +51,6 @@ struct WordSpelling : detail::WordSpellingBase {
     }
     constexpr void set_macro_name(bool const value) noexcept {
         insert<decltype(macro_name_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto starts_number() const noexcept -> bool {
-        return extract<decltype(starts_number_layout)>();
-    }
-    constexpr void set_starts_number(bool const value) noexcept {
-        insert<decltype(starts_number_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto decimal_integer() const noexcept -> bool {
-        return extract<decltype(decimal_integer_layout)>();
-    }
-    constexpr void set_decimal_integer(bool const value) noexcept {
-        insert<decltype(decimal_integer_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto unsigned_digits() const noexcept -> bool {
-        return extract<decltype(unsigned_digits_layout)>();
-    }
-    constexpr void set_unsigned_digits(bool const value) noexcept {
-        insert<decltype(unsigned_digits_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto plus_sign() const noexcept -> bool {
-        return extract<decltype(plus_sign_layout)>();
-    }
-    constexpr void set_plus_sign(bool const value) noexcept {
-        insert<decltype(plus_sign_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto minus_sign() const noexcept -> bool {
-        return extract<decltype(minus_sign_layout)>();
-    }
-    constexpr void set_minus_sign(bool const value) noexcept {
-        insert<decltype(minus_sign_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto single_suffix() const noexcept -> bool {
-        return extract<decltype(single_suffix_layout)>();
-    }
-    constexpr void set_single_suffix(bool const value) noexcept {
-        insert<decltype(single_suffix_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto decimal_exponent() const noexcept -> bool {
-        return extract<decltype(decimal_exponent_layout)>();
-    }
-    constexpr void set_decimal_exponent(bool const value) noexcept {
-        insert<decltype(decimal_exponent_layout)>(value);
     }
 
     [[nodiscard]] constexpr auto identifier() const noexcept -> bool {

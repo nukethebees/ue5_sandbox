@@ -4,6 +4,7 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/reference_name.h>
@@ -22,6 +23,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 namespace lispb {
 auto recognize_reference(Strings& strings, StringId text) -> std::optional<ReferenceName> {
@@ -211,108 +213,95 @@ class Lexer {
 
     void emit_word(StringId text, std::uint32_t begin) {
         auto const spelling{syntax_.strings().view(text)};
-        auto const keyword{try_parse_serialized_language_keyword(spelling)};
-        auto word{classify_name(spelling)};
-        if (word.generated_name()) {
-            fail(begin, "lispb_gensym_ is reserved for generated symbols");
-        }
-        if (keyword) {
+        if (auto const keyword{try_parse_serialized_language_keyword(spelling)}) {
+            auto word{classify_name(spelling)};
             word.set_macro_name(false);
-        }
-        std::optional<double> alternate_decimal;
-        auto literal = [&](TokenKind kind, std::uint32_t payload) {
-            auto id{syntax_.add_token(kind, text, span(begin), {}, payload, word)};
-            if (alternate_decimal) {
-                syntax_.store_alternate_decimal(id, *alternate_decimal);
-            }
-        };
-        if (keyword) {
-            literal(TokenKind::keyword, static_cast<std::uint32_t>(*keyword));
+            static_cast<void>(syntax_.add_token(TokenKind::keyword,
+                                                text,
+                                                span(begin),
+                                                {},
+                                                static_cast<std::uint32_t>(*keyword),
+                                                word));
             return;
         }
-        auto invalid = [&](std::string_view message) {
-            literal(TokenKind::invalid_number, syntax_.strings().intern(message).value);
-        };
-        auto digits{syntax_.strings().view(text)};
-        if (digits == "true" || digits == "false") {
-            literal(TokenKind::boolean, digits == "true");
+        if (spelling == "true" || spelling == "false") {
+            static_cast<void>(
+                syntax_.add_token(TokenKind::boolean, text, span(begin), {}, spelling == "true"));
             return;
         }
-        if (digits.empty() ||
-            !((digits.front() >= '0' && digits.front() <= '9') || digits.front() == '-' ||
-              digits.front() == '+' || digits.front() == '.')) {
-            literal(TokenKind::symbol, 0);
-            return;
-        }
-        word.set_minus_sign(digits.starts_with('-'));
-        word.set_plus_sign(digits.starts_with('+'));
-        auto const negative{word.minus_sign()};
+
+        auto digits{spelling};
+        auto const negative{digits.starts_with('-')};
         if (negative || digits.starts_with('+')) {
             digits.remove_prefix(1);
         }
-        word.set_starts_number(
-            !digits.empty() &&
-            (digits.front() == '.' || (digits.front() >= '0' && digits.front() <= '9')));
-        word.set_single_suffix(digits.contains('.') && digits.ends_with('f'));
-        word.set_decimal_exponent(digits.find_first_of("eE") != digits.npos);
-        if (word.single_suffix()) {
-            digits.remove_suffix(1);
-            float n{};
-            auto const [end,
-                        error]{std::from_chars(digits.data(), digits.data() + digits.size(), n)};
-            if (error != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
-                digits.starts_with('-')) {
-                invalid("expected a finite single-precision float");
-                return;
-            }
-            literal(TokenKind::single, syntax_.store_literal(negative ? -n : n));
+        if (!digits.empty() && std::string_view{"0123456789.+-"}.contains(digits.front())) {
+            emit_number(text, begin, digits, negative);
             return;
         }
-        if (digits.contains('.')) {
-            double n{};
-            auto [end, ec] = std::from_chars(digits.data(), digits.data() + digits.size(), n);
-            if (ec != std::errc{} || end != digits.data() + digits.size() || !std::isfinite(n) ||
-                n < 0 || digits.starts_with('-')) {
-                invalid("expected a finite float");
-                return;
-            }
-            literal(TokenKind::floating, syntax_.store_literal(negative ? -n : n));
-            return;
+
+        auto const word{classify_name(spelling)};
+        if (word.generated_name()) {
+            fail(begin, "lispb_gensym_ is reserved for generated symbols");
         }
-        auto const decimal_digits{digits};
+        static_cast<void>(syntax_.add_token(TokenKind::symbol, text, span(begin), {}, 0, word));
+    }
+
+    void emit_number(StringId text, std::uint32_t begin, std::string_view digits, bool negative) {
+        if (digits.starts_with('+') || digits.starts_with('-')) {
+            fail(begin, "invalid numeric literal");
+        }
+
         int base{10};
         if (digits.starts_with("0x") || digits.starts_with("0X")) {
             base = 16;
             digits.remove_prefix(2);
-        } else if (digits.starts_with('0')) {
-            base = 8;
+        } else if (digits.starts_with("0b") || digits.starts_with("0B")) {
+            base = 2;
+            digits.remove_prefix(2);
         }
-        std::uint64_t magnitude{};
-        auto [end, ec] =
-            std::from_chars(digits.data(), digits.data() + digits.size(), magnitude, base);
-        auto const complete{ec == std::errc{} && end == digits.data() + digits.size()};
-        word.set_decimal_integer(complete && (base == 10 || decimal_digits == "0"));
-        word.set_unsigned_digits(
-            !word.minus_sign() && !word.plus_sign() && !decimal_digits.empty() &&
-            decimal_digits.find_first_not_of("0123456789") == decimal_digits.npos);
-        if (!word.decimal_integer() && base != 16 && word.starts_number()) {
-            double decimal{};
-            auto const limit{decimal_digits.data() + decimal_digits.size()};
-            auto const [position, error]{std::from_chars(decimal_digits.data(), limit, decimal)};
-            if (position == limit && error == std::errc{} && std::isfinite(decimal)) {
-                alternate_decimal = negative ? -decimal : decimal;
+
+        auto const emit_literal = [&](TokenKind kind, auto value) {
+            static_cast<void>(
+                syntax_.add_token(kind, text, span(begin), {}, syntax_.store_literal(value)));
+        };
+        auto const float32{base == 10 && digits.ends_with("f32")};
+        auto const float64{base == 10 && digits.ends_with("f64")};
+        if (float32 || float64 || (base == 10 && digits.find_first_of(".eE") != digits.npos)) {
+            if (float32 || float64) {
+                digits.remove_suffix(3);
             }
-        }
-        if (ec == std::errc::result_out_of_range) {
-            invalid("integer literal out of range");
+            auto const parse = [&](TokenKind kind, auto value) {
+                auto const limit{digits.data() + digits.size()};
+                auto const [end, error]{std::from_chars(digits.data(), limit, value)};
+                if (error == std::errc::result_out_of_range) {
+                    fail(begin,
+                         kind == TokenKind::float32 ? "float32 literal out of range"
+                                                    : "float64 literal out of range");
+                }
+                if (error != std::errc{} || end != limit || !std::isfinite(value)) {
+                    fail(begin, "invalid floating-point literal");
+                }
+                emit_literal(kind, negative ? -value : value);
+            };
+            if (float32) {
+                parse(TokenKind::float32, float{});
+            } else {
+                parse(TokenKind::float64, double{});
+            }
             return;
         }
-        if (ec != std::errc{} || end != digits.data() + digits.size()) {
-            invalid("expected an integer or decimal-point float");
-            return;
+
+        std::uint64_t magnitude{};
+        auto const limit{digits.data() + digits.size()};
+        auto const [end, error]{std::from_chars(digits.data(), limit, magnitude, base)};
+        if (error == std::errc::result_out_of_range) {
+            fail(begin, "integer literal out of range");
         }
-        literal(TokenKind::integer,
-                syntax_.store_literal(SignedMagnitude::from_parts(negative, magnitude)));
+        if (error != std::errc{} || end != limit) {
+            fail(begin, "invalid integer literal");
+        }
+        emit_literal(TokenKind::integer, SignedMagnitude::from_parts(negative, magnitude));
     }
 
     void lex_atom(TokenKind const kind, std::uint32_t const begin) {

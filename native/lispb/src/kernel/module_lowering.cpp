@@ -122,9 +122,12 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
             }
             return cpp.static_cast_expr(concrete_type, magnitude);
         }
-        case ExpressionKind::literal:
+        case ExpressionKind::float32:
             return cpp.static_cast_expr(concrete_type,
-                                        cpp.literal(document.expressions.number(expression)));
+                                        cpp.literal(document.expressions.float32(expression)));
+        case ExpressionKind::float64:
+            return cpp.static_cast_expr(concrete_type,
+                                        cpp.literal(document.expressions.float64(expression)));
         case ExpressionKind::constant: {
             auto const limits{
                 cpp.types.template_type(cpp.types.std.numeric_limits, {concrete_type})};

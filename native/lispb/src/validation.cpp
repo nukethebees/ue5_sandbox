@@ -655,12 +655,13 @@ class Validator {
                 throw std::invalid_argument{context + " integer initializer is out of range"};
             }
         } else if (type == types.std.f32 || type == types.std.f64) {
-            if (kind != InitializerKind::floating && kind != InitializerKind::single &&
+            if (kind != InitializerKind::float64 && kind != InitializerKind::float32 &&
                 kind != InitializerKind::integer) {
                 throw std::invalid_argument{context + " requires a numeric initializer"};
             }
-            if (kind == InitializerKind::floating && type == types.std.f32 &&
-                std::abs(values.floats[initializer.index]) > std::numeric_limits<float>::max()) {
+            if (kind == InitializerKind::float64 && type == types.std.f32 &&
+                std::abs(values.float64_values[initializer.index]) >
+                    std::numeric_limits<float>::max()) {
                 throw std::invalid_argument{context + " initializer exceeds float range"};
             }
         }

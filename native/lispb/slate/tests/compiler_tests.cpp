@@ -38,7 +38,7 @@ struct TestDocument {
 
     explicit TestDocument(std::string_view const source) {
         auto const file{sources.add("test.lispb", source)};
-        analyze_declarations(syntax, lispb::read_forms(syntax, file), document);
+        analyze_declarations(syntax, lispb::expand_source(syntax, file), document);
     }
     auto render(std::uint32_t const index = 0) -> std::string {
         return lispb::cpp::CppRenderer{ir}.render(
@@ -121,6 +121,43 @@ TEST(SlateDsl, ExplicitParametersDetermineSignatureAndRoles) {
     EXPECT_TRUE(output.contains(".Text(label)"));
 }
 
+TEST(SlateDsl, DirectEvaluatedAndMacroNumericPropertiesAgree) {
+    auto direct{parse_source(R"(
+(widget-library Example
+  (function Build (params)
+    (vbox (auto :padding (010 -0b10)
+      (SBox :WidthOverride 16777217f32 :HeightOverride +1e2f64)))))
+)")};
+    auto evaluated{parse_source(R"(
+(widget-library Example
+  (function Build (params)
+    (vbox (auto :padding ((+ 0b1000 2) (- 2))
+      (SBox :WidthOverride (+ 16777216f32 1e0f32) :HeightOverride (+ 9e1 1e1f64))))))
+)")};
+    auto macro{parse_source(R"(
+(defmacro box ()
+  `(SBox :WidthOverride ,(+ 16777216f32 1e0f32) :HeightOverride ,(+ 9e1 1e1f64)))
+(widget-library Example
+  (function Build (params)
+    (vbox (auto :padding (0xa -0b10) (box)))))
+)")};
+    for (auto const& output : {direct.render(), evaluated.render(), macro.render()}) {
+        expect_contains_all(
+            output,
+            {"FMargin{10.0f, -2.0f}", ".WidthOverride(16777216.0f)", ".HeightOverride(100.0)"});
+    }
+}
+
+TEST(SlateDsl, RejectsInvalidNumericPropertiesDuringLexing) {
+    for (auto const literal : {"0o10", "0b102", "1e+f32", "5.0f", "1e100f32"}) {
+        SCOPED_TRACE(literal);
+        auto const source{std::string{"(widget-library Example (function Build (params) "
+                                      "(SBox :WidthOverride "} +
+                          literal + ")))"};
+        EXPECT_TRUE(parse_error(source).contains("literal"));
+    }
+}
+
 struct RenderingCase {
     char const* name;
     std::string_view source;
@@ -144,7 +181,7 @@ INSTANTIATE_TEST_SUITE_P(
   (function Build
     (params)
     (let ((gap (0 0 0 10))
-          (width 512.0f))
+          (width 512f32))
       (vbox
         (auto :padding gap
           (SBox :WidthOverride width))))))

@@ -19,6 +19,7 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <string>
 
 namespace lispb {
 
@@ -37,7 +38,8 @@ auto Syntax::text_id(TokenId const id) const -> StringId {
 }
 auto Syntax::identifier(TokenId const id) const -> StringId {
     auto const token_kind{kind(id)};
-    return token_kind <= TokenKind::invalid_number || token_kind == TokenKind::attribute
+    return token_kind == TokenKind::symbol || token_kind == TokenKind::keyword ||
+                   token_kind == TokenKind::attribute
              ? text_id(id)
              : StringId{};
 }
@@ -114,28 +116,27 @@ auto Syntax::range(std::span<FormId const> const ids) -> HandleRange {
     return range;
 }
 
+auto format_float_literal(float value) -> std::string {
+    return std::format("{}f32", value);
+}
+auto format_float_literal(double value) -> std::string {
+    auto text{std::format("{}", value)};
+    if (text.find_first_of(".eE") == text.npos) {
+        text += ".0";
+    }
+    return text;
+}
+
 auto Syntax::scalar_spelling(FormId id) const -> std::string {
     switch (kind(id)) {
-        case TokenKind::integer: {
-            auto value{literal_integer(id)};
-            return std::format("{}{}", value.negative ? "-" : "", value.magnitude);
-        }
+        case TokenKind::integer:
+            return to_string(literal_integer(id));
         case TokenKind::boolean:
             return payload(id) ? "true" : "false";
-        case TokenKind::single:
-        case TokenKind::floating: {
-            auto const single{kind(id) == TokenKind::single};
-            auto text{single ? std::format("{}", literal_single(id))
-                             : std::format("{}", literal_double(id))};
-            if (!text.contains('.')) {
-                auto exponent{text.find_first_of("eE")};
-                text.insert(exponent == text.npos ? text.size() : exponent, ".0");
-            }
-            if (single) {
-                text += 'f';
-            }
-            return text;
-        }
+        case TokenKind::float32:
+            return format_float_literal(literal_float32(id));
+        case TokenKind::float64:
+            return format_float_literal(literal_float64(id));
         default:
             std::unreachable();
     }
@@ -150,47 +151,19 @@ auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
 }
 
 auto Syntax::store_literal(double value) -> std::uint32_t {
-    auto index{static_cast<std::uint32_t>(double_literals_.size())};
-    double_literals_.push_back(value);
+    auto index{static_cast<std::uint32_t>(float64_literals_.size())};
+    float64_literals_.push_back(value);
     return index;
 }
 auto Syntax::store_literal(float value) -> std::uint32_t {
-    auto index{static_cast<std::uint32_t>(single_literals_.size())};
-    single_literals_.push_back(value);
+    auto index{static_cast<std::uint32_t>(float32_literals_.size())};
+    float32_literals_.push_back(value);
     return index;
 }
 auto Syntax::store_literal(SignedMagnitude value) -> std::uint32_t {
     auto index{static_cast<std::uint32_t>(integer_literals_.size())};
     integer_literals_.push_back(value);
     return index;
-}
-void Syntax::store_alternate_decimal(TokenId id, double value) {
-    alternate_decimals_.emplace(id.value, value);
-}
-auto Syntax::decimal_value(FormId id) const -> std::optional<double> {
-    auto const word{spelling(id)};
-    switch (kind(id)) {
-        case TokenKind::single:
-            return literal_single(id);
-        case TokenKind::floating:
-            return literal_double(id);
-        case TokenKind::integer:
-            if (word.decimal_integer() || is_computed_number(id)) {
-                auto const value{literal_integer(id)};
-                auto magnitude{static_cast<double>(value.magnitude)};
-                return value.negative || word.minus_sign() ? -magnitude : magnitude;
-            }
-            break;
-        case TokenKind::invalid_number:
-            break;
-        default:
-            return std::nullopt;
-    }
-    auto const found{alternate_decimals_.find(token(id).value)};
-    if (found != alternate_decimals_.end()) {
-        return found->second;
-    }
-    return std::nullopt;
 }
 auto Syntax::reference_name(FormId form) const -> ReferenceName const* {
     auto const found{reference_names_.find(text_id(form))};
@@ -256,11 +229,10 @@ void Syntax::clear() {
     evaluator_.clear();
     next_symbol_ = 0;
     integer_literals_.clear();
-    single_literals_.clear();
-    double_literals_.clear();
+    float32_literals_.clear();
+    float64_literals_.clear();
     reference_names_.clear();
     spellings_.assign(1, {});
-    alternate_decimals_.clear();
     token_payloads_.assign(1, 0);
     token_kinds_.assign(1, TokenKind::end);
     token_texts_.assign(1, {});

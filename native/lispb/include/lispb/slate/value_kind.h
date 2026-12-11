@@ -5,9 +5,9 @@ namespace lispb::slate {
 
 enum class ValueKind : std::uint8_t {
     none,
-    number,
+    float64,
     integer,
-    single,
+    float32,
     boolean,
     text,
     localized_text,

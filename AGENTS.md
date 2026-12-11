@@ -142,6 +142,9 @@ Unreal Engine 5.8 project.
 # LispB compiler pipeline
 
 * Only the lexer may classify LispB characters, recognize tokens and keywords, or decode literals. Retain the original spelling and source span.
+* The lexer assigns every numeric literal its type and value. Downstream stages must use the
+  typed payload and must never reinterpret numeric spelling. Semantic analysis may convert
+  typed values for its domain. C++ generation owns C++ literal syntax and suffixes.
 * Only the parser constructs source syntax from tokens. Macro expansion constructs syntax using the same typed representation and preserves expansion provenance.
 * Evaluation owns binding resolution, expression evaluation and macro expansion. Semantic analysis interprets evaluated declarations and validates domain models. Interpreting a domain form is semantic analysis.
 * Complete analysis of the selected entry before lowering. Lowering constructs target IR. Generation renders target IR to text or binary artifacts. Publication owns destination files, comparison and inventories.

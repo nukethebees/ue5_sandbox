@@ -42,6 +42,7 @@
 #include <lispb/schema/declarations/record_comparison.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/registered_types.h>
+#include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/semantic_relation_kind.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
@@ -170,7 +171,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
         (member absent int)
         (member zero int :initializer #cpp{}cpp#)
         (member explicit_value int :initializer 7)
-        (member speed float :initializer (+ 2.f 3.f))
+        (member speed float :initializer (+ 2f32 3f32))
         (function read int :const true :noexcept true :constexpr true :nodiscard true
           :body ("return explicit_value;"))
         (function validate bool :const true :noexcept true)
@@ -201,6 +202,47 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     }
 }
 
+TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
+    files.write_root(R"(
+      (defmacro rounded () `,(+ 16777216f32 1e0f32))
+      (schema records :header "Records.h"
+        (record Values
+          (member decimal_count int :initializer 010)
+          (member binary_count int :initializer -0b1010)
+          (member direct float :initializer 16777217f32)
+          (member evaluated float :initializer (+ 16777216f32 1e0f32))
+          (member generated float :initializer (rounded))
+          (member wide double :initializer 16777217f64)
+          (member exponential double :initializer +1e3)
+          (projections (cpp))))
+    )");
+    auto const manifest{files.load()};
+    auto const& store{files.store()};
+    auto const members{
+        store.items(store.records.members[store.records.index(schema_at(manifest, 0))])};
+    ASSERT_EQ(members.size(), 7u);
+    for (std::size_t index{2}; index < 5; ++index) {
+        auto const initializer{store.child_occurrences.initializer[members[index]]};
+        ASSERT_TRUE(initializer);
+        ASSERT_EQ(initializer->kind, InitializerKind::float32);
+        EXPECT_EQ(store.initializers.float32_values[initializer->index], 16777216.f);
+    }
+    auto const wide{store.child_occurrences.initializer[members[5]]};
+    ASSERT_TRUE(wide);
+    ASSERT_EQ(wide->kind, InitializerKind::float64);
+    EXPECT_EQ(store.initializers.float64_values[wide->index], 16777217.);
+
+    auto const output{files.render(manifest).front().content};
+    expect_contains_all(output,
+                        {"int decimal_count{10};",
+                         "int binary_count{-10",
+                         "float direct{16777216.0f};",
+                         "float evaluated{16777216.0f};",
+                         "float generated{16777216.0f};",
+                         "double wide{16777217.0};",
+                         "double exponential{1000.0};"});
+}
+
 struct InvalidSourceCase {
     char const* name;
     char const* source;
@@ -223,6 +265,9 @@ INSTANTIATE_TEST_SUITE_P(
     (projections (cpp))))"},
         InvalidSourceCase{"QuotedInteger",
                           R"((record Value (member x int :initializer "7") (projections (cpp))))"},
+        InvalidSourceCase{
+            "LegacyFloatSuffix",
+            R"((record Value (member x float :initializer 5.0f) (projections (cpp))))"},
         InvalidSourceCase{
             "IntegerOverflow",
             R"((record Value (member x std::int32_t :initializer 2147483648) (projections (cpp))))"},
@@ -779,9 +824,9 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
     EXPECT_EQ(graph.origin(registered), lispb::schema::TypeOrigin::registered_external);
     auto const& record{graph.definition(*find_test_type(graph, "example", "Values"))};
-    auto const floating{external_scalar_schema(manifest.types, "double")};
-    ASSERT_TRUE(floating);
-    EXPECT_EQ(RegisteredTypes::floating(*floating), FloatingPointFormat::ieee754_binary64);
+    auto const float_scalar{external_scalar_schema(manifest.types, "double")};
+    ASSERT_TRUE(float_scalar);
+    EXPECT_EQ(RegisteredTypes::float_format(*float_scalar), FloatingPointFormat::ieee754_binary64);
     for (std::size_t index{1}; index < graph.definitions().records.members_of(record).size();
          ++index) {
         auto const& node{graph.occurrences().type[graph.occurrences().index(

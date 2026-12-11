@@ -18,7 +18,7 @@ namespace {
 TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("types.lispb", "");
-    files.write("project.lispb", R"((lispb-project :language-version 2 :project-root "."
+    files.write("project.lispb", R"((lispb-project :language-version 0b10 :project-root "."
       (module registry "types.lispb") (module test "values.lispb" :types registry
         :output-root (project-path "generated"))))");
     files.write("values.lispb", R"((schema values :header "Values.h" (record Before

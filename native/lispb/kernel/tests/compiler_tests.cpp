@@ -95,7 +95,7 @@ struct ParsedDocument {
 
     ParsedDocument(std::string_view const path, std::string_view const source) {
         auto const file{sources.add(path, source)};
-        analyze_declarations(syntax, data, file, lispb::read_forms(syntax, file));
+        analyze_declarations(syntax, data, file, lispb::expand_source(syntax, file));
     }
 };
 
@@ -445,21 +445,42 @@ TEST(KernelRenderer, PairwiseDisjointChecksEveryArray) {
                          "rhs.data(), rhs.size_bytes(), out.data(), out.size_bytes()))"});
 }
 
-TEST(KernelRenderer, NormalizesAndTypesFiniteDecimalLiterals) {
+TEST(KernelRenderer, GeneratesCppLiteralsFromTypedLispbValues) {
     struct DecimalCase {
         std::string_view literal;
         std::string_view normalized;
     };
-    constexpr DecimalCase cases[]{{"0", "static_cast<float>(0ULL)"},
+    constexpr DecimalCase cases[]{{"00", "static_cast<float>(0ULL)"},
+                                  {"010", "static_cast<float>(10ULL)"},
+                                  {"-0b1010", "-static_cast<float>(10ULL)"},
+                                  {"0x1e", "static_cast<float>(30ULL)"},
                                   {"-12", "-static_cast<float>(12ULL)"},
                                   {"+2", "static_cast<float>(2ULL)"},
                                   {".25", "static_cast<float>(0.25)"},
                                   {"1.", "static_cast<float>(1.0)"},
-                                  {"1e-4", "static_cast<float>(1e-04)"}};
+                                  {"1e-4", "static_cast<float>(1e-04)"},
+                                  {"1e-4f32", "static_cast<float>(1e-04f)"},
+                                  {"5f64", "static_cast<float>(5.0)"}};
     for (auto const& [literal, normalized] : cases) {
         auto const files{render_source(literal_source("float", literal))};
         EXPECT_TRUE(files[1].content.contains(normalized)) << literal << '\n' << files[1].content;
     }
+}
+
+TEST(KernelRenderer, QuotedEvaluatedAndMacroLiteralsAgree) {
+    auto const direct{render_source(literal_source("double", "16777217f32"))};
+    auto const evaluated{render_source(literal_source("double", ",(+ 16777216f32 1e0f32)"))};
+    auto const macro{render_source(std::string{"(defmacro amount () `,(+ 16777216f32 1e0f32))\n"} +
+                                   literal_source("double", ",(amount)"))};
+    auto const float64{render_source(literal_source("double", "16777217f64"))};
+    ASSERT_EQ(direct.size(), 2u);
+    ASSERT_EQ(evaluated.size(), direct.size());
+    ASSERT_EQ(macro.size(), direct.size());
+    ASSERT_EQ(float64.size(), direct.size());
+    EXPECT_EQ(direct[1].content, evaluated[1].content);
+    EXPECT_EQ(direct[1].content, macro[1].content);
+    EXPECT_TRUE(direct[1].content.contains("static_cast<double>(16777216.0f)"));
+    EXPECT_TRUE(float64[1].content.contains("static_cast<double>(16777217.0)"));
 }
 
 TEST(KernelParser, RejectsUnknownExpressionOperatorWithLocation) {
@@ -520,8 +541,8 @@ INSTANTIATE_TEST_SUITE_P(
                     InvalidLiteralCase{"UnsignedOverflow", "uint32", "4294967296"},
                     InvalidLiteralCase{"FractionalUnsigned", "uint32", "0.5"},
                     InvalidLiteralCase{"UnsignedInfinity", "uint32", "(constant infinity)"},
-                    InvalidLiteralCase{"LeadingZero", "float", "08"},
-                    InvalidLiteralCase{"RepeatedZero", "float", "00"},
+                    InvalidLiteralCase{"OctalPrefix", "float", "0o10"},
+                    InvalidLiteralCase{"LegacySuffix", "float", "5.0f"},
                     InvalidLiteralCase{"MissingExponent", "float", "1e"},
                     InvalidLiteralCase{"FloatOverflow", "float", "1e100"},
                     InvalidLiteralCase{"FloatUnderflow", "float", "1e-100"},

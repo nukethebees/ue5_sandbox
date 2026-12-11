@@ -6,14 +6,14 @@
 #include <lispb/signed_magnitude.h>
 
 namespace lispb {
-enum class BoundKind : std::uint8_t { absent, integer, floating };
+enum class BoundKind : std::uint8_t { absent, integer, float64 };
 
 struct S7Bound {
     auto operator==(S7Bound const&) const -> bool = default;
 
     BoundKind kind{};
     SignedMagnitude integer{};
-    double floating{};
+    double float64{};
 };
 
 struct S7FieldOptions {

@@ -80,8 +80,8 @@
     :generate-s7-reader true
     :s7-tag "observer"
     :generate-s7-writer true
-    (member max_speed @settings_positive_float :initializer 500000.f :required true)
-    (member speed_step @settings_positive_float :initializer 5000.f :required true)
+    (member max_speed @settings_positive_float :initializer 500000f32 :required true)
+    (member speed_step @settings_positive_float :initializer 5000f32 :required true)
     (projections (cpp)))
   (record ApplicationFlags
     :layout packed

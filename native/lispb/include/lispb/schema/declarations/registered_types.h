@@ -30,10 +30,10 @@ class RegisteredTypes {
                      PackedIntegerValue maximum,
                      std::uint8_t width,
                      SchemaRange<PackedNamedCodeId> codes) -> ExternalScalarId;
-    static auto add_floating(FloatingPointFormat format) -> ExternalScalarId;
+    static auto add_float_format(FloatingPointFormat format) -> ExternalScalarId;
     // Require integer scalar metadata.
     auto integer_index(ExternalScalarId scalar) const -> std::uint32_t;
-    static auto floating(ExternalScalarId scalar) -> FloatingPointFormat;
+    static auto float_format(ExternalScalarId scalar) -> FloatingPointFormat;
     void clear();
 
     cpp::CppTypes& cpp_types;

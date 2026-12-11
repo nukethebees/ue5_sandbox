@@ -20,9 +20,9 @@
                 :MaxValue 65536
                 :MinSliderValue 1
                 :MaxSliderValue 65536
-                :SliderExponent 4.0f
+                :SliderExponent 4.0f32
                 :Delta 1
-                :MinDesiredWidth 140.0f
+                :MinDesiredWidth 140.0f32
                 :Value 4096
                 :OnValueCommitted (callback on_value_committed))))
           (auto
@@ -32,6 +32,6 @@
                 "Runs a short 512x512 benchmark from 1 to 65,536 points.")
               :OnClicked (uobject run_benchmark)
               (benchmark-output benchmark_output_ "Scatter3D")))))
-      (square-preview scatter_widget 512.0f))))
+      (square-preview scatter_widget 512.0f32))))
 
 (widget-class SScatter3DWidget (image-builder image_))

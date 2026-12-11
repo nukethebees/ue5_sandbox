@@ -92,8 +92,11 @@ auto evaluate(ExpressionId const expression,
         auto const magnitude{static_cast<T>(value.magnitude)};
         return value.negative ? -magnitude : magnitude;
     }
-    if (expression.kind() == ExpressionKind::literal) {
-        return static_cast<T>(document.expressions.number(expression));
+    if (expression.kind() == ExpressionKind::float32) {
+        return static_cast<T>(document.expressions.float32(expression));
+    }
+    if (expression.kind() == ExpressionKind::float64) {
+        return static_cast<T>(document.expressions.float64(expression));
     }
     if (expression.kind() == ExpressionKind::reference) {
         auto const operand_index{document.operand_index(expanded.operation(id),

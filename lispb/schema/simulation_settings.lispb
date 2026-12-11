@@ -14,26 +14,26 @@
   :header-include "ioj/sim/player/player_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record PlayerSimConfig "player-ship"
-    (member thrust_energy_max @settings_positive_float :initializer 1.f)
-    (member cruise_speed @settings_nonnegative_float :initializer 12000.f)
-    (member boost_speed @settings_nonnegative_float :initializer 30000.f)
-    (member brake_speed @settings_nonnegative_float :initializer 1000.f)
-    (member brake_deceleration @settings_nonnegative_float :initializer 14000.f)
-    (member emergency_brake_deceleration @settings_nonnegative_float :initializer 32000.f)
-    (member turn_rate @settings_nonnegative_float :initializer 60.f)
-    (member roll_level_delay @settings_nonnegative_float :initializer 1.f)
-    (member roll_level_rate @settings_nonnegative_float :initializer 10.f)
-    (member response_settling_time @settings_positive_float :initializer 3.f)
-    (member response_damping_ratio @settings_unit_open_float :initializer 0.5f)
-    (member boost_energy_drain @settings_nonnegative_float :initializer 0.25f)
+    (member thrust_energy_max @settings_positive_float :initializer 1f32)
+    (member cruise_speed @settings_nonnegative_float :initializer 12000f32)
+    (member boost_speed @settings_nonnegative_float :initializer 30000f32)
+    (member brake_speed @settings_nonnegative_float :initializer 1000f32)
+    (member brake_deceleration @settings_nonnegative_float :initializer 14000f32)
+    (member emergency_brake_deceleration @settings_nonnegative_float :initializer 32000f32)
+    (member turn_rate @settings_nonnegative_float :initializer 60f32)
+    (member roll_level_delay @settings_nonnegative_float :initializer 1f32)
+    (member roll_level_rate @settings_nonnegative_float :initializer 10f32)
+    (member response_settling_time @settings_positive_float :initializer 3f32)
+    (member response_damping_ratio @settings_unit_open_float :initializer 0.5f32)
+    (member boost_energy_drain @settings_nonnegative_float :initializer 0.25f32)
     (member brake_energy_drain @settings_nonnegative_float :initializer #cpp{1.f / 6.f}cpp#)
     (member energy_recharge @settings_nonnegative_float :initializer #cpp{1.f / 7.f}cpp#)
-    (finite-float pitch_angle_max 30.f)
-    (finite-float pitch_speed 3.f)
-    (finite-float yaw_angle_max 30.f)
-    (finite-float yaw_speed 3.f)
-    (finite-float turn_bank_angle_max 30.f)
-    (finite-float turn_bank_speed 2.f)
+    (finite-float pitch_angle_max 30f32)
+    (finite-float pitch_speed 3f32)
+    (finite-float yaw_angle_max 30f32)
+    (finite-float yaw_speed 3f32)
+    (finite-float turn_bank_angle_max 30f32)
+    (finite-float turn_bank_speed 2f32)
     (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
     (member health @settings_positive_health :initializer #cpp{Health{1000}}cpp#)
     (member laser_mode ioj::sim::ShipLaserMode :initializer #cpp{ShipLaserMode::Single}cpp#)
@@ -45,7 +45,7 @@
   :header-include "ioj/sim/capital_ships/capital_ship_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record CapitalShipSimConfig "capital-ships"
-    (finite-float spawn_delay 5.f)
+    (finite-float spawn_delay 5f32)
     (member max_health @settings_positive_health :initializer #cpp{Health{5000}}cpp#)))
 
 (schema turret_sim_config
@@ -53,8 +53,8 @@
   :header-include "ioj/sim/turrets/turret_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record TurretSimConfig "turrets"
-    (finite-float detection_radius 3000.f)
-    (member target_refresh_frequency @settings_positive_float :initializer 5.f)
+    (finite-float detection_radius 3000f32)
+    (member target_refresh_frequency @settings_positive_float :initializer 5f32)
     (member fire_point_offset @native_vector_3f :initializer #cpp{}cpp# :s7-exclude true)
     (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
     (member max_health @settings_positive_health :initializer #cpp{Health{20}}cpp#)))
@@ -64,8 +64,8 @@
   :header-include "ioj/sim/levels/hud_settings.h"
   :namespace ioj::sim
   (s7-settings-record HudSettings "hud"
-    (member player_status_update_period @hud_update_period :initializer 0.25f)
-    (member entity_count_update_period @hud_update_period :initializer 0.25f)))
+    (member player_status_update_period @hud_update_period :initializer 0.25f32)
+    (member entity_count_update_period @hud_update_period :initializer 0.25f32)))
 
 (schema geometry_shapes
   :header "native/levels/lib/include/ioj/settings/geometry_shapes.h"

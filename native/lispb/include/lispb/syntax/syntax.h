@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -24,6 +25,9 @@ class Strings;
 namespace lispb {
 
 class Sources;
+
+auto format_float_literal(float value) -> std::string;
+auto format_float_literal(double value) -> std::string;
 
 class Syntax {
   public:
@@ -52,20 +56,19 @@ class Syntax {
     [[nodiscard]] auto spelling(FormId id) const -> WordSpelling {
         return spellings_[token(id).value];
     }
-    [[nodiscard]] auto decimal_value(FormId id) const -> std::optional<double>;
-    void store_alternate_decimal(TokenId id, double value);
     [[nodiscard]] auto has_evaluation_head(FormId id) const -> bool {
         auto word{head_keyword(id)};
         return word && is_evaluation_form(*word);
     }
-    [[nodiscard]] auto is_computed_number(FormId id) const -> bool {
+    [[nodiscard]] auto is_number(FormId id) const -> bool {
         auto const type{kind(id)};
-        return !text_id(id).value && (type == TokenKind::integer || type == TokenKind::single ||
-                                      type == TokenKind::floating || type == TokenKind::boolean);
+        return type == TokenKind::integer || type == TokenKind::float32 ||
+               type == TokenKind::float64;
     }
     [[nodiscard]] auto scalar_spelling(FormId id) const -> std::string;
     [[nodiscard]] auto is_bare(FormId id) const -> bool {
-        return kind(id) <= TokenKind::invalid_number;
+        auto const type{kind(id)};
+        return type == TokenKind::symbol || type == TokenKind::keyword;
     }
     [[nodiscard]] auto payload(FormId id) const -> std::uint32_t {
         return token_payloads_[token(id).value];
@@ -73,11 +76,11 @@ class Syntax {
     [[nodiscard]] auto literal_integer(FormId id) const -> SignedMagnitude {
         return integer_literals_[payload(id)];
     }
-    [[nodiscard]] auto literal_single(FormId id) const -> float {
-        return single_literals_[payload(id)];
+    [[nodiscard]] auto literal_float32(FormId id) const -> float {
+        return float32_literals_[payload(id)];
     }
-    [[nodiscard]] auto literal_double(FormId id) const -> double {
-        return double_literals_[payload(id)];
+    [[nodiscard]] auto literal_float64(FormId id) const -> double {
+        return float64_literals_[payload(id)];
     }
     auto reference_name(FormId form) const -> ReferenceName const*;
     auto store_literal(SignedMagnitude value) -> std::uint32_t;
@@ -134,12 +137,11 @@ class Syntax {
     Sources* sources_;
     std::uint64_t next_symbol_{};
     std::vector<SignedMagnitude> integer_literals_;
-    std::vector<float> single_literals_;
-    std::vector<double> double_literals_;
+    std::vector<float> float32_literals_;
+    std::vector<double> float64_literals_;
     std::vector<std::uint32_t> token_payloads_;
     std::unordered_map<StringId, ReferenceName> reference_names_;
     std::vector<WordSpelling> spellings_;
-    std::unordered_map<std::uint32_t, double> alternate_decimals_;
     std::vector<TokenKind> token_kinds_;
     std::vector<StringId> token_texts_;
     std::vector<SourceSpan> token_spans_;

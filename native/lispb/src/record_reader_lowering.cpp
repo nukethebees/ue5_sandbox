@@ -215,8 +215,8 @@ class RecordCodecLowering : public CppIRBuilder {
     // Construction helpers
     /* **************************************** */
     auto bound_literal(S7Bound const bound) -> Expr {
-        if (bound.kind == BoundKind::floating) {
-            return literal(bound.floating);
+        if (bound.kind == BoundKind::float64) {
+            return literal(bound.float64);
         }
         if (bound.integer.negative) {
             return literal(*packed_integer_as_signed(bound.integer));

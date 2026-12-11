@@ -9,7 +9,7 @@
     (SGraphPlot :XAxis x_axis :YAxis y_axis))
   (function BuildHistogram
     (params)
-    (SHistogram :DomainMinimum -4.0f :DomainMaximum 4.0f :BinCount 24))
+    (SHistogram :DomainMinimum -4.0f32 :DomainMaximum 4.0f32 :BinCount 24))
   (function BuildScatter (params (value domain)) (SScatterPlot :Domain domain))
   (function BuildStackedBarChart (params) (SStackedBarChart))
   (function BuildHeatmap

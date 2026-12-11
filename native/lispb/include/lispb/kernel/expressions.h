@@ -21,14 +21,16 @@ class Expressions {
   public:
     auto operand(ExpressionId id) const -> OperandId;
     auto integer(ExpressionId id) const -> lispb::SignedMagnitude;
-    auto literal(lispb::SignedMagnitude number, lispb::SourceSpan span) -> ExpressionId;
-    auto number(ExpressionId id) const -> double;
+    auto float32(ExpressionId id) const -> float;
+    auto float64(ExpressionId id) const -> double;
     auto constant(ExpressionId id) const -> ConstantKind;
     auto operation(ExpressionId id) const -> BinaryOperator;
     auto left(ExpressionId id) const -> ExpressionId;
     auto right(ExpressionId id) const -> ExpressionId;
     auto span(ExpressionId id) const -> lispb::SourceSpan;
     auto reference(OperandId operand, lispb::SourceSpan span) -> ExpressionId;
+    auto literal(lispb::SignedMagnitude number, lispb::SourceSpan span) -> ExpressionId;
+    auto literal(float number, lispb::SourceSpan span) -> ExpressionId;
     auto literal(double number, lispb::SourceSpan span) -> ExpressionId;
     auto constant(ConstantKind kind, lispb::SourceSpan span) -> ExpressionId;
     auto binary(BinaryOperator operation,
@@ -42,8 +44,10 @@ class Expressions {
     std::vector<lispb::SourceSpan> reference_spans_;
     std::vector<lispb::SignedMagnitude> integers_;
     std::vector<lispb::SourceSpan> integer_spans_;
-    std::vector<double> literal_numbers_;
-    std::vector<lispb::SourceSpan> literal_spans_;
+    std::vector<float> float32_values_;
+    std::vector<lispb::SourceSpan> float32_spans_;
+    std::vector<double> float64_values_;
+    std::vector<lispb::SourceSpan> float64_spans_;
     std::vector<ConstantKind> constant_kinds_;
     std::vector<lispb::SourceSpan> constant_spans_;
     std::vector<BinaryOperator> binary_operators_;

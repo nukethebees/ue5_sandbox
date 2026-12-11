@@ -1,6 +1,7 @@
 (import widget-patterns image-builder square-preview benchmark-output)
 
-(defmacro spin-control (label widget minimum maximum delta width initial on-commit)
+(defmacro spin-control
+  (label widget minimum maximum delta width initial on-commit)
   `(SLabeledRow
     :Label ,label
     :LabelMinWidth label_min_width
@@ -31,7 +32,7 @@
       (callback set_pitch)
       (existing volume_widget))
     (let
-      ((label_min_width 56.0f)
+      ((label_min_width 56.0f32)
         (control_padding (0 0 0 5))
         (pattern_button_padding (0 0 6 0))
         (grid_button_padding (0 0 3 0))
@@ -39,7 +40,7 @@
         (rotation_padding (0 0 0 8))
         (control_width 100)
         (rotation_control_width 90)
-        (preview_size 512.0f))
+        (preview_size 512.0f32))
       (SExperimentPanel
         :Title (loc "VolumeHeatmap3D" "Title" "RDG 3D Volume Heatmap")
         :Description (loc "VolumeHeatmap3D" "Description"
@@ -72,27 +73,31 @@
               :padding control_padding
               (hbox
                 (auto
-                  (spin-control (loc "VolumeHeatmap3D" "Slices" "Slices")
-                    SSpinBox<int32> 8 256 8 control_width 96 set_slice_count))
+                  (spin-control
+                    (loc "VolumeHeatmap3D" "Slices" "Slices") SSpinBox<int32> 8 256 8 control_width
+                    96 set_slice_count))
                 (auto
                   :padding paired_control_padding
-                  (spin-control (loc "VolumeHeatmap3D" "Density" "Density")
-                    SSpinBox<float> 0.25f 8.0f 0.25f control_width 3.0f set_density_scale))))
+                  (spin-control
+                    (loc "VolumeHeatmap3D" "Density" "Density") SSpinBox<float> 0.25f32 8.0f32
+                    0.25f32 control_width 3.0f32 set_density_scale))))
             (auto
               :padding rotation_padding
               (hbox
                 (auto
-                  (spin-control (loc "VolumeHeatmap3D" "Yaw" "Yaw")
-                    SSpinBox<float> -180 180 1 rotation_control_width -51 set_yaw))
+                  (spin-control
+                    (loc "VolumeHeatmap3D" "Yaw" "Yaw") SSpinBox<float> -180 180 1
+                    rotation_control_width -51 set_yaw))
                 (auto
                   :padding paired_control_padding
-                  (spin-control (loc "VolumeHeatmap3D" "Pitch" "Pitch")
-                    SSpinBox<float> -85 85 1 rotation_control_width 29 set_pitch))))
+                  (spin-control
+                    (loc "VolumeHeatmap3D" "Pitch" "Pitch") SSpinBox<float> -85 85 1
+                    rotation_control_width 29 set_pitch))))
             (auto
               (SExperimentBenchmark
                 :ButtonText (loc "VolumeHeatmap3D" "RunBenchmark" "Benchmark grid and slice scaling")
                 :OnClicked (uobject run_benchmark)
-                :OutputHeight 105.0f
+                :OutputHeight 105.0f32
                 (benchmark-output benchmark_output_ "VolumeHeatmap3D")))))
         (square-preview volume_widget preview_size)))))
 

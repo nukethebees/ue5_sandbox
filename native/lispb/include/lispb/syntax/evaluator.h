@@ -59,11 +59,12 @@ class Evaluator {
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];
     }
     auto integer(ValueId id) const -> SignedMagnitude;
-    auto is_floating(ValueId id) const -> bool {
-        return id.kind() == ValueKind::single || id.kind() == ValueKind::floating;
+    auto is_float(ValueId id) const -> bool {
+        return id.kind() == ValueKind::float32 || id.kind() == ValueKind::float64;
     }
-    auto single(ValueId id) const -> float;
-    auto floating(ValueId id) const -> double;
+    auto float32(ValueId id) const -> float;
+    auto float64(ValueId id) const -> double;
+    auto float_as_double(ValueId id) const -> double;
     auto boolean(ValueId id) const -> bool;
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
@@ -85,8 +86,8 @@ class Evaluator {
     std::vector<std::map<StringId, BindingId>> scopes_;
     std::array<std::vector<FormId>, static_cast<std::size_t>(ValueKind::syntax) + 1> origins_;
     std::vector<SignedMagnitude> integers_;
-    std::vector<float> singles_;
-    std::vector<double> floats_;
+    std::vector<float> float32_values_;
+    std::vector<double> float64_values_;
     std::vector<std::uint8_t> booleans_;
     std::vector<StringId> strings_;
     std::vector<FormId> forms_;

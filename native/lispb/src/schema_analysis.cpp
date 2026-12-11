@@ -290,10 +290,10 @@ auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
     switch (id.kind()) {
         case lispb::ValueKind::integer:
             return add(InitializerKind::integer, values.integers, evaluator_.integer(id));
-        case lispb::ValueKind::single:
-            return add(InitializerKind::single, values.singles, evaluator_.single(id));
-        case lispb::ValueKind::floating:
-            return add(InitializerKind::floating, values.floats, evaluator_.floating(id));
+        case lispb::ValueKind::float32:
+            return add(InitializerKind::float32, values.float32_values, evaluator_.float32(id));
+        case lispb::ValueKind::float64:
+            return add(InitializerKind::float64, values.float64_values, evaluator_.float64(id));
         case lispb::ValueKind::string:
             return add(InitializerKind::string, values.texts, evaluator_.string(id));
         case lispb::ValueKind::boolean:
@@ -1007,12 +1007,12 @@ auto SchemaAnalyzer::analyze_setting(Declarations& declarations,
     return record_id;
 }
 
-static auto compare_integer_to_float(SignedMagnitude integer, double floating)
+static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
     -> std::strong_ordering {
-    if (integer.negative != (floating < 0)) {
-        return (floating < 0) <=> integer.negative;
+    if (integer.negative != (float_value < 0)) {
+        return (float_value < 0) <=> integer.negative;
     }
-    auto const magnitude{std::abs(floating)};
+    auto const magnitude{std::abs(float_value)};
     auto order{std::strong_ordering::less};
     if (magnitude < 0x1p64) {
         order = integer.magnitude <=> static_cast<std::uint64_t>(magnitude);
@@ -1027,11 +1027,11 @@ static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
     if (minimum.kind == BoundKind::integer) {
         return maximum.kind == BoundKind::integer
                  ? minimum.integer > maximum.integer
-                 : compare_integer_to_float(minimum.integer, maximum.floating) > 0;
+                 : compare_integer_to_float(minimum.integer, maximum.float64) > 0;
     }
-    return maximum.kind == BoundKind::floating
-             ? minimum.floating > maximum.floating
-             : compare_integer_to_float(maximum.integer, minimum.floating) < 0;
+    return maximum.kind == BoundKind::float64
+             ? minimum.float64 > maximum.float64
+             : compare_integer_to_float(maximum.integer, minimum.float64) < 0;
 }
 
 auto SchemaAnalyzer::analyze_record_member(Declarations& declarations, lispb::FormId const form)
@@ -1127,8 +1127,8 @@ auto SchemaAnalyzer::analyze_record_member(Declarations& declarations, lispb::Fo
             return {};
         }
         auto const id{evaluator_.evaluate(*operand)};
-        if (evaluator_.is_floating(id)) {
-            return {.kind = BoundKind::floating, .floating = evaluator_.floating(id)};
+        if (evaluator_.is_float(id)) {
+            return {.kind = BoundKind::float64, .float64 = evaluator_.float_as_double(id)};
         }
         if (id.kind() != lispb::ValueKind::integer) {
             syntax_.fail(*operand, "expected a numeric bound");
@@ -1573,8 +1573,8 @@ auto SchemaAnalyzer::analyze_fixed_point(Declarations& declarations, lispb::Form
         auto endpoint = [&](SchemaProperty key) -> double {
             auto const operand{form_fields.required(key)};
             auto const id{evaluator_.evaluate(operand)};
-            if (evaluator_.is_floating(id)) {
-                return evaluator_.floating(id);
+            if (evaluator_.is_float(id)) {
+                return evaluator_.float_as_double(id);
             }
             if (id.kind() != lispb::ValueKind::integer) {
                 syntax_.fail(operand, "expected a numeric fixed-point bound");
@@ -1906,11 +1906,11 @@ auto SchemaAnalyzer::analyze_type_definition(lispb::FormId const form, TypeRegis
         if (syntax_.head(declaration) == "integer") {
             semantics = analyze_external_integer(registry.registered, declaration);
         } else {
-            Fields const floating{syntax_, declaration, "floating-point", 0};
-            floating.validate({P::format});
-            semantics = registry.registered.add_floating(
+            Fields const float_fields{syntax_, declaration, "floating-point", 0};
+            float_fields.validate({P::format});
+            semantics = registry.registered.add_float_format(
                 parse_keyword(syntax_,
-                              floating.required(P::format),
+                              float_fields.required(P::format),
                               "floating-point format",
                               try_parse_serialized_floating_point_format));
         }

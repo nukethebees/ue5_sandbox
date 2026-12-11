@@ -25,15 +25,13 @@ auto Expressions::integer(ExpressionId id) const -> lispb::SignedMagnitude {
     assert(id.kind() == ExpressionKind::integer);
     return integers_[id.index()];
 }
-auto Expressions::literal(lispb::SignedMagnitude number, lispb::SourceSpan span) -> ExpressionId {
-    auto const id{make_id(ExpressionKind::integer, integers_.size())};
-    integers_.push_back(number);
-    integer_spans_.push_back(span);
-    return id;
+auto Expressions::float32(ExpressionId id) const -> float {
+    assert(id.kind() == ExpressionKind::float32);
+    return float32_values_[id.index()];
 }
-auto Expressions::number(ExpressionId const id) const -> double {
-    assert(id.kind() == ExpressionKind::literal);
-    return literal_numbers_[id.index()];
+auto Expressions::float64(ExpressionId id) const -> double {
+    assert(id.kind() == ExpressionKind::float64);
+    return float64_values_[id.index()];
 }
 auto Expressions::constant(ExpressionId const id) const -> ConstantKind {
     assert(id.kind() == ExpressionKind::constant);
@@ -57,8 +55,10 @@ auto Expressions::span(ExpressionId const id) const -> lispb::SourceSpan {
             return reference_spans_[id.index()];
         case ExpressionKind::integer:
             return integer_spans_[id.index()];
-        case ExpressionKind::literal:
-            return literal_spans_[id.index()];
+        case ExpressionKind::float32:
+            return float32_spans_[id.index()];
+        case ExpressionKind::float64:
+            return float64_spans_[id.index()];
         case ExpressionKind::constant:
             return constant_spans_[id.index()];
         case ExpressionKind::binary:
@@ -73,10 +73,22 @@ auto Expressions::reference(OperandId const operand, lispb::SourceSpan const spa
     reference_spans_.push_back(span);
     return id;
 }
-auto Expressions::literal(double const number, lispb::SourceSpan const span) -> ExpressionId {
-    auto const id{make_id(ExpressionKind::literal, literal_numbers_.size())};
-    literal_numbers_.push_back(number);
-    literal_spans_.push_back(span);
+auto Expressions::literal(lispb::SignedMagnitude number, lispb::SourceSpan span) -> ExpressionId {
+    auto const id{make_id(ExpressionKind::integer, integers_.size())};
+    integers_.push_back(number);
+    integer_spans_.push_back(span);
+    return id;
+}
+auto Expressions::literal(float number, lispb::SourceSpan span) -> ExpressionId {
+    auto const id{make_id(ExpressionKind::float32, float32_values_.size())};
+    float32_values_.push_back(number);
+    float32_spans_.push_back(span);
+    return id;
+}
+auto Expressions::literal(double number, lispb::SourceSpan span) -> ExpressionId {
+    auto const id{make_id(ExpressionKind::float64, float64_values_.size())};
+    float64_values_.push_back(number);
+    float64_spans_.push_back(span);
     return id;
 }
 auto Expressions::constant(ConstantKind const kind, lispb::SourceSpan const span) -> ExpressionId {
@@ -99,10 +111,12 @@ auto Expressions::binary(BinaryOperator const operation,
 void Expressions::clear() {
     reference_operands_.clear();
     reference_spans_.clear();
-    literal_numbers_.clear();
     integers_.clear();
     integer_spans_.clear();
-    literal_spans_.clear();
+    float32_values_.clear();
+    float32_spans_.clear();
+    float64_values_.clear();
+    float64_spans_.clear();
     constant_kinds_.clear();
     constant_spans_.clear();
     binary_operators_.clear();

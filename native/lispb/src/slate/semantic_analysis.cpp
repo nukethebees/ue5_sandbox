@@ -309,10 +309,10 @@ class SemanticAnalyzer {
             auto const magnitude{static_cast<float>(integer.magnitude)};
             return integer.negative ? -magnitude : magnitude;
         }
-        if (!evaluator_.is_floating(id)) {
+        if (!evaluator_.is_float(id)) {
             fail(syntax_.span(form), "expected a numeric property");
         }
-        auto const value{evaluator_.floating(id)};
+        auto const value{evaluator_.float_as_double(id)};
         if (std::abs(value) > std::numeric_limits<float>::max()) {
             fail(syntax_.span(form), "property exceeds float range");
         }
@@ -329,12 +329,12 @@ class SemanticAnalyzer {
             case Kind::integer:
                 values.integers.push_back(evaluator_.integer(id));
                 return value_id(ValueKind::integer, values.integers.size() - 1);
-            case Kind::single:
-                values.singles.push_back(evaluator_.single(id));
-                return value_id(ValueKind::single, values.singles.size() - 1);
-            case Kind::floating:
-                values.numbers.push_back(evaluator_.floating(id));
-                return value_id(ValueKind::number, values.numbers.size() - 1);
+            case Kind::float32:
+                values.float32_values.push_back(evaluator_.float32(id));
+                return value_id(ValueKind::float32, values.float32_values.size() - 1);
+            case Kind::float64:
+                values.float64_values.push_back(evaluator_.float64(id));
+                return value_id(ValueKind::float64, values.float64_values.size() - 1);
             case Kind::string:
                 values.text.push_back(evaluator_.string(id));
                 return value_id(ValueKind::text, values.text.size() - 1);
@@ -344,7 +344,7 @@ class SemanticAnalyzer {
         std::unreachable();
     }
     auto lisp_value(FormId form) -> bool {
-        if (syntax_.is_computed_number(form)) {
+        if (syntax_.is_number(form)) {
             return true;
         }
         if (syntax_.is_list(form) && syntax_.children(form).empty()) {
@@ -368,7 +368,7 @@ class SemanticAnalyzer {
             return evaluated_value(form);
         }
         auto const token{form};
-        if (syntax_.kind(token) == TokenKind::string) {
+        if (syntax_.kind(token) == TokenKind::string || syntax_.kind(token) == TokenKind::boolean) {
             return evaluated_value(form);
         }
         if (syntax_.is_list(form)) {
@@ -409,12 +409,6 @@ class SemanticAnalyzer {
             return plain_value(kind, name);
         }
         atom(form, "expected number, boolean, text, or symbol");
-        if (syntax_.kind(token) == TokenKind::boolean) {
-            return evaluated_value(token);
-        }
-        if (syntax_.spelling(token).starts_number()) {
-            return evaluated_value(token);
-        }
         if (syntax_.spelling(token).identifier() &&
             parameter_states_.contains(syntax_.identifier(token))) {
             use_parameter(token, ParameterKind::value, true);
@@ -432,29 +426,19 @@ class SemanticAnalyzer {
                 fail(syntax_.closing_span(form), "padding tuple must contain two or four values");
             }
             for (auto const item : syntax_.children(form)) {
-                if (syntax_.is_list(item)) {
-                    document_.margin_values.push_back(float_property(item));
-                    continue;
+                if (!syntax_.is_list(item) && !lisp_value(item)) {
+                    fail(syntax_.token_span(item), "expected padding value");
                 }
-                auto const token{atom(item, "expected padding value")};
-                if (!lisp_value(token) && !syntax_.spelling(token).starts_number()) {
-                    fail(syntax_.token_span(token), "expected padding value");
-                }
-                document_.margin_values.push_back(float_property(token));
+                document_.margin_values.push_back(float_property(item));
             }
         } else {
             auto const token{atom(form, "expected padding value or let binding")};
-            if (syntax_.spelling(token).starts_number()) {
-                document_.margin_values.push_back(float_property(token));
-            } else {
-                if (!syntax_.spelling(token).identifier()) {
-                    fail(syntax_.token_span(token),
-                         "expected padding value or earlier let binding");
-                }
-                if (!binding_names_.contains(syntax_.identifier(token))) {
-                    use_parameter(token, ParameterKind::value, true);
-                }
-                binding = syntax_.identifier(token);
+            if (!syntax_.spelling(token).identifier()) {
+                fail(syntax_.token_span(token), "expected padding value or earlier let binding");
+            }
+            binding = syntax_.identifier(token);
+            if (!binding_names_.contains(binding)) {
+                use_parameter(token, ParameterKind::value, true);
             }
         }
         finish(values, document_.margin_values.size());
@@ -682,9 +666,9 @@ class SemanticAnalyzer {
                     parameter_states_.contains(syntax_.identifier(value))) {
                     slot.weight = parse_value(value);
                 } else {
-                    auto& weights{document_.values.singles};
+                    auto& weights{document_.values.float32_values};
                     weights.push_back(float_property(value));
-                    slot.weight = value_id(ValueKind::single, weights.size() - 1);
+                    slot.weight = value_id(ValueKind::float32, weights.size() - 1);
                 }
             } else if (option_kind == SlotOption::padding) {
                 if (slot.padding) {

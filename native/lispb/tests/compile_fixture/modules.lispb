@@ -176,7 +176,7 @@
     (member points float :count 3 :initializer #cpp{}cpp# :s7-name "samples")
     (member enabled bool :initializer true)
     (member maybe @fixture_optional_int :initializer 7)
-    (member scale float :initializer 1.f :positive true :finite true :minimum 0.5 :maximum 5)
+    (member scale float :initializer 1f32 :positive true :finite true :minimum 0.5 :maximum 5)
     (member offset int :initializer 1 :nonzero true)
     (member title @reader_string :initializer "untitled" :nonempty true)
     (member mode codegen_compile_fixture::EPlainFixture
@@ -256,8 +256,8 @@
     :generate-s7-reader true
     :s7-tag "weapon"
     (member damage int :initializer 5 :required true :nonnegative true)
-    (member turn_rate float :initializer 2.f :s7-name "turn-speed")
-    (member asset_distance float :initializer 9.f :s7-exclude true)
+    (member turn_rate float :initializer 2f32 :s7-name "turn-speed")
+    (member asset_distance float :initializer 9f32 :s7-exclude true)
     (projections (cpp)))
   (record ActorSettings
     :generate-member-names true
