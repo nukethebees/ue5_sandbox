@@ -20,7 +20,7 @@ struct SymbolBindingFlags : detail::SymbolBindingFlagsBase {
   public:
     // Storage
     using Base = detail::SymbolBindingFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // ambiguous
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> ambiguous_layout{};

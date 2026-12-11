@@ -54,7 +54,7 @@ struct MenuDestination : detail::MenuDestinationBase {
   public:
     // Storage
     using Base = detail::MenuDestinationBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // kind
     static constexpr PackedField<storage_type, MenuDestinationKind, 0, 2> kind_layout{};

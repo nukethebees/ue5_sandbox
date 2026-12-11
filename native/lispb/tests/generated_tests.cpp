@@ -148,7 +148,7 @@ TEST(GeneratedRecords, NamespaceShorteningPreservesTypeLookup) {
     static_assert(std::is_same_v<decltype(values.sibling), second::B>);
     mixed::HiddenLookup hidden;
     static_assert(std::is_same_v<decltype(hidden.token), mixed::Position>);
-    EXPECT_EQ(hidden.Position, 7);
+    EXPECT_EQ(hidden.position, 7);
     EXPECT_EQ(mixed::ParameterLookup::select(0, {.x = 3.f}).x, 3.f);
 }
 
@@ -484,8 +484,8 @@ TEST(GeneratedPackedValue, RoundTripsSignedArbitraryWidthBoundaries) {
 
 TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndSentinel) {
     static_assert(SignedTemperature::temperature_layout.bits == 8);
-    static_assert(SignedTemperature::temperature_Freezing == 0);
-    static_assert(SignedTemperature::temperature_Unknown == -128);
+    static_assert(SignedTemperature::temperature_freezing == 0);
+    static_assert(SignedTemperature::temperature_unknown == -128);
 
     SignedTemperature temperature;
     temperature.set_temperature(-100);
@@ -493,7 +493,7 @@ TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndSentinel) {
     EXPECT_TRUE(temperature.is_valid());
     temperature.set_temperature(100);
     EXPECT_EQ(temperature.temperature(), 100);
-    temperature.set_temperature(SignedTemperature::temperature_Unknown);
+    temperature.set_temperature(SignedTemperature::temperature_unknown);
     EXPECT_EQ(temperature.temperature(), -128);
     EXPECT_TRUE(temperature.is_valid());
 
@@ -730,7 +730,7 @@ TEST(GeneratedFacade, Operations) {
         explicit ReferenceFacade(FTarget& value)
             : FReferenceFacade{value} {}
         using FReferenceFacade::set_value;
-        auto target_address() const -> FTarget const* { return &target; }
+        auto target_address() const -> FTarget const* { return &target_; }
     };
     ReferenceFacade reference_facade{target};
     reference_facade.set_value(17);
@@ -858,7 +858,7 @@ TEST(GeneratedIntegerScalar, FormatsDecodedNumbersWithStandardNumericSpecificati
 
 TEST(GeneratedIntegerScalar, HashesCanonicalRawValuesConsistentlyWithEquality) {
     static_assert(ioj::PackedInteger<RegisteredInt>);
-    static_assert(std::same_as<RegisteredInt::packed_integer_tag, ioj::packed::scalar_tag>);
+    static_assert(std::same_as<RegisteredInt::packed_integer_tag, ioj::packed::ScalarTag>);
     constexpr RegisteredInt canonical{-42};
     constexpr auto normalized{RegisteredInt::from_raw(0xabcdefd6)};
     static_assert(canonical == normalized);
@@ -975,7 +975,7 @@ TEST(UnifiedPacked, FormatsRecordAndUnionRawStorageIncludingUnusedBits) {
 TEST(UnifiedPacked, HashesEveryStorageBitConsistentlyWithRawEquality) {
     using unified::WideEntityId;
     static_assert(ioj::PackedInteger<WideEntityId>);
-    static_assert(std::same_as<WideEntityId::packed_integer_tag, ioj::packed::integer_tag>);
+    static_assert(std::same_as<WideEntityId::packed_integer_tag, ioj::packed::IntegerTag>);
     constexpr auto canonical{WideEntityId::from_raw(42)};
     constexpr auto padded{WideEntityId::from_raw(0xabcd00000000002aULL)};
     static_assert(WideEntityId::from_canonical_raw(0xabcd00000000002aULL) == padded);

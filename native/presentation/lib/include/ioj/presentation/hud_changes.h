@@ -19,7 +19,7 @@ struct HudChanges : detail::HudChangesBase {
   public:
     // Storage
     using Base = detail::HudChangesBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // entity_counts
     static constexpr PackedField<storage_type, bool, 0, 1> entity_counts_layout{};

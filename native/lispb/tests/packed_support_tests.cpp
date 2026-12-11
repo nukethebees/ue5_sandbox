@@ -14,7 +14,7 @@ struct StoredValue
     : ioj::PackedValueBase<StoredValue<Storage>,
                            ioj::PackedStorage<Storage, std::numeric_limits<Storage>::digits>{
                                0xa5}> {
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
     using Field = ioj::PackedField<Storage, Storage, 2, 3>;
 
     constexpr StoredValue() noexcept = default;
@@ -27,7 +27,7 @@ struct StoredValue
 
 struct DeletedDefault
     : ioj::PackedValueBase<DeletedDefault, ioj::PackedStorage<std::uint8_t, 8>{0xa5}> {
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     constexpr DeletedDefault() noexcept = delete;
 
@@ -37,7 +37,7 @@ struct DeletedDefault
 template <typename Storage>
 struct PaddedScalar
     : ioj::PackedValueBase<PaddedScalar<Storage>, ioj::PackedStorage<Storage, 3>{0xa5}> {
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
     using value_type = Storage;
     static constexpr ioj::PackedField<Storage, value_type, 0, 3> value_layout{};
 
@@ -186,22 +186,22 @@ TEST(PackedSupport, ExhaustivelyDecodesSignedFieldsAndPreservesOtherBits) {
         using packed_integer_tag = void;
     };
     struct SignedStorage {
-        using packed_integer_tag = ioj::packed::integer_tag;
+        using packed_integer_tag = ioj::packed::IntegerTag;
         using storage_type = std::int32_t;
         [[maybe_unused]] auto raw_value() const noexcept -> storage_type { return raw; }
         storage_type raw;
     };
     struct MissingDecodedValue : Untagged {
-        using packed_integer_tag = ioj::packed::scalar_tag;
+        using packed_integer_tag = ioj::packed::ScalarTag;
     };
     struct ThrowingRaw {
-        using packed_integer_tag = ioj::packed::integer_tag;
+        using packed_integer_tag = ioj::packed::IntegerTag;
         using storage_type = std::uint32_t;
         [[maybe_unused]] auto raw_value() const -> storage_type { return raw; }
         storage_type raw;
     };
     struct Oversized {
-        using packed_integer_tag = ioj::packed::integer_tag;
+        using packed_integer_tag = ioj::packed::IntegerTag;
         using storage_type = std::uint32_t;
         [[maybe_unused]] auto raw_value() const noexcept -> storage_type { return raw[0]; }
         storage_type raw[2];

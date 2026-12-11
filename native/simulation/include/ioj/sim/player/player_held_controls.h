@@ -20,7 +20,7 @@ struct PlayerHeldControls : detail::PlayerHeldControlsBase {
   public:
     // Storage
     using Base = detail::PlayerHeldControlsBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // boost
     static constexpr PackedField<storage_type, bool, 0, 1> boost_layout{};

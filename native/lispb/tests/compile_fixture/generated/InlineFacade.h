@@ -11,19 +11,19 @@
 namespace codegen_compile_fixture {
 class FInlineFacade {
   public:
-    void bind(FTarget& new_target) { target = &new_target; }
+    void bind(FTarget& new_target) { target_ = &new_target; }
 
     std::int32_t get(std::int32_t const offset = 0) const {
-        assert(target != nullptr);
-        return target->get(offset);
+        assert(target_ != nullptr);
+        return target_->get(offset);
     }
 
     void reset() {
-        assert(target != nullptr);
-        target->clear();
+        assert(target_ != nullptr);
+        target_->clear();
     }
 
   private:
-    FTarget* target{nullptr};
+    FTarget* target_{nullptr};
 };
 } // namespace codegen_compile_fixture

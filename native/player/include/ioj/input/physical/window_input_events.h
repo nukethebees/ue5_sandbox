@@ -19,7 +19,7 @@ struct WindowInputEvents : detail::WindowInputEventsBase {
   public:
     // Storage
     using Base = detail::WindowInputEventsBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // close_requested
     static constexpr PackedField<storage_type, bool, 0, 1> close_requested_layout{};

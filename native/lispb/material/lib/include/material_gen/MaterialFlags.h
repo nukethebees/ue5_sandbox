@@ -20,7 +20,7 @@ struct MaterialFlags : detail::MaterialFlagsBase {
   public:
     // Storage
     using Base = detail::MaterialFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // two_sided
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> two_sided_layout{};

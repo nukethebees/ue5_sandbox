@@ -21,7 +21,7 @@ struct LatchMemory : detail::LatchMemoryBase {
   public:
     // Storage
     using Base = detail::LatchMemoryBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // pending
     static constexpr PackedField<storage_type, LatchState, 0, 2> pending_layout{};

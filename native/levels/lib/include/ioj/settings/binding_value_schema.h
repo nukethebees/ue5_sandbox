@@ -21,7 +21,7 @@ struct RecordSchema<FlightBindings> {
     }()};
 
     template <std::size_t Index>
-    struct field {
+    struct Field {
         static constexpr decltype(auto) get(auto& value) {
             return value[EnumTraits<FlightMapping>::values[Index]];
         }

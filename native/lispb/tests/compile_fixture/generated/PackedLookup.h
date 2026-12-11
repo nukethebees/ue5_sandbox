@@ -21,7 +21,7 @@ struct LookupByte : detail::LookupByteBase {
   public:
     // Storage
     using Base = detail::LookupByteBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -57,7 +57,7 @@ struct CustomByte : detail::CustomByteBase {
   public:
     // Storage
     using Base = detail::CustomByteBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -114,7 +114,7 @@ struct CountedValue : detail::CountedValueBase {
   public:
     // Storage
     using Base = detail::CountedValueBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // state
     static constexpr PackedField<storage_type, CountedState, 0, 8> state_layout{};
@@ -155,7 +155,7 @@ struct PackedLookup : detail::PackedLookupBase {
   public:
     // Storage
     using Base = detail::PackedLookupBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // packed_insert
     static constexpr PackedField<storage_type, std::uint8_t, 0, 8> packed_insert_layout{};

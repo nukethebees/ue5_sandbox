@@ -31,7 +31,7 @@ struct ApplicationFlags : detail::ApplicationFlagsBase {
   public:
     // Storage
     using Base = detail::ApplicationFlagsBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // unlock_all_levels
     static constexpr PackedField<storage_type, bool, 0, 1> unlock_all_levels_layout{};

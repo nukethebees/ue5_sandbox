@@ -49,8 +49,8 @@ template <typename T>
 }
 
 namespace packed {
-struct integer_tag {};
-struct scalar_tag {};
+struct IntegerTag {};
+struct ScalarTag {};
 
 template <typename T>
 concept RawValue = requires(T const& value) {
@@ -61,7 +61,7 @@ concept RawValue = requires(T const& value) {
 
 template <typename T>
 concept ScalarValue =
-    std::same_as<typename T::packed_integer_tag, scalar_tag> && requires(T const& value) {
+    std::same_as<typename T::packed_integer_tag, ScalarTag> && requires(T const& value) {
         requires std::integral<typename T::value_type>;
         { value.value() } noexcept -> std::same_as<typename T::value_type>;
     };
@@ -70,7 +70,7 @@ concept ScalarValue =
 template <typename T>
 concept PackedInteger =
     packed::RawValue<T> &&
-    (std::same_as<typename T::packed_integer_tag, packed::integer_tag> || packed::ScalarValue<T>);
+    (std::same_as<typename T::packed_integer_tag, packed::IntegerTag> || packed::ScalarValue<T>);
 
 namespace packed {
 template <PackedInteger T>
@@ -248,7 +248,7 @@ struct PackedValueBase {
   private:
     [[nodiscard]] static constexpr auto canonical_raw(storage_type const value) noexcept
         -> storage_type {
-        if constexpr (std::same_as<typename Derived::packed_integer_tag, packed::scalar_tag>) {
+        if constexpr (std::same_as<typename Derived::packed_integer_tag, packed::ScalarTag>) {
             using Field = PackedField<storage_type, storage_type, 0, storage.encoded_bits>;
             return static_cast<storage_type>(value & Field::value_mask);
         } else {

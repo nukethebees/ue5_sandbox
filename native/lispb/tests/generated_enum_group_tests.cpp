@@ -97,27 +97,27 @@ TYPED_TEST(GeneratedOverlappingGroups, MatchesAuthoredMembershipForEveryEnumerat
         EXPECT_TRUE(std::ranges::equal(values, expected));
     };
     auto const check_groups = [&](auto const& a, auto const& b, auto const& c) {
-        check_array(a, [](E value) { return is_A(value); });
-        check_array(b, [](E value) { return is_B(value); });
-        check_array(c, [](E value) { return is_C(value); });
+        check_array(a, [](E value) { return is_a(value); });
+        check_array(b, [](E value) { return is_b(value); });
+        check_array(c, [](E value) { return is_c(value); });
     };
     if constexpr (std::same_as<E, Priority>) {
-        check_groups(priority_A_values, priority_B_values, priority_C_values);
+        check_groups(priority_a_values, priority_b_values, priority_c_values);
     } else if constexpr (std::same_as<E, Automatic>) {
-        check_groups(automatic_A_values, automatic_B_values, automatic_C_values);
+        check_groups(automatic_a_values, automatic_b_values, automatic_c_values);
     } else {
-        check_groups(manual_A_values, manual_B_values, manual_C_values);
+        check_groups(manual_a_values, manual_b_values, manual_c_values);
     }
 
     for (auto const value : ioj::EnumTraits<E>::values) {
-        EXPECT_EQ(is_A(value),
+        EXPECT_EQ(is_a(value),
                   value == E::One || value == E::Two || value == E::Three || value == E::Six);
-        EXPECT_EQ(is_B(value), value == E::One || value == E::Three || value == E::Four);
-        EXPECT_EQ(is_C(value), value == E::Two || value == E::Three || value == E::Five);
+        EXPECT_EQ(is_b(value), value == E::One || value == E::Three || value == E::Four);
+        EXPECT_EQ(is_c(value), value == E::Two || value == E::Three || value == E::Five);
     }
-    EXPECT_FALSE(is_A(static_cast<E>(255)));
-    EXPECT_FALSE(is_B(static_cast<E>(255)));
-    EXPECT_FALSE(is_C(static_cast<E>(255)));
+    EXPECT_FALSE(is_a(static_cast<E>(255)));
+    EXPECT_FALSE(is_b(static_cast<E>(255)));
+    EXPECT_FALSE(is_c(static_cast<E>(255)));
 }
 
 TEST(GeneratedEnumGroups, OrderedHelpersAndPackedFieldsAgreeForEveryEnumerator) {

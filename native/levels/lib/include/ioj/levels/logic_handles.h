@@ -93,7 +93,7 @@ struct ExpressionRef : detail::ExpressionRefBase {
   public:
     // Storage
     using Base = detail::ExpressionRefBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index
@@ -156,7 +156,7 @@ struct EffectRef : detail::EffectRefBase {
   public:
     // Storage
     using Base = detail::EffectRefBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index

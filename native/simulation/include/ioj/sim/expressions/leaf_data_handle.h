@@ -22,7 +22,7 @@ struct LeafDataHandle : detail::LeafDataHandleBase {
   public:
     // Storage
     using Base = detail::LeafDataHandleBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // index
     static constexpr PackedField<storage_type, LeafDataIndex, 0, 24> index_layout{};

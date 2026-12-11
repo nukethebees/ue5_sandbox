@@ -22,7 +22,7 @@ struct GrowthFactor : detail::GrowthFactorBase {
   public:
     // Storage
     using Base = detail::GrowthFactorBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -100,7 +100,7 @@ struct UnitFraction : detail::UnitFractionBase {
   public:
     // Storage
     using Base = detail::UnitFractionBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -178,7 +178,7 @@ struct WideRange : detail::WideRangeBase {
   public:
     // Storage
     using Base = detail::WideRangeBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint64_t;
@@ -257,7 +257,7 @@ struct BinaryVelocity : detail::BinaryVelocityBase {
   public:
     // Storage
     using Base = detail::BinaryVelocityBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::int16_t;
@@ -334,7 +334,7 @@ struct RangeFields : detail::RangeFieldsBase {
   public:
     // Storage
     using Base = detail::RangeFieldsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // prefix
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
@@ -474,7 +474,7 @@ struct Defaults : detail::DefaultsBase {
   public:
     // Storage
     using Base = detail::DefaultsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // low
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 3> low_layout{};
@@ -534,7 +534,7 @@ struct DefaultsMsb : detail::DefaultsMsbBase {
   public:
     // Storage
     using Base = detail::DefaultsMsbBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // low
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 13, 3> low_layout{};
@@ -591,7 +591,7 @@ struct PartialDefaults : detail::PartialDefaultsBase {
   public:
     // Storage
     using Base = detail::PartialDefaultsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // first
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 2> first_layout{};
@@ -663,7 +663,7 @@ struct PackedSingle : detail::PackedSingleBase {
   public:
     // Storage
     using Base = detail::PackedSingleBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 4, 4> value_layout{};
@@ -702,7 +702,7 @@ struct FighterState : detail::FighterStateBase {
   public:
     // Storage
     using Base = detail::FighterStateBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // entity_index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> entity_index_layout{};
@@ -762,7 +762,7 @@ struct PackedByte : detail::PackedByteBase {
   public:
     // Storage
     using Base = detail::PackedByteBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // low
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 3> low_layout{};
@@ -828,7 +828,7 @@ struct NetworkHeader : detail::NetworkHeaderBase {
   public:
     // Storage
     using Base = detail::NetworkHeaderBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // version
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 28, 4> version_layout{};
@@ -891,7 +891,7 @@ struct PackedWide : detail::PackedWideBase {
   public:
     // Storage
     using Base = detail::PackedWideBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // value
     static constexpr ioj::PackedField<storage_type, std::uint64_t, 0, 64> value_layout{};
@@ -922,7 +922,7 @@ struct SignedDelta : detail::SignedDeltaBase {
   public:
     // Storage
     using Base = detail::SignedDeltaBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // delta
     static constexpr ioj::PackedField<storage_type, std::int32_t, 0, 17> delta_layout{};
@@ -961,7 +961,7 @@ struct SignedWide : detail::SignedWideBase {
   public:
     // Storage
     using Base = detail::SignedWideBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // delta
     static constexpr ioj::PackedField<storage_type, std::int64_t, 0, 64> delta_layout{};
@@ -993,13 +993,13 @@ struct SignedTemperature : detail::SignedTemperatureBase {
   public:
     // Storage
     using Base = detail::SignedTemperatureBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // temperature
     static constexpr ioj::PackedField<storage_type, std::int8_t, 0, 8> temperature_layout{
         {std::int8_t{-100}, std::int8_t{100}}};
-    static constexpr std::int8_t temperature_Freezing{std::int8_t{0}};
-    static constexpr std::int8_t temperature_Unknown{std::int8_t{-128}};
+    static constexpr std::int8_t temperature_freezing{std::int8_t{0}};
+    static constexpr std::int8_t temperature_unknown{std::int8_t{-128}};
 
     constexpr SignedTemperature() noexcept = default;
     constexpr explicit SignedTemperature(std::int8_t const temperature_value) noexcept
@@ -1012,7 +1012,7 @@ struct SignedTemperature : detail::SignedTemperatureBase {
     [[nodiscard]] static constexpr auto is_valid_temperature(std::int8_t const value) noexcept
         -> bool {
         return (value >= temperature_layout.range.min && value <= temperature_layout.range.max) ||
-               value == temperature_Unknown;
+               value == temperature_unknown;
     }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
         return Base::is_valid() && is_valid_temperature(extract<decltype(temperature_layout)>());
@@ -1040,7 +1040,7 @@ struct PackedTinyState : detail::PackedTinyStateBase {
   public:
     // Storage
     using Base = detail::PackedTinyStateBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // state
     static constexpr ioj::PackedField<storage_type, TinyState, 0, 2> state_layout{};
@@ -1101,7 +1101,7 @@ struct PackedOpaqueState : detail::PackedOpaqueStateBase {
   public:
     // Storage
     using Base = detail::PackedOpaqueStateBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // state
     static constexpr ioj::PackedField<storage_type, OpaqueState, 0, 8> state_layout{};
@@ -1146,7 +1146,7 @@ struct CheckedValue : detail::CheckedValueBase {
   public:
     // Storage
     using Base = detail::CheckedValueBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // serial
@@ -1207,7 +1207,7 @@ struct Vitals : detail::VitalsBase {
   public:
     // Storage
     using Base = detail::VitalsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // health
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> health_encoded_layout{
@@ -1264,7 +1264,7 @@ struct Motion : detail::MotionBase {
   public:
     // Storage
     using Base = detail::MotionBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // velocity
     static constexpr ioj::PackedField<storage_type, std::int16_t, 0, 12> velocity_raw_layout{};
@@ -1416,7 +1416,7 @@ struct PackedMiniFloat : detail::PackedMiniFloatBase {
   public:
     // Storage
     using Base = detail::PackedMiniFloatBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // component
     static constexpr ioj::PackedField<storage_type, std::uint16_t, 0, 12>

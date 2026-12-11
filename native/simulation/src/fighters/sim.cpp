@@ -109,7 +109,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
                       NavigationRiskCode{
                           static_cast<NavigationRiskCode::value_type>(NavigationRiskTier::Nearby)});
     std::ranges::fill(new_data.avoidance_choice_indices(),
-                      AvoidanceChoice{AvoidanceChoice::DirectMovement});
+                      AvoidanceChoice{AvoidanceChoice::direct_movement});
     std::ranges::fill(new_data.navigation_update_countdowns_periods(), navigation_period);
 
     copy_vectors(new_data.view_aim_directions().resolve(), spawns.view_directions().resolve());
@@ -562,7 +562,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
                 goal_direction.x(), goal_direction.y(), goal_direction.z(), 1.e-4f) ||
             move_distance <= 0.f) {
             set_vector(separation_steering, fighter_index, Vector3f{});
-            choices[fighter_index] = AvoidanceChoice{AvoidanceChoice::DirectMovement};
+            choices[fighter_index] = AvoidanceChoice{AvoidanceChoice::direct_movement};
             clear_scan_counts[fighter_index] = NavigationScanCount{};
             continue;
         }
@@ -717,7 +717,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
                 clear_scan_counts[element] = NavigationScanCount{};
                 continue;
             }
-            if (choices[element].value() == AvoidanceChoice::DirectMovement) {
+            if (choices[element].value() == AvoidanceChoice::direct_movement) {
                 clear_scan_counts[element] = NavigationScanCount{};
                 continue;
             }
@@ -726,7 +726,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
             clear_count.set_value(
                 static_cast<NavigationScanCount::value_type>(clear_count.value() + 1));
             if (clear_count.value() >= clear_scans_to_end_avoidance_) {
-                choices[element] = AvoidanceChoice{AvoidanceChoice::DirectMovement};
+                choices[element] = AvoidanceChoice{AvoidanceChoice::direct_movement};
                 clear_count = NavigationScanCount{};
             }
         }
@@ -837,7 +837,7 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
             {scratch.line_of_sight_results.data() + candidate_begin, candidate_count},
             hits.subspan(candidate_begin, candidate_count),
             hit_locations.slice(candidate_begin, n_avoidance_choices_),
-            AvoidanceChoice::StopMovement)};
+            AvoidanceChoice::stop_movement)};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
@@ -858,7 +858,7 @@ void Sim::apply_navigation_choices(NavigationScratch& scratch) {
     for (auto const index : scratch.ready_fighter_indices) {
         auto const element{static_cast<std::size_t>(index)};
         auto observed{static_cast<NavigationRiskTier>(scratch.observed_risk_tiers[index])};
-        if (choices[element].value() != AvoidanceChoice::DirectMovement) {
+        if (choices[element].value() != AvoidanceChoice::direct_movement) {
             observed = std::max(observed, NavigationRiskTier::Active);
         }
         auto const update{
@@ -896,7 +896,7 @@ void Sim::apply_navigation_choices(NavigationScratch& scratch) {
                 make_avoidance_frame(vector_at(movement_directions, index), float_biases[element])};
             set_vector(movement_directions, index, make_avoidance_direction(frame, choice));
             ++scratch.counters.avoiding_fighter_count;
-        } else if (choice == AvoidanceChoice::StopMovement) {
+        } else if (choice == AvoidanceChoice::stop_movement) {
             set_vector(movement_directions, index, Vector3f{0.f, 0.f, 0.f});
             ++scratch.counters.avoiding_fighter_count;
         }

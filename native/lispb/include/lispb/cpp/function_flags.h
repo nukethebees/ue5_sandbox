@@ -20,7 +20,7 @@ struct FunctionFlags : detail::FunctionFlagsBase {
   public:
     // Storage
     using Base = detail::FunctionFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // is_constexpr
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> is_constexpr_layout{};

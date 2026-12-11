@@ -21,7 +21,7 @@ struct EventHandle : detail::EventHandleBase {
   public:
     // Storage
     using Base = detail::EventHandleBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 29> index_layout{};

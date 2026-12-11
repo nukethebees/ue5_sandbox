@@ -20,7 +20,7 @@ struct TraceHit : detail::TraceHitBase {
   public:
     // Storage
     using Base = detail::TraceHitBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -59,7 +59,7 @@ struct LineQueryResult : detail::LineQueryResultBase {
   public:
     // Storage
     using Base = detail::LineQueryResultBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;

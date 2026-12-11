@@ -20,7 +20,7 @@ struct PhysicalTypeUseFlags : detail::PhysicalTypeUseFlagsBase {
   public:
     // Storage
     using Base = detail::PhysicalTypeUseFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // names_semantic_type
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> names_semantic_type_layout{};

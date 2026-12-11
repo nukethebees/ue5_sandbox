@@ -20,7 +20,7 @@ struct CpuSimdCapabilities : detail::CpuSimdCapabilitiesBase {
   public:
     // Storage
     using Base = detail::CpuSimdCapabilitiesBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // available
     static constexpr PackedField<storage_type, bool, 0, 1> available_layout{};

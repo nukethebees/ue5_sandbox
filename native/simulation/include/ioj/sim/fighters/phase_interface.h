@@ -13,82 +13,82 @@ namespace ioj::sim::fighters {
 class InitialisationInterface {
   private:
     InitialisationInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void initialise(FighterSimConfig const& config, SimClock const& clock) {
-        simulation.initialise(config, clock);
+        simulation_.initialise(config, clock);
     }
 
     void update_entity_lookup_table(EntityTables& entity_tables, SimClock const& clock) {
-        simulation.update_entity_lookup_table(entity_tables, clock);
+        simulation_.update_entity_lookup_table(entity_tables, clock);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class PreparationInterface {
   private:
     PreparationInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
-    void prepare_tick(PreparationInputs const inputs) { simulation.prepare_tick(inputs); }
+    void prepare_tick(PreparationInputs const inputs) { simulation_.prepare_tick(inputs); }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ThinkingInterface {
   private:
     ThinkingInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
-    void think(ThinkingInputs const inputs) { simulation.think(inputs); }
+    void think(ThinkingInputs const inputs) { simulation_.think(inputs); }
 
     void generate_fire_commands(ThinkingInputs const inputs) {
-        simulation.generate_fire_commands(inputs);
+        simulation_.generate_fire_commands(inputs);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ActionInterface {
   private:
     ActionInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
-    void apply_movement(ActionInputs const inputs) { simulation.apply_movement(inputs); }
+    void apply_movement(ActionInputs const inputs) { simulation_.apply_movement(inputs); }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ResolutionInterface {
   private:
     ResolutionInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void resolve_damage_events(ResolutionInputs const inputs) {
-        simulation.resolve_damage_events(inputs);
+        simulation_.resolve_damage_events(inputs);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ResolutionCommitInterface {
   private:
     ResolutionCommitInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void remove_entities(ResolutionCommitInputs const inputs) {
-        simulation.remove_entities(inputs);
+        simulation_.remove_entities(inputs);
     }
 
-    void finish_action() { simulation.finish_action(); }
+    void finish_action() { simulation_.finish_action(); }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 } // namespace ioj::sim::fighters

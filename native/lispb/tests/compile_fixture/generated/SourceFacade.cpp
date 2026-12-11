@@ -10,16 +10,16 @@
 
 namespace codegen_compile_fixture {
 void FSourceFacade::bind(FTarget& new_target) {
-    target = &new_target;
+    target_ = &new_target;
 }
 
 void FSourceFacade::set_value(std::int32_t value) {
-    assert(target != nullptr);
-    target->set(value);
+    assert(target_ != nullptr);
+    target_->set(value);
 }
 
 std::int32_t FSourceFacade::get() const {
-    assert(target != nullptr);
-    return target->get();
+    assert(target_ != nullptr);
+    return target_->get();
 }
 } // namespace codegen_compile_fixture

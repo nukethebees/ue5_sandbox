@@ -28,7 +28,7 @@ struct EntityIndex : detail::EntityIndexBase {
   public:
     // Storage
     using Base = detail::EntityIndexBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint32_t;
@@ -69,7 +69,7 @@ struct SignedOffset : detail::SignedOffsetBase {
   public:
     // Storage
     using Base = detail::SignedOffsetBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::int16_t;
@@ -130,7 +130,7 @@ struct EntityId : detail::EntityIdBase {
   public:
     // Storage
     using Base = detail::EntityIdBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
@@ -182,7 +182,7 @@ struct WideEntityId : detail::WideEntityIdBase {
   public:
     // Storage
     using Base = detail::WideEntityIdBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> index_layout{};
@@ -233,7 +233,7 @@ struct NestedId : detail::NestedIdBase {
   public:
     // Storage
     using Base = detail::NestedIdBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // prefix
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
@@ -313,7 +313,7 @@ struct PaddedInvalid : detail::PaddedInvalidBase {
   public:
     // Storage
     using Base = detail::PaddedInvalidBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // data
@@ -348,7 +348,7 @@ struct EmbeddedPaddedInvalid : detail::EmbeddedPaddedInvalidBase {
   public:
     // Storage
     using Base = detail::EmbeddedPaddedInvalidBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // nested
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 8> nested_layout{};
@@ -393,7 +393,7 @@ struct Target : detail::TargetBase {
   public:
     // Storage
     using Base = detail::TargetBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // entity_index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> entity_index_layout{};
@@ -472,7 +472,7 @@ struct Instruction : detail::InstructionBase {
   public:
     // Storage
     using Base = detail::InstructionBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // opcode
     static constexpr ioj::PackedField<storage_type, Opcode, 0, 6> opcode_layout{};
@@ -641,7 +641,7 @@ struct IndependentUnions : detail::IndependentUnionsBase {
   public:
     // Storage
     using Base = detail::IndependentUnionsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // opcode_a
     static constexpr ioj::PackedField<storage_type, Opcode, 0, 6> opcode_a_layout{};
@@ -817,7 +817,7 @@ struct CheckedPayload : detail::CheckedPayloadBase {
   public:
     // Storage
     using Base = detail::CheckedPayloadBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // kill_entity
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> kill_entity_layout{
@@ -879,7 +879,7 @@ struct TaggedProjected : detail::TaggedProjectedBase {
   public:
     // Storage
     using Base = detail::TaggedProjectedBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // opcode
     static constexpr ioj::PackedField<storage_type, Opcode, 0, 6> opcode_layout{};
@@ -1033,7 +1033,7 @@ struct Selection : detail::SelectionBase {
   public:
     // Storage
     using Base = detail::SelectionBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // kind
     static constexpr ioj::PackedField<storage_type, SelectionKind, 0, 3> kind_layout{};
@@ -1190,7 +1190,7 @@ struct TaggedEnvelope : detail::TaggedEnvelopeBase {
   public:
     // Storage
     using Base = detail::TaggedEnvelopeBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // prefix
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
@@ -1266,7 +1266,7 @@ struct NestedSelection : detail::NestedSelectionBase {
   public:
     // Storage
     using Base = detail::NestedSelectionBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // kind
     static constexpr ioj::PackedField<storage_type, NestedKind, 0, 1> kind_layout{};
@@ -1353,7 +1353,7 @@ struct Flag : detail::FlagBase {
   public:
     // Storage
     using Base = detail::FlagBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // kind
     static constexpr ioj::PackedField<storage_type, FlagKind, 0, 2> kind_layout{};
@@ -1425,7 +1425,7 @@ struct LogicalContainer : detail::LogicalContainerBase {
   public:
     // Storage
     using Base = detail::LogicalContainerBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // kind
     static constexpr ioj::PackedField<storage_type, ContainerKind, 0, 1> kind_layout{};
@@ -1518,7 +1518,7 @@ struct Samples : detail::SamplesBase {
   public:
     // Storage
     using Base = detail::SamplesBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // samples_0
     static constexpr ioj::PackedField<storage_type, storage_type, 0, 8> samples_0_layout{};
@@ -1598,20 +1598,20 @@ struct Optionals : detail::OptionalsBase {
   public:
     // Storage
     using Base = detail::OptionalsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // sentinel
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> sentinel_encoded_layout{};
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8>
         sentinel_encoded_payload_layout{{std::uint8_t{0}, std::uint8_t{100}}};
-    static constexpr std::uint8_t sentinel_encoded_payload_Absent{std::uint8_t{255}};
+    static constexpr std::uint8_t sentinel_encoded_payload_absent{std::uint8_t{255}};
     static constexpr std::uint8_t sentinel_encoded_sentinel{std::uint8_t{255}};
 
     // present
     static constexpr ioj::PackedField<storage_type, std::uint16_t, 8, 9> present_encoded_layout{};
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8>
         present_encoded_payload_layout{{std::uint8_t{0}, std::uint8_t{100}}};
-    static constexpr std::uint8_t present_encoded_payload_Absent{std::uint8_t{255}};
+    static constexpr std::uint8_t present_encoded_payload_absent{std::uint8_t{255}};
 
     constexpr Optionals() noexcept = default;
     constexpr explicit Optionals(std::uint8_t const sentinel_encoded_value,
@@ -1632,7 +1632,7 @@ struct Optionals : detail::OptionalsBase {
                     static_cast<storage_type>(value)) <=
                     sentinel_encoded_payload_layout.range.max ||
                 ioj::packed_extract<decltype(sentinel_encoded_payload_layout)>(
-                    static_cast<storage_type>(value)) == sentinel_encoded_payload_Absent);
+                    static_cast<storage_type>(value)) == sentinel_encoded_payload_absent);
     }
     [[nodiscard]] static constexpr auto is_valid_present_encoded(std::uint16_t const value) noexcept
         -> bool {
@@ -1669,7 +1669,7 @@ struct Optionals : detail::OptionalsBase {
                (ioj::packed_extract<decltype(present_encoded_payload_layout)>(
                     static_cast<storage_type>(value)) <= present_encoded_payload_layout.range.max ||
                 ioj::packed_extract<decltype(present_encoded_payload_layout)>(
-                    static_cast<storage_type>(value)) == present_encoded_payload_Absent);
+                    static_cast<storage_type>(value)) == present_encoded_payload_absent);
     }
 };
 

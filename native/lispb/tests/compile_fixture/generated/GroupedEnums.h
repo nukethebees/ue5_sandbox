@@ -100,7 +100,7 @@ struct ActionHandle : detail::ActionHandleBase {
   public:
     // Storage
     using Base = detail::ActionHandleBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // kind
     static constexpr ioj::PackedField<storage_type, Action, 0, 3> kind_layout{};
@@ -143,34 +143,34 @@ enum class Priority : PriorityUnderlying {
     Six,
 };
 
-inline constexpr std::array<Priority, 4ULL> priority_A_values{
+inline constexpr std::array<Priority, 4ULL> priority_a_values{
     Priority::Three,
     Priority::One,
     Priority::Two,
     Priority::Six,
 };
 
-[[nodiscard]] constexpr auto is_A(Priority const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_a(Priority const value) noexcept -> bool {
     return value <= Priority::One || value == Priority::Two || value == Priority::Six;
 }
 
-inline constexpr std::array<Priority, 3ULL> priority_B_values{
+inline constexpr std::array<Priority, 3ULL> priority_b_values{
     Priority::Three,
     Priority::One,
     Priority::Four,
 };
 
-[[nodiscard]] constexpr auto is_B(Priority const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_b(Priority const value) noexcept -> bool {
     return value <= Priority::Four;
 }
 
-inline constexpr std::array<Priority, 3ULL> priority_C_values{
+inline constexpr std::array<Priority, 3ULL> priority_c_values{
     Priority::Three,
     Priority::Two,
     Priority::Five,
 };
 
-[[nodiscard]] constexpr auto is_C(Priority const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_c(Priority const value) noexcept -> bool {
     return value == Priority::Three || (value >= Priority::Two && value <= Priority::Five);
 }
 
@@ -198,34 +198,34 @@ enum class Automatic : AutomaticUnderlying {
     Five,
 };
 
-inline constexpr std::array<Automatic, 4ULL> automatic_A_values{
+inline constexpr std::array<Automatic, 4ULL> automatic_a_values{
     Automatic::Three,
     Automatic::One,
     Automatic::Two,
     Automatic::Six,
 };
 
-[[nodiscard]] constexpr auto is_A(Automatic const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_a(Automatic const value) noexcept -> bool {
     return value <= Automatic::Six;
 }
 
-inline constexpr std::array<Automatic, 3ULL> automatic_B_values{
+inline constexpr std::array<Automatic, 3ULL> automatic_b_values{
     Automatic::Three,
     Automatic::One,
     Automatic::Four,
 };
 
-[[nodiscard]] constexpr auto is_B(Automatic const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_b(Automatic const value) noexcept -> bool {
     return value <= Automatic::One || value == Automatic::Four;
 }
 
-inline constexpr std::array<Automatic, 3ULL> automatic_C_values{
+inline constexpr std::array<Automatic, 3ULL> automatic_c_values{
     Automatic::Three,
     Automatic::Two,
     Automatic::Five,
 };
 
-[[nodiscard]] constexpr auto is_C(Automatic const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_c(Automatic const value) noexcept -> bool {
     return value == Automatic::Three || value == Automatic::Two || value == Automatic::Five;
 }
 
@@ -280,26 +280,26 @@ enum class Manual : ManualUnderlying {
     }
 }
 
-inline constexpr std::array<Manual, 4ULL> manual_A_values{
+inline constexpr std::array<Manual, 4ULL> manual_a_values{
     Manual::One,
     Manual::Two,
     Manual::Three,
     Manual::Six,
 };
 
-[[nodiscard]] constexpr auto is_A(Manual const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_a(Manual const value) noexcept -> bool {
     return value <= Manual::Three || value == Manual::Six;
 }
 
-inline constexpr std::array<Manual, 3ULL> manual_B_values{Manual::One, Manual::Three, Manual::Four};
+inline constexpr std::array<Manual, 3ULL> manual_b_values{Manual::One, Manual::Three, Manual::Four};
 
-[[nodiscard]] constexpr auto is_B(Manual const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_b(Manual const value) noexcept -> bool {
     return value == Manual::One || (value >= Manual::Three && value <= Manual::Four);
 }
 
-inline constexpr std::array<Manual, 3ULL> manual_C_values{Manual::Two, Manual::Three, Manual::Five};
+inline constexpr std::array<Manual, 3ULL> manual_c_values{Manual::Two, Manual::Three, Manual::Five};
 
-[[nodiscard]] constexpr auto is_C(Manual const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_c(Manual const value) noexcept -> bool {
     return (value >= Manual::Two && value <= Manual::Three) || value == Manual::Five;
 }
 

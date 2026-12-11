@@ -30,7 +30,7 @@ struct MoveTo : detail::MoveToBase {
   public:
     // Storage
     using Base = detail::MoveToBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // location_index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 32> location_index_layout{};
@@ -90,7 +90,7 @@ struct Instruction : detail::InstructionBase {
   public:
     // Storage
     using Base = detail::InstructionBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // kind
     static constexpr PackedField<storage_type, InstructionKind, 0, 2> kind_layout{};

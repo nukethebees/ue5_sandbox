@@ -19,7 +19,7 @@ struct WordSpelling : detail::WordSpellingBase {
   public:
     // Storage
     using Base = detail::WordSpellingBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // macro_name
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> macro_name_layout{};

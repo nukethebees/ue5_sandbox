@@ -10,6 +10,6 @@ using OverlapEntryCount = std::uint32_t;
 using EntityAabbRow = std::uint32_t;
 
 inline constexpr EntityAabbRow invalid_entity_aabb_row{std::numeric_limits<EntityAabbRow>::max()};
-inline constexpr StaticGeometryIndex invalid_static_geometry_index{StaticGeometryIndex::Invalid};
-inline constexpr CellIndex invalid_cell_index{CellIndex::Invalid};
+inline constexpr StaticGeometryIndex invalid_static_geometry_index{StaticGeometryIndex::invalid};
+inline constexpr CellIndex invalid_cell_index{CellIndex::invalid};
 } // namespace ioj::sim::collision

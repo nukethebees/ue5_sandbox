@@ -17,6 +17,6 @@ class FSourceFacade {
     std::int32_t get() const;
 
   private:
-    FTarget* target{nullptr};
+    FTarget* target_{nullptr};
 };
 } // namespace codegen_compile_fixture

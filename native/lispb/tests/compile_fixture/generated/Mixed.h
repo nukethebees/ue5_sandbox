@@ -95,7 +95,7 @@ struct MethodCount : detail::MethodCountBase {
   public:
     // Storage
     using Base = detail::MethodCountBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -205,14 +205,14 @@ struct NamespaceLookup {
 };
 
 struct HiddenLookup {
-    int Position{7};
-    codegen_compile_fixture::mixed::Position token{};
+    int position{7};
+    Position token{};
     int mixed{0};
 };
 
 struct ParameterLookup {
-    static Position select(int Position, mixed::Position value) {
-        (void)Position;
+    static Position select(int mixed, Position value) {
+        (void)mixed;
         return value;
     }
 };

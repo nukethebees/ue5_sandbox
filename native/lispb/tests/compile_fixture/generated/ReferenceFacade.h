@@ -10,18 +10,18 @@
 namespace codegen_compile_fixture {
 class FReferenceFacade {
   public:
-    std::int32_t get() const { return target.get(); }
+    std::int32_t get() const { return target_.get(); }
 
   protected:
     FReferenceFacade(FTarget& new_target)
-        : target{new_target} {}
+        : target_{new_target} {}
 
-    void set_value(std::int32_t const value) { target.set(value); }
+    void set_value(std::int32_t const value) { target_.set(value); }
 
   private:
-    void reset() { target.clear(); }
+    void reset() { target_.clear(); }
 
   protected:
-    FTarget& target;
+    FTarget& target_;
 };
 } // namespace codegen_compile_fixture

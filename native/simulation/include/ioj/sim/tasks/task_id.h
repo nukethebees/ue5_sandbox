@@ -23,7 +23,7 @@ struct TaskId : detail::TaskIdBase {
   public:
     // Storage
     using Base = detail::TaskIdBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index

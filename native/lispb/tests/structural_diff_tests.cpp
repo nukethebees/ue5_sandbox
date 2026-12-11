@@ -39,12 +39,12 @@ TEST(StructuralDiff, UsesDeclaredMemberNamesAndHandlesEmptyRecords) {
 
     FormerVisitorNames expected{1, 2};
     auto actual{expected};
-    actual.Count = 3;
+    actual.count = 3;
     actual.field_name = 4;
     result.diff("names", expected, actual);
     EXPECT_EQ(
         result.differences,
-        (std::vector<ioj::Difference>{{"names.Count", "1", "3"}, {"names.field_name", "2", "4"}}));
+        (std::vector<ioj::Difference>{{"names.count", "1", "3"}, {"names.field_name", "2", "4"}}));
 }
 
 TEST(StructuralDiff, GoogleTestPredicateRetainsExpressionsAndNestedDifferences) {

@@ -24,7 +24,7 @@ struct ExplosionStyleIndex : detail::ExplosionStyleIndexBase {
   public:
     // Storage
     using Base = detail::ExplosionStyleIndexBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index

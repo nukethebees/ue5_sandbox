@@ -12,63 +12,63 @@ namespace ioj::sim::player {
 class InitialisationInterface {
   private:
     InitialisationInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger) {
-        simulation.initialise(spawn, tables, ledger);
+        simulation_.initialise(spawn, tables, ledger);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class PreparationInterface {
   private:
     PreparationInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
-        simulation.prepare_tick(dt, tables, clock);
+        simulation_.prepare_tick(dt, tables, clock);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ThinkingInterface {
   private:
     ThinkingInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
-    void think(float const dt, PlayerEvents& events) { simulation.think(dt, events); }
+    void think(float const dt, PlayerEvents& events) { simulation_.think(dt, events); }
 
-    void generate_fire_commands() { simulation.generate_fire_commands(); }
+    void generate_fire_commands() { simulation_.generate_fire_commands(); }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ActionInterface {
   private:
     ActionInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
-    void apply_movement(ActionInputs const inputs) { simulation.apply_movement(inputs); }
+    void apply_movement(ActionInputs const inputs) { simulation_.apply_movement(inputs); }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ResolutionInterface {
   private:
     ResolutionInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void resolve_damage_events(ResolutionInputs const inputs) {
-        simulation.resolve_damage_events(inputs);
+        simulation_.resolve_damage_events(inputs);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 } // namespace ioj::sim::player

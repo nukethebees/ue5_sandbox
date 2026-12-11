@@ -23,7 +23,7 @@ struct TimerHandle : detail::TimerHandleBase {
   public:
     // Storage
     using Base = detail::TimerHandleBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index

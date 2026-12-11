@@ -31,7 +31,7 @@ struct DebugVisibility : detail::DebugVisibilityBase {
   public:
     // Storage
     using Base = detail::DebugVisibilityBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // fighter_debug_targets
     static constexpr PackedField<storage_type, bool, 0, 1> fighter_debug_targets_layout{};

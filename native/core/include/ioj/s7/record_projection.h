@@ -9,7 +9,7 @@ struct ProjectedFieldType;
 template <typename... Fields>
 struct RecordProjection {
     template <std::size_t Index>
-    using field = typename ProjectedFieldType<Index, Fields...>::type;
+    using Field = typename ProjectedFieldType<Index, Fields...>::type;
 };
 
 template <auto Member>

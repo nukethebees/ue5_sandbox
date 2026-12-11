@@ -25,37 +25,37 @@
     :enum-array true
     :native-api true
     :helpers (traits)
-    :ordering (B C A)
-    (value One :groups (A B))
-    (value Two :groups (A C))
-    (value Three :groups (A B C))
-    (value Four :groups (B))
-    (value Five :groups (C))
-    (value Six :groups (A))
+    :ordering (b c a)
+    (value One :groups (a b))
+    (value Two :groups (a c))
+    (value Three :groups (a b c))
+    (value Four :groups (b))
+    (value Five :groups (c))
+    (value Six :groups (a))
     (projections (cpp)))
   (enum Automatic std::uint8_t
     :enum-array true
     :native-api true
     :helpers (traits)
     :ordering auto
-    (value One :groups (A B))
-    (value Five :groups (C))
-    (value Six :groups (A))
-    (value Four :groups (B))
-    (value Two :groups (A C))
-    (value Three :groups (A B C))
+    (value One :groups (a b))
+    (value Five :groups (c))
+    (value Six :groups (a))
+    (value Four :groups (b))
+    (value Two :groups (a c))
+    (value Three :groups (a b c))
     (projections (cpp)))
   (enum Manual std::uint8_t
     :enum-array true
     :native-api true
     :helpers (traits cycle-next)
     :ordering manual
-    (value One :groups (A B))
-    (value Two :groups (A C))
-    (value Three :groups (A B C))
-    (value Four :groups (B))
-    (value Five :groups (C))
-    (value Six :groups (A))
+    (value One :groups (a b))
+    (value Two :groups (a c))
+    (value Three :groups (a b c))
+    (value Four :groups (b))
+    (value Five :groups (c))
+    (value Six :groups (a))
     (projections (cpp)))
   (enum Sparse std::int8_t
     :ordering manual
@@ -243,7 +243,7 @@
   (record ApiPair :generate-member-names true (member x float) (member y float) (projections (cpp)))
   (record FormerVisitorNames
     :generate-member-names true
-    (member Count int)
+    (member count int)
     (member field_name int)
     (projections (cpp)))
   (record EmptySettings
@@ -408,16 +408,16 @@
     :signed false
     :minimum 0
     :maximum 10
-    (code Laser :value 1)
+    (code laser :value 1)
     (projections (cpp :storage @standard_uint8)))
   (integer-scalar DamageReason
     :signed false
     :minimum 0
     :maximum 10
     :bit-width auto
-    (code Unknown :value 0)
-    (code Laser :value 1)
-    (code Invalid :value 255 :sentinel true)
+    (code unknown :value 0)
+    (code laser :value 1)
+    (code invalid :value 255 :sentinel true)
     (projections (cpp :storage @standard_uint8)))
   (integer-scalar Health
     :signed false
@@ -553,8 +553,8 @@
     :signed true
     :minimum -100
     :maximum 100
-    (code Freezing :value 0)
-    (code Unknown :value -128 :sentinel true))
+    (code freezing :value 0)
+    (code unknown :value -128 :sentinel true))
   (record SignedTemperature
     :layout packed
     :bits 32
@@ -608,8 +608,8 @@
 (schema inline_facade_fixture
   :header "InlineFacade.h"
   :namespace codegen_compile_fixture
-  (facade FInlineFacade @target target
-    :validation #cpp{assert(target != nullptr);}cpp#
+  (facade FInlineFacade @target target_
+    :validation #cpp{assert(target_ != nullptr);}cpp#
     :validation-dependencies (assertion)
     (method get std::int32_t :const true (parameter offset "std::int32_t const" :default 0))
     (method reset void :target-name clear)))
@@ -617,7 +617,7 @@
 (schema reference_facade_fixture
   :header "ReferenceFacade.h"
   :namespace codegen_compile_fixture
-  (facade FReferenceFacade @target target
+  (facade FReferenceFacade @target target_
     :target-storage reference
     :target-access protected
     :bind-access protected
@@ -630,8 +630,8 @@
   :source "SourceFacade.cpp"
   :header-include "SourceFacade.h"
   :namespace codegen_compile_fixture
-  (facade FSourceFacade @target target
-    :validation #cpp{assert(target != nullptr);}cpp#
+  (facade FSourceFacade @target target_
+    :validation #cpp{assert(target_ != nullptr);}cpp#
     :validation-dependencies (assertion)
     :definitions-in-source true
     (method set_value void :target-name set (parameter value std::int32_t))
@@ -728,16 +728,16 @@
     (member sibling codegen_compile_fixture::second::B)
     (projections (cpp)))
   (record HiddenLookup
-    (member Position int :initializer 7)
+    (member position int :initializer 7)
     (member token codegen_compile_fixture::mixed::Position :initializer #cpp{}cpp#)
     (member mixed int :initializer 0)
     (projections (cpp)))
   (record ParameterLookup
     (function select codegen_compile_fixture::mixed::Position
       :static true
-      (parameter Position int)
+      (parameter mixed int)
       (parameter value codegen_compile_fixture::mixed::Position)
-      :body ("(void)Position;" "return value;"))
+      :body ("(void)mixed;" "return value;"))
     (projections (cpp)))
   (enum Kind @standard_uint8 (value Data) (projections (cpp))))
 
@@ -905,8 +905,8 @@
     :bit-width 8
     :minimum 0
     :maximum 100
-    (code Absent :value 255 :sentinel true))
-  (optional-sentinel SentinelValue :source @OptionalValue :sentinel Absent)
+    (code absent :value 255 :sentinel true))
+  (optional-sentinel SentinelValue :source @OptionalValue :sentinel absent)
   (optional-presence-bit PresentValue :source @OptionalValue)
   (record Optionals
     :layout packed

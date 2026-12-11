@@ -42,7 +42,7 @@ struct InputCommand : detail::InputCommandBase {
   public:
     // Storage
     using Base = detail::InputCommandBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // kind
     static constexpr PackedField<storage_type, InputCommandKind, 0, 2> kind_layout{};

@@ -26,7 +26,7 @@ struct SpaceDustVisibility : detail::SpaceDustVisibilityBase {
   public:
     // Storage
     using Base = detail::SpaceDustVisibilityBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // enabled
     static constexpr PackedField<storage_type, bool, 0, 1> enabled_layout{};

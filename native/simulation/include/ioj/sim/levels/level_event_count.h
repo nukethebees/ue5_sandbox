@@ -19,7 +19,7 @@ struct LevelEventCount : detail::LevelEventCountBase {
   public:
     // Storage
     using Base = detail::LevelEventCountBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;

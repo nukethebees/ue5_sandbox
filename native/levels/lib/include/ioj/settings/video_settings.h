@@ -29,7 +29,7 @@ struct VideoSettingsBitOptions : detail::VideoSettingsBitOptionsBase {
   public:
     // Storage
     using Base = detail::VideoSettingsBitOptionsBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // vsync
     static constexpr PackedField<storage_type, bool, 0, 1> vsync_layout{};

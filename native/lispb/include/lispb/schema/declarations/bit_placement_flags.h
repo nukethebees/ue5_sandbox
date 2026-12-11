@@ -20,7 +20,7 @@ struct BitPlacementFlags : detail::BitPlacementFlagsBase {
   public:
     // Storage
     using Base = detail::BitPlacementFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // reserved
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> reserved_layout{};

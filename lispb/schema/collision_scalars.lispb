@@ -6,14 +6,14 @@
     :minimum 0
     :maximum 4294967294
     :bit-width 32
-    (code Invalid :value 4294967295 :sentinel true)
+    (code invalid :value 4294967295 :sentinel true)
     (projections (cpp :storage std::uint32_t)))
   (integer-scalar CellIndex
     :signed false
     :minimum 0
     :maximum 4294967294
     :bit-width 32
-    (code Invalid :value 4294967295 :sentinel true)
+    (code invalid :value 4294967295 :sentinel true)
     (projections (cpp :storage std::uint32_t)))
   (integer-scalar GridCellCount
     :signed false

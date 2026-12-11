@@ -20,7 +20,7 @@ struct VariableFlags : detail::VariableFlagsBase {
   public:
     // Storage
     using Base = detail::VariableFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // is_inline
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> is_inline_layout{};

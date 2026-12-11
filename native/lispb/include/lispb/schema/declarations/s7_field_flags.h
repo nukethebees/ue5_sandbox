@@ -19,7 +19,7 @@ struct S7FieldFlags : detail::S7FieldFlagsBase {
   public:
     // Storage
     using Base = detail::S7FieldFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // required
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> required_layout{};

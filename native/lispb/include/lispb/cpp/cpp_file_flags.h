@@ -23,7 +23,7 @@ struct CppFileFlags : detail::CppFileFlagsBase {
   public:
     // Storage
     using Base = detail::CppFileFlagsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // pragma_once
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> pragma_once_layout{};

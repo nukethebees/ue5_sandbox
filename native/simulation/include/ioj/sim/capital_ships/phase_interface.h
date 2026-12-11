@@ -13,56 +13,56 @@ namespace ioj::sim::capital_ships {
 class InitialisationInterface {
   private:
     InitialisationInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
-    void initialise(settings::PositiveHealth max_health) { simulation.initialise(max_health); }
+    void initialise(settings::PositiveHealth max_health) { simulation_.initialise(max_health); }
 
     void update_entity_lookup_table(EntityTables& tables, SimClock const& clock) {
-        simulation.update_entity_lookup_table(tables, clock);
+        simulation_.update_entity_lookup_table(tables, clock);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class PreparationInterface {
   private:
     PreparationInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void prepare_tick(EntityTables& tables, SimClock const& clock) {
-        simulation.prepare_tick(tables, clock);
+        simulation_.prepare_tick(tables, clock);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ResolutionInterface {
   private:
     ResolutionInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void resolve_damage_events(ResolutionInputs const inputs) {
-        simulation.resolve_damage_events(inputs);
+        simulation_.resolve_damage_events(inputs);
     }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 
 class ResolutionCommitInterface {
   private:
     ResolutionCommitInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     void remove_entities(ResolutionCommitInputs const inputs) {
-        simulation.remove_entities(inputs);
+        simulation_.remove_entities(inputs);
     }
 
-    void finish_action() { simulation.finish_action(); }
+    void finish_action() { simulation_.finish_action(); }
 
     friend struct sim::LevelSim;
-    Sim& simulation;
+    Sim& simulation_;
 };
 } // namespace ioj::sim::capital_ships

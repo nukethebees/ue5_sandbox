@@ -19,7 +19,7 @@ struct Modifiers : detail::ModifiersBase {
   public:
     // Storage
     using Base = detail::ModifiersBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // left_shift
     static constexpr PackedField<storage_type, bool, 0, 1> left_shift_layout{};

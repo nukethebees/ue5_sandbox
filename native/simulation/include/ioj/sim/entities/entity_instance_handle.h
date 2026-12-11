@@ -21,7 +21,7 @@ struct EntityFrameIndex : detail::EntityFrameIndexBase {
   public:
     // Storage
     using Base = detail::EntityFrameIndexBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint32_t;
@@ -60,7 +60,7 @@ struct QuantisedHealth : detail::QuantisedHealthBase {
   public:
     // Storage
     using Base = detail::QuantisedHealthBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -103,7 +103,7 @@ struct EntityInstanceHandle : detail::EntityInstanceHandleBase {
   public:
     // Storage
     using Base = detail::EntityInstanceHandleBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index

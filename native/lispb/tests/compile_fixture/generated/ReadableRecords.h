@@ -154,7 +154,7 @@ struct KeyedBits : detail::KeyedBitsBase {
   public:
     // Storage
     using Base = detail::KeyedBitsBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // move
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> move_layout{};

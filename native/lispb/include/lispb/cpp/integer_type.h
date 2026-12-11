@@ -46,7 +46,7 @@ struct IntegerType : detail::IntegerTypeBase {
   public:
     // Storage
     using Base = detail::IntegerTypeBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // width

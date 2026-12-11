@@ -24,7 +24,7 @@ struct LevelEntityRef : detail::LevelEntityRefBase {
   public:
     // Storage
     using Base = detail::LevelEntityRefBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
     static constexpr storage_type invalid_value{storage.default_raw_value};
 
     // index

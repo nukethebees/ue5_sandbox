@@ -47,7 +47,7 @@ struct NavigationRiskCode : detail::NavigationRiskCodeBase {
   public:
     // Storage
     using Base = detail::NavigationRiskCodeBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -87,7 +87,7 @@ struct NavigationScanCount : detail::NavigationScanCountBase {
   public:
     // Storage
     using Base = detail::NavigationScanCountBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -123,14 +123,14 @@ struct AvoidanceChoice : detail::AvoidanceChoiceBase {
   public:
     // Storage
     using Base = detail::AvoidanceChoiceBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::int8_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{
         {value_type{0}, value_type{7}}};
-    static constexpr value_type DirectMovement{value_type{-1}};
-    static constexpr value_type StopMovement{value_type{-2}};
+    static constexpr value_type direct_movement{value_type{-1}};
+    static constexpr value_type stop_movement{value_type{-2}};
 
     constexpr AvoidanceChoice() noexcept = default;
     constexpr explicit AvoidanceChoice(value_type const value) noexcept
@@ -145,7 +145,7 @@ struct AvoidanceChoice : detail::AvoidanceChoiceBase {
 
     [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
         return (value >= value_layout.range.min && value <= value_layout.range.max) ||
-               value == DirectMovement || value == StopMovement;
+               value == direct_movement || value == stop_movement;
     }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());

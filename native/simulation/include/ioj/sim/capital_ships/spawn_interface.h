@@ -13,16 +13,16 @@ namespace ioj::sim::capital_ships {
 class SpawnInterface {
   private:
     SpawnInterface(Sim& new_target)
-        : simulation{new_target} {}
+        : simulation_{new_target} {}
 
     std::span<ioj::sim::EntityId const>
         register_ships(LevelCapitalSpawnEvents::CompactConstView const spawns,
                        SpawnContext const context,
                        EntityFrameChanges& changes) {
-        return simulation.register_ships(spawns, context, changes);
+        return simulation_.register_ships(spawns, context, changes);
     }
 
     friend class sim::LevelSpawnManager;
-    Sim& simulation;
+    Sim& simulation_;
 };
 } // namespace ioj::sim::capital_ships

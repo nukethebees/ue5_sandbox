@@ -44,7 +44,7 @@ struct ValueId : detail::ValueIdBase {
   public:
     // Storage
     using Base = detail::ValueIdBase;
-    using packed_integer_tag = ioj::packed::integer_tag;
+    using packed_integer_tag = ioj::packed::IntegerTag;
 
     // index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 32> index_layout{};

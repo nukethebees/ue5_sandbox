@@ -65,10 +65,10 @@ auto read_staged_record(DecodeContext context, Make make, std::optional<Fields>.
         if constexpr (!Schema::field_names[index].empty()) {
             auto& field{staged...[index]};
             if constexpr (requires {
-                              Schema::template field<index>::set(result, take_field(field));
+                              Schema::template Field<index>::set(result, take_field(field));
                           }) {
                 if (field) {
-                    Schema::template field<index>::set(result, take_field(field));
+                    Schema::template Field<index>::set(result, take_field(field));
                 }
             } else if constexpr (!requires { requires Schema::positional; } &&
                                  !constructor_field<T, index>()) {
@@ -101,9 +101,9 @@ struct RecordReader {
             auto&& member{record_field<index>(value)};
             auto const error_count{field.errors.size()};
             read_record_field<T, index>(field, member);
-            if constexpr (requires { Schema::template field<index>::set(value, member); }) {
+            if constexpr (requires { Schema::template Field<index>::set(value, member); }) {
                 if (field.errors.size() == error_count) {
-                    Schema::template field<index>::set(value, member);
+                    Schema::template Field<index>::set(value, member);
                 }
             }
         });

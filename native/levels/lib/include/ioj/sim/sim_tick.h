@@ -19,7 +19,7 @@ struct SimTick : detail::SimTickBase {
   public:
     // Storage
     using Base = detail::SimTickBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint64_t;

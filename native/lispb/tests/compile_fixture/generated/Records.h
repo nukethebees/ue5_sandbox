@@ -33,7 +33,7 @@ struct ReaderHealth : detail::ReaderHealthBase {
   public:
     // Storage
     using Base = detail::ReaderHealthBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
@@ -96,9 +96,9 @@ struct ApiPair {
 };
 
 struct FormerVisitorNames {
-    static constexpr std::array<std::string_view, 2> member_names{"Count", "field_name"};
+    static constexpr std::array<std::string_view, 2> member_names{"count", "field_name"};
 
-    int Count;
+    int count;
     int field_name;
 };
 

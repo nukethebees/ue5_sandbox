@@ -1,6 +1,8 @@
 (defmacro phase-interface
   (name target &rest methods)
-  `(facade ,name ,target simulation
+  `(facade
+    ,name
+    ,target simulation_
     :bind-access private
     :method-access private
     :friends ("sim::LevelSim")
@@ -80,7 +82,7 @@
 (schema capital_ships_spawn_interface
   :header "native/simulation/include/ioj/sim/capital_ships/spawn_interface.h"
   :namespace ioj::sim::capital_ships
-  (facade SpawnInterface @capital_ships_sim simulation
+  (facade SpawnInterface @capital_ships_sim simulation_
     :bind-access private
     :method-access private
     :friends ("sim::LevelSpawnManager")
@@ -157,7 +159,7 @@
 (schema turrets_spawn_interface
   :header "native/simulation/include/ioj/sim/turrets/spawn_interface.h"
   :namespace ioj::sim::turrets
-  (facade SpawnInterface @turrets_sim simulation
+  (facade SpawnInterface @turrets_sim simulation_
     :bind-access private
     :method-access private
     :friends ("sim::LevelSpawnManager")

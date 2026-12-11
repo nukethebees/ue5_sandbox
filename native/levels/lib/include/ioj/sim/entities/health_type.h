@@ -19,7 +19,7 @@ struct Health : detail::HealthBase {
   public:
     // Storage
     using Base = detail::HealthBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::int32_t;

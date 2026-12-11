@@ -25,7 +25,7 @@ struct ControlSettingsBitOptions : detail::ControlSettingsBitOptionsBase {
   public:
     // Storage
     using Base = detail::ControlSettingsBitOptionsBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // invert_mouse_pitch
     static constexpr PackedField<storage_type, bool, 0, 1> invert_mouse_pitch_layout{};

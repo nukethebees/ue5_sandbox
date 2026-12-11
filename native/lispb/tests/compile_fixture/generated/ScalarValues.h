@@ -21,7 +21,7 @@ struct RegisteredInt : detail::RegisteredIntBase {
   public:
     // Storage
     using Base = detail::RegisteredIntBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::int8_t;
@@ -67,7 +67,7 @@ struct StandardInt : detail::StandardIntBase {
   public:
     // Storage
     using Base = detail::StandardIntBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::int8_t;
@@ -113,13 +113,13 @@ struct DamageCode : detail::DamageCodeBase {
   public:
     // Storage
     using Base = detail::DamageCodeBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{10}}};
-    static constexpr value_type Laser{value_type{1}};
+    static constexpr value_type laser{value_type{1}};
 
     constexpr DamageCode() noexcept = default;
     constexpr explicit DamageCode(value_type const value) noexcept
@@ -157,15 +157,15 @@ struct DamageReason : detail::DamageReasonBase {
   public:
     // Storage
     using Base = detail::DamageReasonBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{0}, value_type{10}}};
-    static constexpr value_type Unknown{value_type{0}};
-    static constexpr value_type Laser{value_type{1}};
-    static constexpr value_type Invalid{value_type{255}};
+    static constexpr value_type unknown{value_type{0}};
+    static constexpr value_type laser{value_type{1}};
+    static constexpr value_type invalid{value_type{255}};
 
     constexpr DamageReason() noexcept = default;
     constexpr explicit DamageReason(value_type const value) noexcept
@@ -176,7 +176,7 @@ struct DamageReason : detail::DamageReasonBase {
     [[nodiscard]] constexpr auto operator<=>(DamageReason const&) const noexcept = default;
 
     [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
-        return value <= value_layout.range.max || value == Invalid;
+        return value <= value_layout.range.max || value == invalid;
     }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
         return Base::is_valid() && is_valid_value(extract<decltype(value_layout)>());
@@ -203,7 +203,7 @@ struct Health : detail::HealthBase {
   public:
     // Storage
     using Base = detail::HealthBase;
-    using packed_integer_tag = ioj::packed::scalar_tag;
+    using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
     using value_type = std::uint16_t;

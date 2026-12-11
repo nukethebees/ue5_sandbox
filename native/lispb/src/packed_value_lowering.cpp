@@ -123,7 +123,7 @@ class PackedEmitter : public CppIRBuilder {
         metadata_.push_back(using_declaration(text("Base"), base_alias));
         metadata_.push_back(using_declaration(
             text("packed_integer_tag"),
-            named_type(scalar_owner() ? "ioj::packed::scalar_tag" : "ioj::packed::integer_tag",
+            named_type(scalar_owner() ? "ioj::packed::ScalarTag" : "ioj::packed::IntegerTag",
                        NameOrigin::global,
                        {dependency("ioj::PackedStorage", "ioj/packed_value.h")})));
         packed_members();

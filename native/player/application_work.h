@@ -61,7 +61,7 @@ struct LaunchRequestIndex : detail::LaunchRequestIndexBase {
   public:
     // Storage
     using Base = detail::LaunchRequestIndexBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint32_t;
@@ -100,7 +100,7 @@ struct ErrorHandle : detail::ErrorHandleBase {
   public:
     // Storage
     using Base = detail::ErrorHandleBase;
-    using packed_integer_tag = packed::scalar_tag;
+    using packed_integer_tag = packed::ScalarTag;
 
     // value
     using value_type = std::uint32_t;
@@ -159,7 +159,7 @@ struct ApplicationWork : detail::ApplicationWorkBase {
   public:
     // Storage
     using Base = detail::ApplicationWorkBase;
-    using packed_integer_tag = packed::integer_tag;
+    using packed_integer_tag = packed::IntegerTag;
 
     // kind
     static constexpr PackedField<storage_type, LoopControl, 0, 3> kind_layout{};

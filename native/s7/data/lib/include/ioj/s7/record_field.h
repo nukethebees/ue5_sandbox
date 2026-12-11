@@ -15,8 +15,8 @@ struct ProjectedFieldType {
 template <std::size_t Index, typename T>
 constexpr decltype(auto) record_field(T& record) {
     using Schema = RecordSchema<std::remove_const_t<T>>;
-    if constexpr (requires { typename Schema::template field<Index>; }) {
-        return Schema::template field<Index>::get(record);
+    if constexpr (requires { typename Schema::template Field<Index>; }) {
+        return Schema::template Field<Index>::get(record);
     } else {
         auto& [... fields]{record};
         static_assert(sizeof...(fields) == Schema::field_names.size());
