@@ -321,19 +321,6 @@ void USparkRendererComponent::clear_sparks() {
     MarkRenderDynamicDataDirty();
 }
 
-auto USparkRendererComponent::submit_bursts(std::span<presentation::SparkBurst const> const bursts,
-                                            float const effect_time)
-    -> presentation::SparkSubmissionResult {
-    check(IsInGameThread());
-    effect_time_ = effect_time;
-    auto const before{pending_gpu_batches_.upload_bytes()};
-    auto const result{storage_.append_bursts(bursts, effect_time, pending_gpu_batches_)};
-    last_submission_upload_bytes_ =
-        static_cast<int32>(pending_gpu_batches_.upload_bytes() - before);
-    MarkRenderDynamicDataDirty();
-    return result;
-}
-
 FPrimitiveSceneProxy* USparkRendererComponent::CreateSceneProxy() {
     if (!IsValid(material_) || storage_.capacity() == 0 || !particle_buffer_) {
         return nullptr;

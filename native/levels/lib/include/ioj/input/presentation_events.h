@@ -23,15 +23,6 @@ struct MenuPointer {
     Modifiers modifiers;
 };
 
-struct ViewerMotion {
-    float right;
-    float forward;
-    float up;
-    float yaw;
-    float pitch;
-    float speed;
-};
-
 struct MenuKey {
     PhysicalKey key;
     MenuKeyEventKind kind{};
@@ -40,10 +31,6 @@ struct MenuKey {
 struct MenuText {
     std::string text;
     Modifiers modifiers;
-};
-struct ViewerStep {
-    ViewerMotion motion;
-    double seconds;
 };
 
 }

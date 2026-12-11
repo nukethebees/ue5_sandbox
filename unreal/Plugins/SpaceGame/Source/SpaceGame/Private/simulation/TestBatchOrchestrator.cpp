@@ -164,8 +164,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
                     TEXT("Level configuration is invalid"));
     }
 
-    presentation_host_.get_hud_manager().configure(level.setup.hud);
-
     std::optional<FLevelVisualLoad> visual;
     if (is_presentation_enabled()) {
         auto* const controller{
@@ -186,7 +184,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     auto loaded{FLevelLoader::load({.world = *world,
                                     .config = *level_config,
                                     .player_frame = frame.player,
-                                    .camera = level.setup.camera,
+                                    .camera = frame.camera,
                                     .player = player_ship,
                                     .visual = visual})};
     if (!loaded) {
@@ -223,7 +221,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
             level.radii,
             frame);
         explosion_renderer_->submit(level.explosion_configurations, {});
-        if (IsValid(player_ship) && !level.setup.camera) {
+        if (IsValid(player_ship) && !frame.camera) {
             visual->controller.Possess(player_ship);
         }
     }

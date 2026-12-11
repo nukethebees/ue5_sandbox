@@ -5,6 +5,7 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/files.h>
 #include <ioj/host/messages.h>
+#include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/profiles/level_score.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -201,8 +202,14 @@ void Application::prepare_level_frame(ActiveLevel& level) {
         auto const setup{bridge::make_level_presentation_setup(
             level.source.definition, level.source.source_path, level.options)};
         auto init{bridge::level_init(setup, simulation)};
-        init.explosion_configurations = level.presentation.explosions.configurations();
-        endpoint_.initialize_level({init, bridge::level_frame(simulation)});
+        auto frame{bridge::level_frame(simulation)};
+        level.presentation.initialize(level.source.definition,
+                                      level.options,
+                                      simulation.clock().tick_period(),
+                                      initial_observer_speed(settings_.application().observer),
+                                      init,
+                                      frame);
+        endpoint_.initialize_level({init, frame});
     } else if (phase_ == PresentationPhase::Presenting) {
         if (level.control_context() == levels::ControlContext::Player) {
             simulation.append_player_input(input_.ship_input());
@@ -219,7 +226,7 @@ void Application::prepare_level_frame(ActiveLevel& level) {
         auto const visual_seconds{
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};
-        level.prepare_explosions(frame);
+        level.presentation.update(simulation.clock().get_completed_ticks(), visual_seconds, frame);
         endpoint_.present_frame({visual_seconds, frame});
     }
 }

@@ -1,6 +1,7 @@
 #include "SpaceGame/levels/LevelLoader.h"
 
 #include <ioj/expected.h>
+#include <ioj/presentation/observer_camera.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
@@ -70,10 +71,10 @@ auto spawn_player(UWorld& world,
 
 auto spawn_initial_camera(UWorld& world,
                           ASpaceGamePlayerController& player_controller,
-                          Transform3f const& initial_camera,
+                          presentation::ObserverCamera const& initial_camera,
                           FLevelLoadErrors& result,
                           levels::ControlContext const control_context) -> bool {
-    auto const transform{to_unreal(initial_camera)};
+    auto const transform{to_unreal(initial_camera.transform)};
     auto* const camera{
         world.SpawnActorDeferred<ACameraActor>(ACameraActor::StaticClass(), transform)};
     if (!IsValid(camera)) {
@@ -90,7 +91,7 @@ auto spawn_initial_camera(UWorld& world,
         return false;
     }
 
-    if (!player_controller.activate_viewer_camera(*camera, control_context)) {
+    if (!player_controller.activate_viewer_camera(*camera, control_context, initial_camera.speed)) {
         if (IsValid(camera)) {
             camera->Destroy();
         }

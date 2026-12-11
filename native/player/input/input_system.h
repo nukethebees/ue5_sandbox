@@ -4,6 +4,7 @@
 #include "player/native_endpoint.h"
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
+#include <ioj/input/observer_input.h>
 #include <ioj/input/physical/window_input_events.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/sim/player/player_input_frame.h>
@@ -56,7 +57,7 @@ class InputSystem {
     auto map_events(PhysicalInputBatch const& events, std::size_t first) -> std::size_t;
     void repeat_navigation(double seconds);
     auto window_input_mode() const -> WindowInputMode;
-    void publish_viewer_step(double seconds);
+    auto observer_input() const -> ObserverInput;
   private:
     struct RoutedButton {
         PhysicalKey key;

@@ -19,8 +19,9 @@ class SPACEGAMERENDERING_API USparkRendererComponent final : public UPrimitiveCo
 
     void initialise(presentation::SparkRendererSettings const& settings);
     void clear_sparks();
-    auto submit_bursts(std::span<presentation::SparkBurst const> bursts, float effect_time)
-        -> presentation::SparkSubmissionResult;
+    auto submit_bursts(std::span<presentation::SparkBurst const> bursts,
+                       float effect_time,
+                       int64 dropped_bursts = 0) -> presentation::SparkSubmissionResult;
     auto get_effect_time() const noexcept -> float { return effect_time_; }
     auto get_capacity() const noexcept -> int32 { return storage_.capacity(); }
     auto get_last_submission_upload_bytes() const noexcept -> int32 {
@@ -39,6 +40,7 @@ class SPACEGAMERENDERING_API USparkRendererComponent final : public UPrimitiveCo
     presentation::SparkRendererSettings settings_;
     presentation::SparkStorage storage_;
     presentation::SparkGpuBatch pending_gpu_batches_;
+    TArray<presentation::SparkBurst> local_bursts_;
     TSharedPtr<FSparkParticleBuffer, ESPMode::ThreadSafe> particle_buffer_;
     int32 last_submission_upload_bytes_{0};
     float effect_time_{0.0f};

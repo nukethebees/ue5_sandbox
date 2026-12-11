@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <limits>
 
 TEST(NativeObserverCamera, AggregatesTargetsAndLooksBackAtTheirFocus) {
@@ -13,6 +14,15 @@ TEST(NativeObserverCamera, AggregatesTargetsAndLooksBackAtTheirFocus) {
     EXPECT_EQ(camera->focus, (ioj::Vector3f{20., 30., 40.}));
     EXPECT_EQ(camera->transform.location, (ioj::Vector3f{20., -70., 40.}));
     EXPECT_TRUE(ioj::almost_equal(camera->transform.forward(), ioj::Vector3f{0., 1., 0.}, 1.e-6f));
+
+    ioj::presentation::ObserverCamera observer{.transform = camera->transform};
+    observer.advance({.right = 1.f, .forward = 1.f, .up = 1.f, .speed = 100.f}, 0.5);
+    EXPECT_FLOAT_EQ(observer.speed, 100.f);
+    EXPECT_NEAR(observer.transform.location.x(), 20.0 - 50.0 / std::sqrt(2.0), 1.e-5);
+    EXPECT_NEAR(observer.transform.location.y(), -70.0 + 50.0 / std::sqrt(2.0), 1.e-5);
+    EXPECT_FLOAT_EQ(observer.transform.location.z(), 90.f);
+    observer.advance({.pitch = 100.f, .speed = 100.f}, 0.0);
+    EXPECT_NEAR(observer.transform.rotator().pitch, 89.0, 1.e-3);
 }
 
 TEST(NativeObserverCamera, RejectsMissingOrDegenerateInputs) {

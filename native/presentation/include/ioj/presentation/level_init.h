@@ -9,32 +9,20 @@
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/collision/collision_grid_spec.h>
 #include <ioj/sim/entities/entity_type_radii.h>
-#include <ioj/sim/levels/hud_settings.h>
-#include <ioj/transform3f.h>
 
-#include <optional>
 #include <span>
 #include <string_view>
 
 namespace ioj::presentation {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct LevelPresentationSetup {
     std::string_view source_path;
     levels::ControlContext control_context;
     levels::PresentationMode presentation_mode;
     settings::Presentation presentation;
-    sim::HudSettings hud;
     starfield::Settings starfield;
     EntityOverlayHealthMaximums health_maximums;
     std::int32_t laser_reserve;
-    std::optional<Transform3f> camera{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 struct LevelInit {
     LevelPresentationSetup setup;

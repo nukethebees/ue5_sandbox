@@ -118,7 +118,8 @@ class Application {
         -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input,
                        InputRoute route,
-                       auto on_action) -> ApplicationResult;
+                       auto on_action,
+                       auto on_routed_input) -> ApplicationResult;
     void dispatch_menu_command(MenuCommand navigation);
     auto menu_route() const -> InputRoute;
     auto level_route(ActiveLevel const& level) const -> InputRoute;

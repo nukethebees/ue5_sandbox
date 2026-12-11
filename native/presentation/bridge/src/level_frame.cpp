@@ -2,16 +2,11 @@
 
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/presentation/observer_camera.h>
-#include <ioj/rotator3d.h>
 #include <ioj/sim/levels/level_sim.h>
-#include <ioj/transform3f.h>
 
 #include <sandbox/profiling/scope.h>
 
-#include <cassert>
 #include <string_view>
-#include <vector>
 
 namespace ioj::bridge {
 namespace {
@@ -71,26 +66,11 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
         .control_context = options.control_context,
         .presentation_mode = options.presentation_mode,
         .presentation = settings.presentation,
-        .hud = settings.hud,
         .starfield = settings.starfield,
         .health_maximums = {settings.capital_ships.max_health.get().value(),
                             settings.fighters.health.get().value(),
                             settings.turrets.max_health.get().value()},
         .laser_reserve = settings.laser_projectiles.n_preallocated_instances.get()};
-    if (auto const& view{options.observer_camera}) {
-        init.camera = Transform3f{.rotation = to_quaternion(Rotator3d{view->orientation}),
-                                  .location = Vector3f{view->position}};
-    } else if (auto const& camera{definition.camera()}) {
-        std::vector<Vector3f> positions;
-        positions.reserve(camera->target_entity_ids.size());
-        for (auto const& id : camera->target_entity_ids) {
-            positions.push_back(definition.entity(id).position);
-        }
-        auto const transform{presentation::make_observer_camera_transform(
-            positions, camera->offset_direction, camera->distance)};
-        assert(transform);
-        init.camera = transform->transform;
-    }
     return init;
 }
 

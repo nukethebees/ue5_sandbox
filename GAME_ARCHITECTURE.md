@@ -47,6 +47,12 @@ Native consumes Unreal replies, handles input, and dispatches queued work before
 
 Native presentation schedules capital bursts on simulation ticks and publishes timestamped explosion packets. The renderer uses the same simulation timeline to age and expire them. Unreal stages the borrowed packets for upload and removes dead capital instances through normal instance updates. The GPU owns active explosions after upload.
 
+Native presentation samples HUD state on its fixed cadence and publishes the latest sample with change flags. Unreal retains the displayed values for widget registration and projects the HUD into screen space.
+
+Native presentation integrates observer input on the input clock and publishes the camera pose and speed. Unreal applies the pose to its camera actor.
+
+Native presentation turns laser impacts into spark bursts and advances their clock with visual frame time. Unreal converts the borrowed bursts to renderer space and submits them to GPU particle storage.
+
 Normal completion keeps the level alive until Unreal has received its final frame. A return, replacement launch, or shutdown consumes any pending terminal result before releasing that level. An unfinished run closes with `WorldEnd`.
 
 Application owns failure details. Interactive level launch or world-readiness failures recover to the main menu. Direct-launch construction errors and readiness probes return failures to the caller. A failed menu recovery terminates the run. Cleanup retains the first failure and reports further failures in order.

@@ -116,11 +116,6 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                     hud->select_button(messages.benchmark_selections[index]);
                 }
                 break;
-            case Viewer: {
-                auto const& step{messages.viewer_steps[index]};
-                player->present_viewer_motion(step.motion, step.seconds);
-                break;
-            }
             case Steering: {
                 TOptional<FVector2D> position;
                 if (auto direction{messages.steering[index]}) {
@@ -199,6 +194,9 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                     if (auto* hud{player->get_benchmark_hud()}) {
                         hud->present_status(status);
                     }
+                }
+                if (frame.frame.camera && player) {
+                    player->present_viewer_camera(*frame.frame.camera);
                 }
                 level_world_->present_level(frame.seconds, frame.frame);
                 break;

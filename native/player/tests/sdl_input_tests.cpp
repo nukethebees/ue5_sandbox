@@ -54,7 +54,7 @@ struct Presentation {
     std::vector<PhysicalKey> keys;
     std::vector<PointerAction> pointer;
     std::string text;
-    std::optional<ViewerMotion> motion;
+    std::optional<ObserverInput> motion;
     std::vector<PlayerAction> actions;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -224,7 +224,10 @@ class SdlPlayerInput : public ::testing::Test {
                     break;
             }
         }
-        input.publish_viewer_step(0.016);
+        view.motion.reset();
+        if (route.context == InputContext::Observer) {
+            view.motion = input.observer_input();
+        }
 
         unreal_.clear();
         auto const outgoing{endpoint_.messages()};
@@ -243,9 +246,6 @@ class SdlPlayerInput : public ::testing::Test {
                     if (pointer_hit && view.pointer.back() == host::PointerAction::Down) {
                         unreal_.hit(*pointer_hit);
                     }
-                    break;
-                case host::NativeMessageKind::Viewer:
-                    view.motion = outgoing.viewer_steps[index].motion;
                     break;
                 default:
                     ADD_FAILURE();
@@ -538,31 +538,25 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     map(input);
     batch_.button(PhysicalKey::D, {}, ButtonState::Pressed);
     map(input);
-    input.publish_viewer_step(0.016);
-    auto const steps{endpoint_.messages().viewer_steps};
-    ASSERT_EQ(steps.size(), 1u);
-    EXPECT_FLOAT_EQ(steps.front().motion.speed, 58000.f);
-    EXPECT_FLOAT_EQ(steps.front().motion.right, 1.f);
-    EXPECT_FLOAT_EQ(steps.front().motion.yaw, 2.f);
-    EXPECT_FLOAT_EQ(steps.front().motion.pitch, -1.f);
+    auto const motion{input.observer_input()};
+    EXPECT_FLOAT_EQ(motion.speed, 58000.f);
+    EXPECT_FLOAT_EQ(motion.right, 1.f);
+    EXPECT_FLOAT_EQ(motion.yaw, 2.f);
+    EXPECT_FLOAT_EQ(motion.pitch, -1.f);
 
-    endpoint_.clear();
     batch_.button(PhysicalKey::LeftShift, {}, ButtonState::Pressed);
     map(input);
-    input.publish_viewer_step(0.016);
-    EXPECT_FLOAT_EQ(endpoint_.messages().viewer_steps.front().motion.speed, 72000.f);
+    auto const fast{input.observer_input()};
+    EXPECT_FLOAT_EQ(fast.speed, 72000.f);
 
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     map(input);
     EXPECT_EQ(input.window_input_mode(), WindowInputMode::Pointer);
-    endpoint_.clear();
-    input.publish_viewer_step(0.016);
-    auto const stopped{endpoint_.messages().viewer_steps};
-    ASSERT_EQ(stopped.size(), 1u);
-    EXPECT_FLOAT_EQ(stopped.front().motion.speed, 58000.f);
-    EXPECT_FLOAT_EQ(stopped.front().motion.right, 0.f);
-    EXPECT_FLOAT_EQ(stopped.front().motion.yaw, 0.f);
-    EXPECT_FLOAT_EQ(stopped.front().motion.pitch, 0.f);
+    auto const stopped{input.observer_input()};
+    EXPECT_FLOAT_EQ(stopped.speed, 58000.f);
+    EXPECT_FLOAT_EQ(stopped.right, 0.f);
+    EXPECT_FLOAT_EQ(stopped.yaw, 0.f);
+    EXPECT_FLOAT_EQ(stopped.pitch, 0.f);
 
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
     map(input);

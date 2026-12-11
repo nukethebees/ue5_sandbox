@@ -26,24 +26,12 @@ struct ActiveLevel {
         , source{std::move(launch.level)}
         , options{std::move(launch.options)}
         , simulation{std::move(data), arena, &tick_zero_end_result}
-        , presentation{arena} {
-        if (options.presentation_mode == levels::PresentationMode::Visual) {
-            presentation.explosions.initialize(source.definition.settings().presentation,
-                                               simulation.clock().tick_period());
-        }
-    }
+        , presentation{arena} {}
 
     auto control_context() const -> levels::ControlContext {
         return options.presentation_mode == levels::PresentationMode::SimulationOnly
                  ? levels::ControlContext::Benchmark
                  : options.control_context;
-    }
-
-    void prepare_explosions(presentation::LevelFrame& frame) {
-        if (options.presentation_mode == levels::PresentationMode::Visual) {
-            frame.explosions = presentation.explosions.update(
-                simulation.clock().get_completed_ticks(), frame.events);
-        }
     }
 
     void resume() {

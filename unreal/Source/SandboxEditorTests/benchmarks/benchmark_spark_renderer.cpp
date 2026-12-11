@@ -1,4 +1,3 @@
-#include <SpaceGameRendering/SparkEffects.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 
 #include <AssetCompilingManager.h>
@@ -85,7 +84,8 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
     ioj::USparkRendererComponent* renderer_{nullptr};
     USceneCaptureComponent2D* capture_{nullptr};
     UTextureRenderTarget2D* target_{nullptr};
-    TUniquePtr<FSparkEffects> effects_;
+    TArray<ioj::presentation::SparkBurst> bursts_;
+    float effect_time_{};
     TArray<double> frame_ms_;
     TArray<double> game_thread_ms_;
     TArray<double> render_thread_ms_;
@@ -119,7 +119,6 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
     {
         stop_insights_trace();
         restore_frame_rate_limits();
-        effects_.Reset();
         spawner_.Reset();
     }
 
@@ -159,7 +158,7 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
         }
 
         renderer_->RegisterComponent();
-        effects_ = MakeUnique<FSparkEffects>(*renderer_);
+        effect_time_ = 0.f;
         prefill_particle_pool();
 
         target_ = NewObject<UTextureRenderTarget2D>(actor);
@@ -214,6 +213,7 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
         auto const columns{FMath::Max(
             FMath::CeilToInt(FMath::Sqrt(static_cast<float>(capacity_) * 16.0f / 9.0f)), 1)};
         auto const rows{FMath::Max(FMath::DivideAndRoundUp(capacity_, columns), 1)};
+        bursts_.Reset(capacity_);
         for (int32 index{0}; index < capacity_; ++index) {
             auto const column{index % columns};
             auto const row{index / columns};
@@ -223,7 +223,7 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
             auto const velocity{(index & 1) == 0 ? FVector3f{0.0f, 4000.0f, 1000.0f}
                                                  : FVector3f{0.0f, -1000.0f, 4000.0f}};
             auto const speed{velocity.Size()};
-            effects_->queue_burst({
+            bursts_.Add({
                 .emission = {.location = {0.f,
                                           FMath::Lerp(-9500.f, 9500.f, column_alpha),
                                           FMath::Lerp(-5000.f, 5000.f, row_alpha)},
@@ -240,7 +240,8 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
                           .streak_time = 0.025f},
             });
         }
-        effects_->commit(0.f);
+        renderer_->submit_bursts({bursts_.GetData(), static_cast<std::size_t>(bursts_.Num())},
+                                 effect_time_);
     }
 
     auto make_burst(int32 const impact_index) const -> ioj::presentation::SparkBurst {
@@ -270,16 +271,17 @@ TEST_CLASS(SparkRendererBenchmark, "SandboxBenchmarks.SparkBenchmark")
 
     void submit_frame() {
         auto const start_cycles{FPlatformTime::Cycles64()};
+        bursts_.Reset();
         if (impacts_per_frame_ > 0) {
             for (int32 impact_index{0}; impact_index < impacts_per_frame_; ++impact_index) {
-                effects_->queue_burst(make_burst(impact_index));
+                bursts_.Add(make_burst(impact_index));
             }
 
             constexpr float fixed_dt{1.0f / 60.0f};
-            effects_->commit(fixed_dt);
-        } else {
-            effects_->commit(0.f);
+            effect_time_ += fixed_dt;
         }
+        renderer_->submit_bursts({bursts_.GetData(), static_cast<std::size_t>(bursts_.Num())},
+                                 effect_time_);
 
         auto const submit_ms{
             FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - start_cycles)};

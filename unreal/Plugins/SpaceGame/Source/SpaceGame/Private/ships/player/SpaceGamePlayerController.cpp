@@ -1,7 +1,7 @@
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 
 #include <ioj/host/messages.h>
-#include <ioj/input/observer_speed.h>
+#include <ioj/presentation/observer_camera.h>
 #include <SandboxGameShared/utilities/macros/null_checks.hpp>
 #include <SpaceGame/presentation/TestBatchGameUiData.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -15,6 +15,7 @@
 
 #include <SandboxCoreEngine/actor_utils.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxCoreEngine/TransformConversion.h>
 
 #include <Camera/CameraActor.h>
 #include <Engine/Engine.h>
@@ -128,8 +129,7 @@ void ASpaceGamePlayerController::activate_ship_control() {
     find_orchestrator();
     modal_ui_.initialise_root(*this, ui_data);
     set_control_context(levels::ControlContext::Player);
-    hud_.initialise(
-        *this, orchestrator_.Get(), ui_data, levels::ControlContext::Player, viewer_speed_);
+    hud_.initialise(*this, orchestrator_.Get(), ui_data, levels::ControlContext::Player, 0.f);
 }
 void ASpaceGamePlayerController::OnUnPossess() {
     detach_ship();
@@ -179,8 +179,8 @@ void ASpaceGamePlayerController::find_orchestrator() {
 // Input and presentation callbacks
 /* **************************************** */
 auto ASpaceGamePlayerController::activate_viewer_camera(ACameraActor& camera,
-                                                        levels::ControlContext const context)
-    -> bool {
+                                                        levels::ControlContext const context,
+                                                        float const speed) -> bool {
     if (!can_activate_gameplay_control()) {
         return false;
     }
@@ -214,10 +214,9 @@ auto ASpaceGamePlayerController::activate_viewer_camera(ACameraActor& camera,
     }
 
     hud_.shutdown_benchmark();
-    viewer_speed_ = initial_observer_speed(unreal_endpoint().settings().application.observer);
     if (!modal_ui_.initialise_root(*this, ui_data) ||
         !hud_.initialise(
-            *this, orchestrator_.Get(), ui_data, levels::ControlContext::Observer, viewer_speed_)) {
+            *this, orchestrator_.Get(), ui_data, levels::ControlContext::Observer, speed)) {
         set_control_context(levels::ControlContext::None);
         return false;
     }
@@ -283,30 +282,14 @@ void ASpaceGamePlayerController::present_menu(host::MenuMessageView const& messa
 void ASpaceGamePlayerController::present_steering(TOptional<FVector2D> position) {
     hud_.set_mouse_steering(position);
 }
-void ASpaceGamePlayerController::present_viewer_motion(host::ViewerMotion const& motion,
-                                                       double dt) {
+void ASpaceGamePlayerController::present_viewer_camera(presentation::ObserverCamera const& frame) {
     if (control_context_ != levels::ControlContext::Observer) {
         return;
     }
+
     auto& camera{*viewer_camera_.Get()};
-    if (viewer_speed_ != motion.speed) {
-        viewer_speed_ = motion.speed;
-        set_observer_movement_speed(viewer_speed_);
-    }
-    if (motion.yaw != 0.f || motion.pitch != 0.f) {
-        auto rotation{camera.GetActorRotation()};
-        rotation.Yaw += motion.yaw;
-        rotation.Pitch = FMath::ClampAngle(rotation.Pitch + motion.pitch, -89., 89.);
-        rotation.Roll = 0.;
-        camera.SetActorRotation(rotation);
-    }
-    auto const planar{(camera.GetActorRightVector() * motion.right +
-                       camera.GetActorForwardVector() * motion.forward)
-                          .GetClampedToMaxSize(1.)};
-    camera.AddActorWorldOffset((planar + FVector::UpVector * motion.up) * motion.speed * dt);
-}
-void ASpaceGamePlayerController::set_observer_movement_speed(float const speed) {
-    hud_.set_observer_speed(speed);
+    camera.SetActorTransform(to_unreal(frame.transform));
+    hud_.set_observer_speed(frame.speed);
 }
 
 /* **************************************** */
@@ -362,7 +345,7 @@ auto ASpaceGamePlayerController::close_pause(levels::ControlContext const contex
 
     hud_.restore_after_modal();
     if (context == levels::ControlContext::Player) {
-        return hud_.initialise(*this, orchestrator, ui_data, context, viewer_speed_);
+        return hud_.initialise(*this, orchestrator, ui_data, context, 0.f);
     }
 
     return true;

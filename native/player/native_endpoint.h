@@ -44,9 +44,6 @@ struct NativeEndpoint {
     void select_benchmark(BenchmarkAction value) {
         append(NativeMessageKind::Benchmark, outgoing_.benchmark_selections, value);
     }
-    void step_viewer(ViewerStep value) {
-        append(NativeMessageKind::Viewer, outgoing_.viewer_steps, value);
-    }
     void present_steering(std::optional<Vector2f> value) {
         append(NativeMessageKind::Steering, outgoing_.steering, value);
     }

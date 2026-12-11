@@ -63,7 +63,8 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
         }
         for (;;) {
             auto frame{bridge::level_frame(level.simulation)};
-            level.prepare_explosions(frame);
+            level.presentation.update(
+                level.simulation.clock().get_completed_ticks(), seconds, frame);
             endpoint_.present_frame({seconds, frame});
             if (auto result{tick_presentation(incoming)}; !result) {
                 return std::unexpected{errors_.message(result.error())};

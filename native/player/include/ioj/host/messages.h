@@ -99,7 +99,6 @@ enum class NativeMessageKind : std::uint8_t {
     OpenPause,
     ClosePause,
     Benchmark,
-    Viewer,
     Steering,
     Settings,
     Catalog,
@@ -132,7 +131,6 @@ struct NativeMessages {
     MessageSpan<MenuMessageView> menus;
     MessageSpan<levels::ControlContext> resume_contexts;
     MessageSpan<BenchmarkAction> benchmark_selections;
-    MessageSpan<ViewerStep> viewer_steps;
     MessageSpan<std::optional<Vector2f>> steering;
     MessageSpan<SettingsPresentationView> settings;
     MessageSpan<presentation::LevelCatalogView> catalogs;

@@ -14,11 +14,6 @@
 #include <optional>
 
 namespace ioj::presentation {
-struct PlayerHudData {
-    sim::ShipHealth health;
-    Transform3f aim_socket;
-};
-
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"

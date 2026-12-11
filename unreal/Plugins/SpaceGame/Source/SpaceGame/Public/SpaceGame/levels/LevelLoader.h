@@ -47,7 +47,7 @@ struct FLevelActorLoadRequest {
     UWorld& world;
     USpaceGameLevelConfig const& config;
     std::optional<presentation::PlayerFrame> const& player_frame;
-    std::optional<Transform3f> const& camera;
+    presentation::ObserverCamera const* camera;
     TObjectPtr<ATestSpaceShip>& player;
     std::optional<FLevelVisualLoad> visual;
 };

@@ -69,7 +69,6 @@ struct NativeMessageStorage {
         , menus{&memory}
         , resume_contexts{&memory}
         , benchmark_selections{&memory}
-        , viewer_steps{&memory}
         , steering{&memory}
         , settings{&memory}
         , catalogs{&memory}
@@ -93,7 +92,6 @@ struct NativeMessageStorage {
                          self.menus,
                          self.resume_contexts,
                          self.benchmark_selections,
-                         self.viewer_steps,
                          self.steering,
                          self.settings,
                          self.catalogs,
@@ -117,7 +115,6 @@ struct NativeMessageStorage {
     std::pmr::vector<MenuMessage> menus;
     std::pmr::vector<levels::ControlContext> resume_contexts;
     std::pmr::vector<BenchmarkAction> benchmark_selections;
-    std::pmr::vector<ViewerStep> viewer_steps;
     std::pmr::vector<std::optional<Vector2f>> steering;
     std::pmr::vector<SettingsPresentation> settings;
     std::pmr::vector<presentation::LevelCatalog> catalogs;

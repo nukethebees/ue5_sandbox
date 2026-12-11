@@ -3,7 +3,7 @@
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/presentation/entity_overlay_team_colours.h>
-#include <ioj/presentation/hud_model.h>
+#include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/soft_target.h>
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/settings/presentation_styles.h>
@@ -29,10 +29,8 @@ class USimulationHudWidget;
 class UShipHudWidget;
 
 struct SPACEGAMEPRESENTATION_API FHUDManager {
-    void configure(sim::HudSettings settings) { model_.configure(settings); }
-
     void initialise(std::span<presentation::AgentDisplayBatch const> batches,
-                    sim::EntityCounts const& entity_counts,
+                    presentation::HudFrameView const& hud,
                     std::optional<presentation::PlayerFrame> const& player,
                     sim::EntityTypeRadii const& radii,
                     FLevelVisualConfig const& level_config,
@@ -40,7 +38,7 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     void deactivate();
     void advance(double dt,
                  std::span<presentation::AgentDisplayBatch const> batches,
-                 sim::EntityCounts const& entity_counts,
+                 presentation::HudFrameView const& hud,
                  std::optional<presentation::PlayerFrame> const& player);
 
     void register_hud(USimulationHudWidget& hud);
@@ -77,10 +75,10 @@ struct SPACEGAMEPRESENTATION_API FHUDManager {
     void update_entity_count_hud(USimulationHudWidget& hud) const;
     void update_crosshair(UShipHudWidget& hud, Transform3f const& aim_socket) const;
 
-    presentation::HudModel model_;
+    TOptional<sim::EntityCounts> hud_counts_;
+    TOptional<presentation::PlayerHudData> player_hud_;
     TArray<FRegisteredHud> registered_huds_;
     sim::EntityTypeRadii entity_radii_{};
-    bool sample_on_next_frame_{};
     ioj::settings::EntityOverlay entity_overlay_settings_;
     FEntityOverlayStyle entity_overlay_style_;
     presentation::EntityOverlayTeamColours entity_overlay_team_colours_;

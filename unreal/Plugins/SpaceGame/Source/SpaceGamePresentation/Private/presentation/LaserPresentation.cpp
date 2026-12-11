@@ -4,7 +4,6 @@
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
-#include <SpaceGameRendering/SparkEffects.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <sandbox/profiling/scope.h>
@@ -15,16 +14,6 @@
 #include <SandboxISMCComponent.h>
 
 TRACE_DECLARE_INT_COUNTER(SandboxTestLaserISMCCount, TEXT("Sandbox/TestLaserISMCCount"));
-
-namespace SpaceGame::LaserPresentation::Private {
-auto make_seed(::ioj::sim::SimTick const tick, FVector3f const location, int32 const ordinal)
-    -> uint32 {
-    auto seed{HashCombineFast(GetTypeHash(static_cast<uint32>(tick.value())),
-                              GetTypeHash(static_cast<uint32>(tick.value() >> 32)))};
-    seed = HashCombineFast(seed, GetTypeHash(location));
-    return HashCombineFast(seed, GetTypeHash(ordinal));
-}
-} // namespace SpaceGame::LaserPresentation::Private
 
 namespace ioj {
 FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component,
@@ -126,41 +115,6 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
     }
     chunk.set_transforms<ESandboxISMCBoundsMode::Calculate>(transform_positions,
                                                             transform_rotations);
-}
-
-void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::ConstView impacts,
-                                          sim::SimTick tick,
-                                          std::span<sim::FrameEventCounts const> ticks,
-                                          presentation::SparkBurstStyle const& style) {
-    if (style.count <= 0) {
-        return;
-    }
-
-    SANDBOX_PROFILE_SCOPE("FLaserPresentation::queue_hit_sparks");
-    auto const locations{impacts.locations};
-    auto const sources{impacts.sources};
-    auto const directions{impacts.emission_directions};
-
-    std::uint32_t first{};
-    for (auto const counts : ticks) {
-        for (auto index{first}; index < counts.impacts; ++index) {
-            auto const location{to_unreal(locations[index])};
-            auto const colour{source_colour(sources[index])};
-            spark_effects_->queue_burst({
-                .emission =
-                    {
-                        .location = Vector3f{location},
-                        .direction = directions[index],
-                        .colour = {colour.R, colour.G, colour.B},
-                        .seed = SpaceGame::LaserPresentation::Private::make_seed(
-                            tick, location, static_cast<int32>(index - first)),
-                    },
-                .style = style,
-            });
-        }
-        first = counts.impacts;
-        tick.set_value(tick.value() + 1);
-    }
 }
 
 } // namespace ioj

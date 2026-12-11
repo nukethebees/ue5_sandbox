@@ -628,20 +628,18 @@ void InputSystem::repeat_navigation(double seconds) {
         }
     }
 }
-void InputSystem::publish_viewer_step(double seconds) {
-    if (route_.context == InputContext::Observer) {
-        auto const& held{state_.held};
-        auto const look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
-        auto const speed{std::min(observer_.speed * (held.observer_fast() ? 4.f : 1.f),
-                                  observer_settings_.max_speed.get())};
-        endpoint_.step_viewer({{float(held.observer_right() - held.observer_left()),
-                                float(held.observer_forward() - held.observer_backward()),
-                                float(held.observer_up() - held.observer_down()),
-                                look.x() * 0.1f,
-                                look.y() * 0.1f,
-                                speed},
-                               seconds});
-    }
+auto InputSystem::observer_input() const -> ObserverInput {
+    assert(route_.context == InputContext::Observer);
+    auto const& held{state_.held};
+    auto const look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
+    auto const speed{std::min(observer_.speed * (held.observer_fast() ? 4.f : 1.f),
+                              observer_settings_.max_speed.get())};
+    return {float(held.observer_right() - held.observer_left()),
+            float(held.observer_forward() - held.observer_backward()),
+            float(held.observer_up() - held.observer_down()),
+            look.x() * 0.1f,
+            look.y() * 0.1f,
+            speed};
 }
 auto InputSystem::ship_input() -> sim::player::PlayerInputFrame {
     using enum sim::player::PlayerInputKind;

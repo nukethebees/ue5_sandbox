@@ -32,13 +32,18 @@ TRACE_DECLARE_INT_COUNTER(SandboxEntityOverlayUploadBytes,
 
 namespace ioj {
 void FHUDManager::initialise(std::span<presentation::AgentDisplayBatch const> batches,
-                             sim::EntityCounts const& entity_counts,
+                             presentation::HudFrameView const& sample,
                              std::optional<presentation::PlayerFrame> const& player,
                              sim::EntityTypeRadii const& radii,
                              FLevelVisualConfig const& level_config,
                              UInstancedStaticMeshComponent* const soft_target_instances) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::initialise);
-    model_.initialise(entity_counts, player);
+    check(sample.counts);
+    hud_counts_.Emplace(*sample.counts);
+    if (sample.player) {
+        player_hud_.Emplace(*sample.player);
+    }
+
     entity_radii_ = radii;
     aiming_cursor_ = level_config.presentation.aiming_cursor;
     team_colours_ = make_team_colours(level_config.presentation.team_colours);
@@ -98,22 +103,25 @@ void FHUDManager::deactivate() {
         }
     }
     registered_huds_.Reset();
-    model_.deactivate();
-    sample_on_next_frame_ = false;
+    hud_counts_.Reset();
+    player_hud_.Reset();
 }
 
 void FHUDManager::advance(double const dt,
                           std::span<presentation::AgentDisplayBatch const> batches,
-                          sim::EntityCounts const& entity_counts,
+                          presentation::HudFrameView const& sample,
                           std::optional<presentation::PlayerFrame> const& player) {
     SANDBOX_PROFILE_SCOPE("FHUDManager::advance");
-    if (!model_.active()) {
+    if (!hud_counts_.IsSet()) {
         return;
     }
-    auto const changes{sample_on_next_frame_ ? model_.force_sample(entity_counts, player)
-                                             : model_.advance(dt, entity_counts, player)};
-    sample_on_next_frame_ = false;
-    update_huds(changes);
+    if (sample.changes.entity_counts()) {
+        hud_counts_.Emplace(*sample.counts);
+    }
+    if (sample.changes.player_status() || sample.changes.player_flight()) {
+        player_hud_.Emplace(*sample.player);
+    }
+    update_huds(sample.changes);
     update_entity_overlays(batches, player, static_cast<float>(dt));
 }
 void FHUDManager::register_hud(USimulationHudWidget& hud) {
@@ -126,11 +134,10 @@ void FHUDManager::register_hud(USimulationHudWidget& hud) {
     registration.hud = &hud;
     registration.entity_overlay_frame_store =
         MakeShared<FEntityOverlayFrameStore, ESPMode::ThreadSafe>();
-    if (model_.active()) {
+    if (hud_counts_.IsSet()) {
         hud.set_entity_overlay_style(entity_overlay_style_);
         hud.set_entity_overlay_frame_store(registration.entity_overlay_frame_store);
         synchronise_hud(hud);
-        sample_on_next_frame_ = true;
     }
 }
 void FHUDManager::unregister_hud(USimulationHudWidget& hud) {
@@ -347,8 +354,8 @@ void FHUDManager::update_huds(presentation::HudChanges const& changes) {
         }
 
         auto* const ship{Cast<UShipHudWidget>(hud)};
-        auto const& data{model_.player_data()};
-        if (!ship || !data) {
+        auto const& data{player_hud_};
+        if (!ship || !data.IsSet()) {
             continue;
         }
         if (changes.player_status()) {
@@ -370,7 +377,7 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
     if (!IsValid(ship_hud)) {
         return;
     }
-    if (auto const& data{model_.player_data()}) {
+    if (auto const& data{player_hud_}; data.IsSet()) {
         ship_hud->set_health({data->health.health.value(), data->health.max_health.value()});
         update_crosshair(*ship_hud, data->aim_socket);
     } else {
@@ -380,7 +387,7 @@ void FHUDManager::synchronise_hud(USimulationHudWidget& hud) const {
 
 void FHUDManager::update_entity_count_hud(USimulationHudWidget& hud) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_entity_count_hud);
-    hud.set_entity_counts(model_.entity_count_data());
+    hud.set_entity_counts(hud_counts_.GetValue());
 }
 void FHUDManager::update_crosshair(UShipHudWidget& hud, Transform3f const& aim_socket) const {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FHUDManager::update_crosshair);

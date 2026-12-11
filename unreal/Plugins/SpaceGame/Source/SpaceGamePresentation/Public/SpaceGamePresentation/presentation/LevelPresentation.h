@@ -7,7 +7,6 @@
 #include <SpaceGamePresentation/presentation/LaserPresentation.h>
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
 #include <SpaceGamePresentation/presentation/TurretPresentation.h>
-#include <SpaceGameRendering/SparkEffects.h>
 
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
 
@@ -15,6 +14,7 @@ class UExplosionEffectRendererComponent;
 
 namespace ioj {
 class UCollisionGridVisualizationComponent;
+class USparkRendererComponent;
 
 struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     auto is_valid() const -> bool;
@@ -40,7 +40,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     auto operator=(FLevelPresentation const&) -> FLevelPresentation& = delete;
     auto operator=(FLevelPresentation&&) -> FLevelPresentation& = delete;
 
-    void tick(float dt, presentation::LevelFrame const& frame);
+    void tick(presentation::LevelFrame const& frame);
     FLevelVisualConfig const config;
   private:
     void play_death_audio(presentation::FrameEvents const& events);
@@ -48,8 +48,8 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FGameAudioFacade audio_;
     FTeamColours const team_colours_;
     UExplosionEffectRendererComponent& explosions_;
+    USparkRendererComponent& sparks_;
   public:
-    FSparkEffects sparks;
     FLaserPresentation lasers;
     FCapitalPresentation capital_ships;
     FFighterPresentation capital_ship_fighters;

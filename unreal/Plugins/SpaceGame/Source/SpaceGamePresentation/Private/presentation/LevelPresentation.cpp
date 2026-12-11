@@ -1,6 +1,7 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
 #include <SpaceGamePresentation/entities/TeamColours.h>
+#include <SpaceGameRendering/SparkRendererComponent.h>
 
 #include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -17,7 +18,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     , audio_{audio}
     , team_colours_{make_team_colours(config.presentation.team_colours)}
     , explosions_{*components.explosions}
-    , sparks{*components.sparks}
+    , sparks_{*components.sparks}
     , lasers{*components.lasers, team_colours_}
     , capital_ships{*components.capital_ships, team_colours_}
     , capital_ship_fighters{*components.fighters, team_colours_}
@@ -36,7 +37,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     turrets.draw_debug_entity_info_enabled =
         config.presentation.debug_visibility.turret_debug_entities();
     lasers.set_actor_config(&config.laser_projectiles);
-    lasers.set_spark_effects(sparks);
     capital_ships.set_actor_config(&config.capital_ships);
     capital_ship_fighters.set_actor_config(&config.fighters);
     turrets.set_actor_config(&config.turrets, config.presentation.turrets);
@@ -58,11 +58,12 @@ void FLevelPresentation::play_death_audio(presentation::FrameEvents const& event
     }
 }
 
-void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
+void FLevelPresentation::tick(presentation::LevelFrame const& frame) {
     SANDBOX_PROFILE_SCOPE("FLevelPresentation::tick");
     explosions_.submit({}, frame.explosions);
+    sparks_.submit_bursts(
+        frame.sparks.bursts, frame.sparks.effect_time, frame.sparks.dropped_bursts);
     if (frame.events.ticks.empty()) {
-        sparks.commit(dt);
         return;
     }
 
@@ -80,16 +81,11 @@ void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& fr
     turrets.update_visual_data(events.turret_changes);
     capital_ship_fighters.update_visual_data(frame.fighters(), frame.fighter_aim);
     lasers.update_ismc(frame.lasers);
-    lasers.queue_hit_sparks(events.impacts,
-                            events.base_tick,
-                            events.ticks,
-                            config.presentation.laser_projectiles.impact_sparks);
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
     lasers.end_tick_presentation();
     capital_ship_fighters.commit_visual_data(frame.fighters().locations, frame.fighter_targets);
     turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
-    sparks.commit(dt);
 }
 
 } // namespace ioj

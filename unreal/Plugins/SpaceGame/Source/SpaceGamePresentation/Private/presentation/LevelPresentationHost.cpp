@@ -47,7 +47,7 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
     hud_manager_.initialise(frame.agents,
-                            frame.entity_counts,
+                            frame.hud,
                             frame.player,
                             radii,
                             presentation_->config,
@@ -77,8 +77,8 @@ void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame cons
     }
 
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
-    hud_manager_.advance(dt, frame.agents, frame.entity_counts, frame.player);
-    presentation_->tick(static_cast<float>(dt), frame);
+    hud_manager_.advance(dt, frame.agents, frame.hud, frame.player);
+    presentation_->tick(frame);
 }
 
 } // namespace ioj

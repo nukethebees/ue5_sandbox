@@ -12,7 +12,10 @@
 
 namespace ioj::host {
 struct MenuMessageView;
-struct ViewerMotion;
+}
+
+namespace ioj::presentation {
+struct ObserverCamera;
 }
 
 class ACameraActor;
@@ -37,11 +40,12 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     auto close_pause(levels::ControlContext context) -> bool;
     void present_menu(host::MenuMessageView const& message);
     auto main_menu() const -> UMainMenuWidget* { return modal_ui_.main_menu(); }
-    void present_viewer_motion(host::ViewerMotion const& motion, double dt);
+    void present_viewer_camera(presentation::ObserverCamera const& camera);
     void present_steering(TOptional<FVector2D> position);
     void Tick(float dt) override;
     void show_main_menu();
-    auto activate_viewer_camera(ACameraActor& camera, levels::ControlContext context) -> bool;
+    auto activate_viewer_camera(ACameraActor& camera, levels::ControlContext context, float speed)
+        -> bool;
     auto activate_run_controls() -> bool;
     [[nodiscard]] auto get_active_hud() const -> USimulationHudWidget const* {
         return hud_.get_hud();
@@ -81,11 +85,6 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     void find_orchestrator();
 
     /* **************************************** */
-    // Input and presentation callbacks
-    /* **************************************** */
-    void set_observer_movement_speed(float speed);
-
-    /* **************************************** */
     // Modal and simulation transitions
     /* **************************************** */
     void on_pause_menu_deactivated();
@@ -110,7 +109,6 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
 
     levels::ControlContext control_context_{levels::ControlContext::None};
     TWeakObjectPtr<ACameraActor> viewer_camera_;
-    float viewer_speed_{};
     TWeakObjectPtr<ATestBatchOrchestrator> orchestrator_;
     EPlayerControllerMode mode_{EPlayerControllerMode::Gameplay};
     enum class Lifecycle { BeforePlay, Playing, Ending };

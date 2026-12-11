@@ -3,6 +3,7 @@
 #include <ioj/gfx/explosion_packets.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
+#include <ioj/presentation/hud_changes.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -20,6 +21,15 @@
 #include <span>
 
 namespace ioj::presentation {
+struct SparkBurst;
+struct ObserverCamera;
+
+struct SparkFrameView {
+    std::span<SparkBurst const> bursts;
+    float effect_time{};
+    std::int64_t dropped_bursts{};
+};
+
 struct PlayerFrame {
     Team team;
     Transform3f transform;
@@ -29,6 +39,17 @@ struct PlayerFrame {
     sim::ShipHealth health;
     Vector3f velocity;
     sim::player::BoostBrakeState boost_brake_state;
+};
+
+struct PlayerHudData {
+    sim::ShipHealth health;
+    Transform3f aim_socket;
+};
+
+struct HudFrameView {
+    sim::EntityCounts const* counts{};
+    PlayerHudData const* player{};
+    HudChanges changes{};
 };
 
 struct TargetView {
@@ -98,6 +119,9 @@ struct LevelFrame {
     std::optional<PlayerFrame> player{};
     FrameEvents events;
     ExplosionFrameView explosions{};
+    SparkFrameView sparks{};
+    HudFrameView hud{};
+    ObserverCamera const* camera{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

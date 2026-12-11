@@ -203,7 +203,8 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
 }
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 InputRoute route,
-                                auto on_action) -> ApplicationResult {
+                                auto on_action,
+                                auto on_routed_input) -> ApplicationResult {
     auto const now{std::chrono::steady_clock::now()};
     auto const seconds{std::min(
         0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
@@ -262,7 +263,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         }
     }
 
-    input_.publish_viewer_step(seconds);
+    on_routed_input(seconds);
     if (route.context == InputContext::Gameplay) {
         endpoint_.present_steering(input_.steering());
     }
@@ -271,16 +272,26 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
-    return process_input(previous_input, menu_route(), [](host::PlayerAction) {});
+    return process_input(previous_input, menu_route(), [](host::PlayerAction) {}, [](double) {});
 }
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 ActiveLevel& level) -> ApplicationResult {
     SANDBOX_PROFILE_SCOPE("Application::process_input");
-    return process_input(previous_input, level_route(level), [&](host::PlayerAction action) {
-        if (phase_ == PresentationPhase::Presenting) {
-            handle_action(action, level);
-        }
-    });
+    auto const route{level_route(level)};
+    return process_input(
+        previous_input,
+        route,
+        [&](host::PlayerAction action) {
+            if (phase_ == PresentationPhase::Presenting) {
+                handle_action(action, level);
+            }
+        },
+        [&](double const seconds) {
+            if (route.context == InputContext::Observer &&
+                level_route(level).context == InputContext::Observer) {
+                level.presentation.advance_camera(input_.observer_input(), seconds);
+            }
+        });
 }
 
 void Application::apply_menu(MenuUpdate update) {
