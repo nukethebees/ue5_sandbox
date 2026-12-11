@@ -3,6 +3,8 @@
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <Components/InstancedStaticMeshComponent.h>
 #include <SandboxISMCComponent.h>
 
@@ -66,6 +68,7 @@ void FLevelPresentationHost::reset() {
 }
 
 void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame const& frame) {
+    SANDBOX_PROFILE_SCOPE("FLevelPresentationHost::tick");
     if (!presentation_.IsSet()) {
         return;
     }

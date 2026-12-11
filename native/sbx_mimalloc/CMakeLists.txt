@@ -110,18 +110,9 @@ target_link_libraries(sbx-mimalloc
     ioj::cxx_standard ioj::cxx_conformance psapi shell32 user32 advapi32 bcrypt
   PRIVATE
     sandbox::native_defaults
+    sandbox::profiling
 )
 ioj_enable_warnings(sbx-mimalloc)
-if(IOJ_WITH_TRACY)
-  target_compile_definitions(sbx-mimalloc
-    PRIVATE
-      IOJ_WITH_TRACY
-  )
-  target_link_libraries(sbx-mimalloc
-    PRIVATE
-      sandbox::profiling
-  )
-endif()
 ioj_apply_native_abi(sbx-mimalloc)
 
 add_dependencies(sbx-mimalloc sbx-mimalloc-symbol-audit)

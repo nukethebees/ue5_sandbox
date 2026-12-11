@@ -5,6 +5,7 @@
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCore/array_checks.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/uobject_utils.h>
@@ -49,6 +50,7 @@ void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatc
 }
 
 void FTurretPresentation::update_visual_data(presentation::InstanceChanges const& changes) {
+    SANDBOX_PROFILE_SCOPE("FTurretPresentation::update_visual_data");
     if (changes.kinds.empty()) {
         return;
     }

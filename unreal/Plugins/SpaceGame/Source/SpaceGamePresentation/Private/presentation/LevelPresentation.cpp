@@ -2,6 +2,7 @@
 
 #include <SpaceGamePresentation/entities/TeamColours.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <SandboxISMCComponent.h>
@@ -51,6 +52,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
 }
 
 void FLevelPresentation::tick(float const dt, presentation::LevelFrame const& frame) {
+    SANDBOX_PROFILE_SCOPE("FLevelPresentation::tick");
     if (frame.events.ticks.empty()) {
         sparks.commit(dt);
         return;

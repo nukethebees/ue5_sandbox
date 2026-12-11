@@ -9,6 +9,8 @@
 #include <ioj/profiles/level_score.h>
 #include <ioj/sim/levels/level_sim.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
@@ -45,6 +47,7 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
 }
 auto Application::consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
     -> ApplicationResult {
+    SANDBOX_PROFILE_SCOPE("Application::consume_level_replies");
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
         using enum host::UnrealMessageKind;
@@ -168,6 +171,7 @@ auto Application::run_level_turns(ActiveLevel& level,
         if (benchmark && phase_ == PresentationPhase::Presenting) {
             return run_rendered_benchmark(level, *benchmark, incoming, previous_input);
         }
+        SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(endpoint_);
         prepare_level_frame(level);
         auto const completed_frame{phase_ == PresentationPhase::Presenting &&

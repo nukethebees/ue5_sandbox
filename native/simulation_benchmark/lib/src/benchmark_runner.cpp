@@ -248,6 +248,7 @@ auto measure_workload(BenchmarkOptions const& options,
     auto const tick_period{simulation.clock().tick_period()};
     std::uint64_t advance_calls{};
     auto const advance_one_tick = [&]() -> std::expected<void, std::string> {
+        SANDBOX_PROFILE_SCOPE("measure_workload::advance_one_tick");
         if (simulation.state() == sim::LevelState::Stopped) {
             return std::unexpected{"level ended before the requested benchmark duration"};
         }

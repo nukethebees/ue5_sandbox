@@ -99,9 +99,9 @@ public class SandboxCore : ModuleRules
                          Target.Configuration == UnrealTargetConfiguration.Development;
         if (withTracy)
         {
-            PrivateIncludePaths.Add(
+            PublicSystemIncludePaths.Add(
                 Path.Combine(repositoryRoot, "native", "third_party", "tracy", "public"));
-            PrivateDefinitions.AddRange(new string[]
+            PublicDefinitions.AddRange(new string[]
             {
                 "IOJ_WITH_TRACY",
                 "TRACY_ENABLE",

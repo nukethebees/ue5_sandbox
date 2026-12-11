@@ -7,6 +7,8 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/transform3d.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <cassert>
 #include <string_view>
 #include <vector>
@@ -102,6 +104,7 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
 }
 
 auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
+    SANDBOX_PROFILE_SCOPE("bridge::level_frame");
     auto const view{level.read_access()};
     auto const capitals{view.capitals().get_entities()};
     auto const fighters{view.fighters().entities()};

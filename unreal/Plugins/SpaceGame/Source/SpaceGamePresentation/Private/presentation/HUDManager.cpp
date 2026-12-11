@@ -7,6 +7,7 @@
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/logging/PresentationLogCategories.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxUI/ColourConversion.h>
@@ -105,6 +106,7 @@ void FHUDManager::advance(double const dt,
                           std::span<presentation::AgentDisplayBatch const> batches,
                           sim::EntityCounts const& entity_counts,
                           std::optional<presentation::PlayerFrame> const& player) {
+    SANDBOX_PROFILE_SCOPE("FHUDManager::advance");
     if (!model_.active()) {
         return;
     }

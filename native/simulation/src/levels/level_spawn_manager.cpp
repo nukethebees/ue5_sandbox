@@ -11,6 +11,8 @@
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/turrets/spawn_interface.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -129,6 +131,7 @@ void LevelSpawnManager::queue_fighter_spawns(
     CapitalEntityData::CompactConstView const capitals,
     std::span<EntityInstanceHandle const> const capital_handles,
     collision::EntityAABBs const& bounds) {
+    SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
         return !capital_handles[source.capital_id.index()].is_valid();
     });
@@ -160,6 +163,7 @@ void LevelSpawnManager::queue_fighter_spawns(
 }
 
 void LevelSpawnManager::commit_carrier_launches(LevelSpawnContext const& level) {
+    SANDBOX_PROFILE_SCOPE("LevelSpawnManager::commit_carrier_launches");
     for (auto const& launch : carrier_launches_) {
         auto const remaining{max_live_carrier_fighters_per_team_ -
                              level.fighters.live_carrier_fighters_[launch.team]};

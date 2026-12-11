@@ -70,6 +70,8 @@ target_link_libraries(IojPlayer
     native-profiles
     native-presentation-bridge
     native-simulation
+    sandbox::profiling-api
+    sandbox::profiling
     sbx-mimalloc
     native-levels
     native-core

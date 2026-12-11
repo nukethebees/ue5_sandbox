@@ -7,6 +7,7 @@
 #include <SpaceGameRendering/SparkEffects.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Components/SceneComponent.h>
@@ -84,6 +85,7 @@ auto FLaserPresentation::source_colour(sim::LaserSource const source) const -> F
 }
 void FLaserPresentation::update_ismc(presentation::LaserView const& lasers) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FLaserPresentation::update_ismc);
+    SANDBOX_PROFILE_SCOPE("FLaserPresentation::update_ismc");
     instances->set_instances(
         static_cast<int32>(lasers.locations.num()),
         ESandboxISMCParallelism::Auto,
@@ -134,6 +136,7 @@ void FLaserPresentation::queue_hit_sparks(presentation::laser_hit_details::Const
         return;
     }
 
+    SANDBOX_PROFILE_SCOPE("FLaserPresentation::queue_hit_sparks");
     auto const locations{impacts.locations};
     auto const sources{impacts.sources};
     auto const directions{impacts.emission_directions};

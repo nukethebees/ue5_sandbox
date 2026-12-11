@@ -9,6 +9,8 @@
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <algorithm>
 #include <cassert>
 
@@ -178,6 +180,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         return;
     }
 
+    SANDBOX_PROFILE_SCOPE("TaskManager::allocate");
     allocation_countdown_ = allocation_period_ticks;
 
     auto* const scratch{&ctx.scratch_resource};

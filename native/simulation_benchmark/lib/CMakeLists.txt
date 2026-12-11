@@ -12,6 +12,7 @@ target_link_libraries(native-simulation-benchmark-lib
     native-simulation
   PRIVATE
     sbx-mimalloc
+    sandbox::profiling
     native-level-authoring-s7
     CLI11::CLI11
     nlohmann_json::nlohmann_json
@@ -22,10 +23,4 @@ target_compile_definitions(native-simulation-benchmark-lib PRIVATE
   IOJ_BENCHMARK_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}"
   IOJ_BENCHMARK_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
 )
-if(IOJ_WITH_TRACY)
-  target_compile_definitions(native-simulation-benchmark-lib PRIVATE
-    IOJ_WITH_TRACY
-  )
-  target_link_libraries(native-simulation-benchmark-lib PRIVATE Tracy::TracyClient)
-endif()
 ioj_apply_native_abi(native-simulation-benchmark-lib)

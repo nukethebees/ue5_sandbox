@@ -5,6 +5,7 @@
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCore/array_checks.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/uobject_utils.h>
@@ -47,6 +48,7 @@ void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBat
 }
 
 void FCapitalPresentation::update_visual_data(presentation::InstanceChanges const& changes) {
+    SANDBOX_PROFILE_SCOPE("FCapitalPresentation::update_visual_data");
     if (changes.kinds.empty()) {
         return;
     }

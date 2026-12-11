@@ -90,16 +90,10 @@ target_link_libraries(native-core
   PRIVATE
     ioj::core_pch
     sandbox::mimalloc
-    "$<$<BOOL:${IOJ_WITH_TRACY}>:sandbox::profiling>"
+    sandbox::profiling
     "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::unreal_avx2>"
 )
 ioj_enable_warnings(native-core)
-if(IOJ_WITH_TRACY)
-  target_compile_definitions(native-core
-    PRIVATE
-      IOJ_WITH_TRACY
-  )
-endif()
 
 set_target_properties(native-core PROPERTIES
   OUTPUT_NAME SandboxNativeCore

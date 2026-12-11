@@ -11,22 +11,16 @@ target_include_directories(native-simulation
     include
 )
 ioj_enable_warnings(native-simulation)
-if(IOJ_WITH_TRACY)
-  target_compile_definitions(native-simulation
-    PRIVATE
-      IOJ_WITH_TRACY
-  )
-endif()
 
 target_link_libraries(native-simulation
   PUBLIC
     sandbox::native_defaults
     native-core
     native-levels
-    "$<$<BOOL:${IOJ_WITH_TRACY}>:sandbox::profiling-api>"
+    sandbox::profiling-api
   PRIVATE
     ioj::core_pch
-    "$<$<BOOL:${IOJ_WITH_TRACY}>:sandbox::profiling>"
+    sandbox::profiling
     "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::unreal_avx2>"
 )
 set_target_properties(native-simulation PROPERTIES

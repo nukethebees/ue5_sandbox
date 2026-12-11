@@ -4,6 +4,7 @@
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/uobject_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
@@ -77,6 +78,7 @@ void FFighterPresentation::configure_ismc() {
 void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& entities,
                                        presentation::vectors3f::ConstView aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_ismc);
+    SANDBOX_PROFILE_SCOPE("FFighterPresentation::update_ismc");
 
     auto const count{static_cast<int32>(entities.num())};
     auto const ids{entities.ids};

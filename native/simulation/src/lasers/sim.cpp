@@ -147,6 +147,7 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 // Movement and collision
 /* **************************************** */
 void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending_removals) {
+    SANDBOX_PROFILE_SCOPE("lasers::Sim::expire_instances");
     auto const entities{entities_.view()};
     auto const lifetimes{entities.lifetimes_remaining()};
 
@@ -257,6 +258,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     }
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {
+    SANDBOX_PROFILE_SCOPE("lasers::Sim::remove_instances");
     for (auto const index : indices) {
         entities_.remove_at_swap(index, 1);
     }

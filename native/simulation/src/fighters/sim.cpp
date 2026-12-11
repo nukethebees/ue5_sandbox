@@ -180,6 +180,7 @@ void Sim::think(ThinkingInputs const inputs) {
     plan_movement(inputs);
 }
 void Sim::plan_instructions(ThinkingInputs const inputs) {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::plan_instructions");
     auto& manager{inputs.task_manager};
     auto const data{entities_.view()};
     auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
@@ -250,6 +251,7 @@ void Sim::clear_task_intent(std::uint32_t const row) {
     set_vector(destinations, row, vector_at(locations, row));
 }
 void Sim::plan_attack_positions() {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::plan_attack_positions");
     auto const data{entities_.view()};
     auto const target_ids{data.target_ids()};
     auto const locations{data.view_locations().resolve()};
@@ -930,6 +932,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 // Targets
 /* **************************************** */
 void Sim::refresh_target_data(ThinkingInputs const inputs) {
+    SANDBOX_PROFILE_SCOPE("fighters::Sim::refresh_target_data");
     auto* const scratch_resource{&inputs.scratch_resource};
 
     auto const data{entities_.view()};

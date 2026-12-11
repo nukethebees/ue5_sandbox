@@ -15,6 +15,7 @@
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h>
 
+#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include <Engine/Engine.h>
@@ -262,8 +263,17 @@ int IojPlayer_Start(void* instance,
 int IojPlayer_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
-    endpoint.receive(native);
-    auto const status{UELibrary_Tick()};
+    {
+        SANDBOX_PROFILE_SCOPE("IojPlayer_Tick::receive");
+        endpoint.receive(native);
+    }
+
+    int status{};
+    {
+        SANDBOX_PROFILE_SCOPE("IojPlayer_Tick::engine_tick");
+        status = UELibrary_Tick();
+    }
+
     report_engine_status(endpoint);
     unreal = endpoint.messages();
     return status;

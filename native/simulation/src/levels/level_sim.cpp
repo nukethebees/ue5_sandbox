@@ -206,6 +206,7 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
 /* **************************************** */
 template <TickPlayerShipState PlayerState>
 void LevelSim::advance_tick(float const tick_period) {
+    SANDBOX_PROFILE_SCOPE("LevelSim::advance_tick");
     {
         capital_ships::PreparationInterface capital_ships_phase{capital_ships_simulation_};
         fighters::PreparationInterface fighters_phase{fighters_simulation_};

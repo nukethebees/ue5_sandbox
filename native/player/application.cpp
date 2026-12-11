@@ -21,6 +21,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/system_capabilities.h>
 
+#include <sandbox/profiling/scope.h>
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 
 #include <algorithm>
@@ -426,6 +427,7 @@ auto Application::start_presentation() -> ApplicationResult {
     return {};
 }
 auto Application::tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult {
+    SANDBOX_PROFILE_SCOPE("Application::tick_presentation");
     if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
         auto failure{err<ApplicationResult>(
             errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};

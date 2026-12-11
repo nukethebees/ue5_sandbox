@@ -15,6 +15,8 @@ target_link_libraries(native-presentation-bridge
   PRIVATE
     native-presentation
     native-simulation
+    sandbox::profiling-api
+    sandbox::profiling
     native-profiles
     native-level-authoring
 )

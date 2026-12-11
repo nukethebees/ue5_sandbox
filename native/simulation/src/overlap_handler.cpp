@@ -3,6 +3,8 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_type.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +12,7 @@
 namespace ioj::sim {
 void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
                             DamageQueue& events) const {
+    SANDBOX_PROFILE_SCOPE("OverlapHandler::handle");
     overlaps.entity_static_overlaps.validate();
 
     auto const first_entities{overlaps.entity_entity_overlaps.first_entities()};

@@ -19,6 +19,8 @@
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <algorithm>
 #include <cassert>
 #include <chrono>
@@ -273,6 +275,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 }
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 ActiveLevel& level) -> ApplicationResult {
+    SANDBOX_PROFILE_SCOPE("Application::process_input");
     return process_input(previous_input, level_route(level), [&](host::PlayerAction action) {
         if (phase_ == PresentationPhase::Presenting) {
             handle_action(action, level);
