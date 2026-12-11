@@ -201,7 +201,7 @@ void Application::prepare_level_frame(ActiveLevel& level) {
         auto const setup{bridge::make_level_presentation_setup(
             level.source.definition, level.source.source_path, level.options)};
         auto init{bridge::level_init(setup, simulation)};
-        init.explosion_configurations = level.explosions.configurations();
+        init.explosion_configurations = level.presentation.explosions.configurations();
         endpoint_.initialize_level({init, bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {
         if (level.control_context() == levels::ControlContext::Player) {
