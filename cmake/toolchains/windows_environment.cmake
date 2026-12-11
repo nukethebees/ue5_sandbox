@@ -117,6 +117,8 @@ set(CMAKE_C_STANDARD_INCLUDE_DIRECTORIES "${msvc_INCLUDE}"
   CACHE STRING "MSVC system include directories" FORCE)
 set(CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES "${msvc_INCLUDE}"
   CACHE STRING "MSVC system include directories" FORCE)
+set(CMAKE_RC_STANDARD_INCLUDE_DIRECTORIES "${msvc_INCLUDE}"
+  CACHE STRING "MSVC resource compiler include directories" FORCE)
 sandbox_make_msvc_library_linker_flags(msvc_linker_flags ${msvc_LIB})
 set(CMAKE_EXE_LINKER_FLAGS_INIT "${msvc_linker_flags}")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "${msvc_linker_flags}")
