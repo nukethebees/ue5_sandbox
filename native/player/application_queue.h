@@ -1,8 +1,7 @@
 #pragma once
 
 #include "player/application_work.h"
-#include <ioj/levels/launch_options.h>
-#include <ioj/levels/level_definition.h>
+#include "player/launch_request.h"
 #include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/require.h>
@@ -12,29 +11,10 @@
 #include <cstdint>
 #include <memory_resource>
 #include <optional>
-#include <string>
 #include <utility>
 #include <vector>
 
 namespace ioj {
-struct AvailableLevel {
-    levels::LevelDefinition definition;
-    std::string source_path;
-};
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-struct LaunchRequest {
-    AvailableLevel level;
-    levels::LaunchOptions options;
-    bool direct{};
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
 struct ApplicationQueue {
     explicit ApplicationQueue(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : order{&memory}

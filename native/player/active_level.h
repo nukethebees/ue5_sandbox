@@ -1,6 +1,7 @@
 #pragma once
 
-#include "player/application_queue.h"
+#include "player/available_level.h"
+#include "player/launch_request.h"
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/presentation_mode.h>
