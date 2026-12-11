@@ -5,7 +5,7 @@ void configure_ismc(UInstancedStaticMeshComponent& instances, FIsmcConfig const&
     instances.SetMobility(EComponentMobility::Movable);
     instances.SetStaticMesh(config.mesh);
     check(instances.GetStaticMesh() == config.mesh);
-    instances.SetMobility(EComponentMobility::Static);
+    instances.SetMobility(config.mobility);
 
     if (IsValid(config.material)) {
         instances.SetMaterial(0, config.material);

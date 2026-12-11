@@ -1,4 +1,8 @@
-set(IOJ_NATIVE_OUTPUT_ROOT "${PROJECT_SOURCE_DIR}/out/native-libs")
+if(IOJ_SHIPPING_BENCHMARK)
+  set(IOJ_NATIVE_OUTPUT_ROOT "${PROJECT_BINARY_DIR}/native-libs")
+else()
+  set(IOJ_NATIVE_OUTPUT_ROOT "${PROJECT_SOURCE_DIR}/out/native-libs")
+endif()
 
 add_library(sandbox_native_no_rtti INTERFACE)
 add_library(sandbox::native_no_rtti ALIAS sandbox_native_no_rtti)
@@ -11,6 +15,7 @@ add_library(ioj_build_configuration INTERFACE)
 target_compile_definitions(ioj_build_configuration
   INTERFACE
     IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
+    IOJ_SHIPPING_BENCHMARK=$<BOOL:${IOJ_SHIPPING_BENCHMARK}>
 )
 
 add_library(sandbox_native_defaults INTERFACE)

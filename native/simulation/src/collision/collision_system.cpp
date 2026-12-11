@@ -1,5 +1,6 @@
 #include "ioj/sim/collision/collision_system.h"
 
+#include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
@@ -8,9 +9,11 @@
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
+#include <ioj/sim/repair_craft/sim.h>
 #include <ioj/sim/turrets/sim.h>
 #include <ioj/soa_permutation.h>
 
@@ -40,16 +43,19 @@ void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_r
 /* **************************************** */
 void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("CollisionSystem::refresh_spatial_index");
-    CollisionGridEntities entities{level.capitals().get_entities(),
-                                   level.fighters().entities(),
-                                   level.turrets().get_entities(),
-                                   level.entity_tables().health};
+    auto const& tables{level.entity_tables()};
+    CollisionGridEntities entities{tables.health, tables.locations, tables.orientations};
+    entities.ids[EntityType::CapitalShip] = level.capitals().get_entities().entity_ids();
+    entities.ids[EntityType::Turret] = level.turrets().get_entities().entity_ids();
+    entities.ids[EntityType::Fighter] = level.fighters().entities().entity_ids();
+    entities.ids[EntityType::RepairCraft] = level.repair_craft().get_entities().entity_ids();
+    for (auto const type : entity_type_infrastructure_values) {
+        entities.ids[type] = level.infrastructure().ids(type);
+    }
+    entities.power_nodes = level.infrastructure().rows(EntityType::PowerNode);
+    entities.resource_buildings = level.infrastructure().rows(EntityType::ResourceBuilding);
     if (auto const* player{level.player()}) {
-        auto const& transform{player->physical_state().transform};
-        entities.player =
-            PlayerSpatialData{.id = player->unique_entity_id,
-                              .location = Vector3f{transform.location},
-                              .orientation = to_quaternion(Rotator3f{transform.rotator()})};
+        entities.ids[EntityType::PlayerShip] = {&player->unique_entity_id, 1};
     }
     uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
 }
@@ -76,48 +82,30 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     bounds.set_num(candidate_count);
 
     FrameArray<std::uint32_t> order{scratch_resource};
-    FrameArray<EntityInstanceHandle> handles{scratch_resource};
     order.set_num(candidate_count);
-    handles.set_num(candidate_count);
-    auto const runs{lookups.lookup_handles(overlap_candidates, order, handles)};
+    std::iota(order.begin(), order.end(), 0u);
+    std::ranges::sort(order, {}, [&](std::uint32_t index) { return overlap_candidates[index]; });
     auto const built{uniform_grid_.entity_world_bounds()};
-    auto const built_ids{built.entity_ids()};
     auto const min_points{built.view_min_points().resolve()};
     auto const max_points{built.view_max_points().resolve()};
 
     // Compact the sorted candidate order in place, keeping one row per live collision bound.
     std::uint32_t valid_count{};
     EntityId previous_id{};
-    for (std::uint32_t run{}; run < runs.num; ++run) {
-        // Bind the row mapping once for each populated entity-type run.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        auto const rows{uniform_grid_.entity_row_to_aabb_row(runs.types[run])};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
-            auto const candidate{order[index]};
-            auto const id{overlap_candidates[candidate]};
-            if (id == previous_id) {
-                continue;
-            }
-            previous_id = id;
-            auto const handle{handles[candidate]};
-            if (!handle.is_valid() || handle.index() >= rows.size()) {
-                continue;
-            }
-            auto const row{rows[handle.index()]};
-            if (row == invalid_entity_aabb_row || built_ids[row] != id) {
-                continue;
-            }
-            order[valid_count] = candidate;
-            bounds[valid_count] = {min_points[row], max_points[row]};
-            ++valid_count;
+    for (std::uint32_t index{}; index < candidate_count; ++index) {
+        auto const candidate{order[index]};
+        auto const id{overlap_candidates[candidate]};
+        if (id == previous_id) {
+            continue;
         }
+        previous_id = id;
+        auto const row{uniform_grid_.entity_aabb_row(id)};
+        if (row == invalid_entity_aabb_row || !lookups.has_live_handle(id)) {
+            continue;
+        }
+        order[valid_count] = candidate;
+        bounds[valid_count] = {min_points[row], max_points[row]};
+        ++valid_count;
     }
 
     // Count first so each candidate can write into a disjoint output span without allocating.
@@ -148,8 +136,11 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
                               static_cast<OverlapEntryCount>(static_total)};
             entity_total += counts[index].entities;
             static_total += counts[index].static_geometry;
-            assert(std::in_range<std::int32_t>(entity_total));
-            assert(std::in_range<std::int32_t>(static_total));
+            if (entity_total > EntityEntityOverlaps::max_capacity ||
+                static_total > EntityStaticOverlaps::max_capacity ||
+                !std::in_range<std::int32_t>(std::max(entity_total, static_total))) {
+                fatal_error("Collision-grid overlap count exceeds output capacity");
+            }
         }
         entity_overlaps.set_num(static_cast<OverlapEntryCount>(entity_total));
         static_overlaps.set_num(static_cast<OverlapEntryCount>(static_total));

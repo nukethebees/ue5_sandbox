@@ -5,6 +5,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/memory/game_memory.h>
+#include <ioj/team_relationships.h>
 #include <ioj/vectors3f.h>
 
 #include <gtest/gtest.h>
@@ -69,7 +70,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     EntityId attacker;
     ledger.record_spawns(EntityType::Turret, Team::Red, Health{1}, {&attacker, 1});
     EntityId victim;
-    ledger.record_spawns(EntityType::Fighter, Team::Blue, Health{1}, {&victim, 1});
+    ledger.record_spawns(EntityType::Fighter, Team::Blue, Health{10}, {&victim, 1});
     EntityId retired;
     ledger.record_spawns(EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
 
@@ -98,9 +99,13 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     EntityDeathInfo deaths;
     Vectors3f locations;
     locations.set_num(1);
+    TeamRelationships relationships;
+    relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     {
         FrameScratchScope scratch_scope{frame_memory};
-        resolve_damage_events(events.events_for(EntityType::Fighter),
+        resolve_damage_events({events, ledger, relationships},
+                              EntityType::Fighter,
+                              Health{10},
                               indexes.for_type(EntityType::Fighter),
                               locations.const_view().resolve(),
                               health_table.view<EntityType::Fighter>(),
@@ -113,6 +118,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     ASSERT_EQ(deaths.num(), 1);
     EXPECT_EQ(deaths.view().victims()[0], victim);
     EXPECT_EQ(deaths.view().killers()[0], attacker);
+    EXPECT_EQ((ledger.damage_aggression_totals()[Team::Blue, Team::Red]), 100.);
 }
 
 TEST(EntityLedger, PreservesKillCountsAfterDeath) {

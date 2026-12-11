@@ -10,6 +10,7 @@
 #include "ioj/levels/level_camera_definition_reader.h"
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/team_pair_reader.h"
 #include "ioj/world_aabb_reader.h"
 
 #include <array>
@@ -18,7 +19,7 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authoring::LevelInput> {
-    static constexpr std::array<std::size_t, 3> allows_none{3ULL, 5ULL, 6ULL};
+    static constexpr std::array<std::size_t, 3> allows_none{3ULL, 7ULL, 8ULL};
 
     static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
 
@@ -26,6 +27,9 @@ struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authorin
     static void checks(auto&& check) {
         if constexpr (I == 3ULL) {
             check(constraints::finite);
+        }
+        if constexpr (I == 4ULL) {
+            check(constraints::positive);
         }
     }
 };

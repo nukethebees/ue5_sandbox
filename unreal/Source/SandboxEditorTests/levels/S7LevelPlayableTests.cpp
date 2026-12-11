@@ -1,13 +1,18 @@
+#include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
+#include <ioj/settings/geometry_shapes.h>
+#include <ioj/transform3d.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
 #include <SandboxEditor/levels/S7LevelPlayableSetup.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
+#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxCoreEngine/TransformConversion.h>
 
 #include <CQTest.h>
 #include <Curves/CurveFloat.h>
@@ -21,11 +26,15 @@
 #include <FileHelpers.h>
 #include <HAL/FileManager.h>
 #include <HAL/PlatformFileManager.h>
+#include <IO/IoChunkId.h>
+#include <IO/IoDispatcher.h>
+#include <IO/PackageId.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
 #include <Misc/MonitoredProcess.h>
 #include <Misc/PackageName.h>
 #include <Misc/Paths.h>
+#include <Misc/ScopeExit.h>
 #include <SceneManagement.h>
 #include <SceneView.h>
 #include <ScopedTransaction.h>
@@ -142,6 +151,32 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
 
     TEST_METHOD(RepeatedGeometryExportsMatch)
     {
+        auto* const config{ioj::s7_level_config::load_canonical()};
+        if (!TestRunner->TestNotNull(TEXT("Load shared mesh slots"), config)) {
+            return;
+        }
+        auto& meshes{config->world_meshes};
+        auto const original_factory{meshes.points_factory};
+        auto const original_turret{config->turrets.mesh};
+        if (!TestRunner->TestNotNull(TEXT("Load assigned turret mesh"), original_turret.Get())) {
+            return;
+        }
+        auto* const turret_mesh{DuplicateObject(original_turret.Get(), GetTransientPackage())};
+        if (auto* existing_muzzle{turret_mesh->FindSocket(TEXT("FirePoint"))}) {
+            turret_mesh->RemoveSocket(existing_muzzle);
+        }
+
+        auto* const turret_muzzle{NewObject<UStaticMeshSocket>(turret_mesh)};
+        turret_muzzle->SocketName = TEXT("FirePoint");
+        turret_muzzle->RelativeLocation = {180.5, -46.25, 1173.125};
+        turret_mesh->AddSocket(turret_muzzle);
+        ON_SCOPE_EXIT {
+            meshes.points_factory = original_factory;
+            config->turrets.mesh = original_turret;
+        };
+        meshes.points_factory = meshes.relay;
+        config->turrets.mesh = turret_mesh;
+
         source_directory_ = FPaths::Combine(
             FPaths::ProjectSavedDir(), TEXT("Automation"), FGuid::NewGuid().ToString());
         IFileManager::Get().MakeDirectory(*source_directory_, true);
@@ -167,6 +202,66 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
             }
             previous = MoveTemp(source);
         }
+
+        auto const path{FPaths::Combine(source_directory_, TEXT("settings.scm"))};
+        auto const saved{FFileHelper::SaveStringToFile(
+            TEXT("(export game-settings)\n"
+                 "(define game-settings (settings :entity-geometry "
+                 "(module-ref (import-module \"second.scm\") 'entity-geometry)))\n"),
+            *path)};
+        if (!TestRunner->TestTrue(TEXT("Write settings importing the exported geometry"), saved)) {
+            return;
+        }
+        auto const settings{ioj::levels::authoring::DefinitionReader{}.read_settings_file(*path)};
+        if (!TestRunner->TestTrue(TEXT("Decode exported bounds and sockets"),
+                                  settings.has_value())) {
+            return;
+        }
+        auto const& geometry{settings->entity_geometry};
+        TestRunner->TestTrue(TEXT("Turret exports the local FirePoint position"),
+                             geometry.turret_fire_point ==
+                                 ioj::Vector3f{turret_muzzle->RelativeLocation});
+        auto const matches_socket{[](UStaticMesh const* mesh,
+                                     FName name,
+                                     ioj::settings::AttachmentTransform const& exported) {
+            auto const* point{mesh ? mesh->FindSocket(name) : nullptr};
+            if (!point) {
+                return false;
+            }
+
+            FTransform const authored{
+                point->RelativeRotation, point->RelativeLocation, point->RelativeScale};
+            auto const decoded{ioj::to_unreal(
+                ioj::Transform3d{exported.rotation, exported.location, exported.scale})};
+            return decoded.Equals(authored, 1.e-8);
+        }};
+        TestRunner->TestTrue(
+            TEXT("Generator exports PowerIn"),
+            matches_socket(meshes.generator, TEXT("PowerIn"), geometry.generator_power_in_socket));
+        TestRunner->TestTrue(TEXT("Generator exports PowerOut"),
+                             matches_socket(meshes.generator,
+                                            TEXT("PowerOut"),
+                                            geometry.generator_power_out_socket));
+        TestRunner->TestTrue(
+            TEXT("Relay exports PowerIn"),
+            matches_socket(meshes.relay, TEXT("PowerIn"), geometry.relay_power_in_socket));
+        TestRunner->TestTrue(
+            TEXT("Relay exports PowerOut"),
+            matches_socket(meshes.relay, TEXT("PowerOut"), geometry.relay_power_out_socket));
+        TestRunner->TestTrue(TEXT("Factory uses the assigned relay collision and PowerIn socket"),
+                             geometry.points_factory == geometry.relay &&
+                                 geometry.points_factory_power_socket ==
+                                     geometry.relay_power_in_socket);
+        TestRunner->TestTrue(TEXT("Generator collision remains independent"),
+                             geometry.generator != geometry.relay);
+
+        turret_mesh->RemoveSocket(turret_muzzle);
+        auto const missing_muzzle{ioj::editor::export_entity_geometry(
+            FPaths::Combine(source_directory_, TEXT("missing-muzzle.scm")))};
+        TestRunner->TestTrue(TEXT("Missing FirePoint fails export and identifies the turret mesh"),
+                             !missing_muzzle &&
+                                 missing_muzzle.error().Contains(TEXT("FirePoint")) &&
+                                 missing_muzzle.error().Contains(turret_mesh->GetPathName()));
     }
 
     TEST_METHOD(DefendCapitalStartsWithExportedGeometry)
@@ -205,6 +300,14 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
         auto capture{[&] { return s7_level_playable_tests::capture_overlay(mode, *world); }};
         mode.set_collision_overlays({});
         TestRunner->TestTrue(TEXT("Hidden overlays draw no lines"), capture().IsEmpty());
+        mode.set_collision_overlays({.world_bounds = true});
+        auto const world_outline{capture()};
+        TestRunner->TestEqual(TEXT("World outline draws twelve edges"), world_outline.Num(), 24);
+        FBox const world_box{world_outline};
+        TestRunner->TestTrue(TEXT("World outline spans the rectangular collision grid"),
+                             world_box.IsValid &&
+                                 world_box.Min == FVector(-1000000., -1000000., -250000.) &&
+                                 world_box.Max == FVector(1000000., 1000000., 250000.));
         mode.set_collision_overlays({.grid = true});
         auto const grid{capture()};
         FBox grid_box{grid};
@@ -456,9 +559,28 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
                             TEXT("Cook and stage succeeded"), cook_process_->GetReturnCode(), 0)) {
                         return;
                     }
+                    TestRunner->TestTrue(
+                        TEXT("Refresh reports cook and stage through the editor pipe"),
+                        cook_output_.Contains(TEXT("Cooking saved assets")) &&
+                            cook_output_.Contains(TEXT("Staging for Play Mission")));
 
-                    if (TestRunner->TestTrue(TEXT("Refresh cooked the newly saved asset"),
-                                             FPaths::FileExists(cooked_asset_))) {
+                    if (!TestRunner->TestTrue(TEXT("Refresh cooked the newly saved asset"),
+                                              FPaths::FileExists(cooked_asset_))) {
+                        return;
+                    }
+                    auto const container{artifact_root /
+                                         TEXT("Win64/Development/stage/Windows/Sandbox/Content/"
+                                              "Paks/Sandbox-Windows")};
+                    FIoStoreReader reader;
+                    if (!TestRunner->TestTrue(TEXT("Open the staged game container"),
+                                              reader.Initialize(container, {}).IsOk())) {
+                        return;
+                    }
+                    auto const id{FPackageId::FromName(FName{*package_name})};
+                    auto const chunk{
+                        CreateIoChunkId(id.Value(), 0, EIoChunkType::ExportBundleData)};
+                    if (TestRunner->TestTrue(TEXT("The staged game contains the newly saved asset"),
+                                             reader.GetChunkInfo(chunk).IsOk())) {
                         launch(path);
                     }
                 });

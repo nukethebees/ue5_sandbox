@@ -3,7 +3,9 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/s7/reader.h>
 #include <ioj/settings/settings_values_writer.h>
+#include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/testing/files.h>
+#include <ioj/levels/authoring/identifier_writer.h>
 
 #include <gtest/gtest.h>
 
@@ -104,6 +106,17 @@ TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) 
         (and (eq? 'blue (record-ref (car (record-ref first :entities)) :team))
              (equal? #(1 2 3) (record-ref (car (record-ref first :entities)) :position))
              (equal? () (record-ref (car (record-ref (logic (all-of)) :expressions)) :children)))))"));
+}
+
+TEST(SchemeSerialization, ResourceBuildingsDefaultToHoneyAndRoundTripEachResource) {
+    auto building{decode_record<EntitySpawnDefinition>(
+        "(entity :id 'depot :archetype 'resource-building :team 'blue :position #(0 0 0))")};
+    EXPECT_EQ(building.resource_type, sim::ResourceType::Honey);
+    for (auto const type : EnumTraits<sim::ResourceType>::values) {
+        building.resource_type = type;
+        EXPECT_EQ(decode_record<EntitySpawnDefinition>(s7::serialize(building)).resource_type,
+                  type);
+    }
 }
 
 TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {

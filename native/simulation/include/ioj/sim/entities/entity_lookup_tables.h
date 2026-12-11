@@ -9,10 +9,9 @@ class EntityLookupTables {
   public:
     explicit EntityLookupTables(
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : tables_{{EntityLookupTable{EntityType::PlayerShip, &memory},
-                   EntityLookupTable{EntityType::Turret, &memory},
-                   EntityLookupTable{EntityType::CapitalShip, &memory},
-                   EntityLookupTable{EntityType::Fighter, &memory}}} {}
+        : tables_{make_enum_array<EntityType>([&memory, next = std::size_t{}]() mutable {
+            return EntityLookupTable{EnumTraits<EntityType>::values[next++], &memory};
+        })} {}
 
     [[nodiscard]] auto for_type(EntityType const type) -> EntityLookupTable& {
         assert(is_valid(type));

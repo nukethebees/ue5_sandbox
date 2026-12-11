@@ -51,6 +51,27 @@
     (value Yellow :serialized-name "yellow")
     (projections (cpp))))
 
+(schema team_relation
+  :header "native/levels/lib/include/ioj/team_relation.h"
+  :header-include "ioj/team_relation.h"
+  :namespace ioj
+  (enum TeamRelation std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized)
+    (value Neutral :serialized-name "neutral")
+    (value Friendly :serialized-name "friendly")
+    (value Hostile :serialized-name "hostile")
+    (projections (cpp))))
+
+(schema team_pair
+  :header "native/levels/lib/include/ioj/team_pair.h"
+  :header-include "ioj/team_pair.h"
+  :namespace ioj
+  (record TeamPair :comparison equality :generate-s7-reader true :s7-tag "team-pair"
+    (member first ioj::Team :initializer #cpp{}cpp# :required true)
+    (member second ioj::Team :initializer #cpp{}cpp# :required true)
+    (member relation ioj::TeamRelation :initializer #cpp{}cpp# :required true)
+    (projections (cpp))))
+
 (schema native_levels_entity_archetype
   :header "native/levels/lib/include/ioj/levels/entity_archetype.h"
   :header-include "ioj/levels/entity_archetype.h"
@@ -63,7 +84,16 @@
       (PlayerFighter "player-fighter")
       (CapitalShip "capital-ship")
       (StaticTurret "static-turret")
-      (Fighter "fighter"))
+      (Fighter "fighter")
+      (RepairCraft "repair-craft")
+      (PowerNode "power-node")
+      (PointsFactory "points-factory")
+      (ResourceBuilding "resource-building")
+      (Transport "transport")
+      (MissilePlatform "missile-platform"))
+    (value Mine :serialized-name "mine" :groups (unowned))
+    (value Asteroid :serialized-name "asteroid" :groups (unowned))
+    (value ResourceDeposit :serialized-name "resource-deposit" :groups (unowned))
     (projections (cpp))))
 
 (schema s7_ast_error_code
@@ -140,5 +170,5 @@
     (value UnlockCycle)
     (projections (cpp))))
 
-(export native_level_camera native_campaign native_team native_levels_entity_archetype
+(export team_relation team_pair native_level_camera native_campaign native_team native_levels_entity_archetype
   s7_ast_error_code native_levels_diagnostic_code)

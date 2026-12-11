@@ -36,7 +36,7 @@
       :damage 50
       :projectile-speed (q 400 m/s)
       :max-distance (q 1 km)
-      :fire-cooldown (q 150 ms))))
+      :rounds-per-minute (/ 60 (q 150 ms)))))
 
 (define default-laser-projectiles
   (laser-projectiles
@@ -70,7 +70,7 @@
       :damage 10
       :projectile-speed (q 100 m/s)
       :max-distance (q 400 m)
-      :fire-cooldown (q 330 ms))))
+      :rounds-per-minute (/ 60 (q 330 ms)))))
 
 (define default-turrets
   (turrets
@@ -81,7 +81,7 @@
       :damage 5
       :projectile-speed (q 150 m/s)
       :max-distance (q 400 m)
-      :fire-cooldown (q 330 ms))))
+      :rounds-per-minute (/ 60 (q 330 ms)))))
 
 (define default-collision-grid
   (collision-grid

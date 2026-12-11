@@ -37,7 +37,9 @@ void Sim::initialise(LaserSimConfig const& new_config) {
 }
 auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnRequests::CompactView {
     pending_spawns_.add_uninitialised(count);
-    return pending_spawns_.right(count);
+    auto const requests{pending_spawns_.right(count)};
+    std::ranges::fill(requests.fire_offsets(), 0.f);
+    return requests;
 }
 
 // Preparation
@@ -105,6 +107,8 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     auto const output_initial_lifetimes{output.initial_lifetimes()};
     auto const output_spawn_times{output.spawn_times()};
 
+    auto const delays{output.first_tick_delays()};
+    auto const offsets{requests.fire_offsets()};
     auto const requests_speeds{requests.speeds()};
     auto const requests_max_distances{requests.max_distances()};
     auto const requests_rotations{requests.view_rotations().resolve()};
@@ -137,7 +141,8 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
         output_instigator_ids[spawn_index] = requests_instigator_ids[spawn_index];
         output_lifetimes_remaining[spawn_index] = lifetime;
         output_initial_lifetimes[spawn_index] = lifetime;
-        output_spawn_times[spawn_index] = simulation_time;
+        delays[spawn_index] = offsets[spawn_index];
+        output_spawn_times[spawn_index] = simulation_time + offsets[spawn_index];
     }
 
     number_spawned_ += n_to_add;
@@ -151,11 +156,13 @@ void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending
     auto const entities{entities_.view()};
     auto const lifetimes{entities.lifetimes_remaining()};
 
-    for (auto& lifetime : lifetimes) {
-        lifetime -= dt;
+    auto const delays{entities.first_tick_delays()};
+    auto const count{entities.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        lifetimes[row] -= dt - delays[row];
+        delays[row] = 0.f;
     }
 
-    auto const count{entities.num()};
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         if (lifetimes[index] <= 0.f) {
@@ -185,6 +192,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const velocities{entities.view_velocities().const_view().resolve()};
     auto const lifetimes{entities.lifetimes_remaining()};
     auto const instigator_ids{entities.instigator_ids()};
+    auto const delays{entities.first_tick_delays()};
 
     parallel_for(n, [=](std::uint32_t const begin, std::uint32_t const end) {
         SANDBOX_PROFILE_SCOPE("trace_job");
@@ -196,7 +204,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
         for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
             auto const start{vector_at(trace_locations, trace_index)};
             auto const index{begin + trace_index};
-            auto const step{std::min(dt, std::max(0.f, lifetimes[index]))};
+            auto const step{std::min(dt - delays[index], std::max(0.f, lifetimes[index]))};
             ends.set(trace_index, start + vector_at(trace_velocities, trace_index) * step);
         }
 

@@ -70,7 +70,8 @@ void FS7LevelAuthoringModeToolkit::DrawContent(float) {
         }
     };
     action(TEXT("Check scene"), &US7LevelAuthoringMode::check_scene);
-    action(TEXT("Export scene"), &US7LevelAuthoringMode::export_scene);
+    action(TEXT("Export scene"), static_cast<void (US7LevelAuthoringMode::*)()>(&US7LevelAuthoringMode::export_scene));
+    action(TEXT("Force export scene"), &US7LevelAuthoringMode::force_export_scene);
     action(TEXT("Create level script"), &US7LevelAuthoringMode::create_document);
     action(TEXT("Link existing script"), &US7LevelAuthoringMode::link_script);
     action(TEXT("Rebuild scene from script"), &US7LevelAuthoringMode::rebuild_scene);

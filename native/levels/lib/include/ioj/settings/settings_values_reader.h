@@ -5,17 +5,23 @@
 
 #include "ioj/gfx/starfield_settings_reader.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/aggression_reader.h"
+#include "ioj/settings/debug_window_reader.h"
 #include "ioj/settings/entity_definitions_reader.h"
 #include "ioj/settings/entity_geometry_reader.h"
+#include "ioj/settings/influence_grid_reader.h"
 #include "ioj/settings/presentation_reader.h"
 #include "ioj/settings/settings_values.h"
 #include "ioj/settings/tick_settings_reader.h"
 #include "ioj/sim/capital_ships/capital_ship_sim_config_reader.h"
 #include "ioj/sim/collision/overlap_response_config_reader.h"
 #include "ioj/sim/fighters/fighter_sim_config_reader.h"
+#include "ioj/sim/infrastructure/economy_settings_reader.h"
 #include "ioj/sim/lasers/laser_sim_config_reader.h"
 #include "ioj/sim/levels/hud_settings_reader.h"
+#include "ioj/sim/ordnance/settings_reader.h"
 #include "ioj/sim/player/player_sim_config_reader.h"
+#include "ioj/sim/repair_craft/repair_craft_sim_config_reader.h"
 #include "ioj/sim/turrets/turret_sim_config_reader.h"
 
 namespace ioj::s7 {

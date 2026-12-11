@@ -3,6 +3,7 @@
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/levels/frame_event_counts.h>
+#include <ioj/sim/ordnance/blast_event.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/sim_tick.h>
 
@@ -16,7 +17,8 @@ struct SimulationFrameEvents {
         , laser_impacts{memory}
         , capital_changes{memory}
         , turret_changes{memory}
-        , player{&memory} {}
+        , player{&memory}
+        , blasts{&memory} {}
 
     void clear(SimTick tick) {
         base_tick = tick;
@@ -26,6 +28,7 @@ struct SimulationFrameEvents {
         capital_changes.reset();
         turret_changes.reset();
         player.clear();
+        blasts.clear();
     }
 
     SimTick base_tick{};
@@ -35,5 +38,6 @@ struct SimulationFrameEvents {
     EntityFrameChanges capital_changes;
     EntityFrameChanges turret_changes;
     player::PlayerEvents player;
+    std::pmr::vector<ordnance::BlastEvent> blasts;
 };
 }

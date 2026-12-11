@@ -14,6 +14,12 @@ Use `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` to w
 
 Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Each wheel notch changes speed by `:speed-step`, which is also the minimum speed. Shift multiplies speed by four up to `:max-speed`. The initial speed is 50,000 Unreal units per second, clamped to that range.
 
+Windowed launches restore the last game window position from `%LOCALAPPDATA%\IsleOfJebbers\Config\main-window.txt`. With `--user-dir`, the file lives under that directory's `Config` folder. Use `--window-position=-1600,80` to choose desktop coordinates for this launch. Add `--no-remember-window-position` to skip reading and writing the saved position.
+
+Use **View Mission** in the editor to watch from the editor camera, or pass `--view-from X Y Z PITCH YAW ROLL` with `--level`. Coordinates are world centimetres and rotations are degrees. For example, `--view-from -20000 0 5000 -14 0 0` looks toward the origin. This launches the free camera, omits the player ship, and leaves your score history untouched.
+
+In the Development player, left-click a ship, building or deposit in observer mode to inspect its live state in the **Statistics** window. A hauler shows its cargo, capacity, pickup or delivery target and current waypoint. Select a deposit to see its resource type and collection radius. Clicking empty space clears the selection.
+
 For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the player prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
 
 Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The native-only build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)

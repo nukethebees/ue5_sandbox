@@ -5,6 +5,7 @@
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
+#include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_constructors.h>
 #include <ioj/s7/record_operations.h>
@@ -17,11 +18,26 @@
 #include <format>
 #include <initializer_list>
 #include <set>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
 namespace ioj::levels::authoring {
 namespace {
+
+auto ast_limits(std::filesystem::path const& file, std::string_view export_name)
+    -> s7::AstLimits {
+    s7::AstLimits limits;
+    auto const level_directory{file.parent_path()};
+    if (export_name == "level-definition" && file.filename() == "SixFactionStress.scm" &&
+        level_directory.filename() == "SixFactionStress" &&
+        level_directory.parent_path().filename() == "LevelScripts") {
+        limits.max_nodes = 5'000'000;
+        limits.max_child_indices = limits.max_nodes;
+    }
+
+    return limits;
+}
 
 template <typename T>
 void append_record_defaults(std::string& source,
@@ -61,6 +77,16 @@ auto detail::level_dsl_source() -> std::string const& {
     static std::string const source{[] {
         auto result{std::format(R"SCM((begin
 {}{}{}(define colour (ioj-constructor :colour #(:hex) #t))
+(define (relationship-pairs relation pairs)
+  (map (lambda (pair)
+         (if (= (length pair) 2)
+             (team-pair :first (car pair) :second (cadr pair) :relation relation)
+             (error 'invalid-team-pair "Expected a pair of teams" pair)))
+       pairs))
+(define (friends . pairs) (relationship-pairs 'friendly pairs))
+(define (enemies . pairs) (relationship-pairs 'hostile pairs))
+(define (neutral . pairs) (relationship-pairs 'neutral pairs))
+(define (team-relationships . groups) (apply append groups))
 )SCM",
                                 s7::record_operations,
                                 s7::s7_record_constructors(),
@@ -139,7 +165,8 @@ auto read_entry(s7::Interpreter& interpreter,
                     .import_ast(ioj::path_to_utf8(root),
                                 *path,
                                 export_name,
-                                std::same_as<Definition, LevelDefinition> ? &source : nullptr)
+                                std::same_as<Definition, LevelDefinition> ? &source : nullptr,
+                                ast_limits(file, export_name))
                     .transform_error(detail::diagnostics)
                     .and_then(decode)};
     auto definition{with_source_path(std::move(result), file)};
@@ -217,7 +244,9 @@ auto DefinitionReader::read_script_file(std::filesystem::path const& path,
                                     return interpreter
                                         .import_ast(ioj::path_to_utf8(directory),
                                                     ioj::path_to_utf8(file.filename()),
-                                                    export_name)
+                                                    export_name,
+                                                    nullptr,
+                                                    ast_limits(file, export_name))
                                         .transform_error(detail::diagnostics);
                                 },
                                 module),

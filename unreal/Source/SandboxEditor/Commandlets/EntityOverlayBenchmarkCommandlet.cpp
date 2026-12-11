@@ -3,7 +3,6 @@
 #include "ioj/sim/entities/entity_type_radii.h"
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
-#include <ioj/presentation/entity_overlay_team_colours.h>
 #include <ioj/team_array.h>
 
 #include "SandboxUI/EntityOverlay/EntityOverlayBenchmark.h"
@@ -20,7 +19,7 @@
 DEFINE_LOG_CATEGORY_STATIC(LogEntityOverlayBenchmark, Log, All);
 
 namespace {
-auto make_team_colours() -> ioj::presentation::EntityOverlayTeamColours {
+auto make_team_colours() -> ioj::TeamArray<ioj::ui::Color4f> {
     ioj::TeamArray<ioj::ui::Color4f> colours;
     colours[ioj::Team::White] = {1.f, 1.f, 1.f, 1.f};
     colours[ioj::Team::Red] = {1.f, 0.f, 0.f, 1.f};
@@ -28,7 +27,7 @@ auto make_team_colours() -> ioj::presentation::EntityOverlayTeamColours {
     colours[ioj::Team::Blue] = {0.f, 0.f, 1.f, 1.f};
     colours[ioj::Team::Magenta] = {1.f, 0.f, 1.f, 1.f};
     colours[ioj::Team::Yellow] = {1.f, 1.f, 0.f, 1.f};
-    return {.capital_ship = colours, .fighter = colours, .turret = colours};
+    return colours;
 }
 
 auto write_debug_frames(FString const& output_directory) -> bool {

@@ -18,6 +18,7 @@
 #include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/strings.h>
 
+#include <Camera/CameraActor.h>
 #include <Engine/Engine.h>
 #include <Engine/GameInstance.h>
 #include <Engine/GameViewportClient.h>
@@ -26,6 +27,7 @@
 #include <Kismet/GameplayStatics.h>
 #include <Misc/App.h>
 #include <Misc/MessageDialog.h>
+#include <ProfilingDebugging/TraceAuxiliary.h>
 #include <UnrealEngine.h>
 
 #include <algorithm>
@@ -77,6 +79,7 @@ void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
     }
 }
 void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
+    SANDBOX_PROFILE_SCOPE("UE messages");
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     auto* const player{world ? Cast<ASpaceGamePlayerController>(world->GetFirstPlayerController())
@@ -90,9 +93,30 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             case Text:
                 host::present_input(messages.texts[index]);
                 break;
-            case Pointer:
-                host::present_input(messages.pointers[index]);
+            case Pointer: {
+                auto const& pointer{messages.pointers[index]};
+#if !UE_BUILD_SHIPPING
+                if (player && player->is_observer_movement_enabled() && pointer.is_left_press()) {
+                    FVector origin;
+                    FVector direction;
+                    if (player->DeprojectScreenPositionToWorld(
+                            pointer.x, pointer.y, origin, direction)) {
+                        FVector adjacent_origin;
+                        FVector adjacent_direction;
+                        float const tolerance{
+                            player->DeprojectScreenPositionToWorld(
+                                pointer.x + 4.f, pointer.y, adjacent_origin, adjacent_direction)
+                                ? static_cast<float>((adjacent_direction - direction).Size())
+                                : 0.f};
+                        append(UnrealMessageKind::ObserverPick,
+                               outgoing_.observer_picks,
+                               ObserverPickRay{Vector3f{origin}, Vector3f{direction}, tolerance});
+                    }
+                }
+#endif
+                host::present_input(pointer);
                 break;
+            }
             case Menu: {
                 auto const& message{messages.menus[index]};
                 menu_ = message.state.copy();
@@ -201,6 +225,15 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                     }
                 }
                 level_world_->present_level(frame.seconds, frame.frame);
+#if !UE_BUILD_SHIPPING
+                if (!frame.frame.player && player) {
+                    if (auto* camera{Cast<ACameraActor>(player->GetViewTarget())}) {
+                        append(UnrealMessageKind::ObserverCameraPosition,
+                               outgoing_.observer_camera_positions,
+                               Vector3d{camera->GetActorLocation()});
+                    }
+                }
+#endif
                 break;
             }
             case Finish: {
@@ -238,6 +271,59 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
     }
 }
 namespace {
+// The delegates bracket work inside UELibrary_Tick. Register once for the hosted viewport.
+struct FHostedFrameTrace {
+    void bind(UGameViewportClient& client) {
+        if (!world_site.available()) {
+            return;
+        }
+        viewport = &client;
+        world_begin =
+            FWorldDelegates::OnWorldTickStart.AddLambda([this](UWorld* world, ELevelTick, float) {
+                if (viewport.IsValid() && viewport->GetWorld() == world) {
+                    world_scope.Emplace(world_site);
+                }
+            });
+        world_end =
+            FWorldDelegates::OnWorldTickEnd.AddLambda([this](UWorld* world, ELevelTick, float) {
+                if (viewport.IsValid() && viewport->GetWorld() == world) {
+                    world_scope.Reset();
+                }
+            });
+        draw_begin = client.OnBeginDraw().AddLambda([this] {
+            if (viewport->GetWorld()) {
+                draw_scope.Emplace(draw_site);
+            }
+        });
+        draw_end = client.OnEndDraw().AddLambda([this] { draw_scope.Reset(); });
+    }
+
+    void unbind() {
+        FWorldDelegates::OnWorldTickStart.Remove(world_begin);
+        FWorldDelegates::OnWorldTickEnd.Remove(world_end);
+        if (viewport.IsValid()) {
+            viewport->OnBeginDraw().Remove(draw_begin);
+            viewport->OnEndDraw().Remove(draw_end);
+        }
+    }
+
+    FSandboxTraceSite world_site{"UE world tick", "UWorld::Tick", __FILE__, __LINE__};
+    FSandboxTraceSite draw_site{
+        "UE viewport draw", "UGameViewportClient::Draw", __FILE__, __LINE__};
+    TOptional<FSandboxTraceScope> world_scope;
+    TOptional<FSandboxTraceScope> draw_scope;
+    TWeakObjectPtr<UGameViewportClient> viewport;
+    FDelegateHandle world_begin;
+    FDelegateHandle world_end;
+    FDelegateHandle draw_begin;
+    FDelegateHandle draw_end;
+};
+
+FHostedFrameTrace& hosted_frame_trace() {
+    static FHostedFrameTrace trace;
+    return trace;
+}
+
 void report_engine_status(host::UnrealEndpoint& endpoint) {
     if (GIsCriticalError) {
         endpoint.critical_error();
@@ -256,6 +342,9 @@ int IojPlayer_Start(void* instance,
     endpoint.receive(native);
     auto const status{
         UELibrary_InitW(static_cast<HINSTANCE>(instance), static_cast<HWND>(window), arguments)};
+    if (status == 0 && GEngine && GEngine->GameViewport) {
+        hosted_frame_trace().bind(*GEngine->GameViewport);
+    }
     report_engine_status(endpoint);
     unreal = endpoint.messages();
     return status;
@@ -279,9 +368,14 @@ int IojPlayer_Tick(host::NativeMessages const& native, host::UnrealMessages& unr
     return status;
 }
 int IojPlayer_Shutdown(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+    hosted_frame_trace().unbind();
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     endpoint.receive(native);
+#if UE_TRACE_ENABLED
+    // The host's main thread releases its CPU trace buffer after UELibrary shuts down tracing.
+    FTraceAuxiliary::DisableChannels(TEXT("cpu"));
+#endif
     auto const status{UELibrary_Shutdown()};
     report_engine_status(endpoint);
     unreal = endpoint.messages();

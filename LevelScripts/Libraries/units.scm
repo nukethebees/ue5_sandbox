@@ -1,5 +1,5 @@
 (export q milli centi deci deca hecto kilo mega k M
-        cm m km ms s minute hour Hz deg cm/s m/s m/s^2 deg/s dps)
+        c d da h mm cm m km ms s minute hour Hz rpm deg cm/s m/s km/s km/h cm/s^2 m/s^2 km/s^2 deg/s dps)
 
 (define q *)
 
@@ -28,3 +28,14 @@
 (define m/s^2 (/ m s s))
 (define deg/s (/ deg s))
 (define dps (/ 1 s))
+
+(define c centi)
+(define d deci)
+(define da deca)
+(define h hecto)
+(define mm (* milli m))
+(define rpm (/ 1 minute))
+(define km/s (/ km s))
+(define km/h (/ km hour))
+(define cm/s^2 (/ cm s s))
+(define km/s^2 (/ km s s))

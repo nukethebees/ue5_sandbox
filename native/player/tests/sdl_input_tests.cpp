@@ -596,6 +596,13 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
 }
 
 TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
+    ioj::testing::set_bindings(
+        settings_.bindings,
+        {
+            {FlightMapping::FlightFirePrimaryKeyboardMouse, PhysicalKey::LeftMouseButton},
+            {FlightMapping::FlightSteerKeyboardMouse, PhysicalKey::RightMouseButton},
+            {FlightMapping::GeneralPauseKeyboardMouse, PhysicalKey::MiddleMouseButton},
+        });
     InputSystem input{*window_, settings_, {}, endpoint_};
     auto& view{presentation_};
     ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
@@ -607,6 +614,23 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
         view.pointer,
         (std::vector<host::PointerAction>{host::PointerAction::Down, host::PointerAction::Up}));
 
+    EXPECT_EQ(input.window_input_mode(), WindowInputMode::Pointer);
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, true));
+    frame(input);
+    EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
+                                   std::array{sim::player::PlayerInputKind::FirePressed}));
+    ASSERT_TRUE(push_button(SDL_BUTTON_LEFT, false));
+    frame(input);
+    EXPECT_EQ(view.pointer.size(), 2u);
+
+    ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, true));
+    frame(input);
+    EXPECT_EQ(input.window_input_mode(), WindowInputMode::RelativeMouse);
+    ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, false));
+    frame(input);
+    EXPECT_EQ(input.window_input_mode(), WindowInputMode::Pointer);
+    EXPECT_EQ(view.pointer.size(), 2u);
+
     view.route = {InputContext::Observer};
     ASSERT_TRUE(push_button(SDL_BUTTON_RIGHT, true));
     frame(input);
@@ -614,7 +638,6 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     EXPECT_EQ(input.window_input_mode(), WindowInputMode::RelativeMouse);
     EXPECT_EQ(view.pointer.size(), 2u);
 
-    settings_.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::MiddleMouseButton;
     view.route = {InputContext::Gameplay, false};
     ASSERT_TRUE(push_button(SDL_BUTTON_MIDDLE, true));
     frame(input);

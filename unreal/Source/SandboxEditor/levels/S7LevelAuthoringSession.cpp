@@ -1,9 +1,11 @@
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 
+#include "SandboxEditor/levels/S7EntityGeometryExport.h"
 #include "SandboxEditor/levels/S7LevelAuthoringActors.h"
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
 #include "SandboxEditor/levels/S7SceneActors.h"
+#include "SandboxEditor/levels/S7SchemePreviews.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -12,7 +14,12 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/paths.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
+#include <ioj/sim/infrastructure/resource_type.h>
+#include <ioj/sim/turrets/turret_weapon.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -36,10 +43,18 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <unordered_set>
+#include <utility>
 
 namespace ioj::editor {
 namespace s7_level_authoring_session_detail {
+static_assert(static_cast<sim::ResourceType>(EResourceType::Honey) == sim::ResourceType::Honey);
+static_assert(static_cast<sim::ResourceType>(EResourceType::Pollen) == sim::ResourceType::Pollen);
+static_assert(static_cast<sim::ResourceType>(EResourceType::Wax) == sim::ResourceType::Wax);
+static_assert(static_cast<sim::ResourceType>(EResourceType::RoyalJelly) ==
+              sim::ResourceType::RoyalJelly);
+
 static ULevel const* rebuilding_level{};
 auto id(FString const& name) -> levels::EntityId {
     return levels::EntityId{to_string(name)};
@@ -132,10 +147,14 @@ auto read_s7_editor_input(AS7LevelAuthoringDocument const& document)
     return read_level_ast(*s7_editor_config_path(document), "scene").and_then(decode_editor_input);
 }
 
+auto read_s7_authored_input(AS7LevelAuthoringDocument const& document)
+    -> S7AuthoringResult<levels::authoring::LevelInput> {
+    return read_level_ast(*s7_level_path(document), "level-definition").and_then(decode_editor_input);
+}
+
 auto read_s7_authored_settings(AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<settings::Settings> {
-    return read_level_ast(*s7_level_path(document), "level-definition")
-        .and_then(decode_editor_input)
+    return read_s7_authored_input(document)
         .transform([](levels::authoring::LevelInput&& input) { return std::move(input.settings); });
 }
 
@@ -348,6 +367,22 @@ auto find_level_authoring_document(ULevel const& level)
     return result;
 }
 
+auto find_linked_level_document(ULevel const& level)
+    -> S7AuthoringResult<AS7LevelAuthoringDocument*> {
+    return find_level_authoring_document(level).transform([](AS7LevelAuthoringDocument* document) {
+        return document && !document->source_path.IsEmpty() ? document : nullptr;
+    });
+}
+
+void unlink_s7_level(AS7LevelAuthoringDocument& document) {
+    FScopedTransaction transaction{NSLOCTEXT("S7LevelAuthoring", "Unlink", "Unlink Level Script")};
+    document.Modify();
+    document.source_path.Reset();
+    document.editor_source_hash.Reset();
+    document.set_needs_export(false);
+    refresh_scheme_previews(*document.GetWorld());
+}
+
 namespace {
 auto collect_editor_scene(ULevel const& level,
                           AS7LevelAuthoringDocument const& document,
@@ -364,7 +399,7 @@ auto collect_editor_scene(ULevel const& level,
     }
 
     input.static_collision = std::move(*boxes);
-    input.entities.clear();
+    auto const previous_entities{std::exchange(input.entities, {})};
     input.player = {};
     input.camera.reset();
     TMap<AActor const*, FString> bound;
@@ -418,7 +453,10 @@ auto collect_editor_scene(ULevel const& level,
                     TEXT("Entity '%s' requires a finite nonnegative spawn time."), *name));
             }
 
-            auto const team{to_native(actor.get_team())};
+            std::optional<Team> team;
+            if (!levels::is_unowned(archetype)) {
+                team = to_native(actor.get_team());
+            }
 
             levels::EntitySpawnDefinition entity{
                 .id = entity_id,
@@ -441,6 +479,15 @@ auto collect_editor_scene(ULevel const& level,
 
                 return output.has_value();
             }};
+            auto const previous_entity{[&]() -> levels::EntitySpawnDefinition const* {
+                auto const source_id{known ? id(*known) : entity_id};
+                auto const previous{std::ranges::find(
+                    previous_entities, source_id, &levels::EntitySpawnDefinition::id)};
+                return previous != previous_entities.end() && previous->archetype == archetype
+                         ? &*previous
+                         : nullptr;
+            }};
+
             bool valid{true};
             if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
                 if (!document.use_observer_camera && !input.player.value.empty()) {
@@ -458,11 +505,35 @@ auto collect_editor_scene(ULevel const& level,
                             TEXT("initial spawn delay")) &&
                     convert(entity.spawn_cooldown, actor.spawn_cooldown, TEXT("spawn cooldown"));
             } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
+                if (actor.weapon == ETurretWeapon::Beam) {
+                    entity.weapon = sim::TurretWeapon::Beam;
+                }
+
+                if (auto const* previous{previous_entity()}) {
+                    entity.beam = previous->beam;
+                    entity.beam_radius = previous->beam_radius;
+                }
+
                 valid = convert(entity.health, actor.health, TEXT("health")) &&
                         convert(entity.laser_damage, actor.laser_damage, TEXT("laser damage"));
-            } else {
-                static_assert(std::is_same_v<Actor, ATestFighterProxy>,
-                              "Handle this actor's export overrides.");
+            } else if constexpr (std::is_same_v<Actor, APowerProxyBase>) {
+                entity.power_node_mode = actor.node_mode() == EPowerNodeMode::Relay
+                                           ? sim::PowerNodeMode::Relay
+                                           : sim::PowerNodeMode::Generator;
+            } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
+                entity.resource_building_mode =
+                    actor.resource_building_mode == EResourceBuildingMode::Producer
+                        ? sim::ResourceBuildingMode::Producer
+                        : sim::ResourceBuildingMode::Consumer;
+                entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
+            } else if constexpr (std::is_same_v<Actor, AResourceDepositProxy>) {
+                entity.resource_type = static_cast<sim::ResourceType>(actor.resource_type);
+            }
+
+            if constexpr (std::is_base_of_v<ATestFighterProxy, Actor>) {
+                if (auto const* previous{previous_entity()}) {
+                    entity.health = previous->health;
+                }
             }
 
             if (!valid) {
@@ -516,6 +587,22 @@ auto s7_scene_needs_export(AS7LevelAuthoringDocument const& document) -> S7Autho
 }
 
 namespace {
+auto export_source_conflict(AS7LevelAuthoringDocument const& document) -> FString {
+    if (document.editor_source_matches()) {
+        return {};
+    }
+
+    auto const path{s7_editor_config_path(document)};
+    if (!IFileManager::Get().FileExists(*path)) {
+        return FString::Printf(
+            TEXT("Cannot export because %s is missing. Restore the file before exporting."), *path);
+    }
+    return FString::Printf(TEXT("Cannot export because %s differs from the version remembered by "
+                                "this map. Use Force Export from Scene to keep the current "
+                                "placements, or rebuild from script to use the saved placements."),
+                           *path);
+}
+
 struct PreparedExport {
     FString source;
     levels::LevelDefinition definition;
@@ -581,19 +668,35 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
 }
 auto check_s7_scene(ULevel const& level, AS7LevelAuthoringDocument const& document)
     -> S7AuthoringResult<levels::LevelDefinition> {
+    if (IsValid(document.level_config)) {
+        warn_about_missing_entity_sockets(*document.level_config);
+        if (auto errors{check_entity_collision_meshes(*document.level_config)}; !errors.IsEmpty()) {
+            UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Check Scene: %s"), *errors);
+        }
+    }
+
+    auto conflict{export_source_conflict(document)};
     auto prepared{prepare_export(level, document)};
     if (!prepared) {
-        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared.error()));
+        auto message{std::move(prepared.error())};
+        if (!conflict.IsEmpty()) {
+            message += TEXT("\n") + conflict;
+        }
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(MoveTemp(message));
+    }
+    if (!conflict.IsEmpty()) {
+        return ioj::err<S7AuthoringResult<levels::LevelDefinition>>(MoveTemp(conflict));
     }
     return ioj::ok<S7AuthoringResult<levels::LevelDefinition>>(std::move(prepared->definition));
 }
-auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
+auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document,
+                             ExportPolicy policy)
     -> S7AuthoringResult<void> {
     if (document.source_path.IsEmpty()) {
         return ioj::err<S7AuthoringResult<void>>(
             TEXT("Link a level script before exporting the scene."));
     }
-    if (!document.editor_source_matches()) {
+    if (policy == ExportPolicy::PreserveSource && !document.editor_source_matches()) {
         document.set_needs_export(true);
         return ioj::err<S7AuthoringResult<void>>(
             TEXT("The editor-config source changed. Import the source "
@@ -629,8 +732,8 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
         }
     }
 
-    if (saved) {
-        document.remember_editor_source();
+    if (saved && document.remember_editor_source()) {
+        document.MarkPackageDirty();
     }
 
     document.set_needs_export(!saved);
@@ -760,6 +863,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
             }
             document->remember_editor_source();
             refresh_s7_proxy_settings(level, *document);
+            refresh_scheme_previews(*level.GetWorld());
             return document;
         }
         failure = setup.error();
@@ -858,7 +962,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     }
 
     for (auto const& entity : entities) {
-        if (!IsValid(s7_level_actor_class(entity.archetype, *document.level_config))) {
+        if (!IsValid(s7_level_actor_class(entity, *document.level_config))) {
             return ioj::err<Result>(
                 FString::Printf(TEXT("No editor class for '%s'."), *to_fstring(entity.id.value)));
         }
@@ -871,13 +975,14 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
     }
 
     FScopedTransaction transaction{NSLOCTEXT("S7LevelAuthoring", "Rebuild", "Rebuild S7 Scene")};
+    cache_scheme_preview_settings(*level.GetWorld(), definition->settings());
     TGuardValue<ULevel const*> const rebuilding{rebuilding_level, &level};
     level.Modify();
     TArray<FS7LevelEntityBinding> bindings;
     for (auto const& entity : entities) {
         auto const name{to_fstring(entity.id.value)};
         auto const export_entity{static_cast<size_t>(bindings.Num()) < baseline_count};
-        auto* type{s7_level_actor_class(entity.archetype, *document.level_config)};
+        auto* type{s7_level_actor_class(entity, *document.level_config)};
         FTransform const transform{
             FRotator{entity.rotation.pitch, entity.rotation.yaw, entity.rotation.roll},
             FVector{entity.position.x(), entity.position.y(), entity.position.z()}};
@@ -893,7 +998,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         }
         actor->Modify();
         actor->bIsEditorOnlyActor = true;
-        auto const team{to_unreal(entity.team)};
+        auto const team{to_unreal(entity.team.value_or(Team::White))};
         auto& config{*document.level_config};
         SceneActors::visit_archetype(entity.archetype, [&]<typename Actor>() {
             auto& proxy{*CastChecked<Actor>(actor)};
@@ -914,18 +1019,30 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
                 proxy.set_level_config_asset(&config);
                 proxy.health = optional(entity.health);
                 proxy.laser_damage = optional(entity.laser_damage);
+                proxy.weapon = entity.weapon == sim::TurretWeapon::Beam ? ETurretWeapon::Beam
+                                                                        : ETurretWeapon::Projectile;
+                proxy.set_script_preview_range(entity.beam ? optional(entity.beam->max_distance)
+                                                           : TOptional<float>{});
+            } else if constexpr (std::is_same_v<Actor, AResourceBuildingProxy>) {
+                proxy.resource_building_mode =
+                    entity.resource_building_mode == sim::ResourceBuildingMode::Producer
+                        ? EResourceBuildingMode::Producer
+                        : EResourceBuildingMode::Consumer;
+                proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
+            } else if constexpr (std::is_same_v<Actor, AResourceDepositProxy>) {
+                proxy.resource_type = static_cast<EResourceType>(entity.resource_type);
             } else {
-                static_assert(std::is_same_v<Actor, ATestFighterProxy>,
+                static_assert(std::is_base_of_v<ATestFighterProxy, Actor>,
                               "Handle this actor's import overrides.");
             }
         });
         actor->SetActorTransform(transform);
         actor->RerunConstructionScripts();
         actor->PostEditMove(true);
-        restore_s7_actor_name(*actor, name, previous_actors.FindRef(name));
-        auto const folder{StaticEnum<ETestTeam>()->GetNameStringByValue(std::to_underlying(team)) /
-                          to_fstring(levels::to_string(entity.archetype))};
-        actor->SetFolderPath(FName{*folder});
+        auto const team_folder{
+            entity.team ? StaticEnum<ETestTeam>()->GetNameStringByValue(std::to_underlying(team))
+                        : FString{TEXT("Unowned")}};
+        restore_s7_proxy_identity(*actor, name, previous_actors.FindRef(name), team_folder);
         bindings.Add({.id = name, .actor = actor});
     }
 

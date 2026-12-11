@@ -556,6 +556,7 @@ class FSandboxISMCSceneProxy final : public FPrimitiveSceneProxy {
                                         uint32 visibility_map,
                                         FMeshElementCollector& collector) const override {
         TRACE_CPUPROFILER_EVENT_SCOPE(FSandboxISMCSceneProxy::GetDynamicMeshElements);
+        SANDBOX_PROFILE_SCOPE("UE gather instance draws");
         if (instance_count_ == 0 || visibility_map == 0 || !loose_uniform_buffer_.IsValid() ||
             !vertex_factory_.GetDeclaration(EVertexInputStreamType::Default).IsValid()) {
             return;

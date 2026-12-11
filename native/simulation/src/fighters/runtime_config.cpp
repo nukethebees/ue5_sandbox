@@ -11,7 +11,7 @@ RuntimeConfig::RuntimeConfig(FighterSimConfig const& new_settings, SimClock cons
     , attack_retry_cooldown_ticks{clock.duration_to_tick_period<std::int16_t>(
           Duration::make(settings.attack_retry_cooldown))}
     , fire_cooldown_ticks{clock.duration_to_tick_period<std::int16_t>(
-          Duration::make(settings.laser.fire_cooldown))} {
+          Duration::make(settings.laser.seconds_between_rounds()))} {
     EnumArray<PositiveFinite<float>, NavigationRiskTier> const frequencies{
         std::array{settings.avoidance_clear_update_frequency,
                    settings.avoidance_update_frequency,

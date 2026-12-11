@@ -15,7 +15,8 @@
 namespace ioj::sim {
 auto make_grid_spec(OverlapResponseConfig const& settings) -> collision::CollisionGridSpec {
     return {collision::calculate_grid_dimensions(settings.level_size, settings.cell_size),
-            settings.cell_size};
+            settings.cell_size,
+            settings.chunk_side};
 }
 
 auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::EntityAABBs {
@@ -28,6 +29,18 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::CapitalShip, geometry.capital_ship);
     set_bounds(EntityType::Fighter, geometry.fighter);
     set_bounds(EntityType::Turret, geometry.turret);
+    set_bounds(EntityType::RepairCraft, geometry.repair_craft);
+    set_bounds(EntityType::Mine, geometry.mine);
+    set_bounds(EntityType::Asteroid, geometry.asteroid);
+    set_bounds(EntityType::ResourceDeposit, geometry.resource_deposit);
+    set_bounds(EntityType::PowerNode, geometry.generator);
+    result.set_relay_bounds(geometry.relay);
+    set_bounds(EntityType::PointsFactory, geometry.points_factory);
+    set_bounds(EntityType::ResourceBuilding, geometry.resource_building);
+    result.set_producer_bounds(geometry.resource_producer);
+    set_bounds(EntityType::Transport, geometry.transport);
+    set_bounds(EntityType::MissilePlatform, geometry.missile_platform);
+    set_bounds(EntityType::Missile, geometry.missile);
     return result;
 }
 
@@ -48,11 +61,10 @@ auto validate_settings(settings::Settings const& settings)
               path,
               "Tick period is outside the countdown range");
     };
-    auto cooldown = [&](NonNegativeFinite<float> value, std::string_view path) {
-        check(
-            try_duration_to_tick_period<std::int16_t>(tick_rate, Duration::make(value)).has_value(),
-            path,
-            "Tick period is outside the countdown range");
+    auto cooldown = [&](Duration value, std::string_view path) {
+        check(try_duration_to_tick_period<std::int16_t>(tick_rate, value).has_value(),
+              path,
+              "Tick period is outside the countdown range");
     };
 
     auto const& launch_points{settings.entity_geometry.fighter_launch_points};
@@ -85,13 +97,23 @@ auto validate_settings(settings::Settings const& settings)
                   fighters.avoidance_immediate_update_frequency,
           "fighters.avoidance-update-frequency",
           "Avoidance frequencies must increase with risk");
-    cooldown(fighters.attack_retry_cooldown, "fighters.attack-retry-cooldown");
-    cooldown(fighters.laser.fire_cooldown, "fighters.laser.fire-cooldown");
-    cooldown(settings.turrets.laser.fire_cooldown, "turrets.laser.fire-cooldown");
+    cooldown(Duration::make(fighters.attack_retry_cooldown), "fighters.attack-retry-cooldown");
+    cooldown(Duration::make(fighters.laser.seconds_between_rounds()),
+             "fighters.laser.rounds-per-minute");
 
     check(collision::is_configured(make_grid_spec(settings.collision_grid)),
           "collision-grid",
-          "Expected positive grid dimensions with a representable cell count");
+          "Expected finite positive cells, a power-of-two chunk side from 2 to 64 and both chunk "
+          "directories within 256 MiB");
+    auto const& influence{settings.influence_grid};
+    auto const dimensions{
+        collision::calculate_grid_dimensions(influence.level_size, influence.cell_size)};
+    check(levels::dense_grid_cell_count_fits(dimensions.x(), dimensions.y(), dimensions.z()),
+          "influence-grid",
+          "Expected positive influence grid dimensions with a representable dense cell count");
+    check(influence.capital_minimum_spacing <= influence.capital_maximum_spacing,
+          "influence-grid.capital-maximum-spacing",
+          "Maximum capital spacing must be at least the minimum spacing");
 
     if (!errors.empty()) {
         return ioj::err<std::expected<void, levels::Diagnostics>>(std::move(errors));
@@ -109,10 +131,16 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
     target.collision.overlap_response = settings.collision_grid;
+    target.influence_grid = settings.influence_grid;
+    target.aggression = settings.aggression;
+    target.economy = settings.economy;
+    target.ordnance = settings.ordnance;
+    target.entity_geometry = settings.entity_geometry;
 
     target.fighters = settings.fighters;
     target.capital_ships = settings.capital_ships;
     target.turrets = settings.turrets;
+    target.repair_craft = settings.repair_craft;
 
     auto const& geometry{settings.entity_geometry};
     target.collision.entity_bounds = make_entity_bounds(geometry);

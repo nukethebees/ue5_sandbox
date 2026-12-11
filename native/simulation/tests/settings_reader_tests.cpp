@@ -21,7 +21,7 @@ TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) 
                                                           std::format(R"(
       (copy-with
         (settings :fighters (fighters :speed 9000 :laser (laser :damage 17 :max-distance 50000))
-                  :turrets (turrets :laser (laser :damage 23)))
+                  :turrets (turrets :laser (laser :damage 23 :rounds-per-minute 240.5)))
         (:fighters (:speed {}) (:laser (:damage 31)))))",
                                                                       defaults.fighters.speed))};
     ASSERT_TRUE(source);
@@ -29,6 +29,8 @@ TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) 
     expected.fighters.laser.damage = 31;
     expected.fighters.laser.max_distance = ::ioj::PositiveFinite<float>::make(50000);
     expected.turrets.laser.damage = 23;
+    expected.turrets.laser.rounds_per_minute = PositiveFinite<float>{240.5f};
+    expected.turrets.laser.rounds_per_minute = PositiveFinite<float>{240.5f};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
     EXPECT_TRUE(validate_settings(*source));
 }
@@ -155,6 +157,9 @@ TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationEr
           Case{"(settings :fighters (fighters :speed 1e100))", InvalidNumber, "fighters.speed"},
           Case{"(settings :fighters (fighters :health 1.5))", InvalidNumber, "fighters.health"},
           Case{"(settings :fighters (fighters :health -1))", InvalidType, "fighters.health"},
+          Case{"(settings :fighters (fighters :laser (laser :rounds-per-minute 0)))",
+               InvalidNumber,
+               "fighters.laser.rounds-per-minute"},
           Case{"(settings :collision-grid (collision-grid :damage-per-overlap-detection 0))",
                InvalidNumber,
                "collision-grid.damage-per-overlap-detection"},

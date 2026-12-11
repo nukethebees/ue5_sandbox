@@ -71,6 +71,7 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
         .metadata = {.id = levels::LevelId{"test-scenario"}, .title = "Test scenario"},
         .logic = std::move(logic),
         .entities = std::move(entities),
+        .relationships = runtime.relationships,
     };
     auto const player{std::ranges::find(authored.entities,
                                         levels::EntityArchetype::PlayerFighter,
@@ -139,5 +140,13 @@ auto add_turret_spawn(SimulationScenario& data,
         .laser_damage = laser_damage,
     });
     return index;
+}
+void add_test_generator(SimulationScenario& data, Vector3f location, Team team) {
+    data.entities.push_back({
+        .id = levels::EntityId{"generator-" + std::to_string(data.entities.size())},
+        .archetype = levels::EntityArchetype::PowerNode,
+        .team = team,
+        .position = Vector3d{location},
+    });
 }
 }

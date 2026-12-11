@@ -15,6 +15,8 @@ struct NativeBenchmarkConfig {
     speed: u32,
     warmup: f64,
     timeout: f64,
+    baseline_chunk_side: Option<u32>,
+    candidate_chunk_side: Option<u32>,
 }
 
 fn parse_measurement_sequence(args: &CompareOptions) -> Result<Vec<revision::Repetition>> {
@@ -97,14 +99,22 @@ impl NativeBenchmarkConfig {
             speed: args.game_speed.unwrap_or(1),
             warmup: args.warmup_seconds.unwrap_or(5.0),
             timeout: args.saturation_timeout_seconds.unwrap_or(60.0),
+            baseline_chunk_side: args.baseline_chunk_side,
+            candidate_chunk_side: args.candidate_chunk_side,
         })
     }
 
-    fn simulation_options(&self, source: &Source) -> SimulationOptions {
+    fn simulation_options(&self, source: &Source, is_baseline: bool) -> SimulationOptions {
         SimulationOptions {
             level: source.root.join(&self.level),
             seconds: self.seconds,
             game_speed: self.speed,
+            chunk_side: if is_baseline {
+                self.baseline_chunk_side
+            } else {
+                self.candidate_chunk_side
+            },
+            time_grid_queries: false,
             fighter_stress_cap: None,
             fighter_stress_caps: (!self.caps.is_empty()).then(|| {
                 self.caps
@@ -161,12 +171,11 @@ impl NativeBenchmarkConfig {
     fn validate_native_result(&self, value: &Value, index: usize) -> Result<()> {
         let ticks = (self.seconds * 60.0).ceil() as u64;
 
-        if value["schema_version"] != 3
+        if !native::has_valid_frame_memory(value)
             || value["workload"]["requested_ticks"].as_u64() != Some(ticks)
             || value["workload"]["completed_ticks"].as_u64() != Some(ticks)
             || value["workload"]["measured_ticks"].as_u64() != Some(ticks)
             || value["workload"]["game_speed"].as_u64() != Some(self.speed.into())
-            || value["memory"]["frame_overflow_count"] != 0
         {
             return Err("Unsupported or incomplete native benchmark result.".into());
         }
@@ -483,7 +492,7 @@ fn collect_native_captures(
         let directory = run.path(&format!("runs/{}-{}", item.sequence, item.side));
         let output = native::run_revision_workload(
             &source.root,
-            &config.simulation_options(source),
+            &config.simulation_options(source, item.side == "baseline"),
             Some(&directory),
         )?;
         let values = parse_json_lines(&output)?;

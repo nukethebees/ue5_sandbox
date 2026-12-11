@@ -6,6 +6,7 @@
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include <ioj/levels/authoring/identifiers.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -14,18 +15,41 @@
 
 #include <SandboxCoreEngine/strings.h>
 
+#include <CoreGlobals.h>
 #include <Engine/Level.h>
 #include <UObject/UnrealType.h>
 
 #include <algorithm>
+#include <type_traits>
 #include <utility>
 
 namespace ioj::editor {
 
 namespace {
-auto proxy_label_prefix(levels::EntityArchetype archetype, ETestTeam team) -> FString {
-    auto const team_name{StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(team))};
-    return (to_fstring(levels::to_string(archetype)) + TEXT("-") + team_name + TEXT("-")).ToLower();
+auto proxy_kind(levels::EntityArchetype archetype, auto const& proxy) -> FString {
+    auto kind{to_fstring(levels::to_string(archetype))};
+    if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, ATestStaticTurretsProxy>) {
+        kind = proxy.weapon == ETurretWeapon::Beam ? TEXT("turret-beam") : TEXT("turret-laser");
+    } else if constexpr (std::is_same_v<std::remove_cvref_t<decltype(proxy)>, APowerProxyBase>) {
+        if (proxy.IsA(APowerGeneratorProxy::StaticClass())) {
+            kind = TEXT("power-generator");
+        } else if (proxy.IsA(APowerRelayProxy::StaticClass())) {
+            kind = TEXT("power-relay");
+        }
+    }
+
+    return kind;
+}
+
+auto proxy_label_prefix(levels::EntityArchetype archetype, auto const& proxy) -> FString {
+    auto const kind{proxy_kind(archetype, proxy)};
+    if (levels::is_unowned(archetype)) {
+        return (kind + TEXT("-")).ToLower();
+    }
+
+    auto const team_name{
+        StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(proxy.get_team()))};
+    return (kind + TEXT("-") + team_name + TEXT("-")).ToLower();
 }
 
 bool has_indexed_label(FString const& label, FString const& prefix) {
@@ -57,10 +81,22 @@ void assign_proxy_labels(ULevel const& level, TSet<AActor*> const* selected) {
     };
     TArray<Candidate> pending;
     scene.for_each_scene_actor([&](auto& actor, levels::EntityArchetype archetype) {
+        if (selected && selected->Contains(&actor) && !GIsTransacting) {
+            FString root{TEXT("Unowned")};
+            if (!levels::is_unowned(archetype)) {
+                auto team{ETestTeam::White};
+                if constexpr (requires { actor.get_team(); }) {
+                    team = actor.get_team();
+                }
+                root = StaticEnum<ETestTeam>()->GetNameStringByValue(static_cast<int64>(team));
+            }
+            actor.SetFolderPath(FName{root / proxy_kind(archetype, actor)});
+        }
+
         if constexpr (requires { actor.custom_name; }) {
             if (!selected || selected->Contains(&actor)) {
                 if (actor.custom_name.IsNone()) {
-                    pending.Add(Candidate{&actor, proxy_label_prefix(archetype, actor.get_team())});
+                    pending.Add(Candidate{&actor, proxy_label_prefix(archetype, actor)});
                     return;
                 }
                 actor.SetActorLabel(actor.custom_name.ToString());
@@ -182,9 +218,13 @@ auto s7_actor_label_for_id(FString const& id) -> FString {
     return id == TEXT("none") ? FString{TEXT("'none")} : id;
 }
 
-void restore_s7_actor_name(AActor& actor, FString const& id, AActor const* previous) {
+void restore_s7_proxy_identity(AActor& actor,
+                               FString const& id,
+                               AActor const* previous,
+                               FString const& team_folder) {
     auto label{s7_actor_label_for_id(id)};
     SceneActors::visit_scene_actor(actor, [&](auto& proxy, auto archetype) {
+        actor.SetFolderPath(FName{team_folder / proxy_kind(archetype, proxy)});
         if constexpr (requires { proxy.custom_name; }) {
             using Proxy = std::remove_cvref_t<decltype(proxy)>;
             auto const* prior{Cast<Proxy>(previous)};
@@ -193,7 +233,7 @@ void restore_s7_actor_name(AActor& actor, FString const& id, AActor const* previ
                     id) {
                 proxy.custom_name = prior->custom_name;
                 label = prior->custom_name.ToString();
-            } else if (!has_indexed_label(id, proxy_label_prefix(archetype, proxy.get_team()))) {
+            } else if (!has_indexed_label(id, proxy_label_prefix(archetype, proxy))) {
                 proxy.custom_name = FName{*label};
             }
         }
@@ -219,18 +259,21 @@ auto resolve_s7_level_actor(AActor const& actor) -> TOptional<FS7LevelResolvedAc
     return result;
 }
 
-auto s7_level_actor_class(levels::EntityArchetype const archetype,
+auto s7_level_actor_class(levels::EntitySpawnDefinition const& entity,
                           USpaceGameLevelConfig const& config) -> UClass* {
     UClass* type{};
-    SceneActors::visit_archetype(archetype, [&]<typename Actor>() {
+    SceneActors::visit_archetype(entity.archetype, [&]<typename Actor>() {
         if constexpr (std::is_same_v<Actor, ATestSpaceShip>) {
             type = config.classes.player_ship_class.Get();
         } else if constexpr (std::is_same_v<Actor, ATestCapitalShipProxy>) {
             type = config.classes.capital_ship_proxy_class.Get();
         } else if constexpr (std::is_same_v<Actor, ATestStaticTurretsProxy>) {
             type = config.classes.static_turret_proxy_class.Get();
+        } else if constexpr (std::is_same_v<Actor, APowerProxyBase>) {
+            type = entity.power_node_mode == sim::PowerNodeMode::Relay
+                     ? APowerRelayProxy::StaticClass()
+                     : APowerGeneratorProxy::StaticClass();
         } else {
-            static_assert(std::is_same_v<Actor, ATestFighterProxy>);
             type = Actor::StaticClass();
         }
     });

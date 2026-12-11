@@ -43,6 +43,51 @@
     (value FullAuto :display-name "Full Auto" :serialized-name "full-auto")
     (projections (cpp))))
 
+(schema power_node_mode
+  :header "native/levels/lib/include/ioj/sim/infrastructure/power_node_mode.h"
+  :header-include "ioj/sim/infrastructure/power_node_mode.h"
+  :namespace ioj::sim
+  (enum PowerNodeMode std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    :enum-array true
+    (value Generator :serialized-name "generator")
+    (value Relay :serialized-name "relay")
+    (projections (cpp))))
+
+(schema resource_building_mode
+  :header "native/levels/lib/include/ioj/sim/infrastructure/resource_building_mode.h"
+  :header-include "ioj/sim/infrastructure/resource_building_mode.h"
+  :namespace ioj::sim
+  (enum ResourceBuildingMode std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    (value Consumer :serialized-name "consumer")
+    (value Producer :serialized-name "producer")
+    (projections (cpp))))
+
+(schema resource_type
+  :header "native/levels/lib/include/ioj/sim/infrastructure/resource_type.h"
+  :header-include "ioj/sim/infrastructure/resource_type.h"
+  :namespace ioj::sim
+  (enum ResourceType std::uint8_t
+    :native-api true :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    :enum-array true
+    (value Honey :serialized-name "honey")
+    (value Pollen :serialized-name "pollen")
+    (value Wax :serialized-name "wax")
+    (value RoyalJelly :serialized-name "royal-jelly")
+    (projections (cpp))))
+
+(schema native_turret_weapon
+  :header "native/levels/lib/include/ioj/sim/turrets/turret_weapon.h"
+  :header-include "ioj/sim/turrets/turret_weapon.h"
+  :namespace ioj::sim
+  (enum TurretWeapon @native_uint8
+    :native-api true
+    :helpers (traits to-serialized-string try-parse-serialized)
+    (value Projectile :serialized-name "projectile")
+    (value Beam :serialized-name "beam")
+    (projections (cpp))))
+
 (schema native_run_end_reason
   :header "native/levels/lib/include/ioj/sim/levels/run_end_reason.h"
   :header-include "ioj/sim/levels/run_end_reason.h"
@@ -56,5 +101,6 @@
     (value WorldEnd :serialized-name "world_end")
     (projections (cpp))))
 
-(export native_boost_brake_state native_ship_laser_mode native_laser_firing_state
+(export power_node_mode resource_building_mode resource_type native_turret_weapon
+  native_boost_brake_state native_ship_laser_mode native_laser_firing_state
   native_ship_trigger_mode native_run_end_reason)

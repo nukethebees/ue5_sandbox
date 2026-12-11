@@ -10,7 +10,7 @@
   native_index_span native_fighter_navigation_counters native_player_input_kind
   native_player_event_kind)
 (import native-levels native_level_camera native_campaign native_team native_levels_entity_archetype
-  s7_ast_error_code native_levels_diagnostic_code)
+  team_relation team_pair s7_ast_error_code native_levels_diagnostic_code)
 (import level-inputs logic_payloads positional_inputs entity_spawn_definition level_inputs
   s7_constructors)
 (import profile-saves score_record profile_metadata profile_snapshot profile_selection)
@@ -22,12 +22,15 @@
 (import application-work menu_destination application_work)
 (import cpu-simd-capabilities cpu_simd_capabilities)
 (import simulation-settings tick_settings player_sim_config capital_ship_sim_config
-  turret_sim_config hud_settings geometry_shapes entity_definitions entity_geometry settings_values)
+  turret_sim_config hud_settings geometry_shapes entity_definitions entity_geometry settings_values
+  repair_craft_sim_config beam_weapon_settings aggression_settings influence_grid_settings
+  debug_window_settings ordnance_settings economy_settings)
 (import s7-starfield-settings starfield_settings)
 (import s7-presentation-settings spark_range_endpoints presentation_sparks presentation_space_dust
   presentation_styles presentation_player presentation_lasers presentation_turrets
   presentation_soft_target presentation_entity_overlay presentation_radar presentation_settings
-  hud_changes)
+  hud_changes presentation_energy_bomb presentation_fighters presentation_repair_craft
+  beam_presentation presentation_capitals)
 (import native-traces native_line_traces native_trace_hits)
 (import native-collision native_entity_overlaps)
 (import native-entity-cell-data native_cell_coords native_entity_cell_data)
@@ -38,7 +41,8 @@
 (import native-entity-history native_entity_history)
 (import native-entity-type native_entity_type)
 (import native-simulation-enums native_boost_brake_state native_ship_laser_mode
-  native_laser_firing_state native_ship_trigger_mode native_run_end_reason)
+  native_laser_firing_state native_ship_trigger_mode native_run_end_reason power_node_mode
+  resource_building_mode resource_type native_turret_weapon)
 (import native-entity-id native_entity_id)
 (import task-instruction task_instruction)
 (import task-handles task_instruction_handle task_id)
@@ -54,7 +58,8 @@
 (import native-rotators native_rotators_3f)
 (import level-definition level_runtime_events_change_points_events level_spawn_tables)
 (import batch-game fighters_soa capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities
-  fighter_spawn_queue_soa turrets_soa laser_hit_details)
+  fighter_spawn_queue_soa turrets_soa laser_hit_details repair_craft_soa)
+(import energy-beams energy_beam_types energy_beam_rows beam_position_updates beam_endpoint_updates)
 (import sandbox-ismc sandbox_ismc_quat32 sandbox_ismc_render)
 (import facades player_phase_interface lasers_phase_interface capital_ships_phase_interface
   capital_ships_spawn_interface fighters_phase_interface turrets_phase_interface

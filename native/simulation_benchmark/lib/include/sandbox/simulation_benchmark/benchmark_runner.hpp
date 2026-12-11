@@ -1,8 +1,13 @@
 #pragma once
 
+#include <ioj/enum_array.h>
 #include <ioj/frequency.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/memory/bump_resource.h>
+#include <ioj/memory/statistics.h>
+#include <ioj/sim/collision/chunk_directory.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
@@ -28,6 +33,16 @@ struct FramePresenter {
 
     void* context{};
     Result (*present)(void*, double, Completion const&){};
+};
+
+struct WorkloadState {
+    EnumArray<std::int32_t, sim::EntityType> entity_counts{};
+    std::uint32_t generators{};
+    std::uint32_t relays{};
+    std::uint32_t producers{};
+    std::uint32_t consumers{};
+    std::uint32_t powered_consumers{};
+    std::uint64_t delivered_resource_units{};
 };
 
 struct BenchmarkResult {
@@ -56,6 +71,8 @@ struct BenchmarkResult {
     std::uint32_t maximum_measured_fighters{};
     std::uint32_t fighter_spawns_during_measurement{};
     std::uint32_t lasers_spawned_during_measurement{};
+    WorkloadState initial_state{};
+    WorkloadState final_state{};
     std::uint32_t initial_capital_ships{};
     std::uint32_t initial_turrets{};
     std::int32_t alive_entities{};
@@ -65,12 +82,24 @@ struct BenchmarkResult {
     std::uint32_t active_lasers{};
     std::uint32_t lasers_spawned{};
     std::uint32_t peak_fighters{};
+    std::uint32_t peak_active_lasers{};
     std::size_t frame_memory_capacity_bytes{};
     std::size_t frame_memory_peak_claimed_bytes{};
     std::size_t frame_memory_peak_payload_bytes{};
     std::uint64_t frame_memory_total_padding_bytes{};
     std::uint64_t frame_memory_total_root_claims{};
-    std::uint64_t frame_memory_overflow_count{};
+    std::uint64_t frame_memory_growth_count{};
+    std::size_t tick_retained_bytes{};
+    std::size_t phase_retained_bytes{};
+    std::size_t arena_used_bytes{};
+    std::size_t arena_capacity_bytes{};
+    memory::Statistics game_memory{};
+    std::size_t level_used_bytes{};
+    std::size_t level_capacity_bytes{};
+    GridQueryTiming grid_query_timing{};
+    sim::collision::CollisionGridStatistics grid{};
+    std::uint64_t initial_dynamic_build_nanoseconds{};
+    std::uint64_t initial_static_build_nanoseconds{};
     unsigned int hardware_threads{};
     std::string compiler{};
     std::string build_type{};
@@ -89,6 +118,7 @@ struct BenchmarkResult {
                                     levels::LevelDefinition const& level,
                                     sim::LevelSim& simulation,
                                     std::pmr::memory_resource& memory,
+                                    memory::BumpResource const& game_arena,
                                     FramePresenter presentation = {})
     -> std::expected<BenchmarkResult, std::string>;
 auto run_count(BenchmarkOptions const& options) -> std::size_t;

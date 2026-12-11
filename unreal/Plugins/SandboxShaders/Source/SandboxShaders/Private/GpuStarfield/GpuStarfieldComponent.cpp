@@ -483,6 +483,10 @@ UGpuStarfieldComponent::UGpuStarfieldComponent() {
     bCastStaticShadow = false;
     CanCharacterStepUpOn = ECB_No;
 
+#if WITH_EDITOR
+    bSelectable = false;
+#endif
+
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> const material{
         TEXT("/SandboxShaders/GpuStarfield/M_GpuStarfield.M_GpuStarfield")};
     if (material.Succeeded()) {

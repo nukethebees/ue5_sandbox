@@ -19,11 +19,20 @@ auto add_benchmark_command(CLI::App& app, BenchmarkOptions& options) -> CLI::App
     command
         ->add_option("--game-speed", options.game_speed, "Requested initial simulation time scale")
         ->check(CLI::PositiveNumber);
+    command->add_option("--chunk-side", options.chunk_side, "Collision chunk side in logical cells")
+        ->check(CLI::IsMember({16, 32}));
+    command->add_flag_function(
+        "--time-grid-queries",
+        [&options](std::int64_t count) {
+            options.grid_query_timing = count > 0 ? GridQueryTiming::Enabled : GridQueryTiming::Disabled;
+        },
+        "Record collision query counts and time");
     command
         ->add_option("--wait-for-profiler",
                      options.profiler_connection_timeout_seconds,
                      "Wait for a profiler connection before timing, up to this many seconds")
         ->check(CLI::PositiveNumber);
+    command->add_option("--stop-file", options.stop_file, "Stop when this file appears");
     command
         ->add_option("--fighter-stress-cap",
                      options.fighter_stress_cap,

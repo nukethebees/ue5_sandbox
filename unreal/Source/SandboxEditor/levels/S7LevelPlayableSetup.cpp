@@ -24,6 +24,8 @@
 #include <ScopedTransaction.h>
 #include <UObject/StrongObjectPtr.h>
 
+#include <algorithm>
+
 namespace ioj::editor {
 namespace s7_level_playable_setup_detail {
 inline constexpr TCHAR game_mode_class_path[]{
@@ -36,7 +38,11 @@ auto validate_playable_s7_definition(levels::LevelDefinition const& definition,
     -> S7AuthoringResult<void> {
     using Result = S7AuthoringResult<void>;
     TArray<FString> errors;
-    resources.get_validation_errors(errors, true, definition.settings().presentation);
+    auto const uses_repair_craft{std::ranges::any_of(definition.entities(), [](auto const& entity) {
+        return entity.archetype == levels::EntityArchetype::RepairCraft;
+    })};
+    resources.get_validation_errors(
+        errors, true, definition.settings().presentation, uses_repair_craft);
     if (!errors.IsEmpty()) {
         return ioj::err<Result>(FString::Join(errors, TEXT("\n")));
     }

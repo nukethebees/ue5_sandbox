@@ -1,6 +1,7 @@
 #include "ioj/sim/batch_operations.h"
 
 #include <ioj/column_math.h>
+#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/health.h>
@@ -14,7 +15,9 @@ void sort_removal_indices(std::pmr::vector<std::uint32_t>& local_indices_to_remo
     std::ranges::sort(local_indices_to_remove, std::greater{});
 }
 
-void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
+void resolve_damage_events(DamageResolution const& damage,
+                           EntityType type,
+                           Health maximum,
                            EntityLookupTable const& lookup,
                            vectors3f::ConstView const locations,
                            HealthView const healths,
@@ -22,6 +25,7 @@ void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
                            EntityDeathInfo& entity_death_info) {
     SANDBOX_PROFILE_SCOPE("resolve_damage_events");
 
+    auto const damage_events{damage.queue.events_for(type)};
     auto const n_direct_events{damage_events.num()};
     auto const removal_count{local_indices_to_remove.size()};
     auto const death_count{entity_death_info.num()};
@@ -43,22 +47,22 @@ void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
         auto const element{static_cast<std::size_t>(event_index)};
         auto const id{damaged_entities[element]};
         auto const local_index{handles[id.index()].index()};
-        if (is_dead(healths.health(id))) {
+        auto const current{healths.health(id)};
+        if (is_dead(current)) {
             continue;
         }
         auto const requested_damage{damage_amounts[element]};
         if (requested_damage == 0) {
             continue;
         }
-        auto health{healths.health(id)};
-        health.set_value(health.value() - requested_damage);
+        auto const instigator{instigators[element]};
+        auto const health{damage.apply(id, instigator, current, maximum, requested_damage)};
         healths.set_health(id, health);
         if (is_alive(health)) {
             continue;
         }
 
         local_indices_to_remove[static_cast<std::size_t>(current_removal_count++)] = local_index;
-        auto const instigator{instigators[element]};
         auto const reason{instigator.is_valid() ? DeathReason::Combat : DeathReason::Unknown};
         death_reasons[current_death_count] = reason;
         victims[current_death_count] = id;

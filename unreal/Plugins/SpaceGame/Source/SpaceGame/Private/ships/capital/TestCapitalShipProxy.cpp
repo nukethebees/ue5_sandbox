@@ -1,6 +1,9 @@
 #include "SpaceGame/ships/capital/TestCapitalShipProxy.h"
 
 #include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
+#include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 
 #include <SandboxCoreEngine/uobject_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -31,15 +34,15 @@ ATestCapitalShipProxy::ATestCapitalShipProxy()
 void ATestCapitalShipProxy::OnConstruction(FTransform const& transform) {
     Super::OnConstruction(transform);
 
-    refresh_mesh();
+    refresh_preview();
 }
 
 void ATestCapitalShipProxy::set_preview_palette(FTeamColours const& colours) {
     preview_colours_ = colours;
-    refresh_mesh();
+    refresh_preview();
 }
 
-void ATestCapitalShipProxy::refresh_mesh() {
+void ATestCapitalShipProxy::refresh_preview() {
     auto const* config{s7_level_config::load_canonical()};
     if (!IsValid(config)) {
         UE_LOG(LogSandbox, Warning, TEXT("Capital preview requires the shared level asset."));
@@ -85,7 +88,7 @@ void ATestCapitalShipProxy::PostRegisterAllComponents() {
     bool const editor_world{IsValid(world) && world->WorldType == EWorldType::Editor};
     SetActorTickEnabled(editor_world);
     if (editor_world && HasAnyFlags(RF_WasLoaded)) {
-        refresh_mesh();
+        refresh_preview();
     }
 }
 

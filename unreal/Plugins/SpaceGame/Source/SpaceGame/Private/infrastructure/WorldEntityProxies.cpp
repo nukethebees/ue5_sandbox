@@ -1,0 +1,101 @@
+#include "SpaceGame/infrastructure/WorldEntityProxies.h"
+
+#include <SpaceGame/editor/RangePreview.h>
+#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGamePresentation/presentation/WorldEntityMeshes.h>
+
+#if WITH_EDITOR
+#include <ioj/settings/settings_values.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+
+#include <SandboxCoreEngine/VectorConversion.h>
+#endif
+
+#include <Components/StaticMeshComponent.h>
+#include <Engine/StaticMesh.h>
+#include <UObject/UnrealType.h>
+
+namespace ioj {
+auto AMineProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return config.world_meshes.mine;
+}
+
+#if WITH_EDITOR
+bool AMineProxy::CanEditChange(FProperty const* property) const {
+    return Super::CanEditChange(property) && property->GetFName() != TEXT("team");
+}
+#endif
+
+auto AAsteroidProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return config.world_meshes.asteroid;
+}
+
+#if WITH_EDITOR
+bool AAsteroidProxy::CanEditChange(FProperty const* property) const {
+    return Super::CanEditChange(property) && property->GetFName() != TEXT("team");
+}
+#endif
+
+auto AResourceDepositProxy::preview_mesh(USpaceGameLevelConfig const& config) const
+    -> UStaticMesh* {
+    return config.world_meshes.mesh(EWorldMesh::ResourceDeposit);
+}
+
+APowerProxyBase::APowerProxyBase() {
+#if WITH_EDITORONLY_DATA
+    connection_range_preview_ =
+        CreateEditorOnlyDefaultSubobject<UStaticMeshComponent>(TEXT("ConnectionRangePreview"));
+    if (connection_range_preview_) {
+        connection_range_preview_->SetupAttachment(RootComponent);
+        editor::configure_range_preview(*connection_range_preview_);
+    }
+#endif
+}
+
+auto APowerProxyBase::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return node_mode() == EPowerNodeMode::Generator ? config.world_meshes.generator
+                                                    : config.world_meshes.relay;
+}
+
+#if WITH_EDITOR
+void APowerProxyBase::refresh_range_previews(settings::SettingsValues const& settings,
+                                             FLinearColor const& colour) {
+    auto const& geometry{settings.entity_geometry};
+    auto const mode{node_mode() == EPowerNodeMode::Generator ? sim::PowerNodeMode::Generator
+                                                             : sim::PowerNodeMode::Relay};
+    auto const& socket{mode == sim::PowerNodeMode::Generator ? geometry.generator_power_out_socket
+                                                             : geometry.relay_power_out_socket};
+    auto const centre{GetActorTransform().TransformPositionNoScale(to_unreal(socket.location))};
+    auto const alpha{settings.presentation.range_preview.alpha};
+
+    if (connection_range_preview_) {
+        editor::update_range_preview(*connection_range_preview_,
+                                     centre,
+                                     settings.economy.connection_range(mode),
+                                     colour,
+                                     alpha,
+                                     show_connection_range);
+    }
+}
+#endif
+
+auto APointsFactoryProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return config.world_meshes.points_factory;
+}
+
+auto AResourceBuildingProxy::preview_mesh(USpaceGameLevelConfig const& config) const
+    -> UStaticMesh* {
+    return resource_building_mode == EResourceBuildingMode::Consumer ? config.world_meshes.consumer
+                                                                     : config.world_meshes.producer;
+}
+
+auto ATransportProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return config.world_meshes.transport;
+}
+
+auto AMissilePlatformProxy::preview_mesh(USpaceGameLevelConfig const& config) const
+    -> UStaticMesh* {
+    return config.world_meshes.missile_platform;
+}
+
+}

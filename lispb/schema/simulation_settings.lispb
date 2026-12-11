@@ -48,12 +48,37 @@
     (finite-float spawn_delay 5f32)
     (member max_health @settings_positive_health :initializer #cpp{Health{5000}}cpp#)))
 
+(schema repair_craft_sim_config
+  :header "native/levels/lib/include/ioj/sim/repair_craft/repair_craft_sim_config.h"
+  :header-include "ioj/sim/repair_craft/repair_craft_sim_config.h"
+  :namespace ioj::sim
+  (record RepairCraftSimConfig :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "repair-craft"
+    (member health @settings_positive_health :initializer #cpp{Health{100}}cpp#)
+    (member speed @settings_nonnegative_float :initializer #cpp{20000.f}cpp#)
+    (member repair_range @settings_nonnegative_float :initializer #cpp{10000.f}cpp#)
+    (member repair_per_tick @settings_nonnegative_int :initializer 5)
+    (projections (cpp))))
+
+(schema beam_weapon_settings
+  :header "native/levels/lib/include/ioj/sim/beam_weapon_settings.h"
+  :header-include "ioj/sim/beam_weapon_settings.h"
+  :namespace ioj::sim
+  (record BeamWeaponSettings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "beam-weapon"
+    (member damage_per_second @settings_nonnegative_float :initializer 60f32)
+    (member max_distance @settings_nonnegative_float :initializer #cpp{40000.f}cpp#)
+    (projections (cpp))))
+
 (schema turret_sim_config
   :header "native/levels/lib/include/ioj/sim/turrets/turret_sim_config.h"
   :header-include "ioj/sim/turrets/turret_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record TurretSimConfig "turrets"
     (finite-float detection_radius 3000f32)
+    (member beam ioj::sim::BeamWeaponSettings :initializer #cpp{}cpp#)
+    (member beam_burst_seconds @settings_positive_float :initializer 3f32)
+    (member beam_cooldown_seconds @settings_positive_float :initializer 2f32)
     (member target_refresh_frequency @settings_positive_float :initializer 5f32)
     (member fire_point_offset @native_vector_3f :initializer #cpp{}cpp# :s7-exclude true)
     (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
@@ -104,12 +129,127 @@
     (member capital_ship ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member fighter ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member turret ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member repair_craft ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member mine ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member resource_deposit ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member asteroid ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member generator ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member relay ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member points_factory ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member resource_building ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member resource_producer ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member transport ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member missile_platform ioj::settings::MeshBounds :initializer #cpp{{}, {1400.f, 1000.f, 700.f}}cpp#)
+    (member missile ioj::settings::MeshBounds :initializer #cpp{{}, {150.f, 100.f, 100.f}}cpp#)
+    (member missile_platform_fire_socket ioj::settings::AttachmentTransform :initializer #cpp{{1500., 0., 0.}}cpp#)
+    (member missile_platform_power_socket ioj::settings::AttachmentTransform :initializer #cpp{{0., 0., 700.}}cpp#)
+    (member turret_power_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member generator_power_in_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member generator_power_out_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member relay_power_in_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member relay_power_out_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member points_factory_power_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member resource_building_power_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
+    (member resource_building_dock_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member fighter_launch_points @geometry_launch_points :initializer #cpp{}cpp#)
     (member fighter_fire_point_distance float :initializer #cpp{}cpp#)
     (member player_body ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member player_left_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member player_middle_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member player_right_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)))
+
+(schema aggression_settings
+  :header "native/levels/lib/include/ioj/settings/aggression.h"
+  :header-include "ioj/settings/aggression.h"
+  :namespace ioj::settings
+  (record Aggression :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "aggression"
+    (member half_life_seconds @settings_positive_double :initializer 60.0)
+    (member half_saturation @settings_positive_double :initializer 800.0)
+    (projections (cpp))))
+
+(schema influence_grid_settings
+  :header "native/levels/lib/include/ioj/settings/influence_grid.h"
+  :header-include "ioj/settings/influence_grid.h"
+  :namespace ioj::settings
+  (record InfluenceGrid :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "influence-grid"
+    (member level_size @native_vector_3f :initializer #cpp{2000000.f, 2000000.f, 600000.f}cpp# :finite true)
+    (member cell_size @native_vector_3f :initializer #cpp{50000.f, 50000.f, 25000.f}cpp# :finite true)
+    (member capital_minimum_spacing float :initializer 50000f32 :finite true :nonnegative true)
+    (member capital_maximum_spacing float :initializer 100000f32 :finite true :nonnegative true)
+    (member capital_speed float :initializer 5000f32 :finite true :nonnegative true)
+    (member fighter_protection_ratio float :initializer 0.5f32 :finite true :nonnegative true)
+    (member loss_half_life_seconds float :initializer 30f32 :finite true :positive true)
+    (member flank_loss_threshold float :initializer 3f32 :finite true :nonnegative true)
+    (member flank_minimum_exposure_reduction float :initializer 0.25f32 :finite true :nonnegative true :maximum 1)
+    (member flank_maximum_extra_distance float :initializer 0.5f32 :finite true :nonnegative true)
+    (projections (cpp))))
+
+(schema debug_window_settings
+  :header "native/levels/lib/include/ioj/settings/debug_window.h"
+  :header-include "ioj/settings/debug_window.h"
+  :namespace ioj::settings
+  (record DebugWindow :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "debug-window"
+    (member influence_view_size_km @native_vector_3f :initializer #cpp{4.f, 4.f, 4.f}cpp# :finite true)
+    (member influence_slice_count std::int32_t :initializer 6 :minimum 1 :maximum 64)
+    (projections (cpp))))
+
+(schema ordnance_settings
+  :header "native/levels/lib/include/ioj/sim/ordnance/settings.h"
+  :header-include "ioj/sim/ordnance/settings.h"
+  :namespace ioj::sim::ordnance
+  (record Settings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "ordnance"
+    (member player_missile_speed float :initializer #cpp{30000.f}cpp# :finite true :nonnegative true)
+    (member player_missile_lifetime float :initializer #cpp{2.f}cpp# :finite true :nonnegative true)
+    (member player_missile_radius float :initializer #cpp{15000.f}cpp# :finite true :nonnegative true)
+    (member mine_radius float :initializer #cpp{8000.f}cpp# :finite true :nonnegative true)
+    (member player_missile_damage std::int32_t :initializer 300 :minimum 0)
+    (member mine_damage std::int32_t :initializer 150 :minimum 0)
+    (member missile_health std::int32_t :initializer 5 :minimum 1)
+    (member missile_speed float :initializer 50000f32 :finite true :nonnegative true)
+    (member missile_lifetime float :initializer 8f32 :finite true :nonnegative true)
+    (member missile_damage std::int32_t :initializer 300 :minimum 0)
+    (member missile_radius float :initializer 10000f32 :finite true :nonnegative true)
+    (member platform_cooldown float :initializer 30f32 :finite true :positive true)
+    (member platform_start_stagger float :initializer 5f32 :finite true :nonnegative true)
+    (member platform_turn_degrees_per_second float :initializer 60f32 :finite true :nonnegative true)
+    (member platform_aim_tolerance_degrees float :initializer 5f32 :finite true :nonnegative true :maximum 180)
+    (member platform_range float :initializer 200000f32 :finite true :nonnegative true)
+    (projections (cpp))))
+
+(schema economy_settings
+  :header "native/levels/lib/include/ioj/sim/infrastructure/economy_settings.h"
+  :header-include "ioj/sim/infrastructure/economy_settings.h"
+  :namespace ioj::sim
+  (record EconomySettings :comparison equality :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "economy"
+    (member generator_connection_range float :initializer #cpp{250000.f}cpp# :finite true :nonnegative true)
+    (member relay_connection_range float :initializer #cpp{100000.f}cpp# :finite true :nonnegative true)
+    (function connection_range float :const true :noexcept true
+      :body ("return mode == PowerNodeMode::Generator ? generator_connection_range : relay_connection_range;")
+      (parameter mode ioj::sim::PowerNodeMode))
+    (member link_radius float :initializer #cpp{1000.f}cpp# :finite true :nonnegative true)
+    (member turret_link_radius float :initializer 10f32 :finite true :nonnegative true)
+    (member production_period float :initializer #cpp{5.f}cpp# :finite true :nonnegative true)
+    (member transport_speed float :initializer #cpp{10000.f}cpp# :finite true :nonnegative true)
+    (member transfer_range float :initializer #cpp{1500.f}cpp# :finite true :nonnegative true)
+    (member deposit_collection_radius float :initializer #cpp{25000.f}cpp# :finite true :positive true)
+    (member link_damage_per_tick std::int32_t :initializer 250 :minimum 0)
+    (member power_link_check_interval_ticks std::uint32_t :initializer 3 :minimum 1)
+    (member building_guard_force float :initializer #cpp{8.f}cpp# :finite true :nonnegative true)
+    (member supplied_guard_force float :initializer #cpp{2.f}cpp# :finite true :nonnegative true)
+    (member power_income_attack_weight float :initializer 0.1f32 :finite true :nonnegative true)
+    (member power_weapon_attack_weight float :initializer 1f32 :finite true :nonnegative true)
+    (member factory_points std::int32_t :initializer 5 :minimum 0)
+    (member pickup_points std::int32_t :initializer 1 :minimum 0)
+    (member delivery_points std::int32_t :initializer 3 :minimum 0)
+    (member hauler_capacity std::uint32_t :initializer 10 :minimum 1)
+    (member hauler_mining_rate float :initializer 1f32 :finite true :positive true)
+    (member deposit_delivery_points std::int32_t :initializer 100 :minimum 0)
+    (projections (cpp))))
 
 (schema settings_values
   :header "native/levels/lib/include/ioj/settings/settings_values.h"
@@ -125,9 +265,16 @@
     (member fighters ioj::sim::FighterSimConfig :initializer #cpp{}cpp#)
     (member turrets ioj::sim::TurretSimConfig :initializer #cpp{}cpp#)
     (member collision_grid ioj::sim::OverlapResponseConfig :initializer #cpp{}cpp#)
+    (member ordnance ioj::sim::ordnance::Settings :initializer #cpp{}cpp#)
+    (member economy ioj::sim::EconomySettings :initializer #cpp{}cpp#)
+    (member repair_craft ioj::sim::RepairCraftSimConfig :initializer #cpp{}cpp#)
+    (member influence_grid ioj::settings::InfluenceGrid :initializer #cpp{}cpp#)
+    (member aggression ioj::settings::Aggression :initializer #cpp{}cpp#)
+    (member debug_window ioj::settings::DebugWindow :initializer #cpp{}cpp#)
     (member hud ioj::sim::HudSettings :initializer #cpp{}cpp#)
     (member presentation ioj::settings::Presentation :initializer #cpp{}cpp#)
     (member starfield ioj::starfield::Settings :initializer #cpp{}cpp#)))
 
-(export tick_settings player_sim_config capital_ship_sim_config turret_sim_config hud_settings
+(export repair_craft_sim_config beam_weapon_settings aggression_settings influence_grid_settings
+  debug_window_settings ordnance_settings economy_settings tick_settings player_sim_config capital_ship_sim_config turret_sim_config hud_settings
   geometry_shapes entity_definitions entity_geometry settings_values)

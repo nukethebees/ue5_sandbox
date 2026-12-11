@@ -9,22 +9,27 @@
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
+#include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 #include <SandboxShaders/GpuStarfield/GpuStarfieldActor.h>
 
 #include "Logging/LogVerbosity.h"
 #include <Components/InstancedStaticMeshComponent.h>
 #include <CoreGlobals.h>
 #include <Engine/GameInstance.h>
+#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <Kismet/GameplayStatics.h>
+#include <Materials/MaterialInterface.h>
 #include <Misc/Paths.h>
 #include <SandboxISMCComponent.h>
+#include <UObject/ConstructorHelpers.h>
 
 #include <expected>
 #include <optional>
@@ -41,13 +46,39 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     RootComponent = collision_grid_visualization;
     laser_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Lasers"));
     laser_instances_->SetupAttachment(RootComponent);
+    beam_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Beams"));
+    beam_instances_->SetupAttachment(RootComponent);
+    bomb_renderer_ = CreateDefaultSubobject<UEnergyBombRendererComponent>(TEXT("Bombs"));
+    bomb_renderer_->SetupAttachment(RootComponent);
     spark_renderer_ = CreateDefaultSubobject<USparkRendererComponent>(TEXT("Sparks"));
     spark_renderer_->SetupAttachment(RootComponent);
     capital_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("CapitalShips"));
     capital_instances_->SetupAttachment(RootComponent);
+    dying_capital_instances_ =
+        CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("DyingCapitalShips"));
+    dying_capital_instances_->SetupAttachment(RootComponent);
     fighter_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Fighters"));
     fighter_instances_->SetupAttachment(RootComponent);
+    repair_craft_instances_ =
+        CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RepairCraft"));
+    repair_craft_instances_->SetupAttachment(RootComponent);
+    for (auto const* name : {TEXT("Mines"),
+                             TEXT("Asteroids"),
+                             TEXT("Generators"),
+                             TEXT("Relays"),
+                             TEXT("PointsFactories"),
+                             TEXT("Consumers"),
+                             TEXT("Producers"),
+                             TEXT("Transports"),
+                             TEXT("MissilePlatforms"),
+                             TEXT("Missiles"),
+                             TEXT("ResourceDeposits")}) {
+        auto* instances{CreateDefaultSubobject<UInstancedStaticMeshComponent>(name)};
+        instances->SetupAttachment(RootComponent);
+        instances->SetMobility(EComponentMobility::Movable);
+        world_mesh_instances_.Add(instances);
+    }
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
     turret_instances_->SetupAttachment(RootComponent);
     soft_target_instances_ =
@@ -55,8 +86,20 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     soft_target_instances_->SetupAttachment(RootComponent);
 
     set_actor_component_mobility(*this, EComponentMobility::Static);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> const cylinder{
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder")};
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> const beam_material{
+        TEXT("/SpaceGame/Generated/Materials/M_TurretBeam.M_TurretBeam")};
+    batch::configure_ismc(*beam_instances_,
+                          {.mobility = EComponentMobility::Movable,
+                           .mesh = cylinder.Object.Get(),
+                           .material = beam_material.Object.Get(),
+                           .num_custom_data_floats = 3});
     laser_instances_->SetMobility(EComponentMobility::Movable);
+    bomb_renderer_->SetMobility(EComponentMobility::Movable);
+    dying_capital_instances_->SetMobility(EComponentMobility::Movable);
     fighter_instances_->SetMobility(EComponentMobility::Movable);
+    repair_craft_instances_->SetMobility(EComponentMobility::Movable);
     soft_target_instances_->SetMobility(EComponentMobility::Movable);
     bind_presentation_components();
 }
@@ -189,8 +232,10 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     }
 
     TArray<FString> messages;
-    level_config->get_validation_errors(
-        messages, is_presentation_enabled(), level.setup.presentation);
+    level_config->get_validation_errors(messages,
+                                        is_presentation_enabled(),
+                                        level.setup.presentation,
+                                        level.setup.authored_repair_craft_count != 0);
     if (!messages.IsEmpty()) {
         return fail(ELevelLoadErrorCode::InvalidLevelConfig, FString::Join(messages, TEXT("\n")));
     }
@@ -206,6 +251,10 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     status_ = frame.status;
     grid_ = level.grid;
     collision_visualization_ = level.setup.presentation.collision_visualization;
+    if (GetWorld()->WorldType == EWorldType::Game) {
+        collision_overlays_.bounds = level.setup.video_options.show_collision_bounds();
+        collision_overlays_.world_bounds = level.setup.video_options.show_world_bounds();
+    }
     refresh_collision_grid_visualization();
     if (is_presentation_enabled()) {
         presentation_host_.initialise(
@@ -238,8 +287,13 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
 /* **************************************** */
 void ATestBatchOrchestrator::bind_presentation_components() {
     presentation_host_.bind_components({.lasers = laser_instances_,
+                                        .beams = beam_instances_,
+                                        .bombs = bomb_renderer_,
                                         .capital_ships = capital_instances_,
+                                        .dying_capital_ships = dying_capital_instances_,
                                         .fighters = fighter_instances_,
+                                        .repair_craft = repair_craft_instances_,
+                                        .world_meshes = world_mesh_instances_,
                                         .turrets = turret_instances_,
                                         .sparks = spark_renderer_,
                                         .soft_targets = soft_target_instances_,
@@ -251,7 +305,7 @@ void ATestBatchOrchestrator::set_collision_overlays(FCollisionOverlayVisibility 
 }
 void ATestBatchOrchestrator::refresh_collision_grid_visualization() {
     TOptional<FCollisionGridVisualizationSettings> settings;
-    if ((collision_overlays_.grid || collision_overlays_.bounds) && is_presentation_enabled() &&
+    if (collision_overlays_.any() && is_presentation_enabled() &&
         IsValid(level_config) && has_level()) {
         auto const grid{grid_};
         settings.Emplace(FCollisionGridVisualizationSettings{

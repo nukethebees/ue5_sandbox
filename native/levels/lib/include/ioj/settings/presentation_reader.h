@@ -3,17 +3,32 @@
 
 #pragma once
 
+#include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/beam_presentation_reader.h"
+#include "ioj/settings/capital_presentation_reader.h"
+#include "ioj/settings/energy_bomb_reader.h"
 #include "ioj/settings/entity_overlay_reader.h"
+#include "ioj/settings/fighter_presentation_reader.h"
 #include "ioj/settings/laser_presentation_reader.h"
 #include "ioj/settings/player_presentation_reader.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/presentation_styles_reader.h"
+#include "ioj/settings/repair_craft_presentation_reader.h"
 #include "ioj/settings/spark_settings_reader.h"
 #include "ioj/settings/turret_presentation_reader.h"
 
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::Presentation> : RecordReader<settings::Presentation> {};
+struct TypeReader<settings::Presentation> : RecordReader<settings::Presentation> {
+    template <std::size_t I>
+    static void checks(auto&& check) {
+        if constexpr (I == 15ULL) {
+            check(constraints::nonnegative, constraints::finite);
+        }
+    }
+};
 
 } // namespace ioj::s7

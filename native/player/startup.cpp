@@ -228,6 +228,7 @@ auto run_player(CliArgs args,
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
+                            settings_path.parent_path(),
                             std::move(initial_catalog),
                             args.run_mode};
     timings.mark("Prepare application and input");

@@ -1,5 +1,6 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
+#include <ioj/quaternion.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -66,8 +67,9 @@ auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
 
 TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
     std::array const carriers{Team::Blue, Team::Blue};
-    LevelSim simulation{make_cap_battle(carriers, 3, 2, 0.f).compile(),
-                        *std::pmr::new_delete_resource()};
+    auto data{make_cap_battle(carriers, 3, 2, 0.f)};
+    data.runtime.influence_grid.capital_speed = 0.f;
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     start_and_tick(simulation);
     ASSERT_EQ(simulation.fighters().num_instances(), 3u);
 
@@ -87,7 +89,8 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
         std::ranges::find_if(ids, [issued](EntityId id) { return id.index() == issued; })};
     ASSERT_NE(replacement, ids.end());
     auto const row{static_cast<std::uint32_t>(replacement - ids.begin())};
-    EXPECT_NEAR(vector_at(fighters.view_locations(), row).x(), 0.f, 100.f);
+    EXPECT_NEAR(
+        simulation.entity_tables().locations.rows(EntityType::Fighter)[row].x(), 0.f, 100.f);
 }
 
 TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
@@ -100,15 +103,23 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
         {{200.f, 0.f, 100.f}, {0.f, 1.f, 0.f}},
     };
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
-    start_and_tick(simulation);
+    auto const tick_period{simulation.clock().tick_period()};
+    simulation.start();
+    simulation.advance(tick_period);
+    auto const& tables{simulation.entity_tables()};
+    auto const carrier_position{tables.locations.rows(EntityType::CapitalShip)[0]};
+    simulation.advance(tick_period);
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1u);
-    auto const position{vector_at(fighters.view_locations(), 0)};
+    auto const fighter{fighters.entity_ids().front()};
+    auto const position{
+        tables.locations.const_view<EntityType::Fighter>()[fighter] - carrier_position};
     EXPECT_NEAR(position.x(), 0.f, 0.01f);
     EXPECT_NEAR(position.y(), 100.f, 0.01f);
     EXPECT_NEAR(position.z(), 100.f, 0.01f);
-    auto const direction{vector_at(fighters.view_aim_directions(), 0)};
+    auto const orientation{tables.orientations.const_view<EntityType::Fighter>()[fighter]};
+    auto const direction{rotate_vector(orientation, Vector3f{1.f, 0.f, 0.f})};
     EXPECT_NEAR(direction.x(), 0.f, 0.01f);
     EXPECT_NEAR(direction.y(), 1.f, 0.01f);
     EXPECT_NEAR(direction.z(), 0.f, 0.01f);
@@ -176,9 +187,12 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto const placed{mixed_sim.fighters().entities()};
     ASSERT_EQ(placed.num(), 3);
     EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
-    EXPECT_EQ(vector_at(placed.view_locations(), 1), (Vector3f{2000.f, 1000.f, 0.f}));
-    EXPECT_NEAR(vector_at(placed.view_aim_directions(), 0).y(), 1.f, 1e-5f);
+    EXPECT_EQ(mixed_sim.entity_tables().locations.rows(EntityType::Fighter)[1],
+              (Vector3f{2000.f, 1000.f, 0.f}));
     auto const placed_id{placed.entity_ids()[0]};
+    auto const orientation{
+        mixed_sim.entity_tables().orientations.const_view<EntityType::Fighter>()[placed_id]};
+    EXPECT_NEAR(rotate_vector(orientation, {1.f, 0.f, 0.f}).y(), 1.f, 1e-5f);
     start_and_tick(mixed_sim);
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);
     auto const launched_id{mixed_sim.fighters().entities().entity_ids()[3]};
@@ -225,11 +239,16 @@ TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     with_reinforcements.entities[turret].spawn_time_seconds = NonNegativeFinite<double>::make(
         100.0 / with_reinforcements.runtime.clock_settings.tick_rate.hz());
 
+    auto const white_turret{
+        add_turret_spawn(with_reinforcements, {2000.f, 0.f, 0.f}, {}, Team::White)};
+    with_reinforcements.entities[white_turret].spawn_time_seconds =
+        with_reinforcements.entities[turret].spawn_time_seconds;
+
     LevelSim scheduled_simulation{std::move(with_reinforcements).compile(),
                                   *std::pmr::new_delete_resource()};
     start_and_tick(scheduled_simulation);
-    EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 3)
-        << "Blue shares the carrier allowance with the scheduled red turret";
+    EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 2)
+        << "Blue shares the carrier allowance with the scheduled red and white turrets";
     EXPECT_EQ(scheduled_simulation.read_access().turrets().get_entities().num(), 0);
 }
 

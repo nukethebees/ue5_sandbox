@@ -5,16 +5,22 @@
 
 #include "ioj/gfx/starfield_settings.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/aggression.h"
+#include "ioj/settings/debug_window.h"
 #include "ioj/settings/entity_definitions.h"
 #include "ioj/settings/entity_geometry.h"
+#include "ioj/settings/influence_grid.h"
 #include "ioj/settings/presentation.h"
 #include "ioj/settings/tick_settings.h"
 #include "ioj/sim/capital_ships/capital_ship_sim_config.h"
 #include "ioj/sim/collision/overlap_response_config.h"
 #include "ioj/sim/fighters/fighter_sim_config.h"
+#include "ioj/sim/infrastructure/economy_settings.h"
 #include "ioj/sim/lasers/laser_sim_config.h"
 #include "ioj/sim/levels/hud_settings.h"
+#include "ioj/sim/ordnance/settings.h"
 #include "ioj/sim/player/player_sim_config.h"
+#include "ioj/sim/repair_craft/repair_craft_sim_config.h"
 #include "ioj/sim/turrets/turret_sim_config.h"
 
 #include <array>
@@ -22,7 +28,7 @@
 
 namespace ioj::settings {
 struct SettingsValues {
-    static constexpr std::array<std::string_view, 12> member_names{
+    static constexpr std::array<std::string_view, 18> member_names{
         "entity_definitions",
         "entity_geometry",
         "tick",
@@ -32,6 +38,12 @@ struct SettingsValues {
         "fighters",
         "turrets",
         "collision_grid",
+        "ordnance",
+        "economy",
+        "repair_craft",
+        "influence_grid",
+        "aggression",
+        "debug_window",
         "hud",
         "presentation",
         "starfield",
@@ -48,6 +60,12 @@ struct SettingsValues {
     sim::FighterSimConfig fighters{};
     sim::TurretSimConfig turrets{};
     sim::OverlapResponseConfig collision_grid{};
+    sim::ordnance::Settings ordnance{};
+    sim::EconomySettings economy{};
+    sim::RepairCraftSimConfig repair_craft{};
+    InfluenceGrid influence_grid{};
+    Aggression aggression{};
+    DebugWindow debug_window{};
     sim::HudSettings hud{};
     Presentation presentation{};
     ioj::starfield::Settings starfield{};
@@ -58,7 +76,7 @@ template <>
 struct RecordSchema<settings::SettingsValues> {
     static constexpr std::string_view tag{"settings"};
 
-    static constexpr std::array<std::string_view, 12> field_names{
+    static constexpr std::array<std::string_view, 18> field_names{
         "entity-definitions",
         "entity-geometry",
         "tick",
@@ -68,6 +86,12 @@ struct RecordSchema<settings::SettingsValues> {
         "fighters",
         "turrets",
         "collision-grid",
+        "ordnance",
+        "economy",
+        "repair-craft",
+        "influence-grid",
+        "aggression",
+        "debug-window",
         "hud",
         "presentation",
         "starfield",

@@ -13,7 +13,8 @@ inline void add_laser_spawn(lasers::LaserSpawnRequests& requests,
                             float const speed,
                             float const distance,
                             EntityId const instigator,
-                            LaserSource const source) {
+                            LaserSource const source,
+                            float const fire_offset = 0.f) {
     auto const row{requests.num()};
     requests.add_uninitialised(1);
     auto const view{requests.view()};
@@ -25,5 +26,6 @@ inline void add_laser_spawn(lasers::LaserSpawnRequests& requests,
     view.max_distances()[row] = distance;
     view.instigator_ids()[row] = instigator;
     view.sources()[row] = source;
+    view.fire_offsets()[row] = fire_offset;
 }
 }

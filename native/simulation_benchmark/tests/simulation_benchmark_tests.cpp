@@ -72,6 +72,14 @@ TEST_F(SimulationBenchmarkCommandLine, ParsesFighterStressOptions) {
     EXPECT_DOUBLE_EQ(result.options->saturation_timeout_seconds, 30.0);
 }
 
+TEST_F(SimulationBenchmarkCommandLine, ParsesGridMeasurementOptions) {
+    auto const result{parse({"--seconds", "0.05", "--chunk-side", "32", "--time-grid-queries"})};
+    ASSERT_TRUE(result.options) << result.standard_error;
+    EXPECT_EQ(result.options->chunk_side, 32u);
+    EXPECT_EQ(result.options->grid_query_timing, GridQueryTiming::Enabled);
+    EXPECT_FALSE(parse({"--seconds", "0.05", "--chunk-side", "24"}).options);
+}
+
 TEST_F(SimulationBenchmarkCommandLine, ParsesOrderedCommaSeparatedFighterStressCaps) {
     auto const result{parse({"--seconds",
                              "10",
@@ -178,12 +186,21 @@ TEST(SimulationBenchmarkJson, EmitsStableSchemaAndEscapesStrings) {
     result.steady_state_fighters = 2000;
     result.minimum_measured_fighters = 2000;
     result.maximum_measured_fighters = 2000;
+    result.initial_state.entity_counts[sim::EntityType::ResourceDeposit] = 24;
+    result.final_state.powered_consumers = 23;
+    result.final_state.delivered_resource_units = 17;
+    result.peak_active_lasers = 9;
     result.frame_memory_peak_payload_bytes = 123;
     result.frame_memory_total_root_claims = 456;
+    result.frame_memory_growth_count = 2;
+    result.tick_retained_bytes = 1024;
+    result.phase_retained_bytes = 2048;
+    result.arena_used_bytes = 8192;
+    result.arena_capacity_bytes = 16384;
 
     auto const json{to_json(result)};
 
-    EXPECT_NE(json.find("\"schema_version\":3"), std::string::npos);
+    EXPECT_NE(json.find("\"schema_version\":4"), std::string::npos);
     EXPECT_NE(json.find("quote\\\"test.scm"), std::string::npos);
     EXPECT_NE(json.find("line\\nbreak"), std::string::npos);
     EXPECT_NE(json.find("\"ticks_per_second\":30"), std::string::npos);
@@ -191,6 +208,15 @@ TEST(SimulationBenchmarkJson, EmitsStableSchemaAndEscapesStrings) {
     EXPECT_NE(json.find("\"advance_calls\":15"), std::string::npos);
     EXPECT_NE(json.find("\"frame_peak_payload_bytes\":123"), std::string::npos);
     EXPECT_NE(json.find("\"frame_total_root_claims\":456"), std::string::npos);
+    EXPECT_NE(json.find("\"resource_deposit\":24"), std::string::npos);
+    EXPECT_NE(json.find("\"powered_consumers\":23"), std::string::npos);
+    EXPECT_NE(json.find("\"delivered_resource_units\":17"), std::string::npos);
+    EXPECT_NE(json.find("\"peak_active_lasers\":9"), std::string::npos);
+    EXPECT_NE(json.find("\"frame_growth_count\":2"), std::string::npos);
+    EXPECT_NE(json.find("\"tick_retained_bytes\":1024"), std::string::npos);
+    EXPECT_NE(json.find("\"phase_retained_bytes\":2048"), std::string::npos);
+    EXPECT_NE(json.find("\"arena_used_bytes\":8192"), std::string::npos);
+    EXPECT_NE(json.find("\"arena_capacity_bytes\":16384"), std::string::npos);
     EXPECT_NE(json.find("\"median_tick_microseconds\":25"), std::string::npos);
     EXPECT_NE(json.find(R"("fighter_stress":{"enabled":true,"configured_cap":2000)"),
               std::string::npos);
@@ -203,6 +229,8 @@ TEST(SimulationBenchmarkRunner, RejectsPlayerBoundsOutsideTheCollisionGrid) {
     TemporaryFile file;
     std::ofstream{file.path()} << R"((export level-definition)
         (define level-definition (level :id 'outside :title "Outside" :player 'pilot
+            :settings (settings :entity-geometry (entity-geometry
+                :player-ship (mesh-bounds :half-extents '(100 100 100))))
             :entities (list (entity :id 'pilot :archetype 'player-fighter
                                     :team 'blue :position #(100000000 0 0))))))";
     auto result{run_benchmark({.level_path = file.path(), .simulated_seconds = 0.01})};
@@ -219,6 +247,11 @@ TEST(SimulationBenchmarkRunner, AdvancesOneTickPerCallAtAnyRequestedGameSpeed) {
     ASSERT_TRUE(result.has_value()) << result.error();
     EXPECT_EQ(result->level_id, "dev-three-second-failure");
     EXPECT_EQ(result->alive_entities, 1);
+    EXPECT_EQ(result->initial_state.entity_counts[sim::EntityType::PlayerShip], 1);
+    EXPECT_EQ(result->final_state.entity_counts[sim::EntityType::PlayerShip], 1);
+    EXPECT_GE(result->peak_active_lasers, result->active_lasers);
+    EXPECT_EQ(result->frame_memory_capacity_bytes,
+              result->tick_retained_bytes + result->phase_retained_bytes);
     EXPECT_EQ(result->requested_ticks.value(), 3);
     EXPECT_EQ(result->completed_ticks.value(), 3);
     EXPECT_EQ(result->advance_calls, 3u);
@@ -242,6 +275,27 @@ TEST(SimulationBenchmarkRunner, SaturatesAndMeasuresFighterStressScenario) {
     EXPECT_EQ(result->fighter_spawns_during_measurement, 0);
     EXPECT_EQ(result->measured_ticks.value(), 1);
     EXPECT_GT(result->total_simulation_ticks, result->measured_ticks);
+}
+
+TEST(SimulationBenchmarkRunner, SparseChunkSizesPreserveOccupancyAndFleetOutcome) {
+    auto const level_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts" /
+                          "BenchmarkFleet_01/BenchmarkFleet_01.scm"};
+    BenchmarkOptions options{.level_path = level_path, .simulated_seconds = 0.05, .chunk_side = 16};
+    auto const small{run_benchmark(options)};
+    ASSERT_TRUE(small) << small.error();
+    options.chunk_side = 32;
+    options.grid_query_timing = GridQueryTiming::Enabled;
+    auto const large{run_benchmark(options)};
+    ASSERT_TRUE(large) << large.error();
+
+    EXPECT_EQ(small->grid.chunk_side, 16u);
+    EXPECT_EQ(large->grid.chunk_side, 32u);
+    EXPECT_GT(small->grid.directory_entries, large->grid.directory_entries);
+    EXPECT_GT(small->grid.dynamic_occupied_cells, 0u);
+    EXPECT_EQ(small->grid.dynamic_occupied_cells, large->grid.dynamic_occupied_cells);
+    EXPECT_EQ(small->grid.dynamic_memberships, large->grid.dynamic_memberships);
+    EXPECT_EQ(small->alive_entities, large->alive_entities);
+    EXPECT_EQ(small->lasers_spawned, large->lasers_spawned);
 }
 } // namespace
 } // namespace ioj::simulation_benchmark::tests

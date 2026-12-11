@@ -22,12 +22,24 @@
     (member initial_fighter_spawn_delays array @settings_nonnegative_float)
     (member fighter_spawn_cooldowns array @settings_nonnegative_float))
 
+  (struct LevelRepairCraftSpawnEvents
+    (member entity_indices array ioj::sim::LevelEntityRef)
+    (member locations nested @native_vectors_3f)
+    (member rotations nested @native_rotators_3f)
+    (member teams array @native_team)
+    (member healths array @native_health)
+)
+
   (struct LevelTurretSpawnEvents
     (member entity_indices array ioj::sim::LevelEntityRef)
     (member locations nested @native_vectors_3f)
     (member rotations nested @native_rotators_3f)
     (member teams array @native_team)
     (member healths array @native_health)
-    (member laser_damages array @settings_nonnegative_int)))
+    (member laser_damages array @settings_nonnegative_int)
+    (member weapons array ioj::sim::TurretWeapon)
+    (member beam_damage_per_second array float)
+    (member beam_max_distances array float)
+    (member beam_radii array float)))
 
 (export level_runtime_events_change_points_events level_spawn_tables)

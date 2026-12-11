@@ -91,6 +91,7 @@
   (record CollisionGridSpec
     (member dimensions @native_cell_coord)
     (member cell_dimensions @native_vector_3f)
+    (member chunk_side std::uint32_t :initializer 16)
     (projections (cpp))))
 
 (schema native_collision_world_aabb
@@ -126,7 +127,9 @@
     (member damage std::int32_t :initializer 5)
     (member projectile_speed @settings_positive_float :initializer 10000f32)
     (member max_distance @settings_positive_float :initializer 10000f32)
-    (member fire_cooldown @settings_nonnegative_float :initializer 0.33f32)))
+    (member rounds_per_minute @settings_positive_float :initializer (/ 60f32 0.33f32))
+    (function seconds_between_rounds double :const true :noexcept true :nodiscard true
+      :body ("return 60.0 / rounds_per_minute.get();"))))
 
 (schema native_base_sim_config_laser_sim_config
   :header "native/levels/lib/include/ioj/sim/lasers/laser_sim_config.h"
@@ -146,7 +149,8 @@
       :finite true)
     (member cell_size @native_vector_3f
       :initializer #cpp{5000.f, 5000.f, 20000.f}cpp#
-      :finite true)))
+      :finite true)
+    (member chunk_side std::uint32_t :initializer 16)))
 
 (schema native_base_sim_config_fighter_sim_config
   :header "native/levels/lib/include/ioj/sim/fighters/fighter_sim_config.h"
@@ -325,6 +329,7 @@
     (value SelectSingle)
     (value SelectBurst3)
     (value SelectFullAuto)
+    (value MissilePressed)
     (projections (cpp))))
 
 (schema native_player_event_kind

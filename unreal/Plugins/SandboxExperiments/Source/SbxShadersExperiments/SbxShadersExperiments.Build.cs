@@ -14,6 +14,7 @@ public class SbxShadersExperiments : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
+            "SandboxShaders",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]
@@ -21,7 +22,6 @@ public class SbxShadersExperiments : ModuleRules
             "Projects",
             "RenderCore",
             "RHI",
-            "SandboxShaders",
         });
     }
 }

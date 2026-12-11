@@ -1,6 +1,7 @@
 #pragma once
 
 #include "player/application_queue.h"
+#include <ioj/world_aabb.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/presentation_mode.h>
@@ -11,19 +12,37 @@
 #include <ioj/sim/levels/level_state.h>
 
 #include <chrono>
+#include <memory_resource>
 #include <optional>
 #include <utility>
+#include <vector>
+
+namespace ioj::host {
+struct ObserverPickRay;
+}
 
 namespace ioj {
 struct ActiveLevel {
-    ActiveLevel(memory::BumpResource& arena,
+#if !defined(IOJ_SHIPPING) || !IOJ_SHIPPING
+    struct InspectableEntity {
+        sim::EntityId id;
+        WorldAABB bounds;
+    };
+#endif
+
+    ActiveLevel(std::pmr::memory_resource& upstream,
                 LaunchRequest&& launch,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
-        : scope{arena}
+        : arena{data.level_metadata.initial_game_arena_bytes(
+                    memory::BumpResource::default_capacity_bytes), upstream}
         , source{std::move(launch.level)}
         , options{std::move(launch.options)}
-        , simulation{std::move(data), arena, &tick_zero_end_result} {}
+        , simulation{std::move(data), arena, &tick_zero_end_result}
+#if !defined(IOJ_SHIPPING) || !IOJ_SHIPPING
+        , inspectable_entities{&arena}
+#endif
+    {}
 
     auto control_context() const -> levels::ControlContext {
         return options.presentation_mode == levels::PresentationMode::SimulationOnly
@@ -38,10 +57,20 @@ struct ActiveLevel {
         }
     }
 
-    memory::BumpResourceScope scope;
+#if !defined(IOJ_SHIPPING) || !IOJ_SHIPPING
+    void capture_observer_pick_bounds();
+    void pick_observer_entity(host::ObserverPickRay const& ray);
+#endif
+
+    memory::BumpResource arena;
     AvailableLevel source;
     levels::LaunchOptions options;
     sim::LevelSim simulation;
     std::chrono::steady_clock::time_point previous_frame{};
+#if !defined(IOJ_SHIPPING) || !IOJ_SHIPPING
+    std::pmr::vector<InspectableEntity> inspectable_entities;
+    Vector3d observer_position{};
+    sim::EntityId selected_entity{};
+#endif
 };
 }

@@ -3,6 +3,7 @@
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/sim/fighters/fighter_spawn_queue.h>
 #include <ioj/sim/index_span.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/change_points_events.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/event_trigger.h>
@@ -39,6 +40,8 @@ class LevelEventManager {
         , fighter_spawns_{memory}
         , capital_spawns_{memory}
         , turret_spawns_{memory}
+        , repair_craft_spawns_{memory}
+        , infrastructure_spawns_{&memory}
         , spawn_events_{&memory}
         , stop_events_{&memory}
         , start_timer_events_{&memory}
@@ -70,17 +73,27 @@ class LevelEventManager {
 
     void add_trigger(ExprHandle condition, std::span<EventHandle const> events);
     auto spawn_count() const -> std::uint32_t {
-        return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num();
+        return fighter_spawns_.num() + capital_spawns_.num() + turret_spawns_.num() +
+               repair_craft_spawns_.num() +
+               static_cast<std::uint32_t>(infrastructure_spawns_.size());
     }
 
     auto spawn_groups() -> LevelSpawnGroups& { return spawn_groups_; }
     auto spawn_groups() const -> LevelSpawnGroups const& { return spawn_groups_; }
+    void add_infrastructure_spawn(EntityType type, InfrastructureSpawn spawn);
+    auto infrastructure_spawns() const -> std::span<InfrastructureSpawn const> {
+        return infrastructure_spawns_;
+    }
     auto fighter_spawns() -> FighterSpawnQueue& { return fighter_spawns_; }
     auto fighter_spawns() const -> FighterSpawnQueue const& { return fighter_spawns_; }
     auto capital_spawns() -> LevelCapitalSpawnEvents& { return capital_spawns_; }
     auto capital_spawns() const -> LevelCapitalSpawnEvents const& { return capital_spawns_; }
     auto turret_spawns() -> LevelTurretSpawnEvents& { return turret_spawns_; }
     auto turret_spawns() const -> LevelTurretSpawnEvents const& { return turret_spawns_; }
+    auto repair_craft_spawns() -> LevelRepairCraftSpawnEvents& { return repair_craft_spawns_; }
+    auto repair_craft_spawns() const -> LevelRepairCraftSpawnEvents const& {
+        return repair_craft_spawns_;
+    }
     auto triggers() const -> std::span<EventTrigger const> { return triggers_; }
     auto trigger_events() const -> std::span<EventHandle const> { return trigger_events_; }
     auto spawn_event(EventHandle event) const -> IndexSpan { return spawn_events_[event.index()]; }
@@ -121,6 +134,8 @@ class LevelEventManager {
     FighterSpawnQueue fighter_spawns_;
     LevelCapitalSpawnEvents capital_spawns_;
     LevelTurretSpawnEvents turret_spawns_;
+    LevelRepairCraftSpawnEvents repair_craft_spawns_;
+    std::pmr::vector<InfrastructureSpawn> infrastructure_spawns_;
     std::pmr::vector<IndexSpan> spawn_events_;
     std::pmr::vector<RunEndReason> stop_events_;
     std::pmr::vector<StartTimerEvent> start_timer_events_;

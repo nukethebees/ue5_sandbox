@@ -22,9 +22,13 @@ struct LevelSimTestAccess {
     static auto player_simulation(LevelSim& simulation) -> player::Sim& {
         return simulation.player_ship_simulation_.value();
     }
+    static auto velocities(LevelSim& simulation) -> VelocityTable& {
+        return simulation.entity_tables_.velocities;
+    }
     static auto damage_queue(LevelSim& simulation) -> DamageQueue& {
         return simulation.damage_queue_;
     }
+    static auto ordnance(LevelSim& simulation) -> ordnance::Sim& { return simulation.ordnance_; }
     static void queue_laser_spawns(LevelSim& simulation,
                                    lasers::LaserSpawnRequests::CompactConstView requests) {
         auto const destination{simulation.lasers_simulation_.append_spawn_requests(requests.num())};
@@ -40,6 +44,7 @@ struct LevelSimTestAccess {
         std::ranges::copy(requests.max_distances(), destination.max_distances().begin());
         std::ranges::copy(requests.instigator_ids(), destination.instigator_ids().begin());
         std::ranges::copy(requests.sources(), destination.sources().begin());
+        std::ranges::copy(requests.fire_offsets(), destination.fire_offsets().begin());
     }
 };
 

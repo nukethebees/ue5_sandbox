@@ -204,9 +204,9 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
     LevelSim simulation{make_data({0.0, 0.0, 30.0}).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
     auto const& ship{player_sim(simulation)};
-    auto const& physical{ship.physical_state()};
     simulation.append_player_input({.pitch = 0.25f, .yaw = 0.5f});
     advance_ticks(simulation, 30);
+    auto const physical{ship.physical_state()};
     auto const turn{physical.transform.rotator()};
     EXPECT_NEAR(turn.pitch, -0.986, 0.01);
     EXPECT_NEAR(turn.yaw, 16.742, 0.01);
@@ -218,8 +218,8 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
     simulation.append_player_input({.events = boost});
     advance_ticks(simulation, 120);
     EXPECT_NEAR(ship.energy(), 0.5f, 0.001f);
-    EXPECT_NEAR(physical.transform.rotator().roll, 14.655, 0.01);
-    EXPECT_NEAR(size(physical.velocity), 30000.0, 0.1);
+    EXPECT_NEAR(ship.physical_state().transform.rotator().roll, 14.655, 0.01);
+    EXPECT_NEAR(size(ship.physical_state().velocity), 30000.0, 0.1);
 
     advance_ticks(simulation, 120);
     EXPECT_NEAR(ship.energy(), 0.f, 0.005f);
@@ -227,8 +227,8 @@ TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
     simulation.append_player_input({.events = release});
     advance_ticks(simulation, 420);
     EXPECT_NEAR(ship.energy(), 1.f, 0.001f);
-    EXPECT_NEAR(size(physical.velocity), 11941.77, 1.0);
-    EXPECT_NEAR(physical.transform.rotator().roll, 0.0, 0.001);
+    EXPECT_NEAR(size(ship.physical_state().velocity), 11941.77, 1.0);
+    EXPECT_NEAR(ship.physical_state().transform.rotator().roll, 0.0, 0.001);
 }
 
 }

@@ -151,6 +151,7 @@
   (native_avoidance_choice "ioj::sim::fighters::AvoidanceChoice"))
 (type native_transform3d :spelling "ioj::Transform3d" :header "ioj/transform3d.h")
 (type native_vector3d :spelling "ioj::Vector3d" :header "ioj/vector_value_math.h")
+(type settings_rgba :spelling "ioj::Vector<float, 4>" :header "ioj/vector.h")
 (types-from-header "ioj/levels/identifiers.h" ()
   (native_campaign_id "ioj::levels::CampaignId")
   (native_entity_ids "std::vector<ioj::levels::EntityId>")
@@ -183,6 +184,10 @@
   (fighters_resolution_inputs "ResolutionInputs")
   (fighters_resolution_commit_inputs "ResolutionCommitInputs"))
 
+(type capital_ships_action_inputs
+  :spelling "ActionInputs"
+  :header "ioj/sim/capital_ships/phase_inputs.h")
+
 (type capital_ships_resolution_inputs
   :spelling "ResolutionInputs"
   :header "ioj/sim/capital_ships/phase_inputs.h")
@@ -207,6 +212,10 @@
 (type input_optional_health
   :spelling "std::optional<ioj::settings::PositiveHealth>"
   :header "ioj/settings/simulation_constraints.h")
+(type input_optional_turret_weapon :spelling "std::optional<ioj::sim::TurretWeapon>" :header "ioj/sim/turrets/turret_weapon.h")
+(type input_optional_beam_weapon_overrides :spelling "std::optional<ioj::levels::BeamWeaponOverrides>" :header "optional")
+(type input_optional_nonnegative_float :spelling "std::optional<ioj::NonNegativeFinite<float>>" :header "ioj/constrained_numbers.h")
+(type input_optional_positive_float :spelling "std::optional<ioj::PositiveFinite<float>>" :header "ioj/constrained_numbers.h")
 (types-from-header "ioj/constrained_numbers.h" ()
   (input_optional_nonnegative_int "std::optional<ioj::NonNegative<std::int32_t>>")
   (input_optional_delay "std::optional<ioj::NonNegativeFinite<float>>")
@@ -217,6 +226,8 @@
 (type input_entities
   :spelling "std::vector<ioj::levels::EntitySpawnDefinition>"
   :header "ioj/levels/entity_spawn_definition.h")
+(type input_optional_team :spelling "std::optional<ioj::Team>" :header "ioj/levels/team.h")
+(type input_team_pairs :spelling "std::vector<ioj::TeamPair>" :header "ioj/team_pair.h")
 
 (type input_camera
   :spelling "std::optional<ioj::levels::LevelCameraDefinition>"
@@ -248,6 +259,8 @@
   (settings_dot_product "ioj::settings::DotProduct")
   (settings_neighbour_threshold "ioj::settings::NeighbourThreshold"))
 
+(type settings_spawn_transforms :spelling "std::vector<ioj::Transform3d>"
+  :header "ioj/transform3d.h")
 (type capital_ships_resolution_commit_inputs
   :spelling "ResolutionCommitInputs"
   :header "ioj/sim/capital_ships/phase_inputs.h")

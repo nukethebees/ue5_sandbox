@@ -86,7 +86,7 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         auto const fighters{simulation.fighters().entities()};
         auto const count{fighters.num()};
         auto const ids{fighters.entity_ids()};
-        auto const positions{fighters.view_locations().resolve()};
+        auto const positions{simulation.entity_tables().locations.rows(EntityType::Fighter)};
 
         if (first_wave_issued == 0) {
             first_wave_issued = issued;
@@ -161,7 +161,7 @@ TEST_P(DefendCapitalOutcome, AwardsVictoryOnTheDecidingTick) {
         levels::authoring::DefinitionReader{script_root()},
         R"(
       (copy-with original
-        (:settings (settings :tick (tick :tick-rate 1)))
+        (:settings (copy-with (record-ref original :settings) (:tick (:tick-rate 1))))
         (:static-collision (list))
         (:entities (list
           (entity :id 'playership :archetype 'player-fighter :team 'blue :position #(0 10000 0))

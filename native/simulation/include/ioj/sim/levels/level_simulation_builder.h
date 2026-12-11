@@ -5,12 +5,15 @@
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_validation.h>
 
+#include <cstdint>
 #include <expected>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace ioj::sim {
+enum class PlayerParticipation : std::uint8_t { Include, Omit };
+
 using LevelSimulationBuildResult = std::expected<LevelSimInitData, LevelSimulationBuildErrors>;
 
 [[nodiscard]] auto validate_level_simulation_init_data(LevelSimInitData const& data)
@@ -28,10 +31,12 @@ struct LevelRunTiming {
 #pragma clang diagnostic pop
 #endif
 
-[[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
-                                                   LevelSimInitData inputs,
-                                                   settings::Settings const& settings,
-                                                   LevelRunTiming timing)
+[[nodiscard]] auto make_level_simulation_init_data(
+    levels::LevelDefinition const& definition,
+    LevelSimInitData inputs,
+    settings::Settings const& settings,
+    LevelRunTiming timing,
+    PlayerParticipation player_participation = PlayerParticipation::Include)
     -> LevelSimulationBuildResult;
 [[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                                    LevelSimInitData inputs,

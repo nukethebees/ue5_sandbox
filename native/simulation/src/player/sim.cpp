@@ -3,6 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
+#include <ioj/quaternion.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/direct_damage_events.h>
@@ -10,6 +11,8 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
+#include <ioj/sim/ordnance/missile_launch.h>
+#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/transform3d.h>
@@ -21,6 +24,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <utility>
 
@@ -39,6 +43,16 @@ auto interpolate_to(double const current, double const target, float const dt, d
     return current + distance * std::clamp(static_cast<double>(dt) * speed, 0.0, 1.0);
 }
 
+auto interpolate_pose(Transform3d const& start, Transform3d const& end, double const fraction)
+    -> Transform3d {
+    auto const end_weight{dot(start.rotation, end.rotation) < 0.0 ? -fraction : fraction};
+    auto const rotation{start.rotation.components * (1.0 - fraction) +
+                        end.rotation.components * end_weight};
+    return {normalized(Quaternion4d{rotation}),
+            start.location + (end.location - start.location) * fraction,
+            start.scale};
+}
+
 }
 namespace ioj::sim::player {
 /* **************************************** */
@@ -49,8 +63,8 @@ void Sim::initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityL
     config_ = spawn.config;
     team = spawn.team;
 
-    state_.physical.transform = spawn.transform;
-    state_.presentation.body_transform = spawn.body_transform;
+    scale_ = spawn.transform.scale;
+    presentation_.body_transform = spawn.body_transform;
     left_socket = spawn.left_socket;
     right_socket = spawn.right_socket;
     middle_socket = spawn.middle_socket;
@@ -64,19 +78,22 @@ void Sim::initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityL
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::initialise");
 
-    state_.physical.velocity = Vector3d{};
-    state_.resources.thrust_energy = config_.thrust_energy_max;
-    state_.controller = {};
-    state_.controller.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
-    reset_speed_responses(state_);
+    tables.locations.initialise(unique_entity_id, Vector3f{spawn.transform.location});
+    tables.velocities.initialise(unique_entity_id);
+    tables.orientations.initialise(unique_entity_id, Quaternion4f{spawn.transform.rotation});
+    resources_.thrust_energy = config_.thrust_energy_max;
+    controller_ = {};
+    controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
+    planned_state_ = {physical_state(), controller_, resources_, presentation_};
+    reset_speed_responses(planned_state_);
+    controller_ = planned_state_.controller;
 
     set_laser_mode(LaserFiringState::idle);
     set_laser_trigger_mode(laser_trigger_mode);
-
-    planned_state_ = state_;
 }
-Sim::Sim(std::pmr::memory_resource& memory)
-    : input_queue_{memory}
+Sim::Sim(EntityTables& tables, std::pmr::memory_resource& memory)
+    : tables_{tables}
+    , input_queue_{memory}
     , health_changes_{&memory} {}
 
 /* **************************************** */
@@ -91,15 +108,14 @@ void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimC
 void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::prepare_tick");
 
-    laser_shot_cooldown -= dt;
-    state_.controller.elapsed_since_spawn += dt;
+    controller_.elapsed_since_spawn += dt;
 
     update_entity_lookup_table(tables, clock);
 }
 
 // Thinking
 void Sim::think(float const dt, PlayerEvents& events) {
-    planned_state_ = state_;
+    planned_state_ = {physical_state(), controller_, resources_, presentation_};
     auto& state{planned_state_};
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
 
@@ -152,6 +168,8 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
             case PlayerInputKind::EmergencyBrakeReleased:
                 flight_intent_.held.set_emergency_brake(false);
                 break;
+            case PlayerInputKind::MissilePressed:
+                fatal_error("Missile presses must be consumed during Preparation.");
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::burst);
                 lasers_fired_this_burst = 0;
@@ -167,19 +185,50 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
 
     input_queue_.clear_events();
 }
-void Sim::generate_fire_commands() {
+void Sim::generate_fire_commands(double const dt) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::generate_fire_commands");
-    update_laser_firing();
+    if (laser_firing_mode == LaserFiringState::idle) {
+        fire_volleys_ = {};
+        return;
+    }
+
+    auto const full_auto{laser_trigger_mode == ShipTriggerMode::FullAuto};
+    auto const remaining{lasers_per_burst - std::min(lasers_fired_this_burst, lasers_per_burst)};
+    auto const limit{full_auto ? std::numeric_limits<std::uint32_t>::max() : remaining};
+    fire_volleys_ =
+        schedule_volleys(laser_shot_cooldown, dt, config_.laser.seconds_between_rounds(), limit);
+    lasers_fired_this_burst += std::min(fire_volleys_.count, remaining);
+    if (!full_auto && lasers_fired_this_burst >= lasers_per_burst) {
+        set_laser_mode(LaserFiringState::idle);
+    }
 }
 
 // Action
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
-    state_ = planned_state_;
-    if (std::exchange(fire_requested_, false)) {
-        materialize_fire_command(inputs);
-        inputs.events.push_back(PlayerEventKind::ShotFired);
+    if (fire_volleys_.count > 0) {
+        switch (laser_mode) {
+            case ShipLaserMode::Single:
+                materialize_fire_commands(inputs, {&middle_socket, 1});
+                break;
+            case ShipLaserMode::Double:
+            case ShipLaserMode::Hyper: {
+                std::array const sockets{left_socket, right_socket};
+                materialize_fire_commands(inputs, sockets);
+                break;
+            }
+            default:
+                fatal_error("Unhandled player laser mode.");
+        }
     }
+
+    tables_.velocities.view<EntityType::PlayerShip>().set(
+        unique_entity_id, Vector3f{planned_state_.physical.velocity});
+    tables_.orientations.view<EntityType::PlayerShip>().set(
+        unique_entity_id, Quaternion4f{planned_state_.physical.transform.rotation});
+    resources_ = planned_state_.resources;
+    presentation_ = planned_state_.presentation;
+    controller_ = planned_state_.controller;
 }
 
 // Resolution
@@ -187,7 +236,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
-    auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip)};
+    auto const damage_events{inputs.damage.queue.events_for(EntityType::PlayerShip)};
     auto& health_table{inputs.health_table};
     auto const original_health{health_table.health(unique_entity_id)};
     auto health{original_health};
@@ -214,7 +263,8 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
             continue;
         }
 
-        health.set_value(health.value() - requested_damage);
+        health = inputs.damage.apply(
+            unique_entity_id, instigators[element], health, max_health_, requested_damage);
         if (is_dead(health)) {
             killer = instigators[element];
         }
@@ -226,7 +276,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
         inputs.deaths.add(killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown,
                           unique_entity_id,
                           killer,
-                          Vector3f{state_.physical.transform.location});
+                          Vector3f{physical_state().transform.location});
     }
 }
 
@@ -234,7 +284,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 // Movement
 /* **************************************** */
 auto Sim::target_speed() const noexcept -> float {
-    switch (state_.controller.effective_action) {
+    switch (controller_.effective_action) {
         case BoostBrakeState::Boost:
             return config_.boost_speed;
         case BoostBrakeState::Brake:
@@ -387,66 +437,58 @@ void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
     laser_firing_mode = mode;
 }
 
-void Sim::update_laser_firing() {
-    auto const cooldown_finished{laser_shot_cooldown <= 0.f};
-    switch (laser_firing_mode) {
-        case LaserFiringState::idle: {
-            break;
-        }
-        case LaserFiringState::burst: {
-            if (cooldown_finished) {
-                fire_laser();
-                laser_shot_cooldown = config_.laser.fire_cooldown;
-
-                if (lasers_fired_this_burst >= lasers_per_burst) {
-                    set_laser_mode(LaserFiringState::idle);
-                }
-            }
-            break;
-        }
+auto Sim::press_missile(ordnance::Sim& ordnance_sim) -> std::optional<ordnance::MissileLaunch> {
+    if (ordnance_sim.missile_active(launched_missile_)) {
+        ordnance_sim.request_detonation(std::exchange(launched_missile_, EntityId{}));
+        return std::nullopt;
     }
+
+    return ordnance::MissileLaunch{
+        .launcher = unique_entity_id,
+        .target = {},
+        .muzzle = get_middle_socket(),
+        .team = team,
+        .inherited_velocity =
+            tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id],
+    };
 }
 
-void Sim::fire_laser() {
-    fire_requested_ = true;
-    ++lasers_fired_this_burst;
-    laser_shot_cooldown = config_.laser.fire_cooldown;
-}
-
-void Sim::materialize_fire_command(ActionInputs const inputs) {
-    switch (laser_mode) {
-        case ShipLaserMode::Single: {
-            std::array<Transform3d, 1> const fire_points{
-                (middle_socket * state_.presentation.body_transform * state_.physical.transform)};
-            fire_lasers_from(inputs, fire_points);
-            break;
-        }
-        case ShipLaserMode::Double:
-        case ShipLaserMode::Hyper: {
-            std::array<Transform3d, 2> const fire_points{
-                left_socket * state_.presentation.body_transform * state_.physical.transform,
-                right_socket * state_.presentation.body_transform * state_.physical.transform};
-            fire_lasers_from(inputs, fire_points);
-            break;
-        }
-        default: {
-            fatal_error("Unhandled player laser mode.");
-        }
-    }
-}
-
-void Sim::fire_lasers_from(ActionInputs const inputs,
-                           std::span<Transform3d const> const fire_points) {
-    auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
-    auto const laser_columns{inputs.laser_simulation.append_spawn_requests(laser_count)};
+void Sim::materialize_fire_commands(ActionInputs const inputs,
+                                    std::span<Transform3d const> const sockets) {
+    auto const volley_count{fire_volleys_.count};
+    auto const laser_count{static_cast<std::uint64_t>(volley_count) * sockets.size()};
+    assert(std::in_range<std::uint32_t>(laser_count));
+    auto const laser_columns{
+        inputs.laser_simulation.append_spawn_requests(static_cast<std::uint32_t>(laser_count))};
     auto const locations{laser_columns.view_locations().resolve()};
     auto const rotations{laser_columns.view_rotations().resolve()};
     auto const base_velocities{laser_columns.view_base_velocities().resolve()};
+    auto const fire_offsets{laser_columns.fire_offsets()};
 
-    for (std::uint32_t i{}; i < laser_count; ++i) {
-        set_vector(locations, i, Vector3f{fire_points[i].location});
-        set_rotation(rotations, i, Rotator3f{fire_points[i].rotator()});
-        set_vector(base_velocities, i, Vector3f{state_.physical.velocity});
+    auto const start_ship{physical_state().transform};
+    auto const velocity{Vector3f{planned_state_.physical.velocity}};
+    auto const last_offset{std::nextafter(inputs.dt, 0.f)};
+    std::uint32_t row{};
+    for (std::uint32_t volley{}; volley < volley_count; ++volley) {
+        auto const offset{std::min(static_cast<float>(fire_volleys_.offset(volley)), last_offset)};
+        auto const fraction{static_cast<double>(offset) / inputs.dt};
+        auto const ship{player_movement::interpolate_pose(
+            start_ship, planned_state_.physical.transform, fraction)};
+        auto const body{
+            player_movement::interpolate_pose(presentation_.body_transform,
+                                              planned_state_.presentation.body_transform,
+                                              fraction) *
+            ship};
+        for (auto const& socket : sockets) {
+            auto const muzzle{socket * body};
+            set_vector(locations, row, Vector3f{muzzle.location});
+            set_rotation(rotations, row, Rotator3f{muzzle.rotator()});
+            set_vector(base_velocities, row, velocity);
+            fire_offsets[row] = offset;
+            ++row;
+        }
+
+        inputs.events.push_back(PlayerEventKind::ShotFired);
     }
 
     std::ranges::fill(laser_columns.damages(), config_.laser.damage);
@@ -512,15 +554,23 @@ auto Sim::is_alive(HealthTable const& health_table) const -> bool {
 }
 
 auto Sim::speed() const noexcept -> float {
-    return static_cast<float>(size(state_.physical.velocity));
+    return static_cast<float>(size(physical_state().velocity));
 }
 
 auto Sim::energy() const -> float {
-    return state_.resources.thrust_energy / config_.thrust_energy_max;
+    return resources_.thrust_energy / config_.thrust_energy_max;
 }
 
 auto Sim::get_middle_socket() const -> Transform3d {
-    return middle_socket * state_.presentation.body_transform * state_.physical.transform;
+    return middle_socket * presentation_.body_transform * physical_state().transform;
+}
+
+auto Sim::physical_state() const noexcept -> PhysicalMovementState {
+    return {
+        {Quaternion4d{tables_.orientations.const_view<EntityType::PlayerShip>()[unique_entity_id]},
+         Vector3d{tables_.locations.const_view<EntityType::PlayerShip>()[unique_entity_id]},
+         scale_},
+        Vector3d{tables_.velocities.const_view<EntityType::PlayerShip>()[unique_entity_id]}};
 }
 auto Sim::laser_effective_range() const noexcept -> float {
     return config_.laser.max_distance;

@@ -46,6 +46,8 @@ public class NativeSimulation : ModuleRules
                     Target.Platform.ToString(),
                     Target.Configuration.ToString(),
                     "SandboxNativeSimulation.lib"),
+                Path.Combine(repositoryRoot, "out", "native-libs", "Highway", nativeToolchain,
+                    Target.Platform.ToString(), Target.Configuration.ToString(), "hwy.lib"),
                 Path.Combine(
                     repositoryRoot,
                     "out",

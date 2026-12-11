@@ -12,11 +12,33 @@
 
 namespace ioj::settings {
 struct EntityGeometry {
-    static constexpr std::array<std::string_view, 10> member_names{
+    static constexpr std::array<std::string_view, 32> member_names{
         "player_ship",
         "capital_ship",
         "fighter",
         "turret",
+        "repair_craft",
+        "mine",
+        "resource_deposit",
+        "asteroid",
+        "generator",
+        "relay",
+        "points_factory",
+        "resource_building",
+        "resource_producer",
+        "transport",
+        "missile_platform",
+        "missile",
+        "missile_platform_fire_socket",
+        "missile_platform_power_socket",
+        "turret_power_socket",
+        "generator_power_in_socket",
+        "generator_power_out_socket",
+        "relay_power_in_socket",
+        "relay_power_out_socket",
+        "points_factory_power_socket",
+        "resource_building_power_socket",
+        "resource_building_dock_socket",
         "fighter_launch_points",
         "fighter_fire_point_distance",
         "player_body",
@@ -31,6 +53,28 @@ struct EntityGeometry {
     MeshBounds capital_ship{};
     MeshBounds fighter{};
     MeshBounds turret{};
+    MeshBounds repair_craft{};
+    MeshBounds mine{};
+    MeshBounds resource_deposit{};
+    MeshBounds asteroid{};
+    MeshBounds generator{};
+    MeshBounds relay{};
+    MeshBounds points_factory{};
+    MeshBounds resource_building{};
+    MeshBounds resource_producer{};
+    MeshBounds transport{};
+    MeshBounds missile_platform{{}, {1400.f, 1000.f, 700.f}};
+    MeshBounds missile{{}, {150.f, 100.f, 100.f}};
+    AttachmentTransform missile_platform_fire_socket{{1500., 0., 0.}};
+    AttachmentTransform missile_platform_power_socket{{0., 0., 700.}};
+    AttachmentTransform turret_power_socket{};
+    AttachmentTransform generator_power_in_socket{};
+    AttachmentTransform generator_power_out_socket{};
+    AttachmentTransform relay_power_in_socket{};
+    AttachmentTransform relay_power_out_socket{};
+    AttachmentTransform points_factory_power_socket{};
+    AttachmentTransform resource_building_power_socket{};
+    AttachmentTransform resource_building_dock_socket{};
     std::vector<ioj::settings::FighterLaunchPoint> fighter_launch_points{};
     float fighter_fire_point_distance{};
     AttachmentTransform player_body{};
@@ -44,11 +88,33 @@ template <>
 struct RecordSchema<settings::EntityGeometry> {
     static constexpr std::string_view tag{"entity-geometry"};
 
-    static constexpr std::array<std::string_view, 10> field_names{
+    static constexpr std::array<std::string_view, 32> field_names{
         "player-ship",
         "capital-ship",
         "fighter",
         "turret",
+        "repair-craft",
+        "mine",
+        "resource-deposit",
+        "asteroid",
+        "generator",
+        "relay",
+        "points-factory",
+        "resource-building",
+        "resource-producer",
+        "transport",
+        "missile-platform",
+        "missile",
+        "missile-platform-fire-socket",
+        "missile-platform-power-socket",
+        "turret-power-socket",
+        "generator-power-in-socket",
+        "generator-power-out-socket",
+        "relay-power-in-socket",
+        "relay-power-out-socket",
+        "points-factory-power-socket",
+        "resource-building-power-socket",
+        "resource-building-dock-socket",
         "fighter-launch-points",
         "fighter-fire-point-distance",
         "player-body",

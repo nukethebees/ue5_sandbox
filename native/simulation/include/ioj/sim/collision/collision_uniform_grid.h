@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/collision_grid_entity_storage.h>
 #include <ioj/sim/collision/collision_grid_static_storage.h>
@@ -16,6 +17,10 @@
 #include <optional>
 #include <span>
 #include <string>
+
+namespace ioj::sim {
+class EntityLookupTables;
+}
 
 namespace ioj::sim::collision {
 struct CollisionGridEntities;
@@ -44,7 +49,23 @@ struct CollisionUniformGrid {
     auto grid_dims() const noexcept -> CellCoord;
     auto max_grid_coord() const noexcept -> CellCoord;
     auto cell_dims() const noexcept -> Vector3f;
-    auto num_cells() const -> GridCellCount;
+    auto num_cells() const -> std::uint64_t;
+    auto spec() const noexcept -> CollisionGridSpec { return spec_; }
+    auto collision_chunks() const noexcept -> CollisionChunkView {
+        return {spec_,
+                entity_storage_.directory.active_indices(),
+                static_storage_.directory().active_indices()};
+    }
+    auto statistics() const -> CollisionGridStatistics;
+    void set_instrumentation(bool enabled) const {
+        instrumentation_.store(enabled, std::memory_order_relaxed);
+    }
+    auto measure_range() const -> GridActivity::Measurement {
+        return {instrumentation_.load(std::memory_order_relaxed) ? &range_activity_ : nullptr, 1};
+    }
+    auto has_dynamic_chunk(CellCoord cell) const -> bool {
+        return entity_storage_.directory.has_chunk(cell);
+    }
     auto to_cell_coord(Vector3f pos) const -> CellCoord;
     auto to_cell_coord_bounds(Vector3f min_point, Vector3f max_point) const -> CellCoordBounds;
     auto is_cell_coord_in_bounds(CellCoord coord) const -> bool;
@@ -67,27 +88,20 @@ struct CollisionUniformGrid {
     void rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                              CollisionGridEntities const& entities);
     auto entity_world_bounds() const -> EntityCellData::CompactConstView;
-    auto entity_row_to_aabb_row(EntityType const type) const -> std::span<EntityAabbRow const> {
-        return entity_storage_.entity_row_to_aabb_row[type];
+    auto entity_aabb_row(EntityId const id) const noexcept -> EntityAabbRow {
+        if (!id.is_valid()) {
+            return invalid_entity_aabb_row;
+        }
+        auto const& rows{entity_storage_.bounds_rows_by_id[id.entity_type()]};
+        auto const index{id.index()};
+        return index < rows.size() ? rows[index] : invalid_entity_aabb_row;
     }
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
-        auto const dimensions{spec_.dimensions};
-        assert(cell_coord.x() >= 0 && cell_coord.x() < dimensions.x() && cell_coord.y() >= 0 &&
-               cell_coord.y() < dimensions.y() && cell_coord.z() >= 0 &&
-               cell_coord.z() < dimensions.z());
+        assert(is_cell_coord_in_bounds(cell_coord));
 
-        auto const row_stride{dimensions.x()};
-        auto const plane_stride{row_stride * dimensions.y()};
-        auto const cell_index{cell_coord.x() + cell_coord.y() * row_stride +
-                              cell_coord.z() * plane_stride};
-        auto const element{static_cast<std::size_t>(cell_index)};
-        auto const count{entity_storage_.cell_counts[element]};
-        if (count == 0) {
-            return {};
-        }
-
-        return std::span{entity_storage_.entities}.subspan(
-            static_cast<std::size_t>(entity_storage_.cell_offsets[element]), count);
+        auto const* range{entity_storage_.directory.range(cell_coord)};
+        return range ? std::span{entity_storage_.entities}.subspan(range->offset, range->count)
+                     : std::span<EntityId const>{};
     }
 
     /* **************************************** */
@@ -106,15 +120,17 @@ struct CollisionUniformGrid {
                         EntityId ignored_entity,
                         std::span<EntityId> out_entities,
                         std::span<StaticGeometryIndex> out_static_geometry_indices) const;
-    void trace_aabbs(LineTraceBatch const& traces, TraceHits::CompactView const& hits) const;
     void trace_aabbs(LineTraceBatch const& traces,
                      TraceHits::CompactView const& hits,
-                     std::span<EntityId const> ignored_entities) const;
+                     std::span<EntityId const> ignored_entities = {},
+                     EntityLookupTables const* live_lookups = nullptr) const;
     void sweep_aabbs(LineTraceBatch const& centre_paths,
                      Vector3f moving_half_extent,
                      TraceHits::CompactView const& hits,
                      std::span<EntityId const> ignored_entities = {},
-                     TraceEntityFilter entity_filter = TraceEntityFilter::None) const;
+                     TraceEntityFilter entity_filter = TraceEntityFilter::None,
+                     std::span<EntityId const> ignored_launchers = {},
+                     EntityLookupTables const* live_lookups = nullptr) const;
   private:
     void begin_entity_grid();
     // Allocate output rows before binding the writer; keep storage fixed until writing finishes.
@@ -153,12 +169,21 @@ struct CollisionUniformGrid {
     void trace_aabbs_impl(LineTraceBatch traces,
                           TraceHits::CompactView hits,
                           std::span<EntityId const> ignored_entities,
-                          Vector3f moving_half_extent) const;
+                          Vector3f moving_half_extent,
+                          std::span<EntityId const> ignored_launchers,
+                          EntityLookupTables const* live_lookups) const;
 
     /* **************************************** */
     // State
     /* **************************************** */
     CollisionGridSpec spec_{};
+    mutable std::atomic<bool> instrumentation_{};
+    mutable GridActivity line_activity_;
+    mutable GridActivity sweep_activity_;
+    mutable GridActivity range_activity_;
+    mutable GridActivity overlap_activity_;
+    GridActivity rebuild_activity_;
+    GridActivity static_activity_;
     CollisionGridEntityStorage entity_storage_;
     CollisionGridStaticStorage static_storage_;
 };

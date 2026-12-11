@@ -14,6 +14,8 @@ enum class TurretAcquisitionRegressionScenario : std::uint8_t {
 void run_worldless_turret_acquisition_regression(
     tests::SimulationFixture const& config, TurretAcquisitionRegressionScenario const scenario) {
     tests::SimulationScenario data{tests::make_simulation_data(config)};
+    data.runtime.economy.link_damage_per_tick = 0;
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     auto const count{scenario == TurretAcquisitionRegressionScenario::NoOtherEntity ? 1 : 2};
     for (std::int32_t i{}; i < count; ++i) {
         auto const friendly{scenario == TurretAcquisitionRegressionScenario::FriendlyOnly ||
@@ -29,6 +31,11 @@ void run_worldless_turret_acquisition_regression(
                                 friendly ? Team::Blue : Team::Red,
                                 {},
                                 ioj::NonNegative<std::int32_t>::make(0));
+    }
+    data.runtime.economy.generator_connection_range = 600000.f;
+    tests::add_test_generator(data, {0.f, -400000.f, 0.f}, Team::Blue);
+    if (scenario == TurretAcquisitionRegressionScenario::EnemyOutsideRadius) {
+        tests::add_test_generator(data, {0.f, 400000.f, 0.f}, Team::Red);
     }
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};

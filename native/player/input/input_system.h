@@ -40,7 +40,7 @@ class InputSystem {
                 ObserverSettings observer_settings,
                 host::NativeEndpoint& endpoint,
                 std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
-    auto poll() -> WindowInputEvents;
+    auto poll(PhysicalInputSystem::EventRoute const* route = nullptr) -> WindowInputEvents;
     auto has_pending_events() const -> bool { return next_event_ < devices_.events().order.size(); }
     void map_pending_events();
     auto commands() const -> std::span<InputCommand const> { return commands_; }

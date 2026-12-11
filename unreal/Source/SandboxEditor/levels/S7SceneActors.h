@@ -3,9 +3,11 @@
 #include "SandboxEditor/levels/S7AuthoringResult.h"
 #include <ioj/levels/entity_archetype.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
+#include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 
 #include <Engine/Level.h>
 
@@ -94,6 +96,15 @@ class SceneActorCollection : private Groups... {
 
 using SceneActors = SceneActorCollection<
     SceneActorGroup<ATestSpaceShip, levels::EntityArchetype::PlayerFighter>,
+    SceneActorGroup<ARepairCraftProxy, levels::EntityArchetype::RepairCraft>,
+    SceneActorGroup<AMineProxy, levels::EntityArchetype::Mine>,
+    SceneActorGroup<AResourceDepositProxy, levels::EntityArchetype::ResourceDeposit>,
+    SceneActorGroup<AAsteroidProxy, levels::EntityArchetype::Asteroid>,
+    SceneActorGroup<APowerProxyBase, levels::EntityArchetype::PowerNode>,
+    SceneActorGroup<APointsFactoryProxy, levels::EntityArchetype::PointsFactory>,
+    SceneActorGroup<AResourceBuildingProxy, levels::EntityArchetype::ResourceBuilding>,
+    SceneActorGroup<ATransportProxy, levels::EntityArchetype::Transport>,
+    SceneActorGroup<AMissilePlatformProxy, levels::EntityArchetype::MissilePlatform>,
     SceneActorGroup<ATestFighterProxy, levels::EntityArchetype::Fighter>,
     SceneActorGroup<ATestCapitalShipProxy, levels::EntityArchetype::CapitalShip>,
     SceneActorGroup<ATestStaticTurretsProxy, levels::EntityArchetype::StaticTurret>>;

@@ -153,7 +153,7 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
     using enum WindowInputMode;
     switch (route_.context) {
         case InputContext::Gameplay:
-            return RelativeMouse;
+            return state_.held.hold_to_steer() ? RelativeMouse : Pointer;
         case InputContext::Observer:
             return observer_.look == ObserverLookMode::Camera ? RelativeMouse : Pointer;
         case InputContext::Menu:
@@ -163,14 +163,14 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
     }
     std::unreachable();
 }
-auto InputSystem::poll() -> WindowInputEvents {
+auto InputSystem::poll(PhysicalInputSystem::EventRoute const* const route) -> WindowInputEvents {
     state_.begin_frame();
     commands_.clear();
     if (has_pending_events()) {
         return {};
     }
     next_event_ = 0;
-    return devices_.poll();
+    return devices_.poll(route);
 }
 void InputSystem::map_pending_events() {
     next_event_ = map_events(devices_.events(), next_event_);
@@ -365,6 +365,7 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
     auto const motions{events.motions.view()};
     auto const wheels{events.wheels.view()};
     while (first < count) {
+        auto const previous_mode{window_input_mode()};
         auto const initial_messages{endpoint_.size()};
         auto const [kind, row]{events.order[first++]};
         switch (kind) {
@@ -401,6 +402,10 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
             case PhysicalEventKind::Disconnect:
                 apply_disconnect();
                 break;
+        }
+        auto const mode{window_input_mode()};
+        if (mode != previous_mode) {
+            devices_.set_window_modes(mode, cursor_input_);
         }
         auto const same_slate_stream{
             first < count && events.order[first].kind == kind &&
@@ -467,7 +472,8 @@ void InputSystem::apply_pointer_button(Vector2f position,
         return;
     }
     auto const down{state == ButtonState::Pressed};
-    auto const visible{window_input_mode() != WindowInputMode::RelativeMouse};
+    auto const visible{route_.context != InputContext::Gameplay &&
+                       window_input_mode() != WindowInputMode::RelativeMouse};
     auto const camera_toggle{route_.context == InputContext::Observer &&
                              key == PhysicalKey::RightMouseButton};
     if ((down && visible && !camera_toggle) || (!down && captured)) {
@@ -651,6 +657,11 @@ auto InputSystem::ship_input() -> sim::player::PlayerInputFrame {
         switch (action) {
             case DigitalAction::Fire:
                 ship_events_.push_back(down ? FirePressed : FireReleased);
+                break;
+            case DigitalAction::Missile:
+                if (down) {
+                    ship_events_.push_back(MissilePressed);
+                }
                 break;
             case DigitalAction::Brake:
                 ship_events_.push_back(down ? BrakePressed : BrakeReleased);

@@ -2,12 +2,14 @@
 (export level-definition)
 
 (import "Libraries/units.scm" q km m)
+(import "Libraries/turret-power.scm" with-turret-power)
 
 ;; Initial-state seed exported from Unreal Editor.
 
 (define level-definition (level
   :id 'batch-benchmark
   :title "Batch Benchmark"
+  :relationships (team-relationships (enemies '(blue red)))
 
   ;; Include the elevated capital ships and their fighter spawn slots.
   :settings (copy-with game-settings
@@ -19,7 +21,7 @@
     :distance (q 3310 m)
     :offset-direction #(-1 -1 0.7))
 
-  :entities (list
+  :entities (with-turret-power (list
     ;; Team: blue | Archetype: capital-ship | Count: 9
     (entity :id 'capital-ship-blue :archetype 'capital-ship :team 'blue
       :position #(168030 -20400 71162)
@@ -5141,4 +5143,4 @@
       :rotation #(0 0 0))
     (entity :id 'static-turret-red99 :archetype 'static-turret :team 'red
       :position #(-55800 36790 0)
-      :rotation #(0 0 0)))))
+      :rotation #(0 0 0))))))

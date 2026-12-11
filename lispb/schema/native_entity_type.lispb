@@ -20,6 +20,16 @@
       :display-name "Capital Ship Fighter"
       :serialized-name "capital_ship_fighter"
       :groups (damageable))
+    (value RepairCraft :display-name "Repair Craft" :serialized-name "repair_craft" :groups (damageable))
+    (value Mine :serialized-name "mine" :groups (infrastructure unowned))
+    (value Asteroid :serialized-name "asteroid" :groups (infrastructure unowned damageable))
+    (value PowerNode :display-name "Power Node" :serialized-name "power_node" :groups (infrastructure damageable))
+    (value PointsFactory :display-name "Points Factory" :serialized-name "points_factory" :groups (infrastructure damageable))
+    (value ResourceBuilding :display-name "Resource Building" :serialized-name "resource_building" :groups (infrastructure damageable))
+    (value Transport :serialized-name "transport" :groups (infrastructure damageable))
+    (value MissilePlatform :display-name "Missile Platform" :serialized-name "missile_platform" :groups (infrastructure damageable))
+    (value Missile :serialized-name "missile" :groups (infrastructure damageable))
+    (value ResourceDeposit :display-name "Resource Deposit" :serialized-name "resource_deposit" :groups (infrastructure unowned))
     (projections (cpp))))
 
 (export native_entity_type)

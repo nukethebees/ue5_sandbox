@@ -21,6 +21,7 @@
 
 #include <sandbox/profiling/scope.h>
 
+
 #include <algorithm>
 #include <cassert>
 #include <chrono>
@@ -207,7 +208,18 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const now{std::chrono::steady_clock::now()};
     auto const seconds{std::min(
         0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
+#if !IOJ_SHIPPING
+    PhysicalInputSystem::EventRoute const diagnostics_route{
+        this,
+        [](void* application, SDL_Window* target, DiagnosticWindowEvent event) {
+            return static_cast<Application*>(application)->diagnostics_.prepare_event(target, event);
+        },
+        [](void* application) { static_cast<Application*>(application)->show_diagnostics(true); }};
+    auto const allow_diagnostics{phase_ == PresentationPhase::Presenting && run_mode_ == RunMode::Play};
+    auto const window{input_.poll(allow_diagnostics ? &diagnostics_route : nullptr)};
+#else
     auto const window{input_.poll()};
+#endif
     window_.queue_activations(endpoint_);
     if (window.close_requested()) {
         work_.order.assign(1, ApplicationWork::make_quit());

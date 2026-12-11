@@ -11,8 +11,10 @@
 
 namespace ioj::settings {
 struct LaserPresentation {
-    static constexpr std::array<std::string_view, 3> member_names{
+    static constexpr std::array<std::string_view, 5> member_names{
         "impact_sparks",
+        "bolt_scale",
+        "bolt_brightness",
         "min_cull_distance",
         "max_cull_distance",
     };
@@ -20,6 +22,8 @@ struct LaserPresentation {
     bool operator==(LaserPresentation const&) const = default;
 
     presentation::SparkBurstStyle impact_sparks{};
+    float bolt_scale{1.0f};
+    float bolt_brightness{1.0f};
     float min_cull_distance{0.0f};
     float max_cull_distance{50000.0f};
 };
@@ -29,8 +33,10 @@ template <>
 struct RecordSchema<settings::LaserPresentation> {
     static constexpr std::string_view tag{"laser-projectiles-presentation"};
 
-    static constexpr std::array<std::string_view, 3> field_names{
+    static constexpr std::array<std::string_view, 5> field_names{
         "impact-sparks",
+        "bolt-scale",
+        "bolt-brightness",
         "min-cull-distance",
         "max-cull-distance",
     };

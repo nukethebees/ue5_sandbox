@@ -64,7 +64,7 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
     void PostDuplicate(EDuplicateMode::Type duplicate_mode) override;
     void clear_script_link();
     void set_needs_export(bool value);
-    void remember_editor_source();
+    bool remember_editor_source();
     bool editor_source_matches() const;
 
     ioj::settings::Settings preview_settings;

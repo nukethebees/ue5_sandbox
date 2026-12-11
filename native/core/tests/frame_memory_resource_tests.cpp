@@ -89,49 +89,63 @@ TEST(NativeCoreFrameMemoryResource, AlignsAllocationsIncludingZeroSizedRequests)
     resource.deallocate(byte, 1, 1);
 }
 
-TEST(NativeCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) {
+TEST(NativeCoreFrameMemoryResource, RetainsAlignedGrowthBlocksAcrossScopesAndFrames) {
     CountingResource upstream;
     {
         ioj::FrameMemoryResource resource{64, upstream};
-        auto* const allocation{resource.allocate(128, 256)};
-        EXPECT_FALSE(resource.owns(allocation));
-        EXPECT_EQ(reinterpret_cast<std::uintptr_t>(allocation) % 256, 0);
-        EXPECT_EQ(upstream.allocation_count, 2);
+        void* previous{};
+        for (int tick{}; tick < 2; ++tick) {
+            for (int phase{}; phase < 2; ++phase) {
+                ioj::FrameScratchScope scope{resource};
+                auto* const allocation{resource.allocate(128, 256)};
+                EXPECT_TRUE(resource.owns(allocation));
+                EXPECT_EQ(reinterpret_cast<std::uintptr_t>(allocation) % 256, 0);
+                if (previous) {
+                    EXPECT_EQ(allocation, previous);
+                }
+                previous = allocation;
+                auto const stats{resource.stats()};
+                EXPECT_EQ(stats.growth_count, 1);
+                EXPECT_EQ(stats.capacity_bytes, 192);
+                EXPECT_EQ(stats.current_claimed_bytes, 128);
+                EXPECT_FALSE(resource.try_reclaim());
+                resource.deallocate(allocation, 128, 256);
+            }
 
-        auto const stats{resource.stats()};
-        EXPECT_EQ(stats.overflow_count, 1);
-        EXPECT_EQ(stats.current_claimed_bytes, 0);
-        EXPECT_EQ(stats.current_payload_bytes, 128);
-        EXPECT_FALSE(resource.try_reclaim());
-
-        resource.deallocate(allocation, 128, 256);
-        EXPECT_EQ(upstream.deallocation_count, 1);
-        EXPECT_TRUE(resource.try_reclaim());
+            resource.reset();
+            EXPECT_EQ(resource.stats().last_frame_claimed_bytes, 128);
+            EXPECT_EQ(resource.stats().last_frame_payload_bytes, 256);
+            EXPECT_EQ(upstream.allocation_count, 2);
+            EXPECT_EQ(upstream.deallocation_count, 0);
+        }
     }
     EXPECT_EQ(upstream.deallocation_count, 2);
 }
 
-TEST(NativeCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatistics) {
+TEST(NativeCoreFrameMemoryResource, RecordsSuccessfulGrowthAtExactBoundary) {
     CountingResource upstream;
     ioj::FrameMemoryResource resource{256, upstream};
     auto* const exact{resource.allocate(256, 1)};
 
     upstream.fail_allocations = true;
     EXPECT_THROW(static_cast<void>(resource.allocate(1, 1)), std::bad_alloc);
-    auto const overflow{resource.stats()};
-    EXPECT_EQ(overflow.overflow_count, 1);
-    EXPECT_EQ(overflow.outstanding_allocation_count, 1);
+    auto const unchanged{resource.stats()};
+    EXPECT_EQ(unchanged.growth_count, 0);
+    EXPECT_EQ(unchanged.capacity_bytes, 256);
+    EXPECT_EQ(unchanged.outstanding_allocation_count, 1);
 
     upstream.fail_allocations = false;
-    auto* const forwarded{resource.allocate(1, 1)};
-    EXPECT_FALSE(resource.owns(forwarded));
-    resource.deallocate(forwarded, 1, 1);
+    auto* const additional{resource.allocate(1, 1)};
+    EXPECT_TRUE(resource.owns(additional));
+    resource.deallocate(additional, 1, 1);
 
     resource.deallocate(exact, 256, 1);
     resource.reset();
     auto const reset{resource.stats()};
     EXPECT_EQ(reset.current_claimed_bytes, 0);
-    EXPECT_EQ(reset.last_frame_claimed_bytes, 256);
+    EXPECT_EQ(reset.growth_count, 1);
+    EXPECT_EQ(reset.capacity_bytes, 512);
+    EXPECT_EQ(reset.last_frame_claimed_bytes, 257);
     EXPECT_EQ(reset.last_frame_payload_bytes, 257);
     EXPECT_EQ(reset.last_frame_root_claim_count, 2);
 }
@@ -207,7 +221,7 @@ TEST(NativeCoreFrameMemoryResource, MakesConcurrentNonOverlappingClaims) {
         }
     }
 
-    EXPECT_GT(resource.stats().overflow_count, 0);
+    EXPECT_GT(resource.stats().growth_count, 0);
     EXPECT_EQ(resource.stats().outstanding_allocation_count, allocations.size());
     for (Allocation const allocation : allocations) {
         resource.deallocate(allocation.pointer, allocation.bytes, alignof(std::uint64_t));

@@ -1,5 +1,7 @@
 #pragma once
+#include <ioj/enum_array.h>
 #include <ioj/presentation/level_frame.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
@@ -9,6 +11,8 @@
 #include <SpaceGamePresentation/presentation/TurretPresentation.h>
 #include <SpaceGameRendering/SparkEffects.h>
 
+class UEnergyBombRendererComponent;
+
 namespace ioj {
 class UCollisionGridVisualizationComponent;
 
@@ -16,8 +20,13 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     auto is_valid() const -> bool;
 
     USandboxISMCComponent* lasers{};
+    UInstancedStaticMeshComponent* beams{};
+    UEnergyBombRendererComponent* bombs{};
     UInstancedStaticMeshComponent* capital_ships{};
+    UInstancedStaticMeshComponent* dying_capital_ships{};
     USandboxISMCComponent* fighters{};
+    UInstancedStaticMeshComponent* repair_craft{};
+    TArray<TObjectPtr<UInstancedStaticMeshComponent>> world_meshes;
     UInstancedStaticMeshComponent* turrets{};
     USparkRendererComponent* sparks{};
     UInstancedStaticMeshComponent* soft_targets{};
@@ -47,6 +56,26 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FFighterPresentation capital_ship_fighters;
     FTurretPresentation turrets;
   private:
+    struct BeamInstance {
+        bool operator==(BeamInstance const&) const = default;
+
+        Vector3f start;
+        Vector3f end;
+        float radius;
+        Team team;
+        sim::beams::BeamStyle style;
+    };
+
+    void play_death_effects(presentation::FrameEvents const& events);
+    void update_beams(presentation::LevelFrame const& frame);
+    void update_world_meshes(presentation::LevelFrame const& frame);
+    UEnergyBombRendererComponent& bombs_;
+    EnumArray<TArray<FVector3f>, sim::EntityType> death_centres_;
+    UInstancedStaticMeshComponent& beams_;
+    TArray<BeamInstance> beam_instances_;
+    UInstancedStaticMeshComponent& repair_craft_;
+    TArray<TObjectPtr<UInstancedStaticMeshComponent>> world_meshes_;
+    double spin_seconds_{};
     TOptional<FPlayerPresentation> player_;
 };
 

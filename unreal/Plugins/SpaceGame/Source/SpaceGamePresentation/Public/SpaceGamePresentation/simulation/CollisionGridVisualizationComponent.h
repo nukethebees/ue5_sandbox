@@ -11,6 +11,7 @@ struct FCollisionGridVisualizationSettings {
     ioj::sim::collision::CollisionGridSpec grid{};
     FLinearColor line_colour{0.f, 1.f, 1.f, 1.f};
     float line_thickness{1.f};
+    int32 max_divisions_per_axis{32};
     ioj::FCollisionOverlayVisibility visibility;
 };
 
@@ -36,15 +37,14 @@ class SPACEGAMEPRESENTATION_API UCollisionGridVisualizationComponent final
     sim::collision::CollisionGridSpec grid_{};
     FLinearColor line_colour_{0.f, 1.f, 1.f, 1.f};
     float line_thickness_{1.f};
+    int32 max_divisions_per_axis_{};
 
-    bool show_collision_bounds_{false};
+    FCollisionOverlayVisibility visibility_{};
 
     UPROPERTY(EditAnywhere,
               Category = "Collision|Visualization",
               meta = (ClampMin = "0.0", Units = "cm"))
     float collision_bounds_max_draw_distance_{200000.f};
-
-    bool show_grid_{false};
 };
 
 } // namespace ioj

@@ -20,7 +20,9 @@ auto LevelDefinition::entity(EntityId const& id) const -> EntitySpawnDefinition 
 auto participating_team_count(LevelDefinition const& definition) -> std::size_t {
     EnumArray<bool, Team> present;
     for (auto const& entity : definition.entities()) {
-        present[entity.team] = true;
+        if (entity.team) {
+            present[*entity.team] = true;
+        }
     }
     return static_cast<std::size_t>(std::ranges::count(present, true));
 }

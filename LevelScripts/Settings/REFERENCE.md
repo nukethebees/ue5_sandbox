@@ -13,6 +13,12 @@
 | `:fighters` | `FighterSimConfig` | |
 | `:turrets` | `TurretSimConfig` | |
 | `:collision-grid` | `OverlapResponseConfig` | |
+| `:ordnance` | `Settings` | |
+| `:economy` | `EconomySettings` | |
+| `:repair-craft` | `RepairCraftSimConfig` | |
+| `:influence-grid` | `InfluenceGrid` | |
+| `:aggression` | `Aggression` | |
+| `:debug-window` | `DebugWindow` | |
 | `:hud` | `HudSettings` | |
 | `:presentation` | `Presentation` | |
 | `:starfield` | `Settings` | |
@@ -57,6 +63,28 @@
 | `:capital-ship` | `MeshBounds` | |
 | `:fighter` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
+| `:repair-craft` | `MeshBounds` | |
+| `:mine` | `MeshBounds` | |
+| `:resource-deposit` | `MeshBounds` | |
+| `:asteroid` | `MeshBounds` | |
+| `:generator` | `MeshBounds` | |
+| `:relay` | `MeshBounds` | |
+| `:points-factory` | `MeshBounds` | |
+| `:resource-building` | `MeshBounds` | |
+| `:resource-producer` | `MeshBounds` | |
+| `:transport` | `MeshBounds` | |
+| `:missile-platform` | `MeshBounds` | |
+| `:missile` | `MeshBounds` | |
+| `:missile-platform-fire-socket` | `AttachmentTransform` | |
+| `:missile-platform-power-socket` | `AttachmentTransform` | |
+| `:turret-power-socket` | `AttachmentTransform` | |
+| `:generator-power-in-socket` | `AttachmentTransform` | |
+| `:generator-power-out-socket` | `AttachmentTransform` | |
+| `:relay-power-in-socket` | `AttachmentTransform` | |
+| `:relay-power-out-socket` | `AttachmentTransform` | |
+| `:points-factory-power-socket` | `AttachmentTransform` | |
+| `:resource-building-power-socket` | `AttachmentTransform` | |
+| `:resource-building-dock-socket` | `AttachmentTransform` | |
 | `:fighter-launch-points` | `geometry_launch_points` | |
 | `:fighter-fire-point-distance` | `float` | |
 | `:player-body` | `AttachmentTransform` | |
@@ -142,6 +170,9 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:detection-radius` | `float` | |
+| `:beam` | `BeamWeaponSettings` | |
+| `:beam-burst-seconds` | `settings_positive_float` | |
+| `:beam-cooldown-seconds` | `settings_positive_float` | |
 | `:target-refresh-frequency` | `settings_positive_float` | |
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:max-health` | `settings_positive_health` | |
@@ -153,6 +184,91 @@
 | `:damage-per-overlap-detection` | `settings_positive_int` | |
 | `:level-size` | `native_vector_3f` | |
 | `:cell-size` | `native_vector_3f` | |
+| `:chunk-side` | `std::uint32_t` | |
+
+## `ordnance`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:player-missile-speed` | `float` | |
+| `:player-missile-lifetime` | `float` | |
+| `:player-missile-radius` | `float` | |
+| `:mine-radius` | `float` | |
+| `:player-missile-damage` | `std::int32_t` | |
+| `:mine-damage` | `std::int32_t` | |
+| `:missile-health` | `std::int32_t` | |
+| `:missile-speed` | `float` | |
+| `:missile-lifetime` | `float` | |
+| `:missile-damage` | `std::int32_t` | |
+| `:missile-radius` | `float` | |
+| `:platform-cooldown` | `float` | |
+| `:platform-start-stagger` | `float` | |
+| `:platform-turn-degrees-per-second` | `float` | |
+| `:platform-aim-tolerance-degrees` | `float` | |
+| `:platform-range` | `float` | |
+
+## `economy`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:generator-connection-range` | `float` | |
+| `:relay-connection-range` | `float` | |
+| `:link-radius` | `float` | |
+| `:turret-link-radius` | `float` | |
+| `:production-period` | `float` | |
+| `:transport-speed` | `float` | |
+| `:transfer-range` | `float` | |
+| `:deposit-collection-radius` | `float` | |
+| `:link-damage-per-tick` | `std::int32_t` | |
+| `:power-link-check-interval-ticks` | `std::uint32_t` | |
+| `:building-guard-force` | `float` | |
+| `:supplied-guard-force` | `float` | |
+| `:power-income-attack-weight` | `float` | |
+| `:power-weapon-attack-weight` | `float` | |
+| `:factory-points` | `std::int32_t` | |
+| `:pickup-points` | `std::int32_t` | |
+| `:delivery-points` | `std::int32_t` | |
+| `:hauler-capacity` | `std::uint32_t` | |
+| `:hauler-mining-rate` | `float` | |
+| `:deposit-delivery-points` | `std::int32_t` | |
+
+## `repair-craft`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:health` | `settings_positive_health` | |
+| `:speed` | `settings_nonnegative_float` | |
+| `:repair-range` | `settings_nonnegative_float` | |
+| `:repair-per-tick` | `settings_nonnegative_int` | |
+
+## `influence-grid`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:level-size` | `native_vector_3f` | |
+| `:cell-size` | `native_vector_3f` | |
+| `:capital-minimum-spacing` | `float` | |
+| `:capital-maximum-spacing` | `float` | |
+| `:capital-speed` | `float` | |
+| `:fighter-protection-ratio` | `float` | |
+| `:loss-half-life-seconds` | `float` | |
+| `:flank-loss-threshold` | `float` | |
+| `:flank-minimum-exposure-reduction` | `float` | |
+| `:flank-maximum-extra-distance` | `float` | |
+
+## `aggression`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:half-life-seconds` | `settings_positive_double` | |
+| `:half-saturation` | `settings_positive_double` | |
+
+## `debug-window`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:influence-view-size-km` | `native_vector_3f` | |
+| `:influence-slice-count` | `std::int32_t` | |
 
 ## `hud`
 
@@ -175,6 +291,17 @@
 | `:fighter-debug-locations` | `bool` | |
 | `:turret-debug-targets` | `bool` | |
 | `:turret-debug-entities` | `bool` | |
+| `:fighters` | `FighterPresentation` | |
+| `:repair-craft` | `RepairCraftPresentation` | |
+| `:mine-blast` | `EnergyBomb` | |
+| `:player-missile-blast` | `EnergyBomb` | |
+| `:missile-blast` | `EnergyBomb` | |
+| `:asteroid-spin-degrees-per-second` | `float` | |
+| `:attack-beam` | `BeamPresentation` | |
+| `:repair-beam` | `BeamPresentation` | |
+| `:power-beam` | `BeamPresentation` | |
+| `:turret-supply-beam` | `BeamPresentation` | |
+| `:capital-ships` | `CapitalPresentation` | |
 | `:turrets` | `TurretPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
 
@@ -234,7 +361,7 @@
 | `:damage` | `std::int32_t` | |
 | `:projectile-speed` | `settings_positive_float` | |
 | `:max-distance` | `settings_positive_float` | |
-| `:fire-cooldown` | `settings_nonnegative_float` | |
+| `:rounds-per-minute` | `settings_positive_float` | |
 
 ## `attack-distance-band`
 
@@ -243,6 +370,13 @@
 | `:minimum-ratio` | `float` | |
 | `:desired-ratio` | `float` | |
 | `:maximum-ratio` | `float` | |
+
+## `beam-weapon`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:damage-per-second` | `settings_nonnegative_float` | |
+| `:max-distance` | `settings_nonnegative_float` | |
 
 ## `team-colours`
 
@@ -286,6 +420,7 @@
 | --- | --- | --- |
 | `:engine-colour` | `srgb_colour` | |
 | `:space-dust` | `Tuning` | |
+| `:death-bomb` | `EnergyBomb` | |
 | `:boost-effect-colour-intensity` | `float` | |
 
 ## `laser-projectiles-presentation`
@@ -293,13 +428,60 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:impact-sparks` | `SparkBurstStyle` | |
+| `:bolt-scale` | `float` | |
+| `:bolt-brightness` | `float` | |
 | `:min-cull-distance` | `float` | |
 | `:max-cull-distance` | `float` | |
+
+## `fighters-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:death-bomb` | `EnergyBomb` | |
+
+## `repair-craft-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:death-bomb` | `EnergyBomb` | |
+
+## `energy-bomb`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:duration` | `float` | |
+| `:outer-wave-multiplier` | `float` | |
+| `:glare-strength` | `float` | |
+| `:inner-size-multiplier` | `float` | |
+| `:inner-expansion-speed` | `float` | |
+| `:colour` | `native_vector_3f` | |
+| `:intensity` | `float` | |
+
+## `beam-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:brightness` | `float` | |
+
+## `capital-ships-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:n-small-explosions` | `std::int32_t` | |
+| `:time-between-explosions` | `float` | |
+| `:large-explosion-delay` | `float` | |
+| `:small-death-bomb` | `EnergyBomb` | |
+| `:main-death-bomb` | `EnergyBomb` | |
+| `:proxy-arrow-size` | `float` | |
 
 ## `turrets-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:death-bomb` | `EnergyBomb` | |
+| `:death-effect-offset` | `native_vector3d` | |
 | `:debug-status-text-offset` | `native_vector_3f` | |
 
 ## `entity-overlay`

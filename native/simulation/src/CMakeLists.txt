@@ -21,6 +21,7 @@ set(capital_ships_headers
 list(TRANSFORM capital_ships_headers PREPEND "../include/ioj/sim/capital_ships/")
 
 set(collision_headers
+  chunk_directory.h
   cell_coords.h
   collision_events.h
   collision_grid.h
@@ -112,7 +113,12 @@ set(player_headers
 list(TRANSFORM player_headers PREPEND "../include/ioj/sim/player/")
 
 set(tasks_headers
+  capital_cohesion.h
+  defence_planner.h
+  entity_force.h
   executor_table.h
+  fighter_squads.h
+  influence_grid.h
   instruction.h
   instruction_handle.h
   task_allocation_context.h
@@ -141,6 +147,10 @@ target_sources(native-simulation
     entities/entity_ledger.cpp
     damage_queue.cpp
     batch_operations.cpp
+    beams/sim.cpp
+    beams/energy_beams.cpp
+    beams/power_collision.cpp
+    ../include/ioj/sim/beams/sim.h
     collision/collision_grid_static_storage.cpp
     collision/collision_grid.cpp
     deterministic_bias.cpp
@@ -153,9 +163,26 @@ target_sources(native-simulation
     expressions/condition_manager.cpp
     expressions/timers.cpp
     overlap_handler.cpp
+    infrastructure/economy.cpp
+    ordnance/sim.cpp
+    ordnance/platforms.cpp
+    infrastructure/entities.cpp
+    ../include/ioj/sim/infrastructure/entities.h
+    ../include/ioj/sim/ordnance/sim.h
+    repair_craft/sim.cpp
+    ../include/ioj/sim/repair_craft/sim.h
+    ../include/ioj/sim/repair_craft/repair_craft_entity_data.h
     sim_time.cpp
     collision/spatial_query_manager.cpp
     step_response.cpp
+    tasks/attack_flank.cpp
+    tasks/attack_flank.h
+    tasks/capital_cohesion.cpp
+    tasks/defence_planner.cpp
+    tasks/economic_valuation.cpp
+    tasks/economic_valuation.h
+    tasks/fighter_squads.cpp
+    tasks/influence_grid.cpp
     tasks/task_manager.cpp
     tasks/executor_table.cpp
 

@@ -1,5 +1,6 @@
 #include "SpaceGame/ships/fighter/TestFighterProxy.h"
 
+#include <SpaceGame/editor/SchemePreviewSettings.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -39,6 +40,10 @@ void ATestFighterProxy::set_preview_palette(FTeamColours const& colours) {
     refresh_preview();
 }
 
+auto ATestFighterProxy::preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh* {
+    return config.fighters.mesh;
+}
+
 void ATestFighterProxy::refresh_preview() {
     auto const* config{s7_level_config::load_canonical()};
     if (!IsValid(config)) {
@@ -46,7 +51,7 @@ void ATestFighterProxy::refresh_preview() {
         return;
     }
 
-    mesh->SetStaticMesh(config->fighters.mesh);
+    mesh->SetStaticMesh(preview_mesh(*config));
     mesh->SetNumCustomDataFloats(3);
     if (mesh->GetInstanceCount() == 0) {
         mesh->AddInstance(FTransform::Identity);
@@ -60,5 +65,10 @@ void ATestFighterProxy::refresh_preview() {
     auto const colour{preview_colours_[team]};
     float const rgb[]{colour.R, colour.G, colour.B};
     mesh->SetCustomData(0, rgb, true);
+#if WITH_EDITOR
+    if (auto const* settings{editor::scheme_preview_settings(GetWorld())}) {
+        refresh_range_previews(*settings, colour);
+    }
+#endif
 }
 }

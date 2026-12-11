@@ -7,6 +7,7 @@
 
 #include <SandboxCoreEngine/VectorConversion.h>
 
+#include <Engine/StaticMesh.h>
 #include <Engine/StaticMeshActor.h>
 
 #if WITH_EDITOR
@@ -50,6 +51,44 @@ auto collision_class_lists_are_valid(FCollisionGridConfig const& config) -> bool
 FScenarioClassConfig::FScenarioClassConfig()
     : static_turret_proxy_class{ATestStaticTurretsProxy::StaticClass()} {}
 
+USpaceGameLevelConfig::USpaceGameLevelConfig() {
+    world_meshes.mine = LoadObject<UStaticMesh>(
+        nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Mine.SM_Mine"), nullptr, LOAD_NoWarn);
+    world_meshes.asteroid =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Asteroid.SM_Asteroid"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.generator =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Generator.SM_Generator"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.relay = LoadObject<UStaticMesh>(
+        nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Relay.SM_Relay"), nullptr, LOAD_NoWarn);
+    world_meshes.points_factory = LoadObject<UStaticMesh>(
+        nullptr,
+        TEXT("/SpaceGame/Entities/Prototype/SM_PointsFactory.SM_PointsFactory"),
+        nullptr,
+        LOAD_NoWarn);
+    world_meshes.consumer =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Consumer.SM_Consumer"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.producer =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Producer.SM_Producer"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.transport =
+        LoadObject<UStaticMesh>(nullptr,
+                                TEXT("/SpaceGame/Entities/Prototype/SM_Transport.SM_Transport"),
+                                nullptr,
+                                LOAD_NoWarn);
+    world_meshes.missile_platform = world_meshes.points_factory;
+}
+
 FCollisionGridConfig::FCollisionGridConfig()
     : harvested_collision_actor_classes{AStaticMeshActor::StaticClass()}
     , omitted_collision_actor_classes{ATestSpaceShip::StaticClass()} {}
@@ -64,10 +103,10 @@ auto USpaceGameLevelConfig::is_valid(bool const require_presentation) const noex
     return errors.IsEmpty();
 }
 
-void
-    USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
-                                                 bool const require_presentation,
-                                                 settings::Presentation const& presentation) const {
+void USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
+                                                  bool const require_presentation,
+                                                  settings::Presentation const& presentation,
+                                                  bool const uses_repair_craft) const {
 #define REQUIRE_CONFIG(condition, message) \
     if (!(condition)) {                    \
         errors.Emplace(TEXT(message));     \
@@ -76,6 +115,9 @@ void
     if (require_presentation) {
         REQUIRE_CONFIG(capital_ships.mesh, "capital_ships.mesh is null");
         REQUIRE_CONFIG(fighters.mesh, "fighters.mesh is null");
+        REQUIRE_CONFIG(!uses_repair_craft || repair_craft.mesh,
+                       "This level uses repair craft. Assign Repair Craft > Mesh on "
+                       "DA_GameRuntimeLevelConfig.");
         REQUIRE_CONFIG(turrets.mesh, "turrets.mesh is null");
         REQUIRE_CONFIG(classes.player_controller_class, "classes.player_controller_class is null");
         REQUIRE_CONFIG(laser_projectiles.mesh, "laser_projectiles.mesh is null");

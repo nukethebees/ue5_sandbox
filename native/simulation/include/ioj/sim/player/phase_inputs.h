@@ -1,12 +1,8 @@
 #pragma once
 #include <ioj/sim/player/player_events.h>
 
-namespace ioj {
-class FrameMemoryResource;
-}
-
 namespace ioj::sim {
-class DamageQueue;
+struct DamageResolution;
 class HealthTable;
 struct EntityDeathInfo;
 }
@@ -17,13 +13,14 @@ struct Sim;
 
 namespace ioj::sim::player {
 struct ActionInputs {
+    float dt{};
     lasers::Sim& laser_simulation;
     PlayerEvents& events;
 };
 
 struct ResolutionInputs {
     HealthTable& health_table;
-    DamageQueue const& damage_queue;
+    DamageResolution const& damage;
     EntityDeathInfo& deaths;
 };
 } // namespace ioj::sim::player

@@ -62,7 +62,7 @@ auto project_to_overlay(OverlayView const& view,
 
 auto is_supported_entity_type(::ioj::sim::EntityType const type) -> bool {
     return type == ::ioj::sim::EntityType::CapitalShip || type == ::ioj::sim::EntityType::Fighter ||
-           type == ::ioj::sim::EntityType::Turret;
+           type == ::ioj::sim::EntityType::Turret || type == ::ioj::sim::EntityType::RepairCraft;
 }
 
 }

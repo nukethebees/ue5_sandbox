@@ -8,5 +8,6 @@ struct FrameEventCounts {
     std::uint32_t impacts;
     std::uint32_t capital_changes;
     std::uint32_t turret_changes;
+    std::uint32_t blasts{};
 };
 }

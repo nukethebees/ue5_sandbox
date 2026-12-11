@@ -41,6 +41,7 @@
 (define* (benchmark-fleet-level id title description capital-count-per-team formation-columns
                                (front-separation (q 2400 m)))
   (level :settings game-settings :id id :title title :description description
+    :relationships (team-relationships (enemies '(blue red)))
     :camera (camera
       :look-at '(blue-capital-0 red-capital-0)
       :distance (q 5200 m)

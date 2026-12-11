@@ -5,6 +5,7 @@
 
 namespace ioj::batch {
 struct FIsmcConfig {
+    EComponentMobility::Type mobility{EComponentMobility::Static};
     UStaticMesh* mesh{nullptr};
     UMaterialInterface* material{nullptr};
     TOptional<int32> num_custom_data_floats{NullOpt};

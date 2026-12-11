@@ -3,11 +3,14 @@
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/levels/simulation_settings.h>
+#include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/laser_spawns.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -33,9 +36,9 @@ static_assert(requires(LevelSim& simulation) {
 });
 
 static_assert(
-    std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<capital_ships::Sim const&>().get_entities().view_locations().xs()
-                     [0])>>);
+    std::is_const_v<std::remove_reference_t<decltype(std::declval<EntityTables const&>()
+                                                         .locations.rows(EntityType::CapitalShip)
+                                                         .xs()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<fighters::Sim const&>().entities().teams()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
@@ -58,6 +61,7 @@ auto make_battle_config() -> SimulationScenario {
 
 auto make_battle() -> SimulationScenario {
     auto data{make_battle_config()};
+    data.runtime.relationships.set(Team::Green, Team::White, TeamRelation::Hostile);
     add_capital_spawn(data,
                       {{-1000.f, 0.f, 0.f}},
                       Team::Green,
@@ -73,6 +77,37 @@ auto make_battle() -> SimulationScenario {
     return data;
 }
 
+auto aggression_scenario(double tick_rate, Health fighter_health) -> SimulationScenario {
+    auto data{make_battle_config()};
+    data.runtime.clock_settings.tick_rate = Frequency::make(tick_rate);
+    data.runtime.clock_settings.time_scale = PositiveFinite<double>::make(1.);
+    data.runtime.influence_grid.level_size = {16000.f, 16000.f, 4000.f};
+    data.runtime.influence_grid.cell_size = {4000.f, 4000.f, 4000.f};
+    data.runtime.fighters.speed = 0.f;
+    data.runtime.fighters.laser.damage = 0;
+    data.runtime.fighters.health = settings::PositiveHealth::make(fighter_health);
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
+    data.runtime.relationships.set(Team::Blue, Team::Green, TeamRelation::Hostile);
+    data.entities = {
+        {.id = levels::EntityId{"victim"},
+         .archetype = levels::EntityArchetype::Fighter,
+         .team = Team::Blue},
+        {.id = levels::EntityId{"red"},
+         .archetype = levels::EntityArchetype::Transport,
+         .team = Team::Red,
+         .position = {3000., 0., 0.}},
+        {.id = levels::EntityId{"green"},
+         .archetype = levels::EntityArchetype::Transport,
+         .team = Team::Green,
+         .position = {-3000., 0., 0.}},
+        {.id = levels::EntityId{"neutral"},
+         .archetype = levels::EntityArchetype::Transport,
+         .team = Team::Yellow,
+         .position = {0., 3000., 0.}},
+    };
+    return data;
+}
+
 auto make_unspawned_battle() -> LevelSimInitData {
     auto data{make_battle()};
     data.logic.spawn_groups = {
@@ -84,6 +119,7 @@ auto make_unspawned_battle() -> LevelSimInitData {
 
 auto make_scheduled_battle() -> SimulationScenario {
     auto data{make_battle_config()};
+    data.runtime.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     data.runtime.capital_ships.max_health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.clock_settings.tick_rate = Frequency::make(10.0);
     auto definition{
@@ -107,11 +143,13 @@ auto make_scheduled_acquisition_battle() -> SimulationScenario {
     // Keep the muzzle outside the turret's collision bounds so it cannot block its own query.
     data.runtime.turrets.fire_point_offset = Vector3f{20.f, 0.f, 0.f};
     add_turret_spawn(data,
-                     {-1000.f, 1000.f, 0.f},
+                     {-1000.f, 2000.f, 0.f},
                      {},
                      Team::Blue,
                      settings::PositiveHealth{Health{100}},
                      NonNegative<std::int32_t>{0});
+    data.runtime.economy.generator_connection_range = 10000.f;
+    add_test_generator(data, {-5000.f, 3000.f, 0.f}, Team::Blue);
     return data;
 }
 
@@ -237,21 +275,60 @@ TEST(NativeSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
 
 TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     auto definition{
-        ioj::levels::authoring::tests::read_test_level(levels::authoring::DefinitionReader{}, R"(
+        ioj::levels::authoring::tests::read_test_level(
+            levels::authoring::DefinitionReader{
+                std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts"}, R"(
       (level :id 'geometry :title "Geometry"
+        :settings game-settings
         :camera (camera :look-at '(capital) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue
-                               :position #(2000000 0 0) :spawn-at 5))))")};
+                               :position #(2000000 0 0) :spawn-at 5))))",
+          R"((import "Settings/level-defaults.scm" game-settings))")};
     ASSERT_TRUE(definition);
     LevelSimInitData input{make_simulation_data(make_fixture())};
     auto built{sim::make_level_simulation_init_data(*definition, std::move(input), {})};
     ASSERT_FALSE(built);
     EXPECT_TRUE(std::ranges::any_of(built.error(), [](auto const& error) {
         return error.contains("outside the collision grid");
-    }));
+    })) << built.error().front();
+
+    SimulationScenario nodes;
+    nodes.runtime.collision.grid_spec = {{8, 8, 8}, {100.f, 100.f, 100.f}};
+    auto& geometry{nodes.runtime.entity_geometry};
+    geometry.generator = {{}, {50.f, 20.f, 10.f}};
+    geometry.relay = {{5.f, 0.f, 0.f}, {10.f, 8.f, 6.f}};
+    nodes.runtime.collision.entity_bounds = make_entity_bounds(geometry);
+    nodes.entities.push_back({.id = levels::EntityId{"generator"},
+                              .archetype = levels::EntityArchetype::PowerNode,
+                              .team = Team::Blue});
+    nodes.entities.push_back({.id = levels::EntityId{"relay"},
+                              .archetype = levels::EntityArchetype::PowerNode,
+                              .team = Team::Blue,
+                              .position = {370., 0., 0.},
+                              .spawn_time_seconds = NonNegativeFinite<double>::make(.1),
+                              .power_node_mode = PowerNodeMode::Relay});
+    auto compiled{std::move(nodes).compile()};
+    auto const relay{compiled.entity_geometry.relay};
+    compiled.collision.entity_bounds.set_relay_bounds(compiled.entity_geometry.generator);
+    EXPECT_FALSE(validate_level_simulation_init_data(compiled));
+    compiled.collision.entity_bounds.set_relay_bounds(relay);
+    ASSERT_TRUE(validate_level_simulation_init_data(compiled));
+
+    LevelSim simulation{std::move(compiled), *std::pmr::new_delete_resource()};
+    simulation.start();
+    simulation.advance(.2);
+    auto const& spatial{simulation.spatial_query_manager()};
+    auto const boxes{spatial.entity_collision_bounds()};
+    ASSERT_EQ(boxes.num(), 2u);
+    EXPECT_EQ(boxes.view_min_points().resolve()[0].x(), -50.f);
+    EXPECT_EQ(boxes.view_max_points().resolve()[0].x(), 50.f);
+    EXPECT_EQ(boxes.view_min_points().resolve()[1].x(), 365.f);
+    EXPECT_EQ(boxes.view_max_points().resolve()[1].x(), 385.f);
+    EXPECT_EQ(spatial.entity_radius(EntityId{0, EntityType::PowerNode}), 50.f);
+    EXPECT_EQ(spatial.entity_radius(EntityId{1, EntityType::PowerNode}), 10.f);
 }
 
-TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {
+TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingOnFollowingTick) {
     auto data{make_scheduled_acquisition_battle()};
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
 
@@ -264,13 +341,13 @@ TEST(NativeSimulation, ScheduledSpawnQueryableInThinkingSameTick) {
     simulation.advance(dt);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     simulation.advance(dt);
-    EXPECT_EQ(simulation.turrets().get_entities().target_ids()[0],
-              simulation.capital_ships().get_entities().entity_ids()[1])
-        << "Thinking acquires the entity created in Preparation";
+    ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
+    EXPECT_FALSE(simulation.turrets().get_entities().target_ids()[0].is_valid());
+    EXPECT_EQ(simulation.spatial_query_manager().grid_statistics().rebuild_count, 5u);
     simulation.advance(dt);
     EXPECT_TRUE(simulation.turrets().get_entities().target_ids()[0] ==
                 simulation.capital_ships().get_entities().entity_ids()[1])
-        << "Thinking retains the spawned enemy on the following tick";
+        << "Thinking acquires the spawned enemy from the previous tick's published grid";
 }
 
 TEST(NativeSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {
@@ -573,8 +650,74 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
     EXPECT_TRUE(std::ranges::equal(events.tick_end_events(), std::array{start, pause, win}));
 }
 
+TEST(NativeSimulation, AggressionAccumulatesSmallNonfatalHostileHits) {
+    auto data{aggression_scenario(8., Health{1000})};
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    auto const dt{simulation.clock().tick_period()};
+    simulation.advance((tasks::TaskManager::allocation_period_ticks - 1) * dt);
+    auto const ids{LevelSimTestAccess::level_entity_ids(simulation)};
+    auto const victim{ids[0]};
+    auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+    for (int hit{}; hit < 10; ++hit) {
+        damage.add(victim, 1, ids[1]);
+    }
+    damage.add(victim, 10, ids[2]);
+    damage.add(victim, 100, ids[3]);
+    damage.add(victim, 100, {});
+    simulation.advance(2 * dt);
+
+    EXPECT_EQ(simulation.entity_tables().health.health(victim), Health{780});
+    EXPECT_TRUE(simulation.entity_ledger().combat_kills().empty());
+    auto const& scores{simulation.task_manager().aggression()};
+    EXPECT_EQ(scores[Team::Blue][Team::Red], 1u);
+    EXPECT_EQ(scores[Team::Blue][Team::Green], 1u);
+    EXPECT_EQ(scores[Team::Blue][Team::Yellow], 0u);
+    EXPECT_EQ(scores[Team::Red][Team::Blue], 0u);
+    EXPECT_EQ(scores[Team::Green][Team::Blue], 0u);
+
+    damage.add(victim, 1000, ids[3]);
+    simulation.advance(tasks::TaskManager::allocation_period_ticks * dt);
+    auto const kills{simulation.entity_ledger().combat_kills()};
+    ASSERT_EQ(kills.size(), 1u);
+    EXPECT_EQ(kills.front().killer, ids[3]);
+    EXPECT_EQ(simulation.task_manager().aggression()[Team::Blue][Team::Yellow], 0u);
+}
+
+TEST(NativeSimulation, AggressionCountsRemainingHullAndOneKillThenHalvesInSimulationTime) {
+    for (double const tick_rate : {8., 16.}) {
+        SCOPED_TRACE(tick_rate);
+        auto data{aggression_scenario(tick_rate, Health{100})};
+        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        simulation.start();
+        auto const dt{simulation.clock().tick_period()};
+        simulation.advance((tasks::TaskManager::allocation_period_ticks - 1) * dt);
+        auto const ids{LevelSimTestAccess::level_entity_ids(simulation)};
+        auto const victim{ids[0]};
+        auto& damage{LevelSimTestAccess::damage_queue(simulation)};
+        damage.add(victim, 24, ids[1]);
+        damage.add(victim, 10000, ids[2]);
+        damage.add(victim, 10000, ids[1]);
+        simulation.advance(2 * dt);
+
+        auto const kills{simulation.entity_ledger().combat_kills()};
+        ASSERT_EQ(kills.size(), 1u);
+        EXPECT_EQ(kills.front().killer, ids[2]);
+        EXPECT_EQ(kills.front().victim, victim);
+        auto const& manager{simulation.task_manager()};
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Red], 24u);
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Green], 176u);
+        EXPECT_EQ(manager.aggression()[Team::Green][Team::Blue], 0u);
+
+        simulation.advance(60.);
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Red], 12u);
+        EXPECT_EQ(manager.aggression()[Team::Blue][Team::Green], 88u);
+    }
+}
+
 TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
     auto data{make_battle()};
+    data.runtime.relationships.set(Team::Blue, Team::White, TeamRelation::Hostile);
     data.entities[0].initial_spawn_delay = NonNegativeFinite<float>{0.f};
     data.runtime.column_launch_count = 1;
     data.runtime.fighters.speed = 0.f;
@@ -792,7 +935,11 @@ TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
         auto const rotated{turret_teams[i] == Team::Green};
         EXPECT_EQ(turret_healths.health(turret_ids[i]).value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
-        EXPECT_EQ(turrets.view_rotations().yaws()[i], rotated ? 90.f : 0.f)
+        EXPECT_NEAR(to_rotator(simulation.entity_tables()
+                                   .orientations.const_view<EntityType::Turret>()[turret_ids[i]])
+                        .yaw,
+                    rotated ? 90.f : 0.f,
+                    0.0001)
             << "Compiled turret rotation is retained";
     }
 
@@ -896,6 +1043,17 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
     EXPECT_EQ(simulation.turrets().num_instances(), 1);
     EXPECT_TRUE(is_dead(player->health(simulation.entity_tables().health).health));
     expect_entity_unregistered(simulation, player->unique_entity_id);
+
+    // The published grid still contains the removed turret at Y=2000.
+    Vectors3f starts;
+    Vectors3f ends;
+    starts.add(Vector3f{0.f, 1500.f, 0.f});
+    ends.add(Vector3f{0.f, 3500.f, 0.f});
+    TraceHits hits;
+    hits.set_num(1);
+    simulation.spatial_query_manager().trace_closest_lines(
+        starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
+    EXPECT_EQ(hits.entities()[0], simulation.turrets().get_entities().entity_ids()[0]);
 
     simulation.advance(tick_period);
     EXPECT_EQ(simulation.turrets().num_instances(), 1);

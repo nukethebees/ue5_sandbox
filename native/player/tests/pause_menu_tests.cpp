@@ -33,7 +33,6 @@ auto level_data() -> sim::LevelSimInitData {
 }
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
-    memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
     auto definition{levels::LevelDefinition::make(
         {.metadata = {.id = levels::LevelId{"pause"}, .title = "Pause"},
          .player_entity_id = levels::EntityId{"player"},
@@ -43,7 +42,12 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     ASSERT_TRUE(definition);
 
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{arena, {{std::move(*definition), {}}, {}}, level_data(), initial_result};
+    auto data{level_data()};
+    data.level_metadata.initial_game_arena_mib = 2;
+    ActiveLevel level{*sbx::memory::mimalloc_resource(),
+                      {{std::move(*definition), {}}, {}},
+                      std::move(data),
+                      initial_result};
     auto& simulation{level.simulation};
     using enum sim::LevelState;
 

@@ -3,6 +3,8 @@
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/testing/entity_observations.h>
 
+#include <array>
+
 namespace ioj::sim::tests {
 
 void add_overlap(collision::EntityEntityOverlaps& overlaps, EntityId first, EntityId second) {
@@ -62,10 +64,14 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
 
     CollisionAgentStorage owners;
     auto const fighter{owners.spawn(EntityType::Fighter)};
+    std::array<EntityId, 1> deposits{};
+    owners.ledger.record_unowned_spawns(EntityType::ResourceDeposit, deposits);
     auto const doomed{owners.spawn(EntityType::Turret, {}, {}, 0)};
+    owners.entity_tables.publish<EntityType::ResourceDeposit>(deposits, {}, Health{});
     owners.publish();
 
     collision::EntityEntityOverlaps first_pairs;
+    add_overlap(first_pairs, fighter, deposits.front());
     add_overlap(first_pairs, fighter, doomed);
     add_overlap(first_pairs, fighter, {});
     FrameMemoryResource memory{4096};
@@ -76,7 +82,7 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     owners.damage_queue.prepare(owners.entity_tables.lookups, &memory);
 
     auto const first_damage{owners.damage_queue.all_events().const_view()};
-    EXPECT_EQ(first_damage.num(), 2) << "Only the live supported endpoint is damaged per pair";
+    EXPECT_EQ(first_damage.num(), 3) << "Unsupported endpoints leave the fighter's damage intact";
     for (auto const recipient : first_damage.damaged_entities()) {
         EXPECT_TRUE(recipient == fighter) << "Skipped endpoints never enter the damage queue";
     }

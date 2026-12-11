@@ -2,6 +2,8 @@
 
 #include <sandbox/profiling/scope.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <cstdint>
 
 namespace ioj::sim::profiling {

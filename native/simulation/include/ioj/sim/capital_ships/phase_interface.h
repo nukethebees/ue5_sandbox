@@ -38,6 +38,17 @@ class PreparationInterface {
     Sim& simulation;
 };
 
+class ActionInterface {
+  private:
+    ActionInterface(Sim& new_target)
+        : simulation{new_target} {}
+
+    void apply_movement(ActionInputs const inputs) { simulation.apply_movement(inputs); }
+
+    friend struct sim::LevelSim;
+    Sim& simulation;
+};
+
 class ResolutionInterface {
   private:
     ResolutionInterface(Sim& new_target)

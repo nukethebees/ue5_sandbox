@@ -19,8 +19,7 @@ inline constexpr float no_trace_hit{std::numeric_limits<float>::infinity()};
 
 [[nodiscard]] auto calculate_grid_dimensions(Vector3f grid_size, Vector3f cell_size) noexcept
     -> CellCoord;
-[[nodiscard]] auto num_cells(CollisionGridSpec spec) noexcept -> GridCellCount;
-[[nodiscard]] auto to_index(CollisionGridSpec spec, CellCoord coordinate) noexcept -> CellIndex;
+[[nodiscard]] auto num_cells(CollisionGridSpec spec) noexcept -> std::uint64_t;
 [[nodiscard]] auto to_cell_coord(float value, float cell_dimension, int grid_dimension) noexcept
     -> int;
 [[nodiscard]] auto to_cell_coord(CollisionGridSpec spec, Vector3f position) noexcept -> CellCoord;
@@ -29,9 +28,15 @@ inline constexpr float no_trace_hit{std::numeric_limits<float>::infinity()};
 [[nodiscard]] auto to_cell_coord_bounds(CollisionGridSpec spec,
                                         Vector3f min_point,
                                         Vector3f max_point) noexcept -> CellCoordBounds;
+// The supplied cell bounds are ordered and clipped to a validated grid.
+[[nodiscard]] inline auto covered_cell_count(CellCoord const min, CellCoord const max) noexcept
+    -> std::uint64_t {
+    return static_cast<std::uint64_t>(1 + max.x() - min.x()) *
+           static_cast<std::uint64_t>(1 + max.y() - min.y()) *
+           static_cast<std::uint64_t>(1 + max.z() - min.z());
+}
 [[nodiscard]] auto to_cell_min(int coordinate, float cell_dimension, int grid_dimension) noexcept
     -> float;
-[[nodiscard]] auto to_cell_min(CollisionGridSpec spec, CellCoord coordinate) noexcept -> Vector3f;
 [[nodiscard]] auto to_cell_centre(CollisionGridSpec spec, CellCoord coordinate) noexcept
     -> Vector3f;
 

@@ -4,6 +4,7 @@
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/entities/team_entity_array.h>
 
+#include <array>
 #include <optional>
 
 namespace ioj::sim::tests {

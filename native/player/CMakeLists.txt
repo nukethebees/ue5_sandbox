@@ -42,6 +42,10 @@ target_sources(IojPlayer
     application_menu.cpp
     application_profiles.cpp
     application_settings.cpp
+    diagnostics_window.cpp
+    diagnostics_stats.cpp
+    diagnostics_influence.cpp
+    diagnostics_lattice.cpp
     input/input_system.cpp
     input/physical/physical_input_system.cpp
     engine.cpp
@@ -75,11 +79,22 @@ target_link_libraries(IojPlayer
     sbx-mimalloc
     native-levels
     native-core
+    player-diagnostics-gui
     ioj_build_configuration
     shell32
     ole32
     uuid
     user32
 )
-# FSandboxCoreModule owns the game process's profiler lifetime.
+if(IOJ_WITH_TRACY)
+  target_compile_definitions(IojPlayer
+    PRIVATE
+      IOJ_WITH_TRACY
+  )
+  target_link_libraries(IojPlayer
+    PRIVATE
+      sandbox::profiling
+  )
+endif()
+# FSandboxCoreModule owns the profiler in instrumented Unreal configurations.
 ioj_copy_runtime_dependencies(IojPlayer)

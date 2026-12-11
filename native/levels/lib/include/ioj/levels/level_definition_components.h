@@ -5,6 +5,7 @@
 #include <ioj/levels/level_metadata.h>
 #include <ioj/levels/logic_definition.h>
 #include <ioj/settings/settings.h>
+#include <ioj/team_relationships.h>
 #include <ioj/world_aabb.h>
 
 #include <optional>
@@ -25,6 +26,7 @@ struct LevelDefinitionComponents {
     std::vector<EntitySpawnDefinition> entities{};
     std::vector<WorldAABB> static_collision{};
     settings::Settings settings{};
+    TeamRelationships relationships{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -1,9 +1,18 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/quaternion.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
+#include <ioj/sim/infrastructure/resource_building_mode.h>
+#include <ioj/sim/infrastructure/resource_type.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
+#include <ioj/team_array.h>
 
+#include <array>
 #include <filesystem>
 #include <format>
 #include <memory_resource>
@@ -20,6 +29,7 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
         level_reader(),
         std::format(R"(
       (level :id 'fighter-kill :title "Fighter kill"
+        :relationships (team-relationships (enemies '(blue red)))
         :camera (camera :look-at '(blue-capital) :offset-direction #(-1 0 0) :distance 1000)
         :settings (settings
           :entity-geometry geometry
@@ -51,6 +61,10 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1);
+    auto const fighter{fighters.entity_ids()[0]};
+    auto const orientation{
+        simulation.entity_tables().orientations.const_view<EntityType::Fighter>()[fighter]};
+    EXPECT_NEAR(dot(orientation, orientation), 1.f, 0.0001f);
     EXPECT_EQ(fighters.teams()[0], Team::Blue);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.issued_counts()[EntityType::Fighter], 1);
@@ -63,6 +77,80 @@ TEST(LevelAuthoringIntegration, BlueFighterDestroysRedCapitalFromWinObjective) {
     expect_fighter_kill_from_objective("target-dead");
 }
 
+TEST(LevelAuthoringIntegration, BigBattleSharesOneRoyalJellySourceBetweenFourFleets) {
+    auto const path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
+                    "LevelScripts/big_battle/big_battle.scm"};
+    auto const definition{level_reader().read_level_file(path)};
+    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
+    LevelRunTiming timing{};
+    timing.time_scale = PositiveFinite<double>::make(1.);
+    auto built{make_level_simulation_init_data(*definition, {}, timing)};
+    ASSERT_TRUE(built) << built.error().front();
+    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    simulation.start();
+
+    simulation.advance(simulation.clock().tick_period());
+    auto const deposits{
+        simulation.read_access().infrastructure().rows(EntityType::ResourceDeposit)};
+    ASSERT_EQ(deposits.size(), 1u);
+    EXPECT_EQ(deposits.front().resource_type, ResourceType::RoyalJelly);
+
+    TeamArray<unsigned> consumers{};
+    for (auto const& building :
+         simulation.read_access().infrastructure().rows(EntityType::ResourceBuilding)) {
+        if (building.resource_type == ResourceType::RoyalJelly &&
+            building.resource_building_mode == ResourceBuildingMode::Consumer) {
+            ++consumers[building.team];
+        }
+    }
+    constexpr std::array teams{Team::Blue, Team::Red, Team::Green, Team::Magenta};
+    for (auto team : teams) {
+        EXPECT_EQ(consumers[team], 1u) << static_cast<int>(team);
+    }
+}
+
+TEST(LevelAuthoringIntegration, RelayRaidBlueHaulerDeliversDefaultHoneyAfterRedRelayLoss) {
+    auto const path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
+                    "LevelScripts/RelayRaid/RelayRaid.scm"};
+    auto const definition{level_reader().read_level_file(path)};
+    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
+    for (auto id : {"blue-producer", "blue-consumer"}) {
+        EXPECT_EQ(definition->entity(levels::EntityId{id}).resource_type, ResourceType::Honey);
+    }
+
+    LevelRunTiming timing{};
+    timing.time_scale = PositiveFinite<double>::make(1.);
+    auto built{make_level_simulation_init_data(*definition, {}, timing)};
+    ASSERT_TRUE(built) << built.error().front();
+    auto const tuning{built->economy};
+    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    auto const authored_id = [&](char const* name) {
+        auto const& entity{definition->entity(levels::EntityId{name})};
+        auto const index{&entity - definition->entities().data()};
+        return LevelSimTestAccess::level_entity_ids(simulation)[index];
+    };
+    auto const& economy{simulation.read_access().economy()};
+    auto const battery{authored_id("red-battery")};
+    auto const launcher{authored_id("red-launcher")};
+    auto const factory{authored_id("red-factory")};
+    ASSERT_TRUE(economy.powered(battery));
+    ASSERT_TRUE(economy.powered(launcher));
+    ASSERT_TRUE(economy.powered(factory));
+    auto const relay{authored_id("red-relay")};
+    LevelSimTestAccess::damage_queue(simulation)
+        .add(relay, simulation.entity_tables().health.health(relay).value(), authored_id("pilot"));
+    simulation.start();
+    simulation.advance(2.);
+    EXPECT_FALSE(economy.powered(battery));
+    EXPECT_FALSE(economy.powered(launcher));
+    EXPECT_TRUE(economy.powered(factory));
+    EXPECT_EQ(simulation.task_manager().economic_stats()[Team::Blue].working_routes, 1u);
+    EXPECT_EQ(simulation.points(Team::Blue), tuning.pickup_points);
+
+    simulation.advance(5.);
+    EXPECT_EQ(simulation.points(Team::Blue), tuning.pickup_points + tuning.delivery_points);
+}
+
 TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition) {
     expect_fighter_kill_from_objective(R"(
         (latched-true (latch :when (any-of (entity-destroyed 'blue-capital) target-dead)
@@ -72,6 +160,7 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
 TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReferences) {
     auto const definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
       (level :id 'reserves :title "Reserves"
+        :settings game-settings
         :camera (camera :look-at '(hero) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-20000 0 0) :initial-spawn-delay 60)
@@ -85,11 +174,12 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
           (initially (start-timer ready 0))
           (on :when (timer-elapsed ready) :do (list (spawn group) (spawn group)))
           (on :when dead :do (spawn group))
-          (on :when (latched-true remembered) :do (win 'blue)))))")};
+          (on :when (latched-true remembered) :do (win 'blue)))))",
+        R"((import "Settings/level-defaults.scm" game-settings))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
     auto build{[&] { return make_level_simulation_init_data(*definition, {}, {}); }};
     auto built{build()};
-    ASSERT_TRUE(built);
+    ASSERT_TRUE(built) << built.error().front();
     LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
@@ -137,7 +227,8 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
             :position #(-20000 0 0) :spawn-at 0.1 :health 345 :initial-spawn-delay 60 :spawn-cooldown 75)
           (entity :id 'target :archetype 'static-turret :team 'red
             :position #(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
-          (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0)))
+          (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0))
+          (entity :id 'repair :archetype 'repair-craft :team 'blue :position #(45000 0 0)))
         :logic (logic
           (on :when (entity-destroyed 'target) :do (win 'blue)))))",
         R"((import "Settings/level-defaults.scm" game-settings))")};
@@ -172,6 +263,16 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     EXPECT_FALSE(simulation.advance(0.15));
     ASSERT_EQ(simulation.capital_ships().num_instances(), 1);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
+    ASSERT_FALSE(simulation.advance(dt * tasks::TaskManager::allocation_period_ticks));
+
+    auto const repair_ids{simulation.repair_craft().get_entities().entity_ids()};
+    ASSERT_EQ(repair_ids.size(), 1u);
+    auto const repair{repair_ids[0]};
+    auto const& tables{simulation.entity_tables()};
+    auto const heading{tables.orientations.const_view<EntityType::RepairCraft>()[repair]};
+    auto const velocity{tables.velocities.const_view<EntityType::RepairCraft>()[repair]};
+    ASSERT_LT(velocity.x(), 0.);
+    EXPECT_NEAR(dot(rotate_vector(heading, {1., 0., 0.}), normalized(velocity)), 1., 0.0001);
 
     auto const victim{simulation.turrets().get_entities().entity_ids()[0]};
     auto const instigator{simulation.capital_ships().get_entities().entity_ids()[0]};

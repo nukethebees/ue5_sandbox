@@ -1,14 +1,23 @@
+#include <ioj/constrained_numbers.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
+#include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
+#include <ioj/sim/turrets/turret_weapon.h>
 #include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
 #include <SandboxEditor/levels/S7LevelPlayableSetup.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
+#include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGamePresentation/entities/TestTeamConversion.h>
+#include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCoreEngine/strings.h>
 
@@ -21,12 +30,14 @@
 #include <EditorModeManager.h>
 #include <Engine/Level.h>
 #include <Engine/StaticMesh.h>
+#include <Engine/StaticMeshSocket.h>
 #include <Engine/World.h>
 #include <FileHelpers.h>
 #include <HAL/FileManager.h>
 #include <IDetailTreeNode.h>
 #include <IPropertyRowGenerator.h>
 #include <Math/Color.h>
+#include <Materials/MaterialInterface.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
@@ -41,8 +52,10 @@
 #include <UObject/UObjectGlobals.h>
 
 #include <algorithm>
+#include <array>
 #include <expected>
 #include <optional>
+#include <string_view>
 
 namespace s7_level_authoring_tests {
 template <typename Proxy>
@@ -169,7 +182,15 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
         {.id = EntityId{"turret"},
          .archetype = EntityArchetype::StaticTurret,
          .team = Team::Blue,
-         .position = {-100000., 0., 0.}},
+         .position = {-100000., 0., 0.},
+         .beam = BeamWeaponOverrides{.damage_per_second = ioj::NonNegativeFinite<float>{7.5f},
+                                     .max_distance = ioj::NonNegativeFinite<float>{2300.f}},
+         .beam_radius = ioj::PositiveFinite<float>{12.5f}},
+        {.id = EntityId{"launcher"},
+         .archetype = EntityArchetype::MissilePlatform,
+         .team = Team::Red,
+         .position = {0., 100000., 0.},
+         .rotation = {5., 30., 10.}},
     };
     auto const generated_path{ioj::editor::s7_editor_config_path(document)};
     auto const human_source{FString{TEXT(R"scm(; Human-owned source must survive editor export.
@@ -234,6 +255,7 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     capital->spawn_cooldown = 9.5f;
     turret->health = 789;
     turret->laser_damage = 321;
+    turret->weapon = ioj::ETurretWeapon::Beam;
     human_binding->actor->SetActorLocation(FVector{700000., 0., 0.});
 
     if (!assert_success(test,
@@ -286,10 +308,20 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto const* saved_turret{entity(definition, "turret")};
         auto const* saved_player{entity(definition, "player")};
         auto const* saved_human{entity(definition, "human")};
+        auto const* launcher{entity(definition, "launcher")};
         if (!TestRunner->TestTrue(TEXT("Stable authored IDs survive export"),
                                   saved_capital && saved_turret && saved_player && saved_human)) {
             return;
         }
+        auto const* launcher_binding{binding(document, TEXT("launcher"))};
+        TestRunner->TestTrue(
+            TEXT("Missile platform preserves its proxy, team, and launch transform"),
+            launcher_binding && Cast<ioj::AMissilePlatformProxy>(launcher_binding->actor) &&
+                launcher->archetype == ioj::levels::EntityArchetype::MissilePlatform &&
+                launcher->team == ioj::Team::Red && launcher->position.y() == 100000. &&
+                FMath::IsNearlyEqual(launcher->rotation.pitch, 5.) &&
+                FMath::IsNearlyEqual(launcher->rotation.yaw, 30.) &&
+                FMath::IsNearlyEqual(launcher->rotation.roll, 10.));
         TestRunner->TestTrue(TEXT("Capital transform retains precision"),
                              saved_capital->position.x() == 100000.123456789 &&
                                  saved_capital->position.y() == 42.125 &&
@@ -303,10 +335,16 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                 saved_capital->health->get().value() == 456 && saved_capital->initial_spawn_delay &&
                 saved_capital->initial_spawn_delay->get() == 7.25f &&
                 saved_capital->spawn_cooldown && saved_capital->spawn_cooldown->get() == 9.5f);
-        TestRunner->TestTrue(TEXT("Turret overrides survive"),
-                             saved_turret->health && saved_turret->health->get().value() == 789 &&
-                                 saved_turret->laser_damage &&
-                                 saved_turret->laser_damage->get() == 321);
+        TestRunner->TestTrue(
+            TEXT("Turret properties and script-authored beam overrides survive export"),
+            saved_turret->health && saved_turret->health->get().value() == 789 &&
+                saved_turret->laser_damage && saved_turret->laser_damage->get() == 321 &&
+                saved_turret->weapon == ioj::sim::TurretWeapon::Beam && saved_turret->beam &&
+                saved_turret->beam->damage_per_second &&
+                saved_turret->beam->damage_per_second->get() == 7.5f &&
+                saved_turret->beam->max_distance &&
+                saved_turret->beam->max_distance->get() == 2300.f && saved_turret->beam_radius &&
+                saved_turret->beam_radius->get() == 12.5f);
         TestRunner->TestTrue(TEXT("Player override survives"),
                              saved_player->health && saved_player->health->get().value() == 123);
         TestRunner->TestTrue(TEXT("Human source controls its entity"),
@@ -325,6 +363,26 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestEqual(TEXT("Unchanged output is not rewritten"),
                               IFileManager::Get().GetTimeStamp(*generated_path),
                               written_at);
+        FString external;
+        if (!TestRunner->TestTrue(
+                TEXT("Edit the saved scene outside the editor"),
+                FFileHelper::LoadFileToString(external, *generated_path) &&
+                    write_source(generated_path, external + TEXT("\n; external edit\n")))) {
+            return;
+        }
+        auto const checked{ioj::editor::check_s7_scene(level, document)};
+        TestRunner->TestTrue(TEXT("Check Scene reports the file conflict"),
+                             !checked && checked.error().Contains(TEXT("Force Export from Scene")));
+        TestRunner->TestFalse(TEXT("Normal export preserves the changed file"),
+                              ioj::editor::export_s7_editor_config(level, document).has_value());
+        if (!assert_success(*TestRunner,
+                            TEXT("Force export keeps the scene"),
+                            ioj::editor::export_s7_editor_config(
+                                level, document, ioj::editor::ExportPolicy::OverwriteSource))) {
+            return;
+        }
+        TestRunner->TestTrue(TEXT("Force export synchronises the source fingerprint"),
+                             document.editor_source_matches() && !document.needs_export);
         binding(document, TEXT("capital"))->actor->Destroy();
         TestRunner->TestTrue(TEXT("Deleting an exported actor requires export"),
                              ioj::editor::s7_scene_needs_export(document) == true);
@@ -367,15 +425,30 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestEqual(TEXT("Rebuilt capital uses its team and archetype folder"),
                               capital->GetFolderPath(),
                               FName{TEXT("Red/CapitalShip")});
-        TestRunner->TestEqual(TEXT("Rebuilt turret uses its team and archetype folder"),
+        TestRunner->TestEqual(TEXT("Rebuilt turret uses its team and weapon folder"),
                               turret->GetFolderPath(),
-                              FName{TEXT("Blue/StaticTurret")});
+                              FName{TEXT("Blue/turret-beam")});
         TestRunner->TestTrue(TEXT("Import restores capital properties on the proxy"),
                              capital->health == 456 && capital->initial_spawn_delay == 7.25f &&
                                  capital->spawn_cooldown == 9.5f &&
                                  capital->spawn_time_seconds == 0.1);
         TestRunner->TestTrue(TEXT("Import restores turret properties on the proxy"),
-                             turret->health == 789 && turret->laser_damage == 321);
+                             turret->health == 789 && turret->laser_damage == 321 &&
+                                 turret->weapon == ioj::ETurretWeapon::Beam);
+        turret->show_weapon_reach = true;
+        FPropertyChangedEvent range_change{
+            FindFProperty<FProperty>(turret->GetClass(), TEXT("show_weapon_reach"))};
+        turret->PostEditChangeProperty(range_change);
+        auto const* preview{CastChecked<UStaticMeshComponent>(
+            turret->GetDefaultSubobjectByName(TEXT("weapon_reach_preview")))};
+        TestRunner->TestTrue(TEXT("Imported beam range preview uses the script override"),
+                             preview->IsVisibleInEditor() &&
+                                 FMath::IsNearlyEqual(preview->Bounds.BoxExtent.X, 2300., 0.1));
+        auto const* preview_material{preview->GetMaterial(0)};
+        TestRunner->TestTrue(TEXT("The range is visible from inside its sphere"),
+                             preview_material && preview_material->IsTwoSided());
+        TestRunner->TestTrue(TEXT("Showing the range leaves the scene export current"),
+                             ioj::editor::s7_scene_needs_export(document) == false);
         TestRunner->TestTrue(
             TEXT("Import restores the player authoring override"),
             CastChecked<ioj::ATestSpaceShip>(binding(document, TEXT("player"))->actor)
@@ -526,6 +599,10 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                               ioj::editor::check_s7_scene(level, document).has_value());
         TestRunner->TestFalse(TEXT("Export rejects the duplicate ID"),
                               ioj::editor::export_s7_editor_config(level, document).has_value());
+        TestRunner->TestFalse(TEXT("Force export also rejects the duplicate ID"),
+                              ioj::editor::export_s7_editor_config(
+                                  level, document, ioj::editor::ExportPolicy::OverwriteSource)
+                                  .has_value());
         TestRunner->TestTrue(TEXT("Saved level remains playable"),
                              ioj::editor::read_s7_authored_level(document).has_value());
         GEditor->UndoTransaction();
@@ -773,6 +850,20 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                 escort->actor->GetActorLabel() == TEXT("escort"));
         TestRunner->TestFalse(TEXT("Reopening keeps the export current"),
                               (*reopened)->needs_export);
+
+        auto* const package{world->GetOutermost()};
+        package->SetDirtyFlag(false);
+        CastChecked<ioj::ATestCapitalShipProxy>(bound->actor)->health = 321;
+        if (!assert_success(
+                *TestRunner,
+                TEXT("Explicitly export a changed value from a clean map"),
+                ioj::editor::export_s7_editor_config(*world->PersistentLevel, **reopened))) {
+            return;
+        }
+        TestRunner->TestTrue(TEXT("A new source fingerprint marks the map for saving"),
+                             package->IsDirty());
+        FFileHelper::LoadFileToString(saved, *fixture->generated_path);
+
         auto* duplicate{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
         set_custom_name(*duplicate, TEXT("outpost"));
         TestRunner->AddExpectedMessage(TEXT("editor-config.scm: Invalid or duplicate entity ID"),
@@ -788,10 +879,41 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         FAutomationEditorCommonUtils::CreateNewMap();
         if (TestRunner->TestTrue(TEXT("Reopen failed export"),
                                  FEditorFileUtils::LoadMap(filename))) {
-            auto loaded{ioj::editor::find_level_authoring_document(
-                *GEditor->GetEditorWorldContext().World()->PersistentLevel)};
-            TestRunner->TestTrue(TEXT("Reopen retains pending edits"),
-                                 loaded && *loaded && (*loaded)->needs_export);
+            world = GEditor->GetEditorWorldContext().World();
+            auto& level{*world->PersistentLevel};
+            auto loaded{ioj::editor::find_level_authoring_document(level)};
+            if (!TestRunner->TestTrue(TEXT("Reopen retains pending edits"),
+                                      loaded && *loaded && (*loaded)->needs_export)) {
+                return;
+            }
+
+            auto* const outpost{binding(**loaded, TEXT("outpost"))->actor.Get()};
+            ioj::editor::unlink_s7_level(**loaded);
+            TestRunner->TestTrue(TEXT("Unlink keeps the placed outpost"), IsValid(outpost));
+            TestRunner->TestFalse(TEXT("Detached map cannot launch its former script"),
+                                  ioj::editor::prepare_staged_level(**loaded).has_value());
+            if (!TestRunner->TestTrue(TEXT("Save the detached map"),
+                                      FEditorFileUtils::SaveMap(world, filename))) {
+                return;
+            }
+            FString after_unlink;
+            TestRunner->TestTrue(
+                TEXT("Saving after unlink preserves the old scene file"),
+                FFileHelper::LoadFileToString(after_unlink, *fixture->generated_path) &&
+                    after_unlink == saved);
+            FAutomationEditorCommonUtils::CreateNewMap();
+            if (!TestRunner->TestTrue(TEXT("Reopen the detached map"),
+                                      FEditorFileUtils::LoadMap(filename))) {
+                return;
+            }
+            auto& detached{*GEditor->GetEditorWorldContext().World()->PersistentLevel};
+            auto link{ioj::editor::find_linked_level_document(detached)};
+            TestRunner->TestTrue(TEXT("The saved map stays unlinked"), link && !*link);
+            FTemporarySourceDirectory new_script;
+            auto created{ioj::editor::set_up_s7_level(
+                detached, ioj::editor::LevelSetup::Create, new_script.root())};
+            TestRunner->TestTrue(TEXT("Create attaches a new script to the existing placements"),
+                                 created && binding(**created, TEXT("outpost")));
         }
     }
 
@@ -820,9 +942,64 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              ioj::editor::s7_scene_needs_export(document) == true);
         player->export_to_script = true;
         auto* const ignored{world->SpawnActor<ioj::ATestStaticTurretsProxy>()};
+        auto set_weapon = [&](ioj::ETurretWeapon weapon) {
+            ignored->weapon = weapon;
+            FPropertyChangedEvent change{
+                FindFProperty<FProperty>(ignored->GetClass(), TEXT("weapon"))};
+            ignored->PostEditChangeProperty(change);
+        };
+        TestRunner->TestEqual(TEXT("New projectile turret label"),
+                              ignored->GetActorLabel(),
+                              FString{TEXT("turret-laser-white-0")});
+        set_weapon(ioj::ETurretWeapon::Beam);
+        TestRunner->TestEqual(TEXT("Switching to beam updates the turret label"),
+                              ignored->GetActorLabel(),
+                              FString{TEXT("turret-beam-white-0")});
+        set_weapon(ioj::ETurretWeapon::Projectile);
+        TestRunner->TestEqual(TEXT("Switching back restores the projectile label"),
+                              ignored->GetActorLabel(),
+                              FString{TEXT("turret-laser-white-0")});
         ignored->export_to_script = false;
         bool const was_editor_only{ignored->bIsEditorOnlyActor != 0};
         document.camera.targets.Add(ignored);
+        struct PowerNodePlacement {
+            UClass* actor_class;
+            std::string_view id;
+            ioj::EPowerNodeMode mode;
+            ioj::ETestTeam team;
+            FVector position;
+        };
+        std::array const power_nodes{
+            PowerNodePlacement{ioj::APowerGeneratorProxy::StaticClass(),
+                               "north-generator",
+                               ioj::EPowerNodeMode::Generator,
+                               ioj::ETestTeam::Blue,
+                               {-50000., 20000., 0.}},
+            PowerNodePlacement{ioj::APowerRelayProxy::StaticClass(),
+                               "south-relay",
+                               ioj::EPowerNodeMode::Relay,
+                               ioj::ETestTeam::Red,
+                               {50000., -20000., 0.}},
+        };
+        TestRunner->TestTrue(
+            TEXT("The legacy power node is hidden from placement"),
+            ioj::APowerNodeProxy::StaticClass()->HasAnyClassFlags(CLASS_NotPlaceable));
+        for (auto const& node : power_nodes) {
+            auto const id{ioj::to_fstring(node.id)};
+            TestRunner->TestFalse(
+                id + TEXT(" has placement restrictions"),
+                node.actor_class->HasAnyClassFlags(CLASS_NotPlaceable | CLASS_Abstract));
+            auto* const proxy{world->SpawnActor<ioj::APowerProxyBase>(
+                node.actor_class, node.position, FRotator::ZeroRotator)};
+            if (!TestRunner->TestNotNull(id + TEXT(" spawns in the editor world"), proxy)) {
+                return;
+            }
+            TestRunner->TestTrue(id + TEXT(" spawns with its fixed role"),
+                                 proxy->node_mode() == node.mode);
+            proxy->set_team(node.team);
+            set_custom_name(*proxy, FName{*id});
+        }
+
         FVector const wing_position{5000, 1500, 1000};
         FRotator const wing_rotation{25, 70, 30};
         auto* wing{world->SpawnActor<ioj::ATestFighterProxy>(wing_position, wing_rotation)};
@@ -928,7 +1105,7 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         TestRunner->TestTrue(TEXT("New proxy defaults to Export"),
                              adopted && adopted->actor == player && player->export_to_script);
         TestRunner->TestEqual(
-            TEXT("Only the pilot and fighter are bound"), document.entities.Num(), 2);
+            TEXT("The pilot, fighter, generator and relay are bound"), document.entities.Num(), 4);
         TestRunner->TestEqual(TEXT("Export preserves the target actor flags"),
                               ignored->bIsEditorOnlyActor != 0,
                               was_editor_only);
@@ -954,6 +1131,20 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              exported_wing.archetype == ioj::levels::EntityArchetype::Fighter &&
                                  exported_wing.team == ioj::Team::Red);
         TestRunner->TestTrue(TEXT("Export drops fighter roll"), exported_wing.rotation.roll == 0.0);
+        for (auto const& node : power_nodes) {
+            auto const id{ioj::to_fstring(node.id)};
+            auto const* saved{entity(*definition, node.id)};
+            if (!TestRunner->TestNotNull(id + TEXT(" is exported with its script ID"), saved)) {
+                return;
+            }
+            auto const role{node.mode == ioj::EPowerNodeMode::Generator
+                                ? ioj::sim::PowerNodeMode::Generator
+                                : ioj::sim::PowerNodeMode::Relay};
+            TestRunner->TestTrue(id + TEXT(" exports its power-node role and team"),
+                                 saved->archetype == ioj::levels::EntityArchetype::PowerNode &&
+                                     saved->power_node_mode == role &&
+                                     saved->team == ioj::to_native(node.team));
+        }
 
         FString standalone;
         if (!TestRunner->TestTrue(TEXT("Read exported scene"),
@@ -980,6 +1171,21 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                             ioj::editor::import_s7_level(
                                 level, document, ioj::editor::RebuildPolicy::DiscardEdits))) {
             return;
+        }
+
+        for (auto const& node : power_nodes) {
+            auto const id{ioj::to_fstring(node.id)};
+            auto const* restored_binding{binding(document, id)};
+            auto const* proxy{restored_binding ? Cast<ioj::APowerProxyBase>(restored_binding->actor)
+                                               : nullptr};
+            if (!TestRunner->TestNotNull(id + TEXT(" is rebound to a power node"), proxy)) {
+                return;
+            }
+            TestRunner->TestTrue(id + TEXT(" rebuilds with its concrete class and role"),
+                                 proxy->GetClass() == node.actor_class &&
+                                     proxy->node_mode() == node.mode);
+            TestRunner->TestTrue(id + TEXT(" rebuilds with its team"),
+                                 proxy->get_team() == node.team);
         }
 
         auto const* wing_binding{binding(document, TEXT("wing"))};
@@ -1041,6 +1247,25 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         auto* const shared{document.level_config.Get()};
         auto* const assets{DuplicateObject(shared, &document)};
         document.level_config = assets;
+        auto* const producer{NewObject<UStaticMesh>(assets)};
+        auto* const obsolete_socket{NewObject<UStaticMeshSocket>(producer)};
+        obsolete_socket->SocketName = TEXT("Power");
+        producer->AddSocket(obsolete_socket);
+        assets->world_meshes.producer = producer;
+        for (auto const* names : {TEXT("PowerIn"), TEXT("Dock")}) {
+            TestRunner->AddExpectedMessage(
+                FString::Printf(TEXT("Resource producer mesh %s is missing socket %s."),
+                                *producer->GetPathName(),
+                                names),
+                ELogVerbosity::Warning,
+                EAutomationExpectedMessageFlags::Contains,
+                1,
+                false);
+        }
+        TestRunner->TestTrue(
+            TEXT("Missing mesh sockets warn and still allow the scene check to pass"),
+            ioj::editor::check_s7_scene(level, document).has_value());
+        assets->world_meshes.producer = shared->world_meshes.producer;
         assets->capital_ships.mesh = nullptr;
         auto const errors{ioj::editor::check_s7_scene(level, document)};
         TestRunner->TestTrue(TEXT("Missing required mesh fails validation"),
@@ -1059,6 +1284,33 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                              !placement &&
                                  placement.error().Contains(TEXT("outside the collision grid")));
         capital->SetActorLocation(location);
+
+        document.level_config = assets;
+        assets->capital_ships.mesh = shared->capital_ships.mesh;
+        assets->repair_craft.mesh = nullptr;
+        auto* const repair{fixture->world->SpawnActor<ioj::ARepairCraftProxy>()};
+        repair->set_team(ioj::ETestTeam::Red);
+        repair->spawn_time_seconds = 3.5;
+        set_custom_name(*repair, TEXT("medic"));
+        auto const missing_repair{ioj::editor::check_s7_scene(level, document)};
+        TestRunner->TestTrue(TEXT("A placed repair craft identifies its missing mesh slot"),
+                             !missing_repair &&
+                                 missing_repair.error().Contains(TEXT("Repair Craft > Mesh")));
+
+        assets->repair_craft.mesh = shared->fighters.mesh;
+        if (!assert_success(*TestRunner,
+                            TEXT("Export the placed repair craft"),
+                            ioj::editor::export_s7_editor_config(level, document)) ||
+            !assert_success(*TestRunner,
+                            TEXT("Reimport the repair craft"),
+                            ioj::editor::import_s7_level(level, document))) {
+            return;
+        }
+        auto* const medic{binding(document, TEXT("medic"))};
+        auto* const restored{medic ? Cast<ioj::ARepairCraftProxy>(medic->actor) : nullptr};
+        TestRunner->TestTrue(TEXT("Repair craft name, class, team and spawn time round trip"),
+                             restored && restored->get_team() == ioj::ETestTeam::Red &&
+                                 restored->spawn_time_seconds == 3.5);
 
         if (!TestRunner->TestTrue(TEXT("Remove entry point"),
                                   IFileManager::Get().Delete(*directory.root()))) {

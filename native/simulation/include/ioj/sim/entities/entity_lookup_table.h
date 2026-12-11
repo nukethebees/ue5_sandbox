@@ -5,6 +5,7 @@
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/quantise_health.h>
+#include <ioj/sim/entities/unowned_entity_team.h>
 
 #include <algorithm>
 #include <cassert>
@@ -50,7 +51,8 @@ class EntityLookupTable {
                 handle = {};
                 continue;
             }
-            auto const team{teams.empty() ? Team::White : teams[row]};
+            auto const team{is_unowned(type_) ? unowned_entity_team
+                                              : (teams.empty() ? Team::White : teams[row])};
             auto const health_state{healths.is_empty() ? QuantisedHealth::value_type{3}
                                                        : quantise_health(health, maximum)};
             handle = EntityInstanceHandle{row, team, health_state};

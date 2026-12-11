@@ -2,6 +2,8 @@
 #include <ioj/column_math.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/beams/power_collision.h>
+#include <ioj/sim/beams/sim.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
@@ -9,6 +11,8 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/timer_ticks.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/economy.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/level_memory_manager.h>
@@ -18,9 +22,12 @@
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/tick_player_ship_state.h>
+#include <ioj/sim/ordnance/platforms.h>
+#include <ioj/sim/ordnance/sim.h>
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>
+#include <ioj/sim/repair_craft/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/turrets/sim.h>
 
@@ -104,6 +111,7 @@ struct LevelSim {
     auto lasers() const -> lasers::Sim const& { return lasers_simulation_; }
     auto capital_ships() const -> capital_ships::Sim const& { return capital_ships_simulation_; }
     auto fighters() const -> fighters::Sim const& { return fighters_simulation_; }
+    auto repair_craft() const -> repair_craft::Sim const& { return repair_craft_simulation_; }
     auto turrets() const -> turrets::Sim const& { return turrets_simulation_; }
     auto entity_ledger() const -> EntityLedger const& { return entity_ledger_; }
     auto entity_tables() const -> EntityTables const& { return entity_tables_; }
@@ -119,7 +127,7 @@ struct LevelSim {
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
     auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
-    void refresh_spatial_index();
+    void gather_motion_rows();
     friend struct LevelSimTestAccess;
     friend class LevelReadAccess;
 
@@ -149,13 +157,21 @@ struct LevelSim {
     EntityLedger entity_ledger_{memory_manager_.level_memory()};
     DamageQueue damage_queue_{memory_manager_.level_memory()};
     EntityTables entity_tables_{memory_manager_.level_memory()};
+    InfrastructureEntities infrastructure_;
+    TeamRelationships relationships_;
+    Economy economy_;
+    beams::PowerCollision power_collision_;
+    ordnance::Sim ordnance_;
+    ordnance::MissilePlatforms missile_platforms_;
     SpatialQueryManager spatial_queries_{memory_manager_.level_memory()};
     OverlapHandler overlap_handler_;
     std::pmr::vector<EntityId> overlap_candidates_;
 
     lasers::Sim lasers_simulation_{memory_manager_.level_memory()};
+    beams::Sim beams_{memory_manager_.level_memory()};
     std::optional<player::Sim> player_ship_simulation_;
-    fighters::Sim fighters_simulation_{memory_manager_.level_memory()};
+    fighters::Sim fighters_simulation_{entity_tables_, memory_manager_.level_memory()};
+    repair_craft::Sim repair_craft_simulation_;
     capital_ships::Sim capital_ships_simulation_{memory_manager_.level_memory()};
     turrets::Sim turrets_simulation_{memory_manager_.level_memory()};
 

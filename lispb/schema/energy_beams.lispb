@@ -1,0 +1,47 @@
+(schema energy_beam_types
+  :header "native/levels/lib/include/ioj/sim/beams/beam_types.h"
+  :header-include "ioj/sim/beams/beam_types.h"
+  :namespace ioj::sim::beams
+  (record BeamId :layout packed :bits 32 :invalid-value 0xffffffff
+    (member value std::uint32_t :bits 32)
+    (projections (cpp :storage std::uint32_t)))
+  (enum BeamStyle @native_uint8
+    (value Attack)
+    (value Repair)
+    (value Power)
+    (value TurretSupply)
+    (projections (cpp))))
+
+(schema energy_beam_rows
+  :header "native/levels/lib/include/ioj/sim/beams/energy_beam_rows.h"
+  :header-include "ioj/sim/beams/energy_beam_rows.h"
+  :namespace ioj::sim::beams
+  (struct EnergyBeamRows
+    (member ids array ioj::sim::beams::BeamId)
+    (member styles array ioj::sim::beams::BeamStyle)
+    (member sources array @native_unique_id)
+    (member targets array @native_unique_id)
+    (member teams array @native_team)
+    (member radii array float)
+    (member damage_per_second array float)
+    (member starts nested @native_vectors_3f)
+    (member ends nested @native_vectors_3f)
+    (member visible_ends nested @native_vectors_3f)
+    (member visible array uint8)))
+
+(schema beam_position_updates
+  :header "native/simulation/include/ioj/sim/beams/beam_position_updates.h"
+  :namespace ioj::sim::beams
+  (struct BeamPositionUpdates
+    (member ids array ioj::sim::beams::BeamId)
+    (member positions nested @native_vectors_3f)))
+
+(schema beam_endpoint_updates
+  :header "native/simulation/include/ioj/sim/beams/beam_endpoint_updates.h"
+  :namespace ioj::sim::beams
+  (struct BeamEndpointUpdates
+    (member ids array ioj::sim::beams::BeamId)
+    (member starts nested @native_vectors_3f)
+    (member ends nested @native_vectors_3f)))
+
+(export energy_beam_types energy_beam_rows beam_position_updates beam_endpoint_updates)

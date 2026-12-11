@@ -31,10 +31,15 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                             entity.id.value));
         }
 
-        if (!std::ranges::contains(EnumTraits<Team>::values, entity.team)) {
+        if ((entity.team.has_value() == is_unowned(entity.archetype)) ||
+            (entity.team && !std::ranges::contains(EnumTraits<Team>::values, *entity.team))) {
             result.emplace_back(DiagnosticCode::UnsupportedTeam,
                                 "level.entities.team",
-                                std::format("{} has an invalid team", entity_owner));
+                                std::format("{} {}",
+                                            entity_owner,
+                                            is_unowned(entity.archetype)
+                                                ? "must omit its team"
+                                                : "requires a valid team"));
         }
 
         if (!std::ranges::contains(EnumTraits<EntityArchetype>::values, entity.archetype)) {
@@ -63,15 +68,41 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
                                 "The player entity must spawn at time zero");
         }
 
+        if (entity.health && (entity.archetype == EntityArchetype::Mine ||
+                              entity.archetype == EntityArchetype::ResourceDeposit ||
+                              (entity.archetype == EntityArchetype::Asteroid &&
+                               entity.health->get().value() != 1))) {
+            result.emplace_back(
+                DiagnosticCode::UnknownProperty,
+                "level.entities.health",
+                "Mines and resource deposits have no health and asteroids have one hit point");
+        }
         if (entity.health && entity.archetype == EntityArchetype::Fighter) {
             result.emplace_back(DiagnosticCode::UnknownProperty,
                                 "level.entities.health",
                                 "Fighters use the configured fighter health");
         }
-        if (entity.laser_damage && entity.archetype != EntityArchetype::StaticTurret) {
-            result.emplace_back(DiagnosticCode::UnknownProperty,
-                                "level.entities.laser-damage",
-                                "Laser damage overrides require a static turret");
+        if (entity.archetype != EntityArchetype::StaticTurret) {
+            if (entity.laser_damage) {
+                result.emplace_back(DiagnosticCode::UnknownProperty,
+                                    "level.entities.laser-damage",
+                                    "Laser damage overrides require a static turret");
+            }
+            if (entity.weapon) {
+                result.emplace_back(DiagnosticCode::UnknownProperty,
+                                    "level.entities.weapon",
+                                    "Weapon selection requires a static turret");
+            }
+            if (entity.beam) {
+                result.emplace_back(DiagnosticCode::UnknownProperty,
+                                    "level.entities.beam",
+                                    "Beam weapon overrides require a static turret");
+            }
+            if (entity.beam_radius) {
+                result.emplace_back(DiagnosticCode::UnknownProperty,
+                                    "level.entities.beam-radius",
+                                    "Beam radius overrides require a static turret");
+            }
         }
         if (entity.archetype != EntityArchetype::CapitalShip &&
             (entity.initial_spawn_delay || entity.spawn_cooldown)) {

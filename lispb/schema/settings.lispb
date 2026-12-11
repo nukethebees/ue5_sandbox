@@ -109,6 +109,10 @@
     (member vsync bool :bits 1 :required true)
     (member bloom bool :bits 1 :required true)
     (member motion_blur bool :bits 1 :required true)
+    (member show_player_target_lines bool :bits 1)
+    (member show_collision_chunks bool :bits 1)
+    (member show_world_bounds bool :bits 1)
+    (member show_collision_bounds bool :bits 1)
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record VideoSettings "video-settings"
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")

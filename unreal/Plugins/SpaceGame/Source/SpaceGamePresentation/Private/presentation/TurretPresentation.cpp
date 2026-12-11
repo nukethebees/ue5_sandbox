@@ -1,5 +1,6 @@
 #include "SpaceGamePresentation/presentation/TurretPresentation.h"
 
+#include "InstanceOrientation.h"
 #include <ioj/column_math.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
@@ -22,17 +23,18 @@ FTurretPresentation::FTurretPresentation(UInstancedStaticMeshComponent& componen
     , team_colours_{team_colours} {}
 
 void FTurretPresentation::set_actor_config(FTurretConfig const* const new_config,
-                                           settings::TurretPresentation const& settings) noexcept {
+                                          settings::TurretPresentation const& settings) noexcept {
     actor_config = new_config;
-    settings_ = &settings;
+    debug_status_text_offset = to_unreal(settings.debug_status_text_offset);
 }
 
 void FTurretPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
 }
 
-void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                  presentation::rotators3f::ConstView rotations) {
+void
+    FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                 presentation::QuaternionColumns const& rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::begin_play_presentation);
     if (!actor_config) {
         UE_LOG(LogSandbox, Fatal, TEXT("FTurretPresentation actor_config is nullptr."));
@@ -83,7 +85,7 @@ void FTurretPresentation::configure_ismc() {
 
 void FTurretPresentation::add_initial_visual_instances(
     presentation::AgentDisplayBatch const& entities,
-    presentation::rotators3f::ConstView rotations) {
+    presentation::QuaternionColumns const& rotations) {
     auto const n_to_add{static_cast<int32>(entities.num())};
     if (n_to_add == 0) {
         return;
@@ -92,11 +94,8 @@ void FTurretPresentation::add_initial_visual_instances(
     TArray<FTransform> ismc_transforms;
     ismc_transforms.Reserve(n_to_add);
     auto const locations{entities.locations};
-    auto const pitches{rotations.pitches};
-    auto const yaws{rotations.yaws};
-    auto const rolls{rotations.rolls};
     for (int32 i{}; i < n_to_add; ++i) {
-        ismc_transforms.Emplace(FRotator{to_unreal(Rotator3f{pitches[i], yaws[i], rolls[i]})},
+        ismc_transforms.Emplace(instance_orientation(rotations, i),
                                 FVector{to_unreal(locations[i])});
     }
 
@@ -132,7 +131,6 @@ void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch 
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::draw_debugging_shapes);
 
     auto const n{static_cast<int32>(entities.num())};
-    FVector const text_offset{to_unreal(settings_->debug_status_text_offset)};
 
     auto& drawer{debug_drawer};
     auto const locations{entities.locations};
@@ -158,7 +156,7 @@ void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch 
             auto const msg{FString::Printf(TEXT("[%u] HP=%d"),
                                            entity_id.raw_value(),
                                            entities.healths.health(entity_id).value())};
-            auto const msg_location{turret_location + text_offset};
+            auto const msg_location{turret_location + debug_status_text_offset};
             drawer.draw_string(msg_location, msg);
         }
     }

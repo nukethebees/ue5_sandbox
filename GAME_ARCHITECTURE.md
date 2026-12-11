@@ -20,6 +20,7 @@ flowchart TD
     end
     SDL[SDL input] --> A
     A <-->|Host API| U
+    A -->|during the native turn| D[Development diagnostics window]
 ```
 
 ## Native and Unreal message queues
@@ -55,7 +56,7 @@ Application owns failure details. Interactive level launch or world-readiness fa
 
 ```mermaid
 flowchart TD
-    M[mimalloc] --> A["Application's 1 GiB arena<br/>Rewound after Unreal returns and the level is destroyed"]
+    M[mimalloc] --> A["Active level's arena<br/>Sized by :initial-game-arena-mib (default 1 GiB)<br/>Released when the level closes"]
     A --> G["GameMemory<br/>Tracks backing allocations and overflow"]
     G --> L["level_memory()"]
     G --> T["tick_memory()"]
@@ -64,6 +65,8 @@ flowchart TD
     T --> I[Fire and removal indices shared across phases]
     P --> S[Static-grid build and spatial query scratch]
 ```
+
+Tick and phase scratch keep their backing blocks until the level closes. Both rewind at the end of each tick. Phase scratch also rewinds when a phase scope ends after its jobs have joined. Each growth block has the initial pool capacity or the size of the triggering request, whichever is larger.
 
 ## Settings and configuration
 
@@ -84,9 +87,12 @@ flowchart TD
     Local -->|compose complete records in Scheme| Level[Native level definition]
     Level --> Sim[Simulation setup]
     Level --> View[Presentation setup]
+    Level --> Preview[Editor proxy previews]
     Sim --> Run
     View --> Run
 ```
+
+Gameplay and editor previews use the resolved level's presentation settings, including a shared faction palette. Unreal owns mesh, material and class references. The entity geometry export supplies mesh-derived bounds, sockets and attachment layouts.
 
 [Settings guide](LevelScripts/README.md#settings)
 
@@ -123,9 +129,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Commit initial spawns and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and publish the lookup tables and spatial index"]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and publish the lookup tables"]
     P --> T["Thinking<br/>Read the snapshot and choose actions"]
-    T --> A["Action<br/>Move and fire"]
+    T --> A["Action<br/>Fire, move, rebuild the spatial index and detect overlaps"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
     R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
     C -->|row handles expire| B
@@ -133,6 +139,26 @@ flowchart TD
 ```
 
 An issued entity ID identifies one incarnation for the lifetime of the level, including after death. Current row handles expire at resolution commit, where swap removal can move survivors. Borrowed column views expire on structural mutation.
+
+All entities have a location. Moving ships share live-row velocity and quaternion orientation columns. Each entity system writes its heading directly during Action. A shared pass then integrates translations before overlap detection, which checks every live fighter each tick. Projectile sweeps handle the partial tick up to an impact or fuse. Mines and asteroids have stable IDs and no team.
+
+Energy beams have stable IDs and persist between ticks. Their owners queue starts, endpoint edits and stops. Turrets evaluate weapon contact in Action, power cables check for crossings after movement on their assigned ticks, and repair craft publish successful repairs in Resolution. Presentation reads one beam table with the resolved endpoints.
+
+Player and platform missiles spawn as entities during Preparation. The player tracks the ID of their last launch and requests remote detonation by ID. Ordnance owns missile hit processing. A powered missile platform accepts one TaskManager order per launch. Resolution reports intercepted missiles to ordnance for detonation.
+
+The collision index has separate static and dynamic chunk directories. Each directory maps a logical chunk coordinate to a reusable pool slot. Dynamic rebuilds clear active entries. Queries only read storage. The tactical influence grid has its own bounds and resolution.
+
+The dynamic collision grid is built at level initialisation and once per tick after movement. Early queries use the last published bounds, keyed by stable entity ID. New spawns become spatially discoverable at the next publication, at most one tick later. Overlap detection reads the freshly rebuilt grid.
+
+Level-authored relationships determine intentional aggression. Generators energise connected same-team relays. Their active supply links power nearby turrets and economic buildings. Economy matches haulers to a friendly powered receiver and either a friendly powered producer or an unowned resource deposit. At a deposit, each hauler mines independently until its hold is full. Economy tracks cargo aboard each hauler and credits the quantity unloaded at the receiver. TaskManager reads shipment state to value escorts and interceptions. Physical hazards can damage any faction.
+
+On its allocation tick, TaskManager measures living entities into its own tactical grid, smooths the fields, values tasks and allocates squads. Scripted objectives take first call on squads. Economic defence uses projected income from working routes and powered factories, their power dependencies and local threat. Capital cohesion and spare-squad defence consume the completed influence fields. The native player's diagnostics window reads the latest allocation's X-fastest float planes directly from TaskManager.
+
+TaskManager maintains directional aggression scores from attributed hull damage and kills. Scores decay in simulation time and bias ordinary target choices for free squads and ready missile platforms. Existing squad commitments, objective precedence and force budgets are independent of this bias.
+
+Ordinary fighter attacks share a force budget per hostile region. Squads retain live targets on their front, fill nearby demand first, and can reinforce other fronts according to unmet demand, target value and distance. Scripted and shipment targets retain individual force budgets. Each team plans against the same snapshot before TaskManager publishes orders.
+
+Ordinary attack valuation credits individual power nodes for the income and weapons they supply. After target selection, travelling fighter squads can take one waypoint around recent hostile kills of their own team. TaskManager tracks losses at the victim's position and decays them in simulation time. Fighters hold a defence cell until reassigned and advance from a transit cell to their attack order on entry.
 
 Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
 

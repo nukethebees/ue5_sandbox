@@ -11,9 +11,11 @@
 #include "ioj/s7/ast_result.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/settings.h"
+#include "ioj/team_pair.h"
 #include <ioj/world_aabb.h>
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -30,6 +32,8 @@ struct LevelInput {
     std::string title{};
     std::string description{};
     std::optional<float> par_time{};
+    std::uint32_t initial_game_arena_mib{1024};
+    std::vector<ioj::TeamPair> relationships{};
     std::vector<ioj::levels::authoring::UnlockInput> unlock{};
     EntityId player{};
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
@@ -49,11 +53,13 @@ template <>
 struct RecordSchema<levels::authoring::LevelInput> {
     static constexpr std::string_view tag{"level"};
 
-    static constexpr std::array<std::string_view, 11> field_names{
+    static constexpr std::array<std::string_view, 13> field_names{
         "id",
         "title",
         "description",
         "par-time",
+        "initial-game-arena-mib",
+        "relationships",
         "unlock",
         "player",
         "camera",

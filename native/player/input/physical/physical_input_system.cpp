@@ -1,8 +1,14 @@
 #include "player/input/physical/physical_input_system.h"
 
+#include <ioj/vector.h>
+
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_video.h>
+
+#if defined(IOJ_SHIPPING) && !IOJ_SHIPPING
+#include <backends/imgui_impl_sdl3.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -166,11 +172,44 @@ void PhysicalInputSystem::set_window_modes(WindowInputMode mode, CursorInput cur
 #pragma clang diagnostic ignored "-Wioj-union"
 #pragma clang diagnostic ignored "-Wioj-union-access"
 #endif
-auto PhysicalInputSystem::poll() -> WindowInputEvents {
+auto PhysicalInputSystem::poll(EventRoute const* const route) -> WindowInputEvents {
     events_.clear();
     WindowInputEvents window;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+        auto* const target{SDL_GetWindowFromEvent(&event)};
+        if (target && target != &window_) {
+            if (route) {
+                auto diagnostic_event{DiagnosticWindowEvent::Input};
+                switch (event.type) {
+                    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                        diagnostic_event = DiagnosticWindowEvent::Close;
+                        break;
+                    case SDL_EVENT_WINDOW_MOVED:
+                    case SDL_EVENT_WINDOW_RESIZED:
+                        diagnostic_event = DiagnosticWindowEvent::PlacementChanged;
+                        break;
+                    default:
+                        break;
+                }
+#if defined(IOJ_SHIPPING) && !IOJ_SHIPPING
+                if (route->prepare(route->context, target, diagnostic_event)) {
+                    ImGui_ImplSDL3_ProcessEvent(&event);
+                }
+#else
+                route->prepare(route->context, target, diagnostic_event);
+#endif
+            }
+            continue;
+        }
+        if (route && target == &window_ &&
+            (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) &&
+            event.key.scancode == SDL_SCANCODE_F10) {
+            if (event.key.down && !event.key.repeat) {
+                route->open_diagnostics(route->context);
+            }
+            continue;
+        }
         switch (event.type) {
             case SDL_EVENT_KEYMAP_CHANGED:
                 refresh_keyboard_layout(layout_);
@@ -180,7 +219,7 @@ auto PhysicalInputSystem::poll() -> WindowInputEvents {
                 window.set_close_requested(true);
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                if (SDL_GetWindowFromEvent(&event) == &window_) {
+                if (target == &window_) {
                     window.set_close_requested(true);
                 }
                 break;
@@ -223,10 +262,10 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
         }
         return;
     }
-    auto const* target{SDL_GetWindowFromEvent(&event)};
-    if (target && target != &window_) {
-        return;
-    }
+    auto const viewport_pixels{[this](float x, float y) {
+        auto const density{SDL_GetWindowPixelDensity(&window_)};
+        return Vector2f{x * density, y * density};
+    }};
     switch (event.type) {
         case SDL_EVENT_WINDOW_FOCUS_LOST:
             events_.order.push_back({PhysicalEventKind::FocusLost, 0});
@@ -254,17 +293,19 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
             auto const& button{event.button};
             auto const code{mouse_key(button.button)};
             if (code != PhysicalKey::Unbound) {
-                events_.pointer_button(
-                    {button.x, button.y}, code, button.down ? Pressed : Released, button.clicks);
+                events_.pointer_button(viewport_pixels(button.x, button.y),
+                                       code,
+                                       button.down ? Pressed : Released,
+                                       button.clicks);
             }
             break;
         }
         case SDL_EVENT_MOUSE_MOTION:
-            events_.motion({event.motion.x, event.motion.y},
+            events_.motion(viewport_pixels(event.motion.x, event.motion.y),
                            {event.motion.xrel, event.motion.yrel});
             return;
         case SDL_EVENT_MOUSE_WHEEL:
-            events_.wheel({event.wheel.mouse_x, event.wheel.mouse_y},
+            events_.wheel(viewport_pixels(event.wheel.mouse_x, event.wheel.mouse_y),
                           event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y
                                                                           : event.wheel.y);
             return;

@@ -23,6 +23,7 @@ class ATestCapitalShipProxy : public AActor {
   public:
     ATestCapitalShipProxy();
 
+    SPACEGAME_API void refresh_preview();
     auto get_team() const noexcept { return team; }
 
     void set_team(ETestTeam const new_team) noexcept { team = new_team; }
@@ -41,8 +42,6 @@ class ATestCapitalShipProxy : public AActor {
 
   protected:
     void OnConstruction(FTransform const& transform) override;
-
-    void refresh_mesh();
 
     FTeamColours preview_colours_{make_team_colours({})};
 

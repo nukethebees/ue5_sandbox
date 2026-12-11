@@ -34,5 +34,6 @@ auto add_turret_spawn(SimulationScenario& data,
                       Team team,
                       std::optional<settings::PositiveHealth> health = {},
                       std::optional<NonNegative<std::int32_t>> laser_damage = {}) -> std::uint32_t;
+void add_test_generator(SimulationScenario& data, Vector3f location, Team team);
 
 }

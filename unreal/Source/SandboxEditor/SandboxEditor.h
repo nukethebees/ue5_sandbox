@@ -7,6 +7,7 @@
 #include "Modules/ModuleManager.h"
 
 class AActor;
+class IInputProcessor;
 class FObjectPreSaveContext;
 struct FPropertyChangedEvent;
 class UWorld;
@@ -20,6 +21,8 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     enum class LevelAction { Play, View, RefreshAndPlay };
 
     void register_menu_extensions();
+    void register_placement_focus();
+    void unregister_placement_focus();
     void register_actor_events();
     void on_actor_added(AActor* actor);
     void on_actors_placed(UObject* asset, TArray<AActor*> const& actors);
@@ -36,6 +39,7 @@ class SANDBOXEDITOR_API FSandboxEditorModule : public IModuleInterface {
     bool can_view_level() const;
     bool poll_refresh(float delta_seconds);
 
+    TSharedPtr<IInputProcessor> placement_focus_;
     TUniquePtr<FMonitoredProcess> refresh_process_;
     FTSTicker::FDelegateHandle refresh_ticker_;
     FString refresh_level_;

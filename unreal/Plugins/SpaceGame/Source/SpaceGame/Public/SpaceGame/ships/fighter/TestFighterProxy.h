@@ -6,9 +6,17 @@
 
 #include "TestFighterProxy.generated.h"
 
+struct FLinearColor;
 class UInstancedStaticMeshComponent;
+class UStaticMesh;
 
 namespace ioj {
+class USpaceGameLevelConfig;
+
+namespace settings {
+struct SettingsValues;
+}
+
 UCLASS(meta = (DisplayName = "Fighter Proxy"))
 class SPACEGAME_API ATestFighterProxy : public AActor {
     GENERATED_BODY()
@@ -16,6 +24,7 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
   public:
     ATestFighterProxy();
 
+    void refresh_preview();
     auto get_team() const noexcept { return team; }
     void set_team(ETestTeam const value) noexcept { team = value; }
     void set_preview_palette(FTeamColours const& colours);
@@ -36,12 +45,12 @@ class SPACEGAME_API ATestFighterProxy : public AActor {
     double spawn_time_seconds{};
 
   private:
+    virtual auto preview_mesh(USpaceGameLevelConfig const& config) const -> UStaticMesh*;
     void OnConstruction(FTransform const& transform) override;
 #if WITH_EDITOR
     void PostRegisterAllComponents() override;
+    virtual void refresh_range_previews(settings::SettingsValues const&, FLinearColor const&) {}
 #endif
-    void refresh_preview();
-
     FTeamColours preview_colours_{make_team_colours({})};
 
     UPROPERTY()

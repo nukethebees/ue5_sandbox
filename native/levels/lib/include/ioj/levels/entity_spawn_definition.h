@@ -10,6 +10,10 @@
 #include "ioj/rotator_types.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
+#include "ioj/sim/infrastructure/power_node_mode.h"
+#include "ioj/sim/infrastructure/resource_building_mode.h"
+#include "ioj/sim/infrastructure/resource_type.h"
+#include "ioj/sim/turrets/turret_weapon.h"
 #include "ioj/vector_value_math.h"
 
 #include <array>
@@ -23,27 +27,52 @@
 #endif
 
 namespace ioj::levels {
+struct BeamWeaponOverrides {
+    bool operator==(BeamWeaponOverrides const&) const = default;
+
+    std::optional<ioj::NonNegativeFinite<float>> damage_per_second{};
+    std::optional<ioj::NonNegativeFinite<float>> max_distance{};
+};
+
 struct EntitySpawnDefinition {
     bool operator==(EntitySpawnDefinition const&) const = default;
 
     EntityId id{};
     EntityArchetype archetype{EntityArchetype::PlayerFighter};
-    Team team{};
+    std::optional<ioj::Team> team{};
     Vector3d position{};
     Rotator3d rotation{};
     ioj::NonNegativeFinite<double> spawn_time_seconds{};
     std::optional<ioj::settings::PositiveHealth> health{};
     std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
+    std::optional<ioj::sim::TurretWeapon> weapon{};
+    std::optional<ioj::levels::BeamWeaponOverrides> beam{};
+    std::optional<ioj::PositiveFinite<float>> beam_radius{};
+    sim::PowerNodeMode power_node_mode{sim::PowerNodeMode::Generator};
+    sim::ResourceBuildingMode resource_building_mode{sim::ResourceBuildingMode::Consumer};
+    sim::ResourceType resource_type{sim::ResourceType::Honey};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
     std::optional<ioj::NonNegativeFinite<float>> spawn_cooldown{};
 };
 } // namespace ioj::levels
 namespace ioj::s7 {
 template <>
+struct RecordSchema<levels::BeamWeaponOverrides> {
+    static constexpr std::string_view tag{"beam-weapon-override"};
+
+    static constexpr std::array<std::string_view, 2> field_names{
+        "damage-per-second",
+        "max-distance",
+    };
+
+    static constexpr bool writable{true};
+};
+
+template <>
 struct RecordSchema<levels::EntitySpawnDefinition> {
     static constexpr std::string_view tag{"entity"};
 
-    static constexpr std::array<std::string_view, 10> field_names{
+    static constexpr std::array<std::string_view, 16> field_names{
         "id",
         "archetype",
         "team",
@@ -52,6 +81,12 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "spawn-at",
         "health",
         "laser-damage",
+        "weapon",
+        "beam",
+        "beam-radius",
+        "power-node-mode",
+        "resource-building-mode",
+        "resource-type",
         "initial-spawn-delay",
         "spawn-cooldown",
     };

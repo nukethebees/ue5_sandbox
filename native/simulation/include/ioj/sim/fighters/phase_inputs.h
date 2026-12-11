@@ -14,7 +14,7 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-class DamageQueue;
+struct DamageResolution;
 class EntityLedger;
 struct EntityDeathInfo;
 struct EntityTables;
@@ -35,13 +35,12 @@ struct PreparationInputs {
     EntityTables& entity_tables;
     SimClock const& clock;
     EntityLedger& ledger;
-    tasks::TaskManager& task_manager;
 };
 
 struct ThinkingInputs {
     EntityTables& entity_tables;
     SimClock const& clock;
-    tasks::TaskManager& task_manager;
+    tasks::TaskManager const& task_manager;
     float collision_radius;
     SpatialQueryManager const& spatial_query_manager;
     FrameMemoryResource& scratch_resource;
@@ -51,14 +50,12 @@ struct ThinkingInputs {
 struct ActionInputs {
     float dt;
     lasers::Sim& laser_simulation;
-    FrameMemoryResource& scratch_resource;
     std::span<std::uint32_t const> pending_fire_indices;
-    std::pmr::vector<EntityId>& overlap_candidates;
 };
 
 struct ResolutionInputs {
     EntityTables& entity_tables;
-    DamageQueue const& damage_queue;
+    DamageResolution const& damage;
     std::pmr::vector<std::uint32_t>& local_indices_to_remove;
     EntityDeathInfo& entity_death_info;
 };

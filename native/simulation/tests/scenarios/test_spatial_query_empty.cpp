@@ -42,8 +42,10 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
     auto const boundary_enemy{
         owners.spawn(EntityType::CapitalShip, {{1000.f, 0.f, 0.f}}, {}, 100, Team::Red)};
     owners.spawn(EntityType::CapitalShip, {{1000.1f, 0.f, 0.f}}, {}, 100, Team::Red);
+    data.relationships.set(Team::Blue, Team::Red, TeamRelation::Hostile);
     SpatialQueryManager queries{};
     queries.initialise(data.collision.grid_spec, data.collision.entity_bounds);
+    queries.set_relationships(data.relationships);
     owners.publish();
     owners.refresh(queries);
     std::array<EntityId, 4> results;

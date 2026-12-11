@@ -65,9 +65,10 @@ TEST(NativeSimulation, GameMemoryTest) {
             worker.join();
         }
 
-        EXPECT_EQ(manager.game_memory().stats().live_allocation_count, 3u);
-        EXPECT_EQ(tick.stats().overflow_count, 128u);
-        EXPECT_EQ(phase.stats().overflow_count, 128u);
+        EXPECT_EQ(tick.stats().growth_count, 128u);
+        EXPECT_EQ(phase.stats().growth_count, 128u);
+        EXPECT_EQ(manager.game_memory().stats().live_allocation_count,
+                  3u + tick.stats().growth_count + phase.stats().growth_count);
 
         tick.deallocate(retained, 32, 1);
         tick.reset();

@@ -25,7 +25,7 @@
 
   (phase-interface ThinkingInterface @player_sim
     (method think void (parameter dt "float const") (parameter events "PlayerEvents&"))
-    (method generate_fire_commands void))
+    (method generate_fire_commands void (parameter dt "double const")))
 
   (phase-interface ActionInterface @player_sim
     (method apply_movement void
@@ -67,6 +67,10 @@
     (method prepare_tick void
       (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))
+
+  (phase-interface ActionInterface @capital_ships_sim
+    (method apply_movement void
+      (parameter inputs (type-ref @capital_ships_action_inputs :suffix " const"))))
 
   (phase-interface ResolutionInterface @capital_ships_sim
     (method resolve_damage_events void
@@ -129,8 +133,7 @@
   :namespace ioj::sim::turrets
   (phase-interface InitialisationInterface @turrets_sim
     (method initialise void
-      (parameter config (type-ref ioj::sim::TurretSimConfig :suffix " const&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&")))
+      (parameter config (type-ref ioj::sim::TurretSimConfig :suffix " const&")))
     (method update_entity_lookup_table void
       (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))

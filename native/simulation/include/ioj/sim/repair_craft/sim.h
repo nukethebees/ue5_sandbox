@@ -1,0 +1,62 @@
+#pragma once
+
+#include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/levels/level_spawn_tables.h>
+#include <ioj/sim/repair_craft/repair_craft_entity_data.h>
+#include <ioj/sim/repair_craft/repair_craft_sim_config.h>
+
+#include <cstdint>
+#include <memory_resource>
+#include <span>
+#include <vector>
+
+namespace ioj::sim {
+struct DamageResolution;
+struct EntityDeathInfo;
+struct EntityTables;
+struct SpawnContext;
+}
+
+namespace ioj::sim::collision {
+struct EntityAABBs;
+}
+
+namespace ioj::sim::beams {
+class EnergyBeams;
+}
+
+namespace ioj::sim::tasks {
+class TaskManager;
+}
+
+namespace ioj::sim::repair_craft {
+struct Sim {
+    Sim(RepairCraftSimConfig config, std::pmr::memory_resource& memory)
+        : config_{config}
+        , entities_{memory} {}
+
+    [[nodiscard]] auto get_entities() const -> RepairCraftEntityData::CompactConstView {
+        return entities_.const_view();
+    }
+
+    auto spawn(LevelRepairCraftSpawnEvents::CompactConstView spawns, SpawnContext context)
+        -> std::span<EntityId const>;
+    void publish(EntityTables& tables) const;
+    void think(EntityTables& tables, tasks::TaskManager const& manager, Health ceiling);
+    void apply_movement(float dt,
+                        EntityTables& tables,
+                        collision::EntityAABBs const& bounds,
+                        std::pmr::vector<EntityId>& moved);
+    void resolve(EntityTables& tables,
+                 DamageResolution const& damage,
+                 Health ceiling,
+                 std::pmr::vector<std::uint32_t>& removals,
+                 EntityDeathInfo& deaths,
+                 beams::EnergyBeams& energy_beams);
+    void remove_entities(EntityTables& tables, std::pmr::vector<std::uint32_t>& removals);
+
+  private:
+    RepairCraftSimConfig config_;
+    RepairCraftEntityData entities_;
+};
+}

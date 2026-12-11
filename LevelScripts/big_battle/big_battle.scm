@@ -1,15 +1,27 @@
 (export level-definition)
 
-(import "Libraries/units.scm" q km)
+(import "Libraries/units.scm" q km m)
 
 (import "big_battle/editor-config.scm" scene)
-(import "Settings/level-defaults.scm" game-settings)
+(import "big_battle/economy.scm" battle-economy)
+(import "Settings/level-defaults.scm" experimental-balance)
+
+(define battle-extent (vector (q 100 km) (q 100 km) (q 100 km)))
 
 (define level-definition
   (copy-with scene
-    (:settings (copy-with game-settings
-      (:collision-grid
-        (:level-size (vector (q 50 km) (q 50 km) (q 5 km))))))
+    (:description "Four fleets fight over the flagships. A shared Royal Jelly deposit supplies the four factions' trade outposts.")
+    (:relationships (team-relationships
+      (enemies '(blue red) '(blue green) '(blue magenta) '(blue white) '(blue yellow)
+               '(red green) '(red magenta) '(red white) '(red yellow)
+               '(green magenta) '(green white) '(green yellow)
+               '(magenta white) '(magenta yellow) '(white yellow))))
+    (:entities (append (record-ref scene :entities) battle-economy))
+    (:settings (copy-with experimental-balance
+      (:collision-grid (:level-size battle-extent)
+        (:cell-size (vector (q 50 m) (q 50 m) (q 50 m))))
+      (:influence-grid (:level-size battle-extent)
+        (:cell-size (vector (q 1 km) (q 1 km) (q 2 km))))))
     (:logic (logic
       (define blue-flagship-destroyed
         (entity-destroyed 'capitalship-blue-0))

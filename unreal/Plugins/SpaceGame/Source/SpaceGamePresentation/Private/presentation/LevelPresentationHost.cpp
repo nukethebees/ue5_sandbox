@@ -4,14 +4,51 @@
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <sandbox/profiling/scope.h>
+#include <SandboxShaders/EnergyBomb/EnergyBombRendererComponent.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <SandboxISMCComponent.h>
+#include <SceneView.h>
+#include <SceneViewExtension.h>
 
 namespace ioj {
+class FExplosionGlareViewExtension final : public FWorldSceneViewExtension {
+  public:
+    FExplosionGlareViewExtension(FAutoRegister const& registration,
+                                 UEnergyBombRendererComponent& bombs)
+        : FWorldSceneViewExtension{registration, bombs.GetWorld()}
+        , bombs_{&bombs} {}
+
+    void SetupView(FSceneViewFamily& family, FSceneView& view) override {
+        auto const* bombs{bombs_.Get()};
+        if (!bombs || !view.bIsGameView) {
+            return;
+        }
+
+        auto const glare{bombs->glare_for_view(view.ViewLocation, view.GetViewDirection())};
+        if (glare <= 0.f) {
+            return;
+        }
+
+        // Composite the existing camera fade over the glare in the scene colour grade.
+        auto& overlay{view.OverlayColor};
+        auto const glare_weight{(1.f - overlay.A) * glare};
+        auto const opacity{overlay.A + glare_weight};
+        FLinearColor const veil{0.78f, 0.88f, 1.f};
+        overlay = (overlay * overlay.A + veil * glare_weight) / opacity;
+        overlay.A = opacity;
+    }
+
+  private:
+    TWeakObjectPtr<UEnergyBombRendererComponent> bombs_;
+};
+
 auto FLevelPresentationComponents::is_valid() const -> bool {
-    return IsValid(lasers) && IsValid(capital_ships) && IsValid(fighters) && IsValid(turrets) &&
-           IsValid(sparks) && IsValid(soft_targets) && IsValid(collision_grid);
+    return IsValid(lasers) && IsValid(beams) && IsValid(bombs) && IsValid(capital_ships) &&
+           IsValid(dying_capital_ships) && IsValid(fighters) && IsValid(repair_craft) &&
+           IsValid(turrets) && IsValid(sparks) && IsValid(soft_targets) &&
+           IsValid(collision_grid) && world_meshes.Num() == static_cast<int32>(EWorldMesh::Count) &&
+           !world_meshes.ContainsByPredicate([](auto const& mesh) { return !IsValid(mesh.Get()); });
 }
 
 void FLevelPresentationHost::bind_components(FLevelPresentationComponents const components) {
@@ -41,6 +78,8 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     check(components_.is_valid());
 
     components_.sparks->initialise(config.presentation.gpu_sparks);
+    explosion_glare_ =
+        FSceneViewExtensions::NewExtension<FExplosionGlareViewExtension>(*components_.bombs);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame, audio);
     components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
@@ -53,6 +92,7 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
 }
 
 void FLevelPresentationHost::reset() {
+    explosion_glare_.Reset();
     hud_manager_.deactivate();
     presentation_.Reset();
 
@@ -61,8 +101,16 @@ void FLevelPresentationHost::reset() {
     components_.lasers->clear_instances();
     components_.fighters->clear_instances();
     components_.sparks->clear_sparks();
-    for (auto* const component :
-         {components_.capital_ships, components_.turrets, components_.soft_targets}) {
+    components_.bombs->clear_bombs();
+    for (auto const& mesh : components_.world_meshes) {
+        mesh->ClearInstances();
+    }
+    for (auto* const component : {components_.beams,
+                                  components_.capital_ships,
+                                  components_.dying_capital_ships,
+                                  components_.turrets,
+                                  components_.repair_craft,
+                                  components_.soft_targets}) {
         component->ClearInstances();
     }
 }
@@ -73,8 +121,15 @@ void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame cons
         return;
     }
 
-    components_.collision_grid->update_entity_bounds(frame.entity_bounds);
-    hud_manager_.advance(dt, frame.agents, frame.entity_counts, frame.player);
+    SANDBOX_PROFILE_SCOPE("UE presentation");
+    {
+        SANDBOX_PROFILE_SCOPE("UE collision display");
+        components_.collision_grid->update_entity_bounds(frame.entity_bounds);
+    }
+    {
+        SANDBOX_PROFILE_SCOPE("UE HUD");
+        hud_manager_.advance(dt, frame.agents, frame.entity_counts, frame.player);
+    }
     presentation_->tick(static_cast<float>(dt), frame);
 }
 

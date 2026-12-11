@@ -36,12 +36,22 @@ void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
 
     auto const entity_pair_count{overlaps.entity_entity_overlaps.num()};
     for (std::uint32_t index{}; index < entity_pair_count; ++index) {
-        append_damage(first_entities[index]);
-        append_damage(second_entities[index]);
+        if (first_entities[index].entity_type() == EntityType::Missile ||
+            second_entities[index].entity_type() == EntityType::Missile) {
+            continue;
+        }
+        if (second_entities[index].entity_type() != EntityType::RepairCraft) {
+            append_damage(first_entities[index]);
+        }
+        if (first_entities[index].entity_type() != EntityType::RepairCraft) {
+            append_damage(second_entities[index]);
+        }
     }
 
     for (auto const id : static_entities) {
-        append_damage(id);
+        if (id.entity_type() != EntityType::Missile) {
+            append_damage(id);
+        }
     }
 }
 }

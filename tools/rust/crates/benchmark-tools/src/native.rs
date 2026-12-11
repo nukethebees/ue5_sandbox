@@ -100,6 +100,12 @@ fn capture_simulation_output(
     if let Some(cap) = parsed.fighter_stress_cap {
         command.extend(["--fighter-stress-cap".into(), cap.to_string()]);
     }
+    if let Some(side) = parsed.chunk_side {
+        command.extend(["--chunk-side".into(), side.to_string()]);
+    }
+    if parsed.time_grid_queries {
+        command.push("--time-grid-queries".into());
+    }
     if let Some(caps) = &parsed.fighter_stress_caps {
         command.push("--fighter-stress-caps".into());
         command.extend(parse_fighter_caps(caps)?.iter().map(u32::to_string));
@@ -161,6 +167,8 @@ pub fn run_fighter_benchmark(root: &Path, parsed: &FighterOptions) -> Result<()>
         level: root.join("LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm"),
         seconds,
         game_speed: 1,
+        chunk_side: None,
+        time_grid_queries: false,
         fighter_stress_cap: None,
         fighter_stress_caps: Some(parsed.fighter_caps.clone()),
         warmup_seconds: parsed.warmup_seconds,
@@ -233,6 +241,14 @@ fn write_fighter_reports(output: &Path, results: &[Value], caps: &[u32]) -> Resu
     Ok(())
 }
 
+pub fn has_valid_frame_memory(result: &Value) -> bool {
+    match result["schema_version"].as_u64() {
+        Some(3) => result["memory"]["frame_overflow_count"].as_u64() == Some(0),
+        Some(4) => result["memory"]["frame_growth_count"].is_u64(),
+        _ => false,
+    }
+}
+
 pub fn validate_fighter_result(result: &Value, cap: u32, ticks: u64) -> Result<()> {
     let valid = result["level"]["id"] == "fighter-scheduling-benchmark"
         && result["fighter_stress"]["enabled"] == true
@@ -246,7 +262,7 @@ pub fn validate_fighter_result(result: &Value, cap: u32, ticks: u64) -> Result<(
         .iter()
         .all(|key| result["fighter_stress"][key].as_u64() == Some(cap.into()))
         && result["fighter_stress"]["fighter_spawns_during_measurement"].as_u64() == Some(0)
-        && result["memory"]["frame_overflow_count"].as_u64() == Some(0);
+        && has_valid_frame_memory(result);
     if !valid {
         return Err(format!("Fighter benchmark validation failed for cap {cap}.").into());
     }
@@ -281,6 +297,8 @@ pub fn frame_memory_options(root: &Path, seconds: f64) -> SimulationOptions {
         level: root.join("LevelScripts/Batch_benchmark/Batch_benchmark.scm"),
         seconds,
         game_speed: 100,
+        chunk_side: None,
+        time_grid_queries: false,
         build_preset: "frame-memory-level-benchmark".into(),
         fighter_stress_cap: None,
         fighter_stress_caps: None,
@@ -298,7 +316,7 @@ pub fn validate_frame_memory_result(result: &Value) -> Result<()> {
         || result["workload"]["completed_ticks"].as_u64() != Some(requested)
         || result["workload"]["game_speed"].as_u64() != Some(100)
         || result["workload"]["advance_calls"].as_u64() != Some(requested)
-        || result["memory"]["frame_overflow_count"].as_u64() != Some(0)
+        || !has_valid_frame_memory(result)
         || read_finite_number(result, "/memory/frame_peak_claimed_bytes")? <= 0.0
         || read_finite_number(result, "/final_state/peak_fighters")? <= 0.0
     {

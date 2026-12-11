@@ -56,7 +56,11 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
                       {.id = levels::EntityId{"turret"},
                        .archetype = levels::EntityArchetype::StaticTurret,
                        .team = Team::Red,
-                       .position = {20000., 0., 0.}}}})};
+                       .position = {20000., 0., 0.}}},
+         .settings = {.entity_geometry = {.player_ship = {{}, {1.f, 1.f, 1.f}},
+                                          .capital_ship = {{}, {1.f, 1.f, 1.f}},
+                                          .fighter = {{}, {1.f, 1.f, 1.f}},
+                                          .turret = {{}, {1.f, 1.f, 1.f}}}}})};
     ASSERT_TRUE(definition);
     auto built{sim::make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built) << built.error().front();

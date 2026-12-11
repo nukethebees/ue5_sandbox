@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/sim/beam_weapon_settings_writer.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config_writer.h"
 #include "ioj/sim/turrets/turret_sim_config.h"
 #include <ioj/s7/writer.h>

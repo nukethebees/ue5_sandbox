@@ -10,7 +10,10 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
+#include <ioj/sim/infrastructure/power_node_mode.h>
 #include <ioj/sim/levels/simulation_settings.h>
+#include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGame/infrastructure/WorldEntityProxies.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 #include <SpaceGameS7/level_script_catalog.h>
@@ -29,6 +32,7 @@
 #include <Framework/Application/SlateApplication.h>
 #include <HAL/PlatformProcess.h>
 #include <IDesktopPlatform.h>
+#include <Misc/ConfigCacheIni.h>
 #include <Misc/MessageDialog.h>
 #include <Misc/Paths.h>
 #include <PrimitiveDrawingUtils.h>
@@ -42,6 +46,8 @@
 #define LOCTEXT_NAMESPACE "US7LevelAuthoringMode"
 
 namespace ioj::editor::s7_level_authoring_mode_detail {
+inline constexpr TCHAR overlay_section[]{TEXT("S7LevelAuthoring.Overlays")};
+
 auto select_source_path() -> TOptional<FString> {
     auto* const desktop{FDesktopPlatformModule::Get()};
     if (!desktop) {
@@ -83,6 +89,16 @@ US7LevelAuthoringMode::US7LevelAuthoringMode() {
 }
 
 void US7LevelAuthoringMode::Enter() {
+    GConfig->GetBool(
+        overlay_section, TEXT("ShowCollisionGrid"), collision_overlays_.grid, GEditorPerProjectIni);
+    GConfig->GetBool(overlay_section,
+                     TEXT("ShowCollisionBounds"),
+                     collision_overlays_.bounds,
+                     GEditorPerProjectIni);
+    GConfig->GetBool(overlay_section,
+                     TEXT("ShowWorldBounds"),
+                     collision_overlays_.world_bounds,
+                     GEditorPerProjectIni);
     Super::Enter();
     refresh_document();
     refresh_collision_preview();
@@ -99,6 +115,7 @@ void US7LevelAuthoringMode::PostUndo() {
     Super::PostUndo();
     refresh_document();
     refresh_collision_preview();
+    notify_changed();
 }
 
 void US7LevelAuthoringMode::CreateToolkit() {
@@ -235,7 +252,7 @@ void US7LevelAuthoringMode::refresh_document() {
         return;
     }
     auto const previous_document{document_};
-    auto const found{find_level_authoring_document(*level)};
+    auto const found{find_linked_level_document(*level)};
     document_ = found ? *found : nullptr;
     if (!found) {
         UE_LOG(LogS7LevelAuthoring, Warning, TEXT("%s"), *found.error());
@@ -254,6 +271,14 @@ auto US7LevelAuthoringMode::collision_overlays() -> ioj::FCollisionOverlayVisibi
 void US7LevelAuthoringMode::set_collision_overlays(
     ioj::FCollisionOverlayVisibility const visibility) {
     collision_overlays_ = visibility;
+    GConfig->SetBool(
+        overlay_section, TEXT("ShowCollisionGrid"), visibility.grid, GEditorPerProjectIni);
+    GConfig->SetBool(
+        overlay_section, TEXT("ShowCollisionBounds"), visibility.bounds, GEditorPerProjectIni);
+    GConfig->SetBool(
+        overlay_section, TEXT("ShowWorldBounds"), visibility.world_bounds, GEditorPerProjectIni);
+    GConfig->Flush(false, GEditorPerProjectIni);
+
     refresh_collision_preview();
     for (auto const& context : GEditor->GetWorldContexts()) {
         if (context.WorldType == EWorldType::PIE && IsValid(context.World())) {
@@ -268,17 +293,13 @@ void US7LevelAuthoringMode::set_collision_overlays(
 void US7LevelAuthoringMode::refresh_collision_preview() {
     grid_lines_.Reset();
     entity_bounds_.Reset();
-    if ((!collision_overlays_.grid && !collision_overlays_.bounds) || !document_.IsValid() ||
-        document_->source_path.IsEmpty()) {
+    if (!collision_overlays_.any() || !document_.IsValid()) {
         return;
     }
 
-    auto definition{read_s7_authored_level(*document_)};
-    if (!definition) {
-        UE_LOG(LogS7LevelAuthoring, Warning, TEXT("Collision preview: %s"), *definition.error());
-        return;
+    if (auto const* settings{scheme_preview_settings(document_->GetWorld())}) {
+        apply_collision_preview(*settings);
     }
-    apply_collision_preview(definition->settings());
 }
 
 void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings const& settings) {
@@ -290,9 +311,8 @@ void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings cons
                TEXT("Invalid S7 collision grid dimensions or cell size."));
         return;
     }
-    if (collision_overlays_.grid) {
-        grid_lines_ = ioj::make_collision_grid_lines(grid);
-    }
+    grid_lines_ = ioj::make_collision_grid_lines(
+        grid, 32, collision_overlays_);
     if (collision_overlays_.bounds) {
         entity_bounds_.Emplace(ioj::sim::make_entity_bounds(settings.entity_geometry));
     }
@@ -321,6 +341,7 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
         using enum ioj::levels::EntityArchetype;
         using ioj::sim::EntityType;
         EntityType type{};
+        auto power_node_mode{ioj::sim::PowerNodeMode::Generator};
         ioj::Rotator3f rotation{actor->GetActorRotation()};
         switch (resolved->archetype) {
             case PlayerFighter:
@@ -336,12 +357,44 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                 type = EntityType::Fighter;
                 rotation.roll = 0.f;
                 break;
+            case RepairCraft:
+                type = EntityType::RepairCraft;
+                break;
+            case Mine:
+                type = EntityType::Mine;
+                break;
+            case Asteroid:
+                type = EntityType::Asteroid;
+                break;
+            case ResourceDeposit:
+                type = EntityType::ResourceDeposit;
+                break;
+            case PowerNode:
+                type = EntityType::PowerNode;
+                if (CastChecked<ioj::APowerProxyBase>(actor)->node_mode() ==
+                    ioj::EPowerNodeMode::Relay) {
+                    power_node_mode = ioj::sim::PowerNodeMode::Relay;
+                }
+                break;
+            case PointsFactory:
+                type = EntityType::PointsFactory;
+                break;
+            case ResourceBuilding:
+                type = EntityType::ResourceBuilding;
+                break;
+            case Transport:
+                type = EntityType::Transport;
+                break;
+            case MissilePlatform:
+                type = EntityType::MissilePlatform;
+                break;
         }
         auto const box{
             ioj::sim::collision::make_entity_world_bounds(*entity_bounds_,
                                                           type,
                                                           ioj::Vector3f{actor->GetActorLocation()},
-                                                          ioj::to_quaternion(rotation))};
+                                                          ioj::to_quaternion(rotation),
+                                                          power_node_mode)};
         DrawWireBox(&pdi,
                     FBox{FVector{ioj::to_unreal(box.min)}, FVector{ioj::to_unreal(box.max)}},
                     FLinearColor::Green,
@@ -451,6 +504,24 @@ void US7LevelAuthoringMode::link_script() {
     refresh_collision_preview();
 }
 
+void US7LevelAuthoringMode::unlink_script() {
+    refresh_document();
+    if (!document_.IsValid()) {
+        UE_LOG(LogS7LevelAuthoring, Display, TEXT("This map has no linked level script."));
+        return;
+    }
+
+    auto const previous{document_->source_path};
+    unlink_s7_level(*document_);
+    refresh_document();
+    refresh_collision_preview();
+    notify_changed();
+    UE_LOG(LogS7LevelAuthoring,
+           Display,
+           TEXT("Unlinked %s from this map. Save the map to keep this change."),
+           *previous);
+}
+
 void US7LevelAuthoringMode::open_script_editor() {
     if (document_.IsValid() && !document_->source_path.IsEmpty()) {
         auto const path{s7_level_path(*document_)};
@@ -551,6 +622,12 @@ void US7LevelAuthoringMode::check_scene() {
 }
 
 void US7LevelAuthoringMode::export_scene() {
+    export_scene(ExportPolicy::PreserveSource);
+}
+void US7LevelAuthoringMode::force_export_scene() {
+    export_scene(ExportPolicy::OverwriteSource);
+}
+void US7LevelAuthoringMode::export_scene(ExportPolicy policy) {
     auto* const level{current_level()};
     if (!IsValid(level) || !document_.IsValid() || document_->source_path.IsEmpty()) {
         UE_LOG(LogS7LevelAuthoring,
@@ -558,11 +635,23 @@ void US7LevelAuthoringMode::export_scene() {
                TEXT("Cannot export the scene. Open a level and link its S7 script first."));
         return;
     }
-    auto exported{export_s7_editor_config(*level, *document_)};
+    if (policy == ExportPolicy::OverwriteSource) {
+        auto const message{FText::Format(
+            LOCTEXT("ConfirmForceExport",
+                    "Regenerate {0} from the current scene's placements and viewpoint? "
+                    "External edits to this generated file may be lost."),
+            FText::FromString(s7_editor_config_path(*document_)))};
+        if (FMessageDialog::Open(EAppMsgType::YesNo, EAppReturnType::No, message) !=
+            EAppReturnType::Yes) {
+            return;
+        }
+    }
+
+    auto exported{export_s7_editor_config(*level, *document_, policy)};
     if (exported) {
         UE_LOG(LogS7LevelAuthoring,
                Display,
-               TEXT("Exported scene to %s."),
+               TEXT("Exported scene to %s. Save the map to keep its authoring state."),
                *s7_editor_config_path(*document_));
     } else {
         UE_LOG(LogS7LevelAuthoring,

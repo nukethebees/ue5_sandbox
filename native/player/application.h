@@ -8,6 +8,9 @@
 #include "player/native_endpoint.h"
 #include "player/run_mode.h"
 #include "player/window.h"
+#if !IOJ_SHIPPING
+#include "player/diagnostics_window.h"
+#endif
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
@@ -48,6 +51,7 @@ class Application {
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
+                std::filesystem::path user_config_directory,
                 std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                 RunMode run_mode);
     Application(Application const&) = delete;
@@ -77,7 +81,6 @@ class Application {
     auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,
                            simulation_benchmark::BenchmarkOptions const* benchmark,
-                           memory::BumpResource& arena,
                            host::UnrealMessages& incoming,
                            std::size_t& next_work,
                            std::chrono::steady_clock::time_point& previous_input)
@@ -91,7 +94,6 @@ class Application {
     auto run_benchmark_launch(LaunchRequest request,
                               CliArgs const& args,
                               std::size_t& run_index,
-                              memory::BumpResource& arena,
                               host::UnrealMessages& incoming,
                               std::size_t& next_work,
                               std::chrono::steady_clock::time_point& previous_input)
@@ -107,6 +109,9 @@ class Application {
         -> ApplicationResult;
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
         -> ApplicationResult;
+#if !IOJ_SHIPPING
+    void show_diagnostics(bool focus);
+#endif
     auto check_probe_transition(ApplicationWork item) -> ApplicationResult;
     void dispatch_menu_work(ApplicationWork item);
     void dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level);
@@ -155,6 +160,10 @@ class Application {
     PresentationPhase phase_{PresentationPhase::Starting};
     std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
+    std::filesystem::path user_config_directory_;
+#if !IOJ_SHIPPING
+    DiagnosticsWindow diagnostics_;
+#endif
     std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
     std::pmr::vector<AvailableLevel> available_levels_;
     RunMode run_mode_;

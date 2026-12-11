@@ -5,6 +5,7 @@
 
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
+#include "ioj/settings/energy_bomb_reader.h"
 #include "ioj/settings/turret_presentation.h"
 
 #include <cstddef>
@@ -14,7 +15,7 @@ template <>
 struct TypeReader<settings::TurretPresentation> : RecordReader<settings::TurretPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I == 0ULL) {
+        if constexpr (I >= 1ULL && I <= 2ULL) {
             check(constraints::finite);
         }
     }

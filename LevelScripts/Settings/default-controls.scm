@@ -25,5 +25,7 @@
       :Flight.EmergencyBrake.Gamepad 'Gamepad_FaceButton_Left
       :Flight.FirePrimary.KeyboardMouse 'LeftMouseButton
       :Flight.FirePrimary.Gamepad 'Gamepad_RightTriggerAxis
+      :Flight.Missile.KeyboardMouse 'B
+      :Flight.Missile.Gamepad 'Gamepad_FaceButton_Right
       :General.Pause.KeyboardMouse 'Escape
       :General.Pause.Gamepad 'Gamepad_Special_Right)))

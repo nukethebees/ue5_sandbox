@@ -95,6 +95,7 @@ Application::Application(ApplicationErrors& errors,
                          PlayerSettings settings,
                          profiles::ProfileManager profiles,
                          std::filesystem::path scripts_directory,
+                         std::filesystem::path user_config_directory,
                          std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                          RunMode run_mode)
     : errors_{errors}
@@ -110,6 +111,7 @@ Application::Application(ApplicationErrors& errors,
              endpoint_,
              memory_}
     , scripts_directory_{std::move(scripts_directory)}
+    , user_config_directory_{std::move(user_config_directory)}
     , initial_catalog_{std::move(initial_catalog)}
     , available_levels_{&memory_}
     , run_mode_{run_mode} {
@@ -259,6 +261,8 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
         case LevelInitialized:
         case LevelWorldReady:
         case LevelWorldReleased:
+        case ObserverCameraPosition:
+        case ObserverPick:
         case Action:
             break;
         case MainMenuFailed:
@@ -288,8 +292,6 @@ void Application::open_main_menu(std::string error) {
 auto Application::run_application_session(CliArgs const& args,
                                           host::UnrealMessages& incoming,
                                           StartupTimings& timings) -> ApplicationResult {
-    memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, memory_};
-    timings.mark("Allocate level arena");
     auto previous_input{std::chrono::steady_clock::now()};
     bool startup{true};
     std::size_t benchmark_index{};
@@ -345,7 +347,6 @@ auto Application::run_application_session(CliArgs const& args,
                         auto finished{run_benchmark_launch(std::move(request),
                                                            args,
                                                            benchmark_index,
-                                                           arena,
                                                            incoming,
                                                            next_work,
                                                            previous_input)};
@@ -357,7 +358,6 @@ auto Application::run_application_session(CliArgs const& args,
                         }
                     } else if (auto result{run_level_session(std::move(request),
                                                              nullptr,
-                                                             arena,
                                                              incoming,
                                                              next_work,
                                                              previous_input)};
@@ -469,7 +469,6 @@ void Application::dispatch_menu_work(ApplicationWork item) {
 /* **************************************** */
 auto Application::run_level_session(LaunchRequest request,
                                     simulation_benchmark::BenchmarkOptions const* benchmark,
-                                    memory::BumpResource& arena,
                                     host::UnrealMessages& incoming,
                                     std::size_t& next_work,
                                     std::chrono::steady_clock::time_point& previous_input)
@@ -504,7 +503,7 @@ auto Application::run_level_session(LaunchRequest request,
     ApplicationResult result;
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        ActiveLevel level{arena, std::move(request), std::move(*built), tick_zero_end_result};
+        ActiveLevel level{memory_, std::move(request), std::move(*built), tick_zero_end_result};
         bool show_results{};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             if (tick_zero_end_result) {
@@ -527,6 +526,9 @@ auto Application::run_level_session(LaunchRequest request,
     return result;
 }
 void Application::close_level(ActiveLevel& level, bool show_results, ApplicationResult& result) {
+#if !IOJ_SHIPPING
+    diagnostics_.hide();
+#endif
     if (!result) {
         endpoint_.clear();
     }

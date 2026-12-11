@@ -4,11 +4,14 @@
 #include <ioj/diagnostics.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
 #include <ioj/sim/entities/entity_instance_handle.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/spawn_context.h>
+#include <ioj/sim/repair_craft/sim.h>
 #include <ioj/sim/turrets/spawn_interface.h>
 
 #include <sandbox/profiling/scope.h>
@@ -70,7 +73,17 @@ void LevelSpawnManager::process_event(EventHandle const event,
     for (std::uint32_t index{}; index < group_count; ++index) {
         auto const offset{offsets[index]};
         auto const count{counts[index].value()};
-        switch (types[index]) {
+        auto const type{types[index]};
+        if (is_infrastructure(type)) {
+            for (auto const& spawn : events.infrastructure_spawns().subspan(offset, count)) {
+                if (!entity_ids_[spawn.reference.index()].is_valid()) {
+                    set_entity_id(spawn.reference,
+                                  level.infrastructure.spawn(type, spawn, context));
+                }
+            }
+            continue;
+        }
+        switch (type) {
             case EntityType::Fighter:
                 spawn_fighters(events.fighter_spawns().const_view(offset, count), level);
                 break;
@@ -85,6 +98,11 @@ void LevelSpawnManager::process_event(EventHandle const event,
                               level.turrets,
                               context,
                               level.turret_changes);
+                break;
+            case EntityType::RepairCraft:
+                spawn_repair_craft(events.repair_craft_spawns().const_view(offset, count),
+                                   level.repair_craft,
+                                   context);
                 break;
             default:
                 fatal_error("Unsupported level spawn entity type");
@@ -126,18 +144,29 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
     }
 }
 
+void LevelSpawnManager::spawn_repair_craft(
+    LevelRepairCraftSpawnEvents::CompactConstView const events,
+    repair_craft::Sim& craft,
+    SpawnContext const context) {
+    auto const refs{events.entity_indices()};
+    if (entity_ids_[refs.front().index()].is_valid()) {
+        return;
+    }
+
+    auto const ids{craft.spawn(events, context)};
+    auto const count{events.num()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        set_entity_id(refs[row], ids[row]);
+    }
+}
+
 void LevelSpawnManager::queue_fighter_spawns(
     float const dt,
-    CapitalEntityData::CompactConstView const capitals,
-    std::span<EntityInstanceHandle const> const capital_handles,
-    collision::EntityAABBs const& bounds) {
+    std::span<EntityInstanceHandle const> const capital_handles) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
         return !capital_handles[source.capital_id.index()].is_valid();
     });
-
-    auto const locations{capitals.view_locations().resolve()};
-    auto const rotations{capitals.view_rotations().resolve()};
 
     for (auto& source : fighter_spawn_sources_) {
         source.remaining_delay -= dt;
@@ -152,19 +181,18 @@ void LevelSpawnManager::queue_fighter_spawns(
             continue;
         }
 
-        auto const index{handle.index()};
-        auto const location{vector_at(locations, index)};
-        auto const rotation{rotation_at(rotations, index)};
-        carrier_launches_.push_back(
-            {team,
-             fighter_launch_frame(
-                 bounds, location, rotation, clearance_buffer_, launch_points_.empty())});
+        carrier_launches_.push_back({team, source.capital_id});
     }
 }
 
-void LevelSpawnManager::commit_carrier_launches(LevelSpawnContext const& level) {
+void LevelSpawnManager::commit_carrier_launches(LevelSpawnContext const& level,
+                                                collision::EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::commit_carrier_launches");
     for (auto const& launch : carrier_launches_) {
+        if (!level.fighter_inputs.entity_tables.lookups.has_live_handle(launch.carrier)) {
+            continue;
+        }
+
         auto const remaining{max_live_carrier_fighters_per_team_ -
                              level.fighters.live_carrier_fighters_[launch.team]};
         assert(remaining >= 0);
@@ -174,18 +202,26 @@ void LevelSpawnManager::commit_carrier_launches(LevelSpawnContext const& level) 
             continue;
         }
 
-        spawn_carrier_fighters(launch, count, level);
+        spawn_carrier_fighters(launch, count, level, bounds);
     }
     carrier_launches_.clear();
 }
 
 void LevelSpawnManager::spawn_carrier_fighters(CarrierLaunch const& launch,
                                                SpawnRequestCount count,
-                                               LevelSpawnContext const& level) {
+                                               LevelSpawnContext const& level,
+                                               collision::EntityAABBs const& bounds) {
     launch_placements_.add_uninitialised(count);
     auto const placements{launch_placements_.view()};
+    auto const& tables{level.fighter_inputs.entity_tables};
+    auto const origin{Vector3f{tables.locations.const_view<EntityType::CapitalShip>()[launch.carrier]}};
+    auto const rotation{to_rotator(
+        tables.orientations.const_view<EntityType::CapitalShip>()[launch.carrier])};
+    auto const frame{fighter_launch_frame(
+        bounds, origin, rotation, clearance_buffer_, launch_points_.empty())};
+
     for (SpawnRequestCount slot{}; slot < count; ++slot) {
-        auto const point{launch.frame.point(launch_points_, slot)};
+        auto const point{frame.point(launch_points_, slot)};
         placements.set(slot, LevelEntityRef{}, point.position, point.direction, launch.team);
     }
     level.fighters.spawn(launch_placements_.const_view(), level.fighter_inputs);

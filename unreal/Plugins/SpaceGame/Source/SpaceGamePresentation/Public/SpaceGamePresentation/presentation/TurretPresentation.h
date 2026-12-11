@@ -26,23 +26,23 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
   private:
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                 presentation::rotators3f::ConstView rotations);
+                                 presentation::QuaternionColumns const& rotations);
     void update_visual_data(presentation::InstanceChanges const& changes);
 
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
-                                      presentation::rotators3f::ConstView rotations);
+                                      presentation::QuaternionColumns const& rotations);
     void configure_ismc();
     void draw_debugging_shapes(presentation::AgentDisplayBatch const& entities,
                                presentation::TargetView const& target_view) const;
     void validate_array_sizes(int32 count) const;
 
     FTurretConfig const* actor_config{nullptr};
-    settings::TurretPresentation const* settings_{};
 
     UInstancedStaticMeshComponent* instances{nullptr};
     FTeamColours const& team_colours_;
 
     FDrawDebugConfig debug_drawer;
+    FVector debug_status_text_offset{};
     bool draw_target_arrows_enabled{false};
     bool draw_debug_entity_info_enabled{false};
 };

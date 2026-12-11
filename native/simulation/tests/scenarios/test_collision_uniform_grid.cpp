@@ -1,6 +1,7 @@
 #include "../support/collision_agent_storage.h"
 #include "../support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/frame_memory_resource.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/collision_system.h>
 #include <ioj/sim/collision/collision_uniform_grid.h>
@@ -8,7 +9,7 @@
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/fighters/sim.h>
-#include <ioj/sim/testing/entity_observations.h>
+#include <ioj/sim/infrastructure/entities.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
 #include <algorithm>
@@ -279,9 +280,10 @@ auto count_memberships(collision::CollisionUniformGrid const& grid,
 }
 }
 
-TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
+TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllAuthoredEntityTypes) {
     auto const config{tests::make_fixture()};
     tests::SimulationScenario data{tests::make_simulation_data(config)};
+    data.runtime.economy.link_damage_per_tick = 0;
     tests::add_player_spawn(
         data,
         tests::make_player_spawn(
@@ -293,6 +295,29 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
                              0.f,
                              data.runtime.capital_ships.spawn_delay);
     tests::add_turret_spawn(data, Vector3f{500.f, 500.f, 0.f}, {}, Team::Blue);
+    data.entities.push_back({.id = levels::EntityId{"repair"},
+                             .archetype = levels::EntityArchetype::RepairCraft,
+                             .team = Team::Blue,
+                             .position = {35000., 0., 0.}});
+    using Archetype = levels::EntityArchetype;
+    for (auto const archetype : {Archetype::Mine,
+                                 Archetype::Asteroid,
+                                 Archetype::PowerNode,
+                                 Archetype::PointsFactory,
+                                 Archetype::ResourceBuilding,
+                                 Archetype::ResourceDeposit,
+                                 Archetype::Transport,
+                                 Archetype::MissilePlatform}) {
+        auto const index{data.entities.size()};
+        auto& spawn{data.entities.emplace_back(levels::EntitySpawnDefinition{
+            .id = levels::EntityId{"structure-" + std::to_string(index)},
+            .archetype = archetype,
+            .position = {20000. * static_cast<double>(index), 50000., 0.},
+        })};
+        if (!levels::is_unowned(archetype)) {
+            spawn.team = Team::Blue;
+        }
+    }
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
@@ -308,19 +333,32 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
     expected_ids[EntityType::CapitalShip] =
         simulation.capital_ships().get_entities().entity_ids()[0];
     expected_ids[EntityType::Fighter] = fighter_ids[0];
+    auto const repair_ids{simulation.repair_craft().get_entities().entity_ids()};
+    ASSERT_EQ(repair_ids.size(), 1u);
+    expected_ids[EntityType::RepairCraft] = repair_ids[0];
+    auto const& infrastructure{simulation.read_access().infrastructure()};
+    for (auto const type : entity_type_infrastructure_values) {
+        if (type == EntityType::Missile) {
+            continue;
+        }
+
+        auto const ids{infrastructure.ids(type)};
+        ASSERT_EQ(ids.size(), 1u) << to_string(type);
+        expected_ids[type] = ids.front();
+    }
     auto const& spatial_queries{simulation.spatial_query_manager()};
     auto const& grid{SpatialQueryManagerTestAccess::uniform_grid(spatial_queries)};
     auto const& entity_aabbs{spatial_queries.local_entity_bounds()};
 
     for (auto const entity_type : EnumTraits<EntityType>::values) {
-        auto const id{expected_ids[entity_type]};
-        EXPECT_TRUE(entity_is_alive(simulation, id))
-            << "Expected collision-grid entity is alive" << ::testing::PrintToString(entity_type);
-        if (!entity_is_alive(simulation, id)) {
+        if (entity_type == EntityType::Missile) {
             continue;
         }
 
-        auto const entity_location{observe_entity(simulation, id)->location};
+        auto const id{expected_ids[entity_type]};
+        auto const& tables{simulation.entity_tables()};
+        ASSERT_TRUE(tables.lookups.has_live_handle(id)) << to_string(entity_type);
+        auto const entity_location{tables.locations.const_view(entity_type)[id]};
         auto const local_aabb_centre{entity_aabbs.centre(id.entity_type())};
         auto const half_extents{entity_aabbs.half_extents(id.entity_type())};
         auto const world_aabb_centre{entity_location + local_aabb_centre};
@@ -383,29 +421,33 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     EXPECT_EQ(reused_handle, reused_hits.const_view().entities()[1])
         << "Reused slot has current bounds and generation";
 
-    std::array<EntityType, 4> const entity_types{{
+    std::array<EntityType, 5> const entity_types{{
         EntityType::PlayerShip,
         EntityType::Turret,
         EntityType::CapitalShip,
         EntityType::Fighter,
+        EntityType::RepairCraft,
     }};
-    std::array<Vector3f, 4> const mixed_locations{{
+    std::array<Vector3f, 5> const mixed_locations{{
         {{-300.f, 0.f, 0.f}},
         {{-150.f, 0.f, 0.f}},
         {{0.f, 0.f, 0.f}},
         {{150.f, 0.f, 0.f}},
+        {{300.f, 0.f, 0.f}},
     }};
-    std::array<Vector3f, 4> const local_centres{{
+    std::array<Vector3f, 5> const local_centres{{
         {{5.f, -20.f, 3.f}},
         {{-6.f, -10.f, -2.f}},
         {{0.f, 0.f, 0.f}},
         {{8.f, 10.f, -4.f}},
+        {{-8.f, 12.f, 5.f}},
     }};
-    std::array<Vector3f, 4> const half_extents{{
+    std::array<Vector3f, 5> const half_extents{{
         {{4.f, 5.f, 6.f}},
         {{7.f, 8.f, 9.f}},
         {{10.f, 11.f, 12.f}},
         {{13.f, 14.f, 15.f}},
+        {{16.f, 17.f, 18.f}},
     }};
     TraceFixture mixed_fixture{
         mixed_locations, {}, {}, trace_grid_dims, trace_cell_dims, entity_types};
@@ -453,7 +495,7 @@ TEST_P(UniformGridTraceGeometry, ReturnsExpectedContacts) {
                                scenario.grid_dimensions,
                                scenario.cell_dimensions};
     if (scenario.grid_dimensions == collision::CellCoord{1, 1, 1}) {
-        EXPECT_EQ(fixture.grid.num_cells().value(), 1);
+        EXPECT_EQ(fixture.grid.num_cells(), 1);
         EXPECT_EQ(fixture.grid.cell_entities({}).size(), 1);
     }
 
@@ -785,7 +827,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     {
         TraceFixture authoritative{initial_locations, aabb_half_extents};
         auto owner{authoritative.owners.capitals.view()};
-        set_vector(owner.view_locations(), 0, moved_location);
+        authoritative.owners.entity_tables.locations.view<EntityType::CapitalShip>().set(
+            owner.entity_ids()[0], moved_location);
         check_traces(authoritative, initial_cases);
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const owner_cases{{
@@ -957,11 +1000,12 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
         fixture.owners.capitals.view().each_column(
             [](auto column) { std::ranges::reverse(column); });
         fixture.owners.publish();
-        for (auto const cells_per_axis : {4, 16}) {
+        for (auto const cells_per_axis : {4, 16, 35, 67}) {
             SCOPED_TRACE(::testing::Message() << "cells per axis " << cells_per_axis);
             auto const cell_width{800.f / static_cast<float>(cells_per_axis)};
             fixture.grid.set_spec({{cells_per_axis, cells_per_axis, cells_per_axis},
-                                   {cell_width, cell_width, cell_width}});
+                                   {cell_width, cell_width, cell_width},
+                                   cells_per_axis == 67 ? 32u : 16u});
             fixture.owners.rebuild(fixture.grid, fixture.aabbs);
             check_traces(fixture, traces);
         }
@@ -1175,6 +1219,111 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
     auto const hits_after_rebuild{run_traces(fixture, starts, ends)};
     EXPECT_EQ(second_static, hits_after_rebuild.const_view().static_geometry_indices()[0])
         << "Second static AABB survives dynamic rebuild";
+}
+
+TEST(WorldlessSpaceGameSimulation, CollisionGridSparseChunksFindFarAndPaddedHits) {
+    std::array<Vector3f, 1> const locations{Vector3f{1800.f, 0.f, 0.f}};
+    std::array<Vector3f, 1> const starts{Vector3f{-2000.f, 0.f, 0.f}};
+    std::array<Vector3f, 1> const ends{Vector3f{10000.f, 0.f, 0.f}};
+    std::array<Vector3f, 1> const offset_starts{Vector3f{-2000.f, -2.f, 0.f}};
+    std::array<Vector3f, 1> const offset_ends{Vector3f{10000.f, -2.f, 0.f}};
+    collision::CellCoord const dimensions{4097, 2051, 513};
+    Vector3f const cells{1.f, 1.f, 1.f};
+    TraceFixture fixture{locations, {.2f, .2f, .2f}, {}, dimensions, cells};
+    for (auto const side : {16u, 32u}) {
+        fixture.grid.set_spec({dimensions, cells, side});
+        fixture.update_entities(locations, std::array{std::uint8_t{1}});
+        collision::WorldAABBs fixed;
+        fixed.add({1900.f, -.2f, -.2f}, {1901.f, .2f, .2f});
+        fixture.grid.set_static_aabbs(std::move(fixed));
+        fixture.grid.set_instrumentation(true);
+        auto const before{fixture.grid.statistics()};
+        EXPECT_GT(before.logical_cells, std::numeric_limits<std::uint32_t>::max());
+        EXPECT_EQ(before.dynamic_active_chunks, 1u);
+        EXPECT_EQ(before.static_active_chunks, 1u);
+        EXPECT_LT(before.directory_bytes, 12u * 1024 * 1024);
+        auto const direct{run_traces(fixture, starts, ends)};
+        auto const behind{run_traces(fixture, starts, ends, fixture.handles)};
+        auto const offset{run_traces(fixture, offset_starts, offset_ends)};
+        auto const swept{run_sweeps(fixture, offset_starts, offset_ends, {.1f, 2.2f, .1f})};
+        EXPECT_EQ(direct.const_view().entities()[0], fixture.handles[0]);
+        EXPECT_EQ(behind.const_view().static_geometry_indices()[0].value(), 0u);
+        EXPECT_EQ(offset.const_view().hits()[0], TraceHit{0});
+        EXPECT_EQ(swept.const_view().entities()[0], fixture.handles[0]);
+        fixture.owners.rebuild(fixture.grid, fixture.aabbs);
+        auto const after{fixture.grid.statistics().activity_since(before)};
+        EXPECT_EQ(after.dynamic_allocated_chunks, before.dynamic_allocated_chunks);
+        EXPECT_EQ(after.line_queries, 3u);
+        EXPECT_EQ(after.sweep_queries, 1u);
+        EXPECT_EQ(after.rebuild_count, 1u);
+
+        fixture.grid.set_static_aabbs(collision::WorldAABBs{});
+        fixture.update_entities(locations, std::array{std::uint8_t{0}});
+        EXPECT_EQ(fixture.grid.statistics().dynamic_active_chunks, 0u);
+        EXPECT_EQ(fixture.grid.statistics().static_active_chunks, 0u);
+        auto const forward{run_traces(fixture, starts, ends)};
+        auto const reverse{run_traces(fixture, ends, starts)};
+        auto const reverse_sweep{run_sweeps(fixture, ends, starts, {.1f, 2.2f, .1f})};
+        EXPECT_EQ(forward.const_view().hits()[0], TraceHit{0});
+        EXPECT_EQ(reverse.const_view().hits()[0], TraceHit{0});
+        EXPECT_EQ(reverse_sweep.const_view().hits()[0], TraceHit{0});
+    }
+}
+
+TEST(WorldlessSpaceGameSimulation, CollisionGridChunksPreserveOrderedRangeAndOverlapResults) {
+    for (auto const side : {16u, 32u}) {
+        tests::CollisionQueryFixture fixture;
+        fixture.bounds.set_half_extents(EntityType::CapitalShip, {1.f, 1.f, 1.f});
+        fixture.queries.initialise({{64, 64, 64}, {10.f, 10.f, 10.f}, side}, fixture.bounds);
+        auto const low_y{fixture.owners.spawn(EntityType::CapitalShip, {25.f, -205.f, 5.f})};
+        auto const low_x{fixture.owners.spawn(EntityType::CapitalShip, {15.f, 205.f, 5.f})};
+        fixture.rebuild();
+        auto& grid{SpatialQueryManagerTestAccess::uniform_grid(fixture.queries)};
+        collision::WorldAABBs boxes;
+        boxes.add({14.f, 204.f, 4.f}, {16.f, 206.f, 6.f});
+        boxes.add({24.f, -206.f, 4.f}, {26.f, -204.f, 6.f});
+        grid.set_static_aabbs(std::move(boxes));
+
+        std::array<EntityId, 1> first{};
+        EXPECT_EQ(
+            fixture.queries.collect_entities_of_type_in_range(fixture.owners.entity_tables.lookups,
+                                                              {},
+                                                              EntityType::CapitalShip,
+                                                              300.f,
+                                                              {},
+                                                              first),
+            1u);
+        EXPECT_EQ(first[0], low_x);
+
+        WorldAABB const query{{-300.f, -300.f, -10.f}, {300.f, 300.f, 10.f}};
+        auto const counts{grid.count_overlaps(query, {})};
+        ASSERT_EQ(counts.entities, 2u);
+        ASSERT_EQ(counts.static_geometry, 2u);
+        std::array<EntityId, 2> entities{};
+        std::array<collision::StaticGeometryIndex, 2> statics{};
+        grid.write_overlaps(query, {}, entities, statics);
+        EXPECT_EQ(entities[0], low_y);
+        EXPECT_EQ(entities[1], low_x);
+        EXPECT_EQ(statics[0].value(), 1u);
+        EXPECT_EQ(statics[1].value(), 0u);
+
+        auto const original{grid.statistics()};
+        fixture.owners.entity_tables.locations.view<EntityType::CapitalShip>().set(
+            low_y, {-205., -205., -205.});
+        fixture.owners.entity_tables.locations.view<EntityType::CapitalShip>().set(
+            low_x, {205., 205., 205.});
+        fixture.rebuild();
+        auto const moved{grid.statistics()};
+        EXPECT_EQ(moved.dynamic_allocated_chunks, original.dynamic_allocated_chunks);
+        EXPECT_EQ(moved.dynamic_active_chunks, original.dynamic_active_chunks);
+        EXPECT_EQ(moved.static_active_chunks, original.static_active_chunks);
+        EXPECT_EQ(moved.dynamic_chunk_bytes, original.dynamic_chunk_bytes);
+        EXPECT_TRUE(grid.cell_entities(grid.to_cell_coord({25.f, -205.f, 5.f})).empty());
+        auto const empty{
+            grid.count_overlaps({{-150.f, -150.f, -160.f}, {-100.f, -100.f, -110.f}}, {})};
+        EXPECT_EQ(empty.entities, 0u);
+        EXPECT_EQ(empty.static_geometry, 0u);
+    }
 }
 
 }

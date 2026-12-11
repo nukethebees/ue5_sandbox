@@ -6,6 +6,7 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
+#include <ioj/team_relationships.h>
 
 #include <array>
 #include <cstddef>
@@ -160,7 +161,11 @@ TEST(EntityAABBOverlaps, FighterContactsTheWholeWorldBoxOfARotatedCapital) {
 }
 
 TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
+
     OverlapFixture fixture;
+    TeamRelationships relationships;
+    relationships.set(Team::Blue, Team::Green, TeamRelation::Hostile);
+    fixture.query_manager.set_relationships(relationships);
     auto const stationary{
         fixture.owners.spawn(EntityType::CapitalShip, {{0.f, 0.f, 0.f}}, {}, 100, Team::Green)};
     auto const moved{fixture.spawn({{100.f, 0.f, 0.f}})};
@@ -174,8 +179,9 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
         << "A dynamic-only overlap produces no static record";
 
     auto owner{fixture.owners.capitals.view()};
-    set_vector(owner.view_locations(), 0, {{300.f, 0.f, 0.f}});
-    set_vector(owner.view_locations(), 1, {{315.f, 0.f, 0.f}});
+    auto const positions{fixture.owners.entity_tables.locations.view<EntityType::CapitalShip>()};
+    positions.set(owner.entity_ids()[0], {300, 0, 0});
+    positions.set(owner.entity_ids()[1], {315, 0, 0});
     fixture.refresh_and_detect_overlaps(handles);
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};
@@ -500,6 +506,8 @@ TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
 
     auto const removed_id{removed};
     fixture.run_tick({{removed, {10.f, 0.f, 0.f}, {}, false}});
+    auto const& grid{SpatialQueryManagerTestAccess::uniform_grid(fixture.query_manager)};
+    EXPECT_EQ(grid.entity_aabb_row(removed), collision::invalid_entity_aabb_row);
     EXPECT_TRUE(observe_entity(fixture.owners, removed).has_value() &&
                 !observe_live_entity(fixture.owners, removed).has_value())
         << "Moved-and-dead entity remains structurally present until removal";
@@ -510,6 +518,7 @@ TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
     fixture.owners.remove(removed);
     auto const replacement{fixture.spawn({{10.f, 0.f, 0.f}})};
     fixture.owners.publish();
+    EXPECT_EQ(grid.entity_aabb_row(replacement), collision::invalid_entity_aabb_row);
     EXPECT_FALSE(observe_entity(fixture.owners, removed).has_value())
         << "Removed ID no longer resolves after publication";
 
@@ -519,6 +528,10 @@ TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
         static_cast<std::size_t>(static_cast<std::int32_t>(overlap_candidates.size()))});
 
     check_single_pair(fixture.entity_overlaps.const_view(), live, replacement);
+    auto const replacement_row{grid.entity_aabb_row(replacement)};
+    ASSERT_NE(replacement_row, collision::invalid_entity_aabb_row);
+    EXPECT_EQ(grid.entity_world_bounds().entity_ids()[replacement_row], replacement);
+    EXPECT_EQ(grid.entity_aabb_row(removed), collision::invalid_entity_aabb_row);
     check_single_static_overlap(fixture.static_overlaps.const_view(), live, static_index);
 }
 

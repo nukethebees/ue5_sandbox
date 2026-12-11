@@ -7,12 +7,15 @@ target_link_libraries(native-simulation-tests
 )
 target_sources(native-simulation-tests PRIVATE
   entity_lookup_tables_tests.cpp
+  economy_tests.cpp
   entity_ledger_tests.cpp
   condition_manager_tests.cpp
   latch_tests.cpp
   timer_tests.cpp
   level_event_tests.cpp
   level_authoring_integration_tests.cpp
+  ordnance_tests.cpp
+  missile_platform_tests.cpp
   defend_capital_tests.cpp
   entity_id_tests.cpp
   entity_instance_handle_tests.cpp

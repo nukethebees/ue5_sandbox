@@ -31,14 +31,13 @@ auto frame_presenter(Callback& callback) -> FramePresenter {
 auto Application::run_benchmark_launch(LaunchRequest request,
                                        CliArgs const& args,
                                        std::size_t& run_index,
-                                       memory::BumpResource& arena,
                                        host::UnrealMessages& incoming,
                                        std::size_t& next_work,
                                        std::chrono::steady_clock::time_point& previous_input)
     -> std::expected<bool, ErrorHandle> {
     auto const options{simulation_benchmark::options_for_run(args.benchmark, run_index++)};
     if (auto result{run_level_session(
-            std::move(request), &options, arena, incoming, next_work, previous_input)};
+            std::move(request), &options, incoming, next_work, previous_input)};
         !result) {
         return std::unexpected{result.error()};
     }
@@ -91,7 +90,8 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
         }
     };
     auto result{simulation_benchmark::measure_workload(
-        benchmark, level.source.definition, level.simulation, memory_, frame_presenter(present))};
+        benchmark, level.source.definition, level.simulation, memory_, level.arena,
+        frame_presenter(present))};
     if (!result) {
         return std::unexpected{
             errors_.add(ApplicationError::TickEngine, std::move(result.error()))};

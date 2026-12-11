@@ -108,6 +108,7 @@ temp_notes/
 /unreal/Content/SandboxCoreReusableTestLevels
 
 # Assets
+_External/
 /unreal/Content/Purchased
 UltraDynamicSky/
 /unreal/Plugins/SpaceGame/Content/Audio/Generated/

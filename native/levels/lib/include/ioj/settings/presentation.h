@@ -6,10 +6,15 @@
 #include "ioj/packed_value.h"
 #include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/beam_presentation.h"
+#include "ioj/settings/capital_presentation.h"
+#include "ioj/settings/energy_bomb.h"
 #include "ioj/settings/entity_overlay.h"
+#include "ioj/settings/fighter_presentation.h"
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/presentation_styles.h"
+#include "ioj/settings/repair_craft_presentation.h"
 #include "ioj/settings/spark_settings.h"
 #include "ioj/settings/turret_presentation.h"
 
@@ -88,7 +93,7 @@ struct DebugVisibility : detail::DebugVisibilityBase {
 static_assert(valid_packed_value_layout<DebugVisibility>());
 
 struct Presentation {
-    static constexpr std::array<std::string_view, 9> member_names{
+    static constexpr std::array<std::string_view, 20> member_names{
         "team_colours",
         "aiming_cursor",
         "collision_visualization",
@@ -96,6 +101,17 @@ struct Presentation {
         "player_ship",
         "laser_projectiles",
         "debug_visibility",
+        "fighters",
+        "repair_craft",
+        "mine_blast",
+        "player_missile_blast",
+        "missile_blast",
+        "asteroid_spin_degrees_per_second",
+        "attack_beam",
+        "repair_beam",
+        "power_beam",
+        "turret_supply_beam",
+        "capital_ships",
         "turrets",
         "entity_overlay",
     };
@@ -109,6 +125,17 @@ struct Presentation {
     PlayerPresentation player_ship{};
     LaserPresentation laser_projectiles{};
     DebugVisibility debug_visibility{};
+    FighterPresentation fighters{};
+    RepairCraftPresentation repair_craft{};
+    EnergyBomb mine_blast{2500.f, 0.6f};
+    EnergyBomb player_missile_blast{5000.f, 1.2f};
+    EnergyBomb missile_blast{10000.f, 0.8f};
+    float asteroid_spin_degrees_per_second{12.0f};
+    BeamPresentation attack_beam{15.f, 1.f};
+    BeamPresentation repair_beam{30.f, 1.f};
+    BeamPresentation power_beam{1000.f, 1.f};
+    BeamPresentation turret_supply_beam{10.f, 0.15f};
+    CapitalPresentation capital_ships{};
     TurretPresentation turrets{};
     EntityOverlay entity_overlay{};
 };
@@ -134,11 +161,22 @@ struct RecordSchema<settings::Presentation>
                        PackedFieldAccess<&settings::DebugVisibility::turret_debug_entities,
                                          &settings::DebugVisibility::set_turret_debug_entities,
                                          &settings::Presentation::debug_visibility>,
+                       DirectField<&settings::Presentation::fighters>,
+                       DirectField<&settings::Presentation::repair_craft>,
+                       DirectField<&settings::Presentation::mine_blast>,
+                       DirectField<&settings::Presentation::player_missile_blast>,
+                       DirectField<&settings::Presentation::missile_blast>,
+                       DirectField<&settings::Presentation::asteroid_spin_degrees_per_second>,
+                       DirectField<&settings::Presentation::attack_beam>,
+                       DirectField<&settings::Presentation::repair_beam>,
+                       DirectField<&settings::Presentation::power_beam>,
+                       DirectField<&settings::Presentation::turret_supply_beam>,
+                       DirectField<&settings::Presentation::capital_ships>,
                        DirectField<&settings::Presentation::turrets>,
                        DirectField<&settings::Presentation::entity_overlay>> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 12> field_names{
+    static constexpr std::array<std::string_view, 23> field_names{
         "team-colours",
         "aiming-cursor",
         "collision-visualization",
@@ -149,6 +187,17 @@ struct RecordSchema<settings::Presentation>
         "fighter-debug-locations",
         "turret-debug-targets",
         "turret-debug-entities",
+        "fighters",
+        "repair-craft",
+        "mine-blast",
+        "player-missile-blast",
+        "missile-blast",
+        "asteroid-spin-degrees-per-second",
+        "attack-beam",
+        "repair-beam",
+        "power-beam",
+        "turret-supply-beam",
+        "capital-ships",
         "turrets",
         "entity-overlay",
     };

@@ -150,7 +150,9 @@ struct UnrealMessageStorage {
         , edits{&memory}
         , settings_results{&memory}
         , level_results{&memory}
-        , viewport_results{&memory} {}
+        , viewport_results{&memory}
+        , observer_camera_positions{&memory}
+        , observer_picks{&memory} {}
 
     auto setting_values(ScreenResolution) -> auto& { return setting_resolutions; }
     auto setting_values(GameWindowMode) -> auto& { return setting_window_modes; }
@@ -175,7 +177,9 @@ struct UnrealMessageStorage {
                          self.edits,
                          self.settings_results,
                          self.level_results,
-                         self.viewport_results);
+                         self.viewport_results,
+                         self.observer_camera_positions,
+                         self.observer_picks);
     }
 
     std::pmr::vector<UnrealMessageHandle> order;
@@ -193,5 +197,7 @@ struct UnrealMessageStorage {
     std::pmr::vector<SettingsApplied> settings_results;
     std::pmr::vector<std::string> level_results;
     std::pmr::vector<ViewportResult> viewport_results;
+    std::pmr::vector<Vector3d> observer_camera_positions;
+    std::pmr::vector<ObserverPickRay> observer_picks;
 };
 }

@@ -32,6 +32,12 @@ void LevelEventManager::add_spawn_group(EntityType const type,
         count -= added;
     }
 }
+void LevelEventManager::add_infrastructure_spawn(EntityType const type,
+                                                 InfrastructureSpawn const spawn) {
+    auto const offset{static_cast<std::int32_t>(infrastructure_spawns_.size())};
+    infrastructure_spawns_.push_back(spawn);
+    add_spawn_group(type, offset, 1);
+}
 auto LevelEventManager::add_spawn_event(IndexSpan const groups) -> EventHandle {
     auto const index{static_cast<std::uint32_t>(spawn_events_.size())};
     spawn_events_.push_back(groups);

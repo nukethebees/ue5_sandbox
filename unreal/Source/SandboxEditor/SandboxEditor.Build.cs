@@ -76,6 +76,7 @@ public class SandboxEditor : ModuleRules
             "EditorWidgets",
             "EngineSettings", // Engine configuration access
             "GraphEditor",
+            "LevelEditor",
             "MaterialEditor",
             "PropertyEditor",
             "RenderCore", // Often needed for material nodes
@@ -97,6 +98,7 @@ public class SandboxEditor : ModuleRules
             "ImageCore",
             "ToolWidgets",
             "ToolMenus", // For editor toolbar buttons
+            "TypedElementRuntime",
             "WorkspaceMenuStructure",
         });
     }

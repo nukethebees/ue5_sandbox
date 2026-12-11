@@ -68,21 +68,29 @@ UCLASS(BlueprintType)
 class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     GENERATED_BODY()
   public:
+    USpaceGameLevelConfig();
+
     auto get_visual_config(presentation::LevelPresentationSetup const& setup) const
         -> FLevelVisualConfig {
         return {laser_projectiles,
                 capital_ships,
                 fighters,
+                repair_craft,
                 turrets,
+                world_meshes,
+                setup.video_options.show_player_target_lines(),
+                setup.video_options.show_collision_chunks(),
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,
-                setup.laser_reserve};
+                setup.laser_reserve,
+                setup.observer_deposit_zone_radius};
     }
     [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,
                                bool require_presentation = true,
-                               settings::Presentation const& presentation = {}) const;
+                               settings::Presentation const& presentation = {},
+                               bool uses_repair_craft = false) const;
 
 #if WITH_EDITOR
     EDataValidationResult IsDataValid(FDataValidationContext& context) const override;
@@ -101,7 +109,13 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     FFighterConfig fighters;
 
     UPROPERTY(EditAnywhere, Category = "Level")
+    FRepairCraftConfig repair_craft;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
     FTurretConfig turrets;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    FWorldEntityMeshes world_meshes;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FCollisionGridConfig collision_grid;

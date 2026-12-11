@@ -1,6 +1,6 @@
 (schema entity_instance_handle
-  :header "native/simulation/include/ioj/sim/entities/entity_instance_handle.h"
-  :header-include "ioj/sim/entities/entity_instance_handle.h"
+  :header "native/simulation/include/ioj/sim/entities/entity_instance_handle_storage.h"
+  :header-include "ioj/sim/entities/entity_instance_handle_storage.h"
   :namespace ioj::sim
   (integer-scalar EntityFrameIndex
     :signed false
@@ -14,12 +14,18 @@
     :maximum 3
     :bit-width 2
     (projections (cpp :storage std::uint8_t)))
-  (record EntityInstanceHandle
+  (integer-scalar EntityOwnerCode
+    :signed false
+    :minimum 0
+    :maximum 7
+    :bit-width 3
+    (projections (cpp :storage std::uint8_t)))
+  (record EntityInstanceHandleStorage
     :layout packed
     :bits 32
     :invalid-value 0xffffffff
     (member index @EntityFrameIndex)
-    (member team @native_team :bits 3)
+    (member team @EntityOwnerCode)
     (member health_state @QuantisedHealth)
     (reserved future :bits 9)
     (projections (cpp :storage std::uint32_t))))

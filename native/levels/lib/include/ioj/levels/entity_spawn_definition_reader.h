@@ -12,10 +12,16 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<levels::EntitySpawnDefinition> : RecordReader<levels::EntitySpawnDefinition> {
-    static constexpr std::array<std::size_t, 5> allows_none{0ULL, 6ULL, 7ULL, 8ULL, 9ULL};
+struct TypeReader<levels::BeamWeaponOverrides> : RecordReader<levels::BeamWeaponOverrides> {
+    static constexpr std::array<std::size_t, 2> allows_none{0ULL, 1ULL};
+};
 
-    static constexpr std::array<std::size_t, 3> required{1ULL, 2ULL, 3ULL};
+template <>
+struct TypeReader<levels::EntitySpawnDefinition> : RecordReader<levels::EntitySpawnDefinition> {
+    static constexpr std::array<std::size_t, 9> allows_none{
+        0ULL, 2ULL, 6ULL, 7ULL, 8ULL, 9ULL, 10ULL, 14ULL, 15ULL};
+
+    static constexpr std::array<std::size_t, 2> required{1ULL, 3ULL};
 };
 
 } // namespace ioj::s7

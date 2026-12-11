@@ -37,6 +37,7 @@
     (value Brake)
     (value EmergencyBrake)
     (value Fire)
+    (value Missile)
     (value HoldToSteer)
     (value ObserverRight)
     (value ObserverLeft)
@@ -166,6 +167,7 @@
       (brake Brake)
       (emergency_brake EmergencyBrake)
       (fire Fire)
+      (missile Missile)
       (hold_to_steer HoldToSteer)
       (observer_right ObserverRight)
       (observer_left ObserverLeft)
@@ -413,6 +415,8 @@
     (value FlightFirePrimaryGamepad
       :serialized-name "Flight.FirePrimary.Gamepad"
       :groups (gamepad_mapping))
+    (value FlightMissileKeyboardMouse :serialized-name "Flight.Missile.KeyboardMouse")
+    (value FlightMissileGamepad :serialized-name "Flight.Missile.Gamepad" :groups (gamepad_mapping))
     (projections (cpp))))
 
 (schema input_modifiers

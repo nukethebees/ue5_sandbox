@@ -42,7 +42,7 @@ class ThinkingInterface {
 
     void think(float const dt, PlayerEvents& events) { simulation.think(dt, events); }
 
-    void generate_fire_commands() { simulation.generate_fire_commands(); }
+    void generate_fire_commands(double const dt) { simulation.generate_fire_commands(dt); }
 
     friend struct sim::LevelSim;
     Sim& simulation;

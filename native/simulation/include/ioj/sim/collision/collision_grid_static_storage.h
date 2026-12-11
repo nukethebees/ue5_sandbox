@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ioj/sim/collision/chunk_directory.h"
 #include "ioj/sim/collision/collision_grid.h"
 #include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/collision/world_aabbs.h"
@@ -14,9 +15,7 @@
 namespace ioj::sim::collision {
 enum class StaticGridBuildErrorCode : std::uint8_t {
     AabbOutOfBounds,
-    CellCountOverflow,
     MembershipCountOverflow,
-    InconsistentWriteIndex,
 };
 
 struct StaticGridBuildError {
@@ -24,22 +23,14 @@ struct StaticGridBuildError {
 
     StaticGridBuildErrorCode code;
     StaticGeometryIndex aabb_index{invalid_static_geometry_index};
-    CellIndex cell_index{invalid_cell_index};
+    CellCoord cell{};
     MembershipCount count{};
 };
 
 // Index static AABBs by occupied grid cell.
 class CollisionGridStaticStorage {
   public:
-    using CellRangeIndex = std::uint32_t;
     using AabbIndex = std::uint16_t;
-    using RangeOffset = std::uint32_t;
-    using RangeCount = std::uint16_t;
-    using CellMembershipCount = std::uint32_t;
-
-    static constexpr CellRangeIndex invalid_cell_range_index{
-        std::numeric_limits<std::uint32_t>::max()};
-
     static constexpr AabbIndex invalid_aabb_index{std::numeric_limits<AabbIndex>::max()};
 
     /* **************************************** */
@@ -47,9 +38,7 @@ class CollisionGridStaticStorage {
     /* **************************************** */
     explicit CollisionGridStaticStorage(std::pmr::memory_resource& memory)
         : aabbs_{memory}
-        , cell_range_indices_{&memory}
-        , range_offsets_{&memory}
-        , range_counts_{&memory}
+        , directory_{memory}
         , aabb_indices_{&memory} {}
 
     void reset() noexcept;
@@ -61,19 +50,16 @@ class CollisionGridStaticStorage {
     // Accessors
     /* **************************************** */
     [[nodiscard]] auto aabbs() const noexcept -> WorldAABBs const&;
-    [[nodiscard]] auto aabb_indices_for_cell(CellIndex cell_index) const noexcept
+    [[nodiscard]] auto aabb_indices_for_cell(CellCoord cell) const noexcept
         -> std::span<AabbIndex const>;
+    auto directory() const -> ChunkDirectory const& { return directory_; }
+    auto memberships() const -> std::size_t { return aabb_indices_.size(); }
+    auto membership_bytes() const -> std::size_t {
+        return aabb_indices_.capacity() * sizeof(AabbIndex) + aabbs_.allocated_bytes();
+    }
   private:
-    /* **************************************** */
-    // State
-    /* **************************************** */
-    // Grid cell -> cell_range_indices_[cell] -> packed occupied-cell range.
-    // Range -> range_offsets_/range_counts_ -> aabb_indices_ slice -> aabbs_.
-    // Empty cells map to invalid_cell_range_index.
     WorldAABBs aabbs_;
-    std::pmr::vector<CellRangeIndex> cell_range_indices_;
-    std::pmr::vector<RangeOffset> range_offsets_;
-    std::pmr::vector<RangeCount> range_counts_;
+    ChunkDirectory directory_;
     std::pmr::vector<AabbIndex> aabb_indices_;
 };
-} // namespace ioj::sim::collision
+}

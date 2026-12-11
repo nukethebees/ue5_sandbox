@@ -20,19 +20,65 @@ enum class EntityType : EntityTypeUnderlying {
     Turret,
     CapitalShip,
     Fighter,
+    RepairCraft,
+    Mine,
+    Asteroid,
+    PowerNode,
+    PointsFactory,
+    ResourceBuilding,
+    Transport,
+    MissilePlatform,
+    Missile,
+    ResourceDeposit,
 };
 
 using ioj::to_serialized_string;
 using ioj::to_string;
-inline constexpr std::array<EntityType, 4ULL> entity_type_damageable_values{
+inline constexpr std::array<EntityType, 12ULL> entity_type_damageable_values{
     EntityType::PlayerShip,
     EntityType::Turret,
     EntityType::CapitalShip,
     EntityType::Fighter,
+    EntityType::RepairCraft,
+    EntityType::Asteroid,
+    EntityType::PowerNode,
+    EntityType::PointsFactory,
+    EntityType::ResourceBuilding,
+    EntityType::Transport,
+    EntityType::MissilePlatform,
+    EntityType::Missile,
 };
 
 [[nodiscard]] constexpr auto is_damageable(EntityType const value) noexcept -> bool {
-    return value <= EntityType::Fighter;
+    return value <= EntityType::RepairCraft ||
+           (value >= EntityType::Asteroid && value <= EntityType::Missile);
+}
+
+inline constexpr std::array<EntityType, 9ULL> entity_type_infrastructure_values{
+    EntityType::Mine,
+    EntityType::Asteroid,
+    EntityType::PowerNode,
+    EntityType::PointsFactory,
+    EntityType::ResourceBuilding,
+    EntityType::Transport,
+    EntityType::MissilePlatform,
+    EntityType::Missile,
+    EntityType::ResourceDeposit,
+};
+
+[[nodiscard]] constexpr auto is_infrastructure(EntityType const value) noexcept -> bool {
+    return value >= EntityType::Mine && value <= EntityType::ResourceDeposit;
+}
+
+inline constexpr std::array<EntityType, 3ULL> entity_type_unowned_values{
+    EntityType::Mine,
+    EntityType::Asteroid,
+    EntityType::ResourceDeposit,
+};
+
+[[nodiscard]] constexpr auto is_unowned(EntityType const value) noexcept -> bool {
+    return (value >= EntityType::Mine && value <= EntityType::Asteroid) ||
+           value == EntityType::ResourceDeposit;
 }
 
 } // namespace ioj::sim
@@ -41,7 +87,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::EntityType> enum_range<sim::EntityType>{
     sim::EntityType::PlayerShip,
-    sim::EntityType::Fighter,
+    sim::EntityType::ResourceDeposit,
 };
 
 template <>
@@ -51,27 +97,43 @@ struct EnumTraits<sim::EntityType> {
         sim::EntityType::Turret,
         sim::EntityType::CapitalShip,
         sim::EntityType::Fighter,
+        sim::EntityType::RepairCraft,
+        sim::EntityType::Mine,
+        sim::EntityType::Asteroid,
+        sim::EntityType::PowerNode,
+        sim::EntityType::PointsFactory,
+        sim::EntityType::ResourceBuilding,
+        sim::EntityType::Transport,
+        sim::EntityType::MissilePlatform,
+        sim::EntityType::Missile,
+        sim::EntityType::ResourceDeposit,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<sim::EntityType>() noexcept -> std::size_t {
-    return 4ULL;
+    return 14ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Name>{
     PackedStrings{
-        "PlayerShip\000Turret\000CapitalShip\000Fighter",
-        std::array<std::uint8_t, 5>{0, 11, 18, 30, 38},
+        "PlayerShip\000Turret\000CapitalShip\000Fighter\000RepairCraft\000Mine\000Asteroid\000Power"
+        "Node\000PointsFactory\000ResourceBuilding\000Transport\000MissilePlatform\000Missile\000Re"
+        "sourceDeposit",
+        std::array<std::uint8_t, 15>{
+            0, 11, 18, 30, 38, 50, 55, 64, 74, 88, 105, 115, 131, 139, 155},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Serialized>{
     PackedStrings{
-        "player_ship\000turret\000capital_ship\000capital_ship_fighter",
-        std::array<std::uint8_t, 5>{0, 12, 19, 32, 53},
+        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000repair_"
+        "craft\000mine\000asteroid\000power_node\000points_factory\000resource_"
+        "building\000transport\000missile_platform\000missile\000resource_deposit",
+        std::array<std::uint8_t, 15>{
+            0, 12, 19, 32, 53, 66, 71, 80, 91, 106, 124, 134, 151, 159, 176},
     },
 };
 } // namespace ioj

@@ -3,6 +3,7 @@
 #if WITH_EDITOR
 #include <ioj/expected.h>
 #include <ioj/sim/entities/entity_type.h>
+#include <ioj/vector_value_math.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -25,8 +26,6 @@
 
 namespace ioj {
 namespace {
-using EntityAABBs = sim::collision::EntityAABBs;
-
 auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world) -> FBox {
     auto const scale{local_to_world.GetScale3D()};
     auto world_transform{local_to_world};
@@ -90,39 +89,6 @@ auto get_aabb(UStaticMesh const& mesh) -> FBox {
     return get_aabb(body_setup->AggGeom, FTransform::Identity);
 }
 
-void clear_aabb(EntityAABBs& aabbs, sim::EntityType const type) {
-    aabbs.set_centre(type, Vector3f{0.f, 0.f, 0.f});
-    aabbs.set_half_extents(type, Vector3f{0.f, 0.f, 0.f});
-}
-
-void set_mesh_aabb(EntityAABBs& aabbs,
-                   sim::EntityType const type,
-                   TCHAR const* const entity_name,
-                   UStaticMesh const* const mesh,
-                   FLevelStartErrors& errors) {
-    clear_aabb(aabbs, type);
-
-    if (!IsValid(mesh)) {
-        return;
-    }
-
-    auto const aabb{get_aabb(*mesh)};
-    if (!aabb.IsValid) {
-        errors.add(FString::Printf(
-            TEXT("Cannot initialise collision bounds for %s: mesh %s has no query-enabled "
-                 "simple collision geometry"),
-            entity_name,
-            *mesh->GetName()));
-        return;
-    }
-
-    FVector3f const centre{aabb.GetCenter()};
-    FVector3f const half_extents{aabb.GetExtent()};
-
-    aabbs.set_centre(type, Vector3f{centre.X, centre.Y, centre.Z});
-    aabbs.set_half_extents(type, Vector3f{half_extents.X, half_extents.Y, half_extents.Z});
-}
-
 auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
     return !geometry.TaperedCapsuleElems.IsEmpty() || !geometry.LevelSetElems.IsEmpty() ||
            !geometry.SkinnedLevelSetElems.IsEmpty() || !geometry.MLLevelSetElems.IsEmpty() ||
@@ -131,14 +97,49 @@ auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
 
 }
 
+auto FLevelCollisionHost::extract_mesh_bounds(UStaticMesh const* mesh, TCHAR const* mesh_role)
+    -> std::expected<settings::MeshBounds, FString> {
+    if (!IsValid(mesh)) {
+        return std::unexpected{FString::Printf(TEXT("Missing collision mesh for %s."), mesh_role)};
+    }
+
+    auto const aabb{get_aabb(*mesh)};
+    if (!aabb.IsValid) {
+        return std::unexpected{FString::Printf(
+            TEXT("Cannot initialise collision bounds for %s: mesh %s has no query-enabled "
+                 "simple collision geometry"),
+            mesh_role,
+            *mesh->GetPathName())};
+    }
+
+    settings::MeshBounds const bounds{Vector3f{FVector3f{aabb.GetCenter()}},
+                                      Vector3f{FVector3f{aabb.GetExtent()}}};
+    if (!is_finite(bounds.centre) || !is_positive_finite(bounds.half_extents)) {
+        return std::unexpected{FString::Printf(
+            TEXT("%s mesh %s needs finite collision bounds with positive size on every axis."),
+            mesh_role,
+            *mesh->GetPathName())};
+    }
+    return bounds;
+}
+
 auto FLevelCollisionHost::extract_entity_bounds(EntityMeshes const& meshes)
     -> FEntityBoundsExtractionResult {
     auto result{ioj::ok<FEntityBoundsExtractionResult>()};
     auto& bounds{result.value()};
     FLevelStartErrors errors;
     for (auto const entity_type : EnumTraits<sim::EntityType>::values) {
+        if (!meshes[entity_type]) {
+            continue;
+        }
         auto const entity_name{to_fstring(sim::to_string(entity_type))};
-        set_mesh_aabb(bounds, entity_type, *entity_name, meshes[entity_type], errors);
+        auto const mesh_bounds{extract_mesh_bounds(meshes[entity_type], *entity_name)};
+        if (!mesh_bounds) {
+            errors.add(mesh_bounds.error());
+            continue;
+        }
+        bounds.set_centre(entity_type, mesh_bounds->centre);
+        bounds.set_half_extents(entity_type, mesh_bounds->half_extents);
     }
     if (errors.has_errors()) {
         return ioj::err<FEntityBoundsExtractionResult>(MoveTemp(errors));

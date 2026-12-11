@@ -7,7 +7,9 @@
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/profiles/level_score.h>
+#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/vector_value_math.h>
 
 #include <sandbox/profiling/scope.h>
 
@@ -21,6 +23,78 @@
 #include <utility>
 
 namespace ioj {
+#if !IOJ_SHIPPING
+void ActiveLevel::capture_observer_pick_bounds() {
+    auto const bounds{simulation.spatial_query_manager().entity_collision_bounds()};
+    auto const ids{bounds.entity_ids()};
+    auto const minimum{bounds.view_min_points().resolve()};
+    auto const maximum{bounds.view_max_points().resolve()};
+    auto const& lookups{simulation.entity_tables().lookups};
+
+    // The host returns the camera ray after the next simulation advance.
+    inspectable_entities.clear();
+    inspectable_entities.reserve(ids.size());
+    for (std::uint32_t row{}; row < ids.size(); ++row) {
+        if (lookups.has_live_handle(ids[row])) {
+            inspectable_entities.push_back({ids[row], {minimum[row], maximum[row]}});
+        }
+    }
+}
+void ActiveLevel::pick_observer_entity(host::ObserverPickRay const& ray) {
+    auto const [origin, direction, tolerance_per_cm]{ray};
+    auto const& spatial{simulation.spatial_query_manager()};
+    auto const reach{size(origin) + size(sim::collision::grid_half_size(spatial.grid_spec()))};
+    auto const delta{direction * reach};
+    Vector3f inverse{};
+    for (std::size_t axis{}; axis < 3; ++axis) {
+        if (delta[axis] != 0.f) {
+            inverse[axis] = 1.f / delta[axis];
+        }
+    }
+
+    selected_entity = {};
+    auto nearest{sim::collision::no_trace_hit};
+    sim::EntityId near_miss{};
+    auto nearest_expanded{sim::collision::no_trace_hit};
+    for (auto const& candidate : inspectable_entities) {
+        auto const& box{candidate.bounds};
+        auto const t{sim::collision::trace_aabb(origin, inverse, delta, box.min, box.max)};
+        if (t < nearest) {
+            nearest = t;
+            selected_entity = candidate.id;
+        }
+
+        if (selected_entity.is_valid()) {
+            continue;
+        }
+
+        auto const centre{(box.min + box.max) * 0.5f};
+        auto const padding{dot(centre - origin, direction) * tolerance_per_cm};
+        if (padding <= 0.f) {
+            continue;
+        }
+
+        Vector3f const margin{padding, padding, padding};
+        auto const expanded_hit{
+            sim::collision::trace_aabb(origin, inverse, delta, box.min - margin, box.max + margin)};
+        if (expanded_hit < nearest_expanded) {
+            nearest_expanded = expanded_hit;
+            near_miss = candidate.id;
+        }
+    }
+
+    if (!selected_entity.is_valid()) {
+        selected_entity = near_miss;
+    }
+}
+
+void Application::show_diagnostics(bool focus) {
+    if (auto shown{diagnostics_.show(user_config_directory_, focus)}; !shown) {
+        std::println(stderr, "Could not open level diagnostics: {}", shown.error());
+    }
+}
+#endif
+
 auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult {
     auto const& level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
                            : args.command == CliCommand::Observe ? args.observe.level
@@ -52,6 +126,23 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
         auto const index{handle.index};
         using enum host::UnrealMessageKind;
         switch (handle.kind) {
+            case ObserverCameraPosition:
+#if !IOJ_SHIPPING
+                level.observer_position = incoming.observer_camera_positions[index];
+#endif
+                break;
+            case ObserverPick:
+#if !IOJ_SHIPPING
+                if (level.control_context() == levels::ControlContext::Observer) {
+                    level.pick_observer_entity(incoming.observer_picks[index]);
+                    if (level.selected_entity.is_valid()) {
+                        if (auto shown{diagnostics_.show_statistics(user_config_directory_)}; !shown) {
+                            std::println(stderr, "Could not open level statistics: {}", shown.error());
+                        }
+                    }
+                }
+#endif
+                break;
             case LevelWorldReady:
                 if (phase_ == PresentationPhase::AwaitingWorld) {
                     phase_ = PresentationPhase::Initializing;
@@ -84,6 +175,11 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                     break;
                 }
                 phase_ = PresentationPhase::Presenting;
+#if !IOJ_SHIPPING
+                if (run_mode_ == RunMode::Play) {
+                    show_diagnostics(false);
+                }
+#endif
                 level.previous_frame = std::chrono::steady_clock::now();
                 if (run_mode_ != RunMode::Benchmark &&
                     settings_.application().flags.start_levels_paused()) {
@@ -215,6 +311,17 @@ void Application::prepare_level_frame(ActiveLevel& level) {
             work_.complete_level(*result);
         }
         auto const frame{bridge::level_frame(simulation)};
+#if !IOJ_SHIPPING
+        auto const observing{level.control_context() == levels::ControlContext::Observer};
+        if (observing) {
+            level.capture_observer_pick_bounds();
+        }
+        if (run_mode_ == RunMode::Play && diagnostics_.visible()) {
+            auto const position{observing ? std::optional{level.observer_position} : std::nullopt};
+            diagnostics_.draw(simulation, level.source.definition.settings(),
+                              position, level.selected_entity);
+        }
+#endif
         auto const visual_seconds{
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};

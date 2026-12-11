@@ -1,25 +1,20 @@
 #pragma once
-#include <ioj/sim/capital_ships/capital_entity_data.h>
-#include <ioj/sim/entities/health_table.h>
-#include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/player/player_spatial_data.h>
-#include <ioj/sim/turrets/turret_entity_data.h>
 
-#include <optional>
+#include <ioj/enum_array.h>
+#include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/health_table.h>
+#include <ioj/sim/entities/motion_table.h>
+#include <ioj/sim/infrastructure/entity.h>
+
+#include <span>
 
 namespace ioj::sim::collision {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct CollisionGridEntities {
-    CapitalEntityData::CompactConstView capitals;
-    FighterEntityData::CompactConstView fighters;
-    TurretEntityData::CompactConstView turrets;
     HealthTable const& health;
-    std::optional<PlayerSpatialData> player{};
+    LocationTable const& locations;
+    OrientationTable const& orientations;
+    EnumArray<std::span<EntityId const>, EntityType> ids{};
+    std::span<InfrastructureEntity const> power_nodes{};
+    std::span<InfrastructureEntity const> resource_buildings{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 }

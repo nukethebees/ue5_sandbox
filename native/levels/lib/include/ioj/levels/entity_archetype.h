@@ -7,7 +7,6 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstddef>
@@ -18,12 +17,21 @@
 namespace ioj::levels {
 using EntityArchetypeUnderlying = std::uint8_t;
 
-// Logical bit width: 2.
+// Logical bit width: 4.
 enum class EntityArchetype : EntityArchetypeUnderlying {
     PlayerFighter,
     CapitalShip,
     StaticTurret,
     Fighter,
+    RepairCraft,
+    PowerNode,
+    PointsFactory,
+    ResourceBuilding,
+    Transport,
+    MissilePlatform,
+    Mine,
+    Asteroid,
+    ResourceDeposit,
 };
 
 using ioj::to_serialized_string;
@@ -31,13 +39,90 @@ using ioj::to_string;
 [[nodiscard]] constexpr auto
     try_parse_serialized_entity_archetype(std::string_view const value) noexcept
     -> std::optional<EntityArchetype> {
-    std::array<std::string_view, 4> constexpr names{
-        "player-fighter",
-        "capital-ship",
-        "static-turret",
-        "fighter",
-    };
-    return try_parse_enum<EntityArchetype>(value, names);
+    switch (value.size()) {
+        case 4ULL: {
+            if (value == "mine") {
+                return EntityArchetype::Mine;
+            }
+            return std::nullopt;
+        }
+        case 7ULL: {
+            if (value == "fighter") {
+                return EntityArchetype::Fighter;
+            }
+            return std::nullopt;
+        }
+        case 8ULL: {
+            if (value == "asteroid") {
+                return EntityArchetype::Asteroid;
+            }
+            return std::nullopt;
+        }
+        case 9ULL: {
+            if (value == "transport") {
+                return EntityArchetype::Transport;
+            }
+            return std::nullopt;
+        }
+        case 10ULL: {
+            if (value == "power-node") {
+                return EntityArchetype::PowerNode;
+            }
+            return std::nullopt;
+        }
+        case 12ULL: {
+            if (value == "capital-ship") {
+                return EntityArchetype::CapitalShip;
+            }
+            if (value == "repair-craft") {
+                return EntityArchetype::RepairCraft;
+            }
+            return std::nullopt;
+        }
+        case 13ULL: {
+            if (value == "static-turret") {
+                return EntityArchetype::StaticTurret;
+            }
+            return std::nullopt;
+        }
+        case 14ULL: {
+            if (value == "player-fighter") {
+                return EntityArchetype::PlayerFighter;
+            }
+            if (value == "points-factory") {
+                return EntityArchetype::PointsFactory;
+            }
+            return std::nullopt;
+        }
+        case 16ULL: {
+            if (value == "missile-platform") {
+                return EntityArchetype::MissilePlatform;
+            }
+            if (value == "resource-deposit") {
+                return EntityArchetype::ResourceDeposit;
+            }
+            return std::nullopt;
+        }
+        case 17ULL: {
+            if (value == "resource-building") {
+                return EntityArchetype::ResourceBuilding;
+            }
+            return std::nullopt;
+        }
+        default: {
+            return std::nullopt;
+        }
+    }
+}
+
+inline constexpr std::array<EntityArchetype, 3ULL> entity_archetype_unowned_values{
+    EntityArchetype::Mine,
+    EntityArchetype::Asteroid,
+    EntityArchetype::ResourceDeposit,
+};
+
+[[nodiscard]] constexpr auto is_unowned(EntityArchetype const value) noexcept -> bool {
+    return value >= EntityArchetype::Mine && value <= EntityArchetype::ResourceDeposit;
 }
 
 } // namespace ioj::levels
@@ -46,7 +131,7 @@ namespace ioj {
 template <>
 inline constexpr MinMax<levels::EntityArchetype> enum_range<levels::EntityArchetype>{
     levels::EntityArchetype::PlayerFighter,
-    levels::EntityArchetype::Fighter,
+    levels::EntityArchetype::ResourceDeposit,
 };
 
 template <>
@@ -56,27 +141,40 @@ struct EnumTraits<levels::EntityArchetype> {
         levels::EntityArchetype::CapitalShip,
         levels::EntityArchetype::StaticTurret,
         levels::EntityArchetype::Fighter,
+        levels::EntityArchetype::RepairCraft,
+        levels::EntityArchetype::PowerNode,
+        levels::EntityArchetype::PointsFactory,
+        levels::EntityArchetype::ResourceBuilding,
+        levels::EntityArchetype::Transport,
+        levels::EntityArchetype::MissilePlatform,
+        levels::EntityArchetype::Mine,
+        levels::EntityArchetype::Asteroid,
+        levels::EntityArchetype::ResourceDeposit,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<levels::EntityArchetype>() noexcept -> std::size_t {
-    return 4ULL;
+    return 13ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Name>{
     PackedStrings{
-        "PlayerFighter\000CapitalShip\000StaticTurret\000Fighter",
-        std::array<std::uint8_t, 5>{0, 14, 26, 39, 47},
+        "PlayerFighter\000CapitalShip\000StaticTurret\000Fighter\000RepairCraft\000PowerNode\000Poi"
+        "ntsFactory\000ResourceBuilding\000Transport\000MissilePlatform\000Mine\000Asteroid\000Reso"
+        "urceDeposit",
+        std::array<std::uint8_t, 14>{0, 14, 26, 39, 47, 59, 69, 83, 100, 110, 126, 131, 140, 156},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<levels::EntityArchetype, Serialized>{
     PackedStrings{
-        "player-fighter\000capital-ship\000static-turret\000fighter",
-        std::array<std::uint8_t, 5>{0, 15, 28, 42, 50},
+        "player-fighter\000capital-ship\000static-turret\000fighter\000repair-craft\000power-"
+        "node\000points-factory\000resource-building\000transport\000missile-"
+        "platform\000mine\000asteroid\000resource-deposit",
+        std::array<std::uint8_t, 14>{0, 15, 28, 42, 50, 63, 74, 89, 107, 117, 134, 139, 148, 165},
     },
 };
 } // namespace ioj

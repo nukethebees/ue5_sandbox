@@ -1,6 +1,7 @@
 #include "SandboxEditor/SandboxEditor.h"
 
 #include "SandboxEditor/levels/S7EntityGeometryExport.h"
+#include "SandboxEditor/levels/S7SchemePreviews.h"
 #include "SandboxEditor/levels/S7LevelAuthoringActors.h"
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelAuthoringMode.h"
@@ -44,6 +45,18 @@
 #define LOCTEXT_NAMESPACE "FSandboxEditorModule"
 
 namespace ioj::editor {
+static void refresh_current_world_scheme_previews() {
+    auto* const world{GEditor ? GEditor->GetEditorWorldContext().World() : nullptr};
+    if (IsValid(world)) {
+        refresh_scheme_previews(*world);
+    }
+}
+
+static FAutoConsoleCommand refresh_scheme_previews_command{
+    TEXT("ioj.RefreshSchemePreviews"),
+    TEXT("Reload Scheme settings and refresh previews in the current editor world."),
+    FConsoleCommandDelegate::CreateStatic(&refresh_current_world_scheme_previews)};
+
 static auto current_level_document() -> AS7LevelAuthoringDocument* {
     auto* const world{GEditor ? GEditor->GetEditorWorldContext().World() : nullptr};
     auto* const level{world ? world->GetCurrentLevel() : nullptr};
@@ -163,6 +176,7 @@ static void launch_level(FString const& level, levels::ObserverCameraPose const*
 }
 
 void FSandboxEditorModule::StartupModule() {
+    ioj::editor::register_scheme_previews();
     if (GEditor) {
         register_actor_events();
     } else {
@@ -182,6 +196,8 @@ void FSandboxEditorModule::StartupModule() {
         this, &FSandboxEditorModule::register_menu_extensions));
 }
 void FSandboxEditorModule::ShutdownModule() {
+    unregister_placement_focus();
+    ioj::editor::unregister_scheme_previews();
     FCoreDelegates::GetOnPostEngineInit().RemoveAll(this);
     FEditorDelegates::OnNewActorsPlaced.RemoveAll(this);
     FEditorDelegates::OnMapOpened.RemoveAll(this);
@@ -318,6 +334,7 @@ void FSandboxEditorModule::on_actors_pasted(TArray<AActor*> const& actors) {
 void FSandboxEditorModule::on_map_opened(FString const&, bool) {
     auto* world{GEditor->GetEditorWorldContext().World()};
     if (IsValid(world)) {
+        ioj::editor::on_scheme_preview_map_opened(*world);
         for (auto* level : world->GetLevels()) {
             auto const document{ioj::editor::find_level_authoring_document(*level)};
             if (document && *document) {
@@ -491,6 +508,7 @@ bool FSandboxEditorModule::poll_refresh(float) {
 
 // Menu Extensions
 void FSandboxEditorModule::register_menu_extensions() {
+    register_placement_focus();
 
     FToolMenuOwnerScoped owner{this};
     TRY_INIT_PTR(tool_menus, UToolMenus::Get());
@@ -548,6 +566,13 @@ void FSandboxEditorModule::register_menu_extensions() {
 
     auto& resource_tools{tool_menus->ExtendMenu("LevelEditor.MainMenu.Tools")
                              ->FindOrAddSection("SandboxTools", LOCTEXT("Tools", "Space Game"))};
+    resource_tools.AddMenuEntry(
+        "RefreshSchemePreviews",
+        LOCTEXT("RefreshSchemePreviews", "Refresh Scheme Previews"),
+        LOCTEXT("RefreshSchemePreviewsTip", "Reload Scheme settings for previews in this world."),
+        FSlateIcon{},
+        FUIAction{
+            FExecuteAction::CreateStatic(&ioj::editor::refresh_current_world_scheme_previews)});
     resource_tools.AddMenuEntry(
         "ExportEntityGeometry",
         LOCTEXT("Geometry", "Export Entity Geometry"),

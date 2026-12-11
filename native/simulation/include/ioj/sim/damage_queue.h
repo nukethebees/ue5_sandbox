@@ -10,7 +10,13 @@
 #include <cstddef>
 #include <memory_resource>
 
+namespace ioj {
+class TeamRelationships;
+}
+
 namespace ioj::sim {
+class EntityLedger;
+
 // Collect damage events for resolution by entity type.
 class DamageQueue {
   public:
@@ -37,5 +43,17 @@ class DamageQueue {
   private:
     DirectDamageEvents events_;
     EnumArray<IndexSpan, EntityType> spans_{};
+};
+
+struct DamageResolution {
+    auto apply(EntityId victim,
+               EntityId instigator,
+               Health current,
+               Health maximum,
+               Health::value_type requested) const -> Health;
+
+    DamageQueue const& queue;
+    EntityLedger& ledger;
+    TeamRelationships const& relationships;
 };
 }

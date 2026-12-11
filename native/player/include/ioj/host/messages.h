@@ -14,6 +14,7 @@
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/player_settings_view.h>
 #include <ioj/system_capabilities.h>
+#include <ioj/vector.h>
 
 #include <cassert>
 #include <cstdint>
@@ -58,6 +59,11 @@ struct ViewportUpdate {
     int x;
     int y;
     ScreenResolution size;
+};
+struct ObserverPickRay {
+    Vector3f origin;
+    Vector3f direction;
+    float tolerance_per_cm{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -156,6 +162,8 @@ enum class UnrealMessageKind : std::uint8_t {
     EditText,
     Applied,
     ViewportApplied,
+    ObserverCameraPosition,
+    ObserverPick,
     LevelInitialized,
     PausePresentationFailed,
     MainMenuReady,
@@ -211,5 +219,7 @@ struct UnrealMessages {
     MessageSpan<SettingsAppliedView> settings_results;
     MessageSpan<std::string_view> level_results;
     MessageSpan<ViewportResult> viewport_results;
+    MessageSpan<Vector3d> observer_camera_positions;
+    MessageSpan<ObserverPickRay> observer_picks;
 };
 }

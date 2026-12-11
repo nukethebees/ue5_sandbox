@@ -5,6 +5,7 @@
 #include <ioj/host/messages.h>
 #include <ioj/levels/control_context.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <memory_resource>
 #include <optional>
@@ -19,6 +20,9 @@ struct NativeEndpoint {
         , views_{memory} {}
 
     auto size() const -> std::size_t { return outgoing_.order.size(); }
+    auto has_left_press() const -> bool {
+        return std::ranges::any_of(outgoing_.pointers, &MenuPointer::is_left_press);
+    }
     auto messages() -> NativeMessages {
         return outgoing_.with_columns([this](auto const&... columns) -> NativeMessages {
             return {views_.column(columns)...};

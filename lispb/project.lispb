@@ -153,6 +153,8 @@
 
   (module batch-game "lispb/schema/batch_game.lispb")
 
+  (module energy-beams "lispb/schema/energy_beams.lispb")
+
   (module sandbox-ismc "lispb/schema/sandbox_ismc.lispb")
 
   (module facades "lispb/schema/facades.lispb")
@@ -170,7 +172,7 @@
       native-entity-history native-entity-type native-simulation-enums native-entity-id
       task-instruction task-handles entity-instance-handle health sim-tick level-events
       collision-scalars query-results fighter-navigation-types native-vectors native-rotators
-      level-definition batch-game sandbox-ismc facades player-input settings)
+      level-definition batch-game energy-beams sandbox-ismc facades player-input settings)
     :artifact ("LevelScripts/Settings/REFERENCE.md"
       (settings application user-settings spark-range))
     :types sandbox-types
@@ -250,6 +252,9 @@
 
   (material-modules
     (:imports (scalar-parameters))
+    (turret-beam-material
+      "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/TurretBeam.lispb"
+      M_TurretBeam "TurretBeam.smat")
     (world-soft-target-material
       "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
       M_SoftTargetWorld "SoftTargetWorld.smat"))
