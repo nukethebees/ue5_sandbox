@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/gfx/explosion_packets.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
 #include <ioj/sim/entities/entity_frame_change.h>
@@ -96,6 +97,7 @@ struct LevelFrame {
     sim::EntityCounts const& entity_counts;
     std::optional<PlayerFrame> player{};
     FrameEvents events;
+    ExplosionFrameView explosions{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -63,7 +63,6 @@
       :max-cull-distance (q 500 m))
     :turrets (turrets-presentation
       :debug-status-text-offset (vector 0 0 (q 5 m))
-      :death-effect-offset (vector 0 0 (q 5 m))
       :death-explosion (explosion-effect :radius (q 20 m) :duration (q 1 s) :colour #(0.18116424 0.65140564 1)
                                :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
     :fighters (fighters-presentation

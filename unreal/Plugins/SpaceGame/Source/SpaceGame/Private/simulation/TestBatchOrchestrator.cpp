@@ -50,9 +50,6 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     capital_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("CapitalShips"));
     capital_instances_->SetupAttachment(RootComponent);
-    dying_capital_instances_ =
-        CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("DyingCapitalShips"));
-    dying_capital_instances_->SetupAttachment(RootComponent);
     fighter_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Fighters"));
     fighter_instances_->SetupAttachment(RootComponent);
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
@@ -225,6 +222,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
             level.static_bounds,
             level.radii,
             frame);
+        explosion_renderer_->submit(level.explosion_configurations, {});
         if (IsValid(player_ship) && !level.setup.camera) {
             visual->controller.Possess(player_ship);
         }
@@ -247,7 +245,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
 void ATestBatchOrchestrator::bind_presentation_components() {
     presentation_host_.bind_components({.lasers = laser_instances_,
                                         .capital_ships = capital_instances_,
-                                        .dying_capital_ships = dying_capital_instances_,
                                         .fighters = fighter_instances_,
                                         .turrets = turret_instances_,
                                         .sparks = spark_renderer_,

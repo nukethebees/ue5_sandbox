@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/gfx/explosion_packets.h>
 #include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/presentation_mode.h>
@@ -12,6 +13,7 @@
 #include <ioj/transform3f.h>
 
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace ioj::presentation {
@@ -39,5 +41,6 @@ struct LevelInit {
     sim::collision::CollisionGridSpec grid;
     sim::EntityTypeRadii radii;
     world_aabbs::ConstView static_bounds;
+    std::span<ExplosionConfiguration const> explosion_configurations{};
 };
 }

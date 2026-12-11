@@ -1,3 +1,4 @@
+(import packed-index-handle packed-index-handle)
 (import packed-flags packed-flags)
 
 (import s7-settings-records s7-settings-record finite-float)
@@ -31,6 +32,12 @@
     (finite-float intensity 20f32 :nonnegative true)
     (finite-float spread_angle_degrees 90f32 :minimum 0 :maximum 180)
     (finite-float streak_time 0.025f32 :nonnegative true)))
+
+(schema explosion_style_index
+  :header "native/gfx/lib/include/ioj/gfx/explosion_style_index.h"
+  :header-include "ioj/gfx/explosion_style_index.h"
+  :namespace ioj
+  (packed-index-handle ExplosionStyleIndex))
 
 (schema presentation_space_dust
   :header "native/levels/lib/include/ioj/settings/space_dust.h"
@@ -151,9 +158,6 @@
   :namespace ioj::settings
   (s7-settings-record TurretPresentation "turrets-presentation"
     (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2000.f, 1.f}cpp#)
-    (member death_effect_offset @native_vector_3f
-      :initializer #cpp{0.f, 0.f, 500.f}cpp#
-      :finite true)
     (member debug_status_text_offset @native_vector_3f
       :initializer #cpp{0.f, 0.f, 500.f}cpp#
       :finite true)))
@@ -248,7 +252,7 @@
     (packed-flags entity_counts player_status player_flight)
     (projections (cpp :storage std::uint8_t))))
 
-(export spark_range_endpoints presentation_sparks presentation_space_dust presentation_styles
+(export explosion_style_index spark_range_endpoints presentation_sparks presentation_space_dust presentation_styles
   presentation_explosion_effect presentation_fighters presentation_capitals
   presentation_player presentation_lasers presentation_turrets presentation_soft_target
   presentation_entity_overlay presentation_radar presentation_settings hud_changes)

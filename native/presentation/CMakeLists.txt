@@ -8,6 +8,7 @@ target_include_directories(native-presentation-interface
 target_link_libraries(native-presentation-interface
   INTERFACE
     native-core-headers
+    native-gfx
     sandbox::native_defaults
 )
 

@@ -4,6 +4,7 @@ native/core/include/ioj/cpu_simd_capabilities.h	cpu-simd-capabilities cpu_simd_c
 native/core/include/ioj/expr_kind.h	expression-types expr_kind	sandbox-code
 native/core/include/ioj/rotators3f.h	native-rotators native_rotators_3f	sandbox-code
 native/core/include/ioj/vectors3f.h	native-vectors native_vectors_3f	sandbox-code
+native/gfx/lib/include/ioj/gfx/explosion_style_index.h	s7-presentation-settings explosion_style_index	sandbox-code
 native/ismc/lib/include/ioj/ismc/quat32.h	sandbox-ismc sandbox_ismc_quat32	sandbox-code
 native/ismc/lib/include/ioj/ismc/render.h	sandbox-ismc sandbox_ismc_render	sandbox-code
 native/level_authoring/lib/include/ioj/levels/authoring/level_inputs.h	level-inputs level_inputs	sandbox-code

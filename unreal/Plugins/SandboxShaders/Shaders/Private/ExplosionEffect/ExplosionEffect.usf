@@ -1,12 +1,26 @@
 #include "/Engine/Private/Common.ush"
 #include "ExplosionEffect.ush"
 
-// Four float4s, matching FExplosionPacket.
+struct FExplosionEffectSpawn {
+    float3 Centre;
+    uint ConfigId;
+};
+
 struct FExplosionPacket {
-    float4 CentreTime;
-    float4 Shape;
-    float4 ColourSpeed;
-    float4 Glare; // Strength and unscaled radius.
+    FExplosionEffectSpawn Spawn;
+    float StartTime;
+};
+
+struct FExplosionConfiguration {
+    float InnerRadius;
+    float OuterRadius;
+    float Duration;
+    float Intensity;
+    float3 Colour;
+    float InnerExpansionSpeed;
+    float GlareStrength;
+    float Radius;
+    float2 Padding;
 };
 
 static uint const GroupSize = 128;
@@ -20,10 +34,12 @@ StructuredBuffer<FExplosionPacket> ActivePackets;
 StructuredBuffer<uint> ActiveCount;
 RWStructuredBuffer<FExplosionPacket> NextPackets;
 RWStructuredBuffer<uint> NextCount;
-StructuredBuffer<FExplosionPacket> SpawnPackets;
+StructuredBuffer<FExplosionEffectSpawn> SpawnData;
+StructuredBuffer<FExplosionConfiguration> Configurations;
 RWBuffer<uint> WorkArgs;
 uint Capacity;
 uint SpawnCount;
+float SpawnTime;
 float Now;
 
 [numthreads(1, 1, 1)] void dispatch_cs() {
@@ -46,7 +62,7 @@ groupshared uint FirstSurvivor;
     FExplosionPacket packet = (FExplosionPacket)0;
     if (id.x < ActiveCount[0]) {
         packet = ActivePackets[id.x];
-        if (Now - packet.CentreTime.w < packet.Shape.z) {
+        if (Now - packet.StartTime < Configurations[packet.Spawn.ConfigId].Duration) {
             InterlockedAdd(SurvivorCount, 1, slot);
         }
     }
@@ -65,12 +81,16 @@ groupshared uint FirstSurvivor;
     [numthreads(GroupSize, 1, 1)] void append_cs(uint3 id : SV_DispatchThreadID) {
     uint slot = ActiveCount[0] + id.x;
     if (id.x < SpawnCount && slot < Capacity) {
-        NextPackets[slot] = SpawnPackets[id.x];
+        FExplosionPacket packet;
+        packet.Spawn = SpawnData[id.x];
+        packet.StartTime = SpawnTime;
+        NextPackets[slot] = packet;
     }
 }
 
 [numthreads(1, 1, 1)] void finish_cs() { NextCount[0] = min(NextCount[0] + SpawnCount, Capacity); }
 
+// The first half holds list heads, the second half holds minimum areas.
 RWStructuredBuffer<uint> Heads;
 RWStructuredBuffer<uint2> Candidates;
 RWStructuredBuffer<uint> GlareSum;
@@ -87,21 +107,22 @@ float2 ViewportSize;
 
     ResolvedView = ResolveView();
     FExplosionPacket packet = ActivePackets[id.x];
-    float age = Now - packet.CentreTime.w;
-    if (age < 0.0) {
+    FExplosionConfiguration config = Configurations[packet.Spawn.ConfigId];
+    float age = Now - packet.StartTime;
+    if (age < 0.0 || age >= config.Duration) {
         return;
     }
-    float3 centre = DFAddDemote(packet.CentreTime.xyz, ResolvedView.PreViewTranslation);
+    float3 centre = DFAddDemote(packet.Spawn.Centre, ResolvedView.PreViewTranslation);
     float3 offset = centre - ResolvedView.TranslatedWorldCameraOrigin;
     float distance_squared = dot(offset, offset);
-    float strength = packet.Glare.x;
-    if (strength > 0.0 && age > 0.0 && age < min(0.4, packet.Shape.z)) {
+    float strength = config.GlareStrength;
+    if (strength > 0.0 && age > 0.0 && age < min(0.4, config.Duration)) {
         float angle = radians(lerp(4.0, 8.0, smoothstep(0.2, 1.0, strength)));
         float cone_edge = cos(angle);
         float alignment =
             dot(offset, ResolvedView.ViewForward) * rsqrt(max(distance_squared, 0.01));
         if (alignment > cone_edge) {
-            float range = 4.0 * packet.Glare.y;
+            float range = 4.0 * config.Radius;
             float weight =
                 smoothstep(cone_edge, 1.0, alignment) / (1.0 + distance_squared / (range * range));
             float pulse = smoothstep(0.0, 0.03, age) * (1.0 - smoothstep(0.03, 0.4, age));
@@ -109,7 +130,7 @@ float2 ViewportSize;
         }
     }
 
-    float radius = max(packet.Shape.x, packet.Shape.y);
+    float radius = max(config.InnerRadius, config.OuterRadius);
     [unroll] for (uint plane = 0; plane < 6; ++plane) {
         if (dot(Frustum[plane], float4(centre, 1.0)) > radius) {
             return;
@@ -127,8 +148,8 @@ float2 ViewportSize;
     }
 
     float view_area = ViewportSize.x * ViewportSize.y;
-    float remaining = saturate(1.0 - age / packet.Shape.z);
-    float priority = min(view_area, diameter_squared) * packet.Shape.w * remaining * remaining;
+    float remaining = saturate(1.0 - age / config.Duration);
+    float priority = min(view_area, diameter_squared) * config.Intensity * remaining * remaining;
     uint bucket = uint(clamp(log2(max(priority, 0.0001)) * 4.0 + 24.0, 0.0, BucketCount - 1.0));
     uint area = uint(clamp(ceil(diameter_squared * 0.78539816), 1.0, view_area));
     uint detail = diameter_squared >= 4096.0 ? 0u : (diameter_squared >= 256.0 ? 1u : 2u);
@@ -136,6 +157,7 @@ float2 ViewportSize;
     uint previous;
     InterlockedExchange(Heads[bucket], id.x, previous);
     Candidates[id.x] = uint2(previous, (area << 2) | detail);
+    InterlockedMin(Heads[BucketCount + bucket], area);
     InterlockedMin(MinimumArea[0], area);
 }
 
@@ -155,7 +177,8 @@ void write_draw_args(uint draw, uint vertices, uint instances) {
          bucket >= 0 && total < DrawLimit && budget >= minimum_area;
          --bucket) {
         uint index = Heads[bucket];
-        while (index != EmptyIndex && total < DrawLimit && budget >= minimum_area) {
+        uint bucket_minimum = Heads[BucketCount + bucket];
+        while (index != EmptyIndex && total < DrawLimit && budget >= bucket_minimum) {
             uint2 candidate = Candidates[index];
             uint area = candidate.y >> 2;
             if (area <= budget) {
@@ -193,14 +216,15 @@ struct FExplosionInterpolants {
 FExplosionInterpolants draw_vs(uint vertex : SV_VertexID, uint instance : SV_InstanceID) {
     ResolvedView = ResolveView();
     FExplosionPacket packet = ActivePackets[Selected[Detail * DrawLimit + instance]];
-    float t = saturate((Now - packet.CentreTime.w) / packet.Shape.z);
-    float3 centre = DFAddDemote(packet.CentreTime.xyz, ResolvedView.PreViewTranslation);
+    FExplosionConfiguration config = Configurations[packet.Spawn.ConfigId];
+    float t = saturate((Now - packet.StartTime) / config.Duration);
+    float3 centre = DFAddDemote(packet.Spawn.Centre, ResolvedView.PreViewTranslation);
     bool reduced = Detail == 1u;
     uint shell_start = ExplosionEffectFlashVertices +
                        ExplosionEffectSpikeVertices * (reduced ? 6u : ExplosionEffectSpikeCount);
 
     FExplosionEffectVertex result;
-    float radius = packet.Shape.x;
+    float radius = config.InnerRadius;
     if (Detail == 2u) {
         float2 corner = explosion_effect_quad_corner(vertex) * 2.0 - 1.0;
         float expansion = 0.72 * (1.0 - exp2(-38.0 * t)) + 0.28 * t;
@@ -208,22 +232,22 @@ FExplosionInterpolants draw_vs(uint vertex : SV_VertexID, uint instance : SV_Ins
             (ResolvedView.ViewRight * corner.x + ResolvedView.ViewUp * corner.y) * expansion;
         result.FlashCorner = corner;
         result.ShellFacing = -2.0;
-        result.Colour = float4(packet.ColourSpeed.rgb, 0.18 * (1.0 - t) * (1.0 - t));
-        radius = max(packet.Shape.x, packet.Shape.y);
+        result.Colour = float4(config.Colour, 0.18 * (1.0 - t) * (1.0 - t));
+        radius = max(config.InnerRadius, config.OuterRadius);
     } else if (vertex < ExplosionEffectFlashVertices) {
         result = explosion_effect_flash(
-            vertex, t, packet.ColourSpeed.w, ResolvedView.ViewRight, ResolvedView.ViewUp);
+            vertex, t, config.InnerExpansionSpeed, ResolvedView.ViewRight, ResolvedView.ViewUp);
     } else if (vertex < shell_start) {
         result = explosion_effect_spike(vertex - ExplosionEffectFlashVertices,
                                         t,
-                                        packet.ColourSpeed.w,
-                                        packet.ColourSpeed.rgb,
+                                        config.InnerExpansionSpeed,
+                                        config.Colour,
                                         reduced ? 2u : 1u);
     } else {
-        radius = packet.Shape.y;
+        radius = config.OuterRadius;
         result = explosion_effect_shell(vertex - shell_start,
                                         t,
-                                        packet.ColourSpeed.rgb,
+                                        config.Colour,
                                         ResolvedView.TranslatedWorldCameraOrigin - centre,
                                         radius,
                                         reduced ? 8u : ExplosionEffectShellColumns,
@@ -236,7 +260,7 @@ FExplosionInterpolants draw_vs(uint vertex : SV_VertexID, uint instance : SV_Ins
     output.FlashCorner = result.FlashCorner;
     output.ShellFacing = result.ShellFacing;
     output.Colour =
-        float4(result.Colour.rgb * packet.Shape.w * ResolvedView.PreExposure, result.Colour.a);
+        float4(result.Colour.rgb * config.Intensity * ResolvedView.PreExposure, result.Colour.a);
     return output;
 }
 

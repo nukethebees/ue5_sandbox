@@ -76,7 +76,7 @@ constexpr auto s7_record_constructors() -> std::string_view {
 (ioj-constructor :timer-elapsed #(:timer) #t)
 (define turret-definition (ioj-constructor :turret-definition #(:fire-point) #f))
 (define turrets (ioj-constructor :turrets #(:detection-radius :target-refresh-frequency :laser :max-health) #f))
-(define turrets-presentation (ioj-constructor :turrets-presentation #(:death-explosion :death-effect-offset :debug-status-text-offset) #f))
+(define turrets-presentation (ioj-constructor :turrets-presentation #(:death-explosion :debug-status-text-offset) #f))
 (define twinkle (ioj-constructor :twinkle #(:strength :speed) #f))
 (define user-settings (ioj-constructor :user-settings #(:video :audio :controls) #f))
 (define video-settings (ioj-constructor :video-settings #(:resolution :window-mode :vsync :bloom :motion-blur :frame-rate-limit :resolution-scale :view-distance-quality :aa-method :aa-quality :shadow-quality :global-illumination-quality :reflections-quality :post-processing-quality :texture-quality :effects-quality :shading-quality) #f (vector (lambda () :none) #f #f #f #f #f #f #f #f #f #f #f #f #f #f #f #f)))

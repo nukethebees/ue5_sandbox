@@ -1,8 +1,20 @@
 #include "SbxShadersExperiments/ExplosionEffect/ExplosionEffectExperimentActor.h"
 
-#include "TimerManager.h"
+namespace sbx::explosion_showcase {
+auto to_native(FExplosionEffectSettings const& effect) -> ioj::settings::ExplosionEffect {
+    return {.radius = effect.radius,
+            .duration = effect.duration,
+            .outer_wave_multiplier = effect.outer_wave_multiplier,
+            .glare_strength = effect.glare_strength,
+            .inner_size_multiplier = effect.inner_size_multiplier,
+            .inner_expansion_speed = effect.inner_expansion_speed,
+            .colour = {effect.colour.R, effect.colour.G, effect.colour.B},
+            .intensity = effect.intensity};
+}
+}
 
 AExplosionEffectExperimentActor::AExplosionEffectExperimentActor() {
+    PrimaryActorTick.bCanEverTick = true;
     renderer_ =
         CreateDefaultSubobject<UExplosionEffectRendererComponent>(TEXT("ExplosionEffectRenderer"));
     SetRootComponent(renderer_);
@@ -15,28 +27,22 @@ AExplosionEffectExperimentActor::AExplosionEffectExperimentActor() {
 
 void AExplosionEffectExperimentActor::BeginPlay() {
     Super::BeginPlay();
-    spawn_explosion();
+    using sbx::explosion_showcase::to_native;
+    auto const transform{GetActorTransform()};
+    showcase_.configure(0, ioj::Vector3f{transform.GetLocation()}, to_native(settings), 0.f);
 
-    FTimerHandle timer;
-    auto& timers = GetWorldTimerManager();
-    constexpr float loop_seconds{3.8f};
-    timers.SetTimer(
-        timer, this, &AExplosionEffectExperimentActor::spawn_explosion, loop_seconds, true);
-
-    for (int32 index{}; index < UE_ARRAY_COUNT(variants); ++index) {
-        FTimerHandle variant_timer;
-        auto const spawn = FTimerDelegate::CreateUObject(
-            this, &AExplosionEffectExperimentActor::spawn_variant, index);
-        timers.SetTimer(variant_timer, spawn, loop_seconds, true, variants[index].start_delay);
+    for (std::size_t index{}; index < UE_ARRAY_COUNT(variants); ++index) {
+        auto const& variant{variants[index]};
+        showcase_.configure(index + 1,
+                            ioj::Vector3f{transform.TransformPosition(variant.offset)},
+                            to_native(variant.settings),
+                            variant.start_delay);
     }
+
+    renderer_->submit(showcase_.configuration_view(), showcase_.advance(0.f));
 }
 
-void AExplosionEffectExperimentActor::spawn_explosion() {
-    renderer_->spawn_explosion(GetActorLocation(), settings);
-}
-
-void AExplosionEffectExperimentActor::spawn_variant(int32 index) {
-    auto const& variant = variants[index];
-    renderer_->spawn_explosion(GetActorTransform().TransformPosition(variant.offset),
-                               variant.settings);
+void AExplosionEffectExperimentActor::Tick(float seconds) {
+    Super::Tick(seconds);
+    renderer_->submit({}, showcase_.advance(seconds));
 }

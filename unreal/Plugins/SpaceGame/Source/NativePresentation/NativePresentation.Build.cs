@@ -12,6 +12,7 @@ public class NativePresentation : ModuleRules
         string nativeToolchain = Environment.GetEnvironmentVariable("IOJ_NATIVE_TOOLCHAIN") ?? "clang-cl";
         PublicSystemIncludePaths.Add(Path.Combine(repositoryRoot, "native", "presentation", "include"));
         PublicSystemIncludePaths.Add(Path.Combine(repositoryRoot, "native", "presentation", "lib", "include"));
+        PublicSystemIncludePaths.Add(Path.Combine(repositoryRoot, "native", "gfx", "lib", "include"));
         if (!Target.bGenerateProjectFiles)
         {
             string libraryPath = Path.Combine(repositoryRoot, "out", "native-libs", "Presentation", nativeToolchain,

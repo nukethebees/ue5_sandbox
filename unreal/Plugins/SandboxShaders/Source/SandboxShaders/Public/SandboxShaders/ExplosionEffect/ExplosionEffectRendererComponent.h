@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/gfx/explosion_packets.h>
+
 #include "Components/SceneComponent.h"
 #include "CoreMinimal.h"
 
@@ -12,6 +14,8 @@ class FRenderer;
 USTRUCT(BlueprintType)
 struct SANDBOXSHADERS_API FExplosionEffectSettings {
     GENERATED_BODY()
+
+    bool operator==(FExplosionEffectSettings const&) const = default;
 
     UPROPERTY(EditAnywhere,
               BlueprintReadWrite,
@@ -44,26 +48,16 @@ struct SANDBOXSHADERS_API FExplosionEffectSettings {
     float inner_expansion_speed{1.0f};
 };
 
-struct FExplosionEffectSpawn {
-    FVector3f centre;
-    FExplosionEffectSettings settings;
-};
-
 UCLASS(ClassGroup = (Rendering), meta = (BlueprintSpawnableComponent))
 class SANDBOXSHADERS_API UExplosionEffectRendererComponent final : public USceneComponent {
     GENERATED_BODY()
   public:
-    UFUNCTION(BlueprintCallable, Category = "Explosion")
-    void spawn_explosion(FVector const& world_location, FExplosionEffectSettings const& settings);
-    void spawn_explosions(TConstArrayView<FVector3f> centres,
-                          FExplosionEffectSettings const& settings);
-    void spawn_explosions(TConstArrayView<FExplosionEffectSpawn> spawns);
+    void submit(std::span<ioj::ExplosionConfiguration const> configurations,
+                ioj::ExplosionFrameView frame);
     void clear_explosions();
     void OnRegister() override;
     void OnUnregister() override;
 
-    void SendRenderDynamicData_Concurrent() override;
   private:
-    TArray<FExplosionEffectSpawn> pending_;
     TSharedPtr<SandboxShaders::ExplosionEffect::FRenderer, ESPMode::ThreadSafe> renderer_;
 };

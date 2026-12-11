@@ -24,7 +24,7 @@
 (import simulation-settings tick_settings player_sim_config capital_ship_sim_config
   turret_sim_config hud_settings geometry_shapes entity_definitions entity_geometry settings_values)
 (import s7-starfield-settings starfield_settings)
-(import s7-presentation-settings spark_range_endpoints presentation_sparks presentation_space_dust
+(import s7-presentation-settings explosion_style_index spark_range_endpoints presentation_sparks presentation_space_dust
   presentation_styles presentation_player presentation_lasers presentation_turrets
   presentation_explosion_effect presentation_fighters presentation_capitals
   presentation_soft_target presentation_entity_overlay presentation_radar presentation_settings

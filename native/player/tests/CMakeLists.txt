@@ -12,6 +12,7 @@ target_include_directories(native-player-input-tests PRIVATE ../.. ../include)
 target_compile_definitions(native-player-input-tests PRIVATE SDL_MAIN_HANDLED)
 target_link_libraries(native-player-input-tests
   PRIVATE
+    native-presentation
     native-presentation-bridge
     native-levels
     native-simulation

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/gfx/explosion_showcase.h>
+
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
 
 #include "GameFramework/Actor.h"
@@ -35,8 +37,9 @@ class SBXSHADERSEXPERIMENTS_API AExplosionEffectExperimentActor : public AActor 
 
   private:
     void BeginPlay() override;
-    void spawn_explosion();
-    void spawn_variant(int32 index);
+    void Tick(float seconds) override;
+
+    ioj::ExplosionShowcase showcase_;
 
     UPROPERTY(VisibleAnywhere, Category = "Explosion")
     TObjectPtr<UExplosionEffectRendererComponent> renderer_;

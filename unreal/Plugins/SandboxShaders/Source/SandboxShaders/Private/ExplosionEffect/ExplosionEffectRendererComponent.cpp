@@ -16,7 +16,6 @@
 
 namespace SandboxShaders::ExplosionEffect {
 CSV_DEFINE_CATEGORY(ExplosionEffect, true);
-
 inline constexpr uint32 capacity{32768};
 inline constexpr uint32 group_size{128};
 inline constexpr uint32 priority_buckets{128};
@@ -24,12 +23,17 @@ inline constexpr uint32 draw_limit{1024};
 inline constexpr uint32 detail_count{3};
 
 struct FExplosionPacket {
-    FVector4f centre_time;
-    FVector4f shape;
-    FVector4f colour_speed;
-    FVector4f glare;
+    ioj::ExplosionSpawn spawn;
+    float start_time;
 };
-static_assert(sizeof(FExplosionPacket) == 64);
+static_assert(sizeof(FExplosionPacket) == 20);
+
+using FExplosionConfiguration = ioj::ExplosionConfiguration;
+
+struct FSpawnBatch {
+    TArray<ioj::ExplosionSpawn> spawns;
+    float start_time{};
+};
 
 BEGIN_SHADER_PARAMETER_STRUCT(FComputeParameters, )
 SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
@@ -40,7 +44,9 @@ SHADER_PARAMETER(FVector2f, ViewportSize)
 SHADER_PARAMETER_ARRAY(FVector4f, Frustum, [6])
 SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FExplosionPacket>, ActivePackets)
 SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, ActiveCount)
-SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FExplosionPacket>, SpawnPackets)
+SHADER_PARAMETER(float, SpawnTime)
+SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FExplosionEffectSpawn>, SpawnData)
+SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FExplosionConfiguration>, Configurations)
 SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<FExplosionPacket>, NextPackets)
 SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<uint>, NextCount)
 SHADER_PARAMETER_RDG_BUFFER_UAV(RWBuffer<uint>, WorkArgs)
@@ -60,6 +66,7 @@ SHADER_PARAMETER(float, Now)
 SHADER_PARAMETER(uint32, Detail)
 SHADER_PARAMETER(FVector4f, DrawRect)
 SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FExplosionPacket>, ActivePackets)
+SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FExplosionConfiguration>, Configurations)
 SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Selected)
 SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, GlareValue)
 RDG_BUFFER_ACCESS(DrawArgs, ERHIAccess::IndirectArgs)
@@ -153,14 +160,23 @@ class FRenderer final : public FWorldSceneViewExtension {
     FRenderer(FAutoRegister const& registration, UWorld* world)
         : FWorldSceneViewExtension{registration, world} {}
 
-    void enqueue(TArray<FExplosionPacket>&& batch) {
+    void enqueue(TArray<FExplosionConfiguration>&& configurations,
+                 TArray<FSpawnBatch>&& batches,
+                 float simulation_time) {
         check(IsInRenderingThread());
-        incoming_.Append(MoveTemp(batch));
+        if (!configurations.IsEmpty()) {
+            pending_configurations_ = MoveTemp(configurations);
+        }
+        incoming_.Append(MoveTemp(batches));
+        now_ = simulation_time;
     }
 
     void clear() {
         check(IsInRenderingThread());
         incoming_.Reset();
+        now_ = 0.f;
+        pending_configurations_.Reset();
+        configuration_buffer_.SafeRelease();
         for (auto& buffer : packets_) {
             buffer.SafeRelease();
         }
@@ -170,12 +186,9 @@ class FRenderer final : public FWorldSceneViewExtension {
     }
 
     void PreRenderViewFamily_RenderThread(FRDGBuilder& graph, FSceneViewFamily& family) override {
-        auto const spawn_count{FMath::Min(static_cast<uint32>(incoming_.Num()), capacity)};
-        CSV_CUSTOM_STAT(ExplosionEffect,
-                        UploadBytes,
-                        static_cast<int32>(spawn_count * sizeof(FExplosionPacket)),
-                        ECsvCustomStatOp::Set);
+        auto const configuration_buffer{upload_configurations(graph)};
         if (!counts_[0] && incoming_.IsEmpty()) {
+            CSV_CUSTOM_STAT(ExplosionEffect, UploadBytes, 0, ECsvCustomStatOp::Set);
             return;
         }
 
@@ -192,7 +205,6 @@ class FRenderer final : public FWorldSceneViewExtension {
         }
 
         auto* const shaders{GetGlobalShaderMap(family.GetFeatureLevel())};
-        now_ = static_cast<float>(family.Time.GetWorldTimeSeconds());
         auto const next{1u - current_};
         auto const old_count{graph.RegisterExternalBuffer(counts_[current_])};
         auto const new_count{graph.RegisterExternalBuffer(counts_[next])};
@@ -202,6 +214,7 @@ class FRenderer final : public FWorldSceneViewExtension {
 
         auto* const expire{graph.AllocParameters<FComputeParameters>()};
         expire->Now = now_;
+        expire->Configurations = graph.CreateSRV(configuration_buffer);
         expire->ActivePackets = graph.CreateSRV(graph.RegisterExternalBuffer(packets_[current_]));
         expire->ActiveCount = graph.CreateSRV(old_count);
         expire->NextPackets = graph.CreateUAV(new_packets);
@@ -214,20 +227,29 @@ class FRenderer final : public FWorldSceneViewExtension {
                                      dispatch,
                                      0);
 
-        if (!incoming_.IsEmpty()) {
+        uint32 remaining{capacity};
+        uint32 upload_bytes{};
+        for (auto const& batch : incoming_) {
+            if (remaining == 0) {
+                break;
+            }
+            auto const spawn_count{FMath::Min(static_cast<uint32>(batch.spawns.Num()), remaining)};
+            remaining -= spawn_count;
+            auto const bytes{static_cast<uint32>(spawn_count * sizeof(ioj::ExplosionSpawn))};
+            upload_bytes += bytes;
             auto const upload{CreateStructuredBuffer(graph,
                                                      TEXT("ExplosionEffect.Spawns"),
-                                                     sizeof(FExplosionPacket),
+                                                     sizeof(ioj::ExplosionSpawn),
                                                      spawn_count,
-                                                     incoming_.GetData(),
-                                                     spawn_count * sizeof(FExplosionPacket))};
-            incoming_.Reset();
+                                                     batch.spawns.GetData(),
+                                                     bytes)};
 
             auto* const append{graph.AllocParameters<FComputeParameters>()};
             append->Capacity = capacity;
             append->SpawnCount = spawn_count;
+            append->SpawnTime = batch.start_time;
             append->ActiveCount = graph.CreateSRV(new_count);
-            append->SpawnPackets = graph.CreateSRV(upload);
+            append->SpawnData = graph.CreateSRV(upload);
             append->NextPackets = graph.CreateUAV(new_packets);
             FComputeShaderUtils::AddPass(
                 graph,
@@ -248,6 +270,9 @@ class FRenderer final : public FWorldSceneViewExtension {
                                          FIntVector{1, 1, 1});
         }
 
+        incoming_.Reset();
+        CSV_CUSTOM_STAT(
+            ExplosionEffect, UploadBytes, static_cast<int32>(upload_bytes), ECsvCustomStatOp::Set);
         current_ = next;
     }
 
@@ -261,6 +286,27 @@ class FRenderer final : public FWorldSceneViewExtension {
     }
 
   private:
+    FRDGBufferRef upload_configurations(FRDGBuilder& graph) {
+        if (!pending_configurations_.IsEmpty()) {
+            auto const count{static_cast<uint32>(pending_configurations_.Num())};
+            auto const descriptor{
+                FRDGBufferDesc::CreateStructuredDesc(sizeof(FExplosionConfiguration), count)};
+            configuration_buffer_ =
+                AllocatePooledBuffer(descriptor, TEXT("ExplosionEffect.Configurations"));
+            auto const buffer{graph.RegisterExternalBuffer(configuration_buffer_)};
+            graph.QueueBufferUpload(buffer, MakeArrayView(pending_configurations_));
+            pending_configurations_.Reset();
+            CSV_CUSTOM_STAT(ExplosionEffect,
+                            ConfigurationBytes,
+                            static_cast<int32>(count * sizeof(FExplosionConfiguration)),
+                            ECsvCustomStatOp::Accumulate);
+            return buffer;
+        }
+
+        return configuration_buffer_ ? graph.RegisterExternalBuffer(configuration_buffer_)
+                                     : nullptr;
+    }
+
     FScreenPassTexture render_view(FRDGBuilder& graph,
                                    FSceneView const& view,
                                    FPostProcessMaterialInputs const& inputs) {
@@ -276,7 +322,7 @@ class FRenderer final : public FWorldSceneViewExtension {
         auto const active_packets{graph.RegisterExternalBuffer(packets_[current_])};
         auto const dispatch{build_dispatch_args(graph, shaders, active_count)};
         auto const heads{
-            create_uint_buffer(graph, priority_buckets, TEXT("ExplosionEffect.Buckets"))};
+            create_uint_buffer(graph, 2 * priority_buckets, TEXT("ExplosionEffect.Buckets"))};
         auto const candidates{graph.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(8, capacity),
                                                  TEXT("ExplosionEffect.Candidates"))};
         auto const minimum_area{create_uint_buffer(graph, 1, TEXT("ExplosionEffect.MinimumArea"))};
@@ -309,6 +355,9 @@ class FRenderer final : public FWorldSceneViewExtension {
         for (int32 index{plane_count}; index < plane_capacity; ++index) {
             classify->Frustum[index] = FVector4f{0.f, 0.f, 0.f, 0.f};
         }
+        auto const configurations{
+            graph.CreateSRV(graph.RegisterExternalBuffer(configuration_buffer_))};
+        classify->Configurations = configurations;
         classify->ActivePackets = graph.CreateSRV(active_packets);
         classify->ActiveCount = graph.CreateSRV(active_count);
         classify->Heads = graph.CreateUAV(heads);
@@ -348,6 +397,7 @@ class FRenderer final : public FWorldSceneViewExtension {
                                          1.f / viewport.X,
                                          1.f / viewport.Y};
             params->Detail = detail;
+            params->Configurations = configurations;
             params->ActivePackets = graph.CreateSRV(active_packets);
             params->Selected = graph.CreateSRV(selected);
             params->DrawArgs = draw_args;
@@ -382,7 +432,9 @@ class FRenderer final : public FWorldSceneViewExtension {
         return scene_colour;
     }
 
-    TArray<FExplosionPacket> incoming_;
+    TArray<FExplosionConfiguration> pending_configurations_;
+    TArray<FSpawnBatch> incoming_;
+    TRefCountPtr<FRDGPooledBuffer> configuration_buffer_;
     TRefCountPtr<FRDGPooledBuffer> packets_[2];
     TRefCountPtr<FRDGPooledBuffer> counts_[2];
     uint32 current_{};
@@ -405,67 +457,42 @@ void UExplosionEffectRendererComponent::OnUnregister() {
     Super::OnUnregister();
 }
 
-void UExplosionEffectRendererComponent::spawn_explosion(FVector const& world_location,
-                                                        FExplosionEffectSettings const& settings) {
-    FVector3f const centre{world_location};
-    spawn_explosions(MakeArrayView(&centre, 1), settings);
-}
-
-void UExplosionEffectRendererComponent::spawn_explosions(TConstArrayView<FVector3f> centres,
-                                                         FExplosionEffectSettings const& settings) {
-    if (!renderer_ || centres.IsEmpty()) {
+void UExplosionEffectRendererComponent::submit(
+    std::span<ioj::ExplosionConfiguration const> configurations, ioj::ExplosionFrameView view) {
+    if (!renderer_) {
         return;
     }
-    for (auto const centre : centres) {
-        pending_.Add({centre, settings});
-    }
-    MarkRenderDynamicDataDirty();
-}
 
-void UExplosionEffectRendererComponent::spawn_explosions(
-    TConstArrayView<FExplosionEffectSpawn> spawns) {
-    if (renderer_ && !spawns.IsEmpty()) {
-        pending_.Append(spawns.GetData(), spawns.Num());
-        MarkRenderDynamicDataDirty();
+    using namespace SandboxShaders::ExplosionEffect;
+    TArray<FExplosionConfiguration> configuration_data;
+    if (!configurations.empty()) {
+        configuration_data.Append(configurations.data(), static_cast<int32>(configurations.size()));
     }
+
+    TArray<FSpawnBatch> batches;
+    batches.Reserve(static_cast<int32>(view.ranges.size()));
+    std::size_t begin{};
+    for (auto const& range : view.ranges) {
+        auto const spawns{view.spawns.subspan(begin, range.end - begin)};
+        auto& batch{batches.AddDefaulted_GetRef()};
+        batch.spawns.Append(spawns.data(), static_cast<int32>(spawns.size()));
+        batch.start_time = range.spawn_time;
+        begin = range.end;
+    }
+
+    ENQUEUE_RENDER_COMMAND(UploadExplosionSpawns)(
+        [renderer = renderer_,
+         configurations = MoveTemp(configuration_data),
+         batches = MoveTemp(batches),
+         simulation_time =
+             view.simulation_time](FRHICommandListImmediate&) mutable {
+            renderer->enqueue(MoveTemp(configurations), MoveTemp(batches), simulation_time);
+        });
 }
 
 void UExplosionEffectRendererComponent::clear_explosions() {
-    pending_.Reset();
     if (renderer_) {
         ENQUEUE_RENDER_COMMAND(ClearExplosionEffects)(
             [renderer = renderer_](FRHICommandListImmediate&) { renderer->clear(); });
-    }
-}
-
-void UExplosionEffectRendererComponent::SendRenderDynamicData_Concurrent() {
-    Super::SendRenderDynamicData_Concurrent();
-    if (!renderer_ || pending_.IsEmpty()) {
-        return;
-    }
-
-    auto const now{static_cast<float>(GetWorld()->GetTimeSeconds())};
-    TArray<SandboxShaders::ExplosionEffect::FExplosionPacket> packets;
-    packets.Reserve(pending_.Num());
-    for (auto const& spawn : pending_) {
-        auto const& style{spawn.settings};
-        if (style.duration > 0.f && style.radius > 0.f && style.intensity > 0.f) {
-            packets.Add(
-                {FVector4f{spawn.centre, now},
-                 FVector4f{style.radius * style.inner_size_multiplier,
-                           style.radius * style.outer_wave_multiplier,
-                           style.duration,
-                           style.intensity},
-                 FVector4f{
-                     style.colour.R, style.colour.G, style.colour.B, style.inner_expansion_speed},
-                 FVector4f{style.glare_strength, style.radius, 0.f, 0.f}});
-        }
-    }
-    pending_.Reset();
-    if (!packets.IsEmpty()) {
-        ENQUEUE_RENDER_COMMAND(UploadExplosionSpawns)(
-            [renderer = renderer_, packets = MoveTemp(packets)](FRHICommandListImmediate&) mutable {
-                renderer->enqueue(MoveTemp(packets));
-            });
     }
 }

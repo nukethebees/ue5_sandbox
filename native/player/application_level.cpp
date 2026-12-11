@@ -200,8 +200,9 @@ void Application::prepare_level_frame(ActiveLevel& level) {
     if (phase_ == PresentationPhase::Initializing) {
         auto const setup{bridge::make_level_presentation_setup(
             level.source.definition, level.source.source_path, level.options)};
-        endpoint_.initialize_level(
-            {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
+        auto init{bridge::level_init(setup, simulation)};
+        init.explosion_configurations = level.explosions.configurations();
+        endpoint_.initialize_level({init, bridge::level_frame(simulation)});
     } else if (phase_ == PresentationPhase::Presenting) {
         if (level.control_context() == levels::ControlContext::Player) {
             simulation.append_player_input(input_.ship_input());
@@ -214,10 +215,11 @@ void Application::prepare_level_frame(ActiveLevel& level) {
         if (auto result{simulation.advance(seconds)}) {
             work_.complete_level(*result);
         }
-        auto const frame{bridge::level_frame(simulation)};
+        auto frame{bridge::level_frame(simulation)};
         auto const visual_seconds{
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};
+        level.prepare_explosions(frame);
         endpoint_.present_frame({visual_seconds, frame});
     }
 }

@@ -103,7 +103,7 @@
     :imports (s7-settings-records))
 
   (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb"
-    :imports (s7-settings-records packed-flags))
+    :imports (s7-settings-records packed-flags packed-index-handle))
 
   (module native-traces "lispb/schema/native_traces.lispb")
 

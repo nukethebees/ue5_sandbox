@@ -304,7 +304,6 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:death-explosion` | `ExplosionEffect` | |
-| `:death-effect-offset` | `native_vector_3f` | |
 | `:debug-status-text-offset` | `native_vector_3f` | |
 
 ## `fighters-presentation`

@@ -45,6 +45,8 @@ sequenceDiagram
 
 Native consumes Unreal replies, handles input, and dispatches queued work before preparing the next frame. Work appended during dispatch runs in the same batch. Frame and initialization descriptors borrow active level storage through the presentation call. Receivers copy any data they retain.
 
+Native presentation schedules capital bursts on simulation ticks and publishes timestamped explosion packets. The renderer uses the same simulation timeline to age and expire them. Unreal stages the borrowed packets for upload and removes dead capital instances through normal instance updates. The GPU owns active explosions after upload.
+
 Normal completion keeps the level alive until Unreal has received its final frame. A return, replacement launch, or shutdown consumes any pending terminal result before releasing that level. An unfinished run closes with `WorldEnd`.
 
 Application owns failure details. Interactive level launch or world-readiness failures recover to the main menu. Direct-launch construction errors and readiness probes return failures to the caller. A failed menu recovery terminates the run. Cleanup retains the first failure and reports further failures in order.

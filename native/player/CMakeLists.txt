@@ -68,6 +68,7 @@ target_link_libraries(IojPlayer
     comctl32
     native-level-authoring-s7
     native-profiles
+    native-presentation
     native-presentation-bridge
     native-simulation
     sandbox::profiling-api

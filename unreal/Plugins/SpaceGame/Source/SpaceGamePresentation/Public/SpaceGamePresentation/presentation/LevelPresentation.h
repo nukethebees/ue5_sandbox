@@ -9,6 +9,8 @@
 #include <SpaceGamePresentation/presentation/TurretPresentation.h>
 #include <SpaceGameRendering/SparkEffects.h>
 
+#include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
+
 class UExplosionEffectRendererComponent;
 
 namespace ioj {
@@ -19,7 +21,6 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
 
     USandboxISMCComponent* lasers{};
     UInstancedStaticMeshComponent* capital_ships{};
-    UInstancedStaticMeshComponent* dying_capital_ships{};
     USandboxISMCComponent* fighters{};
     UInstancedStaticMeshComponent* turrets{};
     USparkRendererComponent* sparks{};
@@ -42,14 +43,11 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     void tick(float dt, presentation::LevelFrame const& frame);
     FLevelVisualConfig const config;
   private:
-    void play_death_effects(presentation::FrameEvents const& events);
+    void play_death_audio(presentation::FrameEvents const& events);
 
     FGameAudioFacade audio_;
     FTeamColours const team_colours_;
     UExplosionEffectRendererComponent& explosions_;
-    TArray<FVector3f> player_deaths_;
-    TArray<FVector3f> fighter_deaths_;
-    TArray<FVector3f> turret_deaths_;
   public:
     FSparkEffects sparks;
     FLaserPresentation lasers;

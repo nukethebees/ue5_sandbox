@@ -15,7 +15,7 @@ template <>
 struct TypeReader<settings::TurretPresentation> : RecordReader<settings::TurretPresentation> {
     template <std::size_t I>
     static void checks(auto&& check) {
-        if constexpr (I >= 1ULL && I <= 2ULL) {
+        if constexpr (I == 1ULL) {
             check(constraints::finite);
         }
     }
