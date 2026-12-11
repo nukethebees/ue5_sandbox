@@ -20,19 +20,13 @@ struct TypeReader<ControlsSettings> : RecordReader<ControlsSettings> {
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
-            check(constraints::finite,
-                  constraints::minimum(1.00000000000000002e-02),
-                  constraints::maximum(2.00000000000000000e+00));
+            check(constraints::finite, constraints::minimum(0.01), constraints::maximum(2.0));
         }
         if constexpr (I == 1ULL) {
-            check(constraints::finite,
-                  constraints::minimum(2.50000000000000000e-01),
-                  constraints::maximum(2.00000000000000000e+00));
+            check(constraints::finite, constraints::minimum(0.25), constraints::maximum(2.0));
         }
         if constexpr (I == 2ULL) {
-            check(constraints::finite,
-                  constraints::minimum(0.00000000000000000e+00),
-                  constraints::maximum(5.00000000000000000e-01));
+            check(constraints::finite, constraints::minimum(0.0), constraints::maximum(0.5));
         }
     }
 };

@@ -96,7 +96,7 @@ struct TypeReader<codegen_compile_fixture::ReadableRecord>
         if constexpr (I == 5ULL) {
             check(constraints::positive,
                   constraints::finite,
-                  constraints::minimum(5.00000000000000000e-01),
+                  constraints::minimum(0.5),
                   constraints::maximum(5ULL));
         }
         if constexpr (I == 6ULL) {

@@ -25,9 +25,7 @@ struct TypeReader<space_dust::Tuning> : RecordReader<space_dust::Tuning> {
             check(constraints::nonnegative, constraints::finite);
         }
         if constexpr (I == 13ULL) {
-            check(constraints::finite,
-                  constraints::minimum(0ULL),
-                  constraints::maximum(4.89999999999999991e-01));
+            check(constraints::finite, constraints::minimum(0ULL), constraints::maximum(0.49));
         }
     }
 };
