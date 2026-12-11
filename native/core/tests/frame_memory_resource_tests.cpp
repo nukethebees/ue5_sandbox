@@ -17,6 +17,11 @@
 #include <thread>
 #include <vector>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+
 namespace native_core_frame_memory_resource_tests {
 struct alignas(256) OverAlignedValue {
     std::uint64_t value{};
@@ -43,14 +48,7 @@ class CountingResource final : public std::pmr::memory_resource {
   private:
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         if (fail_allocations) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
             throw std::bad_alloc{};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
         }
         ++allocation_count;
         return std::pmr::new_delete_resource()->allocate(bytes, alignment);
@@ -254,10 +252,6 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
         resource.deallocate(reused, 64, 16);
     }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
     try {
         ioj::FrameScratchScope scope{resource};
         ioj::FrameArray<std::int32_t> values{&resource};
@@ -266,9 +260,6 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
     } catch (std::int32_t const value) {
         EXPECT_EQ(value, 7);
     }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
     auto const stats{resource.stats()};
     EXPECT_EQ(stats.current_claimed_bytes, 0);
@@ -287,3 +278,7 @@ TEST(NativeCoreFrameMemoryResource, RefusesReclaimWithOutstandingAllocationsAndV
     EXPECT_THROW((ioj::FrameMemoryResource{0}), std::invalid_argument);
 }
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

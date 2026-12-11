@@ -65,6 +65,12 @@
 #include <utility>
 #include <vector>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+
 namespace lispb::cpp {
 namespace {
 
@@ -465,11 +471,6 @@ struct EnumValueCase {
     lispb::SignedMagnitude initializer;
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct EnumDomainCase {
     char const* name;
     std::optional<std::uint8_t> bit_width;
@@ -477,9 +478,6 @@ struct EnumDomainCase {
     std::vector<EnumValueCase> values;
     bool valid;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 using EnumDomainValidation = testing::TestWithParam<EnumDomainCase>;
 
@@ -636,18 +634,11 @@ TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
 }
 
 TEST(Validation, ValidatesMemberRelationshipUnits) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
     struct Case {
         SemanticRelationKind kind;
         std::optional<SemanticRelationUnit> unit;
         char const* diagnostic;
     };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
     for (auto const soa : {false, true}) {
         for (auto const test :
              {Case{SemanticRelationKind::references, std::nullopt, ""},
@@ -695,20 +686,12 @@ TEST(Validation, ValidatesMemberRelationshipUnits) {
 }
 
 TEST(Validation, RequiresUnsignedIndexCountAndOffsetIntegerScalars) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
     struct Case {
         SemanticRelationKind kind;
         bool signedness;
         std::optional<SemanticRelationUnit> unit;
         char const* diagnostic;
     };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
     for (auto const test :
          {Case{SemanticRelationKind::index_into,
                true,
@@ -2415,3 +2398,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 } // namespace
 } // namespace lispb::cpp
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

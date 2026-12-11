@@ -11,24 +11,22 @@
 #include <cstddef>
 #include <initializer_list>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+
 namespace ioj::sim::tests {
 
 namespace {
 constexpr std::size_t overlap_frame_memory_capacity{4 * 1024 * 1024};
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
 struct EntityMove {
     EntityId id;
     Vector3f location;
     Rotator3f rotation{};
     bool alive{true};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 struct OverlapFixture {
     explicit OverlapFixture(Vector3f const capital_half_extents = {{10.f, 10.f, 10.f}},
@@ -274,10 +272,6 @@ TEST(EntityAABBOverlaps, DetectOverlapsUsesExistingSpatialIndex) {
     check_single_pair(fixture.entity_overlaps.const_view(), candidate, stationary);
 }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
 struct StaticOverlapCase {
     char const* name;
     float half_extent;
@@ -287,9 +281,6 @@ struct StaticOverlapCase {
     Vector3f end;
     bool overlaps{true};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 class StaticEntityAABBOverlaps : public ::testing::TestWithParam<StaticOverlapCase> {};
 
@@ -523,3 +514,7 @@ TEST(EntityAABBOverlaps, NullDeadAndRetiredCandidatesAreIgnored) {
 }
 
 } // namespace tests
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

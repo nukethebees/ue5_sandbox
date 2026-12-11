@@ -18,6 +18,11 @@
 #include <utility>
 #include <vector>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+
 namespace native_core_frame_array_tests {
 struct TrackedValue {
     explicit TrackedValue(std::int32_t const initial_value = 0)
@@ -88,14 +93,7 @@ class RecordingResource final : public std::pmr::memory_resource {
   private:
     auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
         if (std::exchange(fail_next, false)) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
             throw std::bad_alloc{};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
         }
 
         auto* const pointer{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
@@ -131,14 +129,7 @@ struct ThrowingValue {
     explicit ThrowingValue(std::int32_t const initial_value = 0)
         : value{initial_value} {
         if (constructions_before_throw == 0) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
             throw std::runtime_error{"Element construction failed"};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
         }
         if (constructions_before_throw > 0) {
             --constructions_before_throw;
@@ -525,3 +516,7 @@ TEST(NativeCoreFrameArray, BalancesFrameResourceAllocationsAfterGrowthAndFailure
     EXPECT_TRUE(resource.try_reclaim());
 }
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
