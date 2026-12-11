@@ -5,7 +5,9 @@
 #include <lispb/project.h>
 #include <lispb/project_property.h>
 #include <lispb/rooted_path.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/reader.h>
@@ -80,9 +82,9 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
     Fields const project_fields{syntax_, syntax_.forms(forms).front(), "lispb-project", 0};
     project_fields.validate({P::language_version, P::project_root, P::unreal_project_root},
                             {"module"});
-    if (syntax_.text(project_fields.required(P::language_version), "language version") != "2") {
-        syntax_.fail(project_fields.required(P::language_version),
-                     "unsupported Lispb language version; expected 2");
+    auto const version{project_fields.required(P::language_version)};
+    if (syntax_.evaluator().integer(version, "language version") != SignedMagnitude{2}) {
+        syntax_.fail(version, "unsupported Lispb language version; expected 2");
     }
 
     Project project{syntax_.strings()};

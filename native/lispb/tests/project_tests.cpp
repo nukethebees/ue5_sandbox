@@ -55,7 +55,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     files.write("macros.lispb", "(defmacro keep (value) value) (export keep)");
     files.write("project.lispb", R"(
         (defmacro keep (value) value)
-        (keep (lispb-project :language-version 2 :project-root "."
+        (keep (lispb-project :language-version (+ 01 1) :project-root "."
           (module macros "macros.lispb") (module mixed "mixed.lispb" :imports (macros) :output-root (project-path "generated"))))
     )");
     files.write("mixed.lispb", R"(
