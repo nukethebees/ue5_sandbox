@@ -1,6 +1,7 @@
 #include <ioj/presentation/entity_overlay.h>
 
 #include <ioj/presentation/entity_overlay_health_maximums.h>
+#include <ioj/presentation/entity_overlay_team_colours.h>
 
 #include <algorithm>
 #include <cassert>
@@ -40,11 +41,29 @@ auto inverse_maximum_health(EntityType const type, EntityOverlayHealthMaximums c
     return maximum > 0 ? 1.0f / static_cast<float>(maximum) : 0.0f;
 }
 
+auto team_colour(EntityType const type, Team const team, EntityOverlayTeamColours const& colours)
+    -> ui::Color4f {
+    switch (type) {
+        case EntityType::CapitalShip: {
+            return colours.capital_ship[team];
+        }
+        case EntityType::Fighter:
+        case EntityType::RepairCraft: {
+            return colours.fighter[team];
+        }
+        case EntityType::Turret: {
+            return colours.turret[team];
+        }
+        default: {
+            return {1.f, 1.f, 1.f, 1.f};
+        }
+    }
+}
 }
 
 auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> const batches,
                                       sim::EntityTypeRadii const& entity_type_radii,
-                                      TeamArray<ui::Color4f> const& team_colours,
+                                      EntityOverlayTeamColours const& team_colours,
                                       EntityOverlayHealthMaximums const& maximum_health,
                                       Vector3f const origin,
                                       float const maximum_range,
@@ -72,8 +91,8 @@ auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> const b
                 continue;
             }
 
-            auto const display_data{
-                ui::entity_overlay::pack_display_data(team_colours[batch.team(index)])};
+            auto const display_data{ui::entity_overlay::pack_display_data(
+                entity_overlay_detail::team_colour(entity_type, batch.team(index), team_colours))};
             auto const instance{
                 collector.try_add(batch.locations[index],
                                   static_cast<float>(health.value()) * inverse_health,

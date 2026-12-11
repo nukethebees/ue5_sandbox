@@ -52,41 +52,27 @@ FScenarioClassConfig::FScenarioClassConfig()
     : static_turret_proxy_class{ATestStaticTurretsProxy::StaticClass()} {}
 
 USpaceGameLevelConfig::USpaceGameLevelConfig() {
-    world_meshes.mine = LoadObject<UStaticMesh>(
-        nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Mine.SM_Mine"), nullptr, LOAD_NoWarn);
-    world_meshes.asteroid =
-        LoadObject<UStaticMesh>(nullptr,
-                                TEXT("/SpaceGame/Entities/Prototype/SM_Asteroid.SM_Asteroid"),
-                                nullptr,
-                                LOAD_NoWarn);
+    auto const load_mesh{[](TCHAR const* path) { return LoadObject<UStaticMesh>(nullptr, path); }};
+    world_meshes.mine = load_mesh(TEXT("/SpaceGame/Entities/mine/SM_mine.SM_mine"));
+    world_meshes.asteroid = load_mesh(TEXT("/SpaceGame/Entities/asteroid/SM_asteroid.SM_asteroid"));
+    world_meshes.resource_deposit = load_mesh(
+        TEXT("/SpaceGame/Entities/resource_deposit/SM_resource_deposit.SM_resource_deposit"));
     world_meshes.generator =
-        LoadObject<UStaticMesh>(nullptr,
-                                TEXT("/SpaceGame/Entities/Prototype/SM_Generator.SM_Generator"),
-                                nullptr,
-                                LOAD_NoWarn);
-    world_meshes.relay = LoadObject<UStaticMesh>(
-        nullptr, TEXT("/SpaceGame/Entities/Prototype/SM_Relay.SM_Relay"), nullptr, LOAD_NoWarn);
-    world_meshes.points_factory = LoadObject<UStaticMesh>(
-        nullptr,
-        TEXT("/SpaceGame/Entities/Prototype/SM_PointsFactory.SM_PointsFactory"),
-        nullptr,
-        LOAD_NoWarn);
+        load_mesh(TEXT("/SpaceGame/Entities/power/power_generator.power_generator"));
+    world_meshes.relay = load_mesh(TEXT("/SpaceGame/Entities/power/SM_power_relay.SM_power_relay"));
+    world_meshes.points_factory =
+        load_mesh(TEXT("/SpaceGame/Entities/points_factory/SM_points_gen.SM_points_gen"));
     world_meshes.consumer =
-        LoadObject<UStaticMesh>(nullptr,
-                                TEXT("/SpaceGame/Entities/Prototype/SM_Consumer.SM_Consumer"),
-                                nullptr,
-                                LOAD_NoWarn);
-    world_meshes.producer =
-        LoadObject<UStaticMesh>(nullptr,
-                                TEXT("/SpaceGame/Entities/Prototype/SM_Producer.SM_Producer"),
-                                nullptr,
-                                LOAD_NoWarn);
-    world_meshes.transport =
-        LoadObject<UStaticMesh>(nullptr,
-                                TEXT("/SpaceGame/Entities/Prototype/SM_Transport.SM_Transport"),
-                                nullptr,
-                                LOAD_NoWarn);
-    world_meshes.missile_platform = world_meshes.points_factory;
+        load_mesh(TEXT("/SpaceGame/Entities/resource/SM_resource_building.SM_resource_building"));
+    world_meshes.transport = load_mesh(
+        TEXT("/SpaceGame/Entities/resource_hauler/SM_resource_hauler.SM_resource_hauler"));
+    world_meshes.missile_platform = load_mesh(
+        TEXT("/SpaceGame/Entities/missile_platform/SM_missile_platform.SM_missile_platform"));
+    world_meshes.missile =
+        load_mesh(TEXT("/SpaceGame/Entities/lasers/SM_BatchLaser.SM_BatchLaser"));
+    repair_craft.mesh = load_mesh(
+        TEXT("/SpaceGame/Entities/fighters/SM_capital_ship_fighter.SM_capital_ship_fighter"));
+    world_meshes.producer = world_meshes.consumer;
 }
 
 FCollisionGridConfig::FCollisionGridConfig()

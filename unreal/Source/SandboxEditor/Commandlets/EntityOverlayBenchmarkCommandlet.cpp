@@ -3,6 +3,7 @@
 #include "ioj/sim/entities/entity_type_radii.h"
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
+#include <ioj/presentation/entity_overlay_team_colours.h>
 #include <ioj/team_array.h>
 
 #include "SandboxUI/EntityOverlay/EntityOverlayBenchmark.h"
@@ -88,7 +89,8 @@ auto write_debug_frames(FString const& output_directory) -> bool {
                                   .view_rect = FIntRect{0, 0, 1280, 720},
                                   .output_size = {1280, 720}};
 
-    auto const team_colours{make_team_colours()};
+    auto const palette{make_team_colours()};
+    ioj::presentation::EntityOverlayTeamColours const team_colours{palette, palette, palette};
     auto frame_store{MakeShared<FEntityOverlayFrameStore, ESPMode::ThreadSafe>()};
     auto& frame{frame_store->next()};
     static_cast<void>(ioj::presentation::collect_entity_overlay_instances(

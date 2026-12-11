@@ -23,9 +23,9 @@ FTurretPresentation::FTurretPresentation(UInstancedStaticMeshComponent& componen
     , team_colours_{team_colours} {}
 
 void FTurretPresentation::set_actor_config(FTurretConfig const* const new_config,
-                                          settings::TurretPresentation const& settings) noexcept {
+                                           settings::TurretPresentation const& settings) noexcept {
     actor_config = new_config;
-    debug_status_text_offset = to_unreal(settings.debug_status_text_offset);
+    debug_status_text_offset = FVector{to_unreal(settings.debug_status_text_offset)};
 }
 
 void FTurretPresentation::clear_runtime_state_presentation() {

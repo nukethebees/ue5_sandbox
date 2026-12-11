@@ -17,7 +17,6 @@
 #include <SpaceGame/ships/repair_craft/RepairCraftProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
-#include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCoreEngine/strings.h>
 
@@ -36,8 +35,8 @@
 #include <HAL/FileManager.h>
 #include <IDetailTreeNode.h>
 #include <IPropertyRowGenerator.h>
-#include <Math/Color.h>
 #include <Materials/MaterialInterface.h>
+#include <Math/Color.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Guid.h>
 #include <Misc/PackageName.h>
@@ -299,11 +298,10 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
         if (!assert_success(*TestRunner, TEXT("Read exported data"), exported)) {
             return;
         }
-        TestRunner->TestEqual(TEXT("Only the three authored proxies are exported"),
-                              exported->entities.size(),
-                              size_t{3});
         TestRunner->TestEqual(
-            TEXT("Human entity appears once"), definition.entities().size(), size_t{4});
+            TEXT("Only scene-owned proxies are exported"), exported->entities.size(), size_t{4});
+        TestRunner->TestEqual(
+            TEXT("Human entity appears once"), definition.entities().size(), size_t{5});
         auto const* saved_capital{entity(definition, "capital")};
         auto const* saved_turret{entity(definition, "turret")};
         auto const* saved_player{entity(definition, "player")};

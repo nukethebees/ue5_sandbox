@@ -41,8 +41,15 @@ auto clipped_cell(double cell, int count) -> int {
 }
 
 auto team_palette(settings::TeamColours const& colours) -> TeamArray<Vector3f> {
-    return TeamArray<Vector3f>{std::array{
-        colours.white, colours.red, colours.green, colours.blue, colours.magenta, colours.yellow}};
+    auto const rgb{[](SrgbColour const& colour) -> Vector3f {
+        return {colour.r / 255.f, colour.g / 255.f, colour.b / 255.f};
+    }};
+    return TeamArray<Vector3f>{std::array{rgb(colours.white),
+                                          rgb(colours.red),
+                                          rgb(colours.green),
+                                          rgb(colours.blue),
+                                          rgb(colours.magenta),
+                                          rgb(colours.yellow)}};
 }
 
 auto uses_team_colours(int team_selection, InfluenceField field) -> bool {

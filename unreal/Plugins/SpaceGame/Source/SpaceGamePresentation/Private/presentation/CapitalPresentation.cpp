@@ -3,6 +3,7 @@
 #include "EnergyBombConversion.h"
 #include "InstanceOrientation.h"
 #include <ioj/column_math.h>
+#include <ioj/presentation/capital_explosion_timing.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -27,8 +28,9 @@ FCapitalPresentation::FCapitalPresentation(UInstancedStaticMeshComponent& live_h
     , bombs_{bombs}
     , team_colours_{team_colours} {}
 
-void FCapitalPresentation::set_actor_config(FCapitalShipConfig const* new_config,
-                      settings::CapitalPresentation const& settings) noexcept {
+void
+    FCapitalPresentation::set_actor_config(FCapitalShipConfig const* new_config,
+                                           settings::CapitalPresentation const& settings) noexcept {
     actor_config = new_config;
     settings_ = &settings;
 }

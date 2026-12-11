@@ -26,7 +26,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
                          FTeamColours const& team_colours);
 
     void set_actor_config(FCapitalShipConfig const* new_config,
-                      settings::CapitalPresentation const& settings) noexcept;
+                          settings::CapitalPresentation const& settings) noexcept;
   private:
     struct FDeathSequence {
         FTransform hull_transform;
@@ -47,6 +47,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     void validate_array_sizes(int32 count) const;
 
     FCapitalShipConfig const* actor_config{nullptr};
+    settings::CapitalPresentation const* settings_{nullptr};
 
     UInstancedStaticMeshComponent* instances{nullptr};
     UInstancedStaticMeshComponent& dying_hulls_;

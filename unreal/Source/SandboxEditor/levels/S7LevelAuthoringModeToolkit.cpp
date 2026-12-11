@@ -70,7 +70,8 @@ void FS7LevelAuthoringModeToolkit::DrawContent(float) {
         }
     };
     action(TEXT("Check scene"), &US7LevelAuthoringMode::check_scene);
-    action(TEXT("Export scene"), static_cast<void (US7LevelAuthoringMode::*)()>(&US7LevelAuthoringMode::export_scene));
+    action(TEXT("Export scene"),
+           static_cast<void (US7LevelAuthoringMode::*)()>(&US7LevelAuthoringMode::export_scene));
     action(TEXT("Force export scene"), &US7LevelAuthoringMode::force_export_scene);
     action(TEXT("Create level script"), &US7LevelAuthoringMode::create_document);
     action(TEXT("Link existing script"), &US7LevelAuthoringMode::link_script);
@@ -82,7 +83,9 @@ void FS7LevelAuthoringModeToolkit::DrawContent(float) {
     auto visibility{mode->collision_overlays()};
     bool const grid_changed{SlateIM::CheckBox(TEXT("Show collision grid"), visibility.grid)};
     bool const bounds_changed{SlateIM::CheckBox(TEXT("Show collision bounds"), visibility.bounds)};
-    if (grid_changed || bounds_changed) {
+    bool const world_bounds_changed{
+        SlateIM::CheckBox(TEXT("Show world bounds"), visibility.world_bounds)};
+    if (grid_changed || bounds_changed || world_bounds_changed) {
         mode->set_collision_overlays(visibility);
     }
 

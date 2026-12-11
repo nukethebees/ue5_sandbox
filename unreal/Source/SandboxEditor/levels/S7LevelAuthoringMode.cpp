@@ -115,7 +115,6 @@ void US7LevelAuthoringMode::PostUndo() {
     Super::PostUndo();
     refresh_document();
     refresh_collision_preview();
-    notify_changed();
 }
 
 void US7LevelAuthoringMode::CreateToolkit() {
@@ -311,8 +310,7 @@ void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings cons
                TEXT("Invalid S7 collision grid dimensions or cell size."));
         return;
     }
-    grid_lines_ = ioj::make_collision_grid_lines(
-        grid, 32, collision_overlays_);
+    grid_lines_ = ioj::make_collision_grid_lines(grid, 32, collision_overlays_);
     if (collision_overlays_.bounds) {
         entity_bounds_.Emplace(ioj::sim::make_entity_bounds(settings.entity_geometry));
     }
@@ -502,24 +500,6 @@ void US7LevelAuthoringMode::link_script() {
     document_ = *linked;
     UE_LOG(LogS7LevelAuthoring, Display, TEXT("Linked %s."), *document_->source_path);
     refresh_collision_preview();
-}
-
-void US7LevelAuthoringMode::unlink_script() {
-    refresh_document();
-    if (!document_.IsValid()) {
-        UE_LOG(LogS7LevelAuthoring, Display, TEXT("This map has no linked level script."));
-        return;
-    }
-
-    auto const previous{document_->source_path};
-    unlink_s7_level(*document_);
-    refresh_document();
-    refresh_collision_preview();
-    notify_changed();
-    UE_LOG(LogS7LevelAuthoring,
-           Display,
-           TEXT("Unlinked %s from this map. Save the map to keep this change."),
-           *previous);
 }
 
 void US7LevelAuthoringMode::open_script_editor() {

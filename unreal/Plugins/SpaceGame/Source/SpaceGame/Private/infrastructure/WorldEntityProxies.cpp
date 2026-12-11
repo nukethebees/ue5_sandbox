@@ -66,14 +66,12 @@ void APowerProxyBase::refresh_range_previews(settings::SettingsValues const& set
     auto const& socket{mode == sim::PowerNodeMode::Generator ? geometry.generator_power_out_socket
                                                              : geometry.relay_power_out_socket};
     auto const centre{GetActorTransform().TransformPositionNoScale(to_unreal(socket.location))};
-    auto const alpha{settings.presentation.range_preview.alpha};
 
     if (connection_range_preview_) {
         editor::update_range_preview(*connection_range_preview_,
                                      centre,
                                      settings.economy.connection_range(mode),
                                      colour,
-                                     alpha,
                                      show_connection_range);
     }
 }

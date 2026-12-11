@@ -43,9 +43,8 @@ void update_range_preview(UStaticMeshComponent& sphere,
                           FVector const world_centre,
                           float const radius_cm,
                           FLinearColor team_colour,
-                          float const alpha,
                           bool const enabled) {
-    if (!enabled || radius_cm <= 0.0f || alpha <= 0.0f) {
+    if (!enabled || radius_cm <= 0.0f) {
         sphere.SetVisibility(false);
         return;
     }
@@ -67,7 +66,7 @@ void update_range_preview(UStaticMeshComponent& sphere,
         return;
     }
 
-    team_colour.A = alpha;
+    team_colour.A = 0.12f;
     material->SetVectorParameterValue(TEXT("Color"), team_colour);
 
     constexpr float basic_sphere_radius_cm{50.0f};

@@ -13,7 +13,6 @@ SPACEGAME_API void update_range_preview(UStaticMeshComponent& sphere,
                                         FVector world_centre,
                                         float radius_cm,
                                         FLinearColor team_colour,
-                                        float alpha,
                                         bool enabled);
 #endif
 }

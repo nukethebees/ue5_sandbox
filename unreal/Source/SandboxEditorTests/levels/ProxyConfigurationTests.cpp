@@ -49,10 +49,6 @@ TEST_CLASS(ProxyConfiguration, "SandboxEditor.Authoring")
         first->SetActorLocationAndRotation(FVector{1000., 500., 200.}, FRotator{0., 90., 0.});
         second->SetActorLocationAndRotation(FVector{-500., 1000., 800.}, FRotator{90., 0., 0.});
         first->set_level_config_asset(config);
-        ioj::settings::Settings settings;
-        settings.turrets.detection_radius = 4321.f;
-        settings.entity_definitions.turret.fire_point = {100.f, 200.f, 300.f};
-        first->set_preview_settings(settings);
         auto const* settings{ioj::editor::scheme_preview_settings(world)};
         check(settings);
         second->weapon = ioj::ETurretWeapon::Beam;

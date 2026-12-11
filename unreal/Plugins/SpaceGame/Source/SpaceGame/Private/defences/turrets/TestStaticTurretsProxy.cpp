@@ -14,6 +14,7 @@
 #include <Components/CapsuleComponent.h>
 #include <Components/SceneComponent.h>
 #include <Components/StaticMeshComponent.h>
+#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #if WITH_EDITOR
@@ -79,8 +80,12 @@ void ATestStaticTurretsProxy::refresh_preview() {
     auto const& turret{resources->turrets};
 
     mesh->SetStaticMesh(turret.mesh);
-    fire_point->SetRelativeLocation(FVector{to_unreal(fire_point_offset_)});
-    bool const has_fire_point{IsValid(turret.mesh)};
+    static FName const fire_point_socket{TEXT("FirePoint")};
+    auto const fire_point_transform{mesh->DoesSocketExist(fire_point_socket)
+                                        ? mesh->GetSocketTransform(fire_point_socket, RTS_Actor)
+                                        : FTransform{FVector{to_unreal(fire_point_offset_)}}};
+    fire_point->SetRelativeTransform(fire_point_transform);
+    bool const has_fire_point{IsValid(turret.mesh.Get())};
     fire_point->SetVisibility(has_fire_point);
     if (is_valid(team)) {
         mesh->SetCustomPrimitiveDataVector3f(0, FVector3f{preview_colours_[team]});
@@ -96,7 +101,6 @@ void ATestStaticTurretsProxy::refresh_preview() {
 
     bool const is_beam{weapon == ETurretWeapon::Beam};
     auto const& ranges{settings->turrets};
-    auto const alpha{settings->presentation.range_preview.alpha};
     auto const origin{GetActorLocation()};
     auto const weapon_reach{is_beam ? script_preview_range_.Get(ranges.beam.max_distance.get())
                                     : ranges.laser.max_distance.get()};
@@ -105,13 +109,11 @@ void ATestStaticTurretsProxy::refresh_preview() {
                                  origin,
                                  ranges.detection_radius,
                                  colour,
-                                 alpha,
                                  show_detection_range && !is_beam);
     editor::update_range_preview(*weapon_reach_preview,
                                  fire_point->GetComponentLocation(),
                                  weapon_reach,
                                  colour,
-                                 alpha,
                                  has_fire_point &&
                                      (show_weapon_reach || (is_beam && show_detection_range)));
 #endif

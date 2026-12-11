@@ -1,12 +1,12 @@
 #include "SandboxEditor/SandboxEditor.h"
 
 #include "SandboxEditor/levels/S7EntityGeometryExport.h"
-#include "SandboxEditor/levels/S7SchemePreviews.h"
 #include "SandboxEditor/levels/S7LevelAuthoringActors.h"
 #include "SandboxEditor/levels/S7LevelAuthoringDocument.h"
 #include "SandboxEditor/levels/S7LevelAuthoringMode.h"
 #include "SandboxEditor/levels/S7LevelAuthoringSession.h"
 #include "SandboxEditor/levels/S7LevelPlayableSetup.h"
+#include "SandboxEditor/levels/S7SchemePreviews.h"
 #include "SandboxEditor/logging/SandboxEditorLogCategories.h"
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
 #include <ioj/levels/launch_options.h>
@@ -240,6 +240,11 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
         return;
     }
 
+    if (property == TEXT("show_connection_range") || property == TEXT("show_detection_range") ||
+        property == TEXT("show_weapon_reach")) {
+        return;
+    }
+
     auto* actor{Cast<AActor>(object)};
     if (auto* component{Cast<USceneComponent>(object)}) {
         actor = component->GetOwner();
@@ -250,7 +255,8 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
         return;
     }
 
-    if ((property == TEXT("team") || property == TEXT("custom_name")) &&
+    if ((property == TEXT("team") || property == TEXT("custom_name") ||
+         property == TEXT("weapon")) &&
         !ioj::editor::is_rebuilding_s7_level(*actor->GetLevel())) {
         ioj::editor::name_placed_s7_proxies(*actor->GetLevel(), {actor});
     }

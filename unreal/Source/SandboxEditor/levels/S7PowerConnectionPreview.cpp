@@ -6,9 +6,9 @@
 #include <ioj/sim/infrastructure/economy.h>
 #include <ioj/sim/infrastructure/power_node_mode.h>
 #include <SpaceGame/editor/SchemePreviewSettings.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/DepositCollectionZone.h>
-#include <SpaceGamePresentation/presentation/TeamColours.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
@@ -83,7 +83,7 @@ auto lines_for_world(UWorld& world) -> TArray<FBatchedLine> {
     }
 
     auto const& geometry{settings->entity_geometry};
-    if (deposits && settings->presentation.debug.show_deposit_collection_zones()) {
+    if (deposits) {
         auto const radius{
             sim::deposit_collection_radius(settings->economy.deposit_collection_radius, geometry)};
         for (; deposits; ++deposits) {
@@ -153,11 +153,11 @@ auto lines_for_world(UWorld& world) -> TArray<FBatchedLine> {
         }
     }
 
-    auto const colours{make_team_colour_cache(settings->presentation.team_colours)};
+    auto const colours{make_team_colours(settings->presentation.team_colours)};
     auto const connect{[&](Node const& source, FVector const& input, float opacity) {
         lines.Emplace(source.output,
                       input,
-                      colours[source.team].CopyWithNewOpacity(opacity),
+                      colours[to_unreal(source.team)].CopyWithNewOpacity(opacity),
                       -1.f,
                       0.f,
                       SDPG_World,

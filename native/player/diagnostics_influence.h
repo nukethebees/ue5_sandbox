@@ -1,7 +1,7 @@
 #pragma once
 
 #include "player/diagnostics_lattice.h"
-#include <ioj/settings/team_colours.h>
+#include <ioj/settings/presentation_styles.h>
 #include <ioj/vector.h>
 
 #include <cstddef>

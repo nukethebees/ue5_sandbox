@@ -4,19 +4,19 @@
 #include <ioj/presentation/entity_overlay_collection_result.h>
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/sim/entities/entity_type_radii.h>
-#include <ioj/team_array.h>
 #include <ioj/ui/entity_overlay.h>
 
 #include <vector>
 
 namespace ioj::presentation {
 struct EntityOverlayHealthMaximums;
+struct EntityOverlayTeamColours;
 
 auto sanitize_entity_overlay_settings(settings::EntityOverlay settings) -> settings::EntityOverlay;
 
 auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> batches,
                                       sim::EntityTypeRadii const& entity_type_radii,
-                                      TeamArray<ui::Color4f> const& team_colours,
+                                      EntityOverlayTeamColours const& team_colours,
                                       EntityOverlayHealthMaximums const& maximum_health,
                                       Vector3f origin,
                                       float maximum_range,

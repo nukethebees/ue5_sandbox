@@ -1,6 +1,5 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
-#include <SpaceGamePresentation/entities/TeamColours.h>
 #include "EnergyBombConversion.h"
 #include "InstanceOrientation.h"
 #include <ioj/settings/beam_presentation.h>
@@ -9,6 +8,7 @@
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/team_array.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/DepositCollectionZone.h>
@@ -104,7 +104,7 @@ static void draw_deposit_collection_zones(UWorld const& world,
 }
 
 static void draw_player_target_lines(UWorld const* world, presentation::LevelFrame const& frame) {
-    if (!frame.player || !frame.player->status.health.is_alive()) {
+    if (!frame.player || !frame.player->health.is_alive()) {
         return;
     }
 

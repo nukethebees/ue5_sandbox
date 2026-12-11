@@ -16,6 +16,7 @@
 #include <SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h>
 
 #include <sandbox/profiling/scope.h>
+#include <SandboxCore/TraceScope.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include <Camera/CameraActor.h>

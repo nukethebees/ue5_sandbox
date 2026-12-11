@@ -1,5 +1,6 @@
 #include <ioj/presentation/entity_overlay.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
+#include <ioj/presentation/entity_overlay_team_colours.h>
 #include <ioj/presentation/soft_target.h>
 #include <ioj/vectors3f.h>
 
@@ -125,8 +126,8 @@ TEST_F(EntityOverlaySource, FiltersEligibilityRangeAndNormalizesHealth) {
     add_entity({.position = {60.f, 0.f, 0.f}, .type = EntityType::ResourceDeposit});
     add_entity({.position = {101.f, 0.f, 0.f}, .type = EntityType::Turret, .radius = 50.f});
     std::vector<ui::entity_overlay::Instance> output;
-    TeamArray<ui::Color4f> colours;
-    colours[Team::Red] = {0.f, 0.f, 1.f, 1.f};
+    EntityOverlayTeamColours colours;
+    colours.turret[Team::Red] = {0.f, 0.f, 1.f, 1.f};
     auto const result{collect_entity_overlay_instances(
         make_view(entities_), radii_, colours, {5000, 50, 20}, {}, 100.f, output)};
     ASSERT_EQ(result.candidate_count, 3);

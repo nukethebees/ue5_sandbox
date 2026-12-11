@@ -142,7 +142,6 @@ void Window::keep_preview(PlayerSettings& settings) {
     if (preview_) {
         settings.set_running_display(preview_->requested);
         preview_.reset();
-        update_placement(true);
     }
 }
 

@@ -76,19 +76,6 @@ auto get_aabb(FKAggregateGeom const& geometry, FTransform const& local_to_world)
     return aabb;
 }
 
-auto get_aabb(UStaticMesh const& mesh) -> FBox {
-    auto const* body_setup{mesh.GetBodySetup()};
-    if (body_setup == nullptr) {
-        UE_LOG(LogTemp,
-               Error,
-               TEXT("Cannot extract collision AABB from static mesh %s: mesh has no body setup"),
-               *mesh.GetName());
-        return FBox{ForceInit};
-    }
-
-    return get_aabb(body_setup->AggGeom, FTransform::Identity);
-}
-
 auto has_unsupported_geometry(FKAggregateGeom const& geometry) -> bool {
     return !geometry.TaperedCapsuleElems.IsEmpty() || !geometry.LevelSetElems.IsEmpty() ||
            !geometry.SkinnedLevelSetElems.IsEmpty() || !geometry.MLLevelSetElems.IsEmpty() ||
@@ -103,7 +90,8 @@ auto FLevelCollisionHost::extract_mesh_bounds(UStaticMesh const* mesh, TCHAR con
         return std::unexpected{FString::Printf(TEXT("Missing collision mesh for %s."), mesh_role)};
     }
 
-    auto const aabb{get_aabb(*mesh)};
+    auto const* body{mesh->GetBodySetup()};
+    auto const aabb{body ? get_aabb(body->AggGeom, FTransform::Identity) : FBox{ForceInit}};
     if (!aabb.IsValid) {
         return std::unexpected{FString::Printf(
             TEXT("Cannot initialise collision bounds for %s: mesh %s has no query-enabled "
