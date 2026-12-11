@@ -4,6 +4,8 @@ Enable `SandboxExperiments` in the [Unreal project](../../Sandbox.uproject), reb
 
 **Shaders.** Choose **Window → Sandbox Shaders → Open Shader Showcase**. Select an actor to edit its settings. [Effects catalog](../SandboxShaders/README.md#shader-experiments)
 
+**Explosions.** Open `/SandboxExperiments/ShaderShowcase/ExplosionEffectShowcase` and press **Play**. The centre explosion and four variants repeat every 3.8 seconds. Select **Explosion** to tune the effect and **Showcase Exposure and Bloom** to adjust bloom.
+
 **UI.** In `/SandboxExperiments/UIExamples`, right-click a widget and choose **Run Editor Utility Widget**. For a command-line benchmark, run `cmake --build --preset debug-game-editor --target <target>`.
 
 | Widget | Shows | Benchmark target |
