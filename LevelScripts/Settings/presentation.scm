@@ -1,6 +1,6 @@
 (export default-hud default-presentation default-starfield)
 
-(import "Libraries/units.scm" q ms m km m/s^2 cm m/s)
+(import "Libraries/units.scm" q ms m km m/s^2 cm m/s s)
 
 (define default-hud
   (hud
@@ -47,7 +47,9 @@
         :full-motion-pixels 4
         :maximum-streak-pixels 24
         :volume-edge-fade-fraction 0.15)
-      :boost-effect-colour-intensity 75)
+      :boost-effect-colour-intensity 75
+      :death-explosion (explosion-effect :radius (q 25 m) :duration (q 1.2 s) :colour #(0.18116424 0.65140564 1)
+                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
     :laser-projectiles (laser-projectiles-presentation
       :impact-sparks (impact-sparks
         :count 16
@@ -60,7 +62,23 @@
       :min-cull-distance 0
       :max-cull-distance (q 500 m))
     :turrets (turrets-presentation
-      :debug-status-text-offset (vector 0 0 (q 5 m)))
+      :debug-status-text-offset (vector 0 0 (q 5 m))
+      :death-effect-offset (vector 0 0 (q 5 m))
+      :death-explosion (explosion-effect :radius (q 20 m) :duration (q 1 s) :colour #(0.18116424 0.65140564 1)
+                               :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+    :fighters (fighters-presentation
+      :death-explosion (explosion-effect :radius (q 24 m) :duration (q 800 ms) :colour #(0.18116424 0.65140564 1)
+                               :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+    :capital-ships (capital-ships-presentation
+      :n-small-explosions 18
+      :time-between-explosions (/ (q 500 ms) 17)
+      :large-explosion-delay (q 150 ms)
+      :small-death-explosion (explosion-effect :radius (q 16 m) :duration (q 450 ms) :colour #(0.18116424 0.65140564 1)
+                                     :inner-size-multiplier 2 :inner-expansion-speed 1
+                                     :intensity 20 :outer-wave-multiplier 2 :glare-strength 0.12)
+      :main-death-explosion (explosion-effect :radius (q 240 m) :duration (q 10 s) :colour #(0.18116424 0.65140564 1)
+                                    :inner-size-multiplier 2 :inner-expansion-speed 1
+                                    :intensity 20 :outer-wave-multiplier 2 :glare-strength 1))
     :entity-overlay (entity-overlay
       :background-colour (colour "#272727D9")
       :fill-colour (colour "#59ED7C")

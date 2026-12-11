@@ -176,6 +176,8 @@
 | `:turret-debug-targets` | `bool` | |
 | `:turret-debug-entities` | `bool` | |
 | `:turrets` | `TurretPresentation` | |
+| `:fighters` | `FighterPresentation` | |
+| `:capital-ships` | `CapitalPresentation` | |
 | `:entity-overlay` | `EntityOverlay` | |
 
 ## `starfield`
@@ -286,6 +288,7 @@
 | --- | --- | --- |
 | `:engine-colour` | `srgb_colour` | |
 | `:space-dust` | `Tuning` | |
+| `:death-explosion` | `ExplosionEffect` | |
 | `:boost-effect-colour-intensity` | `float` | |
 
 ## `laser-projectiles-presentation`
@@ -300,7 +303,25 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
+| `:death-explosion` | `ExplosionEffect` | |
+| `:death-effect-offset` | `native_vector_3f` | |
 | `:debug-status-text-offset` | `native_vector_3f` | |
+
+## `fighters-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:death-explosion` | `ExplosionEffect` | |
+
+## `capital-ships-presentation`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:n-small-explosions` | `std::int32_t` | |
+| `:time-between-explosions` | `float` | |
+| `:large-explosion-delay` | `float` | |
+| `:small-death-explosion` | `ExplosionEffect` | |
+| `:main-death-explosion` | `ExplosionEffect` | |
 
 ## `entity-overlay`
 
@@ -411,6 +432,19 @@
 | `:full-motion-pixels` | `float` | |
 | `:maximum-streak-pixels` | `float` | |
 | `:volume-edge-fade-fraction` | `float` | |
+
+## `explosion-effect`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:duration` | `float` | |
+| `:outer-wave-multiplier` | `float` | |
+| `:glare-strength` | `float` | |
+| `:inner-size-multiplier` | `float` | |
+| `:inner-expansion-speed` | `float` | |
+| `:colour` | `native_vector_3f` | |
+| `:intensity` | `float` | |
 
 ## `impact-sparks`
 

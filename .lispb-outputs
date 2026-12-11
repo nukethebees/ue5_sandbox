@@ -45,6 +45,9 @@ native/levels/lib/include/ioj/settings/attack_distance_band_writer.h	native-simu
 native/levels/lib/include/ioj/settings/audio_settings.h	settings audio_settings	sandbox-code
 native/levels/lib/include/ioj/settings/audio_settings_reader.h	settings audio_settings	sandbox-code
 native/levels/lib/include/ioj/settings/audio_settings_writer.h	settings audio_settings	sandbox-code
+native/levels/lib/include/ioj/settings/capital_presentation.h	s7-presentation-settings presentation_capitals	sandbox-code
+native/levels/lib/include/ioj/settings/capital_presentation_reader.h	s7-presentation-settings presentation_capitals	sandbox-code
+native/levels/lib/include/ioj/settings/capital_presentation_writer.h	s7-presentation-settings presentation_capitals	sandbox-code
 native/levels/lib/include/ioj/settings/controls_settings.h	settings controls_settings	sandbox-code
 native/levels/lib/include/ioj/settings/controls_settings_reader.h	settings controls_settings	sandbox-code
 native/levels/lib/include/ioj/settings/controls_settings_writer.h	settings controls_settings	sandbox-code
@@ -57,6 +60,12 @@ native/levels/lib/include/ioj/settings/entity_geometry_writer.h	simulation-setti
 native/levels/lib/include/ioj/settings/entity_overlay.h	s7-presentation-settings presentation_entity_overlay	sandbox-code
 native/levels/lib/include/ioj/settings/entity_overlay_reader.h	s7-presentation-settings presentation_entity_overlay	sandbox-code
 native/levels/lib/include/ioj/settings/entity_overlay_writer.h	s7-presentation-settings presentation_entity_overlay	sandbox-code
+native/levels/lib/include/ioj/settings/explosion_effect.h	s7-presentation-settings presentation_explosion_effect	sandbox-code
+native/levels/lib/include/ioj/settings/explosion_effect_reader.h	s7-presentation-settings presentation_explosion_effect	sandbox-code
+native/levels/lib/include/ioj/settings/explosion_effect_writer.h	s7-presentation-settings presentation_explosion_effect	sandbox-code
+native/levels/lib/include/ioj/settings/fighter_presentation.h	s7-presentation-settings presentation_fighters	sandbox-code
+native/levels/lib/include/ioj/settings/fighter_presentation_reader.h	s7-presentation-settings presentation_fighters	sandbox-code
+native/levels/lib/include/ioj/settings/fighter_presentation_writer.h	s7-presentation-settings presentation_fighters	sandbox-code
 native/levels/lib/include/ioj/settings/game_anti_aliasing_method.h	settings game_anti_aliasing_method	sandbox-code
 native/levels/lib/include/ioj/settings/game_graphics_preset.h	settings game_graphics_preset	sandbox-code
 native/levels/lib/include/ioj/settings/game_quality_level.h	settings game_quality_level	sandbox-code

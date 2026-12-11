@@ -5,16 +5,23 @@
 
 #include "ioj/math_types.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/explosion_effect.h"
 
 #include <array>
 #include <string_view>
 
 namespace ioj::settings {
 struct TurretPresentation {
-    static constexpr std::array<std::string_view, 1> member_names{"debug_status_text_offset"};
+    static constexpr std::array<std::string_view, 3> member_names{
+        "death_explosion",
+        "death_effect_offset",
+        "debug_status_text_offset",
+    };
 
     bool operator==(TurretPresentation const&) const = default;
 
+    ExplosionEffect death_explosion{2000.f, 1.f};
+    Vector3f death_effect_offset{0.f, 0.f, 500.f};
     Vector3f debug_status_text_offset{0.f, 0.f, 500.f};
 };
 } // namespace ioj::settings
@@ -23,7 +30,11 @@ template <>
 struct RecordSchema<settings::TurretPresentation> {
     static constexpr std::string_view tag{"turrets-presentation"};
 
-    static constexpr std::array<std::string_view, 1> field_names{"debug-status-text-offset"};
+    static constexpr std::array<std::string_view, 3> field_names{
+        "death-explosion",
+        "death-effect-offset",
+        "debug-status-text-offset",
+    };
 
     static constexpr bool writable{true};
 };

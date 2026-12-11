@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/explosion_effect.h"
 #include "ioj/settings/space_dust.h"
 #include "ioj/srgb_colour.h"
 
@@ -12,9 +13,10 @@
 
 namespace ioj::settings {
 struct PlayerPresentation {
-    static constexpr std::array<std::string_view, 3> member_names{
+    static constexpr std::array<std::string_view, 4> member_names{
         "engine_colour",
         "space_dust",
+        "death_explosion",
         "boost_effect_colour_intensity",
     };
 
@@ -22,6 +24,7 @@ struct PlayerPresentation {
 
     SrgbColour engine_colour{0, 0, 255};
     ioj::space_dust::Tuning space_dust{};
+    ExplosionEffect death_explosion{2500.f, 1.2f};
     float boost_effect_colour_intensity{75.0f};
 };
 } // namespace ioj::settings
@@ -30,9 +33,10 @@ template <>
 struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::string_view tag{"player-ship-presentation"};
 
-    static constexpr std::array<std::string_view, 3> field_names{
+    static constexpr std::array<std::string_view, 4> field_names{
         "engine-colour",
         "space-dust",
+        "death-explosion",
         "boost-effect-colour-intensity",
     };
 

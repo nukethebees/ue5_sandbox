@@ -83,6 +83,47 @@
     (finite-float line_thickness 1f32 :positive true)
     (member line_colour @srgb_colour :initializer #cpp{0, 255, 255}cpp#)))
 
+(schema presentation_explosion_effect
+  :header "native/levels/lib/include/ioj/settings/explosion_effect.h"
+  :header-include "ioj/settings/explosion_effect.h"
+  :namespace ioj::settings
+  (record ExplosionEffect :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "explosion-effect"
+    (member radius float :initializer 2400f32 :finite true :positive true)
+    (member duration float :initializer 0.8f32 :finite true :positive true)
+    (member outer_wave_multiplier float :initializer 1f32 :finite true :positive true)
+    (member glare_strength float :initializer 0.2f32 :finite true :nonnegative true)
+    (member inner_size_multiplier float :initializer 1f32 :finite true :positive true)
+    (member inner_expansion_speed float :initializer 1f32 :finite true :positive true)
+    (member colour @native_vector_3f :initializer #cpp{0.18116424f, 0.65140564f, 1.f}cpp# :finite true)
+    (member intensity float :initializer 20f32 :finite true :nonnegative true)
+    (projections (cpp))))
+
+(schema presentation_fighters
+  :header "native/levels/lib/include/ioj/settings/fighter_presentation.h"
+  :header-include "ioj/settings/fighter_presentation.h"
+  :namespace ioj::settings
+  (record FighterPresentation :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "fighters-presentation"
+    (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{}cpp#)
+    (projections (cpp))))
+
+(schema presentation_capitals
+  :header "native/levels/lib/include/ioj/settings/capital_presentation.h"
+  :header-include "ioj/settings/capital_presentation.h"
+  :namespace ioj::settings
+  (record CapitalPresentation :comparison equality
+    :generate-member-names true
+    :generate-s7-reader true :generate-s7-writer true :s7-tag "capital-ships-presentation"
+    (member n_small_explosions std::int32_t :initializer 18 :nonnegative true)
+    (member time_between_explosions float :initializer #cpp{0.5f / 17.f}cpp# :finite true :nonnegative true)
+    (member large_explosion_delay float :initializer 0.15f32 :finite true :nonnegative true)
+    (member small_death_explosion ioj::settings::ExplosionEffect :initializer #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
+    (member main_death_explosion ioj::settings::ExplosionEffect :initializer #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#)
+    (projections (cpp))))
+
 (schema presentation_player
   :header "native/levels/lib/include/ioj/settings/player_presentation.h"
   :header-include "ioj/settings/player_presentation.h"
@@ -92,6 +133,7 @@
     :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member engine_colour @srgb_colour :initializer #cpp{0, 0, 255}cpp#)
     (member space_dust ioj::space_dust::Tuning :initializer #cpp{}cpp#)
+    (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2500.f, 1.2f}cpp#)
     (finite-float boost_effect_colour_intensity 75f32)))
 
 (schema presentation_lasers
@@ -108,6 +150,10 @@
   :header-include "ioj/settings/turret_presentation.h"
   :namespace ioj::settings
   (s7-settings-record TurretPresentation "turrets-presentation"
+    (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2000.f, 1.f}cpp#)
+    (member death_effect_offset @native_vector_3f
+      :initializer #cpp{0.f, 0.f, 500.f}cpp#
+      :finite true)
     (member debug_status_text_offset @native_vector_3f
       :initializer #cpp{0.f, 0.f, 500.f}cpp#
       :finite true)))
@@ -188,6 +234,8 @@
     (member laser_projectiles ioj::settings::LaserPresentation :initializer #cpp{}cpp#)
     (member debug_visibility DebugVisibility :inline-members true :initializer #cpp{}cpp#)
     (member turrets ioj::settings::TurretPresentation :initializer #cpp{}cpp#)
+    (member fighters ioj::settings::FighterPresentation :initializer #cpp{}cpp#)
+    (member capital_ships ioj::settings::CapitalPresentation :initializer #cpp{}cpp#)
     (member entity_overlay ioj::settings::EntityOverlay :initializer #cpp{}cpp#)))
 
 (schema hud_changes
@@ -201,5 +249,6 @@
     (projections (cpp :storage std::uint8_t))))
 
 (export spark_range_endpoints presentation_sparks presentation_space_dust presentation_styles
+  presentation_explosion_effect presentation_fighters presentation_capitals
   presentation_player presentation_lasers presentation_turrets presentation_soft_target
   presentation_entity_overlay presentation_radar presentation_settings hud_changes)

@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include "ioj/settings/capital_presentation_writer.h"
 #include "ioj/settings/entity_overlay_writer.h"
+#include "ioj/settings/fighter_presentation_writer.h"
 #include "ioj/settings/laser_presentation_writer.h"
 #include "ioj/settings/player_presentation_writer.h"
 #include "ioj/settings/presentation.h"

@@ -6,7 +6,9 @@
 #include "ioj/packed_value.h"
 #include "ioj/s7/record_projection.h"
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/entity_overlay.h"
+#include "ioj/settings/fighter_presentation.h"
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/presentation_styles.h"
@@ -88,7 +90,7 @@ struct DebugVisibility : detail::DebugVisibilityBase {
 static_assert(valid_packed_value_layout<DebugVisibility>());
 
 struct Presentation {
-    static constexpr std::array<std::string_view, 9> member_names{
+    static constexpr std::array<std::string_view, 11> member_names{
         "team_colours",
         "aiming_cursor",
         "collision_visualization",
@@ -97,6 +99,8 @@ struct Presentation {
         "laser_projectiles",
         "debug_visibility",
         "turrets",
+        "fighters",
+        "capital_ships",
         "entity_overlay",
     };
 
@@ -110,6 +114,8 @@ struct Presentation {
     LaserPresentation laser_projectiles{};
     DebugVisibility debug_visibility{};
     TurretPresentation turrets{};
+    FighterPresentation fighters{};
+    CapitalPresentation capital_ships{};
     EntityOverlay entity_overlay{};
 };
 } // namespace ioj::settings
@@ -135,10 +141,12 @@ struct RecordSchema<settings::Presentation>
                                          &settings::DebugVisibility::set_turret_debug_entities,
                                          &settings::Presentation::debug_visibility>,
                        DirectField<&settings::Presentation::turrets>,
+                       DirectField<&settings::Presentation::fighters>,
+                       DirectField<&settings::Presentation::capital_ships>,
                        DirectField<&settings::Presentation::entity_overlay>> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 12> field_names{
+    static constexpr std::array<std::string_view, 14> field_names{
         "team-colours",
         "aiming-cursor",
         "collision-visualization",
@@ -150,6 +158,8 @@ struct RecordSchema<settings::Presentation>
         "turret-debug-targets",
         "turret-debug-entities",
         "turrets",
+        "fighters",
+        "capital-ships",
         "entity-overlay",
     };
 
