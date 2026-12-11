@@ -8,6 +8,7 @@
 #include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <algorithm>
+#include <initializer_list>
 #include <memory_resource>
 #include <string>
 
