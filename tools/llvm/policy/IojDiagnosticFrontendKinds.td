@@ -68,6 +68,15 @@ def warn_ioj_loop_view_accessor_call : IojWarning<IojLoopViewAccessorCall,
 def warn_ioj_loop_view_construction : IojWarning<IojLoopViewConstruction,
     "view is constructed inside a loop; resolve the view before entering the loop">;
 
+def warn_ioj_snake_case : IojWarning<IojSnakeCase,
+    "use snake_case for this name">;
+def warn_ioj_pascal_case : IojWarning<IojPascalCase,
+    "use PascalCase for this type name">;
+def warn_ioj_bool_prefix : IojWarning<IojBoolPrefix,
+    "boolean names must not start with 'b_'">;
+def warn_ioj_field_suffix : IojWarning<IojFieldSuffix,
+    "private and protected fields must end with an underscore">;
+
 def warn_ioj_vector2d : IojWarning<IojVector2d,
     "use Vector2f in place of ioj::Vector2d in native C++">;
 def warn_ioj_vector3d : IojWarning<IojVector3d,

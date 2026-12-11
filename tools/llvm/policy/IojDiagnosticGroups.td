@@ -46,4 +46,10 @@ def IojArchitecture : DiagGroup<"ioj-architecture", [
     IojVector2d, IojVector3d, IojVector4d, IojQuaternion4d, IojTransform3d]>;
 def IojSimulation : DiagGroup<"ioj-simulation", [
     IojLoopConditionCall, IojLoopViewAccessorCall, IojLoopViewConstruction]>;
-def IojPolicy : DiagGroup<"ioj-policy", [IojArchitecture, IojSimulation]>;
+def IojSnakeCase : DiagGroup<"ioj-snake-case">;
+def IojPascalCase : DiagGroup<"ioj-pascal-case">;
+def IojBoolPrefix : DiagGroup<"ioj-bool-prefix">;
+def IojFieldSuffix : DiagGroup<"ioj-field-suffix">;
+def IojNaming : DiagGroup<"ioj-naming", [
+    IojSnakeCase, IojPascalCase, IojBoolPrefix, IojFieldSuffix]>;
+def IojPolicy : DiagGroup<"ioj-policy", [IojArchitecture, IojSimulation, IojNaming]>;

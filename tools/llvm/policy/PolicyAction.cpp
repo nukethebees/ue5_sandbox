@@ -170,6 +170,71 @@ static bool memory_resource_override(CXXMethodDecl const* method) {
            pmr->getDeclContext()->isStdNamespace();
 }
 
+static bool lowercase(char value) {
+    return value >= 'a' && value <= 'z';
+}
+static bool uppercase(char value) {
+    return value >= 'A' && value <= 'Z';
+}
+static bool digit(char value) {
+    return value >= '0' && value <= '9';
+}
+
+static bool snake_case(llvm::StringRef name) {
+    if (name.empty() || !lowercase(name.front())) {
+        return false;
+    }
+
+    bool word_start{};
+    for (char const value : name) {
+        if (!(lowercase(value) || digit(value) || (value == '_' && !word_start))) {
+            return false;
+        }
+        word_start = value == '_';
+    }
+    return !word_start;
+}
+
+static bool pascal_case(llvm::StringRef name) {
+    return !name.empty() && uppercase(name.front()) && llvm::all_of(name, [](char value) {
+        return lowercase(value) || uppercase(value) || digit(value);
+    });
+}
+
+static bool foreign_opaque_type(TagDecl const& declaration) {
+    if (!declaration.getDeclContext()->isTranslationUnit() ||
+        declaration.isThisDeclarationADefinition()) {
+        return false;
+    }
+    auto const name{declaration.getName()};
+    return name == "SDL_Window" || name == "s7_scheme" || name == "s7_cell";
+}
+
+static bool fixed_player_entry_point(FunctionDecl const& function) {
+    if (!function.isExternC()) {
+        return false;
+    }
+    auto const* scope{dyn_cast<NamespaceDecl>(function.getDeclContext()->getRedeclContext())};
+    if (!scope || scope->getName() != "ioj" || !scope->getDeclContext()->isTranslationUnit()) {
+        return false;
+    }
+    auto const name{function.getName()};
+    return name == "IojPlayer_Start" || name == "IojPlayer_Tick" || name == "IojPlayer_Shutdown";
+}
+
+static bool recursive_visitor_hook(CXXMethodDecl const& method) {
+    return llvm::any_of(method.getParent()->bases(), [&](CXXBaseSpecifier const& base) {
+        auto const* record{base.getType()->getAsCXXRecordDecl()};
+        if (!record || !record->getIdentifier() || record->getName() != "RecursiveASTVisitor") {
+            return false;
+        }
+        auto const* scope{dyn_cast<NamespaceDecl>(record->getDeclContext())};
+        return scope && scope->getName() == "clang" &&
+               scope->getDeclContext()->isTranslationUnit() &&
+               !record->lookup(method.getDeclName()).empty();
+    });
+}
+
 class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
   public:
     PolicyVisitor(PolicyContext& context, SourceBoundaries& boundaries)
@@ -212,12 +277,47 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
 
     bool VisitFieldDecl(FieldDecl* field) {
         auto const* record{dyn_cast<CXXRecordDecl>(field->getParent())};
+        check_variable_name(*field, field->getType());
+        if (owned_name(*field) &&
+            (field->getAccess() == AS_private || field->getAccess() == AS_protected) &&
+            !field->getName().ends_with("_")) {
+            context_.report(field->getLocation(), diag::warn_ioj_field_suffix);
+        }
+
         if (!field->isImplicit() && record && !record->isUnion() && !record->isLambda()) {
             auto const location{field->getBeginLoc()};
             if (field->getType()->isBooleanType()) {
                 context_.report(location, diag::warn_ioj_bool_member);
             } else if (optional_type(field->getType())) {
                 context_.report(location, diag::warn_ioj_optional_member);
+            }
+        }
+        return true;
+    }
+
+    bool VisitVarDecl(VarDecl* variable) {
+        if (variable == variable->getCanonicalDecl()) {
+            check_variable_name(*variable, variable->getType());
+        }
+        return true;
+    }
+
+    bool VisitBindingDecl(BindingDecl* binding) {
+        // Expansion statements give their synthesized bindings the decomposition's location.
+        if (binding->getLocation() != binding->getDecomposedDecl()->getLocation()) {
+            check_variable_name(*binding, binding->getType());
+        }
+        return true;
+    }
+
+    bool VisitFunctionDecl(FunctionDecl* function) {
+        if (function == function->getCanonicalDecl() && owned_name(*function) &&
+            !snake_case(function->getName())) {
+            auto const* method{dyn_cast<CXXMethodDecl>(function)};
+            if ((!method ||
+                 (method->size_overridden_methods() == 0 && !recursive_visitor_hook(*method))) &&
+                !fixed_player_entry_point(*function)) {
+                context_.report(function->getLocation(), diag::warn_ioj_snake_case);
             }
         }
         return true;
@@ -233,9 +333,15 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
     }
 
     bool VisitRecordDecl(RecordDecl* record) {
+        check_type_name(*record);
         if (record->isUnion() && !record->isImplicit()) {
             context_.report(record->getBeginLoc(), diag::warn_ioj_union_declaration);
         }
+        return true;
+    }
+
+    bool VisitEnumDecl(EnumDecl* enumeration) {
+        check_type_name(*enumeration);
         return true;
     }
 
@@ -296,6 +402,42 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
     }
 
   private:
+    bool owned_name(NamedDecl const& declaration) {
+        if (declaration.isImplicit() || !declaration.getIdentifier() ||
+            declaration.isInStdNamespace()) {
+            return false;
+        }
+        auto const location{declaration.getLocation()};
+        auto const& sources{context_.ast().getSourceManager()};
+        return context_.is_first_party(location) &&
+               (!location.isMacroID() ||
+                context_.is_first_party(sources.getExpansionLoc(location)));
+    }
+
+    void check_variable_name(NamedDecl const& declaration, QualType type) {
+        if (!owned_name(declaration)) {
+            return;
+        }
+        auto const name{declaration.getName()};
+        auto stem{name};
+        stem.consume_back("_");
+        auto const location{declaration.getLocation()};
+        if (!snake_case(stem)) {
+            context_.report(location, diag::warn_ioj_snake_case);
+        }
+        if (name.starts_with("b_") && !type.isNull() &&
+            type.getNonReferenceType()->isBooleanType()) {
+            context_.report(location, diag::warn_ioj_bool_prefix);
+        }
+    }
+
+    void check_type_name(TagDecl const& declaration) {
+        if (&declaration == declaration.getCanonicalDecl() && owned_name(declaration) &&
+            !pascal_case(declaration.getName()) && !foreign_opaque_type(declaration)) {
+            context_.report(declaration.getLocation(), diag::warn_ioj_pascal_case);
+        }
+    }
+
     struct StatementFrame {
         Stmt const* statement;
         LoopRegion parent_region;

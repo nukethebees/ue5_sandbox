@@ -56,7 +56,7 @@ def syntax_arguments(entry, build, native, self_check_compiler=None):
         compiler = next(arg for arg in arguments if not re.match(r"^[a-z_]+=", arg))
     cl = Path(compiler).stem.lower() == "clang-cl" or "--driver-mode=cl" in argv
     result = [str(self_check_compiler or compiler), "-Wioj-policy", "-Werror=ioj-architecture",
-              "-Wno-error=ioj-simulation"]
+              "-Wno-error=ioj-simulation", "-Werror=ioj-naming"]
     generated = {directory / "native", build / "native"}
     inputs = []
     for arg in arguments:

@@ -16,6 +16,10 @@ namespace CompileSmoke {
 // Only the construction surface used by the fixtures; this does not emulate Slate ownership.
 class Widget {
   public:
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-snake-case"
+#endif
     template <typename Callback>
     auto OnClicked_Lambda(Callback&& callback) -> Widget {
         callback_ = std::move_only_function<int()>{std::forward<Callback>(callback)};
@@ -31,6 +35,9 @@ class Widget {
     auto OnClicked_UObject(Owner* owner, int (Owner::*member)()) -> Widget {
         return OnClicked(owner, member);
     }
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
     auto invoke() -> int { return callback_ ? callback_() : 17; }
   private:

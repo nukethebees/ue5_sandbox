@@ -69,7 +69,8 @@ class PolicyTest(unittest.TestCase):
                 flags.append("-fsyntax-only")
 
         if policy_warnings:
-            flags.extend(["-Wioj-policy", "-Werror=ioj-architecture", "-Wno-error=ioj-simulation"])
+            flags.extend(["-Wioj-policy", "-Werror=ioj-architecture", "-Wno-error=ioj-simulation",
+                          "-Werror=ioj-naming"])
         if policy:
             flags.extend(["-Xclang", "-add-plugin", "-Xclang", "ioj-policy"])
             if with_root:

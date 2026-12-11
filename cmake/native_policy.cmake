@@ -31,10 +31,12 @@ function(ioj_probe_native_policy)
     message(FATAL_ERROR "Native policy rejected the compliant capability probe:\n${output}")
   endif()
 
+  string(APPEND CMAKE_CXX_FLAGS " -Werror=ioj-naming")
   try_compile(accepted_violation SOURCES "${probes}/violation.cpp" NO_CACHE OUTPUT_VARIABLE output
     CMAKE_FLAGS "-DCMAKE_CXX_COMPILER_LAUNCHER:STRING="
   )
-  if(accepted_violation OR NOT output MATCHES "-Wioj-bool-member\\]")
+  if(accepted_violation OR NOT output MATCHES "-Wioj-bool-member\\]" OR
+     NOT output MATCHES "-Wioj-snake-case\\]")
     message(FATAL_ERROR "Native policy failed its first-party enforcement probe:\n${output}")
   endif()
   set(IOJ_NATIVE_POLICY_AVAILABLE TRUE PARENT_SCOPE)
@@ -60,7 +62,7 @@ if(IOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS)
 else()
   set(architecture_severity -Wno-error=ioj-architecture)
 endif()
-string(CONCAT policy_flags "${policy_activation} ${architecture_severity}"
+string(CONCAT policy_flags "${policy_activation} ${architecture_severity} -Werror=ioj-naming"
   " ${policy_argument} \"native-root=${PROJECT_SOURCE_DIR}/native\""
   " ${policy_argument} \"generated-root=${CMAKE_BINARY_DIR}/native\""
 )

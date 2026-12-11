@@ -17,6 +17,11 @@ First-party native C++ requires maintainer approval for the following features.
 
 Simulation also warns about calls in C-style `for` conditions and constructing views or calling view accessors inside loops.
 
+Native builds and policy audits treat naming violations as errors under `-Wioj-naming`.
+Functions and variables use snake_case, named records and enums use PascalCase, and boolean
+names cannot start with `b_`. Private and protected non-static fields end in an underscore.
+PascalCase permits acronyms and digits, and the rule leaves type aliases to their interfaces.
+
 **External APIs.** Deduced locals may consume a restricted value supplied by a library. Permission follows copies, moves, references, member access and structured bindings. Storing the value in a field or returning it from a project function requires approval.
 
 ```cpp

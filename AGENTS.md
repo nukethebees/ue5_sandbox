@@ -79,8 +79,8 @@ Unreal Engine 5.8 project.
 * For classes with trailing-underscore data members, name getters without a `get_` prefix.
   Preserve names required by external interfaces and getters whose unprefixed names conflict
   with existing members.
-* Use Unreal Engine C++, `snake_case` functions/variables, `TitleCase` types, east const, and braces.
-  Do not prefix booleans with `b_`. Prefer `auto` when the type is obvious and simple C++ over template metaprogramming.
+* Use Unreal Engine C++, east const, and braces. Prefer `auto` when the type is obvious and
+  simple C++ over template metaprogramming.
 * Declare one variable/data member per declaration and line; never combine declarators.
 * Order handwritten and generated type declarations: aliases and constexpr constants (with
   supporting nested types), constructors, destructors, copy/move special members, operators,

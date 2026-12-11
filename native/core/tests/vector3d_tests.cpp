@@ -8,6 +8,11 @@
 #include <limits>
 #include <string>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-snake-case"
+#endif
+
 namespace numeric_conversion_test {
 template <auto Count, typename T = float>
 struct IndexedSource {
@@ -232,3 +237,7 @@ TEST(NativeCoreVector, NaNComparisonIsUnordered) {
     ioj::Vector3f const unordered{nan, 0.0, 0.0};
     EXPECT_EQ(unordered <=> unordered, std::partial_ordering::unordered);
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

@@ -46,7 +46,7 @@ class NativePolicyTests(PolicyTest):
                   Maybe* pointer;
                   bool& reference;
                 };
-                template<class T> class Owner { std::optional<T> payload; };
+                template<class T> class Owner { std::optional<T> payload_; };
                 """),
             encoding="utf-8",
         )
@@ -54,7 +54,10 @@ class NativePolicyTests(PolicyTest):
             dedent("""\
                 #include "../third_party/flags.h"
                 #include "storage.h"
+                #pragma clang diagnostic push
+                #pragma clang diagnostic ignored "-Wioj-pascal-case"
                 namespace app { template<class T> struct optional {}; }
+                #pragma clang diagnostic pop
                 struct Wrapped { app::optional<int> value; Maybe const& reference; };
                 bool evaluate(Maybe argument) {
                   bool local = argument.has_value();
@@ -116,7 +119,10 @@ class NativePolicyTests(PolicyTest):
         lines.extend(["struct Traits : std::regex_traits<char> {};",
                       "std::basic_regex<char, Traits>* custom_regex;", "std::wregex* wide_regex;",
                       "std::shared_future<int>* shared_result;", "std::map<int, int> map;",
-                      "namespace app { struct any {}; }", "app::any allowed;"])
+                      "#pragma clang diagnostic push",
+                      '#pragma clang diagnostic ignored "-Wioj-pascal-case"',
+                      "namespace app { struct any {}; }",
+                      "#pragma clang diagnostic pop", "app::any allowed;"])
         self.audit("\n".join(lines), expected)
 
     def test_restricted_function_references(self):
@@ -268,7 +274,10 @@ class NativePolicyTests(PolicyTest):
             dedent("""\
                 #include <memory>
                 #include <vector>
+                #pragma clang diagnostic push
+                #pragma clang diagnostic ignored "-Wioj-pascal-case"
                 namespace app { template<class T> struct list {}; }
+                #pragma clang diagnostic pop
                 struct Range { int begin; int end; };
                 app::list<int> items; std::vector<Range> ranges;
                 auto owner = std::make_unique<Range>();
