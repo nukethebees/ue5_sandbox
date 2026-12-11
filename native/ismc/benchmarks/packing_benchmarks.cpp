@@ -62,8 +62,8 @@ auto run(benchmark::State& state) -> void {
         implementation == Implementation::Production ? PackingBackend::Production
                                                      : PackingBackend::Scalar};
     TransformBounds bounds{};
-    for (auto _ : state) {
-        static_cast<void>(_);
+    for (auto iteration : state) {
+        static_cast<void>(iteration);
         if constexpr (operation == Operation::Position) {
             packer.pack_positions(input.positions, buffers.output);
         } else if constexpr (operation == Operation::Quaternion) {

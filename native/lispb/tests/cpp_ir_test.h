@@ -18,13 +18,13 @@ class CppIrTest : public testing::Test {
                          std::source_location const location = std::source_location::current()) {
         ::testing::ScopedTrace const trace{
             location.file_name(), static_cast<int>(location.line()), "rendered C++"};
-        EXPECT_EQ(renderer.render(value), expected);
+        EXPECT_EQ(renderer_.render(value), expected);
     }
 
-    CompilerTestContext ctx;
-    CppIR& ir{ctx.ir};
-    CppTypes& types{ir.types};
-    CppRenderer renderer{ir};
+    CompilerTestContext ctx_;
+    CppIR& ir_{ctx_.ir};
+    CppTypes& types_{ir_.types};
+    CppRenderer renderer_{ir_};
 };
 
 using AstTest = CppIrTest;

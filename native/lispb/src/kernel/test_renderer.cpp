@@ -53,7 +53,7 @@ auto span_argument(lispb::cpp::CppIR& cpp,
                    lispb::cpp::CppTypeId const type,
                    lispb::StringId const name) -> lispb::cpp::Expr {
     auto const data{cpp.member_call(cpp.named(name), "data")};
-    return cpp.init_list({data, cpp.named("Count")},
+    return cpp.init_list({data, cpp.named("count")},
                          cpp.types.template_type(cpp.types.std.span, {type}));
 }
 
@@ -204,7 +204,7 @@ void append_case(lispb::cpp::CppIR& cpp,
                                           {cpp.member_call(cpp.named(destination), "data"),
                                            cpp.member_call(cpp.named("expected"), "data"),
                                            cpp.member_call(cpp.named("before"), "data"),
-                                           cpp.named("Count"),
+                                           cpp.named("count"),
                                            cpp.member_call(cpp.named(destination), "size")})));
 }
 
@@ -316,7 +316,7 @@ auto lower_standard_tests(lispb::cpp::CppIR& cpp,
     for (auto variant_index{range.offset}; variant_index < end; ++variant_index) {
         auto const id{ExpandedVariantId{variant_index}};
         auto const name{raw_name(document, id)};
-        lispb::cpp::Nodes body{cpp.macro_statement(cpp.name("SCOPED_TRACE"), {cpp.named("Count")})};
+        lispb::cpp::Nodes body{cpp.macro_statement(cpp.name("SCOPED_TRACE"), {cpp.named("count")})};
         append_case(cpp,
                     body,
                     arrays,
@@ -326,7 +326,7 @@ auto lower_standard_tests(lispb::cpp::CppIR& cpp,
                     id,
                     fixtures[variant_index - range.offset]);
         auto const check{
-            cpp.lambda({}, {cpp.parameter(cpp.types.std.size_t, "Count")}, cpp.block(body))};
+            cpp.lambda({}, {cpp.parameter(cpp.types.std.size_t, "count")}, cpp.block(body))};
         cases.push_back(cpp.macro_block(
             cpp.macro_invocation(cpp.name("TEST"), {cpp.name(suite), cpp.name(pascal_case(name))}),
             cpp.block({cpp.expr_stmt(cpp.call(cpp.name("check_counts"), {check}))})));

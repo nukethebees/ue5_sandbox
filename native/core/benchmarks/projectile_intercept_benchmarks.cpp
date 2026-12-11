@@ -59,8 +59,8 @@ void run_projectile_benchmark(benchmark::State& state, BatchSolver const solver)
     auto const count{static_cast<std::int32_t>(state.range(0))};
     ProjectileBuffers buffers{count};
 
-    for (auto _ : state) {
-        static_cast<void>(_);
+    for (auto iteration : state) {
+        static_cast<void>(iteration);
         solver(
             buffers.out.data(), buffers.shooters(), buffers.targets(), buffers.velocities(), 50.0f);
         benchmark::DoNotOptimize(buffers.out[static_cast<std::size_t>(count / 2)]);

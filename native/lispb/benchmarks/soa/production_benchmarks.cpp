@@ -13,7 +13,7 @@ namespace {
 template <typename Owner>
 void bulk_creation(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
-    for (auto _ : state) {
+    for (auto iteration : state) {
         Owner owner;
         owner.reserve(count);
         owner.add_defaulted(count);
@@ -29,7 +29,7 @@ void laser_hit_accumulation(benchmark::State& state) {
     source.set_num(batch);
     auto const hits{source.const_view()};
     sim::LaserHitDetails output;
-    for (auto _ : state) {
+    for (auto iteration : state) {
         output.reset();
         for (std::uint32_t first{}; first < count; first += batch) {
             output.append_from(hits);
@@ -75,7 +75,7 @@ void fighter_narrow_iteration(benchmark::State& state) {
     sim::FighterEntityData owner;
     owner.set_num(count);
     auto const view{owner.view()};
-    for (auto _ : state) {
+    for (auto iteration : state) {
         fighter_narrow_kernel(view);
         benchmark::ClobberMemory();
     }
@@ -87,7 +87,7 @@ void laser_narrow_iteration(benchmark::State& state) {
     sim::lasers::LaserEntities owner;
     owner.set_num(count);
     auto const view{owner.view()};
-    for (auto _ : state) {
+    for (auto iteration : state) {
         laser_narrow_kernel(view);
         benchmark::ClobberMemory();
     }
@@ -100,7 +100,7 @@ void broad_iteration(benchmark::State& state) {
     Owner owner;
     owner.set_num(count);
     auto const view{owner.view()};
-    for (auto _ : state) {
+    for (auto iteration : state) {
         broad_kernel(view);
     }
     state.SetItemsProcessed(state.iterations() * count);
