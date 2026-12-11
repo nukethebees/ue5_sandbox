@@ -13,19 +13,9 @@ cmake --build --preset native --target generate-code
 cmake --build --preset native --target check-generated-code
 ```
 
-## Compiler architecture
+## Compiler commands
 
-```mermaid
-flowchart LR
-    Source --> Lexer --> Tokens["Typed token columns"]
-    Tokens --> Parser --> AST["Syntax forms"]
-    AST --> Evaluator --> Declarations["Expanded declarations and bindings"]
-    Declarations --> Analysis["Semantic analysis"] --> Models["Validated domain models"]
-    Models --> Lowering --> IR["C++ files and material graphs"]
-    IR --> Generation --> Artifacts["Text and binary artifacts"]
-    Artifacts --> Comparison["Compare with files and inventories"]
-    Artifacts --> Publication["Publish files and update inventories"]
-```
+[Compiler architecture and stage contracts](ARCHITECTURE.md)
 
 Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations.
 
@@ -37,43 +27,11 @@ Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry modul
 | `--check` | Lower and generate the analyzed entry, then compare its artifacts and inventory with disk. |
 | `--compile` | Lower and generate the analyzed entry, then publish its artifacts and update the inventory. |
 
-Schema, kernel and Slate analysis retain their domain models until the complete entry has passed analysis. Lowering builds C++ IR for these models and generation renders the files together. For materials, the validated node graph already has the representation required by the binary writer. Lowering selects that graph for output and generation serializes it.
-
-Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration. Each output inventory records its defining declaration and selecting entries so shared files survive partial rebuilds.
-
-```mermaid
-flowchart LR
-    A[Parsed forms] --> E[Macro expansion]
-    E --> D[Declaration analysis]
-    D --> S[Resolved schema types]
-    D --> K[Kernel operations and variants]
-    D --> W[Widget document]
-    D --> M[Validated MaterialIR]
-    S --> C[Typed C++ IR]
-    K --> C
-    W --> C
-    C --> R[C++ source]
-    M --> B[Compiled material binary]
-```
+Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration.
 
 Each material defaults to a file named after its declaration with the `.smat` extension. An entry can specify `:material-artifacts ((M_Example "Example.smat"))` to choose another output path. The Unreal MaterialSynth commandlet consumes the binary to validate or build the material asset.
 
 ### Values and quotation
-
-```mermaid
-flowchart LR
-    F[Source FormId] --> E[Evaluator]
-    E --> V[ValueId]
-    V --> P[Origin FormId]
-    V --> N[Integer, float, boolean or string payload]
-    V --> Q[Syntax FormId]
-    Q --> H[Target expression handler]
-    N --> D[Domain model]
-    H --> D
-    D --> I[Target IR]
-```
-
-Each evaluated value handle contains its kind and its index within that kind's payload store. A parallel origin column identifies the expression that produced the value. Macro expansion uses the same integer, float32, float64, boolean and string leaf types as the parser and retains the computation span.
 
 ```lisp
 (record Foo
@@ -92,8 +50,6 @@ The array count is the integer 65536. Arithmetic requires operands of one kind a
 | Float32 | A decimal number with an explicit `f32` suffix. Examples include `5f32`, `5.5f32`, and `1e3f32`. |
 
 Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an optional sign, and one or more decimal digits. Integer magnitudes range through `UINT64_MAX`. Floating-point literals are rounded directly to their specified precision and preserve negative zero. The lexer reports malformed or out-of-range literals, including octal prefix syntax such as `0o10` and the old suffix in `5.0f`.
-
-The lexer assigns each literal its type and value before parsing. Evaluation, expansion, and domain analysis must consume typed payloads. Downstream stages must never reinterpret the original numeric spelling. Domain analysis may convert typed values for target properties. C++ generation supplies C++ literal syntax and suffixes.
 
 Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 

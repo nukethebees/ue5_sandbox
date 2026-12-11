@@ -18,6 +18,17 @@ For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\p
 
 Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The native-only build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
 
+## Failure handling
+
+Application owns failure details and cleanup.
+
+| Failure | Result |
+| --- | --- |
+| Interactive launch or world readiness | Recover to main menu. |
+| Direct-launch construction or readiness probe | Return failure to caller. |
+| Menu recovery | Terminate the run. |
+| Cleanup after failure | Preserve the first failure; report additional failures in order. |
+
 ## Shipping installer
 
 Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping player, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.

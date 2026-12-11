@@ -69,6 +69,22 @@ cmake --build --preset native --target native-simulation-tests
 ctest --test-dir out/build/native -L '^native-simulation$' -LE 'soak|compile-contract' --output-on-failure
 ```
 
+### Build coordination
+
+Drive builds, including UBT, through CMake. Never overlap builds sharing a build directory or Unreal
+output; investigate lock/resource conflicts before retrying. Use native unity presets (batch size 8),
+preserving target exclusions; use non-unity for include isolation or unity failures. Preserve Unreal's
+configured unity policy unless measuring it separately.
+
+Select the smallest relevant CTest label; exclude soak and compile-contract for a fast loop.
+Developer-tool tests apply to tool changes, directly consumed interfaces/protocols/formats/configuration,
+shared build infrastructure and tool diagnosis. Use focused dependency tests, or tool-tests for shared
+or uncertain infrastructure.
+
+Stable tools live in `%IOJ_ROOT%\tools\<ToolName>\bin`; invoke them from PATH.
+Use `%IOJ_ROOT%\tmp\<worktree-name>` for Windows temporary files and scope sandbox access there,
+rather than granting user-profile access.
+
 ## Guides
 
 - [Game architecture](GAME_ARCHITECTURE.md)

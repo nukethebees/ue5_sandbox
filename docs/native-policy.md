@@ -22,6 +22,28 @@ Functions and variables use snake_case, named records and enums use PascalCase, 
 names cannot start with `b_`. Private and protected non-static fields end in an underscore.
 PascalCase permits acronyms and digits, and the rule leaves type aliases to their interfaces.
 
+## C++ guidance
+
+These conventions apply to handwritten and generated C++, including Unreal.
+
+* Prefer obvious auto deduction and simple C++ over template metaprogramming. Use braces for control
+  flow and one variable/member per declaration and line.
+* For trailing-underscore classes, omit get_ on getters unless an external interface requires it or
+  the unprefixed name conflicts.
+* Order handwritten/generated type declarations: aliases/constants (and supporting nested types),
+  constructors, destructor, copy/move members, operators, ordinary functions (including factories),
+  then data members. Separate distinct member groups. Put forward declarations before definitions.
+* Save nontrivial loop bounds as const locals; resolve repeated long expressions into locals/views.
+* Separate guards, validation, setup, transitions, loops and returns with whitespace; leave a blank
+  line after control-flow blocks before independent statements.
+* Use switch for repeated comparisons with one enum. Prefer in_place/unexpect for expected returns
+  when they avoid copies/moves.
+* Group large classes by lifecycle/control-flow category, aligning header/source order. Use the
+  existing star-banner category style; keep adjacent definitions together within a category.
+* Avoid anonymous-namespace source constants because Unreal unity merges translation units.
+  Use static constexpr members or inline constexpr constants in a specific named namespace.
+* Use one initializer per line with a trailing comma for long/crowded braced lists; keep short lists compact.
+
 **External APIs.** Deduced locals may consume a restricted value supplied by a library. Permission follows copies, moves, references, member access and structured bindings. Storing the value in a field or returning it from a project function requires approval.
 
 ```cpp

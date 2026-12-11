@@ -5,7 +5,11 @@
 ```mermaid
 flowchart TD
     subgraph Native
-        A["Application<br/>Owns the NativeEndpoint outbox"] -->|owns and advances| S[LevelSim]
+        A["Application<br/>Owns the NativeEndpoint outbox"] -->|owns| L[ActiveLevel]
+        L -->|owns| S[LevelSim]
+        L -->|owns| V[LevelPresentationSystems]
+        S -->|state and events| V
+        V -->|presentation data| A
         S -->|frame data| A
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
     end
@@ -24,10 +28,7 @@ flowchart TD
 
 ## Native and Unreal message queues
 
-**Hard invariant**
-
-> Native and Unreal execute in strictly alternating, non-reentrant turns. Cross-boundary messages are consumed in order during the receiving endpoint's turn. Each endpoint exclusively owns its outgoing storage and clears it at the beginning of its turn.
-> In both directions the boundary exposes only read-only views of sender-owned storage, including nested strings and collections, valid through the receiving turn.
+> **Invariant:** Native/Unreal turns strictly alternate without reentrancy. Receive messages in order. Each endpoint exclusively owns its outbox, cleared at turn start. Both directions expose read-only sender-owned views, including nested strings/collections, valid through the receiving turn.
 
 ```mermaid
 sequenceDiagram
@@ -43,19 +44,61 @@ sequenceDiagram
     end
 ```
 
-Native consumes Unreal replies, handles input, and dispatches queued work before preparing the next frame. Work appended during dispatch runs in the same batch. Frame and initialization descriptors borrow active level storage through the presentation call. Receivers copy any data they retain.
+Dispatch includes newly appended work. Initialization/frame views borrow active-level storage through
+presentation; copy retained data.
 
-Native presentation schedules capital bursts on simulation ticks and publishes timestamped explosion packets. The renderer uses the same simulation timeline to age and expire them. Unreal stages the borrowed packets for upload and removes dead capital instances through normal instance updates. The GPU owns active explosions after upload.
+## Presentation
 
-Native presentation samples HUD state on its fixed cadence and publishes the latest sample with change flags. Unreal retains the displayed values for widget registration and projects the HUD into screen space.
+```mermaid
+flowchart LR
+    subgraph Native["Native — ActiveLevel"]
+        Sim[LevelSim] -->|state/events| P["LevelPresentationSystems<br/>Explosions, HudModel, ObserverCamera, SparkQueue"]
+        Input[Observer input] --> P
+    end
+    subgraph Unreal
+        P -->|explosion packets| E[Explosion renderer]
+        P -->|HUD samples/changes| H[HUD manager/widgets]
+        P -->|pose/speed| C[Camera actor]
+        P -->|spark bursts| S[Spark renderer]
+        Sim -->|entity frames| Host[Presentation host]
+        Host --> Instances[Ship/laser instances]
+    end
+    subgraph GPU["GPU — active effects"]
+        E --> Explosions[Explosions]
+        S --> Particles[Particles]
+    end
+```
 
-Native presentation integrates observer input on the input clock and publishes the camera pose and speed. Unreal applies the pose to its camera actor.
+| Native system | Clock |
+| --- | --- |
+| Explosions | Completed simulation ticks, including renderer aging/expiry. |
+| HUD | Fixed cadence over visual time. |
+| Sparks | Visual time, shared with renderer. |
+| Observer camera | Observer-routed input time. |
 
-Native presentation turns laser impacts into spark bursts and advances their clock with visual frame time. Unreal converts the borrowed bursts to renderer space and submits them to GPU particle storage.
+Visual time freezes while paused unless the frame contains completed ticks.
 
-Normal completion keeps the level alive until Unreal has received its final frame. A return, replacement launch, or shutdown consumes any pending terminal result before releasing that level. An unfinished run closes with `WorldEnd`.
+## Level lifecycle
 
-Application owns failure details. Interactive level launch or world-readiness failures recover to the main menu. Direct-launch construction errors and readiness probes return failures to the caller. A failed menu recovery terminates the run. Cleanup retains the first failure and reports further failures in order.
+```mermaid
+flowchart TD
+    Build[Construct ActiveLevel] --> Ready[Await world/initialization]
+    Ready --> Run[Present/advance]
+    Ready -->|tick-zero completion| Final[Deliver final frame before releasing storage]
+    Run -->|completion| Final
+    Final --> Result[Consume pending result]
+    Ready -->|cancel/replace/quit| Close[Close]
+    Run -->|return/replace/quit| Close
+    Final -->|return/replace/quit| Close
+    Close -->|pending result| Result
+    Close -->|unfinished| Stop["Stop: WorldEnd<br/>Benchmark duration: DurationReached"]
+    Stop --> Finish[Record result/finish presentation]
+    Result --> Finish
+    Finish --> Release[Destroy ActiveLevel/rewind arena]
+    Release --> Next[Return/replace/shutdown]
+```
+
+[Application failure handling](native/player/README.md#failure-handling).
 
 [Host API](native/player/include/ioj/host/game_host_api.h)
 
@@ -78,8 +121,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A[application.scm] --> App[Application]
-    App -->|start-levels-paused| Launch[Level launch options]
-    Launch --> Run[Running level]
+    App -->|start-levels-paused| Run[Running level]
 
     Controls[default-controls.scm] --> Defaults
     Defaults[user-defaults.scm] -->|factory values| Personal[preferences.scm]
@@ -111,20 +153,9 @@ flowchart TD
 
 [Level authoring guide](LevelScripts/README.md)
 
-## Save-game structure
+## Profiles and saves
 
-```mermaid
-flowchart TD
-    Dir[Save directory] --> Sel["selection.bsave<br/>Version and active_profile_id"]
-    Dir --> Profiles["Profile files<br/>One .bsave per profile ID"]
-    Sel -.->|active_profile_id selects the matching filename| Profiles
-    Profiles --> Version[Schema version]
-    Profiles --> Metadata["Profile metadata<br/>ID, display name, creation time"]
-    Profiles --> History[Score history]
-    History -->|one record per saved result| Score["Level name, date and team<br/>Outcome, end reason, kills and elapsed time"]
-```
-
-[Profiles and saves](native/profiles/README.md)
+[Profile ownership, storage and score history](native/profiles/README.md)
 
 ## Fixed tick
 
@@ -140,8 +171,16 @@ flowchart TD
     B -->|terminal result| Stop[Stopped]
 ```
 
-An issued entity ID identifies one incarnation for the lifetime of the level, including after death. Current row handles expire at resolution commit, where swap removal can move survivors. Borrowed column views expire on structural mutation.
+| Reference | Validity |
+| --- | --- |
+| Entity ID | One incarnation for the level lifetime, including after death. |
+| Row handle | Expires at resolution commit; swap removal can move survivors. |
+| Borrowed column view | Expires on structural mutation. |
 
-Tick-zero initialization can complete the level. Each advance dispatches tick-end events before adding simulation time, including while paused, and after each completed tick. A queued pause remains observable for one advance before a following resume. The first terminal event fixes the result at the current completed tick.
+* Tick zero may complete the level.
+* Dispatch tick-end events before adding time (even paused) and after each tick.
+* Observe queued pause for one advance before resume.
+* First terminal event fixes the result at the completed tick.
+* One presentation frame may follow multiple fixed ticks.
 
-Native can advance several fixed ticks before Unreal receives the next presentation frame. [Level timing](LevelScripts/docs/logic.md)
+[Level timing](LevelScripts/docs/logic.md)
