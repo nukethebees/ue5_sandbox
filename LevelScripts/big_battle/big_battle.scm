@@ -24,16 +24,28 @@
   (copy-with scene
     :description "Four fleets fight over the flagships. A shared Royal Jelly deposit supplies the four factions' trade outposts."
     :relationships (team-relationships
-      (enemies '(blue red) '(blue green) '(blue magenta) '(blue white) '(blue yellow)
-               '(red green) '(red magenta) '(red white) '(red yellow)
-               '(green magenta) '(green white) '(green yellow)
-               '(magenta white) '(magenta yellow) '(white yellow)))
+      (enemies 
+        '(blue red) 
+        '(blue green) 
+        '(blue magenta) 
+        '(blue white) 
+        '(blue yellow)
+        '(red green) 
+        '(red magenta) 
+        '(red white) 
+        '(red yellow)
+        '(green magenta) 
+        '(green white) 
+        '(green yellow)
+        '(magenta white) 
+        '(magenta yellow) 
+        '(white yellow)))
     :entities (append (level-ref scene :entities) battle-economy)
     :settings (merge-settings
       game-settings
       (level-ref scene :settings)
       (settings
-        :tick (tick :time-scale 5)
+        :tick (tick :time-scale 1)
         :collision-grid (collision-grid
           :cell-size (list (q 50 m) (q 50 m) (q 50 m))
           :level-size battle-extent)
