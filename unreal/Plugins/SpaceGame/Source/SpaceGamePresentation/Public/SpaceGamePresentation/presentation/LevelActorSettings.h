@@ -77,4 +77,6 @@ struct SPACEGAMEPRESENTATION_API FLevelVisualConfig {
     ioj::settings::Presentation presentation;
     ioj::presentation::EntityOverlayHealthMaximums health_maximums;
     int32 laser_instance_reserve{};
+    UStaticMesh* mine_mesh{};
+    UStaticMesh* missile_mesh{};
 };

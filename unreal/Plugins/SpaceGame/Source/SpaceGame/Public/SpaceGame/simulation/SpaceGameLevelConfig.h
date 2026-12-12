@@ -77,7 +77,9 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 entity_overlay,
                 setup.presentation,
                 setup.health_maximums,
-                setup.laser_reserve};
+                setup.laser_reserve,
+                mine_mesh,
+                missile_mesh};
     }
     [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,
@@ -93,6 +95,12 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FLaserProjectileConfig laser_projectiles;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    TObjectPtr<UStaticMesh> mine_mesh;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    TObjectPtr<UStaticMesh> missile_mesh;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FCapitalShipConfig capital_ships;

@@ -112,6 +112,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     meshes[CapitalShip] = config->capital_ships.mesh;
     meshes[Fighter] = config->fighters.mesh;
     meshes[Turret] = config->turrets.mesh;
+    meshes[Mine] = config->mine_mesh;
     for (auto const type : EnumTraits<sim::EntityType>::values) {
         if (!IsValid(meshes[type])) {
             return ioj::err<Result>(FString::Printf(TEXT("Missing collision mesh for %s."),
@@ -135,6 +136,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     geometry.capital_ship = box(CapitalShip);
     geometry.fighter = box(Fighter);
     geometry.turret = box(Turret);
+    geometry.mine = box(Mine);
 
     auto definitions{levels::authoring::read_entity_definitions(*level_scripts_directory())};
     if (!definitions) {
