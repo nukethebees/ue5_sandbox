@@ -78,6 +78,16 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
                 simulation.entity_tables().health.const_view<EntityType::Fighter>(),
                 entities.teams());
         }
+        case EntityType::Mine: {
+            auto const mines{simulation.mines()};
+            return observe_entity_columns(
+                id,
+                mines.entity_ids(),
+                mines.view_locations().resolve(),
+                {},
+                simulation.entity_tables().health.const_view<EntityType::Mine>(),
+                {});
+        }
         case EntityType::Turret: {
             auto const& view{access.turrets()};
             auto const entities{view.get_entities()};

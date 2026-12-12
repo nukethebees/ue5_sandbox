@@ -293,6 +293,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
                              0.f,
                              data.runtime.capital_ships.spawn_delay);
     tests::add_turret_spawn(data, Vector3f{500.f, 500.f, 0.f}, {}, Team::Blue);
+    data.runtime.mine_positions.push_back({50000.f, -50000.f, 0.f});
 
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
     simulation.start();
@@ -308,6 +309,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
     expected_ids[EntityType::CapitalShip] =
         simulation.capital_ships().get_entities().entity_ids()[0];
     expected_ids[EntityType::Fighter] = fighter_ids[0];
+    ASSERT_EQ(simulation.mines().num(), 1U);
+    expected_ids[EntityType::Mine] = simulation.mines().entity_ids()[0];
     auto const& spatial_queries{simulation.spatial_query_manager()};
     auto const& grid{SpatialQueryManagerTestAccess::uniform_grid(spatial_queries)};
     auto const& entity_aabbs{spatial_queries.local_entity_bounds()};

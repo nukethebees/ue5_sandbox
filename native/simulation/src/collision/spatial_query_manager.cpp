@@ -312,14 +312,16 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
-        return collect_entities_in_range(
-            grid,
-            lookups,
-            locations_,
-            origin,
-            radius,
-            out_entities,
-            [team](EntityId, Team const candidate_team) { return candidate_team != team; });
+        return collect_entities_in_range(grid,
+                                         lookups,
+                                         locations_,
+                                         origin,
+                                         radius,
+                                         out_entities,
+                                         [team](EntityId id, Team const candidate_team) {
+                                             return id.entity_type() != EntityType::Mine &&
+                                                    candidate_team != team;
+                                         });
     }
 }
 
@@ -443,6 +445,7 @@ void SpatialQueryManager::bind_motion(LevelReadAccess const& level) {
         level.capitals().get_entities().view_locations().resolve();
     locations_[EntityType::Fighter] = level.fighters().entities().view_locations().resolve();
     locations_[EntityType::Turret] = level.turrets().get_entities().view_locations().resolve();
+    locations_[EntityType::Mine] = level.mines().view_locations().resolve();
     velocities_[EntityType::Fighter] = level.fighters().entities().view_velocities().resolve();
     if (auto const* player{level.player()}) {
         auto const& physical{player->physical_state()};

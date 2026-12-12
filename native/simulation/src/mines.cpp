@@ -1,0 +1,63 @@
+#include <ioj/sim/mines.h>
+
+#include <ioj/sim/batch_operations.h>
+#include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/explosions.h>
+
+namespace ioj::sim {
+void Mines::initialise(std::span<Vector3f const> positions,
+                       EntityLedger& ledger,
+                       EntityTables& tables) {
+
+    auto const count{static_cast<std::uint32_t>(positions.size())};
+    entities_.set_num(count);
+    auto const rows{entities_.view()};
+    auto const locations{rows.view_locations().resolve()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        locations.set(i, positions[i]);
+    }
+    auto const ids{rows.entity_ids()};
+    ledger.record_spawns(EntityType::Mine, Team{}, Health{1}, ids);
+    tables.health.initialise_entities<EntityType::Mine>(ids, Health{1});
+    publish(tables);
+}
+
+void Mines::publish(EntityTables& tables) const {
+    tables.publish<EntityType::Mine>(entities_.const_view().entity_ids(), {}, Health{1});
+}
+
+void Mines::resolve(EntityTables& tables,
+                    DamageQueue const& damage,
+                    Explosions& blasts,
+                    EntityDeathInfo& deaths) {
+    auto const events{damage.events_for(EntityType::Mine)};
+    auto const health{tables.health.view<EntityType::Mine>()};
+    auto const handles{tables.lookups.for_type(EntityType::Mine).entries()};
+    auto const locations{entities_.const_view().view_locations().resolve()};
+    for (auto const id : events.damaged_entities()) {
+        if (is_dead(health.health(id))) {
+            continue;
+        }
+        health.set_health(id, Health{0});
+        auto const row{handles[id.index()].index()};
+        auto const location{locations[row]};
+        removals_.push_back(row);
+        deaths.add(DeathReason::Unknown, id, EntityId{}, location);
+        blasts.enqueue({location, mine_explosion});
+    }
+}
+
+void Mines::commit_removals(EntityTables& tables) {
+    if (removals_.empty()) {
+        return;
+    }
+    sort_removal_indices(removals_);
+    tables.lookups.for_type(EntityType::Mine)
+        .retire_rows(entities_.const_view().entity_ids(), removals_);
+    entities_.remove_at_swap(removals_);
+    removals_.clear();
+}
+}

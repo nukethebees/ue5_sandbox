@@ -30,9 +30,9 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
     }
     using enum EntityType;
     expect_enum_contracts(
-        std::array{PlayerShip, Turret, CapitalShip, Fighter},
-        std::array{"player_ship", "turret", "capital_ship", "capital_ship_fighter"});
-    EXPECT_EQ(enum_count<EntityType>(), 4U);
+        std::array{PlayerShip, Turret, CapitalShip, Fighter, Mine},
+        std::array{"player_ship", "turret", "capital_ship", "capital_ship_fighter", "mine"});
+    EXPECT_EQ(enum_count<EntityType>(), 5U);
 }
 
 TEST(NativeEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {

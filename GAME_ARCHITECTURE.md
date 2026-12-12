@@ -162,10 +162,10 @@ flowchart TD
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns, publish lookups and bind motion views"]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns, publish lookups and take queued explosions"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
-    T --> A["Action<br/>Trace against the published grid, move, then rebuild for overlaps including spawns"]
-    A --> R["Resolution<br/>Apply damage and evaluate level logic"]
+    T --> A["Action<br/>Trace projectiles, move, then rebuild for overlaps and due explosions"]
+    A --> R["Resolution<br/>Apply damage, queue mine detonations and evaluate level logic"]
     R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
     C -->|row handles expire| B
     B -->|terminal result| Stop[Stopped]
@@ -181,6 +181,7 @@ flowchart TD
 * Dispatch tick-end events before adding time (even paused) and after each tick.
 * Observe queued pause for one advance before resume.
 * First terminal event fixes the result at the completed tick.
-* One presentation frame may follow multiple fixed ticks.
+* Missile impacts and mine triggers enqueue a blast for the next fixed tick. Each blast applies full damage once per intersecting world collision box, regardless of team or line of sight. A mine triggers once on any hit or overlap. Mines contribute no team population or kill credit.
+* One presentation frame may follow multiple fixed ticks. Explosion events retain the damage tick for effect playback.
 
 [Level timing](LevelScripts/docs/logic.md)

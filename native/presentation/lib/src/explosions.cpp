@@ -129,6 +129,8 @@ auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
             auto const location{events.death_locations[death_index]};
             using enum sim::EntityType;
             switch (events.victims[death_index].entity_type()) {
+                case Mine:
+                    break;
                 case PlayerShip:
                     append(death_tick, {location, player_style_});
                     break;
