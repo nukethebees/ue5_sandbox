@@ -42,7 +42,7 @@ Use the `debug-editor` target to wait for a debugger. Regenerate schema outputs 
 
 After changing preset definitions, rerun `python cmake/presets/generate.py`. Check the generated presets with `python cmake/presets/generate.py --check`. Edit Unreal modules in their `.Build.cs` files and targets in their `.Target.cs` files.
 
-Press **Play** in the editor to start the game. Hold the right mouse button and drag to steer. The ring marks full turn. Release to recentre. Fire an unguided missile with the middle mouse button or gamepad A. Each press fires once when the cooldown has elapsed.
+Press **Play** in the editor to start the game. Controls are listed in the options menu.
 
 ## Other builds
 
