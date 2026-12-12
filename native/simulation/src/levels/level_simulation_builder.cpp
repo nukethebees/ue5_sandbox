@@ -1,13 +1,17 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 
 #include <ioj/column_math.h>
+#include <ioj/diagnostics.h>
 #include <ioj/expected.h>
+#include <ioj/levels/minefield.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <utility>
@@ -61,6 +65,9 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));
     }
 
+    if (data.mine_positions.size() > entity_lifetime_capacities[EntityType::Mine]) {
+        errors.emplace_back("Level exceeds the mine identity capacity");
+    }
     auto check_spawn =
         [&](EntityType const type, Vector3f const position, Quaternion4f const rotation) {
             auto const bounds{collision::make_entity_world_bounds(
@@ -78,6 +85,9 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                 }
             }
         };
+    for (auto const position : data.mine_positions) {
+        check_spawn(EntityType::Mine, position, Quaternion4f{});
+    }
     if (data.player) {
         check_spawn(EntityType::PlayerShip,
                     Vector3f{data.player->transform.location},
@@ -135,6 +145,39 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             1, "Player input was supplied for a level without a player entity");
     }
     apply_settings(settings, inputs);
+    auto const& mine{settings.entity_geometry.mine};
+    auto const half{mine.half_extents};
+    if ((!definition.mines().empty() || !definition.minefields().empty()) &&
+        (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
+        return ioj::err<LevelSimulationBuildResult>(1, "Mines require exported mine mesh bounds");
+    }
+    for (auto const& placement : definition.mines()) {
+        inputs.mine_positions.push_back(placement.position);
+    }
+    auto const capacity{entity_lifetime_capacities[EntityType::Mine]};
+    if (inputs.mine_positions.size() > capacity) {
+        return ioj::err<LevelSimulationBuildResult>(1, "Too many individual mine placements");
+    }
+    std::size_t field_index{};
+    for (auto const& field : definition.minefields()) {
+        ++field_index;
+        if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents) ||
+            field.radius < 0.f) {
+            return ioj::err<LevelSimulationBuildResult>(1, "Invalid minefield dimensions");
+        }
+        auto limited{field};
+        auto const remaining{capacity - static_cast<std::uint32_t>(inputs.mine_positions.size())};
+        limited.count = std::min(field.count, remaining);
+        auto const positions{levels::minefield_positions(limited, mine)};
+        if (positions.size() < field.count) {
+            log_error(std::format("Warning: minefield {} requested {} mines, capped at {}",
+                                  field_index,
+                                  field.count,
+                                  positions.size()));
+        }
+        inputs.mine_positions.insert(
+            inputs.mine_positions.end(), positions.begin(), positions.end());
+    }
     auto const grid{inputs.collision.grid_spec};
     auto const half_size{collision::grid_half_size(grid)};
     for (auto const& box : definition.static_collision()) {
