@@ -2,6 +2,7 @@ add_library(native-levels STATIC)
 target_sources(native-levels
   PRIVATE
     lib/src/level_definition.cpp
+    lib/src/minefield.cpp
     lib/src/entity_validation.cpp
     lib/src/logic_validation.cpp
     lib/src/logic_payload_store.cpp
