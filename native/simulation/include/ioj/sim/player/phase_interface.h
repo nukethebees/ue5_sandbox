@@ -14,8 +14,12 @@ class InitialisationInterface {
     InitialisationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger) {
-        simulation_.initialise(spawn, tables, ledger);
+    void initialise(PlayerSpawnData const& spawn,
+                    EntityTables& tables,
+                    EntityLedger& ledger,
+                    SimClock const& clock,
+                    float missile_cooldown) {
+        simulation_.initialise(spawn, tables, ledger, clock, missile_cooldown);
     }
 
     friend struct sim::LevelSim;

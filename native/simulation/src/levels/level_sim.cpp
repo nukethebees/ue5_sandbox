@@ -139,7 +139,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
         auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
         player::InitialisationInterface{simulation}.initialise(
-            *data.player, entity_tables_, entity_ledger_);
+            *data.player, entity_tables_, entity_ledger_, clock_, data.missiles.fire_cooldown);
     }
 
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(
@@ -147,6 +147,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
+    missiles_.initialise(data.missiles, static_cast<float>(clock_.tick_period()));
     explosions_.initialise(data.mines.explosion, data.missiles.explosion);
 }
 
@@ -224,6 +225,7 @@ void LevelSim::advance_tick(float const tick_period) {
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
 
+        missiles_.commit_launches();
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
@@ -316,13 +318,15 @@ void LevelSim::advance_tick(float const tick_period) {
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
+                    missiles_.simulate(spatial_queries_, explosions_, phase_memory);
                     explosions_.resolve(
                         spatial_queries_, damage_queue_, frame_events_.explosions, phase_memory);
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     auto const before{player_ship_simulation_->physical_state().transform};
-                    player::ActionInputs const inputs{lasers_simulation_, frame_events_.player};
+                    player::ActionInputs const inputs{
+                        lasers_simulation_, frame_events_.player, missiles_};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
                     track_player_movement(player_ship_simulation_->unique_entity_id,
                                           before,
@@ -429,6 +433,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
+                missiles_.commit_removals();
             }
 
             capital_ships_commit.finish_action();

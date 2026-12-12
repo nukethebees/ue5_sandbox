@@ -630,6 +630,26 @@ TEST_F(SdlPlayerInput, PointerReleaseFollowsMenuPressAcrossContextChange) {
     EXPECT_EQ(view.actions.size(), 2u);
 }
 
+TEST_F(LogicalPlayerInput, SecondaryFireOnlyEmitsPressEdges) {
+    ioj::testing::set_bindings(
+        settings_.bindings,
+        {
+            {FlightMapping::FlightFireSecondaryKeyboardMouse, PhysicalKey::MiddleMouseButton},
+            {FlightMapping::FlightFireSecondaryGamepad, PhysicalKey::GamepadFaceButtonBottom},
+        });
+    InputSystem input{*window_, settings_, {}, endpoint_};
+    input.synchronize({InputContext::Gameplay}, {});
+    batch_.pointer_button({}, PhysicalKey::MiddleMouseButton, ButtonState::Pressed, 1);
+    batch_.pointer_button({}, PhysicalKey::MiddleMouseButton, ButtonState::Released, 1);
+    batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Pressed);
+    batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Pressed, true);
+    batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Released);
+    map(input);
+    using enum sim::player::PlayerInputKind;
+    EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
+                                   std::array{FireSecondaryPressed, FireSecondaryPressed}));
+}
+
 TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocus) {
     ioj::testing::set_bindings(
         settings_.bindings,

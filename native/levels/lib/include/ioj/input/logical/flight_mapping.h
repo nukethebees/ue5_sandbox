@@ -35,6 +35,8 @@ enum class FlightMapping : FlightMappingUnderlying {
     FlightEmergencyBrakeGamepad,
     FlightFirePrimaryKeyboardMouse,
     FlightFirePrimaryGamepad,
+    FlightFireSecondaryKeyboardMouse,
+    FlightFireSecondaryGamepad,
 };
 [[nodiscard]] constexpr auto
     try_parse_serialized_flight_mapping(std::string_view const value) noexcept
@@ -116,6 +118,12 @@ enum class FlightMapping : FlightMappingUnderlying {
             }
             return std::nullopt;
         }
+        case 28ULL: {
+            if (value == "Flight.FireSecondary.Gamepad") {
+                return FlightMapping::FlightFireSecondaryGamepad;
+            }
+            return std::nullopt;
+        }
         case 29ULL: {
             if (value == "Flight.EmergencyBrake.Gamepad") {
                 return FlightMapping::FlightEmergencyBrakeGamepad;
@@ -134,6 +142,12 @@ enum class FlightMapping : FlightMappingUnderlying {
             }
             return std::nullopt;
         }
+        case 34ULL: {
+            if (value == "Flight.FireSecondary.KeyboardMouse") {
+                return FlightMapping::FlightFireSecondaryKeyboardMouse;
+            }
+            return std::nullopt;
+        }
         case 35ULL: {
             if (value == "Flight.EmergencyBrake.KeyboardMouse") {
                 return FlightMapping::FlightEmergencyBrakeKeyboardMouse;
@@ -146,7 +160,7 @@ enum class FlightMapping : FlightMappingUnderlying {
     }
 }
 
-inline constexpr std::array<FlightMapping, 8ULL> flight_mapping_gamepad_mapping_values{
+inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_values{
     FlightMapping::GeneralPauseGamepad,
     FlightMapping::FlightPitchGamepad,
     FlightMapping::FlightYawGamepad,
@@ -155,6 +169,7 @@ inline constexpr std::array<FlightMapping, 8ULL> flight_mapping_gamepad_mapping_
     FlightMapping::FlightBoostGamepad,
     FlightMapping::FlightEmergencyBrakeGamepad,
     FlightMapping::FlightFirePrimaryGamepad,
+    FlightMapping::FlightFireSecondaryGamepad,
 };
 
 [[nodiscard]] constexpr auto is_gamepad_mapping(FlightMapping const value) noexcept -> bool {
@@ -183,6 +198,9 @@ inline constexpr std::array<FlightMapping, 8ULL> flight_mapping_gamepad_mapping_
         case FlightMapping::FlightFirePrimaryGamepad: {
             return true;
         }
+        case FlightMapping::FlightFireSecondaryGamepad: {
+            return true;
+        }
         default:
             return false;
     }
@@ -191,7 +209,7 @@ inline constexpr std::array<FlightMapping, 8ULL> flight_mapping_gamepad_mapping_
 template <>
 inline constexpr MinMax<FlightMapping> enum_range<FlightMapping>{
     FlightMapping::GeneralPauseKeyboardMouse,
-    FlightMapping::FlightFirePrimaryGamepad,
+    FlightMapping::FlightFireSecondaryGamepad,
 };
 
 template <>
@@ -214,12 +232,14 @@ struct EnumTraits<FlightMapping> {
         FlightMapping::FlightEmergencyBrakeGamepad,
         FlightMapping::FlightFirePrimaryKeyboardMouse,
         FlightMapping::FlightFirePrimaryGamepad,
+        FlightMapping::FlightFireSecondaryKeyboardMouse,
+        FlightMapping::FlightFireSecondaryGamepad,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<FlightMapping>() noexcept -> std::size_t {
-    return 17ULL;
+    return 19ULL;
 }
 
 template <>
@@ -230,9 +250,10 @@ inline constexpr auto enum_strings<FlightMapping, Serialized>{
         "Gamepad\000Flight.Steer.KeyboardMouse\000Flight.Accelerate.KeyboardMouse\000Flight."
         "Accelerate.Gamepad\000Flight.Brake.KeyboardMouse\000Flight.Brake.Gamepad\000Flight.Boost."
         "KeyboardMouse\000Flight.Boost.Gamepad\000Flight.EmergencyBrake.KeyboardMouse\000Flight."
-        "EmergencyBrake.Gamepad\000Flight.FirePrimary.KeyboardMouse\000Flight.FirePrimary.Gamepad",
-        std::array<std::uint16_t, 18>{
-            0, 28, 50, 77, 98, 123, 142, 169, 201, 227, 254, 275, 302, 323, 359, 389, 422, 449},
+        "EmergencyBrake.Gamepad\000Flight.FirePrimary.KeyboardMouse\000Flight.FirePrimary."
+        "Gamepad\000Flight.FireSecondary.KeyboardMouse\000Flight.FireSecondary.Gamepad",
+        std::array<std::uint16_t, 20>{0,   28,  50,  77,  98,  123, 142, 169, 201, 227,
+                                      254, 275, 302, 323, 359, 389, 422, 449, 484, 513},
     },
 };
 } // namespace ioj

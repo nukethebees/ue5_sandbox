@@ -22,8 +22,9 @@
 (defmacro action-bits
   (&rest entries)
   `(splice
-    ,@(for/list ((name action) entries)
-        `(member ,name bool :bits 1 :enum-accessor (@DigitalAction ,action)))))
+    ,@(for/list
+      ((name action) entries)
+      `(member ,name bool :bits 1 :enum-accessor (@DigitalAction ,action)))))
 
 (schema game_input_actions
   :header "native/levels/lib/include/ioj/input/logical/actions.h"
@@ -37,6 +38,7 @@
     (value Brake)
     (value EmergencyBrake)
     (value Fire)
+    (value FireSecondary)
     (value HoldToSteer)
     (value ObserverRight)
     (value ObserverLeft)
@@ -166,6 +168,7 @@
       (brake Brake)
       (emergency_brake EmergencyBrake)
       (fire Fire)
+      (fire_secondary FireSecondary)
       (hold_to_steer HoldToSteer)
       (observer_right ObserverRight)
       (observer_left ObserverLeft)
@@ -194,16 +197,20 @@
 (defmacro keyboard-keys
   (&rest keys)
   `(splice
-    ,@(for/list ((name code spelling) keys)
-        `(value ,name :value ,code :serialized-name ,spelling
-          :groups (keyboard_key keyboard_mouse_button)))))
+    ,@(for/list
+      ((name code spelling) keys)
+      `(value
+        ,name
+        :value ,code
+        :serialized-name ,spelling
+        :groups (keyboard_key keyboard_mouse_button)))))
 
 (defmacro labeled-keys
   (groups &rest keys)
   `(splice
-    ,@(for/list ((name code spelling label) keys)
-        `(value ,name :value ,code :serialized-name ,spelling
-          :display-name ,label :groups ,groups))))
+    ,@(for/list
+      ((name code spelling label) keys)
+      `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups ,groups))))
 
 (schema physical_key
   :header "native/levels/lib/include/ioj/input/physical/physical_key.h"
@@ -412,6 +419,10 @@
     (value FlightFirePrimaryKeyboardMouse :serialized-name "Flight.FirePrimary.KeyboardMouse")
     (value FlightFirePrimaryGamepad
       :serialized-name "Flight.FirePrimary.Gamepad"
+      :groups (gamepad_mapping))
+    (value FlightFireSecondaryKeyboardMouse :serialized-name "Flight.FireSecondary.KeyboardMouse")
+    (value FlightFireSecondaryGamepad
+      :serialized-name "Flight.FireSecondary.Gamepad"
       :groups (gamepad_mapping))
     (projections (cpp))))
 

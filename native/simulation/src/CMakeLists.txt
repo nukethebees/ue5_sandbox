@@ -154,6 +154,7 @@ target_sources(native-simulation
     expressions/timers.cpp
     overlap_handler.cpp
     explosions.cpp
+    missiles.cpp
     sim_time.cpp
     collision/spatial_query_manager.cpp
     step_response.cpp

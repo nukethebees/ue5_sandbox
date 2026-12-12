@@ -61,6 +61,8 @@ struct PlayerSpawnData {
 #endif
 // Simulate the controlled ship from player commands.
 struct Sim {
+    using CooldownTicks = SimTick::value_type;
+
     /* **************************************** */
     // Construction and configuration
     /* **************************************** */
@@ -113,7 +115,10 @@ struct Sim {
     Transform3f middle_socket{Transform3f{}};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
-    float laser_shot_cooldown{0.f};
+    CooldownTicks laser_cooldown_period_{};
+    CooldownTicks missile_cooldown_period_{};
+    CooldownTicks laser_cooldown_{};
+    CooldownTicks missile_cooldown_{};
     std::int32_t lasers_fired_this_burst{0};
     std::int32_t lasers_per_burst{3};
     LaserFiringState laser_firing_mode{LaserFiringState::idle};
@@ -123,7 +128,11 @@ struct Sim {
     /* **************************************** */
     // Tick phases
     /* **************************************** */
-    void initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger);
+    void initialise(PlayerSpawnData const& spawn,
+                    EntityTables& tables,
+                    EntityLedger& ledger,
+                    SimClock const& clock,
+                    float missile_cooldown);
     void update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock);
     void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
     void think(float dt, PlayerEvents& events);
@@ -168,6 +177,8 @@ struct Sim {
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
     bool fire_requested_{};
+    enum class SecondaryFire { Idle, Requested };
+    SecondaryFire secondary_fire_{};
     PlayerSimConfig config_{};
     Health max_health_{1000};
     PlayerInputEvents input_queue_;

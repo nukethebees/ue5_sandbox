@@ -107,6 +107,16 @@ auto flight_controls() -> std::span<FlightControlDescriptor const> {
             BindingGroup::Combat,
         },
         FlightControlDescriptor{
+            "Fire Secondary",
+            FlightMapping::FlightFireSecondaryKeyboardMouse,
+            BindingGroup::Combat,
+        },
+        FlightControlDescriptor{
+            "Fire Secondary",
+            FlightMapping::FlightFireSecondaryGamepad,
+            BindingGroup::Combat,
+        },
+        FlightControlDescriptor{
             "Pause",
             FlightMapping::GeneralPauseKeyboardMouse,
             BindingGroup::Utility,
@@ -137,6 +147,8 @@ constexpr std::array digital_bindings{
     DigitalBinding{FlightMapping::FlightEmergencyBrakeGamepad, DigitalAction::EmergencyBrake},
     DigitalBinding{FlightMapping::FlightFirePrimaryKeyboardMouse, DigitalAction::Fire},
     DigitalBinding{FlightMapping::FlightFirePrimaryGamepad, DigitalAction::Fire},
+    DigitalBinding{FlightMapping::FlightFireSecondaryKeyboardMouse, DigitalAction::FireSecondary},
+    DigitalBinding{FlightMapping::FlightFireSecondaryGamepad, DigitalAction::FireSecondary},
 };
 struct TurnBinding {
     FlightMapping mapping;

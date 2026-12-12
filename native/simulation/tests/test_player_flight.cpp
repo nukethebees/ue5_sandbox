@@ -69,6 +69,73 @@ TEST(PlayerFlight, WeaponModeCommandsAreConsumedInOrderByTheNextFixedTick) {
     EXPECT_EQ(ship.laser_trigger_mode, ShipTriggerMode::FullAuto);
 }
 
+TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
+    auto data{make_data().compile()};
+    data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    simulation.start();
+    constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
+    simulation.append_player_input({.events = press});
+    simulation.advance(3.1 * simulation.clock().tick_period());
+    auto const& events{simulation.read_access().frame_events()};
+    ASSERT_EQ(events.ticks.size(), 3U);
+    EXPECT_EQ(events.ticks[1].explosions, 1U);
+    EXPECT_EQ(events.ticks[2].explosions, 1U);
+    ASSERT_EQ(events.explosions.size(), 1U);
+    EXPECT_NEAR(events.explosions[0].location.x(), 600.f, 0.01f);
+}
+
+TEST(PlayerFlight, MissileExpiresAtRangeBeforeScenery) {
+    auto data{make_data().compile()};
+    data.missiles.max_distance = PositiveFinite<float>{300.f};
+    data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    simulation.start();
+    constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
+    simulation.append_player_input({.events = press});
+    advance_ticks(simulation, 2);
+    EXPECT_EQ(simulation.missiles().num(), 0U);
+    advance_ticks(simulation, 1);
+    EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
+}
+
+TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
+    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    simulation.start();
+    constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
+    simulation.append_player_input({.events = press});
+    advance_ticks(simulation, 2);
+    ASSERT_EQ(simulation.missiles().num(), 1U);
+    auto const first{simulation.missiles().view_locations().resolve()[0]};
+    simulation.append_player_input({.events = press});
+    advance_ticks(simulation, 60);
+    ASSERT_EQ(simulation.missiles().num(), 1U);
+    auto const second{simulation.missiles().view_locations().resolve()[0]};
+    EXPECT_NEAR(second.x() - first.x(), 50000.f, 1.f);
+    EXPECT_FLOAT_EQ(first.y(), second.y());
+    EXPECT_FLOAT_EQ(first.z(), second.z());
+    simulation.append_player_input({.events = press});
+    advance_ticks(simulation, 2);
+    EXPECT_EQ(simulation.missiles().num(), 2U);
+}
+
+TEST(PlayerFlight, MissileDetonatesOnImpact) {
+    auto data{make_data()};
+    add_capital_spawn(data, {600, 0, 0}, Team::Blue, 999.f);
+    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
+    auto const initial{simulation.entity_tables().health.health(id)};
+    simulation.start();
+    constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
+    simulation.append_player_input({.events = press});
+    advance_ticks(simulation, 2);
+    EXPECT_EQ(simulation.missiles().num(), 0U);
+    auto const& blasts{simulation.read_access().frame_events().explosions};
+    ASSERT_EQ(blasts.size(), 1U);
+    EXPECT_NEAR(blasts.front().location.x(), 590.f, 0.01f);
+    EXPECT_LT(simulation.entity_tables().health.health(id), initial);
+}
+
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
     LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
     simulation.start();

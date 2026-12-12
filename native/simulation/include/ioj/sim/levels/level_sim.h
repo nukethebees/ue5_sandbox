@@ -19,6 +19,7 @@
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/tick_player_ship_state.h>
+#include <ioj/sim/missiles.h>
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>
@@ -103,6 +104,7 @@ struct LevelSim {
     }
 
     auto lasers() const -> lasers::Sim const& { return lasers_simulation_; }
+    auto missiles() const { return missiles_.entities(); }
     auto capital_ships() const -> capital_ships::Sim const& { return capital_ships_simulation_; }
     auto fighters() const -> fighters::Sim const& { return fighters_simulation_; }
     auto turrets() const -> turrets::Sim const& { return turrets_simulation_; }
@@ -150,6 +152,7 @@ struct LevelSim {
     EntityLedger entity_ledger_{memory_manager_.level_memory()};
     DamageQueue damage_queue_{memory_manager_.level_memory()};
     Explosions explosions_{memory_manager_.level_memory()};
+    Missiles missiles_{memory_manager_.level_memory()};
     EntityTables entity_tables_{memory_manager_.level_memory()};
     SpatialQueryManager spatial_queries_{memory_manager_.level_memory()};
     OverlapHandler overlap_handler_;

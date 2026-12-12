@@ -20,6 +20,7 @@ enum class PlayerInputKind : PlayerInputKindUnderlying {
     EmergencyBrakeReleased,
     FirePressed,
     FireReleased,
+    FireSecondaryPressed,
     UpgradeLaser,
     NextTriggerMode,
     PreviousTriggerMode,
