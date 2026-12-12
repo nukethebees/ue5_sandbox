@@ -54,6 +54,14 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     fighter_instances_->SetupAttachment(RootComponent);
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
     turret_instances_->SetupAttachment(RootComponent);
+    mine_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Mines"));
+    missile_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Missiles"));
+    for (auto* component : {mine_instances_.Get(), missile_instances_.Get()}) {
+        component->SetupAttachment(RootComponent);
+        component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        component->SetGenerateOverlapEvents(false);
+        component->SetCanEverAffectNavigation(false);
+    }
     soft_target_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("SoftTargets"));
     soft_target_instances_->SetupAttachment(RootComponent);
@@ -245,6 +253,8 @@ void ATestBatchOrchestrator::bind_presentation_components() {
                                         .capital_ships = capital_instances_,
                                         .fighters = fighter_instances_,
                                         .turrets = turret_instances_,
+                                        .mines = mine_instances_,
+                                        .missiles = missile_instances_,
                                         .sparks = spark_renderer_,
                                         .explosions = explosion_renderer_,
                                         .soft_targets = soft_target_instances_,
