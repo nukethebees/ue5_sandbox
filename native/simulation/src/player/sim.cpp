@@ -10,6 +10,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
+#include <ioj/sim/missiles.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/transform3f.h>
@@ -152,6 +153,9 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
             case PlayerInputKind::EmergencyBrakeReleased:
                 flight_intent_.held.set_emergency_brake(false);
                 break;
+            case PlayerInputKind::FireSecondaryPressed:
+                secondary_fire_ = SecondaryFire::Requested;
+                continue;
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::burst);
                 lasers_fired_this_burst = 0;
@@ -176,6 +180,12 @@ void Sim::generate_fire_commands() {
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
     state_ = planned_state_;
+    if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested) {
+        auto const socket{get_middle_socket()};
+        inputs.missiles.request_launch(Vector3f{socket.location},
+                                       forward_direction(Rotator3f{socket.rotator()}),
+                                       unique_entity_id);
+    }
     if (std::exchange(fire_requested_, false)) {
         materialize_fire_command(inputs);
         inputs.events.push_back(PlayerEventKind::ShotFired);

@@ -147,6 +147,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
+    missiles_.initialise(data.missiles);
 }
 
 /* **************************************** */
@@ -224,6 +225,7 @@ void LevelSim::advance_tick(float const tick_period) {
         spawn_manager_.commit_carrier_launches(spawn_context);
 
         explosions_.prepare_tick();
+        missiles_.prepare_tick(tick_period);
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
@@ -316,11 +318,13 @@ void LevelSim::advance_tick(float const tick_period) {
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
+                    missiles_.simulate(tick_period, spatial_queries_, explosions_, phase_memory);
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     auto const before{player_ship_simulation_->physical_state().transform};
-                    player::ActionInputs const inputs{lasers_simulation_, frame_events_.player};
+                    player::ActionInputs const inputs{
+                        lasers_simulation_, frame_events_.player, missiles_};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
                     track_player_movement(player_ship_simulation_->unique_entity_id,
                                           before,
@@ -429,6 +433,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
+                missiles_.commit_removals();
             }
 
             capital_ships_commit.finish_action();

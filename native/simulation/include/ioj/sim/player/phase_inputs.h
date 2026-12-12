@@ -7,6 +7,7 @@ class FrameMemoryResource;
 
 namespace ioj::sim {
 class DamageQueue;
+class Missiles;
 class HealthTable;
 struct EntityDeathInfo;
 }
@@ -19,6 +20,7 @@ namespace ioj::sim::player {
 struct ActionInputs {
     lasers::Sim& laser_simulation;
     PlayerEvents& events;
+    Missiles& missiles;
 };
 
 struct ResolutionInputs {

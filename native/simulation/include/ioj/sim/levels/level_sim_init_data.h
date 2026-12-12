@@ -2,6 +2,7 @@
 
 #include <ioj/levels/level_metadata.h>
 #include <ioj/settings/geometry_shapes.h>
+#include <ioj/settings/ordnance.h>
 #include <ioj/settings/tick_settings.h>
 #include <ioj/sim/capital_ships/capital_ship_sim_config.h>
 #include <ioj/sim/collision/cell_coord.h>
@@ -38,6 +39,7 @@ struct LevelSimInitData {
     settings::TickSettings clock_settings{};
 
     LaserSimConfig lasers;
+    settings::Missiles missiles;
     CapitalShipSimConfig capital_ships;
     std::vector<settings::FighterLaunchPoint> fighter_launch_points;
     std::uint16_t column_launch_count{};

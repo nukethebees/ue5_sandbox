@@ -319,6 +319,7 @@
     (value EmergencyBrakeReleased)
     (value FirePressed)
     (value FireReleased)
+    (value FireSecondaryPressed)
     (value UpgradeLaser)
     (value NextTriggerMode)
     (value PreviousTriggerMode)

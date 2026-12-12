@@ -168,6 +168,8 @@ struct Sim {
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
     bool fire_requested_{};
+    enum class SecondaryFire { Idle, Requested };
+    SecondaryFire secondary_fire_{};
     PlayerSimConfig config_{};
     Health max_health_{1000};
     PlayerInputEvents input_queue_;
