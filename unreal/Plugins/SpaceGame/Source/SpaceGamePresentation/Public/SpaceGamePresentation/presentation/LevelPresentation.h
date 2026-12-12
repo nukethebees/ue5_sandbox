@@ -23,6 +23,8 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentationComponents {
     UInstancedStaticMeshComponent* capital_ships{};
     USandboxISMCComponent* fighters{};
     UInstancedStaticMeshComponent* turrets{};
+    UInstancedStaticMeshComponent* mines{};
+    UInstancedStaticMeshComponent* missiles{};
     USparkRendererComponent* sparks{};
     UExplosionEffectRendererComponent* explosions{};
     UInstancedStaticMeshComponent* soft_targets{};
