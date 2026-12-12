@@ -91,6 +91,9 @@ class SANDBOXEDITOR_API AS7LevelAuthoringDocument final : public AInfo {
     UPROPERTY()
     TArray<FS7LevelEntityBinding> entities{};
 
+    UPROPERTY()
+    TArray<TObjectPtr<AActor>> mine_proxies;
+
     UPROPERTY(EditAnywhere, Category = "Viewpoint")
     bool use_observer_camera{};
 

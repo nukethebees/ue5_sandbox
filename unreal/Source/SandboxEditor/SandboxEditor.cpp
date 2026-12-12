@@ -10,6 +10,7 @@
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
 #include <ioj/levels/launch_options.h>
 #include <ioj/paths.h>
+#include <SpaceGame/mines/MineProxy.h>
 #include <SpaceGame/simulation/LevelCollisionHost.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
@@ -261,6 +262,12 @@ void mark_s7_edit(UObject* object, FName property = NAME_None) {
         return;
     }
 
+    if (auto* mine{Cast<ioj::AMineProxy>(actor)}) {
+        if (mine->export_to_script || property == TEXT("export_to_script")) {
+            (*document)->set_needs_export(true);
+        }
+        return;
+    }
     auto const resolved{ioj::editor::resolve_s7_level_actor(*actor)};
     if (!resolved || (!resolved->export_to_script && property != TEXT("export_to_script"))) {
         return;

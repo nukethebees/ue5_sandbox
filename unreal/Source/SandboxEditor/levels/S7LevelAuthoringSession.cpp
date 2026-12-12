@@ -12,7 +12,9 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/paths.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/mines/MineProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -25,6 +27,7 @@
 
 #include <Editor.h>
 #include <Engine/Level.h>
+#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <HAL/FileManager.h>
 #include <Misc/FileHelper.h>
@@ -365,6 +368,22 @@ auto collect_editor_scene(ULevel const& level,
 
     input.static_collision = std::move(*boxes);
     input.entities.clear();
+    input.mines.clear();
+    input.minefields.clear();
+    for (auto const actor : level.Actors) {
+        auto const* mine{Cast<AMineProxy>(actor)};
+        if (!IsValid(mine) || !mine->export_to_script) {
+            continue;
+        }
+        if (!IsValid(document.level_config->mine_mesh)) {
+            return ioj::err<Result>(TEXT("Assign a mine mesh before exporting mines."));
+        }
+        if (auto const* field{Cast<AMinefieldProxy>(mine)}) {
+            input.minefields.push_back(field->definition());
+        } else {
+            input.mines.push_back({Vector3f{mine->GetActorLocation()}});
+        }
+    }
     input.player = {};
     input.camera.reset();
     TMap<AActor const*, FString> bound;
@@ -571,6 +590,35 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
             "Import the editor-config.scm scene in the linked level script before exporting."));
     }
 
+    auto const& geometry{definition->settings().entity_geometry.mine};
+    if (!input->mines.empty() || !input->minefields.empty()) {
+        FLevelCollisionHost::EntityMeshes meshes{};
+        meshes[sim::EntityType::Mine] = document.level_config->mine_mesh;
+        auto const bounds{FLevelCollisionHost::extract_entity_bounds(meshes)};
+        if (!bounds) {
+            return ioj::err<Result>(bounds.error().format());
+        }
+        if (geometry.centre != bounds->centre(sim::EntityType::Mine) ||
+            geometry.half_extents != bounds->half_extents(sim::EntityType::Mine)) {
+            return ioj::err<Result>(
+                TEXT("Mine collision differs from the shared mesh. Run Export Entity Geometry."));
+        }
+    }
+    auto total_mines{definition->mines().size()};
+    for (auto const& field : definition->minefields()) {
+        total_mines += field.count;
+        if (total_mines > sim::entity_lifetime_capacities[sim::EntityType::Mine]) {
+            return ioj::err<Result>(TEXT("The level exceeds the mine capacity."));
+        }
+        auto const available{levels::minefield_positions(field, geometry).size()};
+        if (available < field.count) {
+            return ioj::err<Result>(
+                FString::Printf(TEXT("Minefield requests %u mines but only %llu fit. Reduce the "
+                                     "count or enlarge the field."),
+                                field.count,
+                                static_cast<unsigned long long>(available)));
+        }
+    }
     auto compiled{validate_playable_s7_definition(*definition, *document.level_config)};
     if (!compiled) {
         return ioj::err<Result>(std::move(compiled.error()));
@@ -630,6 +678,12 @@ auto export_s7_editor_config(ULevel& level, AS7LevelAuthoringDocument& document)
     }
 
     if (saved) {
+        document.mine_proxies.RemoveAll([](auto const& proxy) { return !IsValid(proxy); });
+        for (auto const actor : level.Actors) {
+            if (auto* mine{Cast<AMineProxy>(actor)}; IsValid(mine) && mine->export_to_script) {
+                document.mine_proxies.AddUnique(mine);
+            }
+        }
         document.remember_editor_source();
     }
 
@@ -752,6 +806,9 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
                         return false;
                     }
 
+                    if (auto const* mine{Cast<AMineProxy>(actor)}) {
+                        return mine->export_to_script;
+                    }
                     auto const resolved{resolve_s7_level_actor(*actor)};
                     return resolved && resolved->export_to_script;
                 }));
@@ -794,6 +851,15 @@ auto s7_rebuild_targets(ULevel const& level, AS7LevelAuthoringDocument const& do
             targets.unexported.Add(&proxy);
         }
     });
+    for (auto const actor : level.Actors) {
+        if (auto* mine{Cast<AMineProxy>(actor)}; IsValid(mine)) {
+            if (document.mine_proxies.Contains(mine)) {
+                targets.bound.Add(mine);
+            } else if (mine->export_to_script) {
+                targets.unexported.Add(mine);
+            }
+        }
+    }
     return targets;
 }
 
@@ -929,7 +995,68 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
         bindings.Add({.id = name, .actor = actor});
     }
 
+    TArray<TObjectPtr<AActor>> mine_proxies;
+    auto spawn_mine = [&](Vector3f position, levels::Minefield const* field, bool owned) {
+        auto* type{field ? AMinefieldProxy::StaticClass() : AMineProxy::StaticClass()};
+        FTransform const transform{FVector{position.x(), position.y(), position.z()}};
+        auto* proxy{Cast<AMineProxy>(
+            GEditor->AddActor(&level, type, transform, true, RF_Transactional, false))};
+        if (!IsValid(proxy)) {
+            return false;
+        }
+        proxy->export_to_script = owned;
+        if (field) {
+            auto* area{CastChecked<AMinefieldProxy>(proxy)};
+            area->shape = field->shape == levels::MinefieldShape::Box ? EMinefieldShape::Box
+                                                                      : EMinefieldShape::Sphere;
+            auto const extent{field->half_extents};
+            area->half_extents = FVector{extent.x(), extent.y(), extent.z()};
+            area->radius = field->radius;
+            area->count = static_cast<int32>(field->count);
+        }
+        proxy->RerunConstructionScripts();
+        proxy->SetFolderPath(TEXT("Mines"));
+        mine_proxies.Add(proxy);
+        return true;
+    };
+    auto restore_mines = [&] {
+        for (auto const& mine : baseline->mines) {
+            if (!spawn_mine(mine.position, nullptr, true)) {
+                return false;
+            }
+        }
+        for (auto const& field : baseline->minefields) {
+            if (!spawn_mine(field.position, &field, true)) {
+                return false;
+            }
+        }
+        for (auto const& mine : definition->mines()) {
+            if (std::ranges::find(baseline->mines, mine) == baseline->mines.end() &&
+                !spawn_mine(mine.position, nullptr, false)) {
+                return false;
+            }
+        }
+        for (auto const& field : definition->minefields()) {
+            if (std::ranges::find(baseline->minefields, field) == baseline->minefields.end() &&
+                !spawn_mine(field.position, &field, false)) {
+                return false;
+            }
+        }
+        return true;
+    };
+    if (!restore_mines()) {
+        for (auto const& spawned : bindings) {
+            spawned.actor->Destroy();
+        }
+        for (auto const& spawned : mine_proxies) {
+            spawned->Destroy();
+        }
+        document.set_needs_export(was_pending);
+        transaction.Cancel();
+        return ioj::err<Result>(TEXT("Could not materialize mine proxies."));
+    }
     document.Modify();
+    document.mine_proxies = MoveTemp(mine_proxies);
     targets.bound.Append(targets.unexported);
     for (auto* actor : targets.bound) {
         actor->Modify();
