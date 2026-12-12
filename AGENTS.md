@@ -16,11 +16,12 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 
 # Repository workflow
 
-* Use ordinary Git in the assigned worktree, continuing its feature branch or branching from HEAD.
+* Use ordinary Git. Start new work on a new branch from the assigned worktree's current branch.
   Keep other worktrees isolated. Create worktrees or delegate only on request.
-* Leave changes unstaged. Stage, commit or integrate into dev only with explicit maintainer approval.
-  Keep each commit logical, including related generated artifacts, and report hashes.
-  Ask before destructive operations.
+* Commit incrementally in small, easily reviewed commits. Each commit must contain one logical
+  change, include related generated artifacts and leave the codebase buildable. Report commit hashes.
+* Keep unrelated changes separate and avoid unrelated cleanup. Squash only on explicit request.
+  Obtain explicit approval before integrating into dev. Ask before destructive operations.
 * Run one simple shell command per invocation. Review the complete diff; format and validate affected
   functionality. Report additions, deletions and net changes separately for handwritten/generated files.
 * Give progress updates. Answer maintainer questions and report changes, checks and unresolved issues
@@ -38,6 +39,9 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 * Keep roadmaps in .local/plans/ and disposable hand-offs in .local/handoffs/; never commit either.
 
 # C++ and generation
+
+* Use integer simulation ticks for gameplay timers, cooldowns, delays and scheduling. Convert authored
+  durations at initialisation. Never use wall-clock time or floating-point countdowns for gameplay.
 
 * Follow [C++ guidance and native policy](docs/native-policy.md); native restrictions include external-API exemptions.
   Prefer named aggregates and explicit control flow. Use SoA for performance-sensitive collections.
