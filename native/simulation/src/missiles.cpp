@@ -10,32 +10,20 @@
 #include <cstdint>
 
 namespace ioj::sim {
-void Missiles::prepare_tick(float dt) {
-    cooldown_ -= dt;
-    if (pending_player_.is_valid()) {
+void Missiles::commit_launches() {
+    for (auto const& request : launches_) {
         auto const index{entities_.num()};
         entities_.add_defaulted(1);
         auto const rows{entities_.view()};
-        rows.view_locations().resolve().set(index, origin_);
-        rows.view_directions().resolve().set(index, direction_);
+        rows.view_locations().resolve().set(index, request.origin);
+        rows.view_directions().resolve().set(index, request.direction);
         rows.remaining_distances()[index] = config_.max_distance;
-        rows.instigator_ids()[index] = pending_player_;
-        pending_player_ = {};
+        rows.instigator_ids()[index] = request.instigator;
     }
+    launches_.clear();
 }
 
-void Missiles::request_launch(Vector3f origin, Vector3f direction, EntityId player) {
-    if (cooldown_ > 0.0) {
-        return;
-    }
-    origin_ = origin;
-    direction_ = direction;
-    pending_player_ = player;
-    cooldown_ = config_.fire_cooldown;
-}
-
-void Missiles::simulate(float dt,
-                        SpatialQueryManager const& spatial,
+void Missiles::simulate(SpatialQueryManager const& spatial,
                         ExplosionQueue& explosions,
                         std::pmr::memory_resource& scratch) {
     auto const count{entities_.num()};
@@ -52,22 +40,22 @@ void Missiles::simulate(float dt,
     auto const locations{rows.view_locations().resolve()};
     auto const directions{rows.view_directions().resolve()};
     auto const distances{rows.remaining_distances()};
-    auto const players{rows.instigator_ids()};
-    auto const step{config_.projectile_speed * dt};
+    auto const instigators{rows.instigator_ids()};
+
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const distance{std::min(step, distances[i])};
+        auto const distance{std::min(distance_per_tick_, distances[i])};
         destinations.set(i, locations[i] + directions[i] * distance);
         distances[i] -= distance;
     }
     spatial.trace_closest_lines(
-        locations.const_view(), destinations.const_view(), hits.view(), players);
+        locations.const_view(), destinations.const_view(), hits.view(), instigators);
     auto const results{hits.const_view()};
     auto const flags{results.hits()};
     auto const impacts{results.view_locations().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
         if (flags[i].value() != 0) {
             explosions.enqueue(
-                {{impacts[i], ExplosionStyle::Missile}, config_.explosion, players[i]});
+                {{impacts[i], ExplosionStyle::Missile}, config_.explosion, instigators[i]});
             distances[i] = 0.f;
         } else {
             locations.set(i, destinations[i]);

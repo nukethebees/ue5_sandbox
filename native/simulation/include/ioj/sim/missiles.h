@@ -10,16 +10,27 @@ namespace ioj::sim {
 class ExplosionQueue;
 struct SpatialQueryManager;
 
+// Captures the launch transform and damage attribution until the next tick.
+struct MissileLaunchRequest {
+    Vector3f origin;
+    Vector3f direction;
+    EntityId instigator;
+};
+
+// Advances unguided projectiles independently of their launchers.
 class Missiles {
   public:
     explicit Missiles(std::pmr::memory_resource& memory)
         : entities_{memory}
-        , removals_{&memory} {}
-    void initialise(settings::Missiles config) { config_ = config; }
-    void prepare_tick(float dt);
-    void request_launch(Vector3f origin, Vector3f direction, EntityId player);
-    void simulate(float dt,
-                  SpatialQueryManager const& spatial,
+        , removals_{&memory}
+        , launches_{&memory} {}
+    void initialise(settings::Missiles config, float tick_period) {
+        config_ = config;
+        distance_per_tick_ = config.projectile_speed * tick_period;
+    }
+    void commit_launches();
+    void request_launch(MissileLaunchRequest request) { launches_.push_back(request); }
+    void simulate(SpatialQueryManager const& spatial,
                   ExplosionQueue& explosions,
                   std::pmr::memory_resource& scratch);
     void commit_removals();
@@ -29,9 +40,7 @@ class Missiles {
     settings::Missiles config_{};
     MissileEntities entities_;
     std::pmr::vector<std::uint32_t> removals_;
-    Vector3f origin_{};
-    Vector3f direction_{};
-    EntityId pending_player_{};
-    double cooldown_{};
+    std::pmr::vector<MissileLaunchRequest> launches_;
+    float distance_per_tick_{};
 };
 }

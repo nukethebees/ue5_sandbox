@@ -113,7 +113,11 @@ struct Sim {
     Transform3f middle_socket{Transform3f{}};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
-    float laser_shot_cooldown{0.f};
+    using CooldownTicks = SimTick::value_type;
+    CooldownTicks laser_period_{};
+    CooldownTicks missile_period_{};
+    CooldownTicks laser_ticks_left_{};
+    CooldownTicks missile_ticks_left_{};
     std::int32_t lasers_fired_this_burst{0};
     std::int32_t lasers_per_burst{3};
     LaserFiringState laser_firing_mode{LaserFiringState::idle};
@@ -123,7 +127,11 @@ struct Sim {
     /* **************************************** */
     // Tick phases
     /* **************************************** */
-    void initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger);
+    void initialise(PlayerSpawnData const& spawn,
+                    EntityTables& tables,
+                    EntityLedger& ledger,
+                    SimClock const& clock,
+                    float missile_cooldown);
     void update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock);
     void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
     void think(float dt, PlayerEvents& events);

@@ -46,8 +46,14 @@ namespace ioj::sim::player {
 // Construction and configuration
 /* **************************************** */
 // Level initialisation
-void Sim::initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger) {
+void Sim::initialise(PlayerSpawnData const& spawn,
+                     EntityTables& tables,
+                     EntityLedger& ledger,
+                     SimClock const& clock,
+                     float missile_cooldown) {
     config_ = spawn.config;
+    laser_period_ = clock.duration_to_tick_period(Duration::make(config_.laser.fire_cooldown));
+    missile_period_ = clock.duration_to_tick_period(Duration::make(missile_cooldown));
     team = spawn.team;
 
     state_.physical.transform = spawn.transform;
@@ -92,7 +98,12 @@ void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimC
 void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::prepare_tick");
 
-    laser_shot_cooldown -= dt;
+    if (laser_ticks_left_ > 0) {
+        --laser_ticks_left_;
+    }
+    if (missile_ticks_left_ > 0) {
+        --missile_ticks_left_;
+    }
     state_.controller.elapsed_since_spawn += dt;
 
     update_entity_lookup_table(tables, clock);
@@ -159,7 +170,7 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
             case PlayerInputKind::FirePressed:
                 set_laser_mode(LaserFiringState::burst);
                 lasers_fired_this_burst = 0;
-                laser_shot_cooldown = 0.f;
+                laser_ticks_left_ = 0;
                 continue;
             case PlayerInputKind::FireReleased:
                 set_laser_mode(LaserFiringState::idle);
@@ -180,11 +191,13 @@ void Sim::generate_fire_commands() {
 void Sim::apply_movement(ActionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
     state_ = planned_state_;
-    if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested) {
+    if (std::exchange(secondary_fire_, SecondaryFire::Idle) == SecondaryFire::Requested &&
+        missile_ticks_left_ == 0) {
+        missile_ticks_left_ = missile_period_;
         auto const socket{get_middle_socket()};
-        inputs.missiles.request_launch(Vector3f{socket.location},
-                                       forward_direction(Rotator3f{socket.rotator()}),
-                                       unique_entity_id);
+        inputs.missiles.request_launch({Vector3f{socket.location},
+                                        forward_direction(Rotator3f{socket.rotator()}),
+                                        unique_entity_id});
     }
     if (std::exchange(fire_requested_, false)) {
         materialize_fire_command(inputs);
@@ -398,7 +411,7 @@ void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
 }
 
 void Sim::update_laser_firing() {
-    auto const cooldown_finished{laser_shot_cooldown <= 0.f};
+    auto const cooldown_finished{laser_ticks_left_ == 0};
     switch (laser_firing_mode) {
         case LaserFiringState::idle: {
             break;
@@ -406,7 +419,7 @@ void Sim::update_laser_firing() {
         case LaserFiringState::burst: {
             if (cooldown_finished) {
                 fire_laser();
-                laser_shot_cooldown = config_.laser.fire_cooldown;
+                laser_ticks_left_ = laser_period_;
 
                 if (lasers_fired_this_burst >= lasers_per_burst) {
                     set_laser_mode(LaserFiringState::idle);
@@ -420,7 +433,7 @@ void Sim::update_laser_firing() {
 void Sim::fire_laser() {
     fire_requested_ = true;
     ++lasers_fired_this_burst;
-    laser_shot_cooldown = config_.laser.fire_cooldown;
+    laser_ticks_left_ = laser_period_;
 }
 
 void Sim::materialize_fire_command(ActionInputs const inputs) {

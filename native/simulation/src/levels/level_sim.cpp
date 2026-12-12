@@ -139,7 +139,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
         auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
         player::InitialisationInterface{simulation}.initialise(
-            *data.player, entity_tables_, entity_ledger_);
+            *data.player, entity_tables_, entity_ledger_, clock_, data.missiles.fire_cooldown);
     }
 
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(
@@ -147,7 +147,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
-    missiles_.initialise(data.missiles);
+    missiles_.initialise(data.missiles, static_cast<float>(clock_.tick_period()));
     mines_.initialise(data.mines, data.mine_positions, entity_ledger_, entity_tables_);
 }
 
@@ -226,7 +226,7 @@ void LevelSim::advance_tick(float const tick_period) {
         spawn_manager_.commit_carrier_launches(spawn_context);
 
         explosions_.prepare_tick();
-        missiles_.prepare_tick(tick_period);
+        missiles_.commit_launches();
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
@@ -324,7 +324,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
-                    missiles_.simulate(tick_period, spatial_queries_, explosions_, phase_memory);
+                    missiles_.simulate(spatial_queries_, explosions_, phase_memory);
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {

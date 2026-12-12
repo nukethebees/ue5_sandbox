@@ -40,6 +40,9 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 
 # C++ and generation
 
+* Use integer simulation ticks for gameplay timers, cooldowns, delays and scheduling. Convert authored
+  durations at initialisation. Never use wall-clock time or floating-point countdowns for gameplay.
+
 * Follow [C++ guidance and native policy](docs/native-policy.md); native restrictions include external-API exemptions.
   Prefer named aggregates and explicit control flow. Use SoA for performance-sensitive collections.
 * Obtain explicit approval before adding/moving warning suppressions, changing their scope, weakening
