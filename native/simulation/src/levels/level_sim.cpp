@@ -230,7 +230,7 @@ void LevelSim::advance_tick(float const tick_period) {
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
-        mines_.publish(entity_tables_);
+
         if (clock_.get_completed_ticks().value() == 0) {
             auto const ids{mines_.entities().entity_ids()};
             overlap_candidates_.insert(overlap_candidates_.end(), ids.begin(), ids.end());
@@ -250,6 +250,8 @@ void LevelSim::advance_tick(float const tick_period) {
     }
 
     {
+        std::pmr::vector<MineIndex> mine_removals{&memory_manager_.tick_memory()};
+        std::pmr::vector<MissileIndex> missile_removals{&memory_manager_.tick_memory()};
         std::pmr::vector<lasers::LaserIndex> laser_removal_indices{&memory_manager_.tick_memory()};
         {
             FrameArray<std::uint32_t> fighter_fire_indices{&memory_manager_.tick_memory()};
@@ -324,9 +326,9 @@ void LevelSim::advance_tick(float const tick_period) {
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
-                    missiles_.simulate(spatial_queries_, explosions_, phase_memory);
-                    explosions_.resolve(
-                        spatial_queries_, damage_queue_, frame_events_.explosions, phase_memory);
+                    missiles_.simulate(
+                        spatial_queries_, explosions_, missile_removals, phase_memory);
+                    explosions_.resolve(spatial_queries_, damage_queue_, frame_events_.explosions);
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
@@ -393,7 +395,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 auto const fighter_count{deaths.num() - first_fighter};
                 turrets_phase.resolve_damage_events(turret_inputs);
-                mines_.resolve(entity_tables_, damage_queue_, explosions_, deaths);
+                mines_.resolve(entity_tables_, damage_queue_, explosions_, deaths, mine_removals);
 
                 {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
@@ -440,8 +442,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
-                missiles_.commit_removals();
-                mines_.commit_removals(entity_tables_);
+                missiles_.commit_removals(missile_removals);
+                mines_.commit_removals(entity_tables_, mine_removals);
             }
 
             capital_ships_commit.finish_action();

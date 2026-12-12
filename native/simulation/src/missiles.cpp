@@ -25,6 +25,7 @@ void Missiles::commit_launches() {
 
 void Missiles::simulate(SpatialQueryManager const& spatial,
                         Explosions& explosions,
+                        std::pmr::vector<MissileIndex>& removals,
                         std::pmr::memory_resource& scratch) {
     auto const count{entities_.num()};
     if (count == 0) {
@@ -60,15 +61,15 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
             locations.set(i, destinations[i]);
         }
         if (distances[i] <= 0.f) {
-            removals_.push_back(i);
+            removals.push_back(i);
         }
     }
 }
 
-void Missiles::commit_removals() {
-    while (!removals_.empty()) {
-        entities_.remove_at_swap(removals_.back(), 1);
-        removals_.pop_back();
+void Missiles::commit_removals(std::pmr::vector<MissileIndex>& removals) {
+    while (!removals.empty()) {
+        entities_.remove_at_swap(removals.back(), 1);
+        removals.pop_back();
     }
 }
 }

@@ -25,7 +25,7 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
     queue.enqueue({{}, missile_explosion, player});
     queue.enqueue({{}, mine_explosion});
-    queue.resolve(fixture.queries, damage, events, memory);
+    queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
     auto const hits{damage.all_events().const_view()};
     ASSERT_EQ(hits.num(), 4U);
@@ -35,7 +35,7 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     EXPECT_EQ(hits.damage_amounts()[0], 250);
     EXPECT_EQ(hits.damage_amounts()[2], 100);
 
-    queue.resolve(fixture.queries, damage, events, memory);
+    queue.resolve(fixture.queries, damage, events);
     EXPECT_EQ(events.size(), 2U);
 }
 

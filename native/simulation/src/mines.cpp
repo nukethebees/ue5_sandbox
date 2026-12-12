@@ -32,7 +32,8 @@ void Mines::publish(EntityTables& tables) const {
 void Mines::resolve(EntityTables& tables,
                     DamageQueue const& damage,
                     Explosions& blasts,
-                    EntityDeathInfo& deaths) {
+                    EntityDeathInfo& deaths,
+                    std::pmr::vector<MineIndex>& removals) {
     auto const events{damage.events_for(EntityType::Mine)};
     auto const health{tables.health.view<EntityType::Mine>()};
     auto const handles{tables.lookups.for_type(EntityType::Mine).entries()};
@@ -44,20 +45,20 @@ void Mines::resolve(EntityTables& tables,
         health.set_health(id, Health{0});
         auto const row{handles[id.index()].index()};
         auto const location{locations[row]};
-        removals_.push_back(row);
+        removals.push_back(row);
         deaths.add(DeathReason::Unknown, id, EntityId{}, location);
         blasts.enqueue({location, mine_explosion});
     }
 }
 
-void Mines::commit_removals(EntityTables& tables) {
-    if (removals_.empty()) {
+void Mines::commit_removals(EntityTables& tables, std::pmr::vector<MineIndex>& removals) {
+    if (removals.empty()) {
         return;
     }
-    sort_removal_indices(removals_);
+    sort_removal_indices(removals);
     tables.lookups.for_type(EntityType::Mine)
-        .retire_rows(entities_.const_view().entity_ids(), removals_);
-    entities_.remove_at_swap(removals_);
-    removals_.clear();
+        .retire_rows(entities_.const_view().entity_ids(), removals);
+    entities_.remove_at_swap(removals);
+    publish(tables);
 }
 }

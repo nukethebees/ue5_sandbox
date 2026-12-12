@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_entity_filter.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/vector_value_math.h>
 
 #include <cassert>
 #include <cstddef>
@@ -94,10 +95,40 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // Spatial queries
     /* **************************************** */
-    void collect_intersecting_boxes(Vector3f origin,
-                                    float radius,
-                                    std::pmr::vector<EntityId>& output) const;
-
+    void for_each_entity_intersecting_sphere(Vector3f origin, float radius, auto visit) const {
+        Vector3f const extent{radius, radius, radius};
+        auto const [lower, upper]{to_cell_coord_bounds(origin - extent, origin + extent)};
+        auto const first{component_max(lower, CellCoord{})};
+        auto const last{component_min(upper, max_grid_coord())};
+        auto const bounds{entity_storage_.aabbs.const_view()};
+        auto const mins{bounds.view_min_points().resolve()};
+        auto const maxs{bounds.view_max_points().resolve()};
+        auto const stride{spec_.dimensions.x()};
+        auto const plane{stride * spec_.dimensions.y()};
+        auto const max_x{last.x()};
+        auto const max_y{last.y()};
+        auto const max_z{last.z()};
+        for (auto z{first.z()}; z <= max_z; ++z) {
+            for (auto y{first.y()}; y <= max_y; ++y) {
+                for (auto x{first.x()}; x <= max_x; ++x) {
+                    auto const cell{static_cast<std::size_t>(x + y * stride + z * plane)};
+                    auto const begin{entity_storage_.cell_offsets[cell]};
+                    auto const end{begin + entity_storage_.cell_counts[cell]};
+                    for (auto row{begin}; row < end; ++row) {
+                        auto const index{static_cast<std::uint32_t>(row)};
+                        auto const minimum{mins[index]};
+                        auto const nearest{
+                            component_min(component_max(origin, minimum), maxs[index])};
+                        // Visit a spanning box only in the first cell shared with the query.
+                        if (size_squared(origin - nearest) <= radius * radius &&
+                            component_max(first, to_cell_coord(minimum)) == CellCoord{x, y, z}) {
+                            visit(entity_storage_.entities[index]);
+                        }
+                    }
+                }
+            }
+        }
+    }
     struct OverlapCounts {
         OverlapEntryCount entities{};
         OverlapEntryCount static_geometry{};

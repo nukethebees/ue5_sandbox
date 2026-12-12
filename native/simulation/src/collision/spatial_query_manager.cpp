@@ -267,7 +267,8 @@ void SpatialQueryManager::trace_closest_lines(
     std::span<EntityId const> const ignored_entities) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
-    auto const traces{LineTraceBatch{start_locations, end_locations}};
+    auto traces{LineTraceBatch{start_locations, end_locations}};
+    traces.lookups = lookups_;
     auto const& uniform_grid{collision_system_.uniform_grid_};
     if (ignored_entities.empty()) {
         uniform_grid.trace_aabbs(traces, out_hits);
@@ -439,6 +440,7 @@ void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
     collision_system_.refresh_spatial_index(level);
 }
 void SpatialQueryManager::bind_motion(LevelReadAccess const& level) {
+    lookups_ = &level.entity_tables().lookups;
     locations_ = {};
     velocities_ = {};
     locations_[EntityType::CapitalShip] =

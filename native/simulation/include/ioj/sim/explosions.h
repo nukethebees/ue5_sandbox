@@ -32,8 +32,7 @@ class Explosions {
     void enqueue(ExplosionRequest request) { requests_.push_back(request); }
     void resolve(SpatialQueryManager const& spatial,
                  DamageQueue& damage,
-                 std::pmr::vector<ExplosionEvent>& events,
-                 std::pmr::memory_resource& scratch);
+                 std::pmr::vector<ExplosionEvent>& events);
 
   private:
     std::array<settings::Explosion, explosion_config_count> configurations_{};
