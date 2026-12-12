@@ -25,6 +25,8 @@ class LevelDefinition {
         , logic_{std::move(components.logic)}
         , entities_{std::move(components.entities)}
         , static_collision_{std::move(components.static_collision)}
+        , mines_{std::move(components.mines)}
+        , minefields_{std::move(components.minefields)}
         , settings_{std::move(components.settings)} {}
   public:
     [[nodiscard]] static auto make(LevelDefinitionComponents definition)
@@ -42,6 +44,8 @@ class LevelDefinition {
     [[nodiscard]] auto entities() const -> std::span<EntitySpawnDefinition const> {
         return entities_;
     }
+    auto mines() const -> std::span<MinePlacement const> { return mines_; }
+    auto minefields() const -> std::span<Minefield const> { return minefields_; }
     [[nodiscard]] auto static_collision() const -> std::span<WorldAABB const> {
         return static_collision_;
     }
@@ -56,6 +60,8 @@ class LevelDefinition {
     LogicDefinition logic_;
     std::vector<EntitySpawnDefinition> entities_;
     std::vector<WorldAABB> static_collision_;
+    std::vector<MinePlacement> mines_;
+    std::vector<Minefield> minefields_;
     settings::Settings settings_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

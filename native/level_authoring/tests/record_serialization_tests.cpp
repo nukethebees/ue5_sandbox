@@ -1,6 +1,7 @@
 #include "module_fixture.h"
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
+#include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/reader.h>
 #include <ioj/settings/settings_values_writer.h>
 #include <ioj/testing/files.h>
@@ -104,6 +105,29 @@ TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) 
         (and (eq? 'blue (record-ref (car (record-ref first :entities)) :team))
              (equal? #(1 2 3) (record-ref (car (record-ref first :entities)) :position))
              (equal? () (record-ref (car (record-ref (logic (all-of)) :expressions)) :children)))))"));
+}
+
+TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
+    LevelInput input{};
+    input.id = LevelId{"field"};
+    input.title = "Field";
+    input.mines.push_back({{123, 456, 789}});
+    input.minefields.push_back({{1000, 2000, 3000}, MinefieldShape::Box, {100, 200, 300}, 0, 7});
+    input.minefields.push_back({{4000, 5000, 6000}, MinefieldShape::Sphere, {}, 1000, 12});
+    auto const source{emit_editor_level_source(input)};
+    auto const directory{std::filesystem::temp_directory_path() /
+                         std::format("ioj-minefield-{}",
+                                     std::chrono::steady_clock::now().time_since_epoch().count())};
+    std::filesystem::create_directories(directory);
+    auto const scene{directory / "editor-config.scm"};
+    ASSERT_TRUE(testing::write_files({{scene, source}}));
+    auto const ast{DefinitionReader{directory}.read_script_file(scene, "scene")};
+    ASSERT_TRUE(ast) << format_diagnostics(ast.error());
+    auto const decoded{read_level_input(*ast, ast->root)};
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(decoded->mines, input.mines);
+    EXPECT_EQ(decoded->minefields, input.minefields);
+    std::filesystem::remove_all(directory);
 }
 
 TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {

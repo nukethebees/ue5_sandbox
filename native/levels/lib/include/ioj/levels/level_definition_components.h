@@ -4,6 +4,7 @@
 #include <ioj/levels/level_camera_definition.h>
 #include <ioj/levels/level_metadata.h>
 #include <ioj/levels/logic_definition.h>
+#include <ioj/levels/mine_placements.h>
 #include <ioj/settings/settings.h>
 #include <ioj/world_aabb.h>
 
@@ -24,6 +25,8 @@ struct LevelDefinitionComponents {
     LogicDefinition logic{};
     std::vector<EntitySpawnDefinition> entities{};
     std::vector<WorldAABB> static_collision{};
+    std::vector<MinePlacement> mines{};
+    std::vector<Minefield> minefields{};
     settings::Settings settings{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

@@ -51,6 +51,8 @@ auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
         .logic = std::move(input.logic),
         .entities = std::move(input.entities),
         .static_collision = std::move(input.static_collision),
+        .mines = std::move(input.mines),
+        .minefields = std::move(input.minefields),
         .settings = std::move(input.settings),
     };
     for (auto& criterion : input.unlock) {

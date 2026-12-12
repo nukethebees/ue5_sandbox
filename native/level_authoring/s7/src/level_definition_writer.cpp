@@ -3,6 +3,7 @@
 #include <ioj/levels/authoring/positional_inputs_writer.h>
 #include <ioj/levels/entity_spawn_definition_reader.h>
 #include <ioj/levels/entity_spawn_definition_writer.h>
+#include <ioj/levels/mine_placements_writer.h>
 #include <ioj/settings/entity_geometry_writer.h>
 #include <ioj/settings/settings_values_writer.h>
 #include <ioj/world_aabb_writer.h>
@@ -93,6 +94,12 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
     form.optional_field("camera", level.camera, write_value);
 
     writer("static-collision", level.static_collision);
+    if (!level.mines.empty()) {
+        writer("mines", level.mines);
+    }
+    if (!level.minefields.empty()) {
+        writer("minefields", level.minefields);
+    }
 
     auto entities{ir.form("list")};
     for (auto const& entity : level.entities) {
