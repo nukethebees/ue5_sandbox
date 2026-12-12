@@ -24,7 +24,9 @@ void Missiles::commit_launches() {
 }
 
 void Missiles::simulate(SpatialQueryManager const& spatial,
+                        EntityLookupTables const& lookups,
                         Explosions& explosions,
+                        std::pmr::vector<MissileIndex>& removals,
                         std::pmr::memory_resource& scratch) {
     auto const count{entities_.num()};
     if (count == 0) {
@@ -48,7 +50,7 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
         distances[i] -= distance;
     }
     spatial.trace_closest_lines(
-        locations.const_view(), destinations.const_view(), hits.view(), instigators);
+        &lookups, locations.const_view(), destinations.const_view(), hits.view(), instigators);
     auto const results{hits.const_view()};
     auto const flags{results.hits()};
     auto const impacts{results.view_locations().resolve()};
@@ -60,15 +62,15 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
             locations.set(i, destinations[i]);
         }
         if (distances[i] <= 0.f) {
-            removals_.push_back(i);
+            removals.push_back(i);
         }
     }
 }
 
-void Missiles::commit_removals() {
-    while (!removals_.empty()) {
-        entities_.remove_at_swap(removals_.back(), 1);
-        removals_.pop_back();
+void Missiles::commit_removals(std::pmr::vector<MissileIndex>& removals) {
+    while (!removals.empty()) {
+        entities_.remove_at_swap(removals.back(), 1);
+        removals.pop_back();
     }
 }
 }

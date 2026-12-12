@@ -261,19 +261,15 @@ void SpatialQueryManager::have_clear_lines(vectors3f::ConstView const start_loca
 }
 
 void SpatialQueryManager::trace_closest_lines(
+    EntityLookupTables const* const lookups,
     vectors3f::ConstView const start_locations,
     vectors3f::ConstView const end_locations,
     TraceHits::CompactView const out_hits,
     std::span<EntityId const> const ignored_entities) const {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
-    auto const traces{LineTraceBatch{start_locations, end_locations}};
-    auto const& uniform_grid{collision_system_.uniform_grid_};
-    if (ignored_entities.empty()) {
-        uniform_grid.trace_aabbs(traces, out_hits);
-    } else {
-        uniform_grid.trace_aabbs(traces, out_hits, ignored_entities);
-    }
+    LineTraceBatch const traces{start_locations, end_locations};
+    collision_system_.uniform_grid_.trace_aabbs(traces, out_hits, ignored_entities, lookups);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(

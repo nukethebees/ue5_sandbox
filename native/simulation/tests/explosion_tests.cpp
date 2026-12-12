@@ -1,6 +1,7 @@
 #include "support/collision_agent_storage.h"
 #include <ioj/presentation/explosions.h>
 #include <ioj/sim/explosions.h>
+#include <ioj/sim/missiles.h>
 
 #include <gtest/gtest.h>
 
@@ -25,7 +26,7 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
     queue.enqueue({{}, missile_explosion, player});
     queue.enqueue({{}, mine_explosion});
-    queue.resolve(fixture.queries, damage, events, memory);
+    queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
     auto const hits{damage.all_events().const_view()};
     ASSERT_EQ(hits.num(), 4U);
@@ -35,8 +36,30 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     EXPECT_EQ(hits.damage_amounts()[0], 250);
     EXPECT_EQ(hits.damage_amounts()[2], 100);
 
-    queue.resolve(fixture.queries, damage, events, memory);
+    queue.resolve(fixture.queries, damage, events);
     EXPECT_EQ(events.size(), 2U);
+
+    // Both launchers fire through their own bounds on the same tick.
+    Missiles missiles{memory};
+    missiles.initialise({}, 1.f / 60.f);
+    missiles.request_launch({{}, {1, 0, 0}, player});
+    missiles.request_launch({{100, 0, 0}, {-1, 0, 0}, edge});
+    missiles.commit_launches();
+    std::pmr::vector<MissileIndex> removals;
+    missiles.simulate(
+        fixture.queries, fixture.owners.entity_tables.lookups, queue, removals, memory);
+    missiles.commit_removals(removals);
+    EXPECT_EQ(missiles.entities().num(), 0U);
+
+    events.clear();
+    damage.reset();
+    queue.resolve(fixture.queries, damage, events);
+    ASSERT_EQ(events.size(), 2U);
+    EXPECT_FLOAT_EQ(events.front().location.x(), 90.f);
+    EXPECT_FLOAT_EQ(events.back().location.x(), 10.f);
+    auto const instigators{damage.all_events().const_view().instigators()};
+    EXPECT_GE(std::ranges::count(instigators, player), 2);
+    EXPECT_GE(std::ranges::count(instigators, edge), 2);
 }
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {

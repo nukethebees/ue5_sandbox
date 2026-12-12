@@ -69,7 +69,8 @@ struct SpatialQueryManager {
                           std::span<LineQueryResult> clear_lines,
                           FrameMemoryResource* scratch_resource,
                           std::span<EntityId const> ignored_entities = {}) const;
-    void trace_closest_lines(vectors3f::ConstView start_locations,
+    void trace_closest_lines(EntityLookupTables const* lookups,
+                             vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
                              TraceHits::CompactView out_hits,
                              std::span<EntityId const> ignored_entities = {}) const;
@@ -102,10 +103,8 @@ struct SpatialQueryManager {
     auto local_entity_bounds() const noexcept -> collision::EntityAABBs const& {
         return collision_system_.entity_aabbs_;
     }
-    void collect_intersecting_boxes(Vector3f origin,
-                                    float radius,
-                                    std::pmr::vector<EntityId>& output) const {
-        collision_system_.uniform_grid_.collect_intersecting_boxes(origin, radius, output);
+    void for_each_entity_intersecting_sphere(Vector3f origin, float radius, auto visit) const {
+        collision_system_.uniform_grid_.for_each_entity_intersecting_sphere(origin, radius, visit);
     }
     auto entity_type_radius(EntityType entity_type) const noexcept -> float;
     auto entity_type_radii() const noexcept -> EntityTypeRadii const&;

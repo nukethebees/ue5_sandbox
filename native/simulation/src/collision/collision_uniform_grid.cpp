@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/grid_traversal.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -360,41 +361,6 @@ auto CollisionUniformGrid::entity_world_bounds() const -> EntityCellData::Compac
 /* **************************************** */
 // Spatial queries
 /* **************************************** */
-void CollisionUniformGrid::collect_intersecting_boxes(Vector3f origin,
-                                                      float radius,
-                                                      std::pmr::vector<EntityId>& output) const {
-    Vector3f const extent{radius, radius, radius};
-    auto const [lower, upper]{to_cell_coord_bounds(origin - extent, origin + extent)};
-    auto const first{component_max(lower, CellCoord{})};
-    auto const last{component_min(upper, max_grid_coord())};
-    auto const bounds{entity_storage_.aabbs.const_view()};
-    auto const mins{bounds.view_min_points().resolve()};
-    auto const maxs{bounds.view_max_points().resolve()};
-    auto const stride{spec_.dimensions.x()};
-    auto const plane{stride * spec_.dimensions.y()};
-    auto const max_x{last.x()};
-    auto const max_y{last.y()};
-    auto const max_z{last.z()};
-    for (auto z{first.z()}; z <= max_z; ++z) {
-        for (auto y{first.y()}; y <= max_y; ++y) {
-            for (auto x{first.x()}; x <= max_x; ++x) {
-                auto const cell{static_cast<std::size_t>(x + y * stride + z * plane)};
-                auto const begin{entity_storage_.cell_offsets[cell]};
-                auto const end{begin + entity_storage_.cell_counts[cell]};
-                for (auto row{begin}; row < end; ++row) {
-                    auto const index{static_cast<std::uint32_t>(row)};
-                    auto const minimum{mins[index]};
-                    auto const nearest{component_min(component_max(origin, minimum), maxs[index])};
-                    // Visit a spanning box only in the first cell shared with the query.
-                    if (size_squared(origin - nearest) <= radius * radius &&
-                        component_max(first, to_cell_coord(minimum)) == CellCoord{x, y, z}) {
-                        output.push_back(entity_storage_.entities[index]);
-                    }
-                }
-            }
-        }
-    }
-}
 auto CollisionUniformGrid::count_overlaps(WorldAABB const& query_bounds,
                                           EntityId const ignored_entity) const -> OverlapCounts {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::count_overlaps");
@@ -517,15 +483,16 @@ auto CollisionUniformGrid::overlaps_impl(
     return result;
 }
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
-                                       TraceHits::CompactView const& hits) const {
-    trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
-        traces, hits, {}, {});
-}
-void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
                                        TraceHits::CompactView const& hits,
-                                       std::span<EntityId const> const ignored_entities) const {
-    trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
-        traces, hits, ignored_entities, {});
+                                       std::span<EntityId const> const ignored_entities,
+                                       EntityLookupTables const* const lookups) const {
+    if (ignored_entities.empty()) {
+        trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
+            traces, hits, {}, {}, lookups);
+    } else {
+        trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
+            traces, hits, ignored_entities, {}, lookups);
+    }
 }
 void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
                                        Vector3f const moving_half_extent,
@@ -540,11 +507,11 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
         switch (entity_filter) {
             case TraceEntityFilter::None:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::None>(
-                    centre_paths, hits, ignored_entities, moving_half_extent);
+                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr);
                 return;
             case TraceEntityFilter::ExcludeFighters:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::ExcludeFighters>(
-                    centre_paths, hits, ignored_entities, moving_half_extent);
+                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr);
                 return;
         }
     }};
@@ -565,7 +532,8 @@ template <CollisionUniformGrid::TraceKind Kind,
 void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                                             TraceHits::CompactView const hits,
                                             std::span<EntityId const> const ignored_entities,
-                                            Vector3f const moving_half_extent) const {
+                                            Vector3f const moving_half_extent,
+                                            EntityLookupTables const* const lookups) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::trace_aabbs_impl");
 
     traces.validate();
@@ -649,6 +617,9 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
+                    if (lookups && !lookups->has_live_handle(id)) {
+                        continue;
+                    }
                     if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {
                         if (id == ignored_entity) {
                             continue;

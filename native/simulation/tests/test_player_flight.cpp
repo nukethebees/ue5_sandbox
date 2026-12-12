@@ -98,7 +98,9 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
 
 TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     auto data{make_data().compile()};
-    data.mine_positions = {{600, 0, 0}};
+    // The two overlapping mines retire before the first missile trace.
+    data.mine_positions = {{300, 0, 0}, {305, 0, 0}, {600, 0, 0}};
+    data.mines.explosion.radius = PositiveFinite<float>{20.f};
     LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
     std::array<EntityId, 4> targets{};
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
@@ -112,8 +114,9 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
     auto const& events{simulation.read_access().frame_events()};
-    ASSERT_EQ(events.explosions.size(), 1U);
-    EXPECT_EQ(events.explosions.front().configuration, missile_explosion);
+    ASSERT_EQ(events.explosions.size(), 3U);
+    EXPECT_EQ(events.explosions.back().configuration, missile_explosion);
+    EXPECT_NEAR(events.explosions.back().location.x(), 590.f, 0.01f);
     EXPECT_EQ(simulation.mines().num(), 0U);
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 1U);
@@ -201,10 +204,10 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
     ASSERT_EQ(simulation.missiles().num(), 1U);
     auto const first{simulation.missiles().view_locations().resolve()[0]};
     simulation.append_player_input({.events = press});
-    advance_ticks(simulation, 60);
+    advance_ticks(simulation, 58);
     ASSERT_EQ(simulation.missiles().num(), 1U);
     auto const second{simulation.missiles().view_locations().resolve()[0]};
-    EXPECT_NEAR(second.x() - first.x(), 50000.f, 1.f);
+    EXPECT_NEAR(second.x() - first.x(), 50000.f * 58.f / 60.f, 1.f);
     EXPECT_FLOAT_EQ(first.y(), second.y());
     EXPECT_FLOAT_EQ(first.z(), second.z());
     simulation.append_player_input({.events = press});

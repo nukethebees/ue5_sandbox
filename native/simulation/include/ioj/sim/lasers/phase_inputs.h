@@ -12,6 +12,7 @@ class FrameMemoryResource;
 
 namespace ioj::sim {
 class DamageQueue;
+class EntityLookupTables;
 struct LaserHitDetails;
 struct SimClock;
 struct SpatialQueryManager;
@@ -30,6 +31,7 @@ struct ActionInputs {
     float dt;
     DamageQueue& damage_queue;
     SpatialQueryManager const& spatial_query_manager;
+    EntityLookupTables const& lookups;
     FrameMemoryResource& scratch_resource;
     std::pmr::vector<LaserIndex>& pending_removals;
 };
