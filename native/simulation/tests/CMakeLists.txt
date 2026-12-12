@@ -6,6 +6,7 @@ target_link_libraries(native-simulation-tests
     native-presentation-bridge
 )
 target_sources(native-simulation-tests PRIVATE
+  explosion_tests.cpp
   entity_lookup_tables_tests.cpp
   entity_ledger_tests.cpp
   condition_manager_tests.cpp

@@ -15,6 +15,7 @@
 #include <memory_resource>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace ioj::sim {
 class EntityLookupTables;
@@ -100,6 +101,11 @@ struct SpatialQueryManager {
                                std::span<collision::SphereInBoundsResult> out_results) const;
     auto local_entity_bounds() const noexcept -> collision::EntityAABBs const& {
         return collision_system_.entity_aabbs_;
+    }
+    void collect_intersecting_boxes(Vector3f origin,
+                                    float radius,
+                                    std::pmr::vector<EntityId>& output) const {
+        collision_system_.uniform_grid_.collect_intersecting_boxes(origin, radius, output);
     }
     auto entity_type_radius(EntityType entity_type) const noexcept -> float;
     auto entity_type_radii() const noexcept -> EntityTypeRadii const&;

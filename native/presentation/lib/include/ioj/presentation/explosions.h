@@ -3,6 +3,7 @@
 #include <ioj/gfx/explosion_packets.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/settings/presentation.h>
+#include <ioj/sim/levels/explosion_event.h>
 
 #include <array>
 #include <cstddef>
@@ -35,7 +36,8 @@ class Explosions {
     void schedule(sim::SimTick death_tick, double delay, ExplosionSpawn spawn);
     void schedule_capital(sim::SimTick death_tick, Vector3f location);
 
-    std::array<ExplosionConfiguration, 5> configurations_{};
+    std::array<ExplosionConfiguration, 7> configurations_{};
+    std::array<ExplosionStyleIndex, sim::explosion_config_count> blast_styles_{};
     std::size_t configuration_count_{};
     ExplosionStyleIndex player_style_{};
     ExplosionStyleIndex fighter_style_{};

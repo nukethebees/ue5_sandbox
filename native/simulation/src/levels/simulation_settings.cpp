@@ -55,6 +55,12 @@ auto validate_settings(settings::Settings const& settings)
             "Tick period is outside the countdown range");
     };
 
+    check(settings.mines.explosion.damage >= 0,
+          "mines.explosion.damage",
+          "Expected nonnegative damage");
+    check(settings.missiles.explosion.damage >= 0,
+          "missiles.explosion.damage",
+          "Expected nonnegative damage");
     auto const& launch_points{settings.entity_geometry.fighter_launch_points};
     if (!settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
         check(!launch_points.empty(),
@@ -108,6 +114,8 @@ auto transform(settings::AttachmentTransform const& value) -> Transform3f {
 void apply_settings(settings::Settings const& settings, LevelSimInitData& target) {
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
+    target.missiles = settings.missiles;
+    target.mines = settings.mines;
     target.collision.overlap_response = settings.collision_grid;
 
     target.fighters = settings.fighters;

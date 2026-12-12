@@ -147,6 +147,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
+    explosions_.initialise(data.mines.explosion, data.missiles.explosion);
 }
 
 /* **************************************** */
@@ -188,10 +189,12 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
             advance_tick<TickPlayerShipState::PresentDead>(tick_period);
         }
 
-        frame_events_.ticks.push_back({frame_events_.deaths.num(),
-                                       frame_events_.laser_impacts.num(),
-                                       frame_events_.capital_changes.num(),
-                                       frame_events_.turret_changes.num()});
+        frame_events_.ticks.push_back(
+            {frame_events_.deaths.num(),
+             frame_events_.laser_impacts.num(),
+             frame_events_.capital_changes.num(),
+             frame_events_.turret_changes.num(),
+             static_cast<std::uint32_t>(frame_events_.explosions.size())});
         profiling::mark_frame("Simulation");
         result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
         if (state_ != LevelState::Running) {
@@ -313,6 +316,8 @@ void LevelSim::advance_tick(float const tick_period) {
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
+                    explosions_.resolve(
+                        spatial_queries_, damage_queue_, frame_events_.explosions, phase_memory);
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
