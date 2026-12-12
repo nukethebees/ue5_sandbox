@@ -117,6 +117,7 @@ struct LevelFrame {
     TargetView turret_targets;
     LaserView lasers;
     vectors3f::ConstView missile_locations{};
+    vectors3f::ConstView mine_locations{};
     vectors3f::ConstView missile_directions{};
     world_aabbs::ConstView entity_bounds;
     sim::EntityCounts const& entity_counts;

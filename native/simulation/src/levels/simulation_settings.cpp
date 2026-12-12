@@ -28,6 +28,7 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::CapitalShip, geometry.capital_ship);
     set_bounds(EntityType::Fighter, geometry.fighter);
     set_bounds(EntityType::Turret, geometry.turret);
+    set_bounds(EntityType::Mine, geometry.mine);
     return result;
 }
 
@@ -55,6 +56,9 @@ auto validate_settings(settings::Settings const& settings)
             "Tick period is outside the countdown range");
     };
 
+    check(settings.mines.explosion.damage >= 0,
+          "mines.explosion.damage",
+          "Expected nonnegative damage");
     check(settings.missiles.explosion.damage >= 0,
           "missiles.explosion.damage",
           "Expected nonnegative damage");
@@ -112,6 +116,7 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
     target.missiles = settings.missiles;
+    target.mines = settings.mines;
     target.collision.overlap_response = settings.collision_grid;
 
     target.fighters = settings.fighters;

@@ -40,6 +40,8 @@ struct LevelSimInitData {
 
     LaserSimConfig lasers;
     settings::Missiles missiles;
+    settings::Mines mines;
+    std::vector<Vector3f> mine_positions;
     CapitalShipSimConfig capital_ships;
     std::vector<settings::FighterLaunchPoint> fighter_launch_points;
     std::uint16_t column_launch_count{};

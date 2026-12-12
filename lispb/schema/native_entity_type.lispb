@@ -20,6 +20,7 @@
       :display-name "Capital Ship Fighter"
       :serialized-name "capital_ship_fighter"
       :groups (damageable))
+    (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable))
     (projections (cpp))))
 
 (export native_entity_type)

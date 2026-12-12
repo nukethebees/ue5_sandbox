@@ -2,6 +2,7 @@
 #include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
+#include <ioj/sim/mine_entities.h>
 #include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
 
@@ -18,6 +19,7 @@ struct CollisionGridEntities {
     TurretEntityData::CompactConstView turrets;
     HealthTable const& health;
     std::optional<PlayerSpatialData> player{};
+    MineEntities::CompactConstView mines{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

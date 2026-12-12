@@ -19,6 +19,10 @@ auto get_entity_name(sim::EntityType const type,
             static FString const name{capital_ship};
             return name;
         }
+        case ::ioj::sim::EntityType::Mine: {
+            static FString const name{TEXT("Mine")};
+            return name;
+        }
         case ::ioj::sim::EntityType::Fighter: {
             static FString const name{capital_ship_fighter};
             return name;

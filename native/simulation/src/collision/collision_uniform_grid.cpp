@@ -128,9 +128,9 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, health, player]{entities};
+    auto const& [capitals, fighters, turrets, health, player, mines]{entities};
     auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
-                                turrets.num() + (player ? 1u : 0u)};
+                                turrets.num() + mines.num() + (player ? 1u : 0u)};
     assert(max_entity_count <= EntityCellData::max_capacity);
     storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{storage.rebuild_entity_data.view().resolve()};
@@ -176,6 +176,11 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
             make_entity_world_bounds(
                 entity_aabbs, EntityType::PlayerShip, player->location, player->orientation));
     }
+    append_batch(EntityType::Mine,
+                 mines.entity_ids(),
+                 mines.view_locations().resolve(),
+                 health.const_view<EntityType::Mine>(),
+                 [](std::uint32_t) { return to_quaternion(Rotator3f{}); });
     auto const capital_rotations{capitals.view_rotations().resolve()};
     append_batch(EntityType::CapitalShip,
                  capitals.entity_ids(),

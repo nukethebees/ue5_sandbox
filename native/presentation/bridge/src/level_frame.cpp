@@ -126,6 +126,7 @@ auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame {
                    lasers.initial_lifetimes(),
                    lasers.spawn_times()},
         .missile_locations = vectors(missiles.view_locations()),
+        .mine_locations = vectors(level.mines().view_locations()),
         .missile_directions = vectors(missiles.view_directions()),
         .entity_bounds = bounds_view(bounds),
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),

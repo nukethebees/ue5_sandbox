@@ -69,6 +69,101 @@ TEST(PlayerFlight, WeaponModeCommandsAreConsumedInOrderByTheNextFixedTick) {
     EXPECT_EQ(ship.laser_trigger_mode, ShipTriggerMode::FullAuto);
 }
 
+TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
+    auto data{make_data().compile()};
+    data.mine_positions = {{10000, 0, 0}, {10005, 0, 0}, {14000, 0, 0}, {18000, 0, 0}};
+    data.collision.static_bounds.add({9990, -10, -10}, {10010, 10, 10});
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
+    simulation.start();
+    auto const& events{simulation.read_access().frame_events()};
+    advance_ticks(simulation, 1);
+    EXPECT_EQ(simulation.mines().num(), 2U);
+    EXPECT_TRUE(events.explosions.empty());
+    simulation.pause();
+    advance_ticks(simulation, 1);
+    EXPECT_TRUE(events.explosions.empty());
+    simulation.resume();
+    advance_ticks(simulation, 1);
+    EXPECT_EQ(events.explosions.size(), 2U);
+    EXPECT_EQ(simulation.mines().num(), 1U);
+    advance_ticks(simulation, 1);
+    ASSERT_EQ(events.explosions.size(), 1U);
+    EXPECT_FLOAT_EQ(events.explosions[0].location.x(), 14000.f);
+    EXPECT_EQ(simulation.mines().num(), 0U);
+    advance_ticks(simulation, 1);
+    ASSERT_EQ(events.explosions.size(), 1U);
+    EXPECT_FLOAT_EQ(events.explosions[0].location.x(), 18000.f);
+}
+
+TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
+    auto data{make_data().compile()};
+    data.mine_positions = {{600, 0, 0}};
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::array<EntityId, 4> targets{};
+    auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
+        simulation.entity_tables().lookups, {}, Team::Red, 5000.f, targets)};
+    for (std::uint32_t i{}; i < count; ++i) {
+        EXPECT_NE(targets[i].entity_type(), EntityType::Mine);
+    }
+    simulation.start();
+    constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
+    simulation.append_player_input({.events = press});
+    advance_ticks(simulation, 2);
+    EXPECT_EQ(simulation.missiles().num(), 0U);
+    EXPECT_EQ(simulation.mines().num(), 1U);
+    auto const& events{simulation.read_access().frame_events()};
+    advance_ticks(simulation, 1);
+    ASSERT_EQ(events.explosions.size(), 1U);
+    EXPECT_EQ(events.explosions.front().style, ExplosionStyle::Missile);
+    EXPECT_EQ(simulation.mines().num(), 0U);
+    advance_ticks(simulation, 1);
+    ASSERT_EQ(events.explosions.size(), 1U);
+    EXPECT_EQ(events.explosions.front().style, ExplosionStyle::Mine);
+}
+
+TEST(Mines, LaserShotTriggersNeutralMine) {
+    auto data{make_data().compile()};
+    data.mine_positions = {{1500, 0, 0}};
+    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    simulation.start();
+    constexpr std::array press{player::PlayerInputKind::FirePressed};
+    simulation.append_player_input({.events = press});
+    auto const& events{simulation.read_access().frame_events()};
+    for (int i{}; i < 20; ++i) {
+        if (simulation.mines().num() == 0) {
+            break;
+        }
+        advance_ticks(simulation, 1);
+    }
+    ASSERT_EQ(simulation.mines().num(), 0U);
+    EXPECT_GT(events.laser_impacts.num(), 0U);
+    EXPECT_TRUE(events.explosions.empty());
+    EXPECT_EQ(simulation.entity_ledger().kills(player_sim(simulation).unique_entity_id),
+              KillCount{});
+    advance_ticks(simulation, 1);
+    EXPECT_EQ(events.explosions.size(), 1U);
+}
+
+TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
+    auto scenario{make_data()};
+    add_capital_spawn(scenario, {10000, 0, 0}, Team::Red, 999.f);
+    auto inputs{std::move(scenario).compile()};
+    inputs.mine_positions = {{10000, 0, 0}};
+    auto const contact{inputs.collision.overlap_response.damage_per_overlap_detection.get()};
+    auto const blast{inputs.mines.explosion.damage};
+    LevelSim simulation{std::move(inputs), *std::pmr::new_delete_resource()};
+    auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
+    auto const& health{simulation.entity_tables().health};
+    auto const initial{health.health(id).value()};
+    simulation.start();
+    advance_ticks(simulation, 1);
+    EXPECT_EQ(simulation.mines().num(), 0U);
+    EXPECT_EQ(health.health(id).value(), initial - contact);
+    advance_ticks(simulation, 1);
+    EXPECT_EQ(health.health(id).value(), initial - contact - blast);
+}
+
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
     auto data{make_data().compile()};
     data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});

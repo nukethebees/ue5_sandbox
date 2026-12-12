@@ -148,6 +148,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
     missiles_.initialise(data.missiles);
+    mines_.initialise(data.mines, data.mine_positions, entity_ledger_, entity_tables_);
 }
 
 /* **************************************** */
@@ -229,6 +230,11 @@ void LevelSim::advance_tick(float const tick_period) {
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
+        mines_.publish(entity_tables_);
+        if (clock_.get_completed_ticks().value() == 0) {
+            auto const ids{mines_.entities().entity_ids()};
+            overlap_candidates_.insert(overlap_candidates_.end(), ids.begin(), ids.end());
+        }
 
         if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
             player::PreparationInterface{*player_ship_simulation_}.prepare_tick(
@@ -387,6 +393,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 auto const fighter_count{deaths.num() - first_fighter};
                 turrets_phase.resolve_damage_events(turret_inputs);
+                mines_.resolve(entity_tables_, damage_queue_, explosions_, deaths);
 
                 {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
@@ -434,6 +441,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
                 missiles_.commit_removals();
+                mines_.commit_removals(entity_tables_);
             }
 
             capital_ships_commit.finish_action();
