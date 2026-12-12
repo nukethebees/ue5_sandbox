@@ -11,47 +11,53 @@
 
 namespace ioj::levels {
 namespace {
-struct Lattice {
-    std::array<std::uint32_t, 3> counts{};
-    Vector3f spacing{};
+using AxisPositionCount = std::uint32_t;
+
+// Candidate mine centres arranged symmetrically about the field centre.
+struct MinePlacementGrid {
+    std::array<AxisPositionCount, 3> positions_per_axis{};
+    Vector3f centre_spacing{};
 };
 
-auto lattice(Vector3f available, Vector3f minimum, float pitch) -> Lattice {
-    Lattice result;
+auto make_grid(Vector3f placement_half_extents, Vector3f minimum_spacing, float requested_spacing)
+    -> MinePlacementGrid {
+    MinePlacementGrid result;
     for (std::size_t axis{}; axis < 3; ++axis) {
-        auto const step{std::max(minimum[axis], pitch)};
-        result.spacing[axis] = step;
-        result.counts[axis] = 1U + static_cast<std::uint32_t>(2.f * available[axis] / step);
+        auto const step{std::max(minimum_spacing[axis], requested_spacing)};
+        result.centre_spacing[axis] = step;
+        result.positions_per_axis[axis] =
+            1U + static_cast<std::uint32_t>(2.f * placement_half_extents[axis] / step);
     }
     return result;
 }
 
-auto candidates(Minefield const& field,
-                Vector3f half,
-                Lattice const& grid,
-                std::vector<Vector3f>* output) -> std::uint64_t {
-    auto const [nx, ny, nz]{grid.counts};
-    auto const offset = [](std::uint32_t i, std::uint32_t n, float step) {
-        return (static_cast<float>(i) - 0.5f * static_cast<float>(n - 1)) * step;
+auto collect_candidate_positions(Minefield const& field,
+                                 Vector3f mine_half_extents,
+                                 MinePlacementGrid const& grid,
+                                 std::vector<Vector3f>* output) -> std::uint64_t {
+    auto const [columns, rows, layers]{grid.positions_per_axis};
+    auto const offset = [](AxisPositionCount index, AxisPositionCount axis_count, float step) {
+        return (static_cast<float>(index) - 0.5f * static_cast<float>(axis_count - 1)) * step;
     };
     std::uint64_t count{};
-    for (std::uint32_t z{}; z < nz; ++z) {
-        for (std::uint32_t y{}; y < ny; ++y) {
-            for (std::uint32_t x{}; x < nx; ++x) {
-                Vector3f const p{offset(x, nx, grid.spacing.x()),
-                                 offset(y, ny, grid.spacing.y()),
-                                 offset(z, nz, grid.spacing.z())};
+    for (std::uint32_t z{}; z < layers; ++z) {
+        for (std::uint32_t y{}; y < rows; ++y) {
+            for (std::uint32_t x{}; x < columns; ++x) {
+                Vector3f const candidate_centre{offset(x, columns, grid.centre_spacing.x()),
+                                                offset(y, rows, grid.centre_spacing.y()),
+                                                offset(z, layers, grid.centre_spacing.z())};
                 if (field.shape == MinefieldShape::Sphere) {
-                    Vector3f const corner{std::abs(p.x()) + half.x(),
-                                          std::abs(p.y()) + half.y(),
-                                          std::abs(p.z()) + half.z()};
-                    if (size_squared(corner) > field.radius * field.radius) {
+                    Vector3f const farthest_corner{
+                        std::abs(candidate_centre.x()) + mine_half_extents.x(),
+                        std::abs(candidate_centre.y()) + mine_half_extents.y(),
+                        std::abs(candidate_centre.z()) + mine_half_extents.z()};
+                    if (size_squared(farthest_corner) > field.radius * field.radius) {
                         continue;
                     }
                 }
                 ++count;
                 if (output != nullptr) {
-                    output->push_back(p);
+                    output->push_back(candidate_centre);
                 } else if (count == field.count) {
                     return count;
                 }
@@ -62,25 +68,29 @@ auto candidates(Minefield const& field,
 }
 
 // A sphere can admit more boxes with a centred row than with two rows straddling its centre.
-auto fitting_lattice(Minefield const& field, Vector3f half, Lattice grid, Lattice& best) -> bool {
-    auto const variants{field.shape == MinefieldShape::Sphere ? 8U : 1U};
-    std::uint64_t largest{};
-    best = grid;
-    for (unsigned mask{}; mask < variants; ++mask) {
-        auto shifted{grid};
+auto find_fitting_grid(Minefield const& field,
+                       Vector3f mine_half_extents,
+                       MinePlacementGrid grid,
+                       MinePlacementGrid& selected_grid) -> bool {
+    auto const variant_count{field.shape == MinefieldShape::Sphere ? 8U : 1U};
+    std::uint64_t largest_candidate_count{};
+    selected_grid = grid;
+    for (unsigned axis_mask{}; axis_mask < variant_count; ++axis_mask) {
+        auto adjusted_grid{grid};
         for (std::size_t axis{}; axis < 3; ++axis) {
-            if ((mask & (1U << axis)) != 0) {
-                --shifted.counts[axis];
+            if ((axis_mask & (1U << axis)) != 0) {
+                --adjusted_grid.positions_per_axis[axis];
             }
         }
-        auto const count{candidates(field, half, shifted, nullptr)};
+        auto const count{
+            collect_candidate_positions(field, mine_half_extents, adjusted_grid, nullptr)};
         if (count >= field.count) {
-            best = shifted;
+            selected_grid = adjusted_grid;
             return true;
         }
-        if (count > largest) {
-            largest = count;
-            best = shifted;
+        if (count > largest_candidate_count) {
+            largest_candidate_count = count;
+            selected_grid = adjusted_grid;
         }
     }
     return false;
@@ -89,44 +99,52 @@ auto fitting_lattice(Minefield const& field, Vector3f half, Lattice grid, Lattic
 
 auto minefield_positions(Minefield const& field, settings::MeshBounds const& mine)
     -> std::vector<Vector3f> {
-    auto const r{field.radius};
-    auto const extent{field.shape == MinefieldShape::Sphere ? Vector3f{r, r, r}
-                                                            : field.half_extents};
-    auto const half{mine.half_extents};
-    auto const available{extent - half};
-    if (field.count == 0 || available.x() < 0 || available.y() < 0 || available.z() < 0 ||
-        half.x() <= 0 || half.y() <= 0 || half.z() <= 0) {
+    auto const radius{field.radius};
+    auto const field_half_extents{field.shape == MinefieldShape::Sphere
+                                      ? Vector3f{radius, radius, radius}
+                                      : field.half_extents};
+    auto const mine_half_extents{mine.half_extents};
+    auto const placement_half_extents{field_half_extents - mine_half_extents};
+    if (field.count == 0 || placement_half_extents.x() < 0 || placement_half_extents.y() < 0 ||
+        placement_half_extents.z() < 0 || mine_half_extents.x() <= 0 ||
+        mine_half_extents.y() <= 0 || mine_half_extents.z() <= 0) {
         return {};
     }
 
     // Touching boxes count as overlaps. Leave one centimetre between neighbours.
-    auto const minimum{half * 2.f + Vector3f{1.f, 1.f, 1.f}};
-    Lattice best;
-    float low{};
-    auto high{2.f * std::max({extent.x(), extent.y(), extent.z()}) + 1.f};
+    auto const minimum_spacing{mine_half_extents * 2.f + Vector3f{1.f, 1.f, 1.f}};
+    MinePlacementGrid selected_grid;
+    float lower_spacing{};
+    auto upper_spacing{
+        2.f * std::max({field_half_extents.x(), field_half_extents.y(), field_half_extents.z()}) +
+        1.f};
     for (int iteration{}; iteration < 24; ++iteration) {
-        auto const pitch{(low + high) * 0.5f};
-        auto const grid{lattice(available, minimum, pitch)};
-        Lattice fit;
-        if (fitting_lattice(field, half, grid, fit)) {
-            low = pitch;
-            best = fit;
+        auto const requested_spacing{(lower_spacing + upper_spacing) * 0.5f};
+        auto const grid{make_grid(placement_half_extents, minimum_spacing, requested_spacing)};
+        MinePlacementGrid fitting_grid;
+        if (find_fitting_grid(field, mine_half_extents, grid, fitting_grid)) {
+            lower_spacing = requested_spacing;
+            selected_grid = fitting_grid;
         } else {
-            high = pitch;
+            upper_spacing = requested_spacing;
         }
     }
 
-    if (low == 0.f) {
-        fitting_lattice(field, half, lattice(available, minimum, 0.f), best);
+    if (lower_spacing == 0.f) {
+        find_fitting_grid(field,
+                          mine_half_extents,
+                          make_grid(placement_half_extents, minimum_spacing, 0.f),
+                          selected_grid);
     }
     std::vector<Vector3f> positions;
-    auto const total{candidates(field, half, best, &positions)};
-    auto const keep{std::min<std::uint64_t>(field.count, total)};
-    for (std::uint64_t i{}; i < keep; ++i) {
-        auto const source{(i * total + total / 2) / keep};
-        positions[i] = field.position + positions[source] - mine.centre;
+    auto const total{
+        collect_candidate_positions(field, mine_half_extents, selected_grid, &positions)};
+    auto const placement_count{std::min<std::uint64_t>(field.count, total)};
+    for (std::uint64_t i{}; i < placement_count; ++i) {
+        auto const source_index{(i * total + total / 2) / placement_count};
+        positions[i] = field.position + positions[source_index] - mine.centre;
     }
-    positions.resize(keep);
+    positions.resize(placement_count);
     return positions;
 }
 }

@@ -14,6 +14,7 @@ namespace ioj {
 UENUM()
 enum class EMinefieldShape : uint8 { Box, Sphere };
 
+// Previews an individual mine placement for level export.
 UCLASS(meta = (DisplayName = "Mine Proxy"))
 class SPACEGAME_API AMineProxy : public AActor {
     GENERATED_BODY()
@@ -29,6 +30,7 @@ class SPACEGAME_API AMineProxy : public AActor {
     void OnConstruction(FTransform const& transform) override;
 };
 
+// Previews the volume and generated mine positions for an authored field.
 UCLASS(meta = (DisplayName = "Minefield Proxy"))
 class SPACEGAME_API AMinefieldProxy : public AMineProxy {
     GENERATED_BODY()
