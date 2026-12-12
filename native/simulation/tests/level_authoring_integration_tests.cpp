@@ -15,6 +15,24 @@ auto level_reader() -> levels::authoring::DefinitionReader {
                                                "LevelScripts"};
 }
 
+TEST(MineAuthoring, ExpandsFieldAndCapsAtCapacity) {
+    auto const definition{levels::authoring::tests::read_test_level(level_reader(), R"(
+      (level :id 'mines-test :title "Mines"
+        :player 'pilot
+        :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))
+        :settings (settings :entity-geometry (entity-geometry
+            :mine (mesh-bounds :centre #(0 0 0) :half-extents #(5 5 5))))
+        :mines (list (mine :position #(5000 0 0)))
+        :minefields (list
+          (minefield :position #(10000 0 0) :shape 'box :half-extents #(16 5 5) :count 5)
+          (minefield :position #(20000 0 0) :shape 'sphere :radius 50 :count 10))))")};
+    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
+    EXPECT_EQ(definition->minefields().size(), 2U);
+    auto built{make_level_simulation_init_data(*definition, {}, {})};
+    ASSERT_TRUE(built) << built.error().front();
+    EXPECT_EQ(built->mine_positions.size(), 14U);
+}
+
 void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     auto const definition{ioj::levels::authoring::tests::read_test_level(
         level_reader(),

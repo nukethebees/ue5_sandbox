@@ -31,6 +31,16 @@ Use Scheme vectors for coordinates, directions and rotations. A literal such as 
 
 Place a **Fighter Proxy** to set its position, heading, and team. Export actors with **Details → Level Authoring → Export**. Carrier launches share `:max-live-auto-spawned-fighters` across authored teams, including teams with future spawns. Placed fighters bypass the cap.
 
+Add individual mines and fields to a level with `:mines` and `:minefields`. Each field distributes stationary mines evenly inside a sphere or world-axis-aligned box. The full collision boxes must fit. The editor rejects excess counts and the game caps them with a warning.
+
+```scheme
+:mines (list (mine :position #(10000 0 0)))
+:minefields (list
+  (minefield :position #(50000 0 0) :shape 'sphere :radius 20000 :count 100)
+  (minefield :position #(100000 0 0) :shape 'box
+             :half-extents #(20000 10000 5000) :count 50))
+```
+
 Run a saved level headlessly:
 
 ```powershell
