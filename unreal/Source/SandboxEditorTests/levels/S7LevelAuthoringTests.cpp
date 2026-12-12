@@ -5,6 +5,7 @@
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
 #include <SandboxEditor/levels/S7LevelPlayableSetup.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
+#include <SpaceGame/mines/MineProxy.h>
 #include <SpaceGame/ships/capital/TestCapitalShipProxy.h>
 #include <SpaceGame/ships/fighter/TestFighterProxy.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
@@ -255,6 +256,83 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
 
 TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
 {
+    TEST_METHOD(MinesAndFieldsRoundTripWithoutExpandingEditorActors)
+    {
+        using namespace s7_level_authoring_tests;
+        FTemporarySourceDirectory directory;
+        auto fixture{make_composed_fixture(*TestRunner, directory)};
+        if (!fixture) {
+            return;
+        }
+        auto& document{*fixture->document};
+        auto& level{*fixture->world->GetCurrentLevel()};
+        auto* mine{fixture->world->SpawnActor<ioj::AMineProxy>()};
+        auto* field{fixture->world->SpawnActor<ioj::AMinefieldProxy>()};
+        if (!TestRunner->TestNotNull(TEXT("Individual proxy"), mine) ||
+            !TestRunner->TestNotNull(TEXT("Field proxy"), field)) {
+            return;
+        }
+        mine->SetActorLocation(FVector{30000., 0., 0.});
+        field->SetActorLocation(FVector{50000., 0., 0.});
+        field->shape = ioj::EMinefieldShape::Sphere;
+        field->radius = 5000.f;
+        field->count = 12;
+        field->RerunConstructionScripts();
+        TestRunner->TestEqual(
+            TEXT("Preview instance count"), field->preview->GetInstanceCount(), 12);
+        auto const expected{field->definition()};
+        TestRunner->TestTrue(TEXT("Preview uses shared mine mesh"),
+                             mine->preview->GetStaticMesh() ==
+                                 document.level_config->mine_mesh.Get());
+        TestRunner->TestNotNull(TEXT("Missile mesh is assigned"),
+                                document.level_config->missile_mesh.Get());
+        auto* const shared{document.level_config.Get()};
+        auto* const incomplete{
+            DuplicateObject<ioj::USpaceGameLevelConfig>(shared, GetTransientPackage())};
+        incomplete->mine_mesh = nullptr;
+        incomplete->missile_mesh = nullptr;
+        TestRunner->TestTrue(TEXT("Missing optional visuals allow level setup"),
+                             incomplete->is_valid());
+        document.level_config = incomplete;
+        TestRunner->TestFalse(TEXT("Mine authoring needs the shared mesh"),
+                              ioj::editor::check_s7_scene(level, document).has_value());
+        document.level_config = shared;
+        if (!assert_success(*TestRunner,
+                            TEXT("Export mines"),
+                            ioj::editor::export_s7_editor_config(level, document))) {
+            return;
+        }
+
+        field->radius = 1.f;
+        field->RerunConstructionScripts();
+        TestRunner->TestFalse(TEXT("Refuse overfull field"),
+                              ioj::editor::export_s7_editor_config(level, document).has_value());
+        if (!assert_success(*TestRunner,
+                            TEXT("Rebuild last saved field"),
+                            ioj::editor::import_s7_level(
+                                level, document, ioj::editor::RebuildPolicy::DiscardEdits))) {
+            return;
+        }
+        TestRunner->TestEqual(TEXT("Two editor proxies"), document.mine_proxies.Num(), 2);
+        int32 fields{};
+        int32 singles{};
+        for (auto const& actor : document.mine_proxies) {
+            if (auto* rebuilt{Cast<ioj::AMinefieldProxy>(actor)}) {
+                ++fields;
+                TestRunner->TestTrue(TEXT("Field shape, count and position"),
+                                     rebuilt->definition() == expected);
+                TestRunner->TestEqual(
+                    TEXT("Restored preview"), rebuilt->preview->GetInstanceCount(), 12);
+            } else if (IsValid(actor)) {
+                ++singles;
+                TestRunner->TestTrue(TEXT("Mine location"),
+                                     actor->GetActorLocation().Equals(FVector{30000., 0., 0.}));
+            }
+        }
+        TestRunner->TestEqual(TEXT("Single mine restored"), singles, 1);
+        TestRunner->TestEqual(TEXT("Single field restored"), fields, 1);
+    }
+
     TEST_METHOD(ExportComposesWithHumanSourceAndPreservesPrecision)
     {
         using namespace s7_level_authoring_tests;
