@@ -7,7 +7,7 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/explosion_queue.h>
+#include <ioj/sim/explosions.h>
 #include <ioj/sim/expressions/timer_ticks.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/lasers/sim.h>
@@ -153,7 +153,7 @@ struct LevelSim {
     SimulationFrameEvents frame_events_{memory_manager_.level_memory()};
     EntityLedger entity_ledger_{memory_manager_.level_memory()};
     DamageQueue damage_queue_{memory_manager_.level_memory()};
-    ExplosionQueue explosions_{memory_manager_.level_memory()};
+    Explosions explosions_{memory_manager_.level_memory()};
     Missiles missiles_{memory_manager_.level_memory()};
     Mines mines_{memory_manager_.level_memory()};
     EntityTables entity_tables_{memory_manager_.level_memory()};

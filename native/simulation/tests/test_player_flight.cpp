@@ -111,15 +111,13 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
-    EXPECT_EQ(simulation.mines().num(), 1U);
     auto const& events{simulation.read_access().frame_events()};
-    advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 1U);
-    EXPECT_EQ(events.explosions.front().style, ExplosionStyle::Missile);
+    EXPECT_EQ(events.explosions.front().configuration, missile_explosion);
     EXPECT_EQ(simulation.mines().num(), 0U);
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 1U);
-    EXPECT_EQ(events.explosions.front().style, ExplosionStyle::Mine);
+    EXPECT_EQ(events.explosions.front().configuration, mine_explosion);
 }
 
 TEST(Mines, LaserShotTriggersNeutralMine) {
@@ -174,7 +172,7 @@ TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
     simulation.advance(3.1 * simulation.clock().tick_period());
     auto const& events{simulation.read_access().frame_events()};
     ASSERT_EQ(events.ticks.size(), 3U);
-    EXPECT_EQ(events.ticks[1].explosions, 0U);
+    EXPECT_EQ(events.ticks[1].explosions, 1U);
     EXPECT_EQ(events.ticks[2].explosions, 1U);
     ASSERT_EQ(events.explosions.size(), 1U);
     EXPECT_NEAR(events.explosions[0].location.x(), 600.f, 0.01f);
@@ -214,7 +212,7 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
     EXPECT_EQ(simulation.missiles().num(), 2U);
 }
 
-TEST(PlayerFlight, MissileDetonatesOneTickAfterImpact) {
+TEST(PlayerFlight, MissileDetonatesOnImpact) {
     auto data{make_data()};
     add_capital_spawn(data, {600, 0, 0}, Team::Blue, 999.f);
     LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
@@ -225,9 +223,6 @@ TEST(PlayerFlight, MissileDetonatesOneTickAfterImpact) {
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
-    EXPECT_EQ(simulation.entity_tables().health.health(id), initial);
-    EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
-    advance_ticks(simulation, 1);
     auto const& blasts{simulation.read_access().frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
     EXPECT_NEAR(blasts.front().location.x(), 590.f, 0.01f);

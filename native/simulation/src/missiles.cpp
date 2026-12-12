@@ -2,7 +2,7 @@
 
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
-#include <ioj/sim/explosion_queue.h>
+#include <ioj/sim/explosions.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/vectors3f.h>
 
@@ -17,14 +17,14 @@ void Missiles::commit_launches() {
         auto const rows{entities_.view()};
         rows.view_locations().resolve().set(index, request.origin);
         rows.view_directions().resolve().set(index, request.direction);
-        rows.remaining_distances()[index] = config_.max_distance;
+        rows.remaining_distances()[index] = max_distance_;
         rows.instigator_ids()[index] = request.instigator;
     }
     launches_.clear();
 }
 
 void Missiles::simulate(SpatialQueryManager const& spatial,
-                        ExplosionQueue& explosions,
+                        Explosions& explosions,
                         std::pmr::memory_resource& scratch) {
     auto const count{entities_.num()};
     if (count == 0) {
@@ -54,8 +54,7 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
     auto const impacts{results.view_locations().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
         if (flags[i].value() != 0) {
-            explosions.enqueue(
-                {{impacts[i], ExplosionStyle::Missile}, config_.explosion, instigators[i]});
+            explosions.enqueue({impacts[i], missile_explosion, instigators[i]});
             distances[i] = 0.f;
         } else {
             locations.set(i, destinations[i]);

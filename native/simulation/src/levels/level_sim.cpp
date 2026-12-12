@@ -148,7 +148,8 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
     missiles_.initialise(data.missiles, static_cast<float>(clock_.tick_period()));
-    mines_.initialise(data.mines, data.mine_positions, entity_ledger_, entity_tables_);
+    explosions_.initialise(data.mines.explosion, data.missiles.explosion);
+    mines_.initialise(data.mine_positions, entity_ledger_, entity_tables_);
 }
 
 /* **************************************** */
@@ -225,7 +226,6 @@ void LevelSim::advance_tick(float const tick_period) {
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
 
-        explosions_.prepare_tick();
         missiles_.commit_launches();
         lasers_phase.commit_spawns({clock_});
 
@@ -325,6 +325,8 @@ void LevelSim::advance_tick(float const tick_period) {
                     };
                     lasers_phase.simulate(inputs);
                     missiles_.simulate(spatial_queries_, explosions_, phase_memory);
+                    explosions_.resolve(
+                        spatial_queries_, damage_queue_, frame_events_.explosions, phase_memory);
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
@@ -349,8 +351,6 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
 
                 detect_and_handle_overlaps(phase_memory);
-                explosions_.resolve(
-                    spatial_queries_, damage_queue_, frame_events_.explosions, phase_memory);
             }
         }
 

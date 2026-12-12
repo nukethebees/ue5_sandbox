@@ -5,14 +5,13 @@
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/explosion_queue.h>
+#include <ioj/sim/explosions.h>
 
 namespace ioj::sim {
-void Mines::initialise(settings::Mines config,
-                       std::span<Vector3f const> positions,
+void Mines::initialise(std::span<Vector3f const> positions,
                        EntityLedger& ledger,
                        EntityTables& tables) {
-    config_ = config;
+
     auto const count{static_cast<std::uint32_t>(positions.size())};
     entities_.set_num(count);
     auto const rows{entities_.view()};
@@ -32,7 +31,7 @@ void Mines::publish(EntityTables& tables) const {
 
 void Mines::resolve(EntityTables& tables,
                     DamageQueue const& damage,
-                    ExplosionQueue& blasts,
+                    Explosions& blasts,
                     EntityDeathInfo& deaths) {
     auto const events{damage.events_for(EntityType::Mine)};
     auto const health{tables.health.view<EntityType::Mine>()};
@@ -47,7 +46,7 @@ void Mines::resolve(EntityTables& tables,
         auto const location{locations[row]};
         removals_.push_back(row);
         deaths.add(DeathReason::Unknown, id, EntityId{}, location);
-        blasts.enqueue({{location, ExplosionStyle::Mine}, config_.explosion});
+        blasts.enqueue({location, mine_explosion});
     }
 }
 

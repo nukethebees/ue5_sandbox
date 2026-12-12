@@ -1,6 +1,6 @@
 #include "support/collision_agent_storage.h"
 #include <ioj/presentation/explosions.h>
-#include <ioj/sim/explosion_queue.h>
+#include <ioj/sim/explosions.h>
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace ioj::sim::tests {
-TEST(ExplosionQueue, DefersDamageStacksAndHitsTouchingBoxesOnce) {
+TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     CollisionQueryFixture fixture;
     fixture.initialise_queries();
     auto const player{fixture.owners.spawn(EntityType::PlayerShip)};
@@ -19,17 +19,12 @@ TEST(ExplosionQueue, DefersDamageStacksAndHitsTouchingBoxesOnce) {
     fixture.rebuild();
 
     auto& memory{*std::pmr::new_delete_resource()};
-    ExplosionQueue queue{memory};
+    Explosions queue{memory};
     DamageQueue damage{memory};
     std::pmr::vector<ExplosionEvent> events;
-    queue.prepare_tick();
-    queue.enqueue({{{}, ExplosionStyle::Missile}, {250, PositiveFinite<float>{90.f}}, player});
-    queue.enqueue({{{}, ExplosionStyle::Mine}, {100, PositiveFinite<float>{90.f}}});
-    queue.resolve(fixture.queries, damage, events, memory);
-    EXPECT_TRUE(events.empty());
-    EXPECT_EQ(damage.all_events().num(), 0U);
-
-    queue.prepare_tick();
+    queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
+    queue.enqueue({{}, missile_explosion, player});
+    queue.enqueue({{}, mine_explosion});
     queue.resolve(fixture.queries, damage, events, memory);
     ASSERT_EQ(events.size(), 2U);
     auto const hits{damage.all_events().const_view()};
@@ -40,7 +35,6 @@ TEST(ExplosionQueue, DefersDamageStacksAndHitsTouchingBoxesOnce) {
     EXPECT_EQ(hits.damage_amounts()[0], 250);
     EXPECT_EQ(hits.damage_amounts()[2], 100);
 
-    queue.prepare_tick();
     queue.resolve(fixture.queries, damage, events, memory);
     EXPECT_EQ(events.size(), 2U);
 }
@@ -49,7 +43,7 @@ TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
     presentation::Explosions effects{*std::pmr::new_delete_resource()};
     effects.initialize({}, 0.25);
     std::array<ExplosionEvent, 2> const blasts{
-        {{{1, 2, 3}, ExplosionStyle::Mine}, {{4, 5, 6}, ExplosionStyle::Missile}}};
+        {{{1, 2, 3}, mine_explosion}, {{4, 5, 6}, missile_explosion}}};
     std::array<FrameEventCounts, 3> ticks{};
     ticks[1].explosions = 1;
     ticks[2].explosions = 2;

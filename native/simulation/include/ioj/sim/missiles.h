@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace ioj::sim {
-class ExplosionQueue;
+class Explosions;
 struct SpatialQueryManager;
 
 // Captures the launch transform and damage attribution until the next tick.
@@ -25,19 +25,19 @@ class Missiles {
         , removals_{&memory}
         , launches_{&memory} {}
     void initialise(settings::Missiles config, float tick_period) {
-        config_ = config;
+        max_distance_ = config.max_distance;
         distance_per_tick_ = config.projectile_speed * tick_period;
     }
     void commit_launches();
     void request_launch(MissileLaunchRequest request) { launches_.push_back(request); }
     void simulate(SpatialQueryManager const& spatial,
-                  ExplosionQueue& explosions,
+                  Explosions& explosions,
                   std::pmr::memory_resource& scratch);
     void commit_removals();
     auto entities() const { return entities_.const_view(); }
 
   private:
-    settings::Missiles config_{};
+    float max_distance_{};
     MissileEntities entities_;
     std::pmr::vector<std::uint32_t> removals_;
     std::pmr::vector<MissileLaunchRequest> launches_;

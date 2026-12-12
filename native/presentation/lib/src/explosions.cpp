@@ -24,8 +24,8 @@ void Explosions::initialize(settings::Presentation const& styles, double tick_pe
     turret_style_ = add_configuration(styles.turrets.death_explosion);
     capital_burst_style_ = add_configuration(capital_.small_death_explosion);
     capital_finale_style_ = add_configuration(capital_.main_death_explosion);
-    mine_style_ = add_configuration(styles.mine_explosion);
-    missile_style_ = add_configuration(styles.missile_explosion);
+    blast_styles_[sim::mine_explosion] = add_configuration(styles.mine_explosion);
+    blast_styles_[sim::missile_explosion] = add_configuration(styles.missile_explosion);
 }
 
 auto Explosions::configurations() const -> std::span<ExplosionConfiguration const> {
@@ -147,8 +147,7 @@ auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
         }
         for (; explosion_index < counts.explosions; ++explosion_index) {
             auto const& event{events.explosions[explosion_index]};
-            auto const style{event.style == sim::ExplosionStyle::Mine ? mine_style_
-                                                                      : missile_style_};
+            auto const style{blast_styles_[event.configuration]};
             append(death_tick, {event.location, style});
         }
         flush_through(death_tick);

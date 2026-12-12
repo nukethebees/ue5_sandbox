@@ -153,7 +153,7 @@ target_sources(native-simulation
     expressions/condition_manager.cpp
     expressions/timers.cpp
     overlap_handler.cpp
-    explosion_queue.cpp
+    explosions.cpp
     missiles.cpp
     mines.cpp
     sim_time.cpp
