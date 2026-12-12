@@ -46,21 +46,21 @@ Press **Play** in the editor to start the game. Controls are listed in the optio
 
 ## Other builds
 
-- **Standalone native libraries** â€” `cmake --workflow --preset native-lean`
-- **Visual Studio project files** â€” `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
+- **Standalone native libraries** — `cmake --workflow --preset native-lean`
+- **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
 - **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development-editor --target run-staged`. See the [Win64 host options](native/player/README.md)
 - **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](native/player/README.md#shipping-installer).
-- **Package the game** â€” `cmake --workflow --preset development-package`
+- **Package the game** — `cmake --workflow --preset development-package`
 
 Editor builds, cooking, and automation share Unreal's local Zen derived data cache. Keep it between builds.
 
 ## Tests
 
-- **Simulation suite** â€” `cmake --workflow --preset native-simulation-tests`
-- **Full native suite**, including soak and compile contracts â€” `cmake --workflow --preset native-tests`
-- **Developer tools** â€” `cmake --workflow --preset tool-tests`
-- **Unreal unit tests** â€” `cmake --workflow --preset debug-game-unit-tests`
-- **All editor automation** with an existing editor build â€” `ctest --preset debug-game-all-unreal-tests`
+- **Simulation suite** — `cmake --workflow --preset native-simulation-tests`
+- **Full native suite**, including soak and compile contracts — `cmake --workflow --preset native-tests`
+- **Developer tools** — `cmake --workflow --preset tool-tests`
+- **Unreal unit tests** — `cmake --workflow --preset debug-game-unit-tests`
+- **All editor automation** with an existing editor build — `ctest --preset debug-game-all-unreal-tests`
 
 For a focused simulation run:
 
@@ -94,6 +94,6 @@ rather than granting user-profile access.
 - [Compare revisions or capture a trace](docs/benchmarks.md)
 - [Run the developer tools](tools/README.md)
 
-[Native libraries](native/README.md) Â· [Unreal plugins](unreal/Plugins/README.md) Â· [Material sources](unreal/FabAssets.md)
+[Native libraries](native/README.md) · [Unreal plugins](unreal/Plugins/README.md) · [Material sources](unreal/FabAssets.md)
 
-[Build ownership](cmake/ARCHITECTURE.md) Â· [CMake style](cmake/STYLE.md) Â· [Native C++ policy](docs/native-policy.md) Â· [Clang-tidy](docs/clang-tidy.md)
+[Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Native C++ policy](docs/native-policy.md) · [Clang-tidy](docs/clang-tidy.md)

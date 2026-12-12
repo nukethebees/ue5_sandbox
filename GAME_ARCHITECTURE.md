@@ -51,7 +51,7 @@ presentation; copy retained data.
 
 ```mermaid
 flowchart LR
-    subgraph Native["Native â€” ActiveLevel"]
+    subgraph Native["Native — ActiveLevel"]
         Sim[LevelSim] -->|state/events| P["LevelPresentationSystems<br/>Explosions, HudModel, ObserverCamera, SparkQueue"]
         Input[Observer input] --> P
     end
@@ -63,7 +63,7 @@ flowchart LR
         Sim -->|entity frames| Host[Presentation host]
         Host --> Instances[Ship/laser instances]
     end
-    subgraph GPU["GPU â€” active effects"]
+    subgraph GPU["GPU — active effects"]
         E --> Explosions[Explosions]
         S --> Particles[Particles]
     end
