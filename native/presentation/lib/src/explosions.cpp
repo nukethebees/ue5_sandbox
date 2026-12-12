@@ -24,6 +24,8 @@ void Explosions::initialize(settings::Presentation const& styles, double tick_pe
     turret_style_ = add_configuration(styles.turrets.death_explosion);
     capital_burst_style_ = add_configuration(capital_.small_death_explosion);
     capital_finale_style_ = add_configuration(capital_.main_death_explosion);
+    mine_style_ = add_configuration(styles.mine_explosion);
+    missile_style_ = add_configuration(styles.missile_explosion);
 }
 
 auto Explosions::configurations() const -> std::span<ExplosionConfiguration const> {
@@ -51,7 +53,8 @@ void Explosions::append(sim::SimTick spawn_tick, ExplosionSpawn spawn) {
         return;
     }
 
-    auto const spawn_time{static_cast<float>(static_cast<double>(spawn_tick.value()) * tick_period_)};
+    auto const spawn_time{
+        static_cast<float>(static_cast<double>(spawn_tick.value()) * tick_period_)};
     spawns_.push_back(spawn);
     if (ranges_.empty() || ranges_.back().spawn_time != spawn_time) {
         ranges_.push_back({spawns_.size(), spawn_time});
@@ -119,6 +122,7 @@ auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
     flush_through(events.base_tick);
     auto tick{events.base_tick.value()};
     std::size_t death_index{};
+    std::size_t explosion_index{};
     for (auto const& counts : events.ticks) {
         auto const death_tick{sim::SimTick{++tick}};
         for (; death_index < counts.deaths; ++death_index) {
@@ -139,10 +143,18 @@ auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
                     break;
             }
         }
+        for (; explosion_index < counts.explosions; ++explosion_index) {
+            auto const& event{events.explosions[explosion_index]};
+            auto const style{event.style == sim::ExplosionStyle::Mine ? mine_style_
+                                                                      : missile_style_};
+            append(death_tick, {event.location, style});
+        }
         flush_through(death_tick);
     }
     flush_through(completed_tick);
 
-    return {static_cast<float>(static_cast<double>(completed_tick.value()) * tick_period_), spawns_, ranges_};
+    return {static_cast<float>(static_cast<double>(completed_tick.value()) * tick_period_),
+            spawns_,
+            ranges_};
 }
 }

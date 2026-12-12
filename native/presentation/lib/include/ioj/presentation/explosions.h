@@ -35,7 +35,9 @@ class Explosions {
     void schedule(sim::SimTick death_tick, double delay, ExplosionSpawn spawn);
     void schedule_capital(sim::SimTick death_tick, Vector3f location);
 
-    std::array<ExplosionConfiguration, 5> configurations_{};
+    std::array<ExplosionConfiguration, 7> configurations_{};
+    ExplosionStyleIndex mine_style_{};
+    ExplosionStyleIndex missile_style_{};
     std::size_t configuration_count_{};
     ExplosionStyleIndex player_style_{};
     ExplosionStyleIndex fighter_style_{};

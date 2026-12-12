@@ -188,10 +188,12 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
             advance_tick<TickPlayerShipState::PresentDead>(tick_period);
         }
 
-        frame_events_.ticks.push_back({frame_events_.deaths.num(),
-                                       frame_events_.laser_impacts.num(),
-                                       frame_events_.capital_changes.num(),
-                                       frame_events_.turret_changes.num()});
+        frame_events_.ticks.push_back(
+            {frame_events_.deaths.num(),
+             frame_events_.laser_impacts.num(),
+             frame_events_.capital_changes.num(),
+             frame_events_.turret_changes.num(),
+             static_cast<std::uint32_t>(frame_events_.explosions.size())});
         profiling::mark_frame("Simulation");
         result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
         if (state_ != LevelState::Running) {
@@ -221,6 +223,7 @@ void LevelSim::advance_tick(float const tick_period) {
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
 
+        explosions_.prepare_tick();
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
@@ -336,6 +339,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
 
                 detect_and_handle_overlaps(phase_memory);
+                explosions_.resolve(
+                    spatial_queries_, damage_queue_, frame_events_.explosions, phase_memory);
             }
         }
 

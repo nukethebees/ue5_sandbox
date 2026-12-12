@@ -8,6 +8,7 @@
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
 #include <ioj/sim/lasers/laser_source.h>
+#include <ioj/sim/levels/explosion_event.h>
 #include <ioj/sim/levels/frame_event_counts.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/player/player_event_kind.h>
@@ -82,6 +83,7 @@ struct FrameEvents {
     laser_hit_details::ConstView impacts;
     InstanceChanges capital_changes;
     InstanceChanges turret_changes;
+    std::span<sim::ExplosionEvent const> explosions{};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

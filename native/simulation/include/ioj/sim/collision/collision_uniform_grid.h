@@ -16,6 +16,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 namespace ioj::sim::collision {
 struct CollisionGridEntities;
@@ -93,6 +94,10 @@ struct CollisionUniformGrid {
     /* **************************************** */
     // Spatial queries
     /* **************************************** */
+    void collect_intersecting_boxes(Vector3f origin,
+                                    float radius,
+                                    std::pmr::vector<EntityId>& output) const;
+
     struct OverlapCounts {
         OverlapEntryCount entities{};
         OverlapEntryCount static_geometry{};

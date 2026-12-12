@@ -39,7 +39,8 @@ auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::Fra
              vectors(impacts.view_emission_directions()),
              impacts.sources()},
             instance_changes(events.capital_changes),
-            instance_changes(events.turret_changes)};
+            instance_changes(events.turret_changes),
+            events.explosions};
 }
 
 auto player_frame(sim::player::Sim const& player, sim::LevelReadAccess const& view)

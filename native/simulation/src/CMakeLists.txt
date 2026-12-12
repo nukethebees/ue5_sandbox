@@ -153,6 +153,7 @@ target_sources(native-simulation
     expressions/condition_manager.cpp
     expressions/timers.cpp
     overlap_handler.cpp
+    explosion_queue.cpp
     sim_time.cpp
     collision/spatial_query_manager.cpp
     step_response.cpp
