@@ -11,6 +11,7 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/levels/simulation_settings.h>
+#include <SpaceGame/mines/MineProxy.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 #include <SpaceGameS7/level_script_catalog.h>
@@ -21,6 +22,7 @@
 
 #include <CanvasItem.h>
 #include <CanvasTypes.h>
+#include <Components/InstancedStaticMeshComponent.h>
 #include <DesktopPlatformModule.h>
 #include <Editor.h>
 #include <Engine/Level.h>
@@ -310,8 +312,31 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
     if (!entity_bounds_) {
         return;
     }
+    auto const draw_bounds =
+        [&](ioj::sim::EntityType type, ioj::Vector3f location, ioj::Rotator3f rotation) {
+            auto const box{ioj::sim::collision::make_entity_world_bounds(
+                *entity_bounds_, type, location, ioj::to_quaternion(rotation))};
+            DrawWireBox(&pdi,
+                        FBox{FVector{ioj::to_unreal(box.min)}, FVector{ioj::to_unreal(box.max)}},
+                        FLinearColor::Green,
+                        SDPG_World,
+                        style.line_thickness,
+                        0.f,
+                        true);
+        };
     for (auto const& actor : level.Actors) {
         if (!IsValid(actor)) {
+            continue;
+        }
+        if (auto const* mine{Cast<ioj::AMineProxy>(actor)}) {
+            auto const count{mine->preview->GetInstanceCount()};
+            for (int32 index{}; index < count; ++index) {
+                FTransform instance;
+                if (mine->preview->GetInstanceTransform(index, instance, true)) {
+                    draw_bounds(
+                        ioj::sim::EntityType::Mine, ioj::Vector3f{instance.GetLocation()}, {});
+                }
+            }
             continue;
         }
         auto const resolved{resolve_s7_level_actor(*actor)};
@@ -337,18 +362,7 @@ void US7LevelAuthoringMode::draw_collision_preview(FPrimitiveDrawInterface& pdi,
                 rotation.roll = 0.f;
                 break;
         }
-        auto const box{
-            ioj::sim::collision::make_entity_world_bounds(*entity_bounds_,
-                                                          type,
-                                                          ioj::Vector3f{actor->GetActorLocation()},
-                                                          ioj::to_quaternion(rotation))};
-        DrawWireBox(&pdi,
-                    FBox{FVector{ioj::to_unreal(box.min)}, FVector{ioj::to_unreal(box.max)}},
-                    FLinearColor::Green,
-                    SDPG_World,
-                    style.line_thickness,
-                    0.f,
-                    true);
+        draw_bounds(type, ioj::Vector3f{actor->GetActorLocation()}, rotation);
     }
 }
 
