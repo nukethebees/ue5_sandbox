@@ -94,16 +94,21 @@
   :header "native/levels/lib/include/ioj/settings/explosion_effect.h"
   :header-include "ioj/settings/explosion_effect.h"
   :namespace ioj::settings
-  (record ExplosionEffect :comparison equality
+  (record ExplosionEffect
+    :comparison equality
     :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "explosion-effect"
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "explosion-effect"
     (member radius float :initializer 2400f32 :finite true :positive true)
     (member duration float :initializer 0.8f32 :finite true :positive true)
     (member outer_wave_multiplier float :initializer 1f32 :finite true :positive true)
     (member glare_strength float :initializer 0.2f32 :finite true :nonnegative true)
     (member inner_size_multiplier float :initializer 1f32 :finite true :positive true)
     (member inner_expansion_speed float :initializer 1f32 :finite true :positive true)
-    (member colour @native_vector_3f :initializer #cpp{0.18116424f, 0.65140564f, 1.f}cpp# :finite true)
+    (member colour @native_vector_3f
+      :initializer #cpp{0.18116424f, 0.65140564f, 1.f}cpp#
+      :finite true)
     (member intensity float :initializer 20f32 :finite true :nonnegative true)
     (projections (cpp))))
 
@@ -111,9 +116,12 @@
   :header "native/levels/lib/include/ioj/settings/fighter_presentation.h"
   :header-include "ioj/settings/fighter_presentation.h"
   :namespace ioj::settings
-  (record FighterPresentation :comparison equality
+  (record FighterPresentation
+    :comparison equality
     :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "fighters-presentation"
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "fighters-presentation"
     (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{}cpp#)
     (projections (cpp))))
 
@@ -121,14 +129,22 @@
   :header "native/levels/lib/include/ioj/settings/capital_presentation.h"
   :header-include "ioj/settings/capital_presentation.h"
   :namespace ioj::settings
-  (record CapitalPresentation :comparison equality
+  (record CapitalPresentation
+    :comparison equality
     :generate-member-names true
-    :generate-s7-reader true :generate-s7-writer true :s7-tag "capital-ships-presentation"
+    :generate-s7-reader true
+    :generate-s7-writer true
+    :s7-tag "capital-ships-presentation"
     (member n_small_explosions std::int32_t :initializer 18 :nonnegative true)
-    (member time_between_explosions float :initializer #cpp{0.5f / 17.f}cpp# :finite true :nonnegative true)
+    (member time_between_explosions float
+      :initializer #cpp{0.5f / 17.f}cpp#
+      :finite true
+      :nonnegative true)
     (member large_explosion_delay float :initializer 0.15f32 :finite true :nonnegative true)
-    (member small_death_explosion ioj::settings::ExplosionEffect :initializer #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
-    (member main_death_explosion ioj::settings::ExplosionEffect :initializer #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#)
+    (member small_death_explosion ioj::settings::ExplosionEffect
+      :initializer #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
+    (member main_death_explosion ioj::settings::ExplosionEffect
+      :initializer #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#)
     (projections (cpp))))
 
 (schema presentation_player
@@ -235,6 +251,8 @@
     (member collision_visualization ioj::settings::CollisionVisualization :initializer #cpp{}cpp#)
     (member gpu_sparks ioj::presentation::SparkRendererSettings :initializer #cpp{}cpp#)
     (member player_ship ioj::settings::PlayerPresentation :initializer #cpp{}cpp#)
+    (member mine_explosion ioj::settings::ExplosionEffect :initializer #cpp{5000.f, 1.f}cpp#)
+    (member missile_explosion ioj::settings::ExplosionEffect :initializer #cpp{3000.f, 0.8f}cpp#)
     (member laser_projectiles ioj::settings::LaserPresentation :initializer #cpp{}cpp#)
     (member debug_visibility DebugVisibility :inline-members true :initializer #cpp{}cpp#)
     (member turrets ioj::settings::TurretPresentation :initializer #cpp{}cpp#)
@@ -252,7 +270,7 @@
     (packed-flags entity_counts player_status player_flight)
     (projections (cpp :storage std::uint8_t))))
 
-(export explosion_style_index spark_range_endpoints presentation_sparks presentation_space_dust presentation_styles
-  presentation_explosion_effect presentation_fighters presentation_capitals
+(export explosion_style_index spark_range_endpoints presentation_sparks presentation_space_dust
+  presentation_styles presentation_explosion_effect presentation_fighters presentation_capitals
   presentation_player presentation_lasers presentation_turrets presentation_soft_target
   presentation_entity_overlay presentation_radar presentation_settings hud_changes)

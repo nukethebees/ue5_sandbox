@@ -104,12 +104,29 @@
     (member capital_ship ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member fighter ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member turret ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member mine ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member fighter_launch_points @geometry_launch_points :initializer #cpp{}cpp#)
     (member fighter_fire_point_distance float :initializer #cpp{}cpp#)
     (member player_body ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member player_left_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member player_middle_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
     (member player_right_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)))
+
+(schema ordnance_settings
+  :header "native/levels/lib/include/ioj/settings/ordnance.h"
+  :header-include "ioj/settings/ordnance.h"
+  :namespace ioj::settings
+  (s7-settings-record Explosion "explosion"
+    (member damage std::int32_t :initializer 250)
+    (member radius @settings_positive_float :initializer 5000f32))
+  (s7-settings-record Mines "mines"
+    (member explosion ioj::settings::Explosion :initializer #cpp{}cpp#))
+  (s7-settings-record Missiles "missiles"
+    (member explosion ioj::settings::Explosion
+      :initializer #cpp{250, ioj::PositiveFinite<float>{3000.f}}cpp#)
+    (member projectile_speed @settings_positive_float :initializer 50000f32)
+    (member max_distance @settings_positive_float :initializer 200000f32)
+    (member fire_cooldown @settings_nonnegative_float :initializer 1f32)))
 
 (schema settings_values
   :header "native/levels/lib/include/ioj/settings/settings_values.h"
@@ -121,6 +138,8 @@
     (member tick ioj::settings::TickSettings :initializer #cpp{}cpp#)
     (member player_ship ioj::sim::PlayerSimConfig :initializer #cpp{}cpp#)
     (member laser_projectiles ioj::sim::LaserSimConfig :initializer #cpp{}cpp#)
+    (member mines ioj::settings::Mines :initializer #cpp{}cpp#)
+    (member missiles ioj::settings::Missiles :initializer #cpp{}cpp#)
     (member capital_ships ioj::sim::CapitalShipSimConfig :initializer #cpp{}cpp#)
     (member fighters ioj::sim::FighterSimConfig :initializer #cpp{}cpp#)
     (member turrets ioj::sim::TurretSimConfig :initializer #cpp{}cpp#)
@@ -130,4 +149,4 @@
     (member starfield ioj::starfield::Settings :initializer #cpp{}cpp#)))
 
 (export tick_settings player_sim_config capital_ship_sim_config turret_sim_config hud_settings
-  geometry_shapes entity_definitions entity_geometry settings_values)
+  geometry_shapes entity_definitions entity_geometry ordnance_settings settings_values)

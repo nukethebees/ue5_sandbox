@@ -1,6 +1,7 @@
 (export game-settings)
 
 (import "Settings/simulation.scm"
+  default-mines default-missiles
   default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid)
 (import "Settings/presentation.scm"
   default-hud default-presentation default-starfield)
@@ -14,6 +15,8 @@
     :tick default-tick
     :player-ship default-player-ship
     :laser-projectiles default-laser-projectiles
+    :mines default-mines
+    :missiles default-missiles
     :capital-ships default-capital-ships
     :fighters default-fighters
     :turrets default-turrets

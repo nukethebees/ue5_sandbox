@@ -1,6 +1,16 @@
-(export default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid)
+(export default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid default-mines default-missiles)
 
 (import "Libraries/units.scm" q Hz m/s m/s^2 deg/s s deg km ms m)
+
+(define default-mines
+  (mines :explosion (explosion :damage 250 :radius (q 50 m))))
+
+(define default-missiles
+  (missiles
+    :explosion (explosion :damage 250 :radius (q 30 m))
+    :projectile-speed (q 500 m/s)
+    :max-distance (q 2 km)
+    :fire-cooldown (q 1 s)))
 
 (define default-tick
   (tick

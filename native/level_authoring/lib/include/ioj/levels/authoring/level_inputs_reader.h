@@ -8,6 +8,7 @@
 #include "ioj/levels/authoring/positional_inputs_reader.h"
 #include "ioj/levels/entity_spawn_definition_reader.h"
 #include "ioj/levels/level_camera_definition_reader.h"
+#include "ioj/levels/mine_placements_reader.h"
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/world_aabb_reader.h"

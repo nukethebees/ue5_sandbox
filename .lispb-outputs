@@ -35,6 +35,9 @@ native/levels/lib/include/ioj/levels/level_outcome.h	expression-types level_outc
 native/levels/lib/include/ioj/levels/logic_handles.h	level-logic-handles level_logic_handles	sandbox-code
 native/levels/lib/include/ioj/levels/logic_payloads.h	level-inputs logic_payloads	sandbox-code
 native/levels/lib/include/ioj/levels/logic_payloads_reader.h	level-inputs logic_payloads	sandbox-code
+native/levels/lib/include/ioj/levels/mine_placements.h	level-inputs mine_placements	sandbox-code
+native/levels/lib/include/ioj/levels/mine_placements_reader.h	level-inputs mine_placements	sandbox-code
+native/levels/lib/include/ioj/levels/mine_placements_writer.h	level-inputs mine_placements	sandbox-code
 native/levels/lib/include/ioj/levels/team.h	native-levels native_team	sandbox-code
 native/levels/lib/include/ioj/menu/menu_destination.h	application-work menu_destination	sandbox-code
 native/levels/lib/include/ioj/settings/application_settings.h	settings application_settings	sandbox-code
@@ -90,6 +93,9 @@ native/levels/lib/include/ioj/settings/laser_presentation.h	s7-presentation-sett
 native/levels/lib/include/ioj/settings/laser_presentation_reader.h	s7-presentation-settings presentation_lasers	sandbox-code
 native/levels/lib/include/ioj/settings/laser_presentation_writer.h	s7-presentation-settings presentation_lasers	sandbox-code
 native/levels/lib/include/ioj/settings/launch_display_mode.h	settings launch_display_mode	sandbox-code
+native/levels/lib/include/ioj/settings/ordnance.h	simulation-settings ordnance_settings	sandbox-code
+native/levels/lib/include/ioj/settings/ordnance_reader.h	simulation-settings ordnance_settings	sandbox-code
+native/levels/lib/include/ioj/settings/ordnance_writer.h	simulation-settings ordnance_settings	sandbox-code
 native/levels/lib/include/ioj/settings/player_presentation.h	s7-presentation-settings presentation_player	sandbox-code
 native/levels/lib/include/ioj/settings/player_presentation_reader.h	s7-presentation-settings presentation_player	sandbox-code
 native/levels/lib/include/ioj/settings/player_presentation_writer.h	s7-presentation-settings presentation_player	sandbox-code
@@ -236,6 +242,8 @@ native/simulation/include/ioj/sim/levels/level_entity_ref.h	level-events level_e
 native/simulation/include/ioj/sim/levels/level_event_count.h	level-events level_events_level_event_count	sandbox-code
 native/simulation/include/ioj/sim/levels/level_spawn_tables.h	level-definition level_spawn_tables	sandbox-code
 native/simulation/include/ioj/sim/levels/tick_player_ship_state.h	native-simulation-model native_tick_player_ship_state	sandbox-code
+native/simulation/include/ioj/sim/mine_entities.h	batch-game mine_entities	sandbox-code
+native/simulation/include/ioj/sim/missile_entities.h	batch-game missile_entities	sandbox-code
 native/simulation/include/ioj/sim/player/flight_controller_state.h	native-simulation-model native_player_flight_controller_state	sandbox-code
 native/simulation/include/ioj/sim/player/phase_interface.h	facades player_phase_interface	sandbox-code
 native/simulation/include/ioj/sim/player/physical_movement_state.h	native-simulation-model native_player_physical_movement_state	sandbox-code

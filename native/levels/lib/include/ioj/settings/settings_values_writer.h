@@ -6,6 +6,7 @@
 #include "ioj/gfx/starfield_settings_writer.h"
 #include "ioj/settings/entity_definitions_writer.h"
 #include "ioj/settings/entity_geometry_writer.h"
+#include "ioj/settings/ordnance_writer.h"
 #include "ioj/settings/presentation_writer.h"
 #include "ioj/settings/settings_values.h"
 #include "ioj/settings/tick_settings_writer.h"

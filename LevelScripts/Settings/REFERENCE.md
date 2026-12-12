@@ -9,6 +9,8 @@
 | `:tick` | `TickSettings` | |
 | `:player-ship` | `PlayerSimConfig` | |
 | `:laser-projectiles` | `LaserSimConfig` | |
+| `:mines` | `Mines` | |
+| `:missiles` | `Missiles` | |
 | `:capital-ships` | `CapitalShipSimConfig` | |
 | `:fighters` | `FighterSimConfig` | |
 | `:turrets` | `TurretSimConfig` | |
@@ -57,6 +59,7 @@
 | `:capital-ship` | `MeshBounds` | |
 | `:fighter` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
+| `:mine` | `MeshBounds` | |
 | `:fighter-launch-points` | `geometry_launch_points` | |
 | `:fighter-fire-point-distance` | `float` | |
 | `:player-body` | `AttachmentTransform` | |
@@ -105,6 +108,21 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:n-preallocated-instances` | `settings_nonnegative_int` | |
+
+## `mines`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:explosion` | `Explosion` | |
+
+## `missiles`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:explosion` | `Explosion` | |
+| `:projectile-speed` | `settings_positive_float` | |
+| `:max-distance` | `settings_positive_float` | |
+| `:fire-cooldown` | `settings_nonnegative_float` | |
 
 ## `capital-ships`
 
@@ -170,6 +188,8 @@
 | `:collision-visualization` | `CollisionVisualization` | |
 | `:gpu-sparks` | `SparkRendererSettings` | |
 | `:player-ship` | `PlayerPresentation` | |
+| `:mine-explosion` | `ExplosionEffect` | |
+| `:missile-explosion` | `ExplosionEffect` | |
 | `:laser-projectiles` | `LaserPresentation` | |
 | `:fighter-debug-targets` | `bool` | |
 | `:fighter-debug-locations` | `bool` | |
@@ -238,6 +258,13 @@
 | `:max-distance` | `settings_positive_float` | |
 | `:fire-cooldown` | `settings_nonnegative_float` | |
 
+## `explosion`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:damage` | `std::int32_t` | |
+| `:radius` | `settings_positive_float` | |
+
 ## `attack-distance-band`
 
 | Member | Type | Enum values |
@@ -290,6 +317,19 @@
 | `:space-dust` | `SpaceDustTuning` | |
 | `:death-explosion` | `ExplosionEffect` | |
 | `:boost-effect-colour-intensity` | `float` | |
+
+## `explosion-effect`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:radius` | `float` | |
+| `:duration` | `float` | |
+| `:outer-wave-multiplier` | `float` | |
+| `:glare-strength` | `float` | |
+| `:inner-size-multiplier` | `float` | |
+| `:inner-expansion-speed` | `float` | |
+| `:colour` | `native_vector_3f` | |
+| `:intensity` | `float` | |
 
 ## `laser-projectiles-presentation`
 
@@ -431,19 +471,6 @@
 | `:full-motion-pixels` | `float` | |
 | `:maximum-streak-pixels` | `float` | |
 | `:volume-edge-fade-fraction` | `float` | |
-
-## `explosion-effect`
-
-| Member | Type | Enum values |
-| --- | --- | --- |
-| `:radius` | `float` | |
-| `:duration` | `float` | |
-| `:outer-wave-multiplier` | `float` | |
-| `:glare-strength` | `float` | |
-| `:inner-size-multiplier` | `float` | |
-| `:inner-expansion-speed` | `float` | |
-| `:colour` | `native_vector_3f` | |
-| `:intensity` | `float` | |
 
 ## `impact-sparks`
 

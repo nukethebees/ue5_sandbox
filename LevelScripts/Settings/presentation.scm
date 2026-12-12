@@ -50,6 +50,8 @@
       :boost-effect-colour-intensity 75
       :death-explosion (explosion-effect :radius (q 25 m) :duration (q 1.2 s) :colour #(0.18116424 0.65140564 1)
                                  :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+    :mine-explosion (explosion-effect :radius (q 50 m) :duration (q 1 s))
+    :missile-explosion (explosion-effect :radius (q 30 m) :duration (q 800 ms))
     :laser-projectiles (laser-projectiles-presentation
       :impact-sparks (impact-sparks
         :count 16
