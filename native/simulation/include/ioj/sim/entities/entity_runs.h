@@ -1,0 +1,61 @@
+#pragma once
+
+#include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/entity_type_run.h>
+
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <numeric>
+#include <span>
+#include <utility>
+
+namespace ioj::sim {
+struct EntityRuns {
+    static constexpr auto capacity{enum_count<EntityType>()};
+    auto populated() const { return std::span{runs_}.first(size_); }
+    explicit EntityRuns(std::span<EntityId const> sorted,
+                        std::span<std::uint32_t const> permutation = {})
+        : ids{sorted}
+        , order{permutation} {
+        assert(order.empty() || order.size() == ids.size());
+        assert(std::in_range<std::uint32_t>(ids.size()));
+        assert(std::ranges::is_sorted(ids));
+        auto const count{static_cast<std::uint32_t>(ids.size())};
+        for (std::uint32_t first{}; first < count && ids[first] != EntityId{};) {
+            auto const type{ids[first].entity_type()};
+            assert(std::to_underlying(type) < EntityRuns::capacity);
+            auto end{first + 1};
+            while (end < count && ids[end].entity_type() == type) {
+                ++end;
+            }
+            runs_[size_++] = {type, ids.subspan(first, end - first), first, order};
+            first = end;
+        }
+    }
+
+    auto output_row(std::uint32_t index) const -> std::uint32_t {
+        return order.empty() ? index : order[index];
+    }
+    std::span<EntityId const> ids;
+    std::span<std::uint32_t const> order;
+  private:
+    std::array<EntityTypeRun, capacity> runs_{};
+    std::uint32_t size_{};
+};
+
+inline auto group_entity_ids(std::span<EntityId const> ids,
+                             std::span<EntityId> sorted,
+                             std::span<std::uint32_t> order) -> EntityRuns {
+    assert(order.size() >= ids.size() && sorted.size() >= ids.size());
+    order = order.first(ids.size());
+    sorted = sorted.first(ids.size());
+    std::iota(order.begin(), order.end(), 0u);
+    // Equal IDs must retain caller order for last-write-wins scatter.
+    std::ranges::sort(order,
+                      [ids](auto a, auto b) { return ids[a] == ids[b] ? a < b : ids[a] < ids[b]; });
+    std::ranges::transform(order, sorted.begin(), [ids](auto row) { return ids[row]; });
+    return EntityRuns{sorted, order};
+}
+} // namespace ioj::sim
