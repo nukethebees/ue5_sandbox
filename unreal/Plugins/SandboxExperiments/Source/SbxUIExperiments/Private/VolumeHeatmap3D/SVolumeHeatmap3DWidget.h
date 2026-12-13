@@ -20,7 +20,7 @@ enum class EVolumeHeatmap3DPattern : uint8 {
 };
 
 class SVolumeHeatmap3DWidget final : public SCompoundWidget {
-    friend struct SlateGenerated::SVolumeHeatmap3DWidgetBuilder;
+    friend SlateGenerated::SVolumeHeatmap3DWidgetBuilder;
   public:
     SLATE_BEGIN_ARGS(SVolumeHeatmap3DWidget) {}
     SLATE_END_ARGS()

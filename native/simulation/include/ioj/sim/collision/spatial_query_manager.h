@@ -136,7 +136,7 @@ struct SpatialQueryManager {
     auto entity_collision_bounds() const -> collision::EntityCellData::CompactConstView;
     auto static_collision_bounds() const -> collision::WorldAABBs::CompactConstView;
   private:
-    friend struct SpatialQueryManagerTestAccess;
+    friend SpatialQueryManagerTestAccess;
 
     void set_player_motion(Vector3f location, Vector3f velocity);
 

@@ -15,7 +15,7 @@ UCLASS(Blueprintable)
 class SBXUIEXPERIMENTS_API UScatter3DShowcase : public UEditorUtilityWidget {
     GENERATED_BODY()
 
-    friend struct SlateGenerated::UScatter3DShowcaseBuilder;
+    friend SlateGenerated::UScatter3DShowcaseBuilder;
   public:
     UScatter3DShowcase();
   protected:

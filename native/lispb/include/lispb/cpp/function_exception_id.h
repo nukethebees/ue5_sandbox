@@ -18,7 +18,7 @@ class FunctionExceptionId {
     }
     auto index() const -> std::uint32_t { return value_ & index_mask; }
   private:
-    friend class CppIR;
+    friend CppIR;
     explicit FunctionExceptionId(std::uint32_t value)
         : value_{value} {}
     std::uint32_t value_{};

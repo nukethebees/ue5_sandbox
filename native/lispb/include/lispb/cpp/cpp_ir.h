@@ -474,7 +474,7 @@ class CppIR {
     // Replace file roots with normalized nodes; existing nodes and handles remain valid.
     void merge_adjacent_namespaces(CppFileId file);
   private:
-    friend class CppRenderer;
+    friend CppRenderer;
     auto finish_expression(Expr expression, CppTypeId type) -> Expr;
     auto dependent_expression(Expr expression) -> Expr;
     auto boolean_literal(bool value) -> Expr;

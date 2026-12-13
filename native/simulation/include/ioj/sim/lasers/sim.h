@@ -77,10 +77,8 @@ struct Sim {
     /* **************************************** */
     void clear_spawn_buffers();
 
-    friend class InitialisationInterface;
-    friend class PreparationInterface;
-    friend class ActionInterface;
-    friend class ResolutionCommitInterface;
+    friend InitialisationInterface, PreparationInterface, ActionInterface,
+        ResolutionCommitInterface;
 
     LaserSimConfig config_{};
     EntityStorage entities_;

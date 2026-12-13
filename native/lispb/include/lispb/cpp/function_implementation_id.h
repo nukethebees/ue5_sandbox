@@ -18,7 +18,7 @@ class FunctionImplementationId {
     }
     auto index() const -> std::uint32_t { return value_ & index_mask; }
   private:
-    friend class CppIR;
+    friend CppIR;
     explicit FunctionImplementationId(std::uint32_t value)
         : value_{value} {}
     std::uint32_t value_{};

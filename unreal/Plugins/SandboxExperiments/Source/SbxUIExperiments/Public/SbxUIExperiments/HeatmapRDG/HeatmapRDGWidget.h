@@ -36,7 +36,7 @@ UCLASS(meta = (DisplayName = "RDG Heatmap (Experiment)"))
 class SBXUIEXPERIMENTS_API UHeatmapRDGWidget : public UWidget {
     GENERATED_BODY()
 
-    friend struct SlateGenerated::UHeatmapRDGWidgetBuilder;
+    friend SlateGenerated::UHeatmapRDGWidgetBuilder;
   public:
     UHeatmapRDGWidget();
 

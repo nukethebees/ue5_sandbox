@@ -15,7 +15,7 @@ struct FLevelPresentation;
 
 namespace ioj {
 struct SPACEGAMEPRESENTATION_API FTurretPresentation {
-    friend struct FLevelPresentation;
+    friend FLevelPresentation;
   public:
     static constexpr bool is_world_space{false};
     static constexpr int32 n_custom_ismc_floats{3};

@@ -48,7 +48,7 @@ class Widget {
 #endif
 
 class Host {
-    friend struct SlateGenerated::CompileSmoke::HostBuilder;
+    friend SlateGenerated::CompileSmoke::HostBuilder;
   private:
     auto clicked() -> int { return ++clicks_; }
     int clicks_{};

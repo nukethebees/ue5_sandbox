@@ -48,7 +48,7 @@ class Duration {
 
     [[nodiscard]] auto seconds() const noexcept -> double { return seconds_; }
   private:
-    friend class Frequency;
+    friend Frequency;
 
     explicit Duration(double const seconds) noexcept
         : seconds_{seconds} {}

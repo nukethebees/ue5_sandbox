@@ -9,7 +9,7 @@ struct SExperimentBenchmarkBuilder;
 }
 
 class SExperimentPanel final : public SCompoundWidget {
-    friend struct SlateGenerated::SExperimentPanelBuilder;
+    friend SlateGenerated::SExperimentPanelBuilder;
   public:
     SLATE_BEGIN_ARGS(SExperimentPanel)
         : _Title()
@@ -24,7 +24,7 @@ class SExperimentPanel final : public SCompoundWidget {
 };
 
 class SExperimentBenchmark final : public SCompoundWidget {
-    friend struct SlateGenerated::SExperimentBenchmarkBuilder;
+    friend SlateGenerated::SExperimentBenchmarkBuilder;
   public:
     SLATE_BEGIN_ARGS(SExperimentBenchmark)
         : _ButtonText()

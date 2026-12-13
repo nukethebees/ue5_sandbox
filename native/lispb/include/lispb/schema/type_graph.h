@@ -89,7 +89,7 @@ class TypeGraph {
         return complete_dependencies_;
     }
   private:
-    friend class TypeGraphBuilder;
+    friend TypeGraphBuilder;
 
     struct ModuleTypeReference {
         auto operator<=>(ModuleTypeReference const&) const = default;

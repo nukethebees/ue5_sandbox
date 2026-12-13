@@ -153,12 +153,8 @@ struct Sim {
     /* **************************************** */
     // Dependencies and internal state
     /* **************************************** */
-    friend class InitialisationInterface;
-    friend class PreparationInterface;
-    friend class ThinkingInterface;
-    friend class ActionInterface;
-    friend class ResolutionInterface;
-    friend struct sim::LevelSim;
+    friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
+        ResolutionInterface, sim::LevelSim;
 
     PlayerSimulationState state_{};
     PlayerSimulationState planned_state_{};

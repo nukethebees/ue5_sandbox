@@ -29,7 +29,7 @@ class FormBuilder {
     // Publish the collected rows; all resulting handles belong to this builder's IR.
     auto build() -> Expr;
   private:
-    friend class SExprIR;
+    friend SExprIR;
     FormBuilder(SExprIR& ir, Expr head, std::initializer_list<Expr> positional);
     SExprIR& ir_;
     std::vector<Expr> header_;
