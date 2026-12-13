@@ -22,12 +22,6 @@ target_compile_options(sandbox_native_no_rtti INTERFACE
   "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-rtti>"
 )
 
-add_library(ioj_build_configuration INTERFACE)
-target_compile_definitions(ioj_build_configuration
-  INTERFACE
-    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
-)
-
 add_library(sandbox_native_defaults INTERFACE)
 add_library(sandbox::native_defaults ALIAS sandbox_native_defaults)
 target_link_libraries(sandbox_native_defaults INTERFACE
@@ -65,6 +59,7 @@ function(ioj_apply_native_directory_policy directory)
     endif()
   endforeach()
 endfunction()
+
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(lispb)
   if(IOJ_NATIVE_POLICY_AVAILABLE)
@@ -72,6 +67,12 @@ if(IOJ_LISPB_HOST_BUILD)
   endif()
   return()
 endif()
+
+add_library(ioj_build_configuration INTERFACE)
+target_compile_definitions(ioj_build_configuration
+  INTERFACE
+    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
+)
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 

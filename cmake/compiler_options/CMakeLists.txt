@@ -19,6 +19,9 @@ if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj_cxx_conformance INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:/permissive->")
 endif()
 
+if(IOJ_LISPB_HOST_BUILD)
+  return()
+endif()
 
 add_library(ioj_arch_avx2 INTERFACE)
 add_library(ioj::arch_avx2 ALIAS ioj_arch_avx2)
