@@ -49,11 +49,12 @@ class DenseOrder {
     void add_defaulted(std::span<EntityId const> ids, auto& primary, auto&... aligned) {
         auto first{primary.num()};
         assert(((aligned.num() == first) && ...));
-        for (auto const id : ids) {
-            assert(id.index() == positions_.size());
+        auto const count{static_cast<std::uint32_t>(ids.size())};
+        for (std::uint32_t i{}; i < count; ++i) {
+            assert(ids[i].index() == positions_.size());
             positions_.push_back(first++);
         }
-        auto const count{static_cast<std::uint32_t>(ids.size())};
+
         primary.add_defaulted(count);
         (aligned.add_defaulted(count), ...);
     }
