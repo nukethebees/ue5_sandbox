@@ -3,12 +3,14 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/entity_overlaps.h>
+#include <ioj/sim/damage_kind.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions.h>
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/sim_clock.h>
 
 namespace ioj::sim {

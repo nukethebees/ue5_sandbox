@@ -67,7 +67,7 @@
     (member entity_ids array @native_unique_id)
     (member separated array uint8)
     (member resolved_deaths array uint8)
-    (member remaining_ticks array uint64)
+    (member remaining_ticks array @native_tick_count)
     (member instigator_ids array @native_unique_id)))
 
 (schema lasers_soa_entities

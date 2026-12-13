@@ -1,4 +1,5 @@
 #include "support/simulation_test_support.h"
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/level_sim_test_access.h>

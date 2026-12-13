@@ -1,5 +1,6 @@
 #include "ioj/sim/overlap_handler.h"
 
+#include <ioj/sim/damage_kind.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_type.h>
 

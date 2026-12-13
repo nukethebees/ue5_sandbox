@@ -84,6 +84,8 @@
 (import native-entity-history native_entity_history)
 (import native-entity-type native_entity_type)
 (import native-simulation-enums
+  native_damage_kind_enum
+  native_blast_kind
   native_boost_brake_state
   native_ship_laser_mode
   native_laser_firing_state

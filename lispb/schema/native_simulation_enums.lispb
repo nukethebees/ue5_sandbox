@@ -56,5 +56,21 @@
     (value WorldEnd :serialized-name "world_end")
     (projections (cpp))))
 
-(export native_boost_brake_state native_ship_laser_mode native_laser_firing_state
-  native_ship_trigger_mode native_run_end_reason)
+(schema native_damage_kind_enum
+  :header "native/simulation/include/ioj/sim/damage_kind.h"
+  :namespace ioj::sim
+  (enum DamageKind @native_uint8 (value Damage) (value Impact) (value Expiry) (projections (cpp))))
+
+(schema native_blast_kind
+  :header "native/levels/lib/include/ioj/sim/levels/blast_kind.h"
+  :namespace ioj::sim
+  (enum BlastKind @native_uint8
+    :native-api true
+    :helpers (traits)
+    :enum-array true
+    (value Mine)
+    (value Missile)
+    (projections (cpp))))
+
+(export native_damage_kind_enum native_blast_kind native_boost_brake_state native_ship_laser_mode
+  native_laser_firing_state native_ship_trigger_mode native_run_end_reason)

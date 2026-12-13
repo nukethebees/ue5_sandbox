@@ -5,6 +5,7 @@
 
 #include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/sim/sim_tick.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -28,7 +29,7 @@ using soa_storage_detail::ColumnReceiver;
 // Columns
 /* **************************************** */
 using Columns = soa_storage_detail::
-    SchemaColumns<EntityId, std::uint8_t, std::uint8_t, std::uint64_t, EntityId>;
+    SchemaColumns<EntityId, std::uint8_t, std::uint8_t, SimTick::value_type, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -93,7 +94,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // entity_ids: EntityId
 // separated: std::uint8_t
 // resolved_deaths: std::uint8_t
-// remaining_ticks: std::uint64_t
+// remaining_ticks: SimTick::value_type
 // instigator_ids: EntityId
 struct MissileEntities
     : soa_storage_detail::OwnerRowOperations<

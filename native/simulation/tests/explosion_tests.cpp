@@ -1,8 +1,10 @@
 #include "support/collision_agent_storage.h"
 #include <ioj/presentation/explosions.h>
+#include <ioj/sim/damage_kind.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/explosions.h>
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/missiles.h>
 #include <ioj/sim/sim_clock.h>
 

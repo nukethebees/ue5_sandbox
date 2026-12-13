@@ -4,8 +4,8 @@
 #pragma once
 
 #include "ioj/native_soa/storage.h"
+#include "ioj/sim/damage_kind.h"
 #include "ioj/sim/entities/entity_id.h"
-#include "ioj/sim/entities/entity_type.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"

@@ -2,6 +2,7 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/sim/damage_kind.h>
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_tables.h>

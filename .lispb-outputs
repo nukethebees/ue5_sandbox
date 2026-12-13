@@ -156,6 +156,7 @@ native/levels/lib/include/ioj/sim/lasers/laser_source.h	native-simulation-model 
 native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config.h	native-simulation-model native_base_sim_config_laser_weapon_sim_config	sandbox-code
 native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config_reader.h	native-simulation-model native_base_sim_config_laser_weapon_sim_config	sandbox-code
 native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config_writer.h	native-simulation-model native_base_sim_config_laser_weapon_sim_config	sandbox-code
+native/levels/lib/include/ioj/sim/levels/blast_kind.h	native-simulation-enums native_blast_kind	sandbox-code
 native/levels/lib/include/ioj/sim/levels/hud_settings.h	simulation-settings hud_settings	sandbox-code
 native/levels/lib/include/ioj/sim/levels/hud_settings_reader.h	simulation-settings hud_settings	sandbox-code
 native/levels/lib/include/ioj/sim/levels/hud_settings_writer.h	simulation-settings hud_settings	sandbox-code
@@ -211,6 +212,7 @@ native/simulation/include/ioj/sim/collision/line_traces.h	native-traces native_l
 native/simulation/include/ioj/sim/collision/query_result_types.h	query-results query_results	sandbox-code
 native/simulation/include/ioj/sim/collision/trace_entity_filter.h	native-simulation-model native_collision_trace_entity_filter	sandbox-code
 native/simulation/include/ioj/sim/collision/trace_hits.h	native-traces native_trace_hits	sandbox-code
+native/simulation/include/ioj/sim/damage_kind.h	native-simulation-enums native_damage_kind_enum	sandbox-code
 native/simulation/include/ioj/sim/direct_damage_events.h	native-direct-damage-events native_direct_damage_events	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_death_info.h	native-entity-death-info native_entity_death_info	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_frame_changes.h	native-entity-death-info native_entity_frame_changes	sandbox-code

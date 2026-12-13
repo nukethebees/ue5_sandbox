@@ -1,5 +1,6 @@
 #include <ioj/presentation/explosions.h>
 
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>

@@ -2,8 +2,8 @@
 #include <ioj/settings/ordnance.h>
 #include <ioj/sim/missile_entities.h>
 #include <ioj/sim/missile_launch_requests.h>
+#include <ioj/sim/sim_tick.h>
 
-#include <cstdint>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -49,6 +49,6 @@ class Missiles {
     MissileEntities entities_;
 
     MissileLaunchRequests launches_;
-    std::uint64_t lifetime_{};
+    SimTick::value_type lifetime_{};
 };
 }

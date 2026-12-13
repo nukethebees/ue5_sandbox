@@ -7,6 +7,7 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions.h>
+#include <ioj/sim/levels/blast_kind.h>
 
 #include <span>
 
