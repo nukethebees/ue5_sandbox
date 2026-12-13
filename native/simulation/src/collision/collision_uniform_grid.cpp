@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/grid_traversal.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>

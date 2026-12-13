@@ -3,6 +3,8 @@
 #include "support/simulation_test_data.h"
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/entities/entity_query_scratch.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/motion.h>
 #include <ioj/sim/missiles.h>

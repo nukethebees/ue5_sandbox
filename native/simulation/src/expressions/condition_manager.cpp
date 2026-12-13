@@ -4,6 +4,7 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/expressions/timers.h>

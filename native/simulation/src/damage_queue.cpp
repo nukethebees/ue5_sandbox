@@ -2,6 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/native_soa/storage.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/soa_permutation.h>
 

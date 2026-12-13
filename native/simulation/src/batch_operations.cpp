@@ -2,7 +2,9 @@
 
 #include <ioj/column_math.h>
 #include <ioj/sim/direct_damage_events.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
 

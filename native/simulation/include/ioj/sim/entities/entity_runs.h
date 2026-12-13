@@ -1,9 +1,7 @@
 #pragma once
 
-#include <ioj/frame_array.h>
-#include <ioj/frame_memory_resource.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/index_span.h>
+#include <ioj/sim/entities/entity_type_run.h>
 
 #include <algorithm>
 #include <array>
@@ -14,12 +12,6 @@
 #include <utility>
 
 namespace ioj::sim {
-struct EntityTypeRun {
-    EntityType type;
-    IndexSpan rows;
-    auto operator==(EntityTypeRun const&) const -> bool = default;
-};
-
 struct EntityRuns {
     static constexpr auto capacity{enum_count<EntityType>()};
     auto populated() const { return std::span{runs_}.first(size_); }
@@ -64,22 +56,4 @@ inline auto group_entity_ids(std::span<EntityId const> ids,
     std::ranges::transform(order, sorted.begin(), [ids](auto row) { return ids[row]; });
     return EntityRuns{sorted, order};
 }
-
-struct EntityQueryScratch {
-    explicit EntityQueryScratch(FrameMemoryResource* memory)
-        : sorted{memory}
-        , order{memory} {}
-    auto prepare(std::span<EntityId const> ids) -> EntityRuns {
-        assert(std::in_range<std::uint32_t>(ids.size()));
-        if (std::ranges::is_sorted(ids)) {
-            return EntityRuns{ids};
-        }
-        auto const count{static_cast<std::uint32_t>(ids.size())};
-        sorted.set_num(count);
-        order.set_num(count);
-        return group_entity_ids(ids, sorted, order);
-    }
-    FrameArray<EntityId> sorted;
-    FrameArray<std::uint32_t> order;
-};
-}
+} // namespace ioj::sim

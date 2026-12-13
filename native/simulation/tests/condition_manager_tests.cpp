@@ -1,5 +1,6 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>

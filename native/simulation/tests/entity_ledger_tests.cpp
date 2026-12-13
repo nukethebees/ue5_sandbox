@@ -1,6 +1,7 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>

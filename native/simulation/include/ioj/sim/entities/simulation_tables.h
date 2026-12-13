@@ -3,7 +3,8 @@
 
 #pragma once
 
-#include <ioj/sim/entities/property_tables.h>
+#include <ioj/sim/entities/direct_hull_table.h>
+#include <ioj/sim/entities/partitioned_table.h>
 
 namespace ioj::sim {
 struct SimulationTables {

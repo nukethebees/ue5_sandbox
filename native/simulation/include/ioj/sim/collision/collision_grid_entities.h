@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_tables.h>
 
 namespace ioj::sim::collision {

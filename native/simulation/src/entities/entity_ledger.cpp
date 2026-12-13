@@ -1,6 +1,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <ioj/diagnostics.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_tables.h>
 
 #include <cassert>

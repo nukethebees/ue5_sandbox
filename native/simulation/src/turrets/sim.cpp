@@ -15,6 +15,8 @@
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_query_scratch.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/phase_checks.h>

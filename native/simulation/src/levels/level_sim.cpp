@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_sim.h>
 
 #include <ioj/sim/capital_ships/phase_interface.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/motion.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>

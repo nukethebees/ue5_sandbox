@@ -4,6 +4,7 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/testing/entity_observations.h>
