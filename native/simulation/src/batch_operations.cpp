@@ -23,6 +23,18 @@ void EntityAccess::gather_motion(EntityRuns const& batch,
     auto const positions{motion.view_locations().resolve()};
     auto const velocities{motion.view_velocities().resolve()};
     auto const stationary{shared.stationary.const_view().view_locations().resolve()};
+
+    auto const fighters{shared.fighter_lookup.const_view().fighters()};
+    auto const fighter_locations{shared.fighter_lookup.const_view().motion()};
+    auto const missiles{shared.missile_lookup.const_view().missiles()};
+    auto const missile_locations{shared.missile_lookup.const_view().motion()};
+    auto const mines{shared.mine_lookup.const_view().mines()};
+    auto const mine_locations{shared.mine_lookup.const_view().stationary()};
+    auto const capitals{shared.capital_ship_lookup.const_view().capitals()};
+    auto const capital_ship_locations{shared.capital_ship_lookup.const_view().stationary()};
+    auto const turrets{shared.turret_lookup.const_view().turrets()};
+    auto const turret_locations{shared.turret_lookup.const_view().stationary()};
+
     auto const write{
         [&](std::uint32_t index, bool live, Vector3f location = {}, Vector3f velocity = {}) {
             auto const row{batch.output_row(index)};
@@ -54,31 +66,21 @@ void EntityAccess::gather_motion(EntityRuns const& batch,
                 }
             }};
         switch (run.type) {
-            case EntityType::Fighter: {
-                auto const lookup{shared.fighter_lookup.const_view()};
-                gather(lookup.fighters(), lookup.motion(), positions, velocities);
+            case EntityType::Fighter:
+                gather(fighters, fighter_locations, positions, velocities);
                 break;
-            }
-            case EntityType::Missile: {
-                auto const lookup{shared.missile_lookup.const_view()};
-                gather(lookup.missiles(), lookup.motion(), positions, velocities);
+            case EntityType::Missile:
+                gather(missiles, missile_locations, positions, velocities);
                 break;
-            }
-            case EntityType::Mine: {
-                auto const lookup{shared.mine_lookup.const_view()};
-                gather(lookup.mines(), lookup.stationary(), stationary);
+            case EntityType::Mine:
+                gather(mines, mine_locations, stationary);
                 break;
-            }
-            case EntityType::CapitalShip: {
-                auto const lookup{shared.capital_ship_lookup.const_view()};
-                gather(lookup.capitals(), lookup.stationary(), stationary);
+            case EntityType::CapitalShip:
+                gather(capitals, capital_ship_locations, stationary);
                 break;
-            }
-            case EntityType::Turret: {
-                auto const lookup{shared.turret_lookup.const_view()};
-                gather(lookup.turrets(), lookup.stationary(), stationary);
+            case EntityType::Turret:
+                gather(turrets, turret_locations, stationary);
                 break;
-            }
             case EntityType::PlayerShip:
                 for (auto i{run.rows.offset}; i < end; ++i) {
                     if (batch.ids[i] == player.id) {
