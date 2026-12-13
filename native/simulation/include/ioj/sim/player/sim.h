@@ -103,10 +103,10 @@ struct Sim {
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
     using CooldownTicks = SimTick::value_type;
-    CooldownTicks laser_period_{};
-    CooldownTicks missile_period_{};
-    CooldownTicks laser_ticks_left_{};
-    CooldownTicks missile_ticks_left_{};
+    CooldownTicks laser_cooldown_period_{};
+    CooldownTicks missile_cooldown_period_{};
+    CooldownTicks laser_cooldown_{};
+    CooldownTicks missile_cooldown_{};
     std::int32_t lasers_fired_this_burst{0};
     std::int32_t lasers_per_burst{3};
     LaserFiringState laser_firing_mode{LaserFiringState::idle};
