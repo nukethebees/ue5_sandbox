@@ -219,22 +219,6 @@
     (finite-float maximum_inset_height_ratio 0.4f32)
     (member soft_target ioj::settings::SoftTarget :initializer #cpp{}cpp#)))
 
-(schema presentation_radar
-  :header "native/levels/lib/include/ioj/settings/radar.h"
-  :header-include "ioj/settings/radar.h"
-  :namespace ioj::settings
-  (s7-settings-record Radar "radar"
-    (finite-float combat_range 100000f32)
-    (finite-float tactical_range 400000f32)
-    (finite-float maximum_range 2000000f32)
-    (finite-float combat_display_radius 0.45f32)
-    (finite-float grid_opacity 0.55f32)
-    (finite-float core_cell_radius 0.18f32)
-    (finite-float combat_cell_radius 0.075f32)
-    (finite-float tactical_cell_radius 0.045f32)
-    (finite-float strategic_cell_radius 0.025f32)
-    (finite-float glyph_size_scale 1f32)))
-
 (schema presentation_settings
   :header "native/levels/lib/include/ioj/settings/presentation.h"
   :header-include "ioj/settings/presentation.h"
@@ -273,4 +257,4 @@
 (export explosion_style_index spark_range_endpoints presentation_sparks presentation_space_dust
   presentation_styles presentation_explosion_effect presentation_fighters presentation_capitals
   presentation_player presentation_lasers presentation_turrets presentation_soft_target
-  presentation_entity_overlay presentation_radar presentation_settings hud_changes)
+  presentation_entity_overlay presentation_settings hud_changes)

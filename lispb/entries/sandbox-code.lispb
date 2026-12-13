@@ -72,7 +72,6 @@
   presentation_capitals
   presentation_soft_target
   presentation_entity_overlay
-  presentation_radar
   presentation_settings
   hud_changes)
 (import native-traces native_line_traces native_trace_hits)

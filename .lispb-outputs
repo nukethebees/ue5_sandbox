@@ -105,9 +105,6 @@ native/levels/lib/include/ioj/settings/presentation_styles.h	s7-presentation-set
 native/levels/lib/include/ioj/settings/presentation_styles_reader.h	s7-presentation-settings presentation_styles	sandbox-code
 native/levels/lib/include/ioj/settings/presentation_styles_writer.h	s7-presentation-settings presentation_styles	sandbox-code
 native/levels/lib/include/ioj/settings/presentation_writer.h	s7-presentation-settings presentation_settings	sandbox-code
-native/levels/lib/include/ioj/settings/radar.h	s7-presentation-settings presentation_radar	sandbox-code
-native/levels/lib/include/ioj/settings/radar_reader.h	s7-presentation-settings presentation_radar	sandbox-code
-native/levels/lib/include/ioj/settings/radar_writer.h	s7-presentation-settings presentation_radar	sandbox-code
 native/levels/lib/include/ioj/settings/screen_resolution.h	settings screen_resolution	sandbox-code
 native/levels/lib/include/ioj/settings/screen_resolution_reader.h	settings screen_resolution	sandbox-code
 native/levels/lib/include/ioj/settings/screen_resolution_writer.h	settings screen_resolution	sandbox-code

@@ -2,7 +2,6 @@ add_library(native-presentation STATIC)
 target_sources(native-presentation
   PRIVATE
     src/audio_source_library.cpp
-    src/radar.cpp
     src/soft_target.cpp
     src/entity_overlay.cpp
     src/explosions.cpp
