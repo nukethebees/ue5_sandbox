@@ -3,10 +3,10 @@
 (import s7-settings-records s7-settings-record)
 
 (schema launch_display_mode
-  :header "native/levels/lib/include/ioj/settings/launch_display_mode.h"
+  :header "ioj/levels/include/ioj/settings/launch_display_mode.h"
   :header-include "ioj/settings/launch_display_mode.h"
   :namespace ioj
-  (enum LaunchDisplayMode @native_uint8
+  (enum LaunchDisplayMode @ioj_uint8
     :description "Selects the initial display mode."
     :native-api true
     :helpers (try-parse-serialized)
@@ -14,30 +14,30 @@
     (projections (cpp))))
 
 (schema game_window_mode
-  :header "native/levels/lib/include/ioj/settings/game_window_mode.h"
+  :header "ioj/levels/include/ioj/settings/game_window_mode.h"
   :header-include "ioj/settings/game_window_mode.h"
   :namespace ioj
-  (enum GameWindowMode @native_uint8
+  (enum GameWindowMode @ioj_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
     (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen"))
     (projections (cpp))))
 
 (schema game_quality_level
-  :header "native/levels/lib/include/ioj/settings/game_quality_level.h"
+  :header "ioj/levels/include/ioj/settings/game_quality_level.h"
   :header-include "ioj/settings/game_quality_level.h"
   :namespace ioj
-  (enum GameQualityLevel @native_uint8
+  (enum GameQualityLevel @ioj_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
     (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic"))
     (projections (cpp))))
 
 (schema game_graphics_preset
-  :header "native/levels/lib/include/ioj/settings/game_graphics_preset.h"
+  :header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
   :header-include "ioj/settings/game_graphics_preset.h"
   :namespace ioj
-  (enum GameGraphicsPreset @native_uint8
+  (enum GameGraphicsPreset @ioj_uint8
     :native-api true
     :helpers (traits to-display-string)
     (value Custom)
@@ -48,17 +48,17 @@
     (projections (cpp))))
 
 (schema game_anti_aliasing_method
-  :header "native/levels/lib/include/ioj/settings/game_anti_aliasing_method.h"
+  :header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
   :header-include "ioj/settings/game_anti_aliasing_method.h"
   :namespace ioj
-  (enum GameAntiAliasingMethod @native_uint8
+  (enum GameAntiAliasingMethod @ioj_uint8
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
     (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa"))
     (projections (cpp))))
 
 (schema screen_resolution
-  :header "native/levels/lib/include/ioj/settings/screen_resolution.h"
+  :header "ioj/levels/include/ioj/settings/screen_resolution.h"
   :header-include "ioj/settings/screen_resolution.h"
   :namespace ioj
   (record ScreenResolution
@@ -72,7 +72,7 @@
     (projections (cpp))))
 
 (schema application_settings
-  :header "native/levels/lib/include/ioj/settings/application_settings.h"
+  :header "ioj/levels/include/ioj/settings/application_settings.h"
   :header-include "ioj/settings/application_settings.h"
   :namespace ioj
   (record ObserverSettings
@@ -100,7 +100,7 @@
     (projections (cpp))))
 
 (schema video_settings
-  :header "native/levels/lib/include/ioj/settings/video_settings.h"
+  :header "ioj/levels/include/ioj/settings/video_settings.h"
   :header-include "ioj/settings/video_settings.h"
   :namespace ioj
   (record VideoSettingsBitOptions
@@ -136,7 +136,7 @@
     (member shading_quality @game_quality_level :initializer #cpp{}cpp# :required true)))
 
 (schema audio_settings
-  :header "native/levels/lib/include/ioj/settings/audio_settings.h"
+  :header "ioj/levels/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
   (s7-settings-record AudioSettings "audio-settings"
@@ -166,7 +166,7 @@
       :maximum 1)))
 
 (schema controls_settings
-  :header "native/levels/lib/include/ioj/settings/controls_settings.h"
+  :header "ioj/levels/include/ioj/settings/controls_settings.h"
   :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
   (record ControlSettingsBitOptions
@@ -204,7 +204,7 @@
     (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)))
 
 (schema game_settings_state
-  :header "native/levels/lib/include/ioj/settings/game_settings_state.h"
+  :header "ioj/levels/include/ioj/settings/game_settings_state.h"
   :header-include "ioj/settings/game_settings_state.h"
   :namespace ioj
   :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
@@ -219,8 +219,8 @@
     (member controls ControlsSettings :initializer #cpp{}cpp# :required true)))
 
 (settings-module game_settings
-  :header "native/levels/lib/include/ioj/settings/game_settings.h"
-  :source "native/levels/lib/src/game_settings.cpp"
+  :header "ioj/levels/include/ioj/settings/game_settings.h"
+  :source "ioj/levels/src/game_settings.cpp"
   :header-include "ioj/settings/game_settings.h"
   :namespace ioj
   :storage GameSettingsState

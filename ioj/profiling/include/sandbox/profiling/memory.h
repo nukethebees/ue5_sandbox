@@ -13,7 +13,7 @@ namespace ioj::profiling {
 enum class MemoryDomain : std::uint8_t {
     PersistentRoot,
     FrameScratch,
-    NativeSoa,
+    Soa,
     Mimalloc,
 };
 

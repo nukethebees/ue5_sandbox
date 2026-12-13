@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
@@ -11,6 +10,7 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 
@@ -82,10 +82,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // first_entities: EntityId
 // second_entities: EntityId
 struct EntityEntityOverlaps
-    : soa_storage_detail::OwnerRowOperations<
-          EntityEntityOverlaps,
-          native_soa::Owner<entity_entity_overlaps::CompactView,
-                            entity_entity_overlaps::CompactConstView>> {
+    : soa_storage_detail::OwnerRowOperations<EntityEntityOverlaps,
+                                             soa::Owner<entity_entity_overlaps::CompactView,
+                                                        entity_entity_overlaps::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -158,10 +157,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // entities: EntityId
 // static_geometry_indices: ioj::sim::collision::StaticGeometryIndex
 struct EntityStaticOverlaps
-    : soa_storage_detail::OwnerRowOperations<
-          EntityStaticOverlaps,
-          native_soa::Owner<entity_static_overlaps::CompactView,
-                            entity_static_overlaps::CompactConstView>> {
+    : soa_storage_detail::OwnerRowOperations<EntityStaticOverlaps,
+                                             soa::Owner<entity_static_overlaps::CompactView,
+                                                        entity_static_overlaps::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim::collision

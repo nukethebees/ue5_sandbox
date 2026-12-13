@@ -1,8 +1,8 @@
 (schema menu_destination
-  :header "native/levels/lib/include/ioj/menu/menu_destination.h"
+  :header "ioj/levels/include/ioj/menu/menu_destination.h"
   :header-include "ioj/menu/menu_destination.h"
   :namespace ioj
-  (enum SettingsPromptResult @native_uint8
+  (enum SettingsPromptResult @ioj_uint8
     :native-api true
     (value Stay)
     (value Discard)
@@ -17,10 +17,10 @@
     (projections (cpp))))
 
 (schema application_work
-  :header "native/player/application_work.h"
+  :header "ioj/app/application_work.h"
   :header-include "player/application_work.h"
   :namespace ioj
-  (enum ApplicationError @native_uint8
+  (enum ApplicationError @ioj_uint8
     :native-api true
     :helpers (to-string)
     (value LocateFiles)
@@ -57,7 +57,7 @@
     :layout packed
     :bits 32
     (member index @LevelIndex)
-    (member generation @native_uint16 :bits 16)
+    (member generation @ioj_uint16 :bits 16)
     (projections (cpp :storage std::uint32_t)))
   (integer-scalar LaunchRequestIndex :signed false :bit-width 29 (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width 29 (projections (cpp)))

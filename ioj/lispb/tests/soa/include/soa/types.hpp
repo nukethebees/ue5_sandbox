@@ -5,16 +5,16 @@
 
 #include "ioj/field_mask.h"
 #include "ioj/math_types.h"
-#include "ioj/native_soa/storage.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
-#include "native_soa/aligned256.h"
-#include "native_soa/aligned32.h"
-#include "native_soa/aligned64.h"
-#include "native_soa/odd_bytes.h"
+#include "ioj/soa/storage.h"
+#include "soa/aligned256.h"
+#include "soa/aligned32.h"
+#include "soa/aligned64.h"
+#include "soa/odd_bytes.h"
 
 #include <array>
 #include <cassert>
@@ -22,9 +22,9 @@
 #include <cstdint>
 #include <type_traits>
 
-#define NATIVE_SOA_FIXTURE_API
+#define IOJ_SOA_FIXTURE_API
 
-namespace ioj::native_soa_fixture {
+namespace ioj::soa_fixture {
 struct Node;
 
 struct First;
@@ -105,9 +105,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (1 logical, 1 physical):
 // count: std::uint32_t
 struct Counts
-    : soa_storage_detail::OwnerRowOperations<
-          Counts,
-          native_soa::Owner<counts::CompactView, counts::CompactConstView>> {
+    : soa_storage_detail::
+          OwnerRowOperations<Counts, soa::Owner<counts::CompactView, counts::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -191,11 +190,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (1 logical, 1 physical):
-// others: ioj::native_soa_fixture::PointerB*
+// others: ioj::soa_fixture::PointerB*
 struct PointerA
     : soa_storage_detail::OwnerRowOperations<
           PointerA,
-          native_soa::Owner<pointer_a::CompactView, pointer_a::CompactConstView>> {
+          soa::Owner<pointer_a::CompactView, pointer_a::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -261,11 +260,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (1 logical, 1 physical):
-// others: ioj::native_soa_fixture::PointerA*
+// others: ioj::soa_fixture::PointerA*
 struct PointerB
     : soa_storage_detail::OwnerRowOperations<
           PointerB,
-          native_soa::Owner<pointer_b::CompactView, pointer_b::CompactConstView>> {
+          soa::Owner<pointer_b::CompactView, pointer_b::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -331,11 +330,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (1 logical, 1 physical):
-// records: ioj::native_soa_fixture::MixedRecord*
+// records: ioj::soa_fixture::MixedRecord*
 struct MixedRows
     : soa_storage_detail::OwnerRowOperations<
           MixedRows,
-          native_soa::Owner<mixed_rows::CompactView, mixed_rows::CompactConstView>> {
+          soa::Owner<mixed_rows::CompactView, mixed_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -413,12 +412,12 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (2 logical, 2 physical):
-// pairs: ioj::native_soa_fixture::Pair
-// pointers: ioj::native_soa_fixture::Node*
+// pairs: ioj::soa_fixture::Pair
+// pointers: ioj::soa_fixture::Node*
 struct PairRows
     : soa_storage_detail::OwnerRowOperations<
           PairRows,
-          native_soa::Owner<pair_rows::CompactView, pair_rows::CompactConstView>> {
+          soa::Owner<pair_rows::CompactView, pair_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -492,9 +491,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // ys: float
 // zs: float
 struct Vectors
-    : soa_storage_detail::OwnerRowOperations<
-          Vectors,
-          native_soa::Owner<vectors::CompactView, vectors::CompactConstView>> {
+    : soa_storage_detail::
+          OwnerRowOperations<Vectors, soa::Owner<vectors::CompactView, vectors::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -724,7 +722,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct SingleRows
     : soa_storage_detail::OwnerRowOperations<
           SingleRows,
-          native_soa::Owner<single_rows::CompactView, single_rows::CompactConstView>> {
+          soa::Owner<single_rows::CompactView, single_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -846,8 +844,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct SingleAlignmentRows
     : soa_storage_detail::OwnerRowOperations<
           SingleAlignmentRows,
-          native_soa::Owner<single_alignment_rows::CompactView,
-                            single_alignment_rows::CompactConstView>> {
+          soa::Owner<single_alignment_rows::CompactView, single_alignment_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -877,7 +874,7 @@ struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto xs(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto ys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    using equivalent_type = ioj::native_soa_fixture::ApiPair;
+    using equivalent_type = ioj::soa_fixture::ApiPair;
     auto operator[](this auto const& self, std::uint32_t index) -> equivalent_type {
         assert((index < self.num()));
         auto const& columns{self.view()};
@@ -1020,7 +1017,7 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
 /* **************************************** */
 // Compact views
 /* **************************************** */
-struct NATIVE_SOA_FIXTURE_API CompactConstView
+struct IOJ_SOA_FIXTURE_API CompactConstView
     : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
     using Value = float;
@@ -1028,7 +1025,7 @@ struct NATIVE_SOA_FIXTURE_API CompactConstView
     float first_x() const;
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct NATIVE_SOA_FIXTURE_API CompactView
+struct IOJ_SOA_FIXTURE_API CompactView
     : soa_storage_detail::
           ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
@@ -1048,11 +1045,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (3 logical, 4 physical):
 // values: float
 // masks: ApiMask
-// positions: ioj::native_soa_fixture::ApiPair (2 x float)
-struct NATIVE_SOA_FIXTURE_API ApiOwner
+// positions: ioj::soa_fixture::ApiPair (2 x float)
+struct IOJ_SOA_FIXTURE_API ApiOwner
     : soa_storage_detail::OwnerRowOperations<
           ApiOwner,
-          native_soa::Owner<api_owner::CompactView, api_owner::CompactConstView>> {
+          soa::Owner<api_owner::CompactView, api_owner::CompactConstView>> {
     using implementation_type::implementation_type;
     using Value = float;
     auto append_value(float row) {
@@ -1092,7 +1089,7 @@ struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto xs(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto ys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    using equivalent_type = ioj::native_soa_fixture::ApiPair;
+    using equivalent_type = ioj::soa_fixture::ApiPair;
     auto operator[](this auto const& self, std::uint32_t index) -> equivalent_type {
         assert((index < self.num()));
         auto const& columns{self.view()};
@@ -1152,7 +1149,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct EquivalentOwner
     : soa_storage_detail::OwnerRowOperations<
           EquivalentOwner,
-          native_soa::Owner<equivalent_owner::CompactView, equivalent_owner::CompactConstView>> {
+          soa::Owner<equivalent_owner::CompactView, equivalent_owner::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -1246,7 +1243,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct AccessorOwner
     : soa_storage_detail::OwnerRowOperations<
           AccessorOwner,
-          native_soa::Owner<accessor_owner::CompactView, accessor_owner::CompactConstView>> {
+          soa::Owner<accessor_owner::CompactView, accessor_owner::CompactConstView>> {
     using implementation_type::implementation_type;
 };
-} // namespace ioj::native_soa_fixture
+} // namespace ioj::soa_fixture

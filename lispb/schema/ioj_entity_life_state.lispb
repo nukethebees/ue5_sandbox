@@ -1,0 +1,11 @@
+(schema ioj_entity_life_state
+  :header "ioj/simulation/include/ioj/sim/entities/entity_life_state.h"
+  :namespace ioj::sim
+  (enum LifeState @ioj_uint8 (value Alive) (value Unknown) (value Combat) (projections (cpp)))
+  (enum DeathReason @ioj_uint8
+    :bit-width 2
+    (value Unknown :value 1)
+    (value Combat)
+    (projections (cpp))))
+
+(export ioj_entity_life_state)

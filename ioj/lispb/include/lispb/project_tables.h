@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include "lispb/indices.h"
 #include "lispb/path_base.h"
@@ -103,7 +103,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 struct ProjectModules
     : ioj::soa_storage_detail::OwnerRowOperations<
           ProjectModules,
-          ioj::native_soa::Owner<project_modules::CompactView, project_modules::CompactConstView>> {
+          ioj::soa::Owner<project_modules::CompactView, project_modules::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -181,8 +181,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 struct MaterialOutputs
     : ioj::soa_storage_detail::OwnerRowOperations<
           MaterialOutputs,
-          ioj::native_soa::Owner<material_outputs::CompactView,
-                                 material_outputs::CompactConstView>> {
+          ioj::soa::Owner<material_outputs::CompactView, material_outputs::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -260,8 +259,8 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 struct DocumentationOutputs
     : ioj::soa_storage_detail::OwnerRowOperations<
           DocumentationOutputs,
-          ioj::native_soa::Owner<documentation_outputs::CompactView,
-                                 documentation_outputs::CompactConstView>> {
+          ioj::soa::Owner<documentation_outputs::CompactView,
+                          documentation_outputs::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace lispb

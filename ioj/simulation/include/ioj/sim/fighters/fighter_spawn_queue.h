@@ -4,13 +4,13 @@
 #pragma once
 
 #include "ioj/levels/team.h"
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/levels/level_entity_ref.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -108,8 +108,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct FighterSpawnQueue
     : soa_storage_detail::OwnerRowOperations<
           FighterSpawnQueue,
-          native_soa::Owner<fighter_spawn_queue::CompactView,
-                            fighter_spawn_queue::CompactConstView>> {
+          soa::Owner<fighter_spawn_queue::CompactView, fighter_spawn_queue::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

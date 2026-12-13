@@ -1,3 +1,0 @@
-lispb-outputs-v2
-include/native_soa/types.hpp	native-soa-fixture native_soa_fixture	native-soa-fixture
-src/types.cpp	native-soa-fixture native_soa_fixture	native-soa-fixture

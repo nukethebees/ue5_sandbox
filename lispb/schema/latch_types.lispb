@@ -1,5 +1,5 @@
 (schema latch_state
-  :header "native/simulation/include/ioj/sim/expressions/latch_state.h"
+  :header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
   :namespace ioj::sim
   (enum LatchState std::uint8_t
     :bit-width 2
@@ -11,7 +11,7 @@
     (projections (cpp))))
 
 (schema latch_handle
-  :header "native/simulation/include/ioj/sim/expressions/latch_handle.h"
+  :header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"
   :namespace ioj::sim
   (record LatchHandle
     :layout packed
@@ -21,7 +21,7 @@
     (projections (cpp :storage std::uint32_t))))
 
 (schema latch_memory
-  :header "native/simulation/include/ioj/sim/expressions/latch_memory.h"
+  :header "ioj/simulation/include/ioj/sim/expressions/latch_memory.h"
   :namespace ioj::sim
   (record LatchMemory
     :layout packed

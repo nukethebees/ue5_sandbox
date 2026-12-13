@@ -14,7 +14,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace ioj::native_soa {
+namespace ioj::soa {
 
 using size_type = std::uint32_t;
 using byte_size_type = std::size_t;

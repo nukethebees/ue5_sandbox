@@ -1,5 +1,5 @@
 (schema timer_handle
-  :header "native/simulation/include/ioj/sim/expressions/timer_handle.h"
+  :header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
   :namespace ioj::sim
   (record TimerHandle
     :layout packed
@@ -9,7 +9,7 @@
     (projections (cpp :storage std::uint32_t))))
 
 (schema timer_state
-  :header "native/simulation/include/ioj/sim/expressions/detail/timer_state.h"
+  :header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
   :namespace ioj::sim::detail
   (enum TimerState std::uint8_t
     :bit-width 2

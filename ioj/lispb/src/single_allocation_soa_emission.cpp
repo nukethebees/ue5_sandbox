@@ -121,12 +121,11 @@ class SingleAllocationEmitter : public CppIRBuilder {
         auto const owner_name{soas.name[soas.index(schema)]};
         auto const scope{schema_namespace(ctx, schema)};
         auto children{node_list()};
-        auto const owner{
-            template_type(named_type("ioj::native_soa::Owner",
-                                     NameOrigin::global,
-                                     {dependency("Owner", "ioj/native_soa/storage.h")}),
-                          {named_type(scope + "::CompactView", NameOrigin::global),
-                           named_type(scope + "::CompactConstView", NameOrigin::global)})};
+        auto const owner{template_type(
+            named_type(
+                "ioj::soa::Owner", NameOrigin::global, {dependency("Owner", "ioj/soa/storage.h")}),
+            {named_type(scope + "::CompactView", NameOrigin::global),
+             named_type(scope + "::CompactConstView", NameOrigin::global)})};
         auto const base{
             soa_row_operations(ctx, schema, SoaReceiver::owner, ctx.text(owner_name), owner)};
         children.add(using_import(named_type("implementation_type::implementation_type")))

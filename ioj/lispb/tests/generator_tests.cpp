@@ -81,7 +81,7 @@ TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
                         {"namespace f_data",
                          "ResolvedView<",
                          "struct EXAMPLE_API CompactConstView",
-                         "ioj::native_soa::Owner<",
+                         "ioj::soa::Owner<",
                          "#include \"Project/Handle.h\""});
     expect_contains_none(header, {"void apply_permutation(", "TArray", "validate_array_sizes"});
     EXPECT_TRUE(source.contains("#include \"Project/Generated.h\""));

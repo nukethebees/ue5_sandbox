@@ -1,9 +1,9 @@
-(schema native_soa_fixture
-  :header "include/native_soa/types.hpp"
+(schema soa_fixture
+  :header "include/soa/types.hpp"
   :source "src/types.cpp"
-  :header-include "native_soa/types.hpp"
-  :prelude #cpp{#define NATIVE_SOA_FIXTURE_API}cpp#
-  :namespace ioj::native_soa_fixture
+  :header-include "soa/types.hpp"
+  :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
+  :namespace ioj::soa_fixture
   (struct Counts (member count array std::uint32_t))
   (record Pair (member x float) (member y float) (projections (cpp)))
   (record Node (member next (type-ref Node :suffix "*")) (member weight float) (projections (cpp)))
@@ -56,7 +56,7 @@
 auto const count = num();
 for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
   (struct ApiOwner
-    :export-specifier NATIVE_SOA_FIXTURE_API
+    :export-specifier IOJ_SOA_FIXTURE_API
     :using-declarations ("Value = float")
     :field-mask-name ApiMask
     :field-enum-name ApiField

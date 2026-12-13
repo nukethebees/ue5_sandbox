@@ -6,12 +6,12 @@
 #include "ioj/input/physical/button_state.h"
 #include "ioj/input/physical/modifiers.h"
 #include "ioj/input/physical/physical_key.h"
-#include "ioj/native_soa/storage.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vector.h"
 
 #include <cstddef>
@@ -93,8 +93,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct PhysicalButtonsRows
     : soa_storage_detail::OwnerRowOperations<
           PhysicalButtonsRows,
-          native_soa::Owner<physical_buttons_rows::CompactView,
-                            physical_buttons_rows::CompactConstView>> {
+          soa::Owner<physical_buttons_rows::CompactView, physical_buttons_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -173,8 +172,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct PhysicalPointerButtonsRows
     : soa_storage_detail::OwnerRowOperations<
           PhysicalPointerButtonsRows,
-          native_soa::Owner<physical_pointer_buttons_rows::CompactView,
-                            physical_pointer_buttons_rows::CompactConstView>> {
+          soa::Owner<physical_pointer_buttons_rows::CompactView,
+                     physical_pointer_buttons_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -247,8 +246,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct PhysicalAxesRows
     : soa_storage_detail::OwnerRowOperations<
           PhysicalAxesRows,
-          native_soa::Owner<physical_axes_rows::CompactView,
-                            physical_axes_rows::CompactConstView>> {
+          soa::Owner<physical_axes_rows::CompactView, physical_axes_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -321,8 +319,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct PhysicalMotionsRows
     : soa_storage_detail::OwnerRowOperations<
           PhysicalMotionsRows,
-          native_soa::Owner<physical_motions_rows::CompactView,
-                            physical_motions_rows::CompactConstView>> {
+          soa::Owner<physical_motions_rows::CompactView, physical_motions_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -395,8 +392,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct PhysicalWheelsRows
     : soa_storage_detail::OwnerRowOperations<
           PhysicalWheelsRows,
-          native_soa::Owner<physical_wheels_rows::CompactView,
-                            physical_wheels_rows::CompactConstView>> {
+          soa::Owner<physical_wheels_rows::CompactView, physical_wheels_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj

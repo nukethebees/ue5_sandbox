@@ -1,5 +1,5 @@
 (schema query_results
-  :header "native/simulation/include/ioj/sim/collision/query_result_types.h"
+  :header "ioj/simulation/include/ioj/sim/collision/query_result_types.h"
   :namespace ioj::sim
   (integer-scalar TraceHit
     :signed false

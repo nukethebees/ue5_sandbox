@@ -3,16 +3,16 @@
 (import packed-flags packed-flags)
 
 (schema physical_button_state
-  :header "native/levels/lib/include/ioj/input/physical/button_state.h"
+  :header "ioj/levels/include/ioj/input/physical/button_state.h"
   :header-include "ioj/input/physical/button_state.h"
   :namespace ioj
-  (enum ButtonState @native_uint8
+  (enum ButtonState @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Released)
     (value Pressed)
     (projections (cpp)))
-  (enum WindowFocus @native_uint8
+  (enum WindowFocus @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Lost)
@@ -27,10 +27,10 @@
       `(member ,name bool :bits 1 :enum-accessor (@DigitalAction ,action)))))
 
 (schema game_input_actions
-  :header "native/levels/lib/include/ioj/input/logical/actions.h"
+  :header "ioj/levels/include/ioj/input/logical/actions.h"
   :header-include "ioj/input/logical/actions.h"
   :namespace ioj
-  (enum DigitalAction @native_uint8
+  (enum DigitalAction @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Pause)
@@ -61,27 +61,27 @@
     (value BenchmarkToggle)
     (value BenchmarkEnd)
     (projections (cpp)))
-  (enum Axis1DAction @native_uint8
+  (enum Axis1DAction @ioj_uint8
     :enum-array true
     :native-api true
     :helpers (traits)
     (value Accelerate)
     (projections (cpp)))
-  (enum Axis2DAction @native_uint8
+  (enum Axis2DAction @ioj_uint8
     :enum-array true
     :native-api true
     :helpers (traits)
     (value FlightTurn)
     (value ObserverLookDelta)
     (projections (cpp)))
-  (enum MenuInputMode @native_uint8
+  (enum MenuInputMode @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Navigation)
     (value BindingCapture)
     (value TextEntry)
     (projections (cpp)))
-  (enum InputContext @native_uint8
+  (enum InputContext @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Menu)
@@ -89,8 +89,8 @@
     (value Observer)
     (value Benchmark)
     (projections (cpp)))
-  (enum ObserverLookMode @native_uint8 (value Pointer) (value Camera) (projections (cpp)))
-  (enum MenuCommand @native_uint8
+  (enum ObserverLookMode @ioj_uint8 (value Pointer) (value Camera) (projections (cpp)))
+  (enum MenuCommand @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Up)
@@ -102,7 +102,7 @@
     (value Accept :groups (single_press))
     (value Back :groups (single_press))
     (projections (cpp)))
-  (enum MenuControl @native_uint8
+  (enum MenuControl @ioj_uint8
     :native-api true
     :helpers ()
     (value ReturnToLevels)
@@ -125,7 +125,7 @@
     (value KeepDisplay)
     (value RevertDisplay)
     (projections (cpp)))
-  (enum MainMenuItem @native_uint8
+  (enum MainMenuItem @ioj_uint8
     :native-api true
     :helpers (traits cycle-next cycle-previous)
     (value SelectLevel)
@@ -138,20 +138,20 @@
     (value System)
     (value Quit)
     (projections (cpp)))
-  (enum BindingGroup @native_uint8
+  (enum BindingGroup @ioj_uint8
     :native-api true
     :helpers (traits to-string)
     (value Flight)
     (value Combat)
     (value Utility)
     (projections (cpp)))
-  (enum InputResponse @native_uint8
+  (enum InputResponse @ioj_uint8
     :native-api true
     :helpers (traits)
     (value TurnPointerDelta)
     (value GamepadTurn)
     (projections (cpp)))
-  (enum FlightAxis @native_uint8
+  (enum FlightAxis @ioj_uint8
     :native-api true
     :helpers (traits)
     (value None)
@@ -213,10 +213,10 @@
       `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups ,groups))))
 
 (schema physical_key
-  :header "native/levels/lib/include/ioj/input/physical/physical_key.h"
+  :header "ioj/levels/include/ioj/input/physical/physical_key.h"
   :header-include "ioj/input/physical/physical_key.h"
   :namespace ioj
-  (enum PhysicalKey @native_uint16
+  (enum PhysicalKey @ioj_uint16
     :ordering manual
     :native-api true
     :helpers (traits to-display-string to-serialized-string try-parse-serialized)
@@ -389,10 +389,10 @@
     (projections (cpp))))
 
 (schema flight_mapping
-  :header "native/levels/lib/include/ioj/input/logical/flight_mapping.h"
+  :header "ioj/levels/include/ioj/input/logical/flight_mapping.h"
   :header-include "ioj/input/logical/flight_mapping.h"
   :namespace ioj
-  (enum FlightMapping @native_uint8
+  (enum FlightMapping @ioj_uint8
     :enum-array true
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
@@ -427,7 +427,7 @@
     (projections (cpp))))
 
 (schema input_modifiers
-  :header "native/levels/lib/include/ioj/input/physical/modifiers.h"
+  :header "ioj/levels/include/ioj/input/physical/modifiers.h"
   :namespace ioj::host
   (record Modifiers
     :layout packed
@@ -437,15 +437,15 @@
     (projections (cpp :storage std::uint16_t))))
 
 (schema player_host_actions
-  :header "native/levels/lib/include/ioj/input/input_actions.h"
+  :header "ioj/levels/include/ioj/input/input_actions.h"
   :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
-  (enum MenuKeyEventKind @native_uint8
+  (enum MenuKeyEventKind @ioj_uint8
     (value Released)
     (value Pressed)
     (value Repeated)
     (projections (cpp)))
-  (enum PlayerAction @native_uint8
+  (enum PlayerAction @ioj_uint8
     :native-api true
     :helpers (traits)
     (value OpenPause)
@@ -455,7 +455,7 @@
     (value ToggleBenchmark)
     (value EndBenchmark)
     (projections (cpp)))
-  (enum PointerAction @native_uint8
+  (enum PointerAction @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Move)
@@ -464,8 +464,8 @@
     (value DoubleClick)
     (value Wheel)
     (projections (cpp)))
-  (enum BenchmarkAction @native_uint8 (value ToggleSimulation) (value End) (projections (cpp)))
-  (enum PauseMenuItem @native_uint8
+  (enum BenchmarkAction @ioj_uint8 (value ToggleSimulation) (value End) (projections (cpp)))
+  (enum PauseMenuItem @ioj_uint8
     :native-api true
     :helpers (traits cycle-next cycle-previous)
     (value Resume)
@@ -474,7 +474,7 @@
     (value LevelSelect)
     (value Quit)
     (projections (cpp)))
-  (enum PauseWidgetEventKind @native_uint8
+  (enum PauseWidgetEventKind @ioj_uint8
     :native-api true
     :helpers (traits)
     (value Select)
@@ -483,7 +483,7 @@
     (projections (cpp))))
 
 (schema input_command
-  :header "native/player/include/ioj/input/input_command.h"
+  :header "ioj/app/include/ioj/input/input_command.h"
   :header-include "ioj/input/input_command.h"
   :namespace ioj
   (tagged-union InputCommand
@@ -495,7 +495,7 @@
     (projections (cpp))))
 
 (schema window_input_events
-  :header "native/player/include/ioj/input/physical/window_input_events.h"
+  :header "ioj/app/include/ioj/input/physical/window_input_events.h"
   :header-include "ioj/input/physical/window_input_events.h"
   :namespace ioj
   (record WindowInputEvents
@@ -504,9 +504,9 @@
     (projections (cpp :storage std::uint8_t))))
 
 (schema physical_event_kind
-  :header "native/player/include/ioj/input/physical/event_kind.h"
+  :header "ioj/app/include/ioj/input/physical/event_kind.h"
   :namespace ioj
-  (enum PhysicalEventKind @native_uint8
+  (enum PhysicalEventKind @ioj_uint8
     :native-api true
     (value Button)
     (value PointerButton)
@@ -520,7 +520,7 @@
     (projections (cpp))))
 
 (schema physical_input_tables
-  :header "native/player/include/ioj/input/physical/physical_input_tables.h"
+  :header "ioj/app/include/ioj/input/physical/physical_input_tables.h"
   :namespace ioj
   (struct PhysicalButtonsRows
     (member keys array @input_key)
@@ -532,7 +532,7 @@
     (member positions array @input_point)
     (member keys array @input_key)
     (member states array @button_edge)
-    (member clicks array @native_uint8))
+    (member clicks array @ioj_uint8))
 
   (struct PhysicalAxesRows (member keys array @input_key) (member positions array float))
 

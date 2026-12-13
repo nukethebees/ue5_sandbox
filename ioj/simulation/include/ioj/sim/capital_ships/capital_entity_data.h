@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 
@@ -80,8 +80,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct CapitalEntityData
     : soa_storage_detail::OwnerRowOperations<
           CapitalEntityData,
-          native_soa::Owner<capital_entity_data::CompactView,
-                            capital_entity_data::CompactConstView>> {
+          soa::Owner<capital_entity_data::CompactView, capital_entity_data::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

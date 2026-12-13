@@ -170,8 +170,8 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:damage-per-overlap-detection` | `settings_positive_int` | |
-| `:level-size` | `native_vector_3f` | |
-| `:cell-size` | `native_vector_3f` | |
+| `:level-size` | `ioj_vector_3f` | |
+| `:cell-size` | `ioj_vector_3f` | |
 
 ## `hud`
 
@@ -227,28 +227,28 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:launch-point-pattern` | `native_string` | |
+| `:launch-point-pattern` | `ioj_string` | |
 
 ## `turret-definition`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:fire-point` | `native_vector_3f` | |
+| `:fire-point` | `ioj_vector_3f` | |
 
 ## `mesh-bounds`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:centre` | `native_vector_3f` | |
-| `:half-extents` | `native_vector_3f` | |
+| `:centre` | `ioj_vector_3f` | |
+| `:half-extents` | `ioj_vector_3f` | |
 
 ## `attachment-transform`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:location` | `native_vector_3f` | |
+| `:location` | `ioj_vector_3f` | |
 | `:rotation` | `geometry_quaternion` | |
-| `:scale` | `native_vector_3f` | |
+| `:scale` | `ioj_vector_3f` | |
 
 ## `laser`
 
@@ -303,9 +303,9 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:capacity` | `native_int32` | |
+| `:capacity` | `ioj_int32` | |
 | `:maximum-draw-distance` | `float` | |
-| `:acceleration` | `native_vector_3f` | |
+| `:acceleration` | `ioj_vector_3f` | |
 | `:minimum-thickness-pixels` | `float` | |
 | `:maximum-thickness-pixels` | `float` | |
 | `:maximum-length-pixels` | `float` | |
@@ -329,7 +329,7 @@
 | `:glare-strength` | `float` | |
 | `:inner-size-multiplier` | `float` | |
 | `:inner-expansion-speed` | `float` | |
-| `:colour` | `native_vector_3f` | |
+| `:colour` | `ioj_vector_3f` | |
 | `:intensity` | `float` | |
 
 ## `laser-projectiles-presentation`
@@ -345,7 +345,7 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:death-explosion` | `ExplosionEffect` | |
-| `:debug-status-text-offset` | `native_vector_3f` | |
+| `:debug-status-text-offset` | `ioj_vector_3f` | |
 
 ## `fighters-presentation`
 
@@ -382,8 +382,8 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:star-count` | `native_int32` | |
-| `:random-seed` | `native_int32` | |
+| `:star-count` | `ioj_int32` | |
+| `:random-seed` | `ioj_int32` | |
 
 ## `star`
 
@@ -459,9 +459,9 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:enabled` | `bool` | |
-| `:particle-count` | `native_int32` | |
-| `:random-seed` | `native_uint32` | |
-| `:volume-dimensions` | `native_vector_3f` | |
+| `:particle-count` | `ioj_int32` | |
+| `:random-seed` | `ioj_uint32` | |
+| `:volume-dimensions` | `ioj_vector_3f` | |
 | `:particle-size` | `float` | |
 | `:brightness` | `float` | |
 | `:colour` | `srgb_colour` | |
@@ -477,7 +477,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:count` | `native_int32` | |
+| `:count` | `ioj_int32` | |
 | `:speed` | `spark_scalar_range` | |
 | `:lifetime` | `spark_scalar_range` | |
 | `:size` | `spark_scalar_range` | |

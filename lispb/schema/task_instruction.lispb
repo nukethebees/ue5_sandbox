@@ -1,5 +1,5 @@
 (schema task_instruction
-  :header "native/simulation/include/ioj/sim/tasks/instruction.h"
+  :header "ioj/simulation/include/ioj/sim/tasks/instruction.h"
   :namespace ioj::sim::tasks
   (record MoveTo
     :layout packed
@@ -9,7 +9,7 @@
   (tagged-union Instruction
     :layout packed
     (tag InstructionKind :native-api true :helpers (to-serialized-string try-parse-serialized))
-    (case Kill @native_unique_id :value 0 :serialized-name "kill")
+    (case Kill @ioj_unique_id :value 0 :serialized-name "kill")
     (case Idle :value 1 :serialized-name "idle")
     (case MoveTo @MoveTo :value 2 :serialized-name "move-to")
     (case Jump @task_instruction_handle :value 3 :serialized-name "jump")

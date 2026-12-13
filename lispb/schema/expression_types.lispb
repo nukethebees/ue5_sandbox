@@ -1,20 +1,17 @@
 (import serialized-values serialized-values)
 
 (schema level_outcome
-  :header "native/levels/lib/include/ioj/levels/level_outcome.h"
+  :header "ioj/levels/include/ioj/levels/level_outcome.h"
   :header-include "ioj/levels/level_outcome.h"
   :namespace ioj
   (enum LevelOutcome std::uint8_t
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
-    (serialized-values
-      (Victory "victory")
-      (Defeat "defeat")
-      (Stopped "stopped"))
+    (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped"))
     (projections (cpp))))
 
 (schema expr_kind
-  :header "native/core/include/ioj/expr_kind.h"
+  :header "ioj/core/include/ioj/expr_kind.h"
   :header-include "ioj/expr_kind.h"
   :namespace ioj
   (enum ExprKind std::uint8_t

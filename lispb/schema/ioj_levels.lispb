@@ -1,7 +1,7 @@
 (import serialized-values serialized-values)
 
-(schema native_level_camera
-  :header "native/levels/lib/include/ioj/levels/level_camera_definition.h"
+(schema ioj_level_camera
+  :header "ioj/levels/include/ioj/levels/level_camera_definition.h"
   :header-include "ioj/levels/level_camera_definition.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
@@ -12,16 +12,16 @@
     :s7-tag "camera"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h")
-    (member target_entity_ids @native_entity_ids
+    (member target_entity_ids @ioj_entity_ids
       :initializer #cpp{}cpp#
       :required true
       :s7-name "look-at")
-    (member offset_direction @native_vector_3f :initializer #cpp{}cpp# :required true)
+    (member offset_direction @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (member distance double :initializer #cpp{}cpp# :required true)
     (projections (cpp))))
 
-(schema native_campaign
-  :header "native/levels/lib/include/ioj/levels/campaign_definition.h"
+(schema ioj_campaign
+  :header "ioj/levels/include/ioj/levels/campaign_definition.h"
   :header-include "ioj/levels/campaign_definition.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
@@ -30,16 +30,16 @@
     :generate-s7-reader true
     :s7-tag "campaign"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member id @native_campaign_id :initializer #cpp{}cpp# :required true)
-    (member title @native_string :initializer #cpp{}cpp# :required true)
-    (member level_ids @native_level_ids :initializer #cpp{}cpp# :required true :s7-name "levels")
+    (member id @ioj_campaign_id :initializer #cpp{}cpp# :required true)
+    (member title @ioj_string :initializer #cpp{}cpp# :required true)
+    (member level_ids @ioj_level_ids :initializer #cpp{}cpp# :required true :s7-name "levels")
     (projections (cpp))))
 
-(schema native_team
-  :header "native/levels/lib/include/ioj/levels/team.h"
+(schema ioj_team
+  :header "ioj/levels/include/ioj/levels/team.h"
   :header-include "ioj/levels/team.h"
   :namespace ioj
-  (enum Team @native_uint8
+  (enum Team @ioj_uint8
     :native-api true
     :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
     :enum-array true
@@ -51,8 +51,8 @@
     (value Yellow :serialized-name "yellow")
     (projections (cpp))))
 
-(schema native_levels_entity_archetype
-  :header "native/levels/lib/include/ioj/levels/entity_archetype.h"
+(schema ioj_levels_entity_archetype
+  :header "ioj/levels/include/ioj/levels/entity_archetype.h"
   :header-include "ioj/levels/entity_archetype.h"
   :namespace ioj::levels
   (enum EntityArchetype std::uint8_t
@@ -67,7 +67,7 @@
     (projections (cpp))))
 
 (schema s7_ast_error_code
-  :header "native/s7/data/lib/include/ioj/s7/ast_error_code.h"
+  :header "ioj/s7/data/include/ioj/s7/ast_error_code.h"
   :header-include "ioj/s7/ast_error_code.h"
   :namespace ioj::s7
   (enum AstErrorCode std::uint8_t
@@ -85,8 +85,8 @@
     (value InvalidSymbol)
     (projections (cpp))))
 
-(schema native_levels_diagnostic_code
-  :header "native/levels/lib/include/ioj/levels/diagnostic_code.h"
+(schema ioj_levels_diagnostic_code
+  :header "ioj/levels/include/ioj/levels/diagnostic_code.h"
   :header-include "ioj/levels/diagnostic_code.h"
   :namespace ioj::levels
   (enum DiagnosticCode std::uint8_t
@@ -140,5 +140,5 @@
     (value UnlockCycle)
     (projections (cpp))))
 
-(export native_level_camera native_campaign native_team native_levels_entity_archetype
-  s7_ast_error_code native_levels_diagnostic_code)
+(export ioj_level_camera ioj_campaign ioj_team ioj_levels_entity_archetype s7_ast_error_code
+  ioj_levels_diagnostic_code)

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace ioj::native_soa_fixture {
+namespace ioj::soa_fixture {
 struct alignas(256) Aligned256 {
     std::int32_t value{256};
 };

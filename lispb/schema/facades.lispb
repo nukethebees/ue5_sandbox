@@ -11,7 +11,7 @@
     ,@methods))
 
 (schema player_phase_interface
-  :header "native/simulation/include/ioj/sim/player/phase_interface.h"
+  :header "ioj/simulation/include/ioj/sim/player/phase_interface.h"
   :namespace ioj::sim::player
   (phase-interface InitialisationInterface @player_sim
     (method initialise void
@@ -38,7 +38,7 @@
       (parameter tables "EntityTables&"))))
 
 (schema lasers_phase_interface
-  :header "native/simulation/include/ioj/sim/lasers/phase_interface.h"
+  :header "ioj/simulation/include/ioj/sim/lasers/phase_interface.h"
   :namespace ioj::sim::lasers
   (phase-interface InitialisationInterface @lasers_sim
     (method initialise void
@@ -57,7 +57,7 @@
     (method finish_action void)))
 
 (schema capital_ships_phase_interface
-  :header "native/simulation/include/ioj/sim/capital_ships/phase_interface.h"
+  :header "ioj/simulation/include/ioj/sim/capital_ships/phase_interface.h"
   :namespace ioj::sim::capital_ships
   (phase-interface InitialisationInterface @capital_ships_sim
     (method initialise void (parameter max_health @settings_positive_health)))
@@ -72,7 +72,7 @@
     (method finish_action void)))
 
 (schema capital_ships_spawn_interface
-  :header "native/simulation/include/ioj/sim/capital_ships/spawn_interface.h"
+  :header "ioj/simulation/include/ioj/sim/capital_ships/spawn_interface.h"
   :namespace ioj::sim::capital_ships
   (facade SpawnInterface @capital_ships_sim simulation_
     :bind-access private
@@ -86,7 +86,7 @@
       (parameter changes "EntityFrameChanges&"))))
 
 (schema fighters_phase_interface
-  :header "native/simulation/include/ioj/sim/fighters/phase_interface.h"
+  :header "ioj/simulation/include/ioj/sim/fighters/phase_interface.h"
   :namespace ioj::sim::fighters
   (phase-interface InitialisationInterface @fighters_sim
     (method initialise void
@@ -114,7 +114,7 @@
     (method finish_action void)))
 
 (schema turrets_phase_interface
-  :header "native/simulation/include/ioj/sim/turrets/phase_interface.h"
+  :header "ioj/simulation/include/ioj/sim/turrets/phase_interface.h"
   :namespace ioj::sim::turrets
   (phase-interface InitialisationInterface @turrets_sim
     (method initialise void
@@ -138,7 +138,7 @@
     (method finish_action void)))
 
 (schema turrets_spawn_interface
-  :header "native/simulation/include/ioj/sim/turrets/spawn_interface.h"
+  :header "ioj/simulation/include/ioj/sim/turrets/spawn_interface.h"
   :namespace ioj::sim::turrets
   (facade SpawnInterface @turrets_sim simulation_
     :bind-access private

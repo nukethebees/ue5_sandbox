@@ -1,0 +1,8 @@
+(schema ioj_world_aabbs
+  :header "ioj/levels/include/ioj/sim/collision/world_aabbs.h"
+  :namespace ioj::sim::collision
+  (struct WorldAABBs
+    (member min_points nested @ioj_vectors_3f)
+    (member max_points nested @ioj_vectors_3f)))
+
+(export ioj_world_aabbs)

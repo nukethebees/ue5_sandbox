@@ -15,7 +15,7 @@
   `(function type ioj::ExprKind :static true :constexpr true :body (,statement)))
 
 (schema logic_payloads
-  :header "native/levels/lib/include/ioj/levels/logic_payloads.h"
+  :header "ioj/levels/include/ioj/levels/logic_payloads.h"
   :header-include "ioj/levels/logic_payloads.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
@@ -31,7 +31,7 @@
     (expression-kind "return ExprKind::EntityReachedPosition;"))
   (logic-payload EntityKillsReachedExpr "entity-kills-reached"
     :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
-    (member entities @native_entity_ids :initializer #cpp{}cpp#)
+    (member entities @ioj_entity_ids :initializer #cpp{}cpp#)
     (member kills @kill_count :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityKillsReached;"))
   (logic-payload TimerElapsedExpr "timer-elapsed"
@@ -54,7 +54,7 @@
     (member seconds @nonnegative_double :initializer #cpp{}cpp#)))
 
 (schema positional_inputs
-  :header "native/level_authoring/lib/include/ioj/levels/authoring/positional_inputs.h"
+  :header "ioj/level_authoring/include/ioj/levels/authoring/positional_inputs.h"
   :header-include "ioj/levels/authoring/positional_inputs.h"
   :namespace ioj::levels::authoring
 
@@ -70,7 +70,7 @@
     (projections (cpp))))
 
 (schema entity_spawn_definition
-  :header "native/levels/lib/include/ioj/levels/entity_spawn_definition.h"
+  :header "ioj/levels/include/ioj/levels/entity_spawn_definition.h"
   :header-include "ioj/levels/entity_spawn_definition.h"
   :namespace ioj::levels
   :prelude #cpp{
@@ -99,8 +99,8 @@
       :initializer #cpp{EntityArchetype::PlayerFighter}cpp#
       :required true)
     (member team ioj::Team :initializer #cpp{}cpp# :required true)
-    (member position @native_vector_3f :initializer #cpp{}cpp# :required true)
-    (member rotation @native_rotator_3d :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
+    (member position @ioj_vector_3f :initializer #cpp{}cpp# :required true)
+    (member rotation @ioj_rotator_3d :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
     (member spawn_time_seconds @nonnegative_double
       :initializer #cpp{}cpp#
       :s7-name "spawn-at"
@@ -116,10 +116,10 @@
     (projections (cpp))))
 
 (schema mine_placements
-  :header "native/levels/lib/include/ioj/levels/mine_placements.h"
+  :header "ioj/levels/include/ioj/levels/mine_placements.h"
   :header-include "ioj/levels/mine_placements.h"
   :namespace ioj::levels
-  (enum MinefieldShape @native_uint8
+  (enum MinefieldShape @ioj_uint8
     :native-api true
     :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
     (value Box :serialized-name "box")
@@ -130,22 +130,22 @@
     :generate-s7-reader true
     :generate-s7-writer true
     :s7-tag "mine"
-    (member position @native_vector_3f :initializer #cpp{}cpp# :required true)
+    (member position @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (projections (cpp)))
   (record Minefield
     :comparison equality
     :generate-s7-reader true
     :generate-s7-writer true
     :s7-tag "minefield"
-    (member position @native_vector_3f :initializer #cpp{}cpp# :required true)
+    (member position @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (member shape ioj::levels::MinefieldShape :initializer #cpp{}cpp# :required true)
-    (member half_extents @native_vector_3f :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
+    (member half_extents @ioj_vector_3f :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
     (member radius float :initializer #cpp{}cpp# :finite true :s7-default 0)
     (member count std::uint32_t :initializer #cpp{}cpp# :required true)
     (projections (cpp))))
 
 (schema level_inputs
-  :header "native/level_authoring/lib/include/ioj/levels/authoring/level_inputs.h"
+  :header "ioj/level_authoring/include/ioj/levels/authoring/level_inputs.h"
   :header-include "ioj/levels/authoring/level_inputs.h"
   :namespace ioj::levels::authoring
   :prelude #cpp{
@@ -169,8 +169,8 @@
       "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
       "ioj/levels/mine_placements_reader.h" "ioj/world_aabb_reader.h")
     (member id @input_level_id :initializer #cpp{}cpp# :required true)
-    (member title @native_string :initializer #cpp{}cpp# :required true)
-    (member description @native_string :initializer #cpp{}cpp# :s7-default "")
+    (member title @ioj_string :initializer #cpp{}cpp# :required true)
+    (member description @ioj_string :initializer #cpp{}cpp# :s7-default "")
     (member par_time @input_optional_float
       :initializer #cpp{}cpp#
       :finite true
@@ -193,7 +193,7 @@
     (projections (cpp))))
 
 (schema s7_constructors
-  :header "native/s7/data/lib/include/ioj/s7/record_constructors.h"
+  :header "ioj/s7/data/include/ioj/s7/record_constructors.h"
   :namespace ioj::s7
   :s7-constructors true)
 

@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/quaternion4fs.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -95,9 +95,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // locations: Vector3f (3 x float)
 // velocities: Vector3f (3 x float)
 struct Motion
-    : soa_storage_detail::OwnerRowOperations<
-          Motion,
-          native_soa::Owner<motion::CompactView, motion::CompactConstView>> {
+    : soa_storage_detail::
+          OwnerRowOperations<Motion, soa::Owner<motion::CompactView, motion::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -192,8 +191,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct TurningOrientations
     : soa_storage_detail::OwnerRowOperations<
           TurningOrientations,
-          native_soa::Owner<turning_orientations::CompactView,
-                            turning_orientations::CompactConstView>> {
+          soa::Owner<turning_orientations::CompactView, turning_orientations::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim
