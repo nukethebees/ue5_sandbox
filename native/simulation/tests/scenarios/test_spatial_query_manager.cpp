@@ -148,7 +148,7 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     locations.set_num(2);
     velocities.set_num(2);
     std::array<EntityInstanceHandle, 2> handles{};
-    queries.copy_entity_motion(lookups,
+    queries.copy_entity_motion(owners.entity_tables,
                                std::array{survivor, spawned},
                                locations.view().resolve(),
                                velocities.view().resolve(),

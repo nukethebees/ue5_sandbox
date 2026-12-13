@@ -356,7 +356,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     auto const output{positions.view().resolve()};
 
     inputs.spatial.copy_entity_locations(
-        inputs.lookups, std::span<EntityId const>{ids.data(), live_count}, output, &inputs.scratch);
+        inputs.tables, std::span<EntityId const>{ids.data(), live_count}, output, &inputs.scratch);
 
     for (std::uint32_t row{}; row < live_count; ++row) {
         auto const leaf{live_leaves[row]};

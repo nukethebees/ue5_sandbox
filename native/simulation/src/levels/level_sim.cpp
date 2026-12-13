@@ -436,7 +436,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                       timers_,
                                       spawn_manager_.entity_ids(),
                                       spatial_queries_,
-                                      entity_tables_.lookups,
+                                      entity_tables_,
                                       phase_memory});
                 event_manager_.collect_ready(conditions_);
             }

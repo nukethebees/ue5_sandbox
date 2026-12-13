@@ -9,7 +9,7 @@ class FrameMemoryResource;
 namespace ioj::sim {
 struct EntityId;
 class EntityLedger;
-class EntityLookupTables;
+struct EntityTables;
 struct SpatialQueryManager;
 class Timers;
 
@@ -18,7 +18,7 @@ struct ExprEvaluationContext {
     Timers const& timers;
     std::span<EntityId const> entities;
     SpatialQueryManager const& spatial;
-    EntityLookupTables const& lookups;
+    EntityTables const& tables;
     FrameMemoryResource& scratch;
 };
 }

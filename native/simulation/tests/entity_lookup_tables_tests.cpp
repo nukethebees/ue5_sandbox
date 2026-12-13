@@ -152,11 +152,10 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     queries.initialise({{10, 10, 10}, {{100, 100, 100}}}, {});
     owners.refresh(queries);
     FrameMemoryResource scratch{4096};
-    queries.copy_entity_locations(
-        owners.entity_tables.lookups, ids, locations.view().resolve(), &scratch);
+    queries.copy_entity_locations(owners.entity_tables, ids, locations.view().resolve(), &scratch);
     EXPECT_EQ(ids, original);
     std::array<EntityInstanceHandle, ids.size()> handles;
-    queries.copy_entity_motion(owners.entity_tables.lookups,
+    queries.copy_entity_motion(owners.entity_tables,
                                ids,
                                locations.view().resolve(),
                                velocities.view().resolve(),
@@ -181,7 +180,7 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     owners.remove(fighter);
     owners.publish();
     owners.refresh(queries);
-    queries.copy_entity_motion(owners.entity_tables.lookups,
+    queries.copy_entity_motion(owners.entity_tables,
                                ids,
                                locations.view().resolve(),
                                velocities.view().resolve(),

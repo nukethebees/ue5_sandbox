@@ -364,61 +364,91 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
     return entity_radii_;
 }
 
-void SpatialQueryManager::copy_entity_locations(EntityLookupTables const& lookups,
+void SpatialQueryManager::copy_entity_locations(EntityTables const& tables,
                                                 std::span<EntityId const> const ids,
                                                 vectors3f::View const output,
                                                 FrameMemoryResource* const scratch_resource) const {
     auto const count{output.num()};
     assert(ids.size() == count);
-    FrameArray<std::uint32_t> order{scratch_resource};
     FrameArray<EntityInstanceHandle> handles{scratch_resource};
-    order.set_num(count);
     handles.set_num(count);
-    auto const runs{lookups.lookup_handles(ids, order, handles)};
-    for (std::uint32_t row{}; row < count; ++row) {
-        output.set(row, {});
-    }
-    for (std::uint32_t run{}; run < runs.num; ++run) {
-        // Bind locations once for each populated entity-type run.
-        auto const locations{locations_[runs.types[run]]};
-        auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
-            auto const row{order[index]};
-            if (handles[row].is_valid()) {
-                output.set(row, locations[handles[row].index()]);
-            }
-        }
-    }
+    copy_entity_motion(tables, ids, output, {}, handles, scratch_resource);
 }
-void SpatialQueryManager::copy_entity_motion(EntityLookupTables const& lookups,
+void SpatialQueryManager::copy_entity_motion(EntityTables const& tables,
                                              std::span<EntityId const> const ids,
                                              vectors3f::View const output_locations,
                                              vectors3f::View const output_velocities,
                                              std::span<EntityInstanceHandle> const handles,
                                              FrameMemoryResource* const scratch_resource) const {
     auto const count{output_locations.num()};
-    assert(ids.size() == count && output_velocities.num() == count);
+    assert(ids.size() == count &&
+           (output_velocities.is_empty() || output_velocities.num() == count));
     FrameArray<std::uint32_t> order{scratch_resource};
     order.set_num(count);
-    auto const runs{lookups.lookup_handles(ids, order, handles)};
+    auto const runs{tables.lookups.lookup_handles(ids, order, handles)};
+    auto const& shared{tables.shared};
+    auto const motion{shared.motion.values.const_view()};
+    auto const positions{motion.view_locations().resolve()};
+    auto const velocities{motion.view_velocities().resolve()};
+    auto const stationary{shared.stationary.values.const_view().view_locations().resolve()};
+    bool const with_velocity{!output_velocities.is_empty()};
     for (std::uint32_t row{}; row < count; ++row) {
         output_locations.set(row, {});
-        output_velocities.set(row, {});
+        if (with_velocity) {
+            output_velocities.set(row, {});
+        }
     }
+
     for (std::uint32_t run{}; run < runs.num; ++run) {
-        // Bind motion once for each populated entity-type run.
-        auto const locations{locations_[runs.types[run]]};
-        auto const velocities{velocities_[runs.types[run]]};
         auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
-            auto const row{order[index]};
-            auto const handle{handles[row]};
-            if (handle.is_valid()) {
-                output_locations.set(row, locations[handle.index()]);
-                if (!velocities.is_empty()) {
-                    output_velocities.set(row, velocities[handle.index()]);
+        auto const gather{[&](auto read) {
+            for (auto index{runs.offsets[run]}; index < end; ++index) {
+                auto const row{order[index]};
+                if (handles[row].is_valid()) {
+                    read(row, ids[row].index());
                 }
             }
+        }};
+        auto const moving{[&](auto const& lookup) {
+            gather([&](auto row, auto slot) {
+                auto const source{lookup.rows[slot].motion};
+                output_locations.set(row, positions[source]);
+                if (with_velocity) {
+                    output_velocities.set(row, velocities[source]);
+                }
+            });
+        }};
+        auto const fixed{[&](auto const& lookup) {
+            gather([&](auto row, auto slot) {
+                output_locations.set(row, stationary[lookup.rows[slot].stationary]);
+            });
+        }};
+        switch (runs.types[run]) {
+            case EntityType::Fighter:
+                moving(shared.fighter_lookup);
+                break;
+            case EntityType::Missile:
+                moving(shared.missile_lookup);
+                break;
+            case EntityType::CapitalShip:
+                fixed(shared.capital_ship_lookup);
+                break;
+            case EntityType::Turret:
+                fixed(shared.turret_lookup);
+                break;
+            case EntityType::Mine:
+                fixed(shared.mine_lookup);
+                break;
+            case EntityType::PlayerShip:
+                gather([&](auto row, auto) {
+                    output_locations.set(row, locations_[EntityType::PlayerShip][0]);
+                    if (with_velocity) {
+                        output_velocities.set(row, velocities_[EntityType::PlayerShip][0]);
+                    }
+                });
+                break;
+            default:
+                std::unreachable();
         }
     }
 }

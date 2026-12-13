@@ -147,6 +147,25 @@ struct CollisionAgentStorage {
         auto const capital_rows{capitals.const_view()};
         auto const fighter_rows{fighters.const_view()};
         auto const turret_rows{turrets.const_view()};
+        auto& shared{entity_tables.shared};
+        auto const motion{shared.motion.values.view()};
+        auto const stationary{shared.stationary.values.view().view_locations().resolve()};
+        for (auto id : fighter_rows.entity_ids()) {
+            auto const slot{shared.fighter_lookup.rows[id.index()].motion};
+            auto const row{find_row(id)};
+            motion.view_locations().resolve().set(slot,
+                                                  fighter_rows.view_locations().resolve()[row]);
+            motion.view_velocities().resolve().set(slot,
+                                                   fighter_rows.view_velocities().resolve()[row]);
+        }
+        for (auto id : capital_rows.entity_ids()) {
+            stationary.set(shared.capital_ship_lookup.rows[id.index()].stationary,
+                           capital_rows.view_locations().resolve()[find_row(id)]);
+        }
+        for (auto id : turret_rows.entity_ids()) {
+            stationary.set(shared.turret_lookup.rows[id.index()].stationary,
+                           turret_rows.view_locations().resolve()[find_row(id)]);
+        }
         entity_tables.publish<EntityType::CapitalShip>(capital_rows.entity_ids());
         entity_tables.publish<EntityType::Fighter>(fighter_rows.entity_ids());
         entity_tables.publish<EntityType::Turret>(turret_rows.entity_ids());

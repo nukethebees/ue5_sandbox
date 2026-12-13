@@ -200,7 +200,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     auto const target_ids{entities.target_ids()};
     FrameArray<EntityInstanceHandle> targets{scratch_resource};
     targets.set_num(count);
-    inputs.spatial_query_manager.copy_entity_motion(inputs.tables.lookups,
+    inputs.spatial_query_manager.copy_entity_motion(inputs.tables,
                                                     target_ids,
                                                     entities.view_target_locations().resolve(),
                                                     entities.view_target_velocities().resolve(),
@@ -329,7 +329,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #pragma clang diagnostic pop
 #endif
             inputs.spatial_query_manager.copy_entity_locations(
-                inputs.tables.lookups, target_ids, candidate_locations_view, scratch_resource);
+                inputs.tables, target_ids, candidate_locations_view, scratch_resource);
 
             inputs.spatial_query_manager.has_line_of_sight_to_targets(
                 vector_at(fire_point_locations, i),

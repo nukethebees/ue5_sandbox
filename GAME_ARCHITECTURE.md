@@ -157,6 +157,33 @@ flowchart TD
 
 [Profile ownership, storage and score history](native/profiles/README.md)
 
+## Linked simulation tables
+
+[The LispB schema](lispb/schema/batch_game.lispb) fixes membership by entity kind at compile time. Each kind has a lookup table indexed by its own stable ID slots. Each entry addresses only the tables that kind uses.
+
+```mermaid
+flowchart LR
+    F[Fighter lookup] --> M["Motion<br/>location, velocity"]
+    R[Missile lookup] --> M
+    F --> T["Turning orientations<br/>current, desired, interpolation fraction"]
+    C[Capital ship lookup] --> S[Static locations]
+    U[Turret lookup] --> S
+    N[Mine lookup] --> S
+    C --> Q[Fixed orientations]
+    U --> Q
+    F --> I[Indexed team and health by kind]
+    C --> I
+    U --> I
+    P[Player lookup] --> I
+    P --> Flight[Player flight]
+    T --> Turn[Parallel quaternion SLERP]
+    M --> Move[Integrate positions]
+```
+
+* Dense tables pack live rows across kinds. Each table keeps its own reverse IDs so swap removal can repair the moved row's lookup independently.
+* Thinking chooses desired orientations. A shared loop turns the current orientations. Fixed orientations have no interpolation state.
+* Bulk queries group IDs into ordered runs by kind and gather into caller order. Type-specific systems retain their own behaviour data. Player flight supplies its own motion.
+
 ## Fixed tick
 
 ```mermaid
@@ -164,7 +191,7 @@ flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
     B -->|running and a tick is due| P["Preparation<br/>Commit spawns, publish lookups and bind motion views"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
-    T --> A["Action<br/>Trace projectiles, resolve blasts, move, then rebuild for overlaps"]
+    T --> A["Action<br/>Trace lasers, resolve pending blasts, move, then rebuild for overlaps"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
     R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
     C -->|row handles expire| B
@@ -187,24 +214,22 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Launcher[Launching entity] -->|cooldown ready| Request[Queue missile launch]
-    Request -->|next tick| Spawn[Spawn missile]
-    Spawn --> Trace[Trace against the published grid]
-    Trace -->|no hit| Move[Advance missile]
-    Move -->|range remaining, next tick| Trace
-    Move -->|range exhausted| Remove[Schedule missile removal]
-    Trace -->|impact| Remove
-    Trace -->|impact| Queue[Queue explosion]
-    Queue -->|after traces, before movement| Blast[Resolve against intersecting entity boxes]
-    Blast --> Damage[Damage queue]
-    Blast --> Visual[Present on the damage tick]
-    Overlap[Entity overlaps] --> Damage
-    Laser[Laser impacts] --> Damage
-    Damage --> Resolve[Resolve damage]
-    Resolve -->|mine triggered once| Mine[Schedule mine removal]
-    Mine -->|blast due next tick| Queue
-    Mine --> Commit[ResolutionCommit]
-    Remove --> Commit
+    Launcher[Launch request] -->|next tick| Move[Integrate straight-line missile motion]
+    Move --> Overlap[Check final overlaps for every mover]
+    Overlap --> Contact[Apply ordinary contact damage to both participants]
+    Contact --> Queue[Damage queue]
+    Laser[Laser hit] --> Queue
+    Expiry[120 seconds in simulation ticks] --> Queue
+    Queue --> Death[First lethal event per entity wins in queue order]
+    Death -->|missile impact or mine triggered| Pending[Queue blast with instigator]
+    Death -->|missile shot down or expired, capital destroyed| Effect[Visual effect only]
+    Death --> Commit[Remove at resolution commit]
+    Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
+    Blast --> Queue
+    Blast --> Effect
 ```
+
+Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target and ignore launch contact with their source until separated. A missile can pass through an object between successive overlap checks.
+
 
 [Level timing](LevelScripts/docs/logic.md)
