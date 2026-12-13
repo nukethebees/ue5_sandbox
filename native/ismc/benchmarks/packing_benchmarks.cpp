@@ -3,19 +3,20 @@
 #include <benchmark/benchmark.h>
 
 #include <array>
+#include <cstdint>
 #include <random>
 #include <string>
 #include <vector>
 
 namespace ioj::ismc::packing_benchmarks {
-enum class Operation {
+enum class Operation : std::uint8_t {
     Position,
     Quaternion,
     Transform,
     TransformBounds,
 };
 
-enum class Implementation {
+enum class Implementation : std::uint8_t {
     Scalar,
     Production,
 };

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <string>
@@ -7,7 +8,7 @@
 #include <system_error>
 
 namespace ioj {
-enum class FileReadErrorCode { OpenFailed, ReadFailed };
+enum class FileReadErrorCode : std::uint8_t { OpenFailed, ReadFailed };
 struct FileReadError {
     FileReadErrorCode code{};
     std::filesystem::path source_path{};

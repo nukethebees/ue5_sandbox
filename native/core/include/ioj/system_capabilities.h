@@ -6,7 +6,12 @@
 #include <string>
 
 namespace ioj {
-enum class LargePageAccess { Unsupported, Enabled, PrivilegeUnavailable, QueryFailed };
+enum class LargePageAccess : std::uint8_t {
+    Unsupported,
+    Enabled,
+    PrivilegeUnavailable,
+    QueryFailed
+};
 
 struct WindowsMemoryCapabilities {
     std::uint64_t large_page_minimum_bytes{};
