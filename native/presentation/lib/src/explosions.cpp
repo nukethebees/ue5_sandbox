@@ -1,5 +1,6 @@
 #include <ioj/presentation/explosions.h>
 
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -140,6 +141,7 @@ auto ExplosionEffects::update(sim::SimTick completed_tick, FrameEvents const& ev
             auto const location{events.death_locations[death_index]};
             using enum sim::EntityType;
             switch (events.victims[death_index].entity_type()) {
+                case Missile:
                 case Mine:
                     break;
                 case PlayerShip:

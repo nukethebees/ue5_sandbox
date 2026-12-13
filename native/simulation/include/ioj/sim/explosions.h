@@ -2,7 +2,8 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/settings/ordnance.h>
-#include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/explosion_request.h>
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/explosion_event.h>
 
 #include <memory_resource>
@@ -11,13 +12,6 @@
 namespace ioj::sim {
 class DamageQueue;
 struct SpatialQueryManager;
-
-// Preserve attribution after the projectile has been removed.
-struct ExplosionRequest {
-    Vector3f location;
-    BlastKind configuration;
-    EntityId instigator{};
-};
 
 // Resolves queued blasts against the published collision grid.
 class ExplosionSystem {

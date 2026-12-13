@@ -15,6 +15,7 @@ inline constexpr EntityTypeSizes entity_lifetime_capacities{[] {
     capacities[EntityType::CapitalShip] = 20'000;
     capacities[EntityType::Turret] = 50'000;
     capacities[EntityType::Fighter] = 500'000;
+    capacities[EntityType::Missile] = 50'000;
     capacities[EntityType::Mine] = 50'000;
     return capacities;
 }()};

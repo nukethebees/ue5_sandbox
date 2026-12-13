@@ -28,6 +28,7 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) -> collision::
     set_bounds(EntityType::CapitalShip, geometry.capital_ship);
     set_bounds(EntityType::Fighter, geometry.fighter);
     set_bounds(EntityType::Turret, geometry.turret);
+    set_bounds(EntityType::Missile, geometry.missile);
     set_bounds(EntityType::Mine, geometry.mine);
     return result;
 }

@@ -156,6 +156,7 @@ native/levels/lib/include/ioj/sim/lasers/laser_source.h	native-simulation-model 
 native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config.h	native-simulation-model native_base_sim_config_laser_weapon_sim_config	sandbox-code
 native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config_reader.h	native-simulation-model native_base_sim_config_laser_weapon_sim_config	sandbox-code
 native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config_writer.h	native-simulation-model native_base_sim_config_laser_weapon_sim_config	sandbox-code
+native/levels/lib/include/ioj/sim/levels/blast_kind.h	native-simulation-enums native_blast_kind	sandbox-code
 native/levels/lib/include/ioj/sim/levels/hud_settings.h	simulation-settings hud_settings	sandbox-code
 native/levels/lib/include/ioj/sim/levels/hud_settings_reader.h	simulation-settings hud_settings	sandbox-code
 native/levels/lib/include/ioj/sim/levels/hud_settings_writer.h	simulation-settings hud_settings	sandbox-code

@@ -59,6 +59,7 @@
 | `:capital-ship` | `MeshBounds` | |
 | `:fighter` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
+| `:missile` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
 | `:fighter-launch-points` | `geometry_launch_points` | |
 | `:fighter-fire-point-distance` | `float` | |

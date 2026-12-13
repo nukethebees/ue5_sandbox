@@ -36,6 +36,9 @@
       335.64892578125
       335.64892578125
       684.3348388671875))
+  :missile (mesh-bounds
+    :centre (float-vector 0.0 0.0 0.0)
+    :half-extents (float-vector 50.0 50.0 50.0))
   :mine (mesh-bounds
     :centre (float-vector
       -0.935302734375

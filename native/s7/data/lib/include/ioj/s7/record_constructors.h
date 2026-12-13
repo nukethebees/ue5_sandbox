@@ -27,7 +27,7 @@ constexpr auto s7_record_constructors() -> std::string_view {
 (define entity (ioj-constructor :entity #(:id :archetype :team :position :rotation :spawn-at :health :laser-damage :initial-spawn-delay :spawn-cooldown) #f (vector (lambda () :none) #f #f #f (lambda () #(0 0 0)) (lambda () 0) (lambda () :none) (lambda () :none) (lambda () :none) (lambda () :none))))
 (define entity-definitions (ioj-constructor :entity-definitions #(:capital-ship :turret) #f))
 (ioj-constructor :entity-destroyed #(:entity) #t)
-(define entity-geometry (ioj-constructor :entity-geometry #(:player-ship :capital-ship :fighter :turret :mine :fighter-launch-points :fighter-fire-point-distance :player-body :player-left-socket :player-middle-socket :player-right-socket) #f))
+(define entity-geometry (ioj-constructor :entity-geometry #(:player-ship :capital-ship :fighter :turret :missile :mine :fighter-launch-points :fighter-fire-point-distance :player-body :player-left-socket :player-middle-socket :player-right-socket) #f))
 (ioj-constructor :entity-kills-reached #(:entities :kills) #t)
 (define entity-overlay (ioj-constructor :entity-overlay #(:background-colour :fill-colour :maximum-range :bar-size-pixels :screen-offset-pixels :minimum-bar-scale :maximum-bar-scale :inset-pixels :maximum-inset-height-ratio :soft-target) #f))
 (ioj-constructor :entity-reached-position #(:entity :position :radius) #t)

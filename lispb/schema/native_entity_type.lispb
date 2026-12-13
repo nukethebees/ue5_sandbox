@@ -2,13 +2,6 @@
   :header "native/levels/lib/include/ioj/sim/entities/entity_type.h"
   :header-include "ioj/sim/entities/entity_type.h"
   :namespace ioj::sim
-  (enum BlastKind @native_uint8
-    :native-api true
-    :helpers (traits)
-    :enum-array true
-    (value Mine)
-    (value Missile)
-    (projections (cpp)))
   (enum EntityType @native_uint8
     :bit-width 8
     :native-api true
@@ -17,17 +10,24 @@
     (value PlayerShip
       :display-name "Player Ship"
       :serialized-name "player_ship"
-      :groups (damageable))
-    (value Turret :display-name "Turret" :serialized-name "turret" :groups (damageable))
+      :groups (damageable hull))
+    (value Turret
+      :display-name "Turret"
+      :serialized-name "turret"
+      :groups (damageable hull stationary fixed_orientation))
     (value CapitalShip
       :display-name "Capital Ship"
       :serialized-name "capital_ship"
-      :groups (damageable))
+      :groups (damageable hull stationary fixed_orientation))
     (value Fighter
       :display-name "Capital Ship Fighter"
       :serialized-name "capital_ship_fighter"
-      :groups (damageable))
-    (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable))
+      :groups (damageable hull moving turning))
+    (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable stationary))
+    (value Missile
+      :display-name "Missile"
+      :serialized-name "missile"
+      :groups (damageable moving fixed_orientation))
     (projections (cpp))))
 
 (export native_entity_type)

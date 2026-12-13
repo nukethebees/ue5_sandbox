@@ -12,25 +12,6 @@
 #include <cstdint>
 
 namespace ioj::sim {
-using BlastKindUnderlying = std::uint8_t;
-
-// Logical bit width: 1.
-enum class BlastKind : BlastKindUnderlying {
-    Mine,
-    Missile,
-};
-
-} // namespace ioj::sim
-
-namespace ioj {
-template <>
-inline constexpr MinMax<sim::BlastKind> enum_range<sim::BlastKind>{
-    sim::BlastKind::Mine,
-    sim::BlastKind::Missile,
-};
-} // namespace ioj
-
-namespace ioj::sim {
 using EntityTypeUnderlying = std::uint8_t;
 
 // Logical bit width: 8.
@@ -40,20 +21,70 @@ enum class EntityType : EntityTypeUnderlying {
     CapitalShip,
     Fighter,
     Mine,
+    Missile,
 };
 
 using ioj::to_serialized_string;
 using ioj::to_string;
-inline constexpr std::array<EntityType, 5ULL> entity_type_damageable_values{
+inline constexpr std::array<EntityType, 6ULL> entity_type_damageable_values{
     EntityType::PlayerShip,
     EntityType::Turret,
     EntityType::CapitalShip,
     EntityType::Fighter,
     EntityType::Mine,
+    EntityType::Missile,
 };
 
 [[nodiscard]] constexpr auto is_damageable(EntityType const value) noexcept -> bool {
-    return value <= EntityType::Mine;
+    return value <= EntityType::Missile;
+}
+
+inline constexpr std::array<EntityType, 4ULL> entity_type_hull_values{
+    EntityType::PlayerShip,
+    EntityType::Turret,
+    EntityType::CapitalShip,
+    EntityType::Fighter,
+};
+
+[[nodiscard]] constexpr auto is_hull(EntityType const value) noexcept -> bool {
+    return value <= EntityType::Fighter;
+}
+
+inline constexpr std::array<EntityType, 3ULL> entity_type_stationary_values{
+    EntityType::Turret,
+    EntityType::CapitalShip,
+    EntityType::Mine,
+};
+
+[[nodiscard]] constexpr auto is_stationary(EntityType const value) noexcept -> bool {
+    return (value >= EntityType::Turret && value <= EntityType::CapitalShip) ||
+           value == EntityType::Mine;
+}
+
+inline constexpr std::array<EntityType, 3ULL> entity_type_fixed_orientation_values{
+    EntityType::Turret,
+    EntityType::CapitalShip,
+    EntityType::Missile,
+};
+
+[[nodiscard]] constexpr auto is_fixed_orientation(EntityType const value) noexcept -> bool {
+    return (value >= EntityType::Turret && value <= EntityType::CapitalShip) ||
+           value == EntityType::Missile;
+}
+
+inline constexpr std::array<EntityType, 2ULL> entity_type_moving_values{
+    EntityType::Fighter,
+    EntityType::Missile,
+};
+
+[[nodiscard]] constexpr auto is_moving(EntityType const value) noexcept -> bool {
+    return value == EntityType::Fighter || value == EntityType::Missile;
+}
+
+inline constexpr std::array<EntityType, 1ULL> entity_type_turning_values{EntityType::Fighter};
+
+[[nodiscard]] constexpr auto is_turning(EntityType const value) noexcept -> bool {
+    return value == EntityType::Fighter;
 }
 
 } // namespace ioj::sim
@@ -62,18 +93,8 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::EntityType> enum_range<sim::EntityType>{
     sim::EntityType::PlayerShip,
-    sim::EntityType::Mine,
+    sim::EntityType::Missile,
 };
-
-template <>
-struct EnumTraits<sim::BlastKind> {
-    static constexpr std::array values{sim::BlastKind::Mine, sim::BlastKind::Missile};
-};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<sim::BlastKind>() noexcept -> std::size_t {
-    return 2ULL;
-}
 
 template <>
 struct EnumTraits<sim::EntityType> {
@@ -83,27 +104,28 @@ struct EnumTraits<sim::EntityType> {
         sim::EntityType::CapitalShip,
         sim::EntityType::Fighter,
         sim::EntityType::Mine,
+        sim::EntityType::Missile,
     };
 };
 
 template <>
 [[nodiscard]] constexpr auto enum_count<sim::EntityType>() noexcept -> std::size_t {
-    return 5ULL;
+    return 6ULL;
 }
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Name>{
     PackedStrings{
-        "PlayerShip\000Turret\000CapitalShip\000Fighter\000Mine",
-        std::array<std::uint8_t, 6>{0, 11, 18, 30, 38, 43},
+        "PlayerShip\000Turret\000CapitalShip\000Fighter\000Mine\000Missile",
+        std::array<std::uint8_t, 7>{0, 11, 18, 30, 38, 43, 51},
     },
 };
 
 template <>
 inline constexpr auto enum_strings<sim::EntityType, Serialized>{
     PackedStrings{
-        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000mine",
-        std::array<std::uint8_t, 6>{0, 12, 19, 32, 53, 58},
+        "player_ship\000turret\000capital_ship\000capital_ship_fighter\000mine\000missile",
+        std::array<std::uint8_t, 7>{0, 12, 19, 32, 53, 58, 66},
     },
 };
 } // namespace ioj

@@ -104,6 +104,7 @@
     (member capital_ship ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member fighter ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member turret ioj::settings::MeshBounds :initializer #cpp{}cpp#)
+    (member missile ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member mine ioj::settings::MeshBounds :initializer #cpp{}cpp#)
     (member fighter_launch_points @geometry_launch_points :initializer #cpp{}cpp#)
     (member fighter_fire_point_distance float :initializer #cpp{}cpp#)
