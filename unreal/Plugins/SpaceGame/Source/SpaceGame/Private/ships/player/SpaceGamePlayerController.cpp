@@ -377,9 +377,7 @@ void ASpaceGamePlayerController::show_level_completion(FLevelCompletion const& c
 void ASpaceGamePlayerController::Tick(float const dt) {
     Super::Tick(dt);
 
-    log_config.tick(dt);
     screenshot_tick(dt);
-    log_config.on_tick_end();
 }
 void ASpaceGamePlayerController::screenshot_tick(float const dt) {
     if (screenshot_period > 0.f) {

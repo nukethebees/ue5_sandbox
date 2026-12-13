@@ -3,7 +3,6 @@
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
-#include <SpaceGame/simulation/SimulationActorClasses.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 

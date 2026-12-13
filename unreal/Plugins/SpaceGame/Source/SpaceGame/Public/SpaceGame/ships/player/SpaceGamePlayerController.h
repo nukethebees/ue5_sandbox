@@ -3,7 +3,6 @@
 #include <ioj/levels/control_context.h>
 #include <SpaceGame/ships/player/PlayerHudLifecycle.h>
 #include <SpaceGame/ships/player/PlayerModalUi.h>
-#include <SpaceGamePresentation/support/logging/ActorLoggingConfig.h>
 
 #include <CoreMinimal.h>
 #include <GameFramework/PlayerController.h>
@@ -47,14 +46,8 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     auto activate_viewer_camera(ACameraActor& camera, levels::ControlContext context, float speed)
         -> bool;
     auto activate_run_controls() -> bool;
-    [[nodiscard]] auto get_active_hud() const -> USimulationHudWidget const* {
-        return hud_.get_hud();
-    }
     [[nodiscard]] auto get_benchmark_hud() const -> UBenchmarkHudWidget* {
         return hud_.get_benchmark_hud();
-    }
-    [[nodiscard]] auto is_observer_movement_enabled() const noexcept -> bool {
-        return control_context_ == levels::ControlContext::Observer;
     }
 
   protected:
@@ -114,8 +107,6 @@ class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     enum class Lifecycle { BeforePlay, Playing, Ending };
     Lifecycle lifecycle_{};
 
-    UPROPERTY(EditAnywhere, Category = "SpaceShip|Logging")
-    FActorLoggingConfig log_config{1.f};
     UPROPERTY(EditAnywhere, Category = "Sandbox|Screenshot")
     float screenshot_period{-1.f};
     float screenshot_accumulator{0.f};

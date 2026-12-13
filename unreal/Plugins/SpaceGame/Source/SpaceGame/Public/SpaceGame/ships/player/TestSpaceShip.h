@@ -5,7 +5,6 @@
 #include <SpaceGamePresentation/entities/ShipHealth.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
-#include <SpaceGamePresentation/support/logging/ActorLoggingConfig.h>
 
 #include <CoreMinimal.h>
 #include <GameFramework/Pawn.h>
@@ -94,9 +93,6 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     UNiagaraComponent* boost_pulse{nullptr};
     UPROPERTY(EditAnywhere, Category = "Sandbox|Niagara", meta = (AllowPrivateAccess))
     UNiagaraComponent* boost_engine_effect{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Sandbox|Logging", meta = (AllowPrivateAccess))
-    FActorLoggingConfig log_config{1.f};
 
 #if WITH_EDITORONLY_DATA
     UPROPERTY(EditAnywhere, Category = "Debug", meta = (AllowPrivateAccess))
