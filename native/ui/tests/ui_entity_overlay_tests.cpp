@@ -3,7 +3,6 @@
 #include <gtest/gtest.h>
 
 #include <limits>
-#include <vector>
 
 TEST(EntityOverlay, ValidatesSourceSizes) {
     using ioj::ui::entity_overlay::source_sizes_match;
@@ -21,19 +20,15 @@ TEST(EntityOverlay, PacksClampedFillColor) {
     EXPECT_EQ((packed >> 24U) & 0xffU, 255U);
 }
 
-TEST(EntityOverlay, FiltersRangeInclusivelyAndCompacts) {
+TEST(EntityOverlay, FiltersRangeInclusively) {
     using namespace ioj::ui::entity_overlay;
     Collector collector;
     collector.begin({}, 10.0f);
-    std::vector<Instance> output;
     auto inside{collector.try_add({9.0f, 0.0f, 0.0f}, 1.0f, 1.0f, 0)};
     auto boundary{collector.try_add({10.0f, 0.0f, 0.0f}, 0.5f, 1.0f, 0)};
     EXPECT_FALSE(collector.try_add({10.01f, 0.0f, 0.0f}, 1.0f, 1.0f, 0));
     ASSERT_TRUE(inside);
     ASSERT_TRUE(boundary);
-    output.push_back(*inside);
-    output.push_back(*boundary);
-    EXPECT_EQ(output.size(), 2);
 }
 
 TEST(EntityOverlay, ClampsAndValidatesHealthAndRadius) {

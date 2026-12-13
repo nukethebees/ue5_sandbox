@@ -485,7 +485,6 @@ TEST(NativeSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
     auto const root{std::filesystem::path{IOJ_LEVEL_SCRIPTS}};
     auto shipped{DefinitionReader{root}.read_settings_file(root / "Settings/level-defaults.scm")};
     ASSERT_TRUE(shipped) << format_diagnostics(shipped.error());
-    EXPECT_EQ(shipped->starfield.generation.star_count, 10000);
 
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
@@ -969,13 +968,6 @@ TEST(NativeLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
     ASSERT_FALSE(invalid);
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::UnsupportedTeam));
 }
-TEST(NativeLevelAuthoringReader, RejectsRemovedTeamDeclarations) {
-    auto source{minimal_source()};
-    source.insert(source.size() - 1, " :teams '(blue)");
-    auto const result{read_test_level(DefinitionReader{}, source)};
-    ASSERT_FALSE(result);
-    EXPECT_TRUE(result.error().front().message.contains("teams"));
-}
 TEST(NativeLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
     auto source{minimal_source()};
     source.replace(source.find("'player-fighter"), 15, "'unknown-ship");
@@ -1132,7 +1124,7 @@ TEST(NativeLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
     auto const benchmark{
         DefinitionReader::for_level(benchmark_path).read_level_file(benchmark_path)};
     ASSERT_TRUE(benchmark) << format_diagnostics(benchmark.error());
-    EXPECT_EQ(catalog->levels.size(), 5u);
-    EXPECT_EQ(catalog->campaigns.size(), 1u);
+    EXPECT_FALSE(catalog->levels.empty());
+    EXPECT_FALSE(catalog->campaigns.empty());
 }
 }

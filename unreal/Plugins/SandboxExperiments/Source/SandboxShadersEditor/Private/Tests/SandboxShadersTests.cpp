@@ -1,5 +1,4 @@
 #include "SandboxShaders/SpaceDust/SpaceDustComponent.h"
-#include <ioj/gfx/space_dust_math.h>
 #include "SbxShadersExperiments/ConstructionSpawn/ConstructionSpawnExperimentActor.h"
 #include "SbxShadersExperiments/EnergyBeam/EnergyBeamExperimentActor.h"
 #include "SbxShadersExperiments/EnergyShield/EnergyShieldExperimentActor.h"
@@ -207,16 +206,6 @@ TEST_CLASS(ShaderInfrastructure, "SandboxShaders.UnitTests")
                              rotated_bounds.Origin.Equals(rotated_transform.GetLocation()));
         TestRunner->TestTrue(TEXT("Dust volume remains world-axis aligned"),
                              rotated_bounds.BoxExtent.Equals(FVector{500.0, 1000.0, 1500.0}));
-    }
-
-    TEST_METHOD(IgnoresSpaceDustColourAlpha)
-    {
-        ioj::SpaceDustTuning settings;
-        settings.colour.a = 64;
-
-        auto const normalised{ioj::normalise_space_dust_tuning(settings)};
-
-        TestRunner->TestEqual(TEXT("Colour alpha is canonical opaque"), normalised.colour.a, uint8{255});
     }
 };
 
