@@ -21,9 +21,4 @@ target_link_libraries(native-profiles
 )
 ioj_enable_warnings(native-profiles)
 ioj_apply_native_abi(native-profiles)
-if(IOJ_WITH_UNREAL)
-  set_target_properties(native-profiles PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${IOJ_NATIVE_OUTPUT_ROOT}/Profiles/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(Profiles native-profiles)

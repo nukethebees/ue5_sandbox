@@ -1,10 +1,4 @@
 if(IOJ_WITH_UNREAL)
-  set(material_output_dir "${IOJ_NATIVE_OUTPUT_ROOT}/MaterialGen/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}")
-  foreach(configuration IN ITEMS Debug DebugGame Development Shipping Test)
-    file(MAKE_DIRECTORY
-      "${material_output_dir}/${configuration}"
-    )
-  endforeach()
 
   add_library(sandbox-material-gen STATIC)
   target_sources(sandbox-material-gen
@@ -33,18 +27,10 @@ if(IOJ_WITH_UNREAL)
       ioj::codegen_pch
   )
   ioj_enable_warnings(sandbox-material-gen CODEGEN)
-  set_target_properties(sandbox-material-gen PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${material_output_dir}/${UE_CONFIGURATION}"
-    OUTPUT_NAME sandbox_material_gen
-  )
+  ioj_unreal_output(MaterialGen sandbox-material-gen)
+  set_target_properties(sandbox-material-gen PROPERTIES OUTPUT_NAME sandbox_material_gen)
 
   if(WIN32)
-    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND
-       NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
-      message(FATAL_ERROR "sandbox-material-gen requires an MSVC-compatible ABI on Windows.")
-    endif()
-
     set_target_properties(sandbox-material-gen PROPERTIES
       MSVC_RUNTIME_LIBRARY MultiThreadedDLL
     )

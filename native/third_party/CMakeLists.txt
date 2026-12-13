@@ -49,10 +49,7 @@ target_link_libraries(hwy
 ioj_apply_native_abi(hwy)
 
 if(IOJ_WITH_UNREAL)
-  set_target_properties(hwy PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${IOJ_NATIVE_OUTPUT_ROOT}/Highway/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-  )
+  ioj_unreal_output(Highway hwy)
   add_library(cpu_features STATIC EXCLUDE_FROM_ALL)
   add_library(CpuFeatures::cpu_features ALIAS cpu_features)
   target_sources(cpu_features

@@ -20,10 +20,4 @@ target_link_libraries(native-ui
     native-core
 )
 ioj_enable_warnings(native-ui)
-ioj_apply_native_abi(native-ui)
-if(IOJ_WITH_UNREAL)
-  set(ui_output_dir "${IOJ_NATIVE_OUTPUT_ROOT}/UI/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}")
-  set_target_properties(native-ui PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${ui_output_dir}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(UI native-ui)

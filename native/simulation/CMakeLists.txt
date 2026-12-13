@@ -44,7 +44,6 @@ target_sources(native-simulation
     src/turrets/sim.cpp
 )
 
-ioj_apply_native_abi(native-simulation)
 target_include_directories(native-simulation
   PUBLIC
     include
@@ -66,11 +65,6 @@ set_target_properties(native-simulation PROPERTIES
   OUTPUT_NAME SandboxNativeSimulation
 )
 
-if(IOJ_WITH_UNREAL)
-  set_target_properties(native-simulation PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${IOJ_NATIVE_OUTPUT_ROOT}/Simulation/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(Simulation native-simulation)
 
 add_subdirectory(tests)

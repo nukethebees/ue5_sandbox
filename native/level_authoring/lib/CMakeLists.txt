@@ -23,7 +23,6 @@ target_link_libraries(native-level-authoring
     ioj::codegen_pch
 )
 ioj_enable_warnings(native-level-authoring)
-ioj_apply_native_abi(native-level-authoring)
 set_target_properties(native-level-authoring PROPERTIES OUTPUT_NAME SandboxNativeLevelAuthoring)
 
 add_library(native-level-authoring-s7 STATIC)
@@ -53,7 +52,5 @@ if(IOJ_WITH_UNREAL)
   set(authoring_output_dir
     "${IOJ_NATIVE_OUTPUT_ROOT}/LevelAuthoring/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}"
   )
-  set_target_properties(native-level-authoring native-level-authoring-s7 PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${authoring_output_dir}/${UE_CONFIGURATION}"
-  )
+  ioj_unreal_output(LevelAuthoring native-level-authoring native-level-authoring-s7)
 endif()
