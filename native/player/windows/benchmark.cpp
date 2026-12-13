@@ -12,6 +12,7 @@
 #include <io.h>
 #include <processthreadsapi.h>
 
+#include <bit>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -71,7 +72,7 @@ auto open_benchmark_output(bool redirect_engine_output)
                                        std::error_code{errno, std::generic_category()}.message()};
             }
         }
-        auto const engine_output{reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stdout)))};
+        auto const engine_output{std::bit_cast<HANDLE>(_get_osfhandle(_fileno(stdout)))};
         if (!SetStdHandle(STD_OUTPUT_HANDLE, engine_output)) {
             return std::unexpected{
                 system_error_message("SetStdHandle(engine stdout)", GetLastError())};

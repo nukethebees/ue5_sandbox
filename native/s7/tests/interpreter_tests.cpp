@@ -229,7 +229,7 @@ TEST(SchemeInterpreter, EnforcesResourceLimitsAndReleasesFailedLoads) {
     std::string const child{"(export value) (define value 42)"};
     library.write("parent.scm", parent);
     library.write("child.scm", child);
-    for (auto options :
+    for (auto const& options :
          {InterpreterOptions{.max_loaded_file_bytes = child.size()},
           InterpreterOptions{.max_total_loaded_bytes = parent.size() + child.size() - 1},
           InterpreterOptions{.max_loaded_files = 1},
