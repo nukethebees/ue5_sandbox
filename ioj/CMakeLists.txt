@@ -96,7 +96,7 @@ if(IOJ_WITH_TRACY)
   target_link_libraries(TracyClient PRIVATE "$<BUILD_LOCAL_INTERFACE:ioj::asan>")
 
   target_compile_options(TracyClient PRIVATE -Wno-format -Wno-unused-value)
-  set_target_properties(TracyClient PROPERTIES OUTPUT_NAME SandboxTracyClient)
+  set_target_properties(TracyClient PROPERTIES OUTPUT_NAME ioj-tracy)
 endif()
 
 add_custom_target(ioj-tests

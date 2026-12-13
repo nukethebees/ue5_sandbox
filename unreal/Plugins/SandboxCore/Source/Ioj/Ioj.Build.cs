@@ -78,10 +78,10 @@ public class Ioj : ModuleRules
         PublicAdditionalLibraries.Add(RequireFile("ioj.lib"));
         PublicAdditionalLibraries.Add(RequireFile("hwy.lib"));
         AddRuntime("ioj-mimalloc");
-        AddRuntime(debugTbb ? "SandboxTBB12_debug" : "SandboxTBB12");
+        AddRuntime(debugTbb ? "ioj-tbb12_debug" : "ioj-tbb12");
         if (withTracy)
         {
-            AddRuntime("SandboxTracyClient");
+            AddRuntime("ioj-tracy");
         }
     }
 }
