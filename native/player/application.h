@@ -3,7 +3,6 @@
 #include "player/application_errors.h"
 #include "player/application_queue.h"
 #include "player/application_work.h"
-#include "player/available_level.h"
 #include "player/engine.h"
 #include "player/input/input_system.h"
 #include "player/launch_request.h"
@@ -29,6 +28,7 @@
 #include <memory>
 #include <memory_resource>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -86,6 +86,7 @@ class Application {
                            std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
+                         bool direct,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealMessages& incoming,
                          std::size_t& next_work,
@@ -105,7 +106,7 @@ class Application {
                                 std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     void close_level(ActiveLevel& level, bool show_results, ApplicationResult& result);
-    void prepare_level_frame(ActiveLevel& level);
+    void prepare_level_frame(ActiveLevel& level, LevelIndex index);
     auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
         -> ApplicationResult;
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
@@ -138,6 +139,13 @@ class Application {
     void show_error(ApplicationError reason, std::string message);
     void publish_settings();
     void publish_catalog();
+    void clear_levels();
+    auto append_level(levels::LevelDefinition&& definition, std::string path) -> LevelHandle;
+    auto resolve_level(LevelHandle handle) const -> std::expected<LevelIndex, std::string>;
+    auto level_definitions() const -> std::span<levels::LevelDefinition const> {
+        return level_definitions_;
+    }
+    auto level_source_paths() const -> std::span<std::string const> { return level_source_paths_; }
     void publish_profiles();
     void profile_action(MenuControl action);
     void open_main_menu(std::string error = {});
@@ -160,7 +168,9 @@ class Application {
     std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
     std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
-    std::pmr::vector<AvailableLevel> available_levels_;
+    std::pmr::vector<levels::LevelDefinition> level_definitions_;
+    std::pmr::vector<std::string> level_source_paths_;
+    std::uint16_t level_generation_{};
     RunMode run_mode_;
 };
 }

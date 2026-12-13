@@ -25,6 +25,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <ranges>
 #include <string>
@@ -322,21 +323,21 @@ void Application::apply_menu(MenuUpdate update) {
             work_.order.push_back(ApplicationWork::make_return_to_main_menu());
             break;
         case Launch: {
-            auto const entry{
-                std::ranges::find_if(available_levels_, [&menu](auto const& candidate) {
-                    return candidate.definition.metadata().id.value == menu.selected_level;
-                })};
+            auto const definitions{level_definitions()};
+            auto const entry{std::ranges::find_if(definitions, [&menu](auto const& candidate) {
+                return candidate.metadata().id.value == menu.selected_level;
+            })};
             auto const options{menu.launch_options()};
             if (!options) {
                 return;
             }
-            if (entry == available_levels_.end()) {
+            if (entry == definitions.end()) {
                 work_.recover_to_main_menu(errors_.add(
                     ApplicationError::LoadLevel, "The selected level is no longer available."));
                 return;
             }
-            work_.launch({std::move(*entry), *options});
-            available_levels_.clear();
+            auto const index{static_cast<std::uint16_t>(entry - definitions.begin())};
+            work_.launch({LevelHandle{index, level_generation_}, *options});
             break;
         }
         case Save:
@@ -370,7 +371,7 @@ void Application::apply_menu(MenuUpdate update) {
 /* **************************************** */
 void Application::publish_catalog() {
     auto const& scripts_directory{scripts_directory_};
-    available_levels_.clear();
+    clear_levels();
     auto initial{std::move(initial_catalog_)};
     auto const catalog_path{paths::catalog(scripts_directory)};
     auto loaded{initial ? std::move(*initial)
@@ -386,6 +387,15 @@ void Application::publish_catalog() {
 
     auto rows{bridge::make_catalog_rows(
         *loaded, profiles_.active_records(), settings_.application().flags.unlock_all_levels())};
+    auto const count{static_cast<std::size_t>(
+        std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked))};
+    if (count > LevelIndex::invalid) {
+        menu_.clear_catalog();
+        auto const error{errors_.add(ApplicationError::LoadCatalog,
+                                     "Too many unlocked levels (maximum 65535).")};
+        endpoint_.present_catalog({directory, errors_.message(error), {}, {}});
+        return;
+    }
     std::vector<CatalogControl> entries;
     auto append = [&](presentation::LevelListing const& row) {
         auto const& id{row.metadata ? row.metadata->id.value : row.path};
@@ -410,14 +420,14 @@ void Application::publish_catalog() {
     menu_.replace_catalog(std::move(entries), settings_.view());
     endpoint_.present_menu(menu_.presentation());
 
-    available_levels_.reserve(
-        std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked));
+    level_definitions_.reserve(count);
+    level_source_paths_.reserve(count);
     auto const level_count{loaded->levels.size()};
     assert(rows.levels.size() == level_count);
     for (std::size_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
         if (row.unlocked) {
-            available_levels_.emplace_back(std::move(*loaded->levels[i].definition), row.path);
+            append_level(std::move(*loaded->levels[i].definition), row.path);
         }
     }
     rows.directory = directory;

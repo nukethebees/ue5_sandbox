@@ -111,7 +111,8 @@ Application::Application(ApplicationErrors& errors,
              memory_}
     , scripts_directory_{std::move(scripts_directory)}
     , initial_catalog_{std::move(initial_catalog)}
-    , available_levels_{&memory_}
+    , level_definitions_{&memory_}
+    , level_source_paths_{&memory_}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
@@ -231,7 +232,11 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             break;
         }
         case RefreshCatalog:
-            publish_catalog();
+            if (work_.launches.empty() &&
+                (phase_ == PresentationPhase::Starting || phase_ == PresentationPhase::MainMenu ||
+                 phase_ == PresentationPhase::Returning)) {
+                publish_catalog();
+            }
             break;
         case RefreshProfiles:
             profile_action(MenuControl::RefreshProfiles);
@@ -339,10 +344,9 @@ auto Application::run_application_session(CliArgs const& args,
             }
             switch (item.kind()) {
                 case LoopControl::Launch: {
-                    auto request{std::move(work_.launches[item.launch().value()])};
-                    available_levels_.clear();
+                    auto const request{work_.launches[item.launch().value()]};
                     if (args.command == CliCommand::Benchmark) {
-                        auto finished{run_benchmark_launch(std::move(request),
+                        auto finished{run_benchmark_launch(request,
                                                            args,
                                                            benchmark_index,
                                                            arena,
@@ -355,12 +359,8 @@ auto Application::run_application_session(CliArgs const& args,
                         if (*finished) {
                             return {};
                         }
-                    } else if (auto result{run_level_session(std::move(request),
-                                                             nullptr,
-                                                             arena,
-                                                             incoming,
-                                                             next_work,
-                                                             previous_input)};
+                    } else if (auto result{run_level_session(
+                                   request, nullptr, arena, incoming, next_work, previous_input)};
                                !result) {
                         return result;
                     }
@@ -483,15 +483,19 @@ auto Application::run_level_session(LaunchRequest request,
         work_.recover_to_main_menu(error);
         return {};
     };
+    auto index{resolve_level(request.level_handle)};
+    if (!index) {
+        return launch_failure(std::move(index.error()));
+    }
+    auto const& definition{level_definitions()[index->value()]};
     auto const& options{request.options};
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
         .duration = options.simulated_duration,
     };
-    auto built{benchmark ? simulation_benchmark::compile_workload(
-                               request.level.definition, *benchmark, memory_)
+    auto built{benchmark ? simulation_benchmark::compile_workload(definition, *benchmark, memory_)
                          : sim::make_level_simulation_init_data(
-                               request.level.definition, sim::LevelSimInitData{memory_}, timing)};
+                               definition, sim::LevelSimInitData{memory_}, timing)};
     if (!built) {
         std::string errors;
         for (auto const& message : built.error()) {
@@ -504,7 +508,7 @@ auto Application::run_level_session(LaunchRequest request,
     ApplicationResult result;
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        ActiveLevel level{arena, std::move(request), std::move(*built), tick_zero_end_result};
+        ActiveLevel level{arena, request, std::move(*built), tick_zero_end_result};
         bool show_results{};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             if (tick_zero_end_result) {
@@ -515,8 +519,13 @@ auto Application::run_level_session(LaunchRequest request,
             readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
             phase_ = PresentationPhase::AwaitingWorld;
             endpoint_.open_level();
-            return run_level_turns(
-                level, benchmark, incoming, next_work, previous_input, show_results);
+            return run_level_turns(level,
+                                   request.direct,
+                                   benchmark,
+                                   incoming,
+                                   next_work,
+                                   previous_input,
+                                   show_results);
         });
         close_level(level, show_results, result);
         return {};

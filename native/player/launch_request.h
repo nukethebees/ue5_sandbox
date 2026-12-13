@@ -1,6 +1,6 @@
 #pragma once
 
-#include "player/available_level.h"
+#include "player/application_work.h"
 #include <ioj/levels/launch_options.h>
 
 namespace ioj {
@@ -9,7 +9,7 @@ namespace ioj {
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #endif
 struct LaunchRequest {
-    AvailableLevel level;
+    LevelHandle level_handle;
     levels::LaunchOptions options;
     bool direct{};
 };

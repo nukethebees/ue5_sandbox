@@ -13,15 +13,46 @@
 #include <sandbox/profiling/scope.h>
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <expected>
+#include <format>
 #include <print>
 #include <string>
 #include <utility>
 
 namespace ioj {
+void Application::clear_levels() {
+    level_definitions_.clear();
+    level_source_paths_.clear();
+    ++level_generation_;
+}
+
+auto Application::append_level(levels::LevelDefinition&& definition, std::string path)
+    -> LevelHandle {
+    auto const index{level_definitions_.size()};
+    assert(index == level_source_paths_.size() && index < LevelIndex::invalid);
+    level_definitions_.push_back(std::move(definition));
+    level_source_paths_.push_back(std::move(path));
+    return LevelHandle{static_cast<std::uint16_t>(index), level_generation_};
+}
+
+auto Application::resolve_level(LevelHandle handle) const
+    -> std::expected<LevelIndex, std::string> {
+    assert(level_definitions_.size() == level_source_paths_.size());
+    if (handle.generation() != level_generation_ || handle.index() >= level_definitions_.size()) {
+        return std::unexpected{
+            std::format("Invalid level index {} in generation {} (current generation {}).",
+                        handle.index(),
+                        handle.generation(),
+                        level_generation_)};
+    }
+    return LevelIndex{handle.index()};
+}
+
 auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult {
     auto const& level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
                            : args.command == CliCommand::Observe ? args.observe.level
@@ -43,7 +74,15 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     if (args.command == CliCommand::Benchmark) {
         options.control_context = levels::ControlContext::Benchmark;
     }
-    work_.launch({{std::move(*definition), path_to_utf8(level_path)}, options, true});
+    auto const count{level_definitions_.size() + 1};
+    if (count > LevelIndex::invalid) {
+        return std::unexpected{
+            errors_.add(ApplicationError::LoadLevel, "Too many loaded levels (maximum 65535).")};
+    }
+    level_definitions_.reserve(count);
+    level_source_paths_.reserve(count);
+    auto const handle{append_level(std::move(*definition), path_to_utf8(level_path))};
+    work_.launch({handle, options, true});
     return {};
 }
 auto Application::consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
@@ -121,12 +160,23 @@ void Application::dispatch_level_menu_work(ApplicationWork item, ActiveLevel& le
 }
 
 auto Application::run_level_turns(ActiveLevel& level,
+                                  bool direct,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealMessages& incoming,
                                   std::size_t& next_work,
                                   std::chrono::steady_clock::time_point& previous_input,
                                   bool& show_results) -> ApplicationResult {
     for (;;) {
+        auto index{resolve_level(level.level_handle)};
+        if (!index) {
+            auto const error{errors_.add(ApplicationError::LoadLevel, std::move(index.error()))};
+            if (direct) {
+                return std::unexpected{error};
+            }
+            work_.recover_to_main_menu(error);
+            return {};
+        }
+
         // Leave lifecycle commands for the session after this level is destroyed.
         while (next_work < work_.order.size()) {
             auto const item{work_.order[next_work]};
@@ -149,7 +199,7 @@ auto Application::run_level_turns(ActiveLevel& level,
                     menu_.remember_level(level.simulation.level_metadata().id.value);
                     return {};
                 case LoopControl::Ready:
-                    std::println("Ready: {}", level.source.source_path);
+                    std::println("Ready: {}", level_source_paths()[index->value()]);
                     return {};
                 case LoopControl::Quit:
                 case LoopControl::Launch:
@@ -174,7 +224,7 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
         SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(endpoint_);
-        prepare_level_frame(level);
+        prepare_level_frame(level, *index);
         auto const completed_frame{phase_ == PresentationPhase::Presenting &&
                                    work_.has_level_result()};
         if (auto result{tick_presentation(incoming)}; !result) {
@@ -196,14 +246,15 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
     }
 }
-void Application::prepare_level_frame(ActiveLevel& level) {
+void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
+        auto const& definition{level_definitions()[index.value()]};
         auto const setup{bridge::make_level_presentation_setup(
-            level.source.definition, level.source.source_path, level.options)};
+            definition, level_source_paths()[index.value()], level.options)};
         auto init{bridge::level_init(setup, simulation)};
         auto frame{bridge::level_frame(simulation)};
-        level.presentation.initialize(level.source.definition,
+        level.presentation.initialize(definition,
                                       level.options,
                                       simulation.clock().tick_period(),
                                       initial_observer_speed(settings_.application().observer),

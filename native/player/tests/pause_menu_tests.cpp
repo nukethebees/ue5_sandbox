@@ -2,7 +2,6 @@
 #include "player/native_endpoint.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
-#include <ioj/levels/level_definition.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/level_init.h>
@@ -34,16 +33,9 @@ auto level_data() -> sim::LevelSimInitData {
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
-    auto definition{levels::LevelDefinition::make(
-        {.metadata = {.id = levels::LevelId{"pause"}, .title = "Pause"},
-         .player_entity_id = levels::EntityId{"player"},
-         .entities = {{.id = levels::EntityId{"player"},
-                       .archetype = levels::EntityArchetype::PlayerFighter,
-                       .team = Team::Blue}}})};
-    ASSERT_TRUE(definition);
 
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{arena, {{std::move(*definition), {}}, {}}, level_data(), initial_result};
+    ActiveLevel level{arena, {}, level_data(), initial_result};
     auto& simulation{level.simulation};
     using enum sim::LevelState;
 
