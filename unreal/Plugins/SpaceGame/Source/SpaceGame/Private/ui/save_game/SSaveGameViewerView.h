@@ -2,6 +2,7 @@
 
 #include "SpaceGame/ui/save_game/SaveGameViewerWidget.h"
 #include "SpaceGamePresentation/audio/GameAudio.h"
+#include <ioj/input/logical/actions.h>
 
 #include <Widgets/SCompoundWidget.h>
 
@@ -12,7 +13,6 @@ class SVerticalBox;
 class SWidgetSwitcher;
 
 namespace ioj {
-enum class MenuControl;
 class SGameButton;
 
 class SSaveGameViewerView final : public SCompoundWidget {
