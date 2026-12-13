@@ -18,6 +18,7 @@
 #include <oneapi/tbb/parallel_for.h>
 
 #include <algorithm>
+#include <array>
 #include <memory_resource>
 #include <numeric>
 #include <utility>
@@ -40,17 +41,16 @@ void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_r
 /* **************************************** */
 void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("CollisionSystem::refresh_spatial_index");
-    CollisionGridEntities entities{level.capitals().get_entities(),
-                                   level.fighters().entities(),
-                                   level.turrets().get_entities(),
-                                   level.entity_tables()};
-    entities.missiles = level.missiles();
-    entities.mines = level.mines();
-    auto const player{level.entities().player};
-    if (player.id.is_valid()) {
-        entities.player = player;
-    }
-    uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
+    auto const& tables{level.entity_tables()};
+    using enum EntityType;
+    std::array const batches{
+        collision_batch(tables, Mine, level.mines().entity_ids()),
+        collision_batch(tables, Missile, level.missiles().entity_ids()),
+        collision_batch(tables, CapitalShip, level.capitals().get_entities().entity_ids()),
+        collision_batch(tables, Turret, level.turrets().get_entities().entity_ids()),
+        collision_batch(tables, Fighter, level.fighters().entities().entity_ids()),
+    };
+    uniform_grid_.rebuild_entity_grid(entity_aabbs_, {level.entities(), batches});
 }
 
 /* **************************************** */
@@ -80,56 +80,19 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
     if (!std::ranges::is_sorted(sorted)) {
         std::ranges::sort(sorted);
     }
-    EntityRuns const batch{sorted};
-    auto const built{uniform_grid_.entity_world_bounds()};
-    auto const built_ids{built.entity_ids()};
-    auto const min_points{built.view_min_points().resolve()};
-    auto const max_points{built.view_max_points().resolve()};
-
-    // Compact the sorted IDs in place, keeping one row per live collision bound.
     std::uint32_t valid_count{};
     EntityId previous_id{};
-    for (auto const& run : batch.populated()) {
-        // Bind the row mapping once for each populated entity-type run.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        auto const rows{uniform_grid_.entity_row_to_aabb_row(run.type)};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        auto const end{run.rows.end()};
-        auto const collect{[&](auto local_row) {
-            for (auto index{run.rows.offset}; index < end; ++index) {
-                auto const id{sorted[index]};
-                if (id == previous_id) {
-                    continue;
-                }
-                previous_id = id;
-                auto const local{local_row(id.index())};
-                if (local >= rows.size()) {
-                    continue;
-                }
-                auto const row{rows[local]};
-                if (row == invalid_entity_aabb_row || built_ids[row] != id) {
-                    continue;
-                }
-                sorted[valid_count] = id;
-                bounds[valid_count] = {min_points[row], max_points[row]};
-                ++valid_count;
-            }
-        }};
-        if (run.type == EntityType::PlayerShip) {
-            collect([](std::uint32_t slot) { return slot; });
-        } else {
-            lookups.with_rows(run.type, [&](auto primary) {
-                collect([primary](std::uint32_t slot) {
-                    return slot < primary.size() && primary[slot].is_valid()
-                             ? primary[slot].index()
-                             : invalid_entity_aabb_row;
-                });
-            });
+    for (auto const id : sorted) {
+        if (!id.is_valid() || id == previous_id) {
+            continue;
+        }
+        previous_id = id;
+        if (id.entity_type() != EntityType::PlayerShip && !lookups.contains(id)) {
+            continue;
+        }
+        if (auto const bound{uniform_grid_.find_bounds(id)}) {
+            sorted[valid_count] = id;
+            bounds[valid_count++] = *bound;
         }
     }
 

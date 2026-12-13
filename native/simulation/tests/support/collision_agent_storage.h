@@ -22,7 +22,6 @@ struct CollisionAgentStorage {
         Health const health{health_value};
         EntityId id;
         ledger.record_spawns(type, team, health, {&id, 1});
-        auto& shared{entity_tables.shared};
         switch (type) {
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
@@ -30,33 +29,22 @@ struct CollisionAgentStorage {
                 player_team = team;
                 player_health = health;
                 break;
-            case EntityType::Fighter: {
+            case EntityType::Fighter:
                 fighters.add_defaulted(1);
-                auto const added{shared.insert_fighters({&id, 1}, fighters)};
-                added.teams.teams()[0] = team;
-                EntityTables::initialise_health(
-                    added.health.healths(), {&health, 1}, shared.fighter_lookup.view().fighters());
+                fighters.right(1).entity_ids()[0] = id;
                 break;
-            }
-            case EntityType::Turret: {
+            case EntityType::Turret:
                 turrets.add_defaulted(1);
-                auto const added{shared.insert_turrets({&id, 1}, turrets)};
-                added.teams.teams()[0] = team;
-                EntityTables::initialise_health(
-                    added.health.healths(), {&health, 1}, shared.turret_lookup.view().turrets());
+                turrets.right(1).entity_ids()[0] = id;
                 break;
-            }
-            case EntityType::CapitalShip: {
-                capitals.add_defaulted(1);
-                auto const added{shared.insert_capital_ships({&id, 1}, capitals)};
-                added.teams.teams()[0] = team;
-                EntityTables::initialise_health(added.health.healths(),
-                                                {&health, 1},
-                                                shared.capital_ship_lookup.view().capitals());
+            case EntityType::CapitalShip:
+                capitals.add(id);
                 break;
-            }
             default:
                 std::unreachable();
+        }
+        if (type != EntityType::PlayerShip) {
+            entity_tables.append_hulls(type, {&id, 1}, {&team, 1}, health);
         }
         set_location(id, location);
         orient(id, rotation);
@@ -64,50 +52,18 @@ struct CollisionAgentStorage {
     }
 
     void orient(EntityId id, Rotator3f rotation) {
-        auto& shared{entity_tables.shared};
-        auto const fixed{shared.fixed.view().view_orientations().resolve()};
         auto const q{to_quaternion(rotation)};
-        switch (id.entity_type()) {
-            case EntityType::Fighter:
-                shared.turning.view().view_current().resolve().set(
-                    shared.fighter_lookup.const_view().turning()[id.index()].index(), q);
-                break;
-            case EntityType::CapitalShip:
-                fixed.set(shared.capital_ship_lookup.const_view().fixed()[id.index()].index(), q);
-                break;
-            case EntityType::Turret:
-                fixed.set(shared.turret_lookup.const_view().fixed()[id.index()].index(), q);
-                break;
-            case EntityType::PlayerShip:
-                player_transform.rotation = q;
-                break;
-            default:
-                break;
+        if (id.entity_type() == EntityType::PlayerShip) {
+            player_transform.rotation = q;
+        } else {
+            entity_tables.set_orientation(id, q);
         }
     }
-
     void set_location(EntityId id, Vector3f location) {
-        auto& shared{entity_tables.shared};
-        auto const stationary{shared.stationary.view().view_locations().resolve()};
-        switch (id.entity_type()) {
-            case EntityType::Fighter:
-                shared.motion.view().view_locations().resolve().set(
-                    shared.fighter_lookup.const_view().motion()[id.index()].index(), location);
-                break;
-            case EntityType::CapitalShip:
-                stationary.set(
-                    shared.capital_ship_lookup.const_view().stationary()[id.index()].index(),
-                    location);
-                break;
-            case EntityType::Turret:
-                stationary.set(shared.turret_lookup.const_view().stationary()[id.index()].index(),
-                               location);
-                break;
-            case EntityType::PlayerShip:
-                player_transform.location = location;
-                break;
-            default:
-                std::unreachable();
+        if (id.entity_type() == EntityType::PlayerShip) {
+            player_transform.location = location;
+        } else {
+            entity_tables.set_location(id, location);
         }
     }
 
@@ -117,24 +73,22 @@ struct CollisionAgentStorage {
         if (id.entity_type() == EntityType::PlayerShip) {
             player_health = Health{health_value};
         } else {
-            entity_tables.health_view(id.entity_type()).health(id) = Health{health_value};
+            entity_tables.health(id) = Health{health_value};
         }
     }
 
     void remove(EntityId id) {
         advance_to(clock, SimulationPhase::Preparation);
-        auto const row{find_row(id)};
-        assert(row != invalid_entity_row);
-        auto& shared{entity_tables.shared};
+        auto& scratch{*std::pmr::get_default_resource()};
         switch (id.entity_type()) {
             case EntityType::CapitalShip:
-                shared.retire_capital_ships(capitals, {&row, 1}, *std::pmr::get_default_resource());
+                entity_tables.retire(capitals, {&id, 1}, scratch);
                 break;
             case EntityType::Fighter:
-                shared.retire_fighters(fighters, {&row, 1}, *std::pmr::get_default_resource());
+                entity_tables.retire(fighters, {&id, 1}, scratch);
                 break;
             case EntityType::Turret:
-                shared.retire_turrets(turrets, {&row, 1}, *std::pmr::get_default_resource());
+                entity_tables.retire(turrets, {&id, 1}, scratch);
                 break;
             case EntityType::PlayerShip:
                 player_ids.clear();
@@ -147,27 +101,6 @@ struct CollisionAgentStorage {
 
     void publish() { advance_to(clock, SimulationPhase::Thinking); }
 
-    auto find_row(EntityId id) const -> std::uint32_t {
-        auto find = [id](std::span<EntityId const> ids) {
-            auto const found{std::ranges::find(ids, id)};
-            return found == ids.end() ? invalid_entity_row
-                                      : static_cast<std::uint32_t>(found - ids.begin());
-        };
-        switch (id.entity_type()) {
-            case EntityType::CapitalShip:
-                return find(capitals.const_view().entity_ids());
-            case EntityType::Fighter:
-                return find(fighters.const_view().entity_ids());
-            case EntityType::Turret:
-                return find(turrets.const_view().entity_ids());
-            case EntityType::PlayerShip:
-                return find(player_ids);
-            default:
-                return invalid_entity_row;
-        }
-        return invalid_entity_row;
-    }
-
     auto player_spatial() const -> std::optional<PlayerSpatialData> {
         if (player_ids.empty() || is_dead(player_health)) {
             return {};
@@ -176,7 +109,8 @@ struct CollisionAgentStorage {
                                  player_transform.location,
                                  player_transform.rotation,
                                  player_velocity,
-                                 player_team};
+                                 player_team,
+                                 player_health};
     }
     auto access() const -> EntityAccess {
         return {entity_tables, player_spatial().value_or(PlayerSpatialData{})};
@@ -187,12 +121,14 @@ struct CollisionAgentStorage {
     }
     void rebuild(collision::CollisionUniformGrid& grid,
                  collision::EntityAABBs const& bounds) const {
-        grid.rebuild_entity_grid(bounds,
-                                 {capitals.const_view(),
-                                  fighters.const_view(),
-                                  turrets.const_view(),
-                                  entity_tables,
-                                  player_spatial()});
+        using enum EntityType;
+        std::array const batches{
+            collision::collision_batch(
+                entity_tables, CapitalShip, capitals.const_view().entity_ids()),
+            collision::collision_batch(entity_tables, Turret, turrets.const_view().entity_ids()),
+            collision::collision_batch(entity_tables, Fighter, fighters.const_view().entity_ids()),
+        };
+        grid.rebuild_entity_grid(bounds, {access(), batches});
     }
 
     SimClock clock;
@@ -237,8 +173,7 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
         return EntityObservation{Vector3f{owners.player_transform.location},
                                  Vector3f{owners.player_velocity},
                                  owners.player_team,
-                                 owners.player_health,
-                                 0};
+                                 owners.player_health};
     }
     return sim::observe_entity(owners.entity_tables, id);
 }
@@ -254,12 +189,6 @@ inline auto observe_live_entity(CollisionAgentStorage const& source, EntityId co
 
 inline auto entity_is_alive(CollisionAgentStorage const& source, EntityId const id) -> bool {
     return observe_live_entity(source, id).has_value();
-}
-
-inline auto observe_entity_row(CollisionAgentStorage const& source, EntityId const id)
-    -> std::uint32_t {
-    auto const entity{observe_entity(source, id)};
-    return entity ? entity->row : invalid_entity_row;
 }
 
 }

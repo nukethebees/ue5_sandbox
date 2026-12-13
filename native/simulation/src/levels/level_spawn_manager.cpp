@@ -3,7 +3,6 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
-#include <ioj/sim/entities/simulation_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_entity_ref.h>
@@ -130,17 +129,9 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
                                              EntityTables const& tables,
                                              collision::EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
-    auto const lookup{tables.shared.capital_ship_lookup.const_view()};
-    auto const capital_handles{lookup.capitals()};
-    auto const stationary{lookup.stationary()};
-    auto const fixed{lookup.fixed()};
-    std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
-        return !capital_handles[source.capital_id.index()].is_valid();
+    std::erase_if(fighter_spawn_sources_, [&tables](FighterSpawnSource const& source) {
+        return !tables.contains(source.capital_id);
     });
-
-    auto const locations{tables.shared.stationary.const_view().view_locations().resolve()};
-    auto const rotations{tables.shared.fixed.const_view().view_orientations().resolve()};
-    auto const teams{tables.teams(EntityType::CapitalShip)};
 
     for (auto& source : fighter_spawn_sources_) {
         source.remaining_delay -= dt;
@@ -149,14 +140,13 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
         }
 
         source.remaining_delay = source.cooldown;
-        auto const slot{source.capital_id.index()};
-        auto const team{teams[slot]};
+        auto const team{tables.team(source.capital_id)};
         if (fighters_per_carrier_launch_ == 0) {
             continue;
         }
 
-        auto const location{locations[stationary[slot].index()]};
-        auto const rotation{rotations[fixed[slot].index()]};
+        auto const location{tables.location(source.capital_id)};
+        auto const rotation{tables.orientation(source.capital_id)};
         carrier_launches_.push_back(
             {team,
              fighter_launch_frame(

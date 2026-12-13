@@ -244,10 +244,10 @@ void LevelSim::advance_tick(float const tick_period) {
     }
 
     {
-        std::pmr::vector<MissileIndex> missile_removals{&memory_manager_.tick_memory()};
-        std::pmr::vector<lasers::LaserIndex> laser_removal_indices{&memory_manager_.tick_memory()};
+        std::pmr::vector<EntityId> missile_removals{&memory_manager_.tick_memory()};
+        std::pmr::vector<lasers::LaserIndex> laser_removals{&memory_manager_.tick_memory()};
         {
-            FrameArray<std::uint32_t> fighter_fire_indices{&memory_manager_.tick_memory()};
+            FrameArray<EntityId> fighter_fire_ids{&memory_manager_.tick_memory()};
 
             {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
@@ -276,18 +276,16 @@ void LevelSim::advance_tick(float const tick_period) {
                                                             spatial_queries_,
                                                             lasers_simulation_,
                                                             phase_memory};
-                Vectors3f fighter_locations{phase_memory};
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .player = read_access().entities().player,
-                    .locations = entity_tables_.fighter_locations(
-                        fighters_simulation_.entities().entity_ids(), fighter_locations),
+                    .locations = entity_tables_.locations(EntityType::Fighter),
                     .clock = clock_,
                     .task_manager = task_manager_,
                     .collision_radius = spatial_queries_.entity_type_radius(EntityType::Fighter),
                     .spatial_query_manager = spatial_queries_,
                     .scratch_resource = phase_memory,
-                    .pending_fire_indices = fighter_fire_indices,
+                    .pending_fire_ids = fighter_fire_ids,
                 };
 
                 turrets_phase.think(turret_inputs);
@@ -300,7 +298,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands();
                 }
-                update_orientations(entity_tables_.shared.turning);
+                update_orientations(entity_tables_.turning());
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
             }
@@ -322,7 +320,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         spatial_queries_,
                         read_access().entities(),
                         phase_memory,
-                        laser_removal_indices,
+                        laser_removals,
                     };
                     lasers_phase.simulate(inputs);
                     explosions_.resolve(spatial_queries_, damage_queue_, frame_events_.explosions);
@@ -341,15 +339,18 @@ void LevelSim::advance_tick(float const tick_period) {
                 {
                     fighters::ActionInputs const fighter_inputs{
                         lasers_simulation_,
-                        fighter_fire_indices,
+                        fighter_fire_ids,
                         entity_tables_,
                     };
-                    integrate_motion(entity_tables_.shared.motion, tick_period);
+                    entity_tables_.for_each_motion(
+                        [tick_period](auto block) { integrate_motion(block, tick_period); });
                     fighters_phase.emit_fire_commands(fighter_inputs);
                 }
 
-                auto const movers{entity_tables_.shared.motion.const_view().entity_ids()};
-                overlap_candidates_.insert(overlap_candidates_.end(), movers.begin(), movers.end());
+                for (auto const ids : {fighters_simulation_.entities().entity_ids(),
+                                       missiles_.entities().entity_ids()}) {
+                    overlap_candidates_.insert(overlap_candidates_.end(), ids.begin(), ids.end());
+                }
                 detect_and_handle_overlaps(phase_memory);
                 missiles_.expire(damage_queue_);
             }
@@ -360,10 +361,10 @@ void LevelSim::advance_tick(float const tick_period) {
             fighters::ResolutionInterface fighters_phase{fighters_simulation_};
             turrets::ResolutionInterface turrets_phase{turrets_simulation_};
             auto& phase_memory{memory_manager_.phase_memory()};
-            std::pmr::vector<MineIndex> mine_removals{&memory_manager_.tick_memory()};
-            std::pmr::vector<std::uint32_t> fighter_removal_indices{&memory_manager_.tick_memory()};
-            std::pmr::vector<std::uint32_t> capital_removal_indices{&memory_manager_.tick_memory()};
-            std::pmr::vector<std::uint32_t> turret_removal_indices{&memory_manager_.tick_memory()};
+            std::pmr::vector<EntityId> mine_removals{&memory_manager_.tick_memory()};
+            std::pmr::vector<EntityId> fighter_removals{&memory_manager_.tick_memory()};
+            std::pmr::vector<EntityId> capital_removals{&memory_manager_.tick_memory()};
+            std::pmr::vector<EntityId> turret_removals{&memory_manager_.tick_memory()};
 
             SANDBOX_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
@@ -378,11 +379,11 @@ void LevelSim::advance_tick(float const tick_period) {
                                            [](auto amount) { return amount >= 0; }));
 
                 capital_ships::ResolutionInputs const capital_inputs{
-                    entity_tables_, damage_queue_, capital_removal_indices, deaths};
+                    entity_tables_, damage_queue_, capital_removals, deaths};
                 fighters::ResolutionInputs const fighter_inputs{
-                    entity_tables_, damage_queue_, fighter_removal_indices, deaths};
+                    entity_tables_, damage_queue_, fighter_removals, deaths};
                 turrets::ResolutionInputs const turret_inputs{
-                    entity_tables_, damage_queue_, turret_removal_indices, deaths};
+                    entity_tables_, damage_queue_, turret_removals, deaths};
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ResolutionInputs const inputs{damage_queue_, deaths};
@@ -413,7 +414,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     }
                 }
 
-                // Evaluate final health and deaths before invalidating row mappings.
+                // Evaluate final health and deaths before retirement.
                 conditions_.commit_latches();
                 timers_.tick(1);
                 assert(is_lookup_allowed(clock_));
@@ -437,23 +438,23 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, clock_, fighter_removal_indices, phase_memory};
+                    entity_tables_, clock_, fighter_removals, phase_memory};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
                     entity_tables_,
                     frame_events_.capital_changes,
                     clock_,
-                    capital_removal_indices,
+                    capital_removals,
                     phase_memory};
                 turrets::ResolutionCommitInputs const turret_inputs{entity_tables_,
                                                                     frame_events_.turret_changes,
                                                                     clock_,
-                                                                    turret_removal_indices,
+                                                                    turret_removals,
                                                                     phase_memory};
 
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
-                lasers_commit.cleanup_entities({laser_removal_indices, clock_});
+                lasers_commit.cleanup_entities({laser_removals, clock_});
                 missiles_.commit_removals(entity_tables_, missile_removals, phase_memory);
                 mines_.commit_removals(entity_tables_, mine_removals, phase_memory);
             }

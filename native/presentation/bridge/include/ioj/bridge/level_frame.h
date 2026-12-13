@@ -23,11 +23,11 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
     -> presentation::LevelInit;
 // Keep gathered columns alive until the host has consumed the frame.
 struct LevelFrameStorage {
-    StaticDisplayRows capitals;
-    FighterDisplayRows fighters;
-    StaticDisplayRows turrets;
-    Vectors3f mines;
-    MissileDisplayRows missiles;
+    HullDisplayRows capitals;
+    HullDisplayRows fighters;
+    HullDisplayRows turrets;
+    Vectors3f fighter_aim;
+    Vectors3f missile_directions;
 };
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame;

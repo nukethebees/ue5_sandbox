@@ -59,7 +59,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     damage.terminate(missile_ids[1], DamageKind::Impact);
     FrameMemoryResource scratch{4096};
     damage.prepare({tables}, &scratch);
-    std::pmr::vector<MissileIndex> removals;
+    std::pmr::vector<EntityId> removals;
     EntityDeathInfo deaths{memory};
     events.clear();
     missiles.resolve(tables, damage, queue, deaths, events, removals);

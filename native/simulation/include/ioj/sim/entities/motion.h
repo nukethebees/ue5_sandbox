@@ -1,18 +1,17 @@
 #pragma once
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
-#include <ioj/sim/entities/simulation_tables.h>
+#include <ioj/sim/entities/spatial_columns.h>
 
 #include <algorithm>
 #include <cmath>
 
 namespace ioj::sim {
-inline void update_orientations(TurningOrientations& table) {
-    auto const rows{table.view()};
+inline void update_orientations(TurningOrientations::CompactView rows) {
     auto const current{rows.view_current().resolve()};
     auto const desired{rows.view_desired().resolve()};
     auto const fractions{rows.fractions()};
-    parallel_for(table.num(), [=](std::uint32_t first, std::uint32_t end) {
+    parallel_for(rows.num(), [=](std::uint32_t first, std::uint32_t end) {
         for (auto i{first}; i < end; ++i) {
             auto const a{current[i]};
             auto const b{desired[i]};
@@ -38,11 +37,10 @@ inline void update_orientations(TurningOrientations& table) {
     });
 }
 
-inline void integrate_motion(Motion& table, float dt) {
-    auto const rows{table.view()};
+inline void integrate_motion(Motion::CompactView rows, float dt) {
     auto const positions{rows.view_locations().resolve()};
     auto const velocities{rows.view_velocities().resolve()};
-    auto const count{table.num()};
+    auto const count{rows.num()};
     auto const advance{[=](auto p, auto v) {
         for (std::uint32_t i{}; i < count; ++i) {
             p[i] += v[i] * dt;

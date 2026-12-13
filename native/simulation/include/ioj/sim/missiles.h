@@ -9,7 +9,6 @@
 #include <vector>
 
 namespace ioj::sim {
-using MissileIndex = std::uint32_t;
 namespace collision {
 struct EntityEntityOverlaps;
 }
@@ -39,9 +38,9 @@ class Missiles {
                  ExplosionSystem& blasts,
                  EntityDeathInfo& deaths,
                  std::pmr::vector<ExplosionEvent>& effects,
-                 std::pmr::vector<MissileIndex>& removals);
+                 std::pmr::vector<EntityId>& removals);
     void commit_removals(EntityTables& tables,
-                         std::span<MissileIndex const> removals,
+                         std::span<EntityId const> removals,
                          std::pmr::memory_resource& scratch);
     auto entities() const { return entities_.const_view(); }
 

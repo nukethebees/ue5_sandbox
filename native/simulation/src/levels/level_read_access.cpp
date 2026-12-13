@@ -45,7 +45,8 @@ auto LevelReadAccess::entities() const -> EntityAccess {
              physical.transform.location,
              physical.transform.rotation,
              physical.velocity,
-             ship->team}};
+             ship->team,
+             ship->health().health}};
 }
 auto LevelReadAccess::entity_tables() const -> EntityTables const& {
     return level_.entity_tables();

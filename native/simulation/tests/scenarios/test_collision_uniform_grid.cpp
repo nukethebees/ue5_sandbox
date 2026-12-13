@@ -76,6 +76,18 @@ struct TraceFixture {
         owners.rebuild(grid, aabbs);
     }
 
+    void rebuild_reversed() {
+        std::vector<EntityId> reversed{handles.rbegin(), handles.rend()};
+        Vectors3f positions;
+        Quaternion4fs orientations;
+        for (auto const id : reversed) {
+            positions.add(owners.entity_tables.location(id));
+            orientations.add(owners.entity_tables.orientation(id));
+        }
+        collision::CollisionBatch const batch{
+            reversed, positions.const_view().resolve(), orientations.const_view().resolve()};
+        grid.rebuild_entity_grid(aabbs, {owners.access(), {&batch, 1}});
+    }
     auto add_entity(Vector3f const location) -> EntityId {
         auto const id{owners.spawn(EntityType::CapitalShip, location, {}, 1, Team::Blue)};
         handles.push_back(id);
@@ -805,8 +817,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
              {{moved_location.x() - aabb_half_extents.x(), 0.f, 0.f}}},
         }};
         check_traces(authoritative, owner_cases);
-        authoritative.owners.entity_tables.health_view(EntityType::CapitalShip)
-            .health(owner.entity_ids()[0]) = Health{0};
+        authoritative.owners.entity_tables.health(owner.entity_ids()[0]) = Health{0};
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const dead_owner_cases{{
             {"Rebuild removes dead owners before subsequent queries",
@@ -963,15 +974,13 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
 
         // Keep the original IDs and contacts when changing both batch and grid insertion order.
         std::ranges::reverse(traces);
-        fixture.owners.capitals.view().each_column(
-            [](auto column) { std::ranges::reverse(column); });
-        fixture.owners.publish();
+
         for (auto const cells_per_axis : {4, 16}) {
             SCOPED_TRACE(::testing::Message() << "cells per axis " << cells_per_axis);
             auto const cell_width{800.f / static_cast<float>(cells_per_axis)};
             fixture.grid.set_spec({{cells_per_axis, cells_per_axis, cells_per_axis},
                                    {cell_width, cell_width, cell_width}});
-            fixture.owners.rebuild(fixture.grid, fixture.aabbs);
+            fixture.rebuild_reversed();
             check_traces(fixture, traces);
         }
     }
@@ -984,9 +993,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTiedTracesAreStableAfterO
     auto const expected_id{tied.handles[0]};
     auto const first_tied_hits{run_traces(tied, tied_starts, tied_ends)};
     EXPECT_EQ(first_tied_hits.const_view().entities()[0], expected_id);
-    tied.owners.capitals.view().each_column([](auto column) { std::ranges::reverse(column); });
-    tied.owners.publish();
-    tied.owners.rebuild(tied.grid, tied.aabbs);
+    tied.rebuild_reversed();
     auto const reordered_tied_hits{run_traces(tied, tied_starts, tied_ends)};
     EXPECT_EQ(reordered_tied_hits.const_view().entities()[0], expected_id);
 }

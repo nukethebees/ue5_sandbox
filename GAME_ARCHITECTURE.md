@@ -157,54 +157,52 @@ flowchart TD
 
 [Profile ownership, storage and score history](native/profiles/README.md)
 
-## Linked simulation tables
+## Simulation property tables
 
-[The LispB schema](lispb/schema/batch_game.lispb) fixes membership by entity kind at compile time. Each kind has a lookup table indexed by its own stable ID slots. Each entry addresses only the tables that kind uses.
+[Entity type groups](lispb/schema/native_entity_type.lispb) define membership at compile time.
+[Table schemas](lispb/schema/batch_game.lispb) describe columns and select the C++ storage types.
 
 ```mermaid
 flowchart LR
-    F[Fighter lookup] --> M["Motion<br/>location, velocity"]
-    R[Missile lookup] --> M
-    F --> T["Turning orientations<br/>current, desired, interpolation fraction"]
-    C[Capital ship lookup] --> S[Static locations]
-    U[Turret lookup] --> S
-    N[Mine lookup] --> S
-    C --> Q[Fixed orientations]
-    U --> Q
-    R --> Q
-    F --> I[Permanent teams by ID]
-    C --> I
-    U --> I
-    F --> H[Live health by kind]
-    C --> H
-    U --> H
-    T --> Turn[Parallel quaternion SLERP]
-    M --> Move[Integrate positions]
+    ID[Entity ID] --> Access[Property access]
+    Access --> Player[Player simulation]
+    Access --> Health[Health by ID]
+    Access --> Team[Team by ID]
+    Access --> Motion[Motion]
+    Access --> Stationary[Stationary locations]
+    Access --> Turning[Turning orientations]
+    Access --> Fixed[Fixed orientations]
+    Motion -->|Fighter span| Move[Integrate positions]
+    Motion -->|Missile span| Move
+    Turning --> Turn[Parallel quaternion SLERP]
 ```
 
-* Dense tables pack live rows across kinds. Each table keeps its own reverse IDs so swap removal can repair the moved row's lookup independently.
-* Team and health each use one allocation divided into blocks by kind. Retirement compacts health within its block. Team slots remain addressable by ID for combat accounting after death.
-* Thinking chooses desired orientations. A shared loop turns the current orientations. Fixed orientations have no interpolation state.
-* Bulk queries group IDs into ordered runs by kind and gather into caller order. Type-specific systems keep their behaviour data and reverse IDs. The player supplies its own transform, health and team. Lasers have no entity ID.
+* Logical queries use entity IDs. Bulk gathers return values in caller order, including repeated IDs.
+  Linear passes borrow contiguous columns from each populated block of the table.
+* Health and team use stable per-type slots. Retirement leaves both in place so combat accounting
+  can still read a dead entity's team. Spatial membership determines whether an entity is present.
+* Spatial columns share dense order with the matching simulation owner's ID column. Spawn appends to
+  each participating table. Retirement compacts the aligned columns together and updates the private
+  ID index once. Presentation receives additions and removals by ID.
+* The player simulation owns the player's transform, velocity, health and team. Lasers have no entity ID.
 
 ## Fixed tick
 
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and link new rows"]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
     T --> A["Action<br/>Trace lasers, resolve pending blasts, move, then rebuild for overlaps"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
-    R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
-    C -->|row handles expire| B
+    R --> C["ResolutionCommit<br/>Retire entities and compact dense columns"]
+    C --> B
     B -->|terminal result| Stop[Stopped]
 ```
 
 | Reference | Validity |
 | --- | --- |
 | Entity ID | One incarnation for the level lifetime, including after death. |
-| Typed row | Valid until the table compacts. Swap removal can move survivors. |
 | Borrowed column view | Expires on structural mutation. |
 
 * Tick zero may complete the level.

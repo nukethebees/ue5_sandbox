@@ -68,7 +68,6 @@ void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const
         apply_permutation(events.kinds(), permutation);
     }
 
-    // Filter retired recipients with one bound lookup table per type run.
     std::uint32_t destination{};
     auto const sorted_events{events_.const_view()};
     auto const sorted_entities{sorted_events.damaged_entities()};
@@ -77,26 +76,18 @@ void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const
         auto const end{source.end()};
         auto const first{destination};
         if (source.count) {
-            auto const filter{[&](auto live) {
-                for (auto row{source.offset}; row < end; ++row) {
-                    auto const id{sorted_entities[row]};
-                    if (!live(id)) {
-                        continue;
-                    }
-                    if (destination != row) {
-                        events_.copy_element(destination, sorted_events, row);
-                    }
-                    ++destination;
+            for (auto row{source.offset}; row < end; ++row) {
+                auto const id{sorted_entities[row]};
+                if (!access.contains(id)) {
+                    continue;
                 }
-            }};
-            if (type == EntityType::PlayerShip) {
-                filter([&](EntityId id) { return id == access.player.id; });
-            } else {
-                access.tables.with_rows(type, [&](auto rows) {
-                    filter([rows](EntityId id) {
-                        return id.index() < rows.size() && rows[id.index()].is_valid();
-                    });
-                });
+                if (is_hull(type) && is_dead(access.health(id))) {
+                    continue;
+                }
+                if (destination != row) {
+                    events_.copy_element(destination, sorted_events, row);
+                }
+                ++destination;
             }
         }
         spans_[type] = {first, destination - first};

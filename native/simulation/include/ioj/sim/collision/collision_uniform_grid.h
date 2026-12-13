@@ -72,9 +72,7 @@ struct CollisionUniformGrid {
     void rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                              CollisionGridEntities const& entities);
     auto entity_world_bounds() const -> EntityCellData::CompactConstView;
-    auto entity_row_to_aabb_row(EntityType const type) const -> std::span<EntityAabbRow const> {
-        return entity_storage_.entity_row_to_aabb_row[type];
-    }
+    auto find_bounds(EntityId id) const -> std::optional<WorldAABB>;
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
         auto const dimensions{spec_.dimensions};
         assert(cell_coord.x() >= 0 && cell_coord.x() < dimensions.x() && cell_coord.y() >= 0 &&

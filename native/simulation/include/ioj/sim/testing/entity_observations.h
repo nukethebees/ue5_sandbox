@@ -13,10 +13,7 @@ struct EntityObservation {
     Vector3f velocity{};
     Team team{};
     Health health{};
-    std::uint32_t row{};
 };
-
-inline constexpr auto invalid_entity_row{FighterRow::invalid_value};
 
 inline auto observe_entity(EntityTables const& tables, EntityId id)
     -> std::optional<EntityObservation> {
@@ -24,17 +21,11 @@ inline auto observe_entity(EntityTables const& tables, EntityId id)
         return {};
     }
     auto const type{id.entity_type()};
-    auto const index{id.index()};
     EntityObservation result{.location = tables.location(id),
-                             .team = is_hull(type) ? tables.teams(type)[index] : Team::White,
+                             .team = is_hull(type) ? tables.team(id) : Team::White,
                              .health = is_hull(type) ? tables.health(id) : Health{1}};
-    tables.with_rows(type, [&](auto rows) { result.row = rows[index].index(); });
-    auto const& shared{tables.shared};
-    if (type == EntityType::Fighter || type == EntityType::Missile) {
-        auto const row{type == EntityType::Fighter
-                           ? shared.fighter_lookup.const_view().motion()[index]
-                           : shared.missile_lookup.const_view().motion()[index]};
-        result.velocity = shared.motion.const_view().view_velocities().resolve()[row.index()];
+    if (is_moving(type)) {
+        result.velocity = tables.velocity(id);
     }
     return result;
 }
@@ -53,8 +44,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
         return EntityObservation{Vector3f{state.transform.location},
                                  Vector3f{state.velocity},
                                  player->team,
-                                 player->health().health,
-                                 0};
+                                 player->health().health};
     }
     return observe_entity(simulation.entity_tables(), id);
 }
@@ -72,8 +62,4 @@ inline auto entity_is_alive(LevelSim const& source, EntityId const id) -> bool {
     return observe_live_entity(source, id).has_value();
 }
 
-inline auto observe_entity_row(LevelSim const& source, EntityId const id) -> std::uint32_t {
-    auto const entity{observe_entity(source, id)};
-    return entity ? entity->row : invalid_entity_row;
-}
 } // namespace ioj::sim

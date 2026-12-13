@@ -111,102 +111,59 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, tables, player, mines, missiles]{entities};
-    auto const& shared{tables.shared};
-    auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
-                                turrets.num() + missiles.num() + mines.num() + (player ? 1u : 0u)};
+    auto const& player{entities.access.player};
+    std::uint64_t max_entity_count{player.id.is_valid() ? 1u : 0u};
+    for (auto const& batch : entities.batches) {
+        max_entity_count += batch.ids.size();
+    }
     assert(max_entity_count <= EntityCellData::max_capacity);
     storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{storage.rebuild_entity_data.view().resolve()};
     EntityAabbRow output_row{};
 
-    auto const append_batch{[&](EntityType const type,
-                                std::span<EntityId const> const ids,
-                                auto locations,
-                                auto location_rows,
-                                HealthConstView const healths,
-                                auto orientation_at) {
-        auto& rows{storage.entity_row_to_aabb_row[type]};
-        rows.assign(ids.size(), invalid_entity_aabb_row);
-        auto const count{static_cast<std::uint32_t>(ids.size())};
-        auto const append_row{[&](std::uint32_t const row) {
-            rows[row] = output_row;
-            write_entity_bounds(
-                output,
-                output_row++,
-                ids[row],
-                make_entity_world_bounds(entity_aabbs,
-                                         type,
-                                         locations[location_rows[ids[row].index()].index()],
-                                         orientation_at(ids[row].index())));
-        }};
-        if (healths.healths.empty()) {
-            for (std::uint32_t row{}; row < count; ++row) {
-                append_row(row);
-            }
-        } else {
-            for (std::uint32_t row{}; row < count; ++row) {
-                if (is_dead(healths.health(ids[row]))) {
-                    continue;
-                }
-                append_row(row);
-            }
+    auto const append{[&](EntityId id, Vector3f location, Quaternion4f orientation) {
+        auto const type{id.entity_type()};
+        auto& rows{storage.bounds_by_id[type]};
+        if (id.index() >= rows.size()) {
+            rows.resize(id.index() + 1, invalid_entity_aabb_row);
         }
+        rows[id.index()] = output_row;
+        write_entity_bounds(output,
+                            output_row++,
+                            id,
+                            make_entity_world_bounds(entity_aabbs, type, location, orientation));
     }};
-    auto& player_rows{storage.entity_row_to_aabb_row[EntityType::PlayerShip]};
-    player_rows.assign(player ? 1u : 0u, invalid_entity_aabb_row);
-    if (player && player->id.is_valid()) {
-        player_rows[0] = output_row;
-        write_entity_bounds(
-            output,
-            output_row++,
-            player->id,
-            make_entity_world_bounds(
-                entity_aabbs, EntityType::PlayerShip, player->location, player->orientation));
+    if (player.id.is_valid()) {
+        append(player.id, player.location, player.orientation);
     }
-    auto const stationary{shared.stationary.const_view().view_locations().resolve()};
-    auto const moving{shared.motion.const_view().view_locations().resolve()};
-    auto const fixed{shared.fixed.const_view().view_orientations().resolve()};
-    auto const turning{shared.turning.const_view().view_current().resolve()};
-    auto const orientation{[](auto orientations, auto rows) {
-        return [=](std::uint32_t slot) { return orientations[rows[slot].index()]; };
-    }};
-    auto const missile{shared.missile_lookup.const_view()};
-    auto const capital{shared.capital_ship_lookup.const_view()};
-    auto const turret{shared.turret_lookup.const_view()};
-    auto const fighter{shared.fighter_lookup.const_view()};
-    append_batch(EntityType::Mine,
-                 mines.entity_ids(),
-                 stationary,
-                 shared.mine_lookup.const_view().stationary(),
-                 {},
-                 [](std::uint32_t) { return Quaternion4f{}; });
-    append_batch(EntityType::Missile,
-                 missiles.entity_ids(),
-                 moving,
-                 missile.motion(),
-                 {},
-                 orientation(fixed, missile.fixed()));
-    append_batch(EntityType::CapitalShip,
-                 capitals.entity_ids(),
-                 stationary,
-                 capital.stationary(),
-                 tables.health_view(EntityType::CapitalShip),
-                 orientation(fixed, capital.fixed()));
-    append_batch(EntityType::Turret,
-                 turrets.entity_ids(),
-                 stationary,
-                 turret.stationary(),
-                 tables.health_view(EntityType::Turret),
-                 orientation(fixed, turret.fixed()));
-    append_batch(EntityType::Fighter,
-                 fighters.entity_ids(),
-                 moving,
-                 fighter.motion(),
-                 tables.health_view(EntityType::Fighter),
-                 orientation(turning, fighter.turning()));
+    for (auto const& batch : entities.batches) {
+        auto const count{batch.ids.size()};
+        assert(count == batch.locations.num());
+        for (std::uint32_t i{}; i < count; ++i) {
+            auto const id{batch.ids[i]};
+            if (is_hull(id.entity_type()) && is_dead(entities.access.health(id))) {
+                continue;
+            }
+            append(id,
+                   batch.locations[i],
+                   batch.orientations.is_empty() ? Quaternion4f{} : batch.orientations[i]);
+        }
+    }
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();
+}
+auto CollisionUniformGrid::find_bounds(EntityId id) const -> std::optional<WorldAABB> {
+    auto const& rows{entity_storage_.bounds_by_id[id.entity_type()]};
+    if (id.index() >= rows.size()) {
+        return {};
+    }
+    auto const row{rows[id.index()]};
+    auto const built{entity_world_bounds()};
+    if (row >= built.num() || built.entity_ids()[row] != id) {
+        return {};
+    }
+    return WorldAABB{built.view_min_points().resolve()[row],
+                     built.view_max_points().resolve()[row]};
 }
 void CollisionUniformGrid::begin_entity_grid() {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::begin_entity_grid");

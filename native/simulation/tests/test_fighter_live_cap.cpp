@@ -56,17 +56,14 @@ void start_and_tick(LevelSim& simulation) {
 }
 
 auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
-    auto const& shared{simulation.entity_tables().shared};
-    auto const row{shared.fighter_lookup.const_view().turning()[id.index()]};
-    return rotate_vector(shared.turning.const_view().view_current().resolve()[row.index()],
-                         Vector3f{1, 0, 0});
+    return rotate_vector(simulation.entity_tables().orientation(id), Vector3f{1, 0, 0});
 }
 
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
     std::int32_t count{};
-    auto const teams{simulation.entity_tables().teams(EntityType::Fighter)};
+    auto const& tables{simulation.entity_tables()};
     for (auto const id : simulation.fighters().entities().entity_ids()) {
-        count += teams[id.index()] == team ? 1 : 0;
+        count += tables.team(id) == team ? 1 : 0;
     }
 
     return count;

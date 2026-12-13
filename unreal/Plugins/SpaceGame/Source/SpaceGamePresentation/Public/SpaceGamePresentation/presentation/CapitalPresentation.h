@@ -36,6 +36,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     void validate_array_sizes(int32 count) const;
 
     FCapitalShipConfig const* actor_config{nullptr};
+    TMap<uint32, FPrimitiveInstanceId> instance_ids_;
     UInstancedStaticMeshComponent* instances{nullptr};
     FTeamColours const& team_colours_;
 };

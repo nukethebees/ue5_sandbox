@@ -4,6 +4,8 @@
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/motion.h>
+#include <ioj/sim/missiles.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
 #include <ioj/vectors3f.h>
@@ -40,26 +42,6 @@ TEST(EntityTypeRuns, GroupsWithoutChangingIdsAndOmitsEmptyIds) {
     std::array const malformed{EntityId::from_raw(0x06000000)};
     EXPECT_DEATH((void)EntityRuns{malformed}, "EntityRuns::capacity");
 #endif
-}
-
-TEST(EntityTables, SpawnHealthControlsEligibilityUntilCompaction) {
-    EntityTables tables;
-    auto& shared{tables.shared};
-    std::array const ids{EntityId{0, EntityType::Fighter}, EntityId{1, EntityType::Fighter}};
-    FighterEntityData fighters;
-    fighters.set_num(2);
-    auto const added{shared.insert_fighters(ids, fighters)};
-    EntityTables::initialise_health(added.health.healths(),
-                                    std::array{Health{0}, Health{100}},
-                                    shared.fighter_lookup.view().fighters());
-    EXPECT_EQ(fighters.num(), 2u);
-    EXPECT_FALSE(tables.contains(ids[0]));
-    EXPECT_TRUE(tables.contains(ids[1]));
-    shared.retire_fighters(fighters, std::array{0u}, *std::pmr::get_default_resource());
-    EXPECT_EQ(fighters.num(), 1u);
-    EXPECT_EQ(shared.fighter_lookup.const_view().fighters()[1].index(), 0u);
-    shared.retire_fighters(fighters, std::array{0u}, *std::pmr::get_default_resource());
-    EXPECT_EQ(fighters.num(), 0u);
 }
 
 TEST(EntityTables, ResolvesArbitraryIdsInCallerOrder) {
@@ -99,10 +81,9 @@ TEST(EntityTables, RetirementAndReorderingCannotAliasStableIdentity) {
     auto const second{owners.spawn(EntityType::Fighter)};
     auto const third{owners.spawn(EntityType::Fighter)};
     owners.remove(retired);
-    auto const rows{owners.entity_tables.shared.fighter_lookup.const_view().fighters()};
-    EXPECT_FALSE(rows[retired.index()].is_valid());
-    EXPECT_EQ(rows[second.index()].index(), 1u);
-    EXPECT_EQ(rows[third.index()].index(), 0u);
+    EXPECT_FALSE(owners.entity_tables.contains(retired));
+    EXPECT_TRUE(owners.entity_tables.contains(second));
+    EXPECT_TRUE(owners.entity_tables.contains(third));
 }
 
 TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) {
@@ -110,9 +91,12 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     auto const fighter{owners.spawn(EntityType::Fighter, {{10, 20, 30}}, {}, 80, Team::Blue)};
     auto const capital{owners.spawn(EntityType::CapitalShip, {{40, 50, 60}}, {}, 95, Team::Red)};
     auto const player{owners.spawn(EntityType::PlayerShip, {{70, 80, 90}})};
-    auto const dead{owners.spawn(EntityType::Fighter, {}, {}, 0)};
-    owners.entity_tables.shared.motion.view().view_velocities().set(0, {{1, 2, 3}});
+    auto const dead{owners.spawn(EntityType::Fighter)};
+    owners.remove(dead);
+    owners.entity_tables.motion(EntityType::Fighter).view_velocities().set(0, {{1, 2, 3}});
     owners.player_velocity = {4, 5, 6};
+    EXPECT_EQ(owners.access().health(player), Health{100});
+    EXPECT_EQ(owners.access().health(fighter), Health{80});
     owners.publish();
     std::array ids{
         fighter, EntityId{}, capital, fighter, EntityId{99, EntityType::Fighter}, player, dead};
@@ -158,7 +142,51 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     expect_motion();
 }
 
-TEST(EntityTables, ResolutionHealthChangesBeforeRowsRetire) {
+TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
+    CollisionAgentStorage owners;
+    auto& tables{owners.entity_tables};
+    auto const first{owners.spawn(EntityType::Fighter)};
+    auto& memory{*std::pmr::get_default_resource()};
+    Missiles missiles{memory};
+    missiles.request_launch({}, {1, 0, 0}, first);
+    missiles.commit_launches(owners.ledger, tables);
+    auto const missile{missiles.entities().entity_ids().front()};
+    auto const second{owners.spawn(EntityType::Fighter)};
+    auto const third{owners.spawn(EntityType::Fighter)};
+    auto const fourth{owners.spawn(EntityType::Fighter)};
+    auto const fifth{owners.spawn(EntityType::Fighter)};
+    tables.retire(owners.fighters, std::array{first, third}, memory);
+    auto const added{owners.spawn(EntityType::Fighter)};
+
+    std::array const ids{fourth, missile, added, second, fifth, fourth};
+    Vectors3f positions;
+    Vectors3f speeds;
+    auto const count{ids.size()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        positions.add({static_cast<float>(i), 0, 0});
+        speeds.add({2, 0, 0});
+    }
+    tables.scatter_motion(ids, positions.const_view().resolve(), speeds.const_view().resolve());
+    std::uint32_t processed{};
+    tables.for_each_motion([&](auto columns) {
+        processed += columns.num();
+        integrate_motion(columns, 0.5f);
+    });
+    EXPECT_EQ(processed, 5u);
+    EXPECT_FALSE(tables.contains(first));
+    EXPECT_FALSE(tables.contains(third));
+    EXPECT_EQ(tables.location(fourth).x(), 6.f);
+    EXPECT_EQ(tables.location(missile).x(), 2.f);
+    EXPECT_EQ(tables.location(added).x(), 3.f);
+    EXPECT_EQ(tables.location(second).x(), 4.f);
+    EXPECT_EQ(tables.location(fifth).x(), 5.f);
+    EXPECT_TRUE(tables.healths().columns(EntityType::Missile).empty());
+    EXPECT_TRUE(tables.teams().columns(EntityType::Missile).empty());
+    EXPECT_TRUE(tables.healths().columns(EntityType::Mine).empty());
+    EXPECT_TRUE(tables.teams().columns(EntityType::Mine).empty());
+}
+
+TEST(EntityTables, ResolutionHealthChangesBeforeRetirement) {
     FrameMemoryResource scratch{4096};
     FrameScratchScope scratch_scope{scratch};
     CollisionAgentStorage owners;
@@ -166,7 +194,7 @@ TEST(EntityTables, ResolutionHealthChangesBeforeRowsRetire) {
     owners.publish();
     advance_to(owners.clock, SimulationPhase::Resolution);
     owners.set(id, {{20, 0, 0}}, {}, 0);
-    EXPECT_EQ(owners.entity_tables.health_view(EntityType::Fighter).health(id).value(), 0);
+    EXPECT_EQ(owners.entity_tables.health(id).value(), 0);
     EXPECT_TRUE(owners.entity_tables.contains(id));
     owners.remove(id);
     owners.publish();

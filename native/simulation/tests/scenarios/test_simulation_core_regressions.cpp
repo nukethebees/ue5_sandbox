@@ -45,20 +45,16 @@ TEST(WorldlessSpaceGameSimulation, EntitiesNonLethalThenLethalDamageCleansUpAtom
     auto const& capitals{simulation.capital_ships()};
     ASSERT_EQ(capitals.num_instances(), 1);
     auto const victim{capitals.get_entities().entity_ids()[0]};
-    EXPECT_EQ(simulation.entity_tables().health_view(EntityType::CapitalShip).health(victim),
-              Health{100});
+    EXPECT_EQ(simulation.entity_tables().health(victim), Health{100});
 
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
     harness.queue_damage(std::array{victim}, 25);
     simulation.advance(dt);
     ASSERT_EQ(capitals.num_instances(), 1);
-    EXPECT_EQ(simulation.entity_tables().health_view(EntityType::CapitalShip).health(victim),
-              Health{75});
+    EXPECT_EQ(simulation.entity_tables().health(victim), Health{75});
     simulation.advance(dt);
-    EXPECT_EQ(simulation.entity_tables().health_view(EntityType::CapitalShip).health(victim),
-              Health{75})
-        << "Damage is applied once";
+    EXPECT_EQ(simulation.entity_tables().health(victim), Health{75}) << "Damage is applied once";
 
     harness.queue_damage(std::array{victim}, 75);
     simulation.advance(dt);

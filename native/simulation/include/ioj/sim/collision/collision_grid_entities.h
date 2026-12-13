@@ -1,29 +1,22 @@
 #pragma once
-#include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/mine_entities.h>
-#include <ioj/sim/missile_entities.h>
-#include <ioj/sim/player/player_spatial_data.h>
-#include <ioj/sim/turrets/turret_entity_data.h>
-
-#include <optional>
 
 namespace ioj::sim::collision {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct CollisionGridEntities {
-    CapitalEntityData::CompactConstView capitals;
-    FighterEntityData::CompactConstView fighters;
-    TurretEntityData::CompactConstView turrets;
-    EntityTables const& tables;
-    std::optional<PlayerSpatialData> player{};
-    MineEntities::CompactConstView mines{};
-    MissileEntities::CompactConstView missiles{};
+struct CollisionBatch {
+    std::span<EntityId const> ids;
+    vectors3f::ConstView locations;
+    quaternion4fs::ConstView orientations;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+inline auto collision_batch(EntityTables const& tables,
+                            EntityType type,
+                            std::span<EntityId const> ids) -> CollisionBatch {
+    return {ids,
+            tables.locations(type),
+            is_turning(type) || is_fixed_orientation(type) ? tables.orientations(type)
+                                                           : quaternion4fs::ConstView{}};
+}
+struct CollisionGridEntities {
+    EntityAccess access;
+    std::span<CollisionBatch const> batches;
+};
 }

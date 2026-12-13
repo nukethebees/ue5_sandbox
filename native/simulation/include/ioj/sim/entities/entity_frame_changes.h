@@ -16,7 +16,6 @@
 #include "ioj/single_allocation/view.h"
 
 #include <cstddef>
-#include <cstdint>
 
 namespace ioj::sim {
 namespace entity_frame_changes {
@@ -31,22 +30,17 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityFrameChangeKind,
-                                                  std::uint32_t,
-                                                  Vector3f,
-                                                  Quaternion4f,
-                                                  ::ioj::Team,
-                                                  EntityId>;
+using Columns = soa_storage_detail::
+    SchemaColumns<EntityFrameChangeKind, Vector3f, Quaternion4f, ::ioj::Team, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto kinds(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto indices(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto locations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto rotations(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
-    auto ids(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
+    auto locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto rotations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto ids(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
 };
 
 /* **************************************** */
@@ -65,19 +59,14 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t kinds_column{0ULL};
-    static constexpr std::size_t indices_column{1ULL};
-    static constexpr std::size_t locations_column{2ULL};
-    static constexpr std::size_t rotations_column{3ULL};
-    static constexpr std::size_t teams_column{4ULL};
-    static constexpr std::size_t ids_column{5ULL};
+    static constexpr std::size_t locations_column{1ULL};
+    static constexpr std::size_t rotations_column{2ULL};
+    static constexpr std::size_t teams_column{3ULL};
+    static constexpr std::size_t ids_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.kinds(),
-                    source.indices(),
-                    source.locations(),
-                    source.rotations(),
-                    source.teams(),
-                    source.ids());
+        return func(
+            source.kinds(), source.locations(), source.rotations(), source.teams(), source.ids());
     }
 };
 
@@ -100,9 +89,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (6 logical, 6 physical):
+// Columns (5 logical, 5 physical):
 // kinds: EntityFrameChangeKind
-// indices: std::uint32_t
 // locations: Vector3f
 // rotations: ioj::Quaternion4f
 // teams: ::ioj::Team

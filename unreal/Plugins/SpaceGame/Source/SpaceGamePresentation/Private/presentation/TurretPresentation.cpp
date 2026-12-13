@@ -29,6 +29,7 @@ void FTurretPresentation::set_actor_config(FTurretConfig const* const new_config
 
 void FTurretPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
+    instance_ids_.Reset();
 }
 
 void
@@ -58,16 +59,17 @@ void FTurretPresentation::update_visual_data(presentation::InstanceChanges const
 
     auto const count{changes.kinds.size()};
     for (std::uint32_t row{}; row < count; ++row) {
-        if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
-            instances->RemoveInstance(changes.indices[row]);
+        auto const id{changes.ids[row].raw_value()};
+        if (changes.kinds[row] == sim::EntityFrameChangeKind::Remove) {
+            instances->RemoveInstanceById(instance_ids_.FindAndRemoveChecked(id));
         } else {
             FTransform const transform{FQuat{to_unreal(changes.rotations[row])},
                                        FVector{to_unreal(changes.locations[row])}};
-            auto const index{instances->AddInstance(transform, is_world_space)};
-            check(index == static_cast<int32>(changes.indices[row]));
+            auto const instance{instances->AddInstanceById(transform, is_world_space)};
+            instance_ids_.Add(id, instance);
             auto const colour{team_colours_[to_unreal(changes.teams[row])]};
             float const rgb[]{colour.R, colour.G, colour.B};
-            instances->SetCustomData(index, rgb, false);
+            instances->SetCustomDataById(instance, rgb);
         }
     }
     instances->MarkRenderStateDirty();
@@ -109,8 +111,12 @@ void FTurretPresentation::add_initial_visual_instances(
         custom_data[base + 2] = colour.B;
     }
 
-    instances->AddInstances(ismc_transforms, false);
-    instances->SetCustomData(0, n_to_add - 1, custom_data, true);
+    auto const added{instances->AddInstancesById(ismc_transforms, is_world_space)};
+    instances->SetCustomDataById(added, custom_data);
+    for (int32 i{}; i < n_to_add; ++i) {
+        instance_ids_.Add(entities.ids[i].raw_value(), added[i]);
+    }
+    instances->MarkRenderStateDirty();
 }
 
 void FTurretPresentation::validate_array_sizes(int32 count) const {

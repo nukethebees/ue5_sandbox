@@ -49,26 +49,26 @@ struct ThinkingInputs {
     float collision_radius;
     SpatialQueryManager const& spatial_query_manager;
     FrameMemoryResource& scratch_resource;
-    FrameArray<std::uint32_t>& pending_fire_indices;
+    FrameArray<EntityId>& pending_fire_ids;
 };
 
 struct ActionInputs {
     lasers::Sim& laser_simulation;
-    std::span<std::uint32_t const> pending_fire_indices;
+    std::span<EntityId const> pending_fire_ids;
     EntityTables const& entity_tables;
 };
 
 struct ResolutionInputs {
     EntityTables& entity_tables;
     DamageQueue const& damage_queue;
-    std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::vector<EntityId>& removals;
     EntityDeathInfo& entity_death_info;
 };
 
 struct ResolutionCommitInputs {
     EntityTables& entity_tables;
     SimClock const& clock;
-    std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::vector<EntityId>& removals;
     std::pmr::memory_resource& scratch;
 };
 } // namespace ioj::sim::fighters

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <cstdint>
@@ -23,7 +24,7 @@ namespace ioj::sim::capital_ships {
 struct ResolutionInputs {
     EntityTables& tables;
     DamageQueue const& damage_queue;
-    std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::vector<EntityId>& removals;
     EntityDeathInfo& entity_death_info;
 };
 
@@ -31,7 +32,7 @@ struct ResolutionCommitInputs {
     EntityTables& tables;
     EntityFrameChanges& changes;
     SimClock const& clock;
-    std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::vector<EntityId>& removals;
     std::pmr::memory_resource& scratch;
 };
 } // namespace ioj::sim::capital_ships

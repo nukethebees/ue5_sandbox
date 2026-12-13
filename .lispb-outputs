@@ -217,6 +217,7 @@ native/simulation/include/ioj/sim/entities/entity_frame_changes.h	native-entity-
 native/simulation/include/ioj/sim/entities/entity_history.h	native-entity-history native_entity_history	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_life_state.h	native-entity-life-state native_entity_life_state	sandbox-code
 native/simulation/include/ioj/sim/entities/simulation_tables.h	batch-game simulation_tables	sandbox-code
+native/simulation/include/ioj/sim/entities/spatial_columns.h	batch-game spatial_columns	sandbox-code
 native/simulation/include/ioj/sim/expressions/detail/timer_state.h	timer-types timer_state	sandbox-code
 native/simulation/include/ioj/sim/expressions/expr_handle.h	expression-handles expression_expr_handle	sandbox-code
 native/simulation/include/ioj/sim/expressions/latch_handle.h	latch-types latch_handle	sandbox-code

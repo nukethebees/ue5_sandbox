@@ -1,145 +1,151 @@
 #pragma once
-
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_type_runs.h>
-#include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/simulation_tables.h>
 #include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/tasks/executor_table.h>
-#include <ioj/vectors3f.h>
 
 #include <algorithm>
+#include <cassert>
+#include <memory_resource>
+#include <span>
 
 namespace ioj::sim {
-namespace live_capacity {
-inline constexpr auto fighters{entity_lifetime_capacities[EntityType::Fighter]};
-inline constexpr auto missiles{entity_lifetime_capacities[EntityType::Missile]};
-inline constexpr auto mines{entity_lifetime_capacities[EntityType::Mine]};
-inline constexpr auto capitals{entity_lifetime_capacities[EntityType::CapitalShip]};
-inline constexpr auto turrets{entity_lifetime_capacities[EntityType::Turret]};
-static_assert(FighterRow::is_valid_index(fighters - 1));
-static_assert(MissileRow::is_valid_index(missiles - 1));
-static_assert(MineRow::is_valid_index(mines - 1));
-static_assert(CapitalRow::is_valid_index(capitals - 1));
-static_assert(TurretRow::is_valid_index(turrets - 1));
-static_assert(MotionRow::is_valid_index(fighters + missiles - 1));
-static_assert(StationaryRow::is_valid_index(capitals + turrets + mines - 1));
-static_assert(TurningRow::is_valid_index(fighters - 1));
-static_assert(FixedRow::is_valid_index(capitals + turrets + missiles - 1));
-}
-// Own shared entity state indexed by stable identity.
 struct EntityTables {
+  private:
+    auto order(this auto& self, EntityType type) -> auto& {
+        assert(is_moving(type) || is_stationary(type));
+        return is_moving(type) ? self.storage_.motion.block(type).order
+                               : self.storage_.stationary.block(type).order;
+    }
+  public:
     explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : shared{memory}
-        , executors{memory} {}
+        : executors{memory}
+        , storage_{.motion{memory},
+                   .stationary{memory},
+                   .turning{memory},
+                   .fixed{memory},
+                   .health{memory},
+                   .teams{memory}} {}
 
-    auto health_rows(EntityType type) const -> std::span<HealthRow const> {
-        switch (type) {
-            case EntityType::Fighter:
-                return shared.fighter_lookup.const_view().health();
-            case EntityType::CapitalShip:
-                return shared.capital_ship_lookup.const_view().health();
-            case EntityType::Turret:
-                return shared.turret_lookup.const_view().health();
-            default:
-                std::unreachable();
-        }
+    auto health(this auto& self, EntityId id) -> decltype(auto) {
+        return self.storage_.health.get(id);
     }
-    auto health_view(EntityType type) -> HealthView {
-        return {type, health_rows(type), shared.health.view(type).healths()};
-    }
-    auto health_view(EntityType type) const -> HealthConstView {
-        return {type, health_rows(type), shared.health.const_view(type).healths()};
-    }
-    auto health(EntityId id) const -> Health { return health_view(id.entity_type()).health(id); }
-    auto teams(EntityType type) const -> std::span<Team const> {
-        return shared.teams.const_view(type).teams();
-    }
+    auto team(EntityId id) const -> Team { return storage_.teams.get(id); }
+    auto healths(this auto& self) -> auto& { return self.storage_.health; }
+    auto teams() const -> auto const& { return storage_.teams; }
 
-    void with_rows(EntityType type, auto visit) const {
-        switch (type) {
-            case EntityType::Fighter:
-                return visit(shared.fighter_lookup.const_view().fighters());
-            case EntityType::CapitalShip:
-                return visit(shared.capital_ship_lookup.const_view().capitals());
-            case EntityType::Turret:
-                return visit(shared.turret_lookup.const_view().turrets());
-            case EntityType::Mine:
-                return visit(shared.mine_lookup.const_view().mines());
-            case EntityType::Missile:
-                return visit(shared.missile_lookup.const_view().missiles());
-            default:
-                std::unreachable();
+    auto motion(this auto& self, EntityType type) {
+        return self.storage_.motion.block(type).view();
+    }
+    auto turning(this auto& self) { return self.storage_.turning.view(); }
+    auto locations(this auto& self, EntityType type) {
+        if (is_moving(type)) {
+            return self.motion(type).view_locations().resolve();
         }
+        return self.storage_.stationary.block(type).view().resolve();
+    }
+    auto orientations(this auto& self, EntityType type) {
+        if (is_turning(type)) {
+            return self.turning().view_current().resolve();
+        }
+        return self.storage_.fixed.block(type).view().resolve();
+    }
+    void for_each_motion(this auto& self, auto visit) {
+        self.storage_.motion.for_each_block(visit);
     }
 
     auto contains(EntityId id) const -> bool {
-        assert(id.is_valid());
-        bool live{};
-        with_rows(id.entity_type(), [&](auto rows) {
-            live = id.index() < rows.size() && rows[id.index()].is_valid();
-        });
-        return live;
+        return id.is_valid() && id.entity_type() != EntityType::PlayerShip &&
+               order(id.entity_type()).contains(id);
     }
-
-    auto fighter_locations(std::span<EntityId const> ids, Vectors3f& scratch) const
-        -> vectors3f::ConstView {
-        auto const motion{shared.motion.const_view()};
-        auto const positions{motion.view_locations().resolve()};
-        auto const count{static_cast<std::uint32_t>(ids.size())};
-        if (std::ranges::equal(motion.entity_ids().first(count), ids)) {
-            return positions.slice(0, count);
-        }
-
-        scratch.reset();
-        scratch.add_uninitialised(count);
-        auto const output{scratch.view().resolve()};
-        auto const rows{shared.fighter_lookup.const_view().motion()};
-        for (std::uint32_t i{}; i < count; ++i) {
-            output.set(i, positions[rows[ids[i].index()].index()]);
-        }
-        return output.const_view();
-    }
-
     auto location(EntityId id) const -> Vector3f {
-        auto const index{id.index()};
-        auto const moving{[&](auto rows) {
-            return shared.motion.const_view().view_locations().resolve()[rows[index].index()];
-        }};
-        auto const fixed{[&](auto rows) {
-            return shared.stationary.const_view().view_locations().resolve()[rows[index].index()];
-        }};
-        switch (id.entity_type()) {
-            case EntityType::Fighter:
-                return moving(shared.fighter_lookup.const_view().motion());
-            case EntityType::Missile:
-                return moving(shared.missile_lookup.const_view().motion());
-            case EntityType::Mine:
-                return fixed(shared.mine_lookup.const_view().stationary());
-            case EntityType::CapitalShip:
-                return fixed(shared.capital_ship_lookup.const_view().stationary());
-            case EntityType::Turret:
-                return fixed(shared.turret_lookup.const_view().stationary());
-            default:
-                std::unreachable();
-        }
+        auto const type{id.entity_type()};
+        return order(type).get(id, locations(type));
+    }
+    auto velocity(EntityId id) const -> Vector3f {
+        auto const type{id.entity_type()};
+        return order(type).get(id, motion(type).view_velocities().resolve());
+    }
+    auto orientation(EntityId id) const -> Quaternion4f {
+        auto const type{id.entity_type()};
+        return order(type).get(id, orientations(type));
+    }
+    void set_location(EntityId id, Vector3f location) {
+        auto const type{id.entity_type()};
+        order(type).set(id, locations(type), location);
+    }
+    void set_orientation(EntityId id, Quaternion4f orientation) {
+        auto const type{id.entity_type()};
+        order(type).set(id, orientations(type), orientation);
     }
 
-    static void
-        initialise_health(std::span<Health> healths, std::span<Health const> initial, auto rows) {
-        assert(initial.size() == healths.size());
-        std::ranges::copy(initial, healths.begin());
-        auto const added{rows.last(healths.size())};
-        auto const count{initial.size()};
-        for (std::size_t i{}; i < count; ++i) {
-            if (is_dead(initial[i])) {
-                added[i] = {};
+    void append(EntityType type, std::span<EntityId const> ids) {
+        assert(!is_hull(type));
+        append_spatial(type, ids);
+    }
+
+    void append_hulls(EntityType type,
+                      std::span<EntityId const> ids,
+                      std::span<Team const> teams,
+                      auto const& initial) {
+        append_spatial(type, ids);
+        storage_.teams.append(type, ids, teams);
+        storage_.health.append(type, ids, initial);
+    }
+
+    template <typename T>
+    auto aligned_value(EntityId id, std::span<T> column) const -> T& {
+        return order(id.entity_type()).get(id, column);
+    }
+    void
+        retire(auto& owner, std::span<EntityId const> victims, std::pmr::memory_resource& scratch) {
+        if (victims.empty()) {
+            return;
+        }
+        auto const type{victims.front().entity_type()};
+        order(type).retire(owner, victims, scratch, [&](std::span<std::uint32_t const> removed) {
+            if (is_moving(type)) {
+                storage_.motion.block(type).data.remove_at_swap(removed);
+            } else {
+                storage_.stationary.block(type).data.remove_at_swap(removed);
             }
+            if (is_turning(type)) {
+                storage_.turning.remove_at_swap(removed);
+            }
+            if (is_fixed_orientation(type)) {
+                storage_.fixed.block(type).remove_at_swap(removed);
+            }
+        });
+    }
+
+    void gather_motion(EntityRuns const& batch,
+                       EntityTypeRun run,
+                       vectors3f::View locations,
+                       vectors3f::View velocities,
+                       std::span<std::uint8_t> found) const;
+    void scatter_motion(std::span<EntityId const> ids,
+                        vectors3f::ConstView locations,
+                        vectors3f::ConstView velocities);
+
+    tasks::ExecutorTable executors;
+  private:
+    void append_spatial(EntityType type, std::span<EntityId const> ids) {
+        auto const count{static_cast<std::uint32_t>(ids.size())};
+        assert(std::ranges::all_of(ids, [type](EntityId id) { return id.entity_type() == type; }));
+        if (is_moving(type)) {
+            storage_.motion.block(type).append(ids);
+        } else {
+            storage_.stationary.block(type).append(ids);
+        }
+        if (is_turning(type)) {
+            storage_.turning.add_defaulted(count);
+        }
+        if (is_fixed_orientation(type)) {
+            storage_.fixed.block(type).add_defaulted(count);
         }
     }
 
-    SimulationTables shared;
-    tasks::ExecutorTable executors;
+    SimulationTables storage_;
 };
 
 struct EntityAccess {
@@ -147,13 +153,26 @@ struct EntityAccess {
     PlayerSpatialData player{};
 
     auto contains(EntityId id) const -> bool {
-        return id.entity_type() == EntityType::PlayerShip ? id == player.id : tables.contains(id);
+        return id.is_valid() &&
+               (id.entity_type() == EntityType::PlayerShip ? id == player.id : tables.contains(id));
     }
     auto team(EntityId id) const -> Team {
-        return id.entity_type() == EntityType::PlayerShip
-                 ? player.team
-                 : tables.teams(id.entity_type())[id.index()];
+        return id.entity_type() == EntityType::PlayerShip ? player.team : tables.team(id);
     }
+    auto health(EntityId id) const -> Health {
+        return id.entity_type() == EntityType::PlayerShip ? player.health : tables.health(id);
+    }
+    auto velocity(EntityId id) const -> Vector3f {
+        return id.entity_type() == EntityType::PlayerShip ? player.velocity : tables.velocity(id);
+    }
+    auto orientation(EntityId id) const -> Quaternion4f {
+        return id.entity_type() == EntityType::PlayerShip ? player.orientation
+                                                          : tables.orientation(id);
+    }
+    auto location(EntityId id) const -> Vector3f {
+        return id.entity_type() == EntityType::PlayerShip ? player.location : tables.location(id);
+    }
+
     void gather_motion(EntityRuns const& batch,
                        vectors3f::View locations,
                        vectors3f::View velocities = {},

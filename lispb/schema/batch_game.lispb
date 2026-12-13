@@ -117,88 +117,35 @@
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
 
-(defmacro row-index
-  (name)
-  `(record
-    ,name
-    :layout packed
-    :bits 32
-    :invalid-value 0xffffffff
-    (member index @LiveRowIndex)
-    (reserved future :bits 12)
-    (projections (cpp :storage std::uint32_t))))
+(schema spatial_columns
+  :header "native/simulation/include/ioj/sim/entities/spatial_columns.h"
+  :namespace ioj::sim
+  (struct Motion
+    (member locations nested @native_vectors_3f)
+    (member velocities nested @native_vectors_3f))
+  (struct TurningOrientations
+    (member current nested @native_quaternion_4fs)
+    (member desired nested @native_quaternion_4fs)
+    (member fractions array float)))
 
 (schema simulation_tables
   :header "native/simulation/include/ioj/sim/entities/simulation_tables.h"
   :namespace ioj::sim
-  :prelude #cpp{#include <ioj/linked_rows.h>
-#include <ioj/sim/entities/entity_id.h>}cpp#
-  (integer-scalar LiveRowIndex :bit-width 20)
-  (row-index FighterRow)
-  (row-index CapitalRow)
-  (row-index TurretRow)
-  (row-index MissileRow)
-  (row-index MineRow)
-  (row-index MotionRow)
-  (row-index StationaryRow)
-  (row-index TurningRow)
-  (row-index FixedRow)
-  (row-index HealthRow)
-  (struct Motion
-    (member entity_ids array @native_unique_id)
-    (member locations nested @native_vectors_3f)
-    (member velocities nested @native_vectors_3f))
-  (struct StaticLocations
-    (member entity_ids array @native_unique_id)
-    (member locations nested @native_vectors_3f))
-  (struct TurningOrientations
-    (member entity_ids array @native_unique_id)
-    (member current nested @native_quaternion_4fs)
-    (member desired nested @native_quaternion_4fs)
-    (member fractions array float))
-  (struct FixedOrientations
-    (member entity_ids array @native_unique_id)
-    (member orientations nested @native_quaternion_4fs))
-  (struct TeamValues (member teams array @native_team))
-  (struct HealthValues
-    (member healths array @native_health)
-    (member entity_ids array @native_unique_id))
-  (linked-tables SimulationTables @native_unique_id entity_type index
-    (table fighters @fighters_soa/FighterEntityData external @FighterRow entity_ids)
-    (table capitals @capital_ships_soa/CapitalEntityData external @CapitalRow entity_ids)
-    (table turrets @turrets_soa/TurretEntityData external @TurretRow entity_ids)
-    (table missiles @missile_entities/MissileEntities external @MissileRow entity_ids)
-    (table mines @mine_entities/MineEntities external @MineRow entity_ids)
-    (table motion @Motion dense @MotionRow entity_ids)
-    (table stationary @StaticLocations dense @StationaryRow entity_ids)
-    (table turning @TurningOrientations dense @TurningRow entity_ids)
-    (table fixed @FixedOrientations dense @FixedRow entity_ids)
-    (table teams @TeamValues indexed)
-    (table health @HealthValues blocked @HealthRow entity_ids)
-    (key Fighter fighters motion turning teams health)
-    (key CapitalShip capitals stationary fixed teams health)
-    (key Turret turrets stationary fixed teams health)
-    (key Mine mines stationary)
-    (key Missile missiles motion fixed)))
+  :prelude #cpp{#include <ioj/sim/entities/property_tables.h>}cpp#
+  (record SimulationTables
+    (member motion MotionTable)
+    (member stationary StationaryTable)
+    (member turning TurningOrientations)
+    (member fixed FixedOrientationTable)
+    (member health DirectHealthTable)
+    (member teams DirectTeamTable)
+    (projections (cpp))))
 
 (schema display_rows
   :header "native/presentation/bridge/include/ioj/bridge/display_rows.h"
   :namespace ioj::bridge
-  (struct StaticDisplayRows
-    (member rotations nested @native_quaternion_4fs)
-    (member locations nested @native_vectors_3f)
-    (member healths array @native_health)
-    (member teams array @native_team))
-  (struct FighterDisplayRows
-    (member velocities nested @native_vectors_3f)
-    (member aim nested @native_vectors_3f)
-    (member locations nested @native_vectors_3f)
-    (member healths array @native_health)
-    (member teams array @native_team))
-  (struct MissileDisplayRows
-    (member locations nested @native_vectors_3f)
-    (member directions nested @native_vectors_3f)))
+  (struct HullDisplayRows (member healths array @native_health) (member teams array @native_team)))
 
-(export display_rows simulation_tables fighters_soa capital_ships_soa lasers_soa_spawn_requests
-  lasers_soa_entities missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa
-  turrets_soa laser_hit_details)
+(export display_rows spatial_columns simulation_tables fighters_soa capital_ships_soa
+  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
+  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

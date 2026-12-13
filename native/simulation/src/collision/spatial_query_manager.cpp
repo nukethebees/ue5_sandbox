@@ -170,9 +170,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                         continue;
                     }
 
-                    auto const position{id.entity_type() == EntityType::PlayerShip
-                                            ? access.player.location
-                                            : access.tables.location(id)};
+                    auto const position{access.location(id)};
                     if (size_squared(position - origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {

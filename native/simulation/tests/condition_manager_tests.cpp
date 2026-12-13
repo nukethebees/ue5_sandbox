@@ -153,11 +153,8 @@ TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
     EXPECT_EQ(expressions.result(handles[3]), false);
 
     ledger.record_spawns(EntityType::Fighter, Team::Red, Health{1}, entities);
-    FighterEntityData fighters;
-    fighters.set_num(entities.size());
-    auto const added{tables.shared.insert_fighters(entities, fighters)};
-    std::ranges::fill(added.teams.teams(), Team::Red);
-    std::ranges::fill(added.health.healths(), Health{1});
+    std::vector<Team> teams(entities.size(), Team::Red);
+    tables.append_hulls(EntityType::Fighter, entities, teams, Health{1});
     timers.tick(1);
     expressions.evaluate({ledger, timers, entities, {tables}, scratch});
     EXPECT_EQ(expressions.result(handles[1]), false);

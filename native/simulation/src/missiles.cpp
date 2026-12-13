@@ -26,16 +26,15 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const rows{entities_.view(first, count)};
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
-    auto& shared{tables.shared};
-    auto const added{shared.insert_missiles(ids, entities_)};
+    tables.append(EntityType::Missile, ids);
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};
     auto const headings{requests.view_directions().resolve()};
     auto const sources{requests.instigator_ids()};
-    auto const orientations{added.fixed.view_orientations().resolve()};
+    auto const orientations{tables.orientations(EntityType::Missile).slice(first, count)};
     auto const instigators{rows.instigator_ids()};
     auto const ticks{rows.remaining_ticks()};
-    auto const motion_rows{added.motion};
+    auto const motion_rows{tables.motion(EntityType::Missile).right(count)};
     auto const locations{motion_rows.view_locations().resolve()};
     auto const speeds{motion_rows.view_velocities().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
@@ -54,7 +53,6 @@ void Missiles::filter_launch_contacts(EntityTables const& tables,
     if (entities_.is_empty()) {
         return;
     }
-    auto const handles{tables.shared.missile_lookup.const_view().missiles()};
     auto const rows{entities_.view()};
     auto const separated{rows.separated()};
     auto const sources{rows.instigator_ids()};
@@ -66,10 +64,10 @@ void Missiles::filter_launch_contacts(EntityTables const& tables,
     for (std::uint32_t i{}; i < count; ++i) {
         auto const missile{first[i].entity_type() == EntityType::Missile ? first[i] : second[i]};
         if (missile.entity_type() == EntityType::Missile) {
-            auto const row{handles[missile.index()].index()};
+            auto& state{tables.aligned_value(missile, separated)};
             auto const other{first[i] == missile ? second[i] : first[i]};
-            if (!separated[row] && sources[row] == other) {
-                separated[row] = 2;
+            if (!state && tables.aligned_value(missile, sources) == other) {
+                state = 2;
                 continue;
             }
         }
@@ -99,47 +97,42 @@ void Missiles::resolve(EntityTables& tables,
                        ExplosionSystem& blasts,
                        EntityDeathInfo& deaths,
                        std::pmr::vector<ExplosionEvent>& effects,
-                       std::pmr::vector<MissileIndex>& removals) {
+                       std::pmr::vector<EntityId>& removals) {
     auto const events{damage.events_for(EntityType::Missile)};
-    auto const rows{entities_.view()};
-    auto const handles{tables.shared.missile_lookup.const_view().missiles()};
+    auto const sources{entities_.const_view().instigator_ids()};
+    auto const resolved{entities_.view().resolved_deaths()};
     auto const victims{events.damaged_entities()};
     auto const kinds{events.kinds()};
     auto const amounts{events.damage_amounts()};
     auto const killers{events.instigators()};
-    auto const sources{rows.instigator_ids()};
-    auto const positions{tables.shared.motion.const_view().view_locations().resolve()};
-    auto const motion{tables.shared.missile_lookup.const_view().motion()};
-    auto const resolved{rows.resolved_deaths()};
     auto const count{events.num()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const id{victims[i]};
-        auto const row{handles[id.index()].index()};
-        if (resolved[row] || (kinds[i] == DamageKind::Damage && !amounts[i])) {
+        auto& already_resolved{tables.aligned_value(id, resolved)};
+        if (already_resolved || (kinds[i] == DamageKind::Damage && !amounts[i])) {
             continue;
         }
-        resolved[row] = 1;
-        removals.push_back(row);
-        auto const position{positions[motion[id.index()].index()]};
+        already_resolved = 1;
+        removals.push_back(id);
+        auto const position{tables.location(id)};
         deaths.add(killers[i].is_valid() ? DeathReason::Combat : DeathReason::Unknown,
                    id,
                    killers[i],
                    position);
         if (kinds[i] == DamageKind::Impact) {
-            blasts.enqueue({position, BlastKind::Missile, sources[row]});
+            blasts.enqueue({position, BlastKind::Missile, tables.aligned_value(id, sources)});
         } else {
             effects.push_back({position, BlastKind::Missile});
         }
     }
-    sort_removal_indices(removals);
 }
 
 void Missiles::commit_removals(EntityTables& tables,
-                               std::span<MissileIndex const> removals,
+                               std::span<EntityId const> removals,
                                std::pmr::memory_resource& scratch) {
     if (removals.empty()) {
         return;
     }
-    tables.shared.retire_missiles(entities_, removals, scratch);
+    tables.retire(entities_, removals, scratch);
 }
 }

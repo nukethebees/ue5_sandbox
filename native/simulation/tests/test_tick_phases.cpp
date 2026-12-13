@@ -13,6 +13,17 @@
 #include <optional>
 
 namespace ioj::sim::tests::tick_phases {
+TEST(SimulationPhases, RejectsBackwardsTransitionsAndSkippedStages) {
+    EXPECT_FALSE(SimClock::permits_transition(SimulationPhase::ResolutionCommit,
+                                              SimulationPhase::Resolution));
+    EXPECT_FALSE(
+        SimClock::permits_transition(SimulationPhase::Thinking, SimulationPhase::Preparation));
+    EXPECT_FALSE(
+        SimClock::permits_transition(SimulationPhase::Thinking, SimulationPhase::Resolution));
+    EXPECT_FALSE(
+        SimClock::permits_transition(SimulationPhase::BetweenTicks, SimulationPhase::Thinking));
+}
+
 static_assert(tasks::Instruction::storage.encoded_bits == 34);
 static_assert(sizeof(tasks::Instruction) == 8);
 
@@ -165,7 +176,6 @@ TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
     auto const turret{turrets.entity_ids()[0]};
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
     EXPECT_EQ(simulation.entity_tables()
-                  .health_view(EntityType::CapitalShip)
                   .health(simulation.capital_ships().get_entities().entity_ids()[0])
                   .value(),
               75);
@@ -350,16 +360,13 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     auto const changes{events.turret_changes.const_view()};
     ASSERT_EQ(changes.num(), 2);
     EXPECT_EQ(changes.kinds()[0], EntityFrameChangeKind::Spawn);
-    EXPECT_EQ(changes.kinds()[1], EntityFrameChangeKind::RemoveSwap);
+    EXPECT_EQ(changes.kinds()[1], EntityFrameChangeKind::Remove);
     EXPECT_EQ(changes.ids()[0], changes.ids()[1]);
     EXPECT_EQ(events.deaths.num(), 1);
     auto const dead_id{changes.ids()[1]};
     expect_entity_unregistered(simulation, dead_id);
     EXPECT_EQ(ledger.count_alive(), 1);
-    EXPECT_EQ(simulation.entity_tables()
-                  .health_view(EntityType::CapitalShip)
-                  .health(capitals.get_entities().entity_ids()[0])
-                  .value(),
+    EXPECT_EQ(simulation.entity_tables().health(capitals.get_entities().entity_ids()[0]).value(),
               900);
     ASSERT_TRUE(result);
     EXPECT_EQ(result->winner, Team::Green);
@@ -436,7 +443,6 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 1);
     EXPECT_EQ(simulation.lasers().num_instances(), 1);
-    EXPECT_EQ(observe_entity_row(simulation, player->unique_entity_id), invalid_entity_row);
     EXPECT_FALSE(entity_is_alive(simulation, player->unique_entity_id));
     EXPECT_FALSE(observe_entity(simulation, player->unique_entity_id));
 }
@@ -462,7 +468,6 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.read_access()
                   .entity_tables()
-                  .health_view(EntityType::CapitalShip)
                   .health(simulation.read_access().capitals().get_entities().entity_ids()[0])
                   .value(),
               75);
@@ -551,11 +556,9 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
         EXPECT_EQ(capitals.num_instances(), 1);
         auto const changes{simulation.read_access().frame_events().capital_changes.const_view()};
         ASSERT_GT(changes.num(), 0u);
-        EXPECT_EQ(changes.kinds().back(), EntityFrameChangeKind::RemoveSwap);
+        EXPECT_EQ(changes.kinds().back(), EntityFrameChangeKind::Remove);
         EXPECT_EQ(changes.ids().back(), victim);
         ASSERT_EQ(simulation.read_access().frame_events().deaths.num(), 1);
-        EXPECT_EQ(observe_entity_row(simulation, victim), invalid_entity_row);
-        EXPECT_EQ(observe_entity_row(simulation, killer), 0);
         EXPECT_EQ(ledger.count_alive(), kill_tick == 1 ? 1 : 3);
         if (kill_tick == 1) {
             ASSERT_TRUE(result);
@@ -570,7 +573,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
     }
 }
 
-TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
+TEST(TickPhases, RemovalEventsIdentifyVictimsAcrossTheCompleteFrame) {
     auto data{make_world()};
     for (auto const x : {-2000.f, 0.f, 2000.f}) {
         add_capital_spawn(data,
@@ -601,21 +604,15 @@ TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
     EXPECT_EQ(simulation.read_access().frame_events().deaths.num(), 2);
 
     auto const kinds{changes.kinds()};
-    auto const indices{changes.indices()};
     auto const ids{changes.ids()};
     for (std::uint32_t row{}; row < count; ++row) {
-        auto const index{indices[row]};
-        EXPECT_EQ(kinds[row], EntityFrameChangeKind::RemoveSwap);
-        ASSERT_LT(index, visual_ids.size());
-        EXPECT_EQ(visual_ids[index], ids[row]);
-        visual_ids[index] = visual_ids.back();
-        visual_ids.pop_back();
+        EXPECT_EQ(kinds[row], EntityFrameChangeKind::Remove);
+        EXPECT_EQ(std::erase(visual_ids, ids[row]), 1u);
     }
 
     ASSERT_EQ(visual_ids.size(), 1);
     ASSERT_EQ(final.get_entities().num(), 1);
     EXPECT_EQ(visual_ids[0], final.get_entities().entity_ids()[0]);
-    EXPECT_EQ(observe_entity_row(simulation, survivor_id), 0);
     EXPECT_TRUE(observe_live_entity(simulation, survivor_id));
 }
 
