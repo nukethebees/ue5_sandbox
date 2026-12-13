@@ -30,27 +30,13 @@ void Sim::initialise(settings::PositiveHealth const max_health) {
 /* **************************************** */
 // Sim phases
 /* **************************************** */
-// Preparation
-void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock) {
-    assert(is_preparation_mutation_allowed(clock));
-
-    auto const rows{entities_.const_view()};
-    tables.publish<EntityType::CapitalShip>(rows.entity_ids());
-}
-void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::prepare_tick");
-    update_entity_lookup_table(tables, clock);
-}
-
 // Resolution
 void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::resolve_damage_events");
-    auto const entities{entities_.view()};
-    auto const healths{inputs.tables.health.view<EntityType::CapitalShip>()};
+    auto const healths{inputs.tables.health_view(EntityType::CapitalShip)};
     sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::CapitalShip),
-                               inputs.tables.lookups.for_type(EntityType::CapitalShip),
-                               entities.view_locations().const_view().resolve(),
+                               inputs.tables,
                                healths,
                                inputs.local_indices_to_remove,
                                inputs.entity_death_info);
@@ -90,7 +76,8 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
 
     auto const first_new_index{entities_.num()};
     assert(is_preparation_mutation_allowed(context.clock));
-    spawn_ships(spawn_data);
+    spawn_data.validate();
+    entities_.add_uninitialised(n_to_add);
 
     auto const spawn_teams{spawn_data.teams()};
     auto const spawn_healths{spawn_data.healths()};
@@ -98,51 +85,27 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
     context.ledger.record_spawns(
         EntityType::CapitalShip, spawn_teams, spawn_healths, new_entity_ids);
     auto& shared{context.tables.shared};
-    auto const added{shared.insert_capital_ships(new_entity_ids)};
+    auto const added{shared.insert_capital_ships(new_entity_ids, entities_)};
     auto const fixed{added.fixed.view_orientations().resolve()};
     auto const stationary{added.stationary.view_locations().resolve()};
     auto const shared_teams{added.teams.teams()};
-    context.tables.health.initialise_entities<EntityType::CapitalShip>(new_entity_ids,
-                                                                       spawn_healths);
-    auto const entities{entities_.const_view()};
-    auto const locations{entities.view_locations().resolve()};
-    auto const rotations{entities.view_rotations().resolve()};
-    auto const teams{entities.teams()};
-    auto const entity_ids{entities.entity_ids()};
+    EntityTables::initialise_health(
+        added.health.healths(), spawn_healths, shared.capital_ship_lookup.view().capitals());
+    auto const locations{spawn_data.view_locations().resolve()};
+    auto const rotations{spawn_data.view_rotations().resolve()};
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
         shared_teams[i] = spawn_teams[i];
-        stationary.set(i, vector_at(locations, index));
-        fixed.set(i, rotations[index]);
+        stationary.set(i, locations[i]);
+        fixed.set(i, rotations[i]);
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
-                    vector_at(locations, index),
-                    rotations[index],
-                    teams[index],
-                    entity_ids[index]);
+                    locations[i],
+                    rotations[i],
+                    spawn_teams[i],
+                    new_entity_ids[i]);
     }
     return new_entity_ids;
-}
-void Sim::spawn_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_data) {
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::spawn_ships");
-    spawn_data.validate();
-    auto const n_to_add{spawn_data.num()};
-
-    entities_.add_defaulted(n_to_add);
-    auto const appended{entities_.right(n_to_add)};
-    auto const appended_locations{appended.view_locations().resolve()};
-    auto const appended_rotations{appended.view_rotations().resolve()};
-    auto const appended_teams{appended.teams()};
-
-    auto const spawn_data_locations{spawn_data.view_locations().resolve()};
-    auto const spawn_data_rotations{spawn_data.view_rotations().resolve()};
-    auto const spawn_data_teams{spawn_data.teams()};
-
-    for (std::uint32_t index{}; index < n_to_add; ++index) {
-        set_vector(appended_locations, index, vector_at(spawn_data_locations, index));
-        appended_rotations.set(index, spawn_data_rotations[index]);
-        appended_teams[index] = spawn_data_teams[index];
-    }
 }
 
 /* **************************************** */
@@ -166,10 +129,8 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
                            entity_ids[index]);
     }
 
-    inputs.tables.shared.retire_capital_ships(inputs.local_indices_to_remove, inputs.scratch);
-    inputs.tables.lookups.for_type(EntityType::CapitalShip)
-        .retire_rows(entity_ids, inputs.local_indices_to_remove);
-    entities_.remove_at_swap(inputs.local_indices_to_remove);
+    inputs.tables.shared.retire_capital_ships(
+        entities_, inputs.local_indices_to_remove, inputs.scratch);
 }
 
 } // namespace capital_ships

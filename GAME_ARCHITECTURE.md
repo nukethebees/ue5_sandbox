@@ -171,25 +171,28 @@ flowchart LR
     N[Mine lookup] --> S
     C --> Q[Fixed orientations]
     U --> Q
-    F --> I[Indexed team and health by kind]
+    R --> Q
+    F --> I[Permanent teams by ID]
     C --> I
     U --> I
-    P[Player lookup] --> I
-    P --> Flight[Player flight]
+    F --> H[Live health by kind]
+    C --> H
+    U --> H
     T --> Turn[Parallel quaternion SLERP]
     M --> Move[Integrate positions]
 ```
 
 * Dense tables pack live rows across kinds. Each table keeps its own reverse IDs so swap removal can repair the moved row's lookup independently.
+* Team and health each use one allocation divided into blocks by kind. Retirement compacts health within its block. Team slots remain addressable by ID for combat accounting after death.
 * Thinking chooses desired orientations. A shared loop turns the current orientations. Fixed orientations have no interpolation state.
-* Bulk queries group IDs into ordered runs by kind and gather into caller order. Type-specific systems retain their own behaviour data. Player flight supplies its own motion.
+* Bulk queries group IDs into ordered runs by kind and gather into caller order. Type-specific systems keep their behaviour data and reverse IDs. The player supplies its own transform, health and team. Lasers have no entity ID.
 
 ## Fixed tick
 
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns, publish lookups and bind motion views"]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns and link new rows"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
     T --> A["Action<br/>Trace lasers, resolve pending blasts, move, then rebuild for overlaps"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
@@ -201,7 +204,7 @@ flowchart TD
 | Reference | Validity |
 | --- | --- |
 | Entity ID | One incarnation for the level lifetime, including after death. |
-| Row handle | Expires at resolution commit; swap removal can move survivors. |
+| Typed row | Valid until the table compacts. Swap removal can move survivors. |
 | Borrowed column view | Expires on structural mutation. |
 
 * Tick zero may complete the level.

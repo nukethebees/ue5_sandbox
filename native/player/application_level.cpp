@@ -253,7 +253,7 @@ void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
         auto const setup{bridge::make_level_presentation_setup(
             definition, level_source_paths()[index.value()], level.options)};
         auto init{bridge::level_init(setup, simulation)};
-        auto frame{bridge::level_frame(simulation)};
+        auto frame{bridge::level_frame(simulation, level.frame_storage)};
         level.presentation.initialize(definition,
                                       level.options,
                                       simulation.clock().tick_period(),
@@ -273,7 +273,7 @@ void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
         if (auto result{simulation.advance(seconds)}) {
             work_.complete_level(*result);
         }
-        auto frame{bridge::level_frame(simulation)};
+        auto frame{bridge::level_frame(simulation, level.frame_storage)};
         auto const visual_seconds{
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};

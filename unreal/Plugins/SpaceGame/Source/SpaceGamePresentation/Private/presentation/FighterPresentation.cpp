@@ -81,10 +81,9 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
     SANDBOX_PROFILE_SCOPE("FFighterPresentation::update_ismc");
 
     auto const count{static_cast<int32>(entities.num())};
-    auto const ids{entities.ids};
     visible_indices_.Reset();
     for (int32 index{}; index < count; ++index) {
-        if (sim::is_alive(entities.healths.health(ids[index]))) {
+        if (sim::is_alive(entities.health(index))) {
             visible_indices_.Add(index);
         }
     }

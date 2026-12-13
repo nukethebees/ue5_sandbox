@@ -2,7 +2,9 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/sim_tick.h>
+#include <ioj/vectors3f.h>
 
 #include <cstdint>
 #include <memory_resource>
@@ -40,6 +42,8 @@ struct PreparationInputs {
 
 struct ThinkingInputs {
     EntityTables& entity_tables;
+    PlayerSpatialData player;
+    vectors3f::ConstView locations;
     SimClock const& clock;
     tasks::TaskManager& task_manager;
     float collision_radius;
@@ -49,11 +53,9 @@ struct ThinkingInputs {
 };
 
 struct ActionInputs {
-    float dt;
     lasers::Sim& laser_simulation;
-    FrameMemoryResource& scratch_resource;
     std::span<std::uint32_t const> pending_fire_indices;
-    EntityTables& entity_tables;
+    EntityTables const& entity_tables;
 };
 
 struct ResolutionInputs {

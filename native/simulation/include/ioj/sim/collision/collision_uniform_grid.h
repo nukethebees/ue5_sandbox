@@ -20,7 +20,7 @@
 #include <vector>
 
 namespace ioj::sim {
-class EntityLookupTables;
+struct EntityAccess;
 }
 
 namespace ioj::sim::collision {
@@ -148,7 +148,7 @@ struct CollisionUniformGrid {
     void trace_aabbs(LineTraceBatch const& traces,
                      TraceHits::CompactView const& hits,
                      std::span<EntityId const> ignored_entities = {},
-                     EntityLookupTables const* lookups = nullptr) const;
+                     EntityAccess const* lookups = nullptr) const;
     void sweep_aabbs(LineTraceBatch const& centre_paths,
                      Vector3f moving_half_extent,
                      TraceHits::CompactView const& hits,
@@ -193,7 +193,7 @@ struct CollisionUniformGrid {
                           TraceHits::CompactView hits,
                           std::span<EntityId const> ignored_entities,
                           Vector3f moving_half_extent,
-                          EntityLookupTables const* lookups) const;
+                          EntityAccess const* lookups) const;
 
     /* **************************************** */
     // State

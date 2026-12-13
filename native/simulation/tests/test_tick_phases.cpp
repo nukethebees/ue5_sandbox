@@ -165,7 +165,7 @@ TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
     auto const turret{turrets.entity_ids()[0]};
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
     EXPECT_EQ(simulation.entity_tables()
-                  .health.const_view<EntityType::CapitalShip>()
+                  .health_view(EntityType::CapitalShip)
                   .health(simulation.capital_ships().get_entities().entity_ids()[0])
                   .value(),
               75);
@@ -273,7 +273,7 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
 
     auto const* const player{simulation.player_ship_simulation()};
     EXPECT_NEAR(player->physical_state().transform.location.y(), 100.0, 0.001);
-    EXPECT_EQ(player->health(simulation.entity_tables().health).health.value(), 75);
+    EXPECT_EQ(player->health().health.value(), 75);
 }
 
 TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
@@ -357,7 +357,7 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     expect_entity_unregistered(simulation, dead_id);
     EXPECT_EQ(ledger.count_alive(), 1);
     EXPECT_EQ(simulation.entity_tables()
-                  .health.const_view<EntityType::CapitalShip>()
+                  .health_view(EntityType::CapitalShip)
                   .health(capitals.get_entities().entity_ids()[0])
                   .value(),
               900);
@@ -394,12 +394,12 @@ TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterwa
     simulation.advance(period);
 
     auto const* player{simulation.player_ship_simulation()};
-    EXPECT_EQ(player->health(simulation.entity_tables().health).health.value(), 100);
+    EXPECT_EQ(player->health().health.value(), 100);
     EXPECT_EQ(laser_sim.num_instances(), 1);
 
     simulation.advance(period);
 
-    EXPECT_EQ(player->health(simulation.entity_tables().health).health.value(), 75);
+    EXPECT_EQ(player->health().health.value(), 75);
     EXPECT_EQ(laser_sim.num_instances(), 0);
     EXPECT_NEAR(player->physical_state().transform.location.y(), 200.0, 0.001);
 
@@ -429,15 +429,14 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     damage.add(player->unique_entity_id, 100, {});
     simulation.start();
     simulation.advance(clk_period);
-    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables().health).health));
+    EXPECT_TRUE(is_dead(player->health().health));
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 0);
     simulation.add_player_health(Health{100});
-    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables().health).health));
+    EXPECT_TRUE(is_dead(player->health().health));
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 1);
     EXPECT_EQ(simulation.lasers().num_instances(), 1);
-    EXPECT_EQ(observe_entity_row(simulation, player->unique_entity_id),
-              EntityInstanceHandle::invalid_value);
+    EXPECT_EQ(observe_entity_row(simulation, player->unique_entity_id), invalid_entity_row);
     EXPECT_FALSE(entity_is_alive(simulation, player->unique_entity_id));
     EXPECT_FALSE(observe_entity(simulation, player->unique_entity_id));
 }
@@ -463,7 +462,7 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.read_access()
                   .entity_tables()
-                  .health.const_view<EntityType::CapitalShip>()
+                  .health_view(EntityType::CapitalShip)
                   .health(simulation.read_access().capitals().get_entities().entity_ids()[0])
                   .value(),
               75);
@@ -555,7 +554,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
         EXPECT_EQ(changes.kinds().back(), EntityFrameChangeKind::RemoveSwap);
         EXPECT_EQ(changes.ids().back(), victim);
         ASSERT_EQ(simulation.read_access().frame_events().deaths.num(), 1);
-        EXPECT_EQ(observe_entity_row(simulation, victim), EntityInstanceHandle::invalid_value);
+        EXPECT_EQ(observe_entity_row(simulation, victim), invalid_entity_row);
         EXPECT_EQ(observe_entity_row(simulation, killer), 0);
         EXPECT_EQ(ledger.count_alive(), kill_tick == 1 ? 1 : 3);
         if (kill_tick == 1) {

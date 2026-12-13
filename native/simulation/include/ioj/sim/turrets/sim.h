@@ -51,8 +51,7 @@ struct Sim {
     // Sim phases
     /* **************************************** */
     void initialise(TurretSimConfig const& new_config, SimClock const& clock);
-    void update_entity_lookup_table(EntityTables& tables, SimClock const& clock);
-    void prepare_tick(EntityTables& tables, SimClock const& clock);
+    void prepare_tick();
     void think(ThinkingInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
     void resolve_damage_events(ResolutionInputs inputs);

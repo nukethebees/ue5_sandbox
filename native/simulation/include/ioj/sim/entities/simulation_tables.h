@@ -417,6 +417,49 @@ struct FixedRow : detail::FixedRowBase {
 
 static_assert(valid_packed_value_layout<FixedRow>());
 
+struct HealthRow;
+
+namespace detail {
+inline constexpr std::uint32_t health_row_default_raw_value{4294967295ULL};
+
+using HealthRowBase =
+    PackedValueBase<HealthRow, PackedStorage<std::uint32_t, 32>{health_row_default_raw_value}>;
+} // namespace detail
+
+struct HealthRow : detail::HealthRowBase {
+  public:
+    // Storage
+    using Base = detail::HealthRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr HealthRow() noexcept = default;
+    constexpr explicit HealthRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(HealthRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<HealthRow>());
+
 namespace motion {
 struct Schema;
 struct View;
@@ -854,12 +897,13 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<Health>;
+using Columns = soa_storage_detail::SchemaColumns<::ioj::sim::Health, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto healths(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -878,9 +922,10 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t healths_column{0ULL};
+    static constexpr std::size_t entity_ids_column{1ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.healths());
+        return func(source.healths(), source.entity_ids());
     }
 };
 
@@ -903,83 +948,13 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (1 logical, 1 physical):
-// healths: Health
+// Columns (2 logical, 2 physical):
+// healths: ::ioj::sim::Health
+// entity_ids: EntityId
 struct HealthValues
     : soa_storage_detail::OwnerRowOperations<
           HealthValues,
           native_soa::Owner<health_values::CompactView, health_values::CompactConstView>> {
-    using implementation_type::implementation_type;
-};
-
-namespace player_ship_lookup {
-struct Schema;
-struct View;
-struct ConstView;
-struct CompactView;
-struct CompactConstView;
-
-using soa_storage_detail::ColumnReceiver;
-
-/* **************************************** */
-// Columns
-/* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityId>;
-using Pointers = Columns::pointers;
-
-struct Schema
-    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-};
-
-/* **************************************** */
-// Views
-/* **************************************** */
-struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
-    using implementation_type::implementation_type;
-};
-struct View
-    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
-    using implementation_type::implementation_type;
-};
-
-/* **************************************** */
-// Layout
-/* **************************************** */
-struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t keys_column{0ULL};
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.keys());
-    }
-};
-
-/* **************************************** */
-// Compact views
-/* **************************************** */
-struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
-struct CompactView
-    : soa_storage_detail::
-          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
-    using implementation_type::implementation_type;
-};
-static_assert(soa_storage_detail::validate_compact_view<CompactView>());
-
-} // namespace player_ship_lookup
-
-/* **************************************** */
-// Owner
-/* **************************************** */
-// Columns (1 logical, 1 physical):
-// keys: EntityId
-struct PlayerShipLookup
-    : soa_storage_detail::OwnerRowOperations<
-          PlayerShipLookup,
-          native_soa::Owner<player_ship_lookup::CompactView,
-                            player_ship_lookup::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -995,7 +970,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<FighterRow, MotionRow, TurningRow>;
+using Columns = soa_storage_detail::SchemaColumns<FighterRow, MotionRow, TurningRow, HealthRow>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -1003,6 +978,7 @@ struct Schema
     auto fighters(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto motion(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto turning(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto health(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -1023,9 +999,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t fighters_column{0ULL};
     static constexpr std::size_t motion_column{1ULL};
     static constexpr std::size_t turning_column{2ULL};
+    static constexpr std::size_t health_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.fighters(), source.motion(), source.turning());
+        return func(source.fighters(), source.motion(), source.turning(), source.health());
     }
 };
 
@@ -1048,10 +1025,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (3 logical, 3 physical):
+// Columns (4 logical, 4 physical):
 // fighters: ioj::sim::FighterRow
 // motion: ioj::sim::MotionRow
 // turning: ioj::sim::TurningRow
+// health: ioj::sim::HealthRow
 struct FighterLookup
     : soa_storage_detail::OwnerRowOperations<
           FighterLookup,
@@ -1071,7 +1049,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<CapitalRow, StationaryRow, FixedRow>;
+using Columns = soa_storage_detail::SchemaColumns<CapitalRow, StationaryRow, FixedRow, HealthRow>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -1079,6 +1057,7 @@ struct Schema
     auto capitals(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto stationary(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto fixed(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto health(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -1099,9 +1078,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t capitals_column{0ULL};
     static constexpr std::size_t stationary_column{1ULL};
     static constexpr std::size_t fixed_column{2ULL};
+    static constexpr std::size_t health_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.capitals(), source.stationary(), source.fixed());
+        return func(source.capitals(), source.stationary(), source.fixed(), source.health());
     }
 };
 
@@ -1124,10 +1104,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (3 logical, 3 physical):
+// Columns (4 logical, 4 physical):
 // capitals: ioj::sim::CapitalRow
 // stationary: ioj::sim::StationaryRow
 // fixed: ioj::sim::FixedRow
+// health: ioj::sim::HealthRow
 struct CapitalShipLookup
     : soa_storage_detail::OwnerRowOperations<
           CapitalShipLookup,
@@ -1148,7 +1129,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<TurretRow, StationaryRow, FixedRow>;
+using Columns = soa_storage_detail::SchemaColumns<TurretRow, StationaryRow, FixedRow, HealthRow>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -1156,6 +1137,7 @@ struct Schema
     auto turrets(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto stationary(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto fixed(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto health(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -1176,9 +1158,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t turrets_column{0ULL};
     static constexpr std::size_t stationary_column{1ULL};
     static constexpr std::size_t fixed_column{2ULL};
+    static constexpr std::size_t health_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.turrets(), source.stationary(), source.fixed());
+        return func(source.turrets(), source.stationary(), source.fixed(), source.health());
     }
 };
 
@@ -1201,10 +1184,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (3 logical, 3 physical):
+// Columns (4 logical, 4 physical):
 // turrets: ioj::sim::TurretRow
 // stationary: ioj::sim::StationaryRow
 // fixed: ioj::sim::FixedRow
+// health: ioj::sim::HealthRow
 struct TurretLookup
     : soa_storage_detail::OwnerRowOperations<
           TurretLookup,
@@ -1297,13 +1281,14 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<MissileRow, MotionRow>;
+using Columns = soa_storage_detail::SchemaColumns<MissileRow, MotionRow, FixedRow>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto missiles(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto motion(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto fixed(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -1323,9 +1308,10 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t missiles_column{0ULL};
     static constexpr std::size_t motion_column{1ULL};
+    static constexpr std::size_t fixed_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.missiles(), source.motion());
+        return func(source.missiles(), source.motion(), source.fixed());
     }
 };
 
@@ -1348,9 +1334,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (2 logical, 2 physical):
+// Columns (3 logical, 3 physical):
 // missiles: ioj::sim::MissileRow
 // motion: ioj::sim::MotionRow
+// fixed: ioj::sim::FixedRow
 struct MissileLookup
     : soa_storage_detail::OwnerRowOperations<
           MissileLookup,
@@ -1359,80 +1346,62 @@ struct MissileLookup
 };
 
 // Linked by EntityId: category entity_type(), slot index()
-// fighters (ioj::sim::FighterEntityData dense): Fighter
-// capitals (ioj::sim::CapitalEntityData dense): CapitalShip
-// turrets (ioj::sim::TurretEntityData dense): Turret
-// missiles (ioj::sim::MissileEntities dense): Missile
-// mines (ioj::sim::MineEntities dense): Mine
+// fighters (ioj::sim::FighterEntityData external): Fighter
+// capitals (ioj::sim::CapitalEntityData external): CapitalShip
+// turrets (ioj::sim::TurretEntityData external): Turret
+// missiles (ioj::sim::MissileEntities external): Missile
+// mines (ioj::sim::MineEntities external): Mine
 // motion (ioj::sim::Motion dense): Fighter, Missile
 // stationary (ioj::sim::StaticLocations dense): CapitalShip, Turret, Mine
 // turning (ioj::sim::TurningOrientations dense): Fighter
-// fixed (ioj::sim::FixedOrientations dense): CapitalShip, Turret
-// teams (ioj::sim::TeamValues indexed): PlayerShip, Fighter, CapitalShip, Turret
-// health (ioj::sim::HealthValues indexed): PlayerShip, Fighter, CapitalShip, Turret
+// fixed (ioj::sim::FixedOrientations dense): CapitalShip, Turret, Missile
+// teams (ioj::sim::TeamValues indexed): Fighter, CapitalShip, Turret
+// health (ioj::sim::HealthValues blocked): Fighter, CapitalShip, Turret
 struct SimulationTables {
     using Links = ioj::RowLinks<EntityId, &EntityId::entity_type, &EntityId::index>;
 
     explicit SimulationTables(std::pmr::memory_resource& memory)
-        : fighters{memory}
-        , capitals{memory}
-        , turrets{memory}
-        , missiles{memory}
-        , mines{memory}
-        , motion{memory}
+        : motion{memory}
         , stationary{memory}
         , turning{memory}
         , fixed{memory}
-        , player_ship_lookup{memory}
-        , player_ship_teams{memory}
-        , player_ship_health{memory}
+        , teams{memory}
+        , health{memory}
         , fighter_lookup{memory}
-        , fighter_teams{memory}
-        , fighter_health{memory}
         , capital_ship_lookup{memory}
-        , capital_ship_teams{memory}
-        , capital_ship_health{memory}
         , turret_lookup{memory}
-        , turret_teams{memory}
-        , turret_health{memory}
         , mine_lookup{memory}
         , missile_lookup{memory} {}
 
-    struct PlayerShipInsertion {
-        TeamValues::CompactView teams;
-        HealthValues::CompactView health;
-    };
-    PlayerShipInsertion insert_player_ships(std::span<EntityId const> ids) {
-        auto const count{Links::insert(ids, Links::Kind::PlayerShip, player_ship_lookup)};
-        auto const new_teams{Links::append(player_ship_teams, count)};
-        auto const new_health{Links::append(player_ship_health, count)};
-        Links::index_keys(ids, player_ship_lookup.view().keys());
-        return {new_teams, new_health};
-    }
-    void retire_player_ships(std::span<EntityId const> ids) {
-        Links::retire_keys(ids, Links::Kind::PlayerShip, player_ship_lookup.view().keys());
-    }
-
     struct FighterInsertion {
-        FighterEntityData::CompactView fighters;
         Motion::CompactView motion;
         TurningOrientations::CompactView turning;
         TeamValues::CompactView teams;
         HealthValues::CompactView health;
     };
-    FighterInsertion insert_fighters(std::span<EntityId const> ids) {
+    FighterInsertion insert_fighters(std::span<EntityId const> ids, FighterEntityData& fighters) {
         auto const count{Links::insert(ids, Links::Kind::Fighter, fighter_lookup)};
-        auto const new_fighters{Links::append(fighters, count)};
         Links::link(ids, fighter_lookup.view().fighters(), fighters.view().entity_ids());
         auto const new_motion{Links::append(motion, count)};
         Links::link(ids, fighter_lookup.view().motion(), motion.view().entity_ids());
         auto const new_turning{Links::append(turning, count)};
         Links::link(ids, fighter_lookup.view().turning(), turning.view().entity_ids());
-        auto const new_teams{Links::append(fighter_teams, count)};
-        auto const new_health{Links::append(fighter_health, count)};
-        return {new_fighters, new_motion, new_turning, new_teams, new_health};
+        auto const new_teams{teams.append(Links::Kind::Fighter, count)};
+        auto const new_health{health.append(Links::Kind::Fighter, count)};
+        Links::link(
+            ids, fighter_lookup.view().health(), health.view(Links::Kind::Fighter).entity_ids());
+        return {new_motion, new_turning, new_teams, new_health};
     }
-    void retire_fighters(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+    void retire_fighters(FighterEntityData& fighters,
+                         std::span<std::uint32_t const> rows,
+                         std::pmr::memory_resource& scratch) {
+        Links::retire_block(health,
+                            Links::Kind::Fighter,
+                            health.view(Links::Kind::Fighter).entity_ids(),
+                            fighters.view().entity_ids(),
+                            rows,
+                            fighter_lookup.view().health(),
+                            scratch);
         Links::retire_linked(turning,
                              turning.view().entity_ids(),
                              fighters.view().entity_ids(),
@@ -1459,26 +1428,36 @@ struct SimulationTables {
     }
 
     struct CapitalShipInsertion {
-        CapitalEntityData::CompactView capitals;
         StaticLocations::CompactView stationary;
         FixedOrientations::CompactView fixed;
         TeamValues::CompactView teams;
         HealthValues::CompactView health;
     };
-    CapitalShipInsertion insert_capital_ships(std::span<EntityId const> ids) {
+    CapitalShipInsertion insert_capital_ships(std::span<EntityId const> ids,
+                                              CapitalEntityData& capitals) {
         auto const count{Links::insert(ids, Links::Kind::CapitalShip, capital_ship_lookup)};
-        auto const new_capitals{Links::append(capitals, count)};
         Links::link(ids, capital_ship_lookup.view().capitals(), capitals.view().entity_ids());
         auto const new_stationary{Links::append(stationary, count)};
         Links::link(ids, capital_ship_lookup.view().stationary(), stationary.view().entity_ids());
         auto const new_fixed{Links::append(fixed, count)};
         Links::link(ids, capital_ship_lookup.view().fixed(), fixed.view().entity_ids());
-        auto const new_teams{Links::append(capital_ship_teams, count)};
-        auto const new_health{Links::append(capital_ship_health, count)};
-        return {new_capitals, new_stationary, new_fixed, new_teams, new_health};
+        auto const new_teams{teams.append(Links::Kind::CapitalShip, count)};
+        auto const new_health{health.append(Links::Kind::CapitalShip, count)};
+        Links::link(ids,
+                    capital_ship_lookup.view().health(),
+                    health.view(Links::Kind::CapitalShip).entity_ids());
+        return {new_stationary, new_fixed, new_teams, new_health};
     }
-    void retire_capital_ships(std::span<std::uint32_t const> rows,
+    void retire_capital_ships(CapitalEntityData& capitals,
+                              std::span<std::uint32_t const> rows,
                               std::pmr::memory_resource& scratch) {
+        Links::retire_block(health,
+                            Links::Kind::CapitalShip,
+                            health.view(Links::Kind::CapitalShip).entity_ids(),
+                            capitals.view().entity_ids(),
+                            rows,
+                            capital_ship_lookup.view().health(),
+                            scratch);
         Links::retire_linked(fixed,
                              fixed.view().entity_ids(),
                              capitals.view().entity_ids(),
@@ -1487,6 +1466,7 @@ struct SimulationTables {
                              {
                                  {Links::Kind::CapitalShip, capital_ship_lookup.view().fixed()},
                                  {Links::Kind::Turret, turret_lookup.view().fixed()},
+                                 {Links::Kind::Missile, missile_lookup.view().fixed()},
                              },
                              scratch);
         Links::retire_linked(
@@ -1510,25 +1490,34 @@ struct SimulationTables {
     }
 
     struct TurretInsertion {
-        TurretEntityData::CompactView turrets;
         StaticLocations::CompactView stationary;
         FixedOrientations::CompactView fixed;
         TeamValues::CompactView teams;
         HealthValues::CompactView health;
     };
-    TurretInsertion insert_turrets(std::span<EntityId const> ids) {
+    TurretInsertion insert_turrets(std::span<EntityId const> ids, TurretEntityData& turrets) {
         auto const count{Links::insert(ids, Links::Kind::Turret, turret_lookup)};
-        auto const new_turrets{Links::append(turrets, count)};
         Links::link(ids, turret_lookup.view().turrets(), turrets.view().entity_ids());
         auto const new_stationary{Links::append(stationary, count)};
         Links::link(ids, turret_lookup.view().stationary(), stationary.view().entity_ids());
         auto const new_fixed{Links::append(fixed, count)};
         Links::link(ids, turret_lookup.view().fixed(), fixed.view().entity_ids());
-        auto const new_teams{Links::append(turret_teams, count)};
-        auto const new_health{Links::append(turret_health, count)};
-        return {new_turrets, new_stationary, new_fixed, new_teams, new_health};
+        auto const new_teams{teams.append(Links::Kind::Turret, count)};
+        auto const new_health{health.append(Links::Kind::Turret, count)};
+        Links::link(
+            ids, turret_lookup.view().health(), health.view(Links::Kind::Turret).entity_ids());
+        return {new_stationary, new_fixed, new_teams, new_health};
     }
-    void retire_turrets(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+    void retire_turrets(TurretEntityData& turrets,
+                        std::span<std::uint32_t const> rows,
+                        std::pmr::memory_resource& scratch) {
+        Links::retire_block(health,
+                            Links::Kind::Turret,
+                            health.view(Links::Kind::Turret).entity_ids(),
+                            turrets.view().entity_ids(),
+                            rows,
+                            turret_lookup.view().health(),
+                            scratch);
         Links::retire_linked(fixed,
                              fixed.view().entity_ids(),
                              turrets.view().entity_ids(),
@@ -1537,6 +1526,7 @@ struct SimulationTables {
                              {
                                  {Links::Kind::CapitalShip, capital_ship_lookup.view().fixed()},
                                  {Links::Kind::Turret, turret_lookup.view().fixed()},
+                                 {Links::Kind::Missile, missile_lookup.view().fixed()},
                              },
                              scratch);
         Links::retire_linked(
@@ -1560,18 +1550,18 @@ struct SimulationTables {
     }
 
     struct MineInsertion {
-        MineEntities::CompactView mines;
         StaticLocations::CompactView stationary;
     };
-    MineInsertion insert_mines(std::span<EntityId const> ids) {
+    MineInsertion insert_mines(std::span<EntityId const> ids, MineEntities& mines) {
         auto const count{Links::insert(ids, Links::Kind::Mine, mine_lookup)};
-        auto const new_mines{Links::append(mines, count)};
         Links::link(ids, mine_lookup.view().mines(), mines.view().entity_ids());
         auto const new_stationary{Links::append(stationary, count)};
         Links::link(ids, mine_lookup.view().stationary(), stationary.view().entity_ids());
-        return {new_mines, new_stationary};
+        return {new_stationary};
     }
-    void retire_mines(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+    void retire_mines(MineEntities& mines,
+                      std::span<std::uint32_t const> rows,
+                      std::pmr::memory_resource& scratch) {
         Links::retire_linked(
             stationary,
             stationary.view().entity_ids(),
@@ -1593,18 +1583,32 @@ struct SimulationTables {
     }
 
     struct MissileInsertion {
-        MissileEntities::CompactView missiles;
         Motion::CompactView motion;
+        FixedOrientations::CompactView fixed;
     };
-    MissileInsertion insert_missiles(std::span<EntityId const> ids) {
+    MissileInsertion insert_missiles(std::span<EntityId const> ids, MissileEntities& missiles) {
         auto const count{Links::insert(ids, Links::Kind::Missile, missile_lookup)};
-        auto const new_missiles{Links::append(missiles, count)};
         Links::link(ids, missile_lookup.view().missiles(), missiles.view().entity_ids());
         auto const new_motion{Links::append(motion, count)};
         Links::link(ids, missile_lookup.view().motion(), motion.view().entity_ids());
-        return {new_missiles, new_motion};
+        auto const new_fixed{Links::append(fixed, count)};
+        Links::link(ids, missile_lookup.view().fixed(), fixed.view().entity_ids());
+        return {new_motion, new_fixed};
     }
-    void retire_missiles(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+    void retire_missiles(MissileEntities& missiles,
+                         std::span<std::uint32_t const> rows,
+                         std::pmr::memory_resource& scratch) {
+        Links::retire_linked(fixed,
+                             fixed.view().entity_ids(),
+                             missiles.view().entity_ids(),
+                             rows,
+                             missile_lookup.view().fixed(),
+                             {
+                                 {Links::Kind::CapitalShip, capital_ship_lookup.view().fixed()},
+                                 {Links::Kind::Turret, turret_lookup.view().fixed()},
+                                 {Links::Kind::Missile, missile_lookup.view().fixed()},
+                             },
+                             scratch);
         Links::retire_linked(motion,
                              motion.view().entity_ids(),
                              missiles.view().entity_ids(),
@@ -1623,27 +1627,15 @@ struct SimulationTables {
                       {{Links::Kind::Missile, missile_lookup.view().missiles()}});
     }
 
-    FighterEntityData fighters;
-    CapitalEntityData capitals;
-    TurretEntityData turrets;
-    MissileEntities missiles;
-    MineEntities mines;
     Motion motion;
     StaticLocations stationary;
     TurningOrientations turning;
     FixedOrientations fixed;
-    PlayerShipLookup player_ship_lookup;
-    TeamValues player_ship_teams;
-    HealthValues player_ship_health;
+    ioj::RowBlocks<TeamValues, Links::Kind> teams;
+    ioj::RowBlocks<HealthValues, Links::Kind> health;
     FighterLookup fighter_lookup;
-    TeamValues fighter_teams;
-    HealthValues fighter_health;
     CapitalShipLookup capital_ship_lookup;
-    TeamValues capital_ship_teams;
-    HealthValues capital_ship_health;
     TurretLookup turret_lookup;
-    TeamValues turret_teams;
-    HealthValues turret_health;
     MineLookup mine_lookup;
     MissileLookup missile_lookup;
 };

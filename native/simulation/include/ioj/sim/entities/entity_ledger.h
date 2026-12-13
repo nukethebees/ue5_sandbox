@@ -13,6 +13,7 @@
 
 namespace ioj::sim {
 // Record lifetime identities. Accumulate combat history.
+struct EntityAccess;
 class EntityLedger {
   public:
     using HistoryIndex = std::uint32_t;
@@ -31,7 +32,9 @@ class EntityLedger {
                        Health health,
                        std::span<EntityId> ids);
     void record_spawns(EntityType type, Team team, Health health, std::span<EntityId> ids);
-    void record_deaths(EntityDeathInfo::CompactConstView deaths, SimTick tick);
+    void record_deaths(EntityDeathInfo::CompactConstView deaths,
+                       SimTick tick,
+                       EntityAccess const& entities);
 
     // Index issued identities with history_index(). Unissued slots are unused.
     // Death metadata describes the latest death recorded for that identity.

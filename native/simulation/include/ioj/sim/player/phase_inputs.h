@@ -8,7 +8,6 @@ class FrameMemoryResource;
 namespace ioj::sim {
 class DamageQueue;
 class Missiles;
-class HealthTable;
 struct EntityDeathInfo;
 }
 
@@ -24,7 +23,6 @@ struct ActionInputs {
 };
 
 struct ResolutionInputs {
-    HealthTable& health_table;
     DamageQueue const& damage_queue;
     EntityDeathInfo& deaths;
 };

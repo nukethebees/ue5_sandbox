@@ -81,7 +81,7 @@ A schema can link local SoA owners using a stable key. See the [simulation table
 
 ```lisp
 (linked-tables Catalog ItemId kind index
-  (table positions Positions dense)
+  (table positions Positions dense PositionRow ids)
   (table labels Labels indexed)
   (key Station positions labels)
   (key Marker positions))
@@ -89,7 +89,14 @@ A schema can link local SoA owners using a stable key. See the [simulation table
 
 Include the key definition and `ioj/linked_rows.h` in the schema prelude. The key exposes a category enum through `kind()` and a category-local slot through `index()`. Insert consecutive slots starting at zero per category. Retire each live key once. Slots are never reused.
 
-Dense tables compact independently. Each moved key's lookup entry is repaired during retirement. Indexed tables retain their category-local slots. Borrow views only between structural changes. Mutate columns through views and coordinate insertion and retirement through the linked owner.
+| Layout | Storage and lifetime |
+| --- | --- |
+| `dense` | One packed table across categories. Each moved key's lookup entry is repaired independently on retirement. |
+| `external` | The caller appends the primary rows and passes the owner to insertion and retirement. The generated code links the rows and compacts the owner on retirement. |
+| `blocked` | One allocation with a size and capacity per category. Retirement compacts only that category's block. |
+| `indexed` | One allocation with permanent category-local slots. |
+
+Supply a row type and reverse key column for each compacting table. List the primary table first in each key declaration. Borrow views only between structural changes.
 
 ## S7 records and settings
 

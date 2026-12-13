@@ -73,7 +73,7 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     OverlapHandler handler{
         Positive<Health::value_type>::make(OverlapResponseConfig{}.damage_per_overlap_detection)};
     handler.handle({first_pairs.const_view(), {}}, owners.damage_queue);
-    owners.damage_queue.prepare(owners.entity_tables.lookups, &memory);
+    owners.damage_queue.prepare(owners.access(), &memory);
 
     auto const first_damage{owners.damage_queue.all_events().const_view()};
     EXPECT_EQ(first_damage.num(), 2) << "Only the live supported endpoint is damaged per pair";
@@ -88,18 +88,17 @@ TEST(OverlapHandler, FiltersUnsupportedRecipientsAndDefersRetirementChecksToDama
     collision::EntityEntityOverlaps retired_pair;
     add_overlap(retired_pair, fighter, doomed);
     handler.handle({retired_pair.const_view(), {}}, owners.damage_queue);
-    owners.damage_queue.prepare(owners.entity_tables.lookups, &memory);
+    owners.damage_queue.prepare(owners.access(), &memory);
     auto const second_damage{owners.damage_queue.all_events().const_view()};
     EXPECT_EQ(second_damage.num(), 1) << "Retired endpoint is skipped independently";
     EXPECT_TRUE(second_damage.damaged_entities()[0] != replacement)
         << "Replacement is not accidentally damaged";
 
     owners.damage_queue.reset();
-    auto const fighter_data{owners.fighters.const_view()};
-    owners.health_table.set_health(fighter_data.entity_ids()[0], Health{0});
+    owners.remove(fighter);
     owners.publish();
     handler.handle({retired_pair.const_view(), {}}, owners.damage_queue);
-    owners.damage_queue.prepare(owners.entity_tables.lookups, &memory);
+    owners.damage_queue.prepare(owners.access(), &memory);
     EXPECT_EQ(owners.damage_queue.all_events().num(), 0);
 }
 

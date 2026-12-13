@@ -2,7 +2,6 @@
   :header "native/simulation/include/ioj/sim/entities/entity_history.h"
   :namespace ioj::sim
   (struct EntityHistory
-    (member teams array @native_team)
     (member kills array @kill_count)
     (member life_state array @native_life_state)
     (member death_ticks array @native_sim_tick)

@@ -6,14 +6,10 @@
     (member entity_ids array @native_unique_id)
     (member integral_biases array uint32)
     (member float_biases array float)
-    (member locations nested @native_vectors_3f)
     (member desired_move_locations nested @native_vectors_3f)
-    (member aim_directions nested @native_vectors_3f)
     (member desired_aiming_directions nested @native_vectors_3f)
     (member movement_directions nested @native_vectors_3f)
-    (member velocities nested @native_vectors_3f)
     (member move_distances array float)
-    (member teams array @native_team)
     (member navigation_update_countdowns_remaining_ticks array int16)
     (member navigation_update_countdowns_periods array int16)
     (member separation_steering nested @native_vectors_3f)
@@ -34,11 +30,7 @@
   :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
   :header-include "ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim
-  (struct CapitalEntityData
-    (member entity_ids array @native_unique_id)
-    (member locations nested @native_vectors_3f)
-    (member rotations nested @native_quaternion_4fs)
-    (member teams array @native_team)))
+  (struct CapitalEntityData (member entity_ids array @native_unique_id)))
 
 (schema lasers_soa_spawn_requests
   :header "native/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
@@ -57,10 +49,7 @@
   :header "native/simulation/include/ioj/sim/mine_entities.h"
   :header-include "ioj/sim/mine_entities.h"
   :namespace ioj::sim
-  (struct MineEntities
-    (member triggered array uint8)
-    (member locations nested @native_vectors_3f)
-    (member entity_ids array @native_unique_id)))
+  (struct MineEntities (member triggered array uint8) (member entity_ids array @native_unique_id)))
 
 (schema missile_launch_requests
   :header "native/simulation/include/ioj/sim/missile_launch_requests.h"
@@ -75,10 +64,7 @@
   :header-include "ioj/sim/missile_entities.h"
   :namespace ioj::sim
   (struct MissileEntities
-    (member locations nested @native_vectors_3f)
-    (member directions nested @native_vectors_3f)
     (member entity_ids array @native_unique_id)
-    (member velocities nested @native_vectors_3f)
     (member separated array uint8)
     (member resolved_deaths array uint8)
     (member remaining_ticks array uint64)
@@ -114,10 +100,7 @@
   (struct TurretEntityData
     (member entity_ids array @native_unique_id)
     (member integral_biases array uint32)
-    (member locations nested @native_vectors_3f)
     (member fire_point_locations nested @native_vectors_3f)
-    (member rotations nested @native_quaternion_4fs)
-    (member teams array @native_team)
     (member laser_cooldowns array int16)
     (member laser_damages array int32)
     (member target_refresh_countdowns_periods array int16)
@@ -160,6 +143,7 @@
   (row-index StationaryRow)
   (row-index TurningRow)
   (row-index FixedRow)
+  (row-index HealthRow)
   (struct Motion
     (member entity_ids array @native_unique_id)
     (member locations nested @native_vectors_3f)
@@ -176,26 +160,45 @@
     (member entity_ids array @native_unique_id)
     (member orientations nested @native_quaternion_4fs))
   (struct TeamValues (member teams array @native_team))
-  (struct HealthValues (member healths array @native_health))
+  (struct HealthValues
+    (member healths array @native_health)
+    (member entity_ids array @native_unique_id))
   (linked-tables SimulationTables @native_unique_id entity_type index
-    (table fighters @fighters_soa/FighterEntityData dense @FighterRow entity_ids)
-    (table capitals @capital_ships_soa/CapitalEntityData dense @CapitalRow entity_ids)
-    (table turrets @turrets_soa/TurretEntityData dense @TurretRow entity_ids)
-    (table missiles @missile_entities/MissileEntities dense @MissileRow entity_ids)
-    (table mines @mine_entities/MineEntities dense @MineRow entity_ids)
+    (table fighters @fighters_soa/FighterEntityData external @FighterRow entity_ids)
+    (table capitals @capital_ships_soa/CapitalEntityData external @CapitalRow entity_ids)
+    (table turrets @turrets_soa/TurretEntityData external @TurretRow entity_ids)
+    (table missiles @missile_entities/MissileEntities external @MissileRow entity_ids)
+    (table mines @mine_entities/MineEntities external @MineRow entity_ids)
     (table motion @Motion dense @MotionRow entity_ids)
     (table stationary @StaticLocations dense @StationaryRow entity_ids)
     (table turning @TurningOrientations dense @TurningRow entity_ids)
     (table fixed @FixedOrientations dense @FixedRow entity_ids)
     (table teams @TeamValues indexed)
-    (table health @HealthValues indexed)
-    (key PlayerShip teams health)
+    (table health @HealthValues blocked @HealthRow entity_ids)
     (key Fighter fighters motion turning teams health)
     (key CapitalShip capitals stationary fixed teams health)
     (key Turret turrets stationary fixed teams health)
     (key Mine mines stationary)
-    (key Missile missiles motion)))
+    (key Missile missiles motion fixed)))
 
-(export simulation_tables fighters_soa capital_ships_soa lasers_soa_spawn_requests
+(schema display_rows
+  :header "native/presentation/bridge/include/ioj/bridge/display_rows.h"
+  :namespace ioj::bridge
+  (struct StaticDisplayRows
+    (member rotations nested @native_quaternion_4fs)
+    (member locations nested @native_vectors_3f)
+    (member healths array @native_health)
+    (member teams array @native_team))
+  (struct FighterDisplayRows
+    (member velocities nested @native_vectors_3f)
+    (member aim nested @native_vectors_3f)
+    (member locations nested @native_vectors_3f)
+    (member healths array @native_health)
+    (member teams array @native_team))
+  (struct MissileDisplayRows
+    (member locations nested @native_vectors_3f)
+    (member directions nested @native_vectors_3f)))
+
+(export display_rows simulation_tables fighters_soa capital_ships_soa lasers_soa_spawn_requests
   lasers_soa_entities missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa
   turrets_soa laser_hit_details)

@@ -1,5 +1,6 @@
 #include <ioj/sim/missiles.h>
 
+#include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/entity_overlaps.h>
 #include <ioj/sim/damage_queue.h>
@@ -26,14 +27,12 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
     auto& shared{tables.shared};
-    auto const added{shared.insert_missiles(ids)};
+    auto const added{shared.insert_missiles(ids, entities_)};
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};
     auto const headings{requests.view_directions().resolve()};
     auto const sources{requests.instigator_ids()};
-    auto const directions{rows.view_directions().resolve()};
-    auto const positions{rows.view_locations().resolve()};
-    auto const velocities{rows.view_velocities().resolve()};
+    auto const orientations{added.fixed.view_orientations().resolve()};
     auto const instigators{rows.instigator_ids()};
     auto const ticks{rows.remaining_ticks()};
     auto const motion_rows{added.motion};
@@ -43,27 +42,11 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
         auto const velocity{headings[i] * speed_};
         locations.set(i, origins[i]);
         speeds.set(i, velocity);
-        positions.set(i, origins[i]);
-        velocities.set(i, velocity);
-        directions.set(i, headings[i]);
+        orientations.set(i, quaternion_from_forward(headings[i]));
         instigators[i] = sources[i];
         ticks[i] = lifetime_;
     }
     launches_.reset();
-    tables.lookups.for_type(EntityType::Missile)
-        .publish_rows(entities_.const_view().entity_ids(), {});
-}
-
-void Missiles::finish_motion(EntityTables const& tables) {
-    auto const rows{entities_.view()};
-    auto const ids{rows.entity_ids()};
-    auto const locations{rows.view_locations().resolve()};
-    auto const indices{tables.shared.missile_lookup.const_view().motion()};
-    auto const positions{tables.shared.motion.const_view().view_locations().resolve()};
-    auto const count{rows.num()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        locations.set(i, positions[indices[ids[i].index()].index()]);
-    }
 }
 
 void Missiles::filter_launch_contacts(EntityTables const& tables,
@@ -71,7 +54,7 @@ void Missiles::filter_launch_contacts(EntityTables const& tables,
     if (entities_.is_empty()) {
         return;
     }
-    auto const handles{tables.lookups.for_type(EntityType::Missile).entries()};
+    auto const handles{tables.shared.missile_lookup.const_view().missiles()};
     auto const rows{entities_.view()};
     auto const separated{rows.separated()};
     auto const sources{rows.instigator_ids()};
@@ -119,13 +102,14 @@ void Missiles::resolve(EntityTables& tables,
                        std::pmr::vector<MissileIndex>& removals) {
     auto const events{damage.events_for(EntityType::Missile)};
     auto const rows{entities_.view()};
-    auto const handles{tables.lookups.for_type(EntityType::Missile).entries()};
+    auto const handles{tables.shared.missile_lookup.const_view().missiles()};
     auto const victims{events.damaged_entities()};
     auto const kinds{events.kinds()};
     auto const amounts{events.damage_amounts()};
     auto const killers{events.instigators()};
     auto const sources{rows.instigator_ids()};
-    auto const positions{rows.view_locations().resolve()};
+    auto const positions{tables.shared.motion.const_view().view_locations().resolve()};
+    auto const motion{tables.shared.missile_lookup.const_view().motion()};
     auto const resolved{rows.resolved_deaths()};
     auto const count{events.num()};
     for (std::uint32_t i{}; i < count; ++i) {
@@ -136,7 +120,7 @@ void Missiles::resolve(EntityTables& tables,
         }
         resolved[row] = 1;
         removals.push_back(row);
-        auto const position{positions[row]};
+        auto const position{positions[motion[id.index()].index()]};
         deaths.add(killers[i].is_valid() ? DeathReason::Combat : DeathReason::Unknown,
                    id,
                    killers[i],
@@ -156,11 +140,6 @@ void Missiles::commit_removals(EntityTables& tables,
     if (removals.empty()) {
         return;
     }
-    auto const ids{entities_.const_view().entity_ids()};
-    tables.shared.retire_missiles(removals, scratch);
-    auto& lookup{tables.lookups.for_type(EntityType::Missile)};
-    lookup.retire_rows(ids, removals);
-    entities_.remove_at_swap(removals);
-    lookup.publish_rows(entities_.const_view().entity_ids(), {});
+    tables.shared.retire_missiles(entities_, removals, scratch);
 }
 }

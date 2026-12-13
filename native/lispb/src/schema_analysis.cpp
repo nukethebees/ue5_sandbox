@@ -1702,12 +1702,19 @@ void SchemaAnalyzer::analyze_links(Declarations& declarations,
                 syntax.fail(clause, "duplicate table");
             }
             auto const layout{syntax.text(parts[3])};
-            if (layout == "dense" && parts.size() == 6) {
+            if ((layout == "dense" || layout == "external" || layout == "blocked") &&
+                parts.size() == 6) {
+                auto policy{LinkedTable::Layout::Dense};
+                if (layout == "external") {
+                    policy = LinkedTable::Layout::External;
+                } else if (layout == "blocked") {
+                    policy = LinkedTable::Layout::Blocked;
+                }
                 links.tables.push_back({field,
                                         analyze_type_ref(declarations, parts[2]),
                                         analyze_type_ref(declarations, parts[4]),
                                         name(parts[5]),
-                                        LinkedTable::Layout::Dense});
+                                        policy});
             } else if (layout == "indexed" && parts.size() == 4) {
                 links.tables.push_back({field,
                                         analyze_type_ref(declarations, parts[2]),
@@ -1715,7 +1722,9 @@ void SchemaAnalyzer::analyze_links(Declarations& declarations,
                                         {},
                                         LinkedTable::Layout::Indexed});
             } else {
-                syntax.fail(clause, "expected dense row-type reverse-column or indexed");
+                syntax.fail(clause,
+                            "expected dense, external or blocked with row type and reverse column, "
+                            "or indexed");
             }
         } else if (head == "key" && parts.size() >= 3) {
             LinkedCategory category{name(parts[1]), {}};
@@ -1745,7 +1754,14 @@ void SchemaAnalyzer::analyze_links(Declarations& declarations,
             };
             for (auto index : category.tables) {
                 auto const& table{links.tables[index]};
-                if (table.layout == LinkedTable::Layout::Dense) {
+                if (table.layout == LinkedTable::Layout::External && !columns.empty()) {
+                    syntax.fail(clause, "external storage must be the primary table");
+                }
+                if (table.layout == LinkedTable::Layout::Blocked && columns.empty()) {
+                    syntax.fail(clause,
+                                "blocked storage requires a primary dense or external table");
+                }
+                if (table.layout != LinkedTable::Layout::Indexed) {
                     column(table.name, table.row);
                 }
             }

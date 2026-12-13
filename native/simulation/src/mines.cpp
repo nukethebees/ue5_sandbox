@@ -17,22 +17,13 @@ void Mines::initialise(std::span<Vector3f const> positions,
     auto const count{static_cast<std::uint32_t>(positions.size())};
     entities_.set_num(count);
     auto const rows{entities_.view()};
-    auto const locations{rows.view_locations().resolve()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        locations.set(i, positions[i]);
-    }
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Mine, ids);
-    auto const added{tables.shared.insert_mines(ids)};
+    auto const added{tables.shared.insert_mines(ids, entities_)};
     auto const shared_locations{added.stationary.view_locations().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
         shared_locations.set(i, positions[i]);
     }
-    publish(tables);
-}
-
-void Mines::publish(EntityTables& tables) const {
-    tables.lookups.for_type(EntityType::Mine).publish_rows(entities_.const_view().entity_ids(), {});
 }
 
 void Mines::resolve(EntityTables& tables,
@@ -43,15 +34,16 @@ void Mines::resolve(EntityTables& tables,
     auto const events{damage.events_for(EntityType::Mine)};
 
     auto const triggered{entities_.view().triggered()};
-    auto const handles{tables.lookups.for_type(EntityType::Mine).entries()};
-    auto const locations{entities_.const_view().view_locations().resolve()};
+    auto const handles{tables.shared.mine_lookup.const_view().mines()};
+    auto const locations{tables.shared.stationary.const_view().view_locations().resolve()};
+    auto const stationary{tables.shared.mine_lookup.const_view().stationary()};
     for (auto const id : events.damaged_entities()) {
         auto const row{handles[id.index()].index()};
         if (triggered[row]) {
             continue;
         }
         triggered[row] = 1;
-        auto const location{locations[row]};
+        auto const location{locations[stationary[id.index()].index()]};
         removals.push_back(row);
         deaths.add(DeathReason::Unknown, id, EntityId{}, location);
         blasts.enqueue({location, BlastKind::Mine});
@@ -65,10 +57,6 @@ void Mines::commit_removals(EntityTables& tables,
     if (removals.empty()) {
         return;
     }
-    tables.shared.retire_mines(removals, scratch);
-    tables.lookups.for_type(EntityType::Mine)
-        .retire_rows(entities_.const_view().entity_ids(), removals);
-    entities_.remove_at_swap(removals);
-    publish(tables);
+    tables.shared.retire_mines(entities_, removals, scratch);
 }
 }

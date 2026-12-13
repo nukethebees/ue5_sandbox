@@ -25,15 +25,16 @@ auto capital_id(LevelSim const& simulation, levels::LevelDefinition const& level
     return LevelSimTestAccess::level_entity_ids(simulation)[index];
 }
 
-auto first_wave_history(EntityLedger const& ledger, std::uint32_t count, Team team) -> std::string {
+auto first_wave_history(LevelSim const& simulation, std::uint32_t count, Team team) -> std::string {
+    auto const& ledger{simulation.entity_ledger()};
     auto const history{ledger.history()};
-    auto const teams{history.teams()};
+    auto const teams{simulation.entity_tables().teams(EntityType::Fighter)};
     auto const states{history.life_state()};
     auto const death_ticks{history.death_ticks()};
     std::string report;
     for (std::uint32_t i{}; i < count; ++i) {
         auto const row{ledger.history_index(EntityId{i, EntityType::Fighter})};
-        if (teams[row] != team) {
+        if (teams[i] != team) {
             continue;
         }
 
@@ -89,35 +90,37 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         auto const fighters{simulation.fighters().entities()};
         auto const count{fighters.num()};
         auto const ids{fighters.entity_ids()};
-        auto const positions{fighters.view_locations().resolve()};
+        auto const& tables{simulation.entity_tables()};
 
         if (first_wave_issued == 0) {
             first_wave_issued = issued;
             if (issued != 0) {
-                EXPECT_EQ(std::ranges::count(fighters.teams(), Team::Blue), 6);
+                EXPECT_EQ(std::ranges::count(tables.teams(EntityType::Fighter), Team::Blue), 6);
                 EXPECT_EQ(count, issued);
             }
 
             for (std::uint32_t row{}; row < count; ++row) {
-                first_wave.push_back({ids[row], vector_at(positions, row)});
+                first_wave.push_back({ids[row], tables.location(ids[row])});
             }
 
             return;
         }
 
-        auto const teams{fighters.teams()};
+        auto const teams{tables.teams(EntityType::Fighter)};
         auto const targets{fighters.target_ids()};
         for (std::uint32_t row{}; row < count; ++row) {
             auto const launch{std::ranges::find(first_wave, ids[row], &Launch::id)};
             ASSERT_NE(launch, first_wave.end());
-            if (size(vector_at(positions, row) - launch->position) > clearance) {
-                if (teams[row] == Team::Blue && !launch->departed) {
+            if (size(tables.location(ids[row]) - launch->position) > clearance) {
+                if (teams[ids[row].index()] == Team::Blue && !launch->departed) {
                     launch->departed = true;
                     ++blue_departures;
                 }
 
-                blue_attacking |= teams[row] == Team::Blue && targets[row] == red_objective;
-                red_departed |= teams[row] == Team::Red && targets[row] == blue_capital;
+                blue_attacking |=
+                    teams[ids[row].index()] == Team::Blue && targets[row] == red_objective;
+                red_departed |=
+                    teams[ids[row].index()] == Team::Red && targets[row] == blue_capital;
             }
         }
     };
@@ -140,10 +143,9 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
     EXPECT_EQ(blue_departures, 6);
     EXPECT_TRUE(blue_attacking)
         << "A Blue fighter clears its launch slot targeting capitalship-red2."
-        << first_wave_history(simulation.entity_ledger(), first_wave_issued, Team::Blue);
+        << first_wave_history(simulation, first_wave_issued, Team::Blue);
     EXPECT_TRUE(red_departed) << "A Red fighter clears its launch slot targeting capitalship-blue."
-                              << first_wave_history(
-                                     simulation.entity_ledger(), first_wave_issued, Team::Red);
+                              << first_wave_history(simulation, first_wave_issued, Team::Red);
     EXPECT_EQ(simulation.state(), LevelState::Stopped)
         << "The level finishes within 80 simulated seconds";
 }

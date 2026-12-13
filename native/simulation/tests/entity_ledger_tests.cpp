@@ -3,7 +3,7 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/memory/game_memory.h>
 #include <ioj/vectors3f.h>
 
@@ -21,14 +21,18 @@ auto make_id(EntityType const type, std::uint32_t const ordinal) -> EntityId {
 }
 
 TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
-    EntityLookupTables indexes{};
+    EntityTables indexes{};
     auto const turret{make_id(EntityType::Turret, 0)};
     auto const capital{make_id(EntityType::CapitalShip, 0)};
     auto const retired_fighter{make_id(EntityType::Fighter, 0)};
     std::array const turrets{turret};
     std::array const capitals{capital};
-    indexes.for_type(EntityType::Turret).publish_rows(turrets, {});
-    indexes.for_type(EntityType::CapitalShip).publish_rows(capitals, {});
+    TurretEntityData turrets_owner;
+    turrets_owner.set_num(1);
+    indexes.shared.insert_turrets(turrets, turrets_owner);
+    CapitalEntityData capitals_owner;
+    capitals_owner.set_num(1);
+    indexes.shared.insert_capital_ships(capitals, capitals_owner);
 
     DamageQueue queue;
     queue.add(capital, 5, turret);
@@ -39,7 +43,7 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     FrameMemoryResource frame_memory{4096};
     {
         FrameScratchScope scratch_scope{frame_memory};
-        queue.prepare(indexes, &frame_memory);
+        queue.prepare({indexes}, &frame_memory);
     }
 
     auto const turret_events{queue.events_for(EntityType::Turret)};
@@ -73,9 +77,11 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     EntityId retired;
     ledger.record_spawns(EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
 
-    EntityLookupTables indexes{};
+    EntityTables indexes{};
     std::array const fighters{victim};
-    indexes.for_type(EntityType::Fighter).publish_rows(fighters, {});
+    FighterEntityData fighters_owner;
+    fighters_owner.set_num(1);
+    indexes.shared.insert_fighters(fighters, fighters_owner);
 
     DamageQueue events;
     events.add(retired, 100, attacker);
@@ -86,29 +92,23 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     FrameMemoryResource frame_memory{4096};
     {
         FrameScratchScope scratch_scope{frame_memory};
-        events.prepare(indexes, &frame_memory);
+        events.prepare({indexes}, &frame_memory);
     }
     ASSERT_EQ(events.all_events().num(), 3);
 
-    std::array ids{victim};
-    std::array<Health, 1> initial_healths{Health{10}};
-    HealthTable health_table;
-    health_table.initialise_entities<EntityType::Fighter>(ids, initial_healths);
+    indexes.health_view(EntityType::Fighter).health(victim) = Health{10};
     std::pmr::vector<std::uint32_t> removals;
     EntityDeathInfo deaths;
-    Vectors3f locations;
-    locations.set_num(1);
     {
         FrameScratchScope scratch_scope{frame_memory};
         resolve_damage_events(events.events_for(EntityType::Fighter),
-                              indexes.for_type(EntityType::Fighter),
-                              locations.const_view().resolve(),
-                              health_table.view<EntityType::Fighter>(),
+                              indexes,
+                              indexes.health_view(EntityType::Fighter),
                               removals,
                               deaths);
     }
 
-    EXPECT_EQ(health_table.const_view<EntityType::Fighter>().health(victim).value(), -6);
+    EXPECT_EQ(indexes.health_view(EntityType::Fighter).health(victim).value(), -6);
     EXPECT_EQ(removals, std::pmr::vector<std::uint32_t>{0});
     ASSERT_EQ(deaths.num(), 1);
     EXPECT_EQ(deaths.view().victims()[0], victim);
@@ -125,6 +125,10 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
         EXPECT_EQ(ledger.issued_counts()[type], 0);
     }
 
+    EntityTables tables;
+    tables.shared.teams.append(EntityType::Turret, 1).teams()[0] = Team::Green;
+    tables.shared.teams.append(EntityType::CapitalShip, 1).teams()[0] = Team::Yellow;
+    tables.shared.teams.append(EntityType::Fighter, 1).teams()[0] = Team::Blue;
     EntityId killer;
     ledger.record_spawns(EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
     EXPECT_EQ(killer, (EntityId{0, EntityType::Turret}));
@@ -145,14 +149,14 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     rows.locations()[0] = {1.f, 2.f, 3.f};
     rows.victims()[1] = killer;
     rows.reasons()[1] = DeathReason::Unknown;
-    ledger.record_deaths(deaths.const_view(), SimTick{4});
+    ledger.record_deaths(deaths.const_view(), SimTick{4}, {tables});
 
     EntityId second_victim;
     ledger.record_spawns(EntityType::Fighter, Team::Blue, Health{1}, {&second_victim, 1});
     deaths.set_num(1);
     rows = deaths.view();
     rows.victims()[0] = second_victim;
-    ledger.record_deaths(deaths.const_view(), SimTick{6});
+    ledger.record_deaths(deaths.const_view(), SimTick{6}, {tables});
 
     EXPECT_EQ(ledger.kills(killer), 2u);
     EXPECT_EQ(ledger.count_alive(), 0);

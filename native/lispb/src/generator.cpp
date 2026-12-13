@@ -193,25 +193,23 @@ class ModuleLowering : public CppIRBuilder {
                     }
                 }
             }
-            auto const dense{t.layout == LinkedTable::Layout::Dense};
-            header.add(line_comment(std::format("{} ({} {}): {}",
-                                                t.name,
-                                                type_spelling(ctx.resolve(t.type)),
-                                                dense ? "dense" : "indexed",
-                                                categories)),
+            using enum LinkedTable::Layout;
+            auto const policy{t.layout == Dense      ? "dense"
+                              : t.layout == External ? "external"
+                              : t.layout == Blocked  ? "blocked"
+                                                     : "indexed"};
+            auto const type{ctx.resolve(t.type)};
+            header.add(line_comment(std::format(
+                           "{} ({} {}): {}", t.name, type_spelling(type), policy, categories)),
                        1);
-            if (dense) {
-                field(ctx.resolve(t.type), t.name);
+            if (t.layout == Dense) {
+                field(type, t.name);
+            } else if (t.layout != External) {
+                field(template_type(named_type("ioj::RowBlocks"), {type, kind}), t.name);
             }
         }
         for (auto const& c : links.categories) {
             field(intern_type(c.name + "Lookup"), prefix(c) + "_lookup");
-            for (auto i : c.tables) {
-                auto const& t{links.tables[i]};
-                if (t.layout == LinkedTable::Layout::Indexed) {
-                    field(ctx.resolve(t.type), prefix(c) + "_" + t.name);
-                }
-            }
         }
         members.add(header_function(add_function(ctor)), 2);
         for (auto const& c : links.categories) {
@@ -227,29 +225,40 @@ class ModuleLowering : public CppIRBuilder {
                        1);
             std::vector<Syntax> values;
             std::vector<std::size_t> dense;
+            std::vector<FunctionParameterId> insertion_params{parameter(id_span, "ids")};
+            std::vector<FunctionParameterId> params;
             for (auto i : c.tables) {
                 auto const& t{links.tables[i]};
-                auto const indexed{t.layout == LinkedTable::Layout::Indexed};
-                auto const owner{indexed ? prefix(c) + "_" + t.name : t.name};
-                auto const range{"new_" + t.name};
-                ranges.add(instance_member(nested_type(ctx.resolve(t.type), "CompactView"),
-                                           store_text(t.name)),
-                           1);
-                insert.add(
-                    variable("auto const",
-                             range,
-                             call(scope_name(ops, "append"), {named(owner), named("count")})),
-                    1);
-                values.push_back(named(range));
-                if (!indexed) {
-                    insert.add(
-                        expr_stmt(call(scope_name(ops, "link"),
-                                       {ids, column(lookup, t.name), column(owner, t.reverse)})),
-                        1);
+                using enum LinkedTable::Layout;
+                auto const owner{named(t.name)};
+                if (t.layout == External) {
+                    auto const param{
+                        parameter(decorate_type(ctx.resolve(t.type), "", "&"), t.name)};
+                    insertion_params.push_back(param);
+                    params.push_back(param);
+                } else {
+                    auto const range{"new_" + t.name};
+                    ranges.add(instance_member(nested_type(ctx.resolve(t.type), "CompactView"),
+                                               store_text(t.name)),
+                               1);
+                    auto const append{
+                        t.layout == Dense
+                            ? call(scope_name(ops, "append"), {owner, named("count")})
+                            : member_call(owner, "append", {category, named("count")})};
+                    insert.add(variable("auto const", range, append), 1);
+                    values.push_back(named(range));
+                }
+                if (t.layout != Indexed) {
+                    auto const reverse{
+                        t.layout == Blocked
+                            ? member_call(member_call(owner, "view", {category}), t.reverse)
+                            : column(t.name, t.reverse)};
+                    insert.add(expr_stmt(call(scope_name(ops, "link"),
+                                              {ids, column(lookup, t.name), reverse})),
+                               1);
                     dense.push_back(i);
                 }
             }
-            std::vector<FunctionParameterId> params;
             if (dense.empty()) {
                 auto const keys{column(lookup, "keys")};
                 insert.add(expr_stmt(call(scope_name(ops, "index_keys"), {ids, keys})), 1);
@@ -274,7 +283,19 @@ class ModuleLowering : public CppIRBuilder {
                     }
                     auto const rows{named("rows")};
                     auto const slots{column(lookup, t.name)};
-                    if (i == dense.front()) {
+                    if (t.layout == LinkedTable::Layout::Blocked) {
+                        auto const reverse{
+                            member_call(member_call(named(t.name), "view", {category}), t.reverse)};
+                        retire.add(expr_stmt(call(scope_name(ops, "retire_block"),
+                                                  {named(t.name),
+                                                   category,
+                                                   reverse,
+                                                   keys,
+                                                   rows,
+                                                   slots,
+                                                   named("scratch")})),
+                                   1);
+                    } else if (i == dense.front()) {
                         retire.add(
                             expr_stmt(call(
                                 scope_name(ops, "retire"),
@@ -298,7 +319,7 @@ class ModuleLowering : public CppIRBuilder {
             members.add(header_function(add_function(
                             {.name = name("insert_" + prefix(c) + "s"),
                              .return_type = intern_type(result),
-                             .parameters = {parameter(id_span, "ids")},
+                             .parameters = insertion_params,
                              .implementation = {.kind = FunctionImplementationKind::body,
                                                 .body = insert.build()},
                              .flags = FunctionDefinition::header_definition})),

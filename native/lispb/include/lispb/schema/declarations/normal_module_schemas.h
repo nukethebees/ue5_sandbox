@@ -19,7 +19,7 @@ struct LinkedTable {
     TypeRefId type;
     TypeRefId row;
     std::string reverse;
-    enum class Layout { Dense, Indexed } layout;
+    enum class Layout { Dense, External, Blocked, Indexed } layout;
 };
 
 struct LinkedCategory {

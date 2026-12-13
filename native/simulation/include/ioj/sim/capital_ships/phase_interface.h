@@ -6,8 +6,6 @@
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/sim/capital_ships/phase_inputs.h"
 #include "ioj/sim/capital_ships/sim.h"
-#include "ioj/sim/entities/entity_tables.h"
-#include "ioj/sim/sim_clock.h"
 
 namespace ioj::sim::capital_ships {
 class InitialisationInterface {
@@ -16,23 +14,6 @@ class InitialisationInterface {
         : simulation_{new_target} {}
 
     void initialise(settings::PositiveHealth max_health) { simulation_.initialise(max_health); }
-
-    void update_entity_lookup_table(EntityTables& tables, SimClock const& clock) {
-        simulation_.update_entity_lookup_table(tables, clock);
-    }
-
-    friend sim::LevelSim;
-    Sim& simulation_;
-};
-
-class PreparationInterface {
-  private:
-    PreparationInterface(Sim& new_target)
-        : simulation_{new_target} {}
-
-    void prepare_tick(EntityTables& tables, SimClock const& clock) {
-        simulation_.prepare_tick(tables, clock);
-    }
 
     friend sim::LevelSim;
     Sim& simulation_;

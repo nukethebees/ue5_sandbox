@@ -34,7 +34,6 @@ class Mines {
     auto entities() const { return entities_.const_view(); }
 
   private:
-    void publish(EntityTables& tables) const;
     MineEntities entities_;
 };
 }

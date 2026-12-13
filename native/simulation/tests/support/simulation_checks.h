@@ -14,7 +14,7 @@ inline void expect_frame_reclaimed(FrameMemoryStats const& stats) {
 
 inline void expect_entity_unregistered(LevelSim const& simulation, EntityId const id) {
     SCOPED_TRACE(::testing::PrintToString(id));
-    EXPECT_EQ(observe_entity_row(simulation, id), EntityInstanceHandle::invalid_value);
+    EXPECT_EQ(observe_entity_row(simulation, id), invalid_entity_row);
     EXPECT_FALSE(observe_entity(simulation, id));
     EXPECT_FALSE(observe_live_entity(simulation, id));
 }

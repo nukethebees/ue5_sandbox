@@ -5,7 +5,6 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
@@ -46,11 +45,9 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
                                    level.entity_tables()};
     entities.missiles = level.missiles();
     entities.mines = level.mines();
-    if (auto const* player{level.player()}) {
-        auto const& transform{player->physical_state().transform};
-        entities.player = PlayerSpatialData{.id = player->unique_entity_id,
-                                            .location = Vector3f{transform.location},
-                                            .orientation = transform.rotation};
+    auto const player{level.entities().player};
+    if (player.id.is_valid()) {
+        entities.player = player;
     }
     uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
 }
@@ -58,7 +55,7 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
 /* **************************************** */
 // Overlap detection
 /* **************************************** */
-void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
+void CollisionSystem::detect_overlaps(EntityTables const& lookups,
                                       std::span<EntityId const> const overlap_candidates,
                                       EntityEntityOverlaps& entity_overlaps,
                                       EntityStaticOverlaps& static_overlaps,
@@ -77,13 +74,10 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     bounds.set_num(candidate_count);
 
     FrameArray<std::uint32_t> order{scratch_resource};
-    FrameArray<EntityInstanceHandle> handles{scratch_resource};
     order.set_num(candidate_count);
-    handles.set_num(candidate_count);
     FrameArray<EntityId> sorted{scratch_resource};
     sorted.set_num(candidate_count);
     auto const batch{group_entity_ids(overlap_candidates, sorted, order)};
-    lookups.lookup_handles(batch, handles);
     auto const built{uniform_grid_.entity_world_bounds()};
     auto const built_ids{built.entity_ids()};
     auto const min_points{built.view_min_points().resolve()};
@@ -92,7 +86,7 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     // Compact the sorted candidate order in place, keeping one row per live collision bound.
     std::uint32_t valid_count{};
     EntityId previous_id{};
-    for (auto const& run : batch.groups.populated()) {
+    for (auto const& run : batch.populated()) {
         // Bind the row mapping once for each populated entity-type run.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -103,24 +97,37 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
 #pragma clang diagnostic pop
 #endif
         auto const end{run.rows.end()};
-        for (auto index{run.rows.offset}; index < end; ++index) {
-            auto const candidate{order[index]};
-            auto const id{overlap_candidates[candidate]};
-            if (id == previous_id) {
-                continue;
+        auto const collect{[&](auto local_row) {
+            for (auto index{run.rows.offset}; index < end; ++index) {
+                auto const candidate{order[index]};
+                auto const id{overlap_candidates[candidate]};
+                if (id == previous_id) {
+                    continue;
+                }
+                previous_id = id;
+                auto const local{local_row(id.index())};
+                if (local >= rows.size()) {
+                    continue;
+                }
+                auto const row{rows[local]};
+                if (row == invalid_entity_aabb_row || built_ids[row] != id) {
+                    continue;
+                }
+                order[valid_count] = candidate;
+                bounds[valid_count] = {min_points[row], max_points[row]};
+                ++valid_count;
             }
-            previous_id = id;
-            auto const handle{handles[candidate]};
-            if (!handle.is_valid() || handle.index() >= rows.size()) {
-                continue;
-            }
-            auto const row{rows[handle.index()]};
-            if (row == invalid_entity_aabb_row || built_ids[row] != id) {
-                continue;
-            }
-            order[valid_count] = candidate;
-            bounds[valid_count] = {min_points[row], max_points[row]};
-            ++valid_count;
+        }};
+        if (run.type == EntityType::PlayerShip) {
+            collect([](std::uint32_t slot) { return slot; });
+        } else {
+            lookups.with_rows(run.type, [&](auto primary) {
+                collect([primary](std::uint32_t slot) {
+                    return slot < primary.size() && primary[slot].is_valid()
+                             ? primary[slot].index()
+                             : invalid_entity_aabb_row;
+                });
+            });
         }
     }
 

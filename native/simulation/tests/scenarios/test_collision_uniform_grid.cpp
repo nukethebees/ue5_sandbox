@@ -794,7 +794,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
     {
         TraceFixture authoritative{initial_locations, aabb_half_extents};
         auto owner{authoritative.owners.capitals.view()};
-        set_vector(owner.view_locations(), 0, moved_location);
+        authoritative.owners.set_location(owner.entity_ids()[0], moved_location);
         check_traces(authoritative, initial_cases);
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const owner_cases{{
@@ -805,8 +805,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
              {{moved_location.x() - aabb_half_extents.x(), 0.f, 0.f}}},
         }};
         check_traces(authoritative, owner_cases);
-        authoritative.owners.health_table.view<EntityType::CapitalShip>().set_health(
-            owner.entity_ids()[0], Health{0});
+        authoritative.owners.entity_tables.health_view(EntityType::CapitalShip)
+            .health(owner.entity_ids()[0]) = Health{0};
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const dead_owner_cases{{
             {"Rebuild removes dead owners before subsequent queries",

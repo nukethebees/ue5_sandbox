@@ -72,7 +72,10 @@
 
 (type native_team :spelling "::ioj::Team" :header "ioj/levels/team.h" :pass-by value)
 
-(type native_health :spelling "Health" :header "ioj/sim/entities/health.h" :pass-by value)
+(type native_health
+  :spelling "::ioj::sim::Health"
+  :header "ioj/sim/entities/health.h"
+  :pass-by value)
 
 ; The explicit constructor and private representation remain owned by C++.
 
@@ -192,7 +195,6 @@
 
 (types-from-header "ioj/sim/fighters/phase_inputs.h"
   ()
-  (fighters_preparation_inputs "PreparationInputs")
   (fighters_thinking_inputs "ThinkingInputs")
   (fighters_action_inputs "ActionInputs")
   (fighters_resolution_inputs "ResolutionInputs")

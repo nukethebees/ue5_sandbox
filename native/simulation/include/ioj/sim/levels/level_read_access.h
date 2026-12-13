@@ -6,6 +6,7 @@
 namespace ioj::sim {
 class EntityLedger;
 struct EntityTables;
+struct EntityAccess;
 struct LevelSim;
 struct SimClock;
 
@@ -42,6 +43,7 @@ class LevelReadAccess {
     auto frame_events() const -> SimulationFrameEvents const&;
     auto clock() const -> SimClock const&;
     auto entity_ledger() const -> EntityLedger const&;
+    auto entities() const -> EntityAccess;
     auto entity_tables() const -> EntityTables const&;
     auto interpolation_alpha() const -> double;
   private:

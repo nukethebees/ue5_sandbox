@@ -10,7 +10,6 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
-#include "ioj/vectors3f.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,27 +27,17 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      EntityId,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      std::uint8_t,
-                                      std::uint8_t,
-                                      std::uint64_t,
-                                      EntityId>;
+using Columns = soa_storage_detail::
+    SchemaColumns<EntityId, std::uint8_t, std::uint8_t, std::uint64_t, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto separated(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
-    auto resolved_deaths(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
-    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto separated(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto resolved_deaths(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
 };
 
 /* **************************************** */
@@ -66,35 +55,14 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t directions_xs_column{3ULL};
-    static constexpr std::size_t directions_ys_column{4ULL};
-    static constexpr std::size_t directions_zs_column{5ULL};
-    static constexpr std::size_t entity_ids_column{6ULL};
-    static constexpr std::size_t velocities_xs_column{7ULL};
-    static constexpr std::size_t velocities_ys_column{8ULL};
-    static constexpr std::size_t velocities_zs_column{9ULL};
-    static constexpr std::size_t separated_column{10ULL};
-    static constexpr std::size_t resolved_deaths_column{11ULL};
-    static constexpr std::size_t remaining_ticks_column{12ULL};
-    static constexpr std::size_t instigator_ids_column{13ULL};
+    static constexpr std::size_t entity_ids_column{0ULL};
+    static constexpr std::size_t separated_column{1ULL};
+    static constexpr std::size_t resolved_deaths_column{2ULL};
+    static constexpr std::size_t remaining_ticks_column{3ULL};
+    static constexpr std::size_t instigator_ids_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& directions_view{source.view_directions()};
-        auto const& velocities_view{source.view_velocities()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    directions_view.xs(),
-                    directions_view.ys(),
-                    directions_view.zs(),
-                    source.entity_ids(),
-                    velocities_view.xs(),
-                    velocities_view.ys(),
-                    velocities_view.zs(),
+        return func(source.entity_ids(),
                     source.separated(),
                     source.resolved_deaths(),
                     source.remaining_ticks(),
@@ -121,11 +89,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (8 logical, 14 physical):
-// locations: Vector3f (3 x float)
-// directions: Vector3f (3 x float)
+// Columns (5 logical, 5 physical):
 // entity_ids: EntityId
-// velocities: Vector3f (3 x float)
 // separated: std::uint8_t
 // resolved_deaths: std::uint8_t
 // remaining_ticks: std::uint64_t

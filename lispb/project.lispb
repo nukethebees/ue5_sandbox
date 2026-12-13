@@ -131,8 +131,6 @@
 
   (module task-handles "lispb/schema/task_handles.lispb" :imports (packed-index-handle))
 
-  (module entity-instance-handle "lispb/schema/entity_instance_handle.lispb")
-
   (module health "lispb/schema/health.lispb")
 
   (module sim-tick "lispb/schema/sim_tick.lispb")
@@ -168,9 +166,9 @@
       native-traces native-collision native-entity-cell-data native-world-aabbs
       native-entity-life-state native-direct-damage-events native-entity-death-info
       native-entity-history native-entity-type native-simulation-enums native-entity-id
-      task-instruction task-handles entity-instance-handle health sim-tick level-events
-      collision-scalars query-results fighter-navigation-types native-vectors native-rotators
-      level-definition batch-game sandbox-ismc facades player-input settings)
+      task-instruction task-handles health sim-tick level-events collision-scalars query-results
+      fighter-navigation-types native-vectors native-rotators level-definition batch-game
+      sandbox-ismc facades player-input settings)
     :artifact ("LevelScripts/Settings/REFERENCE.md"
       (settings application user-settings spark-range))
     :types sandbox-types

@@ -92,7 +92,6 @@
 (import native-entity-id native_entity_id)
 (import task-instruction task_instruction)
 (import task-handles task_instruction_handle task_id)
-(import entity-instance-handle entity_instance_handle)
 (import health health)
 (import sim-tick sim_tick)
 (import level-events
@@ -107,6 +106,7 @@
 (import native-rotators native_rotators_3f)
 (import level-definition level_runtime_events_change_points_events level_spawn_tables)
 (import batch-game
+  display_rows
   simulation_tables
   fighters_soa
   capital_ships_soa

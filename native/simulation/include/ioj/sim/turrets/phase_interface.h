@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/sim/entities/entity_tables.h"
 #include "ioj/sim/sim_clock.h"
 #include "ioj/sim/turrets/phase_inputs.h"
 #include "ioj/sim/turrets/sim.h"
@@ -19,10 +18,6 @@ class InitialisationInterface {
         simulation_.initialise(config, clock);
     }
 
-    void update_entity_lookup_table(EntityTables& tables, SimClock const& clock) {
-        simulation_.update_entity_lookup_table(tables, clock);
-    }
-
     friend sim::LevelSim;
     Sim& simulation_;
 };
@@ -32,9 +27,7 @@ class PreparationInterface {
     PreparationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void prepare_tick(EntityTables& tables, SimClock const& clock) {
-        simulation_.prepare_tick(tables, clock);
-    }
+    void prepare_tick() { simulation_.prepare_tick(); }
 
     friend sim::LevelSim;
     Sim& simulation_;

@@ -8,7 +8,6 @@
 #include <ioj/sim/collision/grid_traversal.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -113,7 +112,6 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     begin_entity_grid();
     auto& storage{entity_storage_};
     auto const& [capitals, fighters, turrets, tables, player, mines, missiles]{entities};
-    auto const& health{tables.health};
     auto const& shared{tables.shared};
     auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
                                 turrets.num() + missiles.num() + mines.num() + (player ? 1u : 0u)};
@@ -124,7 +122,8 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
 
     auto const append_batch{[&](EntityType const type,
                                 std::span<EntityId const> const ids,
-                                vectors3f::ConstView const locations,
+                                auto locations,
+                                auto location_rows,
                                 HealthConstView const healths,
                                 auto orientation_at) {
         auto& rows{storage.entity_row_to_aabb_row[type]};
@@ -136,9 +135,12 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                 output,
                 output_row++,
                 ids[row],
-                make_entity_world_bounds(entity_aabbs, type, locations[row], orientation_at(row)));
+                make_entity_world_bounds(entity_aabbs,
+                                         type,
+                                         locations[location_rows[ids[row].index()].index()],
+                                         orientation_at(ids[row].index())));
         }};
-        if (healths.is_empty()) {
+        if (healths.healths.empty()) {
             for (std::uint32_t row{}; row < count; ++row) {
                 append_row(row);
             }
@@ -153,7 +155,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     }};
     auto& player_rows{storage.entity_row_to_aabb_row[EntityType::PlayerShip]};
     player_rows.assign(player ? 1u : 0u, invalid_entity_aabb_row);
-    if (player && is_alive(health.health(player->id))) {
+    if (player && player->id.is_valid()) {
         player_rows[0] = output_row;
         write_entity_bounds(
             output,
@@ -162,48 +164,47 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
             make_entity_world_bounds(
                 entity_aabbs, EntityType::PlayerShip, player->location, player->orientation));
     }
+    auto const stationary{shared.stationary.const_view().view_locations().resolve()};
+    auto const moving{shared.motion.const_view().view_locations().resolve()};
+    auto const fixed{shared.fixed.const_view().view_orientations().resolve()};
+    auto const turning{shared.turning.const_view().view_current().resolve()};
+    auto const orientation{[](auto orientations, auto rows) {
+        return [=](std::uint32_t slot) { return orientations[rows[slot].index()]; };
+    }};
+    auto const missile{shared.missile_lookup.const_view()};
+    auto const capital{shared.capital_ship_lookup.const_view()};
+    auto const turret{shared.turret_lookup.const_view()};
+    auto const fighter{shared.fighter_lookup.const_view()};
     append_batch(EntityType::Mine,
                  mines.entity_ids(),
-                 mines.view_locations().resolve(),
+                 stationary,
+                 shared.mine_lookup.const_view().stationary(),
                  {},
                  [](std::uint32_t) { return Quaternion4f{}; });
-    auto const missile_directions{missiles.view_directions().resolve()};
     append_batch(EntityType::Missile,
                  missiles.entity_ids(),
-                 missiles.view_locations().resolve(),
+                 moving,
+                 missile.motion(),
                  {},
-                 [missile_directions](std::uint32_t row) {
-                     return quaternion_from_forward(missile_directions[row]);
-                 });
-    auto const fixed{shared.fixed.const_view().view_orientations().resolve()};
-    append_batch(
-        EntityType::CapitalShip,
-        capitals.entity_ids(),
-        capitals.view_locations().resolve(),
-        health.const_view<EntityType::CapitalShip>(),
-        [&](std::uint32_t row) {
-            auto const id{capitals.entity_ids()[row]};
-            return fixed[shared.capital_ship_lookup.const_view().fixed()[id.index()].index()];
-        });
+                 orientation(fixed, missile.fixed()));
+    append_batch(EntityType::CapitalShip,
+                 capitals.entity_ids(),
+                 stationary,
+                 capital.stationary(),
+                 tables.health_view(EntityType::CapitalShip),
+                 orientation(fixed, capital.fixed()));
     append_batch(EntityType::Turret,
                  turrets.entity_ids(),
-                 turrets.view_locations().resolve(),
-                 health.const_view<EntityType::Turret>(),
-                 [&](std::uint32_t row) {
-                     auto const id{turrets.entity_ids()[row]};
-                     return fixed[shared.turret_lookup.const_view().fixed()[id.index()].index()];
-                 });
-    auto const turning{shared.turning.const_view().view_current().resolve()};
-    append_batch(
-        EntityType::Fighter,
-        fighters.entity_ids(),
-        fighters.view_locations().resolve(),
-        health.const_view<EntityType::Fighter>(),
-        [&](std::uint32_t row) {
-            auto const id{fighters.entity_ids()[row]};
-            return turning[shared.fighter_lookup.const_view().turning()[id.index()].index()];
-        });
-
+                 stationary,
+                 turret.stationary(),
+                 tables.health_view(EntityType::Turret),
+                 orientation(fixed, turret.fixed()));
+    append_batch(EntityType::Fighter,
+                 fighters.entity_ids(),
+                 moving,
+                 fighter.motion(),
+                 tables.health_view(EntityType::Fighter),
+                 orientation(turning, fighter.turning()));
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();
 }
@@ -482,7 +483,7 @@ auto CollisionUniformGrid::overlaps_impl(
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
                                        TraceHits::CompactView const& hits,
                                        std::span<EntityId const> const ignored_entities,
-                                       EntityLookupTables const* const lookups) const {
+                                       EntityAccess const* const lookups) const {
     if (ignored_entities.empty()) {
         trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
             traces, hits, {}, {}, lookups);
@@ -530,7 +531,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                                             TraceHits::CompactView const hits,
                                             std::span<EntityId const> const ignored_entities,
                                             Vector3f const moving_half_extent,
-                                            EntityLookupTables const* const lookups) const {
+                                            EntityAccess const* const lookups) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::trace_aabbs_impl");
 
     traces.validate();
@@ -614,7 +615,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
-                    if (lookups && !lookups->has_live_handle(id)) {
+                    if (lookups && !lookups->contains(id)) {
                         continue;
                     }
                     if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {

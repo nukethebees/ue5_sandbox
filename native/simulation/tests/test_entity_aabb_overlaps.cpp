@@ -49,7 +49,7 @@ struct OverlapFixture {
     void detect_overlaps(std::span<EntityId const> overlap_candidates) {
         {
             FrameScratchScope scratch_scope{frame_memory};
-            query_manager.detect_overlaps(owners.entity_tables.lookups,
+            query_manager.detect_overlaps(owners.entity_tables,
                                           overlap_candidates,
                                           entity_overlaps,
                                           static_overlaps,
@@ -172,18 +172,18 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
         << "A dynamic-only overlap produces no static record";
 
     auto owner{fixture.owners.capitals.view()};
-    set_vector(owner.view_locations(), 0, {{300.f, 0.f, 0.f}});
-    set_vector(owner.view_locations(), 1, {{315.f, 0.f, 0.f}});
+    fixture.owners.set_location(owner.entity_ids()[0], {{300.f, 0.f, 0.f}});
+    fixture.owners.set_location(owner.entity_ids()[1], {{315.f, 0.f, 0.f}});
     fixture.refresh_and_detect_overlaps(handles);
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};
     std::array<EntityId, 2> nearby{};
     EXPECT_EQ(queries.collect_non_team_entities_in_range(
-                  fixture.owners.entity_tables, {{300.f, 0.f, 0.f}}, Team::Blue, 10.f, nearby),
+                  fixture.owners.access(), {{300.f, 0.f, 0.f}}, Team::Blue, 10.f, nearby),
               1);
     EXPECT_EQ(nearby[0], stationary);
     std::array<EntityId, 2> nearby_ids{};
-    EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.entity_tables.lookups,
+    EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.access(),
                                                         {{300.f, 0.f, 0.f}},
                                                         EntityType::CapitalShip,
                                                         20.f,
@@ -191,12 +191,12 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
                                                         nearby_ids),
               1);
     EXPECT_EQ(nearby_ids[0], moved);
-    fixture.owners.health_table.view<EntityType::CapitalShip>().set_health(owner.entity_ids()[0],
-                                                                           Health{0});
+    fixture.owners.entity_tables.health_view(EntityType::CapitalShip)
+        .health(owner.entity_ids()[0]) = Health{0};
     fixture.owners.publish();
     fixture.owners.refresh(fixture.query_manager);
     EXPECT_EQ(queries.collect_non_team_entities_in_range(
-                  fixture.owners.entity_tables, {{300.f, 0.f, 0.f}}, Team::Blue, 20.f, nearby),
+                  fixture.owners.access(), {{300.f, 0.f, 0.f}}, Team::Blue, 20.f, nearby),
               0);
     fixture.refresh_and_detect_overlaps(handles);
     EXPECT_EQ(fixture.entity_overlaps.num(), 0)

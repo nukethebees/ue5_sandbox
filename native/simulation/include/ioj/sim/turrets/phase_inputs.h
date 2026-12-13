@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <cstdint>
@@ -26,7 +27,7 @@ struct Sim;
 
 namespace ioj::sim::turrets {
 struct ThinkingInputs {
-    EntityTables const& tables;
+    EntityAccess access;
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;

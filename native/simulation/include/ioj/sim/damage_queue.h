@@ -3,7 +3,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/direct_damage_events.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/index_span.h>
 
@@ -32,7 +32,7 @@ class DamageQueue {
         events_.reset();
         spans_ = {};
     }
-    void prepare(EntityLookupTables const& indexes, FrameMemoryResource* scratch_resource);
+    void prepare(EntityAccess const& access, FrameMemoryResource* scratch_resource);
     auto events_for(EntityType type) const -> DirectDamageEvents::CompactConstView {
         auto const span{spans_[type]};
         return events_.const_view(span.offset, span.count);

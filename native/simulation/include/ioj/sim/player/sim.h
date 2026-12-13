@@ -3,8 +3,6 @@
 #include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
@@ -85,8 +83,8 @@ struct Sim {
     // Health and status
     /* **************************************** */
     void add_health(Health delta);
-    [[nodiscard]] auto health(HealthTable const& health_table) const -> ShipHealth;
-    [[nodiscard]] auto is_alive(HealthTable const& health_table) const -> bool;
+    [[nodiscard]] auto health() const -> ShipHealth;
+    [[nodiscard]] auto is_alive() const -> bool;
 
     auto speed() const noexcept -> float;
     auto energy() const -> float;
@@ -116,12 +114,10 @@ struct Sim {
     // Tick phases
     /* **************************************** */
     void initialise(PlayerSpawnData const& spawn,
-                    EntityTables& tables,
                     EntityLedger& ledger,
                     SimClock const& clock,
                     float missile_cooldown);
-    void update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock);
-    void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
+    void prepare_tick(float dt);
     void think(float dt, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
     void generate_fire_commands();
@@ -163,7 +159,7 @@ struct Sim {
     enum class SecondaryFire : std::uint8_t { Idle, Requested };
     SecondaryFire secondary_fire_{};
     PlayerSimConfig config_{};
-    Health max_health_{1000};
+    ShipHealth health_{};
     PlayerInputEvents input_queue_;
     std::pmr::vector<Health> health_changes_;
 };

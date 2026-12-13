@@ -47,7 +47,6 @@ namespace ioj::sim::player {
 /* **************************************** */
 // Level initialisation
 void Sim::initialise(PlayerSpawnData const& spawn,
-                     EntityTables& tables,
                      EntityLedger& ledger,
                      SimClock const& clock,
                      float missile_cooldown) {
@@ -63,15 +62,8 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     right_socket = spawn.right_socket;
     middle_socket = spawn.middle_socket;
     laser_mode = spawn.laser_mode;
-    max_health_ = spawn.health.max_health;
+    health_ = spawn.health;
     ledger.record_spawns(EntityType::PlayerShip, team, spawn.health.health, {&unique_entity_id, 1});
-    tables.shared.insert_player_ships({&unique_entity_id, 1}).teams.teams()[0] = team;
-    auto const initial_health{spawn.health.health};
-    tables.health.initialise_entities<EntityType::PlayerShip>({&unique_entity_id, 1},
-                                                              initial_health);
-
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::initialise");
-
     state_.physical.velocity = Vector3f{};
     state_.resources.thrust_energy = config_.thrust_energy_max;
     state_.controller = {};
@@ -107,12 +99,7 @@ Sim::Sim(std::pmr::memory_resource& memory)
 // Tick phases
 /* **************************************** */
 // Preparation
-void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock) {
-    assert(is_preparation_mutation_allowed(clock));
-
-    tables.publish<EntityType::PlayerShip>({&unique_entity_id, 1});
-}
-void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
+void Sim::prepare_tick(float const dt) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::prepare_tick");
 
     if (laser_cooldown_ > 0) {
@@ -122,8 +109,6 @@ void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clo
         --missile_cooldown_;
     }
     state_.controller.elapsed_since_spawn += dt;
-
-    update_entity_lookup_table(tables, clock);
 }
 
 // Thinking
@@ -209,14 +194,13 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
     auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip)};
-    auto& health_table{inputs.health_table};
-    auto const original_health{health_table.health(unique_entity_id)};
+    auto const original_health{health_.health};
     auto health{original_health};
     for (auto const delta : health_changes_) {
         if (is_dead(health)) {
             break;
         }
-        health = std::min(Health{health.value() + delta.value()}, max_health_);
+        health = std::min(Health{health.value() + delta.value()}, health_.max_health);
     }
 
     health_changes_.clear();
@@ -241,7 +225,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
         }
     }
 
-    health_table.set_health(unique_entity_id, health);
+    health_.health = health;
 
     if (sim::is_alive(original_health) && is_dead(health)) {
         inputs.deaths.add(killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown,
@@ -473,12 +457,12 @@ void Sim::add_health(Health const delta) {
     health_changes_.push_back(delta);
 }
 
-auto Sim::health(HealthTable const& health_table) const -> ShipHealth {
-    return {health_table.health(unique_entity_id), max_health_};
+auto Sim::health() const -> ShipHealth {
+    return health_;
 }
 
-auto Sim::is_alive(HealthTable const& health_table) const -> bool {
-    return unique_entity_id.is_valid() && sim::is_alive(health_table.health(unique_entity_id));
+auto Sim::is_alive() const -> bool {
+    return unique_entity_id.is_valid() && sim::is_alive(health_.health);
 }
 
 auto Sim::speed() const noexcept -> float {

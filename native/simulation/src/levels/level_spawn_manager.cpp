@@ -3,7 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
-#include <ioj/sim/entities/entity_instance_handle.h>
+#include <ioj/sim/entities/simulation_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_entity_ref.h>
@@ -126,19 +126,21 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
     }
 }
 
-void LevelSpawnManager::queue_fighter_spawns(
-    float const dt,
-    CapitalEntityData::CompactConstView const capitals,
-    std::span<EntityInstanceHandle const> const capital_handles,
-    collision::EntityAABBs const& bounds) {
+void LevelSpawnManager::queue_fighter_spawns(float const dt,
+                                             EntityTables const& tables,
+                                             collision::EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
+    auto const lookup{tables.shared.capital_ship_lookup.const_view()};
+    auto const capital_handles{lookup.capitals()};
+    auto const stationary{lookup.stationary()};
+    auto const fixed{lookup.fixed()};
     std::erase_if(fighter_spawn_sources_, [capital_handles](FighterSpawnSource const& source) {
         return !capital_handles[source.capital_id.index()].is_valid();
     });
 
-    auto const locations{capitals.view_locations().resolve()};
-    auto const rotations{capitals.view_rotations().resolve()};
-    auto const teams{capitals.teams()};
+    auto const locations{tables.shared.stationary.const_view().view_locations().resolve()};
+    auto const rotations{tables.shared.fixed.const_view().view_orientations().resolve()};
+    auto const teams{tables.teams(EntityType::CapitalShip)};
 
     for (auto& source : fighter_spawn_sources_) {
         source.remaining_delay -= dt;
@@ -147,15 +149,14 @@ void LevelSpawnManager::queue_fighter_spawns(
         }
 
         source.remaining_delay = source.cooldown;
-        auto const handle{capital_handles[source.capital_id.index()]};
-        auto const team{teams[handle.index()]};
+        auto const slot{source.capital_id.index()};
+        auto const team{teams[slot]};
         if (fighters_per_carrier_launch_ == 0) {
             continue;
         }
 
-        auto const index{handle.index()};
-        auto const location{vector_at(locations, index)};
-        auto const rotation{rotations[index]};
+        auto const location{locations[stationary[slot].index()]};
+        auto const rotation{rotations[fixed[slot].index()]};
         carrier_launches_.push_back(
             {team,
              fighter_launch_frame(

@@ -32,12 +32,12 @@ static_assert(requires(LevelSim& simulation) {
     { simulation.player_ship_simulation() } -> std::same_as<player::Sim const*>;
 });
 
-static_assert(
-    std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<capital_ships::Sim const&>().get_entities().view_locations().xs()
-                     [0])>>);
+static_assert(std::is_const_v<std::remove_reference_t<decltype(std::declval<EntityTables const&>()
+                                                                   .shared.stationary.const_view()
+                                                                   .view_locations()
+                                                                   .xs()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
-                  decltype(std::declval<fighters::Sim const&>().entities().teams()[0])>>);
+                  decltype(std::declval<EntityTables const&>().teams(EntityType::Fighter)[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<SimulationFrameEvents const&>().turret_changes.ids()[0])>>);
 static_assert(
@@ -140,10 +140,10 @@ void kill_enemy(LevelSim& simulation) {
 
 void expect_health_mappings(LevelSim const& simulation) {
     auto const world{simulation.read_access()};
-    auto const& table{simulation.entity_tables().health};
+    auto const& table{simulation.entity_tables()};
     auto validate = [&]<EntityType Type>(auto const& entities, HealthConstView const healths) {
-        auto const direct{table.const_view<Type>()};
-        EXPECT_EQ(direct.values().data(), healths.values().data());
+        auto const direct{table.health_view(Type)};
+        EXPECT_EQ(direct.healths.data(), healths.healths.data());
         for (auto const id : entities.entity_ids()) {
             EXPECT_EQ(direct.health(id), healths.health(id));
         }
@@ -151,17 +151,11 @@ void expect_health_mappings(LevelSim const& simulation) {
 
     validate.operator()<EntityType::CapitalShip>(
         world.capitals().get_entities(),
-        world.entity_tables().health.const_view<EntityType::CapitalShip>());
+        world.entity_tables().health_view(EntityType::CapitalShip));
     validate.operator()<EntityType::Fighter>(
-        world.fighters().entities(),
-        simulation.entity_tables().health.const_view<EntityType::Fighter>());
-    validate.operator()<EntityType::Turret>(
-        world.turrets().get_entities(),
-        world.entity_tables().health.const_view<EntityType::Turret>());
-    if (auto const* const player{simulation.player_ship_simulation()}) {
-        EXPECT_EQ(table.health(player->unique_entity_id),
-                  player->health(simulation.entity_tables().health).health);
-    }
+        world.fighters().entities(), simulation.entity_tables().health_view(EntityType::Fighter));
+    validate.operator()<EntityType::Turret>(world.turrets().get_entities(),
+                                            world.entity_tables().health_view(EntityType::Turret));
 }
 }
 
@@ -391,9 +385,7 @@ TEST(NativeSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumed
     simulation.advance(period);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     auto const& ledger{simulation.entity_ledger()};
-    auto const teams{
-        ledger.history().teams().subspan(entity_identity_offsets[EntityType::CapitalShip],
-                                         ledger.issued_counts()[EntityType::CapitalShip])};
+    auto const teams{simulation.entity_tables().teams(EntityType::CapitalShip)};
     EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(), events));
     EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
@@ -544,10 +536,7 @@ TEST(NativeSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTer
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     expect_health_mappings(simulation);
-    auto const& ledger{simulation.entity_ledger()};
-    auto const teams{
-        ledger.history().teams().subspan(entity_identity_offsets[EntityType::CapitalShip],
-                                         ledger.issued_counts()[EntityType::CapitalShip])};
+    auto const teams{simulation.entity_tables().teams(EntityType::CapitalShip)};
     EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(),
                                    std::array{second_spawn, first_spawn}));
@@ -812,21 +801,23 @@ TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
     auto const* player{simulation.player_ship_simulation()};
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 5)
         << "Every compiled initial entity is registered";
-    auto const& health_table{simulation.entity_tables().health};
-    EXPECT_EQ(health_table.health(player->unique_entity_id),
-              player->health(simulation.entity_tables().health).health)
-        << "Player health is stored in the world health table";
+    auto const& health_table{simulation.entity_tables()};
+    ASSERT_NE(player, nullptr);
+    EXPECT_TRUE(player->is_alive());
     auto const& turret_view{simulation.turrets()};
     auto const turrets{turret_view.get_entities()};
     auto const turret_count{turrets.num()};
-    auto const turret_teams{turrets.teams()};
+    auto const turret_teams{health_table.teams(EntityType::Turret)};
+    auto const fixed{health_table.shared.turret_lookup.const_view().fixed()};
+    auto const rotations{health_table.shared.fixed.const_view().view_orientations().zs()};
     auto const turret_ids{turrets.entity_ids()};
-    auto const turret_healths{health_table.const_view<EntityType::Turret>()};
+    auto const turret_healths{health_table.health_view(EntityType::Turret)};
     for (std::uint32_t i{}; i < turret_count; ++i) {
-        auto const rotated{turret_teams[i] == Team::Green};
+        auto const rotated{turret_teams[turret_ids[i].index()] == Team::Green};
         EXPECT_EQ(turret_healths.health(turret_ids[i]).value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
-        EXPECT_NEAR(turrets.view_rotations().zs()[i], rotated ? 0.70710678f : 0.f, 1.e-6f)
+        EXPECT_NEAR(
+            rotations[fixed[turret_ids[i].index()].index()], rotated ? 0.70710678f : 0.f, 1.e-6f)
             << "Compiled turret rotation is retained";
     }
 
@@ -844,8 +835,8 @@ TEST(NativeSimulation, PlayerPreservesPartialSpawnHealth) {
 
     auto const* const player{simulation.player_ship_simulation()};
     ASSERT_NE(player, nullptr);
-    EXPECT_EQ(player->health(simulation.entity_tables().health).health.value(), 50);
-    EXPECT_EQ(player->health(simulation.entity_tables().health).max_health.value(), 100);
+    EXPECT_EQ(player->health().health.value(), 50);
+    EXPECT_EQ(player->health().max_health.value(), 100);
 }
 
 TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings) {
@@ -932,7 +923,7 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.fighters().num_instances(), fighter_count_before - 2);
     EXPECT_EQ(simulation.turrets().num_instances(), 1);
-    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables().health).health));
+    EXPECT_TRUE(is_dead(player->health().health));
     expect_entity_unregistered(simulation, player->unique_entity_id);
 
     simulation.advance(tick_period);

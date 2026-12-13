@@ -3,10 +3,8 @@
 
 #pragma once
 
-#include "ioj/sim/entities/entity_tables.h"
 #include "ioj/sim/player/phase_inputs.h"
 #include "ioj/sim/player/sim.h"
-#include "ioj/sim/sim_clock.h"
 
 namespace ioj::sim::player {
 class InitialisationInterface {
@@ -15,11 +13,10 @@ class InitialisationInterface {
         : simulation_{new_target} {}
 
     void initialise(PlayerSpawnData const& spawn,
-                    EntityTables& tables,
                     EntityLedger& ledger,
                     SimClock const& clock,
                     float missile_cooldown) {
-        simulation_.initialise(spawn, tables, ledger, clock, missile_cooldown);
+        simulation_.initialise(spawn, ledger, clock, missile_cooldown);
     }
 
     friend sim::LevelSim;
@@ -31,9 +28,7 @@ class PreparationInterface {
     PreparationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
-        simulation_.prepare_tick(dt, tables, clock);
-    }
+    void prepare_tick(float const dt) { simulation_.prepare_tick(dt); }
 
     friend sim::LevelSim;
     Sim& simulation_;

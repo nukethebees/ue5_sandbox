@@ -34,6 +34,19 @@ auto LevelReadAccess::clock() const -> SimClock const& {
 auto LevelReadAccess::entity_ledger() const -> EntityLedger const& {
     return level_.entity_ledger();
 }
+auto LevelReadAccess::entities() const -> EntityAccess {
+    auto const* ship{player()};
+    if (!ship) {
+        return {entity_tables()};
+    }
+    auto const& physical{ship->physical_state()};
+    return {entity_tables(),
+            {ship->is_alive() ? ship->unique_entity_id : EntityId{},
+             physical.transform.location,
+             physical.transform.rotation,
+             physical.velocity,
+             ship->team}};
+}
 auto LevelReadAccess::entity_tables() const -> EntityTables const& {
     return level_.entity_tables();
 }

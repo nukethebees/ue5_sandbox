@@ -93,7 +93,7 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::array<EntityId, 4> targets{};
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
-        simulation.entity_tables(), {}, Team::Red, 5000.f, targets)};
+        simulation.read_access().entities(), {}, Team::Red, 5000.f, targets)};
     EXPECT_GE(count, 3U);
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
@@ -148,7 +148,7 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
     LevelSim simulation{
         std::move(inputs), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const& health{simulation.entity_tables().health};
+    auto const& health{simulation.entity_tables()};
     auto const initial{health.health(id).value()};
     simulation.start();
     advance_ticks(simulation, 1);
@@ -203,11 +203,11 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     ASSERT_EQ(simulation.missiles().num(), 1U);
-    auto const first{simulation.missiles().view_locations().resolve()[0]};
+    auto const first{simulation.entity_tables().location(simulation.missiles().entity_ids()[0])};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 58);
     ASSERT_EQ(simulation.missiles().num(), 1U);
-    auto const second{simulation.missiles().view_locations().resolve()[0]};
+    auto const second{simulation.entity_tables().location(simulation.missiles().entity_ids()[0])};
     EXPECT_NEAR(second.x() - first.x(), 50000.f * 58.f / 60.f, 1.f);
     EXPECT_FLOAT_EQ(first.y(), second.y());
     EXPECT_FLOAT_EQ(first.z(), second.z());
@@ -223,19 +223,19 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const initial{simulation.entity_tables().health.health(id)};
+    auto const initial{simulation.entity_tables().health(id)};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
-    auto const contact_health{simulation.entity_tables().health.health(id)};
+    auto const contact_health{simulation.entity_tables().health(id)};
     EXPECT_LT(contact_health, initial);
     EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
     advance_ticks(simulation, 1);
     auto const& blasts{simulation.read_access().frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
-    EXPECT_LT(simulation.entity_tables().health.health(id), contact_health);
+    EXPECT_LT(simulation.entity_tables().health(id), contact_health);
 }
 
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
@@ -284,20 +284,19 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
         make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const& ship{player_sim(simulation)};
     auto const id{ship.unique_entity_id};
-    simulation.add_player_health(
-        Health{-ship.health(simulation.entity_tables().health).health.value()});
+    simulation.add_player_health(Health{-ship.health().health.value()});
     simulation.add_player_health(Health{10});
 
     auto const& events{simulation.read_access().frame_events()};
     simulation.advance(simulation.clock().tick_period());
-    EXPECT_TRUE(ship.is_alive(simulation.entity_tables().health));
+    EXPECT_TRUE(ship.is_alive());
     EXPECT_EQ(events.deaths.num(), 0u);
 
     simulation.start();
     simulation.advance(0.0);
-    EXPECT_TRUE(ship.is_alive(simulation.entity_tables().health));
+    EXPECT_TRUE(ship.is_alive());
     advance_ticks(simulation, 1);
-    EXPECT_FALSE(ship.is_alive(simulation.entity_tables().health));
+    EXPECT_FALSE(ship.is_alive());
     ASSERT_EQ(events.deaths.num(), 1u);
     EXPECT_EQ(events.deaths.victims()[0], id);
     auto const& ledger{simulation.entity_ledger()};

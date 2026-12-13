@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -30,7 +29,7 @@ struct Sim;
 
 namespace ioj::sim {
 class LevelEventManager;
-struct EntityInstanceHandle;
+struct EntityTables;
 struct SpawnContext;
 
 struct EntityFrameChanges;
@@ -76,8 +75,7 @@ class LevelSpawnManager {
                        LevelEventManager const& events,
                        LevelSpawnContext const& level);
     void queue_fighter_spawns(float dt,
-                              CapitalEntityData::CompactConstView capitals,
-                              std::span<EntityInstanceHandle const> capital_handles,
+                              EntityTables const& tables,
                               collision::EntityAABBs const& bounds);
     void commit_carrier_launches(LevelSpawnContext const& level);
     auto entity_ids() const noexcept -> std::span<EntityId const> { return entity_ids_; }

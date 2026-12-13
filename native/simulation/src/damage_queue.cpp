@@ -21,8 +21,7 @@ void DamageQueue::reserve_additional(std::size_t const count) {
     }
 }
 
-void DamageQueue::prepare(EntityLookupTables const& indexes,
-                          FrameMemoryResource* const scratch_resource) {
+void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("DamageQueue::prepare");
     spans_ = {};
     auto const count{events_.num()};
@@ -76,26 +75,29 @@ void DamageQueue::prepare(EntityLookupTables const& indexes,
     for (auto const type : EnumTraits<EntityType>::values) {
         auto const source{spans_[type]};
         auto const end{source.end()};
-        // bind a different table for each type run.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        auto const handles{indexes.for_type(type).entries()};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        auto const handle_count{handles.size()};
         auto const first{destination};
-        for (auto row{source.offset}; row < end; ++row) {
-            auto const id{sorted_entities[row]};
-            if (id.index() >= handle_count || !handles[id.index()].is_valid()) {
-                continue;
+        if (source.count) {
+            auto const filter{[&](auto live) {
+                for (auto row{source.offset}; row < end; ++row) {
+                    auto const id{sorted_entities[row]};
+                    if (!live(id)) {
+                        continue;
+                    }
+                    if (destination != row) {
+                        events_.copy_element(destination, sorted_events, row);
+                    }
+                    ++destination;
+                }
+            }};
+            if (type == EntityType::PlayerShip) {
+                filter([&](EntityId id) { return id == access.player.id; });
+            } else {
+                access.tables.with_rows(type, [&](auto rows) {
+                    filter([rows](EntityId id) {
+                        return id.index() < rows.size() && rows[id.index()].is_valid();
+                    });
+                });
             }
-            if (destination != row) {
-                events_.copy_element(destination, sorted_events, row);
-            }
-            ++destination;
         }
         spans_[type] = {first, destination - first};
     }

@@ -94,7 +94,6 @@ TEST(SpatialQueries, RetiredBoundsBlockTracesUntilNextRebuild) {
     owners.remove(near_id);
     owners.publish();
     auto const& queries{fixture.queries};
-    owners.bind_motion(fixture.queries);
 
     Vectors3f starts;
     Vectors3f ends;
@@ -125,16 +124,15 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     owners.remove(removed);
     owners.fighters.reserve(128);
     auto const spawned{owners.spawn(EntityType::Fighter, {200, 0, 0})};
-    owners.fighters.view().view_velocities().set(0, {1, 2, 3});
+    owners.entity_tables.shared.motion.view().view_velocities().set(0, {1, 2, 3});
     owners.publish();
-    owners.bind_motion(fixture.queries);
 
     auto const& queries{fixture.queries};
-    auto const& lookups{owners.entity_tables.lookups};
+    auto const lookups{owners.access()};
     std::array<EntityId, 3> results{};
-    ASSERT_EQ(queries.collect_non_team_entities_in_range(
-                  owners.entity_tables, {}, Team::Red, 300, results),
-              1u);
+    ASSERT_EQ(
+        queries.collect_non_team_entities_in_range(owners.access(), {}, Team::Red, 300, results),
+        1u);
     EXPECT_EQ(results[0], survivor);
     ASSERT_EQ(queries.collect_entities_of_type_in_range(
                   lookups, {}, EntityType::Fighter, 300, {}, results),
@@ -147,12 +145,9 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     Vectors3f velocities;
     locations.set_num(2);
     velocities.set_num(2);
-    std::array<EntityInstanceHandle, 2> handles{};
-    queries.copy_entity_motion(owners.entity_tables,
-                               SortedEntityBatch{std::array{survivor, spawned}},
-                               locations.view().resolve(),
-                               velocities.view().resolve(),
-                               handles);
+    lookups.gather_motion(EntityRuns{std::array{survivor, spawned}},
+                          locations.view().resolve(),
+                          velocities.view().resolve());
     EXPECT_EQ(locations.const_view().resolve()[0], (Vector3f{100, 0, 0}));
     EXPECT_EQ(velocities.const_view().resolve()[0], (Vector3f{1, 2, 3}));
     EXPECT_EQ(locations.const_view().resolve()[1], (Vector3f{200, 0, 0}));
