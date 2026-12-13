@@ -14,6 +14,10 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 * Never change architecture autonomously. If requirements conflict with it, stop, explain the concrete
   obstacle and await instructions; do not work around it. Obtain approval for out-of-scope improvements.
 
+### Explicit dependencies
+
+Pass non-owning dependencies through function parameters rather than storing them as members. Do not introduce persistent state to avoid changing function signatures or call sites. Persistent non-owning dependencies require explicit approval.
+
 # Repository workflow
 
 * Use ordinary Git. Start new work on a new branch from the assigned worktree's current branch.
