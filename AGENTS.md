@@ -8,15 +8,20 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 * Prefer simple, explicit systems, clear ownership, contiguous storage and existing abstractions.
   Avoid speculative generalisation and template frameworks. Use meaningful, semantically complete names.
 * Inspect relevant implementation before editing. Add only requested functionality; no speculative
-  features or defensive code for unobserved, unlikely problems. Existing code/tests are not requirements.
+  features or defensive code for unobserved, unlikely problems. Existing code and tests do not establish
+  requirements. Do not preserve old implementations or APIs solely because they exist.
 * Removal means removing the old path, not renaming it. Replace experimental workflows without obsolete
   wrappers, fallback execution or duplicate configuration unless compatibility is requested.
 * Never change architecture autonomously. If requirements conflict with it, stop, explain the concrete
-  obstacle and await instructions; do not work around it. Obtain approval for out-of-scope improvements.
+  obstacle and await instructions. Do not work around it.
+* Always ask permission before making changes outside the explicitly
+  agreed scope. Each approval covers only the specific change requested.
 
 ### Explicit dependencies
 
-Pass non-owning dependencies through function parameters rather than storing them as members. Do not introduce persistent state to avoid changing function signatures or call sites. Persistent non-owning dependencies require explicit approval.
+Pass non-owning dependencies through function parameters. Change the API, function signatures and
+call sites as needed. Never add reference or pointer members or other persistent state to avoid those
+changes. Persistent non-owning dependencies require explicit approval.
 
 # Repository workflow
 
