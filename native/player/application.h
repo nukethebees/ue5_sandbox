@@ -23,6 +23,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <memory>
@@ -61,7 +62,7 @@ class Application {
   private:
     static constexpr std::chrono::minutes readiness_timeout{2};
 
-    enum class PresentationPhase {
+    enum class PresentationPhase : std::uint8_t {
         Starting,
         MainMenu,
         AwaitingWorld,

@@ -9,15 +9,16 @@
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <optional>
 #include <string>
 
 namespace ioj {
-enum class CliCommand { Menu, Play, Observe, Benchmark, Reset };
+enum class CliCommand : std::uint8_t { Menu, Play, Observe, Benchmark, Reset };
 
-enum class PlayerReset { Preferences, Profiles };
+enum class PlayerReset : std::uint8_t { Preferences, Profiles };
 
 struct PlayArgs {
     std::filesystem::path level;

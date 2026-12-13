@@ -8,13 +8,14 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 
+#include <cstdint>
 #include <memory_resource>
 
 struct SDL_Window;
 
 namespace ioj {
-enum class WindowInputMode { Pointer, RelativeMouse, TextEntry };
-enum class CursorInput { Pointer, Gamepad };
+enum class WindowInputMode : std::uint8_t { Pointer, RelativeMouse, TextEntry };
+enum class CursorInput : std::uint8_t { Pointer, Gamepad };
 
 class PhysicalInputSystem {
   public:

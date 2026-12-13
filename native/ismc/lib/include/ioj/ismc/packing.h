@@ -2,6 +2,7 @@
 
 #include "ioj/ismc/transform.h"
 
+#include <cstdint>
 #include <limits>
 #include <span>
 
@@ -33,9 +34,9 @@ struct TransformBounds {
     }
 };
 
-enum class PackingFields { Positions, Rotations, Transforms };
-enum class BoundsMode { Skip, Calculate };
-enum class PackingBackend { Production, Scalar };
+enum class PackingFields : std::uint8_t { Positions, Rotations, Transforms };
+enum class BoundsMode : std::uint8_t { Skip, Calculate };
+enum class PackingBackend : std::uint8_t { Production, Scalar };
 
 // Partial operations write only their respective fields.
 // Production selects Highway AVX2 when the CPU and OS support it, otherwise scalar.

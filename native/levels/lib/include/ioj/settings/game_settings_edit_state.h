@@ -9,6 +9,7 @@
 #include <cassert>
 #include <cmath>
 #include <concepts>
+#include <cstdint>
 #include <optional>
 #include <type_traits>
 #include <utility>
@@ -50,9 +51,9 @@ auto normalize_game_setting_value(GameSettingDescriptor const& descriptor, T val
     return value;
 }
 
-enum class BindingPrompt { Closed, Manage, Capture, Unsupported, Conflict };
+enum class BindingPrompt : std::uint8_t { Closed, Manage, Capture, Unsupported, Conflict };
 
-enum class BindingChoice { Change, Clear, Reset, Replace, Cancel };
+enum class BindingChoice : std::uint8_t { Change, Clear, Reset, Replace, Cancel };
 
 struct BindingEdit {
     FlightMapping mapping{};

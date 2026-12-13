@@ -11,6 +11,7 @@
 #include <ioj/settings/player_settings_view.h>
 
 #include <chrono>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
@@ -21,13 +22,19 @@
 namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory>;
 
-enum class MenuScreen { Main, Pause, Completion, Closed };
-enum class SettingsTransaction { Editing, ConfirmLeave, ConfirmDisplay, Saving, Closing };
-enum class ProfilePage { Browse, Create };
-enum class MenuOperation { Focus, Activate, RefreshSettings, BindingPrompt };
+enum class MenuScreen : std::uint8_t { Main, Pause, Completion, Closed };
+enum class SettingsTransaction : std::uint8_t {
+    Editing,
+    ConfirmLeave,
+    ConfirmDisplay,
+    Saving,
+    Closing
+};
+enum class ProfilePage : std::uint8_t { Browse, Create };
+enum class MenuOperation : std::uint8_t { Focus, Activate, RefreshSettings, BindingPrompt };
 
 struct MenuTarget {
-    enum class Kind {
+    enum class Kind : std::uint8_t {
         Page,
         PauseItem,
         Device,

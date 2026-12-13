@@ -4,25 +4,26 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <type_traits>
 #include <utility>
 
 namespace {
-enum class Key {
+enum class Key : std::uint8_t {
     First,
     Second,
 };
-enum class Column {
+enum class Column : std::uint8_t {
     Left,
     Middle,
     Right,
 };
-enum class Layer {
+enum class Layer : std::uint8_t {
     Front,
     Back,
 };
 
-enum class SparseKey {
+enum class SparseKey : std::int8_t {
     Negative = -2,
     Positive = 4,
 };

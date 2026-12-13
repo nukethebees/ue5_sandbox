@@ -6,6 +6,7 @@
 #include <ioj/levels/level_catalog_category.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -13,7 +14,7 @@
 namespace ioj::levels::authoring {
 namespace {
 struct EntryState {
-    enum class Visit { Unvisited, Active, Complete };
+    enum class Visit : std::uint8_t { Unvisited, Active, Complete };
 
     Diagnostics issues{};
     Visit visit{Visit::Unvisited};
