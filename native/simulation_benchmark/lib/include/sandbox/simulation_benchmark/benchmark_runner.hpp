@@ -86,7 +86,6 @@ struct BenchmarkResult {
                                     std::pmr::memory_resource& memory)
     -> sim::LevelSimulationBuildResult;
 [[nodiscard]] auto measure_workload(BenchmarkOptions const& options,
-                                    levels::LevelDefinition const& level,
                                     sim::LevelSim& simulation,
                                     std::pmr::memory_resource& upstream,
                                     FramePresenter presentation = {})

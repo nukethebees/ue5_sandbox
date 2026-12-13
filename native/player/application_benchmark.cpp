@@ -94,7 +94,7 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
         }
     };
     auto result{simulation_benchmark::measure_workload(
-        benchmark, level.source.definition, level.simulation, memory_, frame_presenter(present))};
+        benchmark, level.simulation, memory_, frame_presenter(present))};
     if (!result) {
         return std::unexpected{
             errors_.add(ApplicationError::TickEngine, std::move(result.error()))};
