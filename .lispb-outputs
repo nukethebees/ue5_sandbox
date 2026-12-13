@@ -185,6 +185,7 @@ native/player/include/ioj/input/input_command.h	player-input input_command	sandb
 native/player/include/ioj/input/physical/event_kind.h	player-input physical_event_kind	sandbox-code
 native/player/include/ioj/input/physical/physical_input_tables.h	player-input physical_input_tables	sandbox-code
 native/player/include/ioj/input/physical/window_input_events.h	player-input window_input_events	sandbox-code
+native/presentation/bridge/include/ioj/bridge/display_rows.h	batch-game display_rows	sandbox-code
 native/presentation/include/ioj/presentation/hud_changes.h	s7-presentation-settings hud_changes	sandbox-code
 native/profiles/lib/include/ioj/profiles/profile_metadata.h	profile-saves profile_metadata	sandbox-code
 native/profiles/lib/include/ioj/profiles/profile_metadata_reader.h	profile-saves profile_metadata	sandbox-code
@@ -218,6 +219,7 @@ native/simulation/include/ioj/sim/entities/entity_frame_changes.h	native-entity-
 native/simulation/include/ioj/sim/entities/entity_history.h	native-entity-history native_entity_history	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_instance_handle.h	entity-instance-handle entity_instance_handle	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_life_state.h	native-entity-life-state native_entity_life_state	sandbox-code
+native/simulation/include/ioj/sim/entities/spatial_columns.h	batch-game spatial_columns	sandbox-code
 native/simulation/include/ioj/sim/expressions/detail/timer_state.h	timer-types timer_state	sandbox-code
 native/simulation/include/ioj/sim/expressions/expr_handle.h	expression-handles expression_expr_handle	sandbox-code
 native/simulation/include/ioj/sim/expressions/latch_handle.h	latch-types latch_handle	sandbox-code

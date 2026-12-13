@@ -69,7 +69,10 @@
 
 (type native_team :spelling "::ioj::Team" :header "ioj/levels/team.h" :pass-by value)
 
-(type native_health :spelling "Health" :header "ioj/sim/entities/health.h" :pass-by value)
+(type native_health
+  :spelling "::ioj::sim::Health"
+  :header "ioj/sim/entities/health.h"
+  :pass-by value)
 
 ; The explicit constructor and private representation remain owned by C++.
 

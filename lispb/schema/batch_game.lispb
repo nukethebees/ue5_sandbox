@@ -125,6 +125,22 @@
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
 
-(export fighters_soa capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities
-  missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa turrets_soa
-  laser_hit_details)
+(schema spatial_columns
+  :header "native/simulation/include/ioj/sim/entities/spatial_columns.h"
+  :namespace ioj::sim
+  (struct Motion
+    (member locations nested @native_vectors_3f)
+    (member velocities nested @native_vectors_3f))
+  (struct TurningOrientations
+    (member current nested @native_quaternion_4fs)
+    (member desired nested @native_quaternion_4fs)
+    (member fractions array float)))
+
+(schema display_rows
+  :header "native/presentation/bridge/include/ioj/bridge/display_rows.h"
+  :namespace ioj::bridge
+  (struct HullDisplayRows (member healths array @native_health) (member teams array @native_team)))
+
+(export display_rows spatial_columns fighters_soa capital_ships_soa
+  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
+  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

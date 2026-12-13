@@ -116,7 +116,7 @@ using Columns =
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
                                       ::ioj::Team,
-                                      Health,
+                                      ::ioj::sim::Health,
                                       ioj::NonNegativeFinite<float>,
                                       ioj::NonNegativeFinite<float>>;
 using Pointers = Columns::pointers;
@@ -206,7 +206,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // locations: Vector3f (3 x float)
 // rotations: ioj::Quaternion4f (4 x float)
 // teams: ::ioj::Team
-// healths: Health
+// healths: ::ioj::sim::Health
 // initial_fighter_spawn_delays: ioj::NonNegativeFinite<float>
 // fighter_spawn_cooldowns: ioj::NonNegativeFinite<float>
 struct LevelCapitalSpawnEvents
@@ -234,7 +234,7 @@ using Columns =
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
                                       ::ioj::Team,
-                                      Health,
+                                      ::ioj::sim::Health,
                                       ioj::NonNegative<std::int32_t>>;
 using Pointers = Columns::pointers;
 
@@ -316,7 +316,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // locations: Vector3f (3 x float)
 // rotations: ioj::Quaternion4f (4 x float)
 // teams: ::ioj::Team
-// healths: Health
+// healths: ::ioj::sim::Health
 // laser_damages: ioj::NonNegative<std::int32_t>
 struct LevelTurretSpawnEvents
     : soa_storage_detail::OwnerRowOperations<
