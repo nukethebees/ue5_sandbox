@@ -23,6 +23,12 @@ struct SpatialQueryManagerTestAccess;
 namespace ioj::sim::collision {
 
 class CollisionSystem {
+  public:
+    CollisionSystem(CollisionSystem const&) = delete;
+    CollisionSystem(CollisionSystem&&) = delete;
+    auto operator=(CollisionSystem const&) -> CollisionSystem& = delete;
+    auto operator=(CollisionSystem&&) -> CollisionSystem& = delete;
+
   private:
     friend struct ::ioj::sim::SpatialQueryManager;
     friend struct ::ioj::sim::SpatialQueryManagerTestAccess;
@@ -32,10 +38,6 @@ class CollisionSystem {
     /* **************************************** */
     explicit CollisionSystem(std::pmr::memory_resource& memory)
         : uniform_grid_{memory} {}
-    CollisionSystem(CollisionSystem const&) = delete;
-    CollisionSystem(CollisionSystem&&) = delete;
-    auto operator=(CollisionSystem const&) -> CollisionSystem& = delete;
-    auto operator=(CollisionSystem&&) -> CollisionSystem& = delete;
 
     void initialise(CollisionGridSpec grid_spec, EntityAABBs const& bounds);
     void set_static_collision(WorldAABBs bounds, std::pmr::memory_resource& scratch);
@@ -52,10 +54,10 @@ class CollisionSystem {
                          std::span<EntityId const> overlap_candidates,
                          EntityEntityOverlaps& entity_overlaps,
                          EntityStaticOverlaps& static_overlaps,
-                         FrameMemoryResource* const scratch_resource);
+                         FrameMemoryResource* scratch_resource);
     void finalize_overlaps(EntityEntityOverlaps& entity_overlaps,
                            EntityStaticOverlaps& static_overlaps,
-                           FrameMemoryResource* const scratch_resource);
+                           FrameMemoryResource* scratch_resource);
 
     /* **************************************** */
     // Bounds

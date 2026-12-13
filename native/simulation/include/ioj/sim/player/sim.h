@@ -122,9 +122,9 @@ struct Sim {
     void update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock);
     void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
     void think(float dt, PlayerEvents& events);
-    void apply_movement(ActionInputs const inputs);
+    void apply_movement(ActionInputs inputs);
     void generate_fire_commands();
-    void resolve_damage_events(ResolutionInputs const inputs);
+    void resolve_damage_events(ResolutionInputs inputs);
 
     /* **************************************** */
     // Movement
@@ -141,8 +141,8 @@ struct Sim {
     void set_laser_mode(LaserFiringState mode) noexcept;
     void update_laser_firing();
     void fire_laser();
-    void materialize_fire_command(ActionInputs const inputs);
-    void fire_lasers_from(ActionInputs const inputs, std::span<Transform3f const> fire_points);
+    void materialize_fire_command(ActionInputs inputs);
+    void fire_lasers_from(ActionInputs inputs, std::span<Transform3f const> fire_points);
 
     /* **************************************** */
     // Health
@@ -163,7 +163,7 @@ struct Sim {
     PlayerSimulationState planned_state_{};
     PlayerFlightIntent flight_intent_{};
     bool fire_requested_{};
-    enum class SecondaryFire { Idle, Requested };
+    enum class SecondaryFire : std::uint8_t { Idle, Requested };
     SecondaryFire secondary_fire_{};
     PlayerSimConfig config_{};
     Health max_health_{1000};

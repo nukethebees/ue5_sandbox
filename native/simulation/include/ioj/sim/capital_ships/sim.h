@@ -53,8 +53,8 @@ struct Sim {
     void initialise(settings::PositiveHealth max_health);
     void update_entity_lookup_table(EntityTables& tables, SimClock const& clock);
     void prepare_tick(EntityTables& tables, SimClock const& clock);
-    void resolve_damage_events(ResolutionInputs const inputs);
-    void remove_entities(ResolutionCommitInputs const inputs);
+    void resolve_damage_events(ResolutionInputs inputs);
+    void remove_entities(ResolutionCommitInputs inputs);
     void finish_action();
 
     /* **************************************** */
@@ -68,7 +68,7 @@ struct Sim {
     /* **************************************** */
     // Death handling
     /* **************************************** */
-    void handle_dead_entities(ResolutionCommitInputs const inputs);
+    void handle_dead_entities(ResolutionCommitInputs inputs);
 
     friend class InitialisationInterface;
     friend class PreparationInterface;

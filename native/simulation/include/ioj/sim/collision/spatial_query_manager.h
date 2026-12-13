@@ -86,9 +86,9 @@ struct SpatialQueryManager {
     /* **************************************** */
     auto collect_non_team_entities_in_range(EntityLookupTables const& lookups,
                                             Vector3f const& origin,
-                                            Team const team,
-                                            float const radius,
-                                            std::span<EntityId> const out_entities) const
+                                            Team team,
+                                            float radius,
+                                            std::span<EntityId> out_entities) const
         -> std::uint32_t;
     auto collect_entities_of_type_in_range(EntityLookupTables const& lookups,
                                            Vector3f const& origin,

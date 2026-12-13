@@ -62,15 +62,15 @@ struct Sim {
     void initialise(FighterSimConfig const& new_config, SimClock const& clock);
     void update_entity_lookup_table(EntityTables& entity_tables, SimClock const& clock);
     void prepare_tick(PreparationInputs inputs);
-    void think(ThinkingInputs const inputs);
+    void think(ThinkingInputs inputs);
     void plan_instructions(ThinkingInputs inputs);
     void change_task(std::uint32_t row, tasks::TaskId task, ThinkingInputs inputs);
     void clear_task_intent(std::uint32_t row);
     void plan_attack_positions();
-    void plan_movement(ThinkingInputs const inputs);
-    void apply_movement(ActionInputs const inputs);
-    void generate_fire_commands(ThinkingInputs const inputs);
-    void resolve_damage_events(ResolutionInputs const inputs);
+    void plan_movement(ThinkingInputs inputs);
+    void apply_movement(ActionInputs inputs);
+    void generate_fire_commands(ThinkingInputs inputs);
+    void resolve_damage_events(ResolutionInputs inputs);
     void remove_entities(ResolutionCommitInputs inputs);
     void finish_action();
 
@@ -78,28 +78,28 @@ struct Sim {
     // Movement
     /* **************************************** */
     void move(EntityStorage::CompactView fighters, ActionInputs inputs);
-    void update_navigation_steering(ThinkingInputs const inputs);
+    void update_navigation_steering(ThinkingInputs inputs);
     void collect_navigation_updates(NavigationScratch& scratch);
-    void update_separation_observations(NavigationScratch& scratch, ThinkingInputs const inputs);
+    void update_separation_observations(NavigationScratch& scratch, ThinkingInputs inputs);
     void apply_separation_steering();
     void scan_preferred_navigation(NavigationScratch& scratch,
                                    float clearance,
                                    float scan_distance,
-                                   ThinkingInputs const inputs);
+                                   ThinkingInputs inputs);
     void scan_alternative_navigation(NavigationScratch& scratch,
                                      float clearance,
                                      float scan_distance,
-                                     ThinkingInputs const inputs);
+                                     ThinkingInputs inputs);
     void execute_navigation_sweeps(NavigationScratch& scratch,
                                    float clearance,
-                                   ThinkingInputs const inputs);
+                                   ThinkingInputs inputs);
     void select_navigation_alternatives(NavigationScratch& scratch, float safe_progress_distance);
     void apply_navigation_choices(NavigationScratch& scratch);
 
     /* **************************************** */
     // Combat
     /* **************************************** */
-    void handle_firing(EntityStorage::CompactView data, ThinkingInputs const inputs);
+    void handle_firing(EntityStorage::CompactView data, ThinkingInputs inputs);
 
     /* **************************************** */
     // Spawning
@@ -116,7 +116,7 @@ struct Sim {
     /* **************************************** */
     // Targets
     /* **************************************** */
-    void refresh_target_data(ThinkingInputs const inputs);
+    void refresh_target_data(ThinkingInputs inputs);
 
     friend class sim::LevelSpawnManager;
     friend class InitialisationInterface;

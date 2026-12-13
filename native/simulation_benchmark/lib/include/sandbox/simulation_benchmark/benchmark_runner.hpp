@@ -88,7 +88,7 @@ struct BenchmarkResult {
 [[nodiscard]] auto measure_workload(BenchmarkOptions const& options,
                                     levels::LevelDefinition const& level,
                                     sim::LevelSim& simulation,
-                                    std::pmr::memory_resource& memory,
+                                    std::pmr::memory_resource& upstream,
                                     FramePresenter presentation = {})
     -> std::expected<BenchmarkResult, std::string>;
 auto run_count(BenchmarkOptions const& options) -> std::size_t;
