@@ -28,6 +28,7 @@ if(WIN32)
   target_link_libraries(native-player-input
     PUBLIC
       native-simulation
+      native-presentation-bridge
       SDL3::SDL3-static
   )
   ioj_enable_warnings(native-player-input)
