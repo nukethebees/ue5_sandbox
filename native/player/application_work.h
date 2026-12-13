@@ -250,14 +250,6 @@ struct ApplicationWork : detail::ApplicationWorkBase {
                 return LaunchRequestIndex::from_raw(static_cast<LaunchRequestIndex::storage_type>(
                                                         extract<decltype(launch_layout)>()))
                     .is_valid();
-            case LoopControl::ReturnToMainMenu:
-                return true;
-            case LoopControl::Quit:
-                return true;
-            case LoopControl::Ready:
-                return true;
-            case LoopControl::Completed:
-                return true;
             case LoopControl::RecoverToMainMenu:
                 return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
                                                  extract<decltype(recover_to_main_menu_layout)>()))
@@ -269,6 +261,14 @@ struct ApplicationWork : detail::ApplicationWorkBase {
                 return MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
                                                      extract<decltype(navigate_layout)>()))
                     .is_valid();
+            case LoopControl::ReturnToMainMenu:
+
+            case LoopControl::Quit:
+
+            case LoopControl::Ready:
+
+            case LoopControl::Completed:
+                return true;
             default:
                 return false;
         }

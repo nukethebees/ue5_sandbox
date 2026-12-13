@@ -561,9 +561,9 @@ struct Instruction : detail::InstructionBase {
         }
         switch (opcode()) {
             case Opcode::KillEntity:
-                return true;
+
             case Opcode::MoveTo:
-                return true;
+
             case Opcode::Jump:
                 return true;
             default:
@@ -1121,8 +1121,6 @@ struct Selection : detail::SelectionBase {
             return false;
         }
         switch (kind()) {
-            case SelectionKind::None:
-                return true;
             case SelectionKind::First:
                 return EntityId::from_raw(
                            static_cast<EntityId::storage_type>(extract<decltype(first_layout)>()))
@@ -1137,6 +1135,8 @@ struct Selection : detail::SelectionBase {
                     .is_valid();
             case SelectionKind::Limited:
                 return is_valid_limited(extract<decltype(limited_layout)>());
+            case SelectionKind::None:
+
             case SelectionKind::Sample:
                 return true;
             default:
@@ -1299,12 +1299,12 @@ struct NestedSelection : detail::NestedSelectionBase {
             return false;
         }
         switch (kind()) {
-            case NestedKind::Empty:
-                return true;
             case NestedKind::Select:
                 return Selection::from_raw(
                            static_cast<Selection::storage_type>(extract<decltype(select_layout)>()))
                     .is_valid();
+            case NestedKind::Empty:
+                return true;
             default:
                 return false;
         }
@@ -1379,7 +1379,7 @@ struct Flag : detail::FlagBase {
         }
         switch (kind()) {
             case FlagKind::Off:
-                return true;
+
             case FlagKind::On:
                 return true;
             default:
@@ -1479,12 +1479,12 @@ struct LogicalContainer : detail::LogicalContainerBase {
             return false;
         }
         switch (kind()) {
-            case ContainerKind::Void:
-                return true;
             case ContainerKind::Choice:
                 return extract<decltype(choice_kind_layout)>() == std::uint8_t{0} ||
                        (extract<decltype(choice_kind_layout)>() == std::uint8_t{2} &&
                         is_valid_choice_number(extract<decltype(choice_number_layout)>()));
+            case ContainerKind::Void:
+                return true;
             default:
                 return false;
         }

@@ -425,21 +425,16 @@ inline constexpr std::array<Fragmented, 5ULL> fragmented_selected_values{
 
 [[nodiscard]] constexpr auto is_selected(Fragmented const value) noexcept -> bool {
     switch (value) {
-        case Fragmented::A: {
+        case Fragmented::A:
+
+        case Fragmented::C:
+
+        case Fragmented::E:
+
+        case Fragmented::G:
+
+        case Fragmented::I:
             return true;
-        }
-        case Fragmented::C: {
-            return true;
-        }
-        case Fragmented::E: {
-            return true;
-        }
-        case Fragmented::G: {
-            return true;
-        }
-        case Fragmented::I: {
-            return true;
-        }
         default:
             return false;
     }

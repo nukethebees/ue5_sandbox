@@ -506,8 +506,10 @@ class EnumLowering : public CppIRBuilder {
                 if (predicates.size() > 4) {
                     std::vector<SwitchCaseId> cases;
                     for (auto const ordinal : members) {
-                        cases.push_back(
-                            switch_case(member(ordinal), block({return_stmt(literal(true))})));
+                        auto const body_block{ordinal == members.back()
+                                                  ? block({return_stmt(literal(true))})
+                                                  : block({})};
+                        cases.push_back(switch_case(member(ordinal), body_block, false));
                     }
 
                     cases.push_back(

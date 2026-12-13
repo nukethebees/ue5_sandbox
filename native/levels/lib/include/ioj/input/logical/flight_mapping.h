@@ -174,33 +174,24 @@ inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_
 
 [[nodiscard]] constexpr auto is_gamepad_mapping(FlightMapping const value) noexcept -> bool {
     switch (value) {
-        case FlightMapping::GeneralPauseGamepad: {
+        case FlightMapping::GeneralPauseGamepad:
+
+        case FlightMapping::FlightPitchGamepad:
+
+        case FlightMapping::FlightYawGamepad:
+
+        case FlightMapping::FlightAccelerateGamepad:
+
+        case FlightMapping::FlightBrakeGamepad:
+
+        case FlightMapping::FlightBoostGamepad:
+
+        case FlightMapping::FlightEmergencyBrakeGamepad:
+
+        case FlightMapping::FlightFirePrimaryGamepad:
+
+        case FlightMapping::FlightFireSecondaryGamepad:
             return true;
-        }
-        case FlightMapping::FlightPitchGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightYawGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightAccelerateGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightBrakeGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightBoostGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightEmergencyBrakeGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightFirePrimaryGamepad: {
-            return true;
-        }
-        case FlightMapping::FlightFireSecondaryGamepad: {
-            return true;
-        }
         default:
             return false;
     }

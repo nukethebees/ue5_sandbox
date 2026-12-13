@@ -152,8 +152,6 @@ struct Instruction : detail::InstructionBase {
                 return EntityId::from_raw(
                            static_cast<EntityId::storage_type>(extract<decltype(kill_layout)>()))
                     .is_valid();
-            case InstructionKind::Idle:
-                return true;
             case InstructionKind::MoveTo:
                 return MoveTo::from_raw(
                            static_cast<MoveTo::storage_type>(extract<decltype(move_to_layout)>()))
@@ -162,6 +160,8 @@ struct Instruction : detail::InstructionBase {
                 return InstructionHandle::from_raw(static_cast<InstructionHandle::storage_type>(
                                                        extract<decltype(jump_layout)>()))
                     .is_valid();
+            case InstructionKind::Idle:
+                return true;
             default:
                 return false;
         }
