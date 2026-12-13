@@ -94,14 +94,15 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     auto const lasers{view.lasers().get_entities()};
     auto const& tables{view.entity_tables()};
     using enum sim::EntityType;
-    auto const gather_hull{[&](std::span<sim::EntityId const> ids, HullDisplayRows& rows) {
-        rows.set_num(static_cast<std::uint32_t>(ids.size()));
-        tables.healths().gather(ids, rows.view().healths());
-        tables.teams().gather(ids, rows.view().teams());
-    }};
-    gather_hull(capitals.entity_ids(), storage.capitals);
-    gather_hull(fighters.entity_ids(), storage.fighters);
-    gather_hull(turrets.entity_ids(), storage.turrets);
+    auto const gather_hull{
+        [&](sim::EntityType type, std::span<sim::EntityId const> ids, HullDisplayRows& rows) {
+            rows.set_num(static_cast<std::uint32_t>(ids.size()));
+            tables.healths().gather({type, ids}, rows.view().healths());
+            tables.teams().gather({type, ids}, rows.view().teams());
+        }};
+    gather_hull(CapitalShip, capitals.entity_ids(), storage.capitals);
+    gather_hull(Fighter, fighters.entity_ids(), storage.fighters);
+    gather_hull(Turret, turrets.entity_ids(), storage.turrets);
     auto const directions{[&](sim::EntityType type, Vectors3f& result) {
         auto const orientation{tables.orientations(type)};
         auto const count{orientation.num()};

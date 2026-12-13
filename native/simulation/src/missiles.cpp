@@ -6,6 +6,7 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions.h>
 #include <ioj/sim/sim_clock.h>
@@ -26,7 +27,7 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const rows{entities_.view(first, count)};
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
-    tables.append(EntityType::Missile, ids);
+    tables.add_defaulted(EntityRuns{ids});
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};
     auto const headings{requests.view_directions().resolve()};
@@ -55,7 +56,8 @@ void Missiles::filter_launch_contacts(EntityTables const& tables,
     }
     auto const rows{entities_.view()};
     auto const separated{rows.separated()};
-    auto const sources{rows.instigator_ids()};
+    auto const source_for{tables.bind_missile_column(rows.instigator_ids())};
+    auto const state_for{tables.bind_missile_column(separated)};
     auto const contacts{pairs.view()};
     auto const first{contacts.first_entities()};
     auto const second{contacts.second_entities()};
@@ -64,9 +66,9 @@ void Missiles::filter_launch_contacts(EntityTables const& tables,
     for (std::uint32_t i{}; i < count; ++i) {
         auto const missile{first[i].entity_type() == EntityType::Missile ? first[i] : second[i]};
         if (missile.entity_type() == EntityType::Missile) {
-            auto& state{tables.aligned_value(missile, separated)};
+            auto& state{state_for(missile)};
             auto const other{first[i] == missile ? second[i] : first[i]};
-            if (!state && tables.aligned_value(missile, sources) == other) {
+            if (!state && source_for(missile) == other) {
                 state = 2;
                 continue;
             }
@@ -99,8 +101,8 @@ void Missiles::resolve(EntityTables& tables,
                        std::pmr::vector<ExplosionEvent>& effects,
                        std::pmr::vector<EntityId>& removals) {
     auto const events{damage.events_for(EntityType::Missile)};
-    auto const sources{entities_.const_view().instigator_ids()};
-    auto const resolved{entities_.view().resolved_deaths()};
+    auto const source_for{tables.bind_missile_column(entities_.const_view().instigator_ids())};
+    auto const resolved_for{tables.bind_missile_column(entities_.view().resolved_deaths())};
     auto const victims{events.damaged_entities()};
     auto const kinds{events.kinds()};
     auto const amounts{events.damage_amounts()};
@@ -108,7 +110,7 @@ void Missiles::resolve(EntityTables& tables,
     auto const count{events.num()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const id{victims[i]};
-        auto& already_resolved{tables.aligned_value(id, resolved)};
+        auto& already_resolved{resolved_for(id)};
         if (already_resolved || (kinds[i] == DamageKind::Damage && !amounts[i])) {
             continue;
         }
@@ -120,7 +122,7 @@ void Missiles::resolve(EntityTables& tables,
                    killers[i],
                    position);
         if (kinds[i] == DamageKind::Impact) {
-            blasts.enqueue({position, BlastKind::Missile, tables.aligned_value(id, sources)});
+            blasts.enqueue({position, BlastKind::Missile, source_for(id)});
         } else {
             effects.push_back({position, BlastKind::Missile});
         }
@@ -133,6 +135,6 @@ void Missiles::commit_removals(EntityTables& tables,
     if (removals.empty()) {
         return;
     }
-    tables.retire(entities_, removals, scratch);
+    tables.remove_missiles(entities_, removals, scratch);
 }
 }

@@ -7,6 +7,7 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/motion.h>
+#include <ioj/sim/mine_entities.h>
 #include <ioj/sim/missiles.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
@@ -36,9 +37,12 @@ TEST(EntityTypeRuns, GroupsWithoutChangingIdsAndOmitsEmptyIds) {
     ASSERT_EQ(runs.size(), 2u);
     EXPECT_EQ(runs[0].type, EntityType::PlayerShip);
     EXPECT_EQ(runs[1].type, EntityType::Fighter);
-    EXPECT_EQ(runs[1].rows, (IndexSpan{1, 2}));
+    EXPECT_EQ(runs[1].offset, 1u);
+    EXPECT_EQ(runs[1].ids.size(), 2u);
     auto const direct{EntityRuns{sorted}};
-    EXPECT_TRUE(std::ranges::equal(runs, direct.populated()));
+    EXPECT_TRUE(std::ranges::equal(runs, direct.populated(), [](auto const& a, auto const& b) {
+        return a.type == b.type && std::ranges::equal(a.ids, b.ids);
+    }));
     EXPECT_EQ(group_entity_ids({}, {}, {}).populated().size(), 0u);
 #ifndef NDEBUG
     std::array const malformed{EntityId::from_raw(0x06000000)};
@@ -97,8 +101,6 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     owners.remove(dead);
     owners.entity_tables.motion(EntityType::Fighter).view_velocities().set(0, {{1, 2, 3}});
     owners.player_velocity = {4, 5, 6};
-    EXPECT_EQ(owners.access().health(player), Health{100});
-    EXPECT_EQ(owners.access().health(fighter), Health{80});
     owners.publish();
     std::array ids{
         fighter, EntityId{}, capital, fighter, EntityId{99, EntityType::Fighter}, player, dead};
@@ -110,6 +112,14 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     FrameMemoryResource scratch{4096};
     EntityQueryScratch query{&scratch};
     auto const batch{query.prepare(ids)};
+    std::array<Health, ids.size()> health;
+    owners.access().gather_health(batch, health);
+    EXPECT_EQ(health[0], Health{80});
+    EXPECT_EQ(health[1], Health{});
+    EXPECT_EQ(health[2], Health{95});
+    EXPECT_EQ(health[3], Health{80});
+    EXPECT_EQ(health[4], Health{});
+    EXPECT_EQ(health[5], Health{100});
     owners.access().gather_motion(batch, locations.view().resolve());
     EXPECT_EQ(ids, original);
     std::array<std::uint8_t, ids.size()> found;
@@ -157,7 +167,7 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     auto const third{owners.spawn(EntityType::Fighter)};
     auto const fourth{owners.spawn(EntityType::Fighter)};
     auto const fifth{owners.spawn(EntityType::Fighter)};
-    tables.retire(owners.fighters, std::array{first, third}, memory);
+    tables.remove_fighters(owners.fighters, std::array{first, third}, memory);
     auto const added{owners.spawn(EntityType::Fighter)};
 
     std::array const ids{fourth, missile, added, second, fifth, fourth};
@@ -168,7 +178,10 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
         positions.add({static_cast<float>(i), 0, 0});
         speeds.add({2, 0, 0});
     }
-    tables.scatter_motion(ids, positions.const_view().resolve(), speeds.const_view().resolve());
+    FrameMemoryResource scratch{4096};
+    EntityQueryScratch query{&scratch};
+    tables.scatter_motion(
+        query.prepare(ids), positions.const_view().resolve(), speeds.const_view().resolve());
     std::uint32_t processed{};
     tables.for_each_motion([&](auto columns) {
         processed += columns.num();
@@ -186,6 +199,54 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     EXPECT_TRUE(tables.teams().columns(EntityType::Missile).empty());
     EXPECT_TRUE(tables.healths().columns(EntityType::Mine).empty());
     EXPECT_TRUE(tables.teams().columns(EntityType::Mine).empty());
+}
+
+TEST(EntityTables, MixedRunsConstructSupportedPropertiesAndRemoveById) {
+    CollisionAgentStorage owners;
+    auto& tables{owners.entity_tables};
+    auto& memory{*std::pmr::get_default_resource()};
+    MineEntities mines{memory};
+    MissileEntities missiles{memory};
+    std::array const fighters{EntityId{0, EntityType::Fighter}, EntityId{1, EntityType::Fighter}};
+    EntityId const turret{0, EntityType::Turret};
+    owners.turrets.add_defaulted(1);
+    owners.turrets.view().entity_ids()[0] = turret;
+    owners.fighters.add_defaulted(2);
+    std::ranges::copy(fighters, owners.fighters.view().entity_ids().begin());
+    std::array const ids{fighters[1], turret, fighters[0]};
+    FrameMemoryResource scratch{4096};
+    EntityQueryScratch query{&scratch};
+    auto const batch{query.prepare(ids)};
+    tables.add_defaulted(batch);
+    EXPECT_EQ(tables.health(fighters[1]), Health{});
+    tables.healths().scatter(batch, std::array{Health{20}, Health{30}, Health{40}});
+    tables.teams().scatter(batch, std::array{Team::Blue, Team::Red, Team::Green});
+    Quaternion4fs rotations;
+    rotations.add({1, 0, 0, 0});
+    rotations.add({0, 1, 0, 0});
+    rotations.add({0, 0, 1, 0});
+    tables.scatter_orientations(batch, rotations.const_view().resolve());
+    std::array<Health, 3> health;
+    std::array<Team, 3> teams;
+    owners.access().gather_health(batch, health);
+    owners.access().gather_teams(batch, teams);
+    EXPECT_EQ(health, (std::array{Health{20}, Health{30}, Health{40}}));
+    EXPECT_EQ(teams, (std::array{Team::Blue, Team::Red, Team::Green}));
+
+    std::array const victims{turret, fighters[0]};
+    tables.remove(EntityRuns{victims},
+                  owners.fighters,
+                  owners.capitals,
+                  owners.turrets,
+                  missiles,
+                  mines,
+                  memory);
+    owners.access().gather_orientations(batch, rotations.view().resolve());
+    EXPECT_EQ(rotations.const_view().resolve()[0].x(), 1.f);
+    EXPECT_EQ(tables.health(fighters[1]), Health{20});
+    EXPECT_EQ(owners.fighters.const_view().entity_ids()[0], fighters[1]);
+    EXPECT_FALSE(tables.contains(turret));
+    EXPECT_FALSE(tables.contains(fighters[0]));
 }
 
 TEST(EntityTables, ResolutionHealthChangesBeforeRetirement) {

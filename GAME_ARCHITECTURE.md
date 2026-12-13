@@ -177,13 +177,14 @@ flowchart LR
     Turning --> Turn[Parallel quaternion SLERP]
 ```
 
-* Logical queries use entity IDs. Bulk gathers return values in caller order, including repeated IDs.
-  Linear passes borrow contiguous columns from each populated block of the table.
+* Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
+  permutation. Gathers preserve caller order and the last write wins for repeated scatter IDs.
+  Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
 * Health and team use stable per-type slots. Retirement leaves both in place so combat accounting
   can still read a dead entity's team. Spatial membership determines whether an entity is present.
-* Spatial columns share dense order with the matching simulation owner's ID column. Spawn appends to
-  each participating table. Retirement compacts the aligned columns together and updates the private
-  ID index once. Presentation receives additions and removals by ID.
+* Each type's addition handler default constructs the supported properties before spawn fills them.
+  The type's removal handler compacts only columns sharing the simulation owner's dense order and
+  updates their private ID index once. Presentation receives additions and removals by ID.
 * The player simulation owns the player's transform, velocity, health and team. Lasers have no entity ID.
 
 ## Fixed tick

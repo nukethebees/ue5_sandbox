@@ -45,7 +45,10 @@ struct CollisionAgentStorage {
                 std::unreachable();
         }
         if (type != EntityType::PlayerShip) {
-            entity_tables.append_hulls(type, {&id, 1}, {&team, 1}, health);
+            EntityRuns const batch{{&id, 1}};
+            entity_tables.add_defaulted(batch);
+            entity_tables.teams().scatter(batch, {&team, 1});
+            entity_tables.health(id) = health;
         }
         set_location(id, location);
         orient(id, rotation);
@@ -83,13 +86,13 @@ struct CollisionAgentStorage {
         auto& scratch{*std::pmr::get_default_resource()};
         switch (id.entity_type()) {
             case EntityType::CapitalShip:
-                entity_tables.retire(capitals, {&id, 1}, scratch);
+                entity_tables.remove_capitals(capitals, {&id, 1}, scratch);
                 break;
             case EntityType::Fighter:
-                entity_tables.retire(fighters, {&id, 1}, scratch);
+                entity_tables.remove_fighters(fighters, {&id, 1}, scratch);
                 break;
             case EntityType::Turret:
-                entity_tables.retire(turrets, {&id, 1}, scratch);
+                entity_tables.remove_turrets(turrets, {&id, 1}, scratch);
                 break;
             case EntityType::PlayerShip:
                 player_ids.clear();

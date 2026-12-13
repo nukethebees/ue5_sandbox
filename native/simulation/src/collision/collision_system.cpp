@@ -80,21 +80,8 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
     if (!std::ranges::is_sorted(sorted)) {
         std::ranges::sort(sorted);
     }
-    std::uint32_t valid_count{};
-    EntityId previous_id{};
-    for (auto const id : sorted) {
-        if (!id.is_valid() || id == previous_id) {
-            continue;
-        }
-        previous_id = id;
-        if (id.entity_type() != EntityType::PlayerShip && !lookups.contains(id)) {
-            continue;
-        }
-        if (auto const bound{uniform_grid_.find_bounds(id)}) {
-            sorted[valid_count] = id;
-            bounds[valid_count++] = *bound;
-        }
-    }
+    auto const valid_count{
+        uniform_grid_.gather_bounds(lookups, EntityRuns{sorted}, sorted, bounds)};
 
     // Count first so each candidate can write into a disjoint output span without allocating.
     FrameArray<CollisionUniformGrid::OverlapCounts> counts{scratch_resource};

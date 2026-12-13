@@ -6,6 +6,7 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/phase_checks.h>
@@ -81,8 +82,10 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
     auto const new_entity_ids{entities_.right(n_to_add).entity_ids()};
     context.ledger.record_spawns(
         EntityType::CapitalShip, spawn_teams, spawn_healths, new_entity_ids);
-    context.tables.append_hulls(
-        EntityType::CapitalShip, new_entity_ids, spawn_teams, spawn_healths);
+    EntityRuns const batch{new_entity_ids};
+    context.tables.add_defaulted(batch);
+    context.tables.teams().scatter(batch, spawn_teams);
+    context.tables.healths().scatter(batch, spawn_healths);
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -113,7 +116,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     for (auto const id : inputs.removals) {
         inputs.changes.add(EntityFrameChangeKind::Remove, Vector3f{}, Quaternion4f{}, Team{}, id);
     }
-    inputs.tables.retire(entities_, inputs.removals, inputs.scratch);
+    inputs.tables.remove_capitals(entities_, inputs.removals, inputs.scratch);
 }
 
 } // namespace capital_ships

@@ -4,6 +4,7 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions.h>
 
@@ -19,7 +20,7 @@ void Mines::initialise(std::span<Vector3f const> positions,
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Mine, ids);
-    tables.append(EntityType::Mine, ids);
+    tables.add_defaulted(EntityRuns{ids});
     auto const shared_locations{tables.locations(EntityType::Mine)};
     for (std::uint32_t i{}; i < count; ++i) {
         shared_locations.set(i, positions[i]);
@@ -33,9 +34,9 @@ void Mines::resolve(EntityTables& tables,
                     std::pmr::vector<EntityId>& removals) {
     auto const events{damage.events_for(EntityType::Mine)};
 
-    auto const flags{entities_.view().triggered()};
+    auto const triggered_for{tables.bind_mine_triggers(entities_.view().triggered())};
     for (auto const id : events.damaged_entities()) {
-        auto& triggered{tables.aligned_value(id, flags)};
+        auto& triggered{triggered_for(id)};
         if (triggered) {
             continue;
         }
@@ -53,6 +54,6 @@ void Mines::commit_removals(EntityTables& tables,
     if (removals.empty()) {
         return;
     }
-    tables.retire(entities_, removals, scratch);
+    tables.remove_mines(entities_, removals, scratch);
 }
 }

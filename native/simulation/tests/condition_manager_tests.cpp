@@ -155,7 +155,10 @@ TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
 
     ledger.record_spawns(EntityType::Fighter, Team::Red, Health{1}, entities);
     std::vector<Team> teams(entities.size(), Team::Red);
-    tables.append_hulls(EntityType::Fighter, entities, teams, Health{1});
+    EntityRuns const batch{entities};
+    tables.add_defaulted(batch);
+    tables.teams().scatter(batch, teams);
+    tables.healths().fill(EntityType::Fighter, entities, Health{1});
     timers.tick(1);
     expressions.evaluate({ledger, timers, entities, {tables}, scratch});
     EXPECT_EQ(expressions.result(handles[1]), false);

@@ -14,13 +14,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
-#include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace ioj::sim {
 struct EntityAccess;
+struct EntityTables;
+struct EntityRuns;
 }
 
 namespace ioj::sim::collision {
@@ -72,7 +73,10 @@ struct CollisionUniformGrid {
     void rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                              CollisionGridEntities const& entities);
     auto entity_world_bounds() const -> EntityCellData::CompactConstView;
-    auto find_bounds(EntityId id) const -> std::optional<WorldAABB>;
+    auto gather_bounds(EntityTables const& tables,
+                       EntityRuns const& batch,
+                       std::span<EntityId> ids,
+                       std::span<WorldAABB> bounds) const -> std::uint32_t;
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
         auto const dimensions{spec_.dimensions};
         assert(cell_coord.x() >= 0 && cell_coord.x() < dimensions.x() && cell_coord.y() >= 0 &&

@@ -9,6 +9,7 @@
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -153,18 +154,36 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();
 }
-auto CollisionUniformGrid::find_bounds(EntityId id) const -> std::optional<WorldAABB> {
-    auto const& rows{entity_storage_.bounds_by_id[id.entity_type()]};
-    if (id.index() >= rows.size()) {
-        return {};
-    }
-    auto const row{rows[id.index()]};
+auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
+                                         EntityRuns const& batch,
+                                         std::span<EntityId> ids,
+                                         std::span<WorldAABB> bounds) const -> std::uint32_t {
     auto const built{entity_world_bounds()};
-    if (row >= built.num() || built.entity_ids()[row] != id) {
-        return {};
+    auto const built_ids{built.entity_ids()};
+    auto const mins{built.view_min_points().resolve()};
+    auto const maxs{built.view_max_points().resolve()};
+    std::uint32_t count{};
+    for (auto const& run : batch.populated()) {
+        auto const& rows{entity_storage_.bounds_by_id[run.type]};
+        EntityId previous{};
+        auto const collect{[&](std::uint32_t, EntityId id) {
+            if (id == previous || id.index() >= rows.size()) {
+                return;
+            }
+            previous = id;
+            auto const row{rows[id.index()]};
+            if (row < built_ids.size() && built_ids[row] == id) {
+                ids[count] = id;
+                bounds[count++] = {mins[row], maxs[row]};
+            }
+        }};
+        if (run.type == EntityType::PlayerShip) {
+            collect(0, run.ids.front());
+        } else {
+            tables.for_each_present(run, collect);
+        }
     }
-    return WorldAABB{built.view_min_points().resolve()[row],
-                     built.view_max_points().resolve()[row]};
+    return count;
 }
 void CollisionUniformGrid::begin_entity_grid() {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::begin_entity_grid");

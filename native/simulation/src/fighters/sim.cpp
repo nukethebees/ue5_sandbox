@@ -15,6 +15,7 @@
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/lasers/sim.h>
@@ -121,8 +122,10 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
 
     auto const entity_ids{new_data.entity_ids()};
     inputs.ledger.record_spawns(EntityType::Fighter, teams, config_.settings.health, entity_ids);
-    inputs.entity_tables.append_hulls(
-        EntityType::Fighter, entity_ids, teams, config_.settings.health);
+    EntityRuns const batch{entity_ids};
+    inputs.entity_tables.add_defaulted(batch);
+    inputs.entity_tables.teams().scatter(batch, teams);
+    inputs.entity_tables.healths().fill(EntityType::Fighter, entity_ids, config_.settings.health);
     auto const locations{inputs.entity_tables.locations(EntityType::Fighter).slice(n_cur, n_new)};
     auto const rotations{inputs.entity_tables.turning().right(n_new)};
     auto const current{rotations.view_current().resolve()};
@@ -894,11 +897,11 @@ void Sim::remove_dead_entities(ResolutionCommitInputs inputs) {
     auto const& removals{inputs.removals};
     SANDBOX_PROFILE_SCOPE("fighters::Sim::remove_dead_entities");
     auto const launched{entities_.const_view().carrier_launched()};
-    for (auto const id : removals) {
-        live_carrier_fighters_[inputs.entity_tables.team(id)] -=
-            inputs.entity_tables.aligned_value(id, launched);
-    }
-    inputs.entity_tables.retire(entities_, removals, inputs.scratch);
+    inputs.entity_tables.for_each_removed_fighter(
+        removals, launched, [&](Team team, auto from_carrier) {
+            live_carrier_fighters_[team] -= from_carrier;
+        });
+    inputs.entity_tables.remove_fighters(entities_, removals, inputs.scratch);
 }
 
 /* **************************************** */

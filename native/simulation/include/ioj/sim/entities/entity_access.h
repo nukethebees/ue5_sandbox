@@ -4,6 +4,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/player/player_spatial_data.h>
 
+#include <cassert>
 #include <cstdint>
 #include <span>
 
@@ -33,9 +34,40 @@ struct EntityAccess {
         return id.entity_type() == EntityType::PlayerShip ? player.location : tables.location(id);
     }
 
+    void gather_health(EntityRuns const& batch, std::span<Health> output) const {
+        gather_hulls(batch, tables.healths(), player.health, output);
+    }
+    void gather_teams(EntityRuns const& batch, std::span<Team> output) const {
+        gather_hulls(batch, tables.teams(), player.team, output);
+    }
+    void gather_orientations(EntityRuns const& batch, quaternion4fs::View output) const;
     void gather_motion(EntityRuns const& batch,
                        vectors3f::View locations,
                        vectors3f::View velocities = {},
                        std::span<std::uint8_t> found = {}) const;
+  private:
+    void gather_hulls(EntityRuns const& batch,
+                      auto const& table,
+                      auto player_value,
+                      auto output) const {
+        assert(output.size() == batch.ids.size());
+        std::uint32_t processed{};
+        for (auto const& run : batch.populated()) {
+            auto const end{static_cast<std::uint32_t>(run.ids.size())};
+            processed += end;
+            if (run.type == EntityType::PlayerShip || !is_hull(run.type)) {
+                for (std::uint32_t i{}; i < end; ++i) {
+                    output[run.caller_index(i)] =
+                        run.ids[i] == player.id ? player_value : decltype(player_value){};
+                }
+            } else {
+                table.gather(run, output);
+            }
+        }
+        auto const count{output.size()};
+        for (auto i{processed}; i < count; ++i) {
+            output[batch.output_row(i)] = {};
+        }
+    }
 };
 } // namespace ioj::sim

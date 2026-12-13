@@ -26,12 +26,11 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     auto const turret{make_id(EntityType::Turret, 0)};
     auto const capital{make_id(EntityType::CapitalShip, 0)};
     auto const retired_fighter{make_id(EntityType::Fighter, 0)};
-    std::array const turrets{turret};
-    std::array const capitals{capital};
-    indexes.append_hulls(
-        EntityType::Turret, turrets, std::array{Team::Blue}, std::array{Health{1}});
-    indexes.append_hulls(
-        EntityType::CapitalShip, capitals, std::array{Team::Blue}, std::array{Health{1}});
+    std::array const ids{turret, capital};
+    EntityRuns const batch{ids};
+    indexes.add_defaulted(batch);
+    indexes.teams().scatter(batch, std::array{Team::Blue, Team::Blue});
+    indexes.healths().scatter(batch, std::array{Health{1}, Health{1}});
 
     DamageQueue queue;
     queue.add(capital, 5, turret);
@@ -78,7 +77,10 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
 
     EntityTables indexes{};
     std::array const fighters{victim};
-    indexes.append_hulls(EntityType::Fighter, fighters, std::array{Team::Blue}, Health{10});
+    EntityRuns const batch{fighters};
+    indexes.add_defaulted(batch);
+    indexes.teams().scatter(batch, std::array{Team::Blue});
+    indexes.health(victim) = Health{10};
 
     DamageQueue events;
     events.add(retired, 100, attacker);
@@ -119,18 +121,12 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     }
 
     EntityTables tables;
-    tables.append_hulls(EntityType::Turret,
-                        std::array{EntityId{0, EntityType::Turret}},
-                        std::array{Team::Green},
-                        std::array{Health{1}});
-    tables.append_hulls(EntityType::CapitalShip,
-                        std::array{EntityId{0, EntityType::CapitalShip}},
-                        std::array{Team::Yellow},
-                        std::array{Health{1}});
-    tables.append_hulls(EntityType::Fighter,
-                        std::array{EntityId{0, EntityType::Fighter}},
-                        std::array{Team::Blue},
-                        std::array{Health{1}});
+    std::array const ids{EntityId{0, EntityType::Turret},
+                         EntityId{0, EntityType::CapitalShip},
+                         EntityId{0, EntityType::Fighter}};
+    EntityRuns const batch{ids};
+    tables.add_defaulted(batch);
+    tables.teams().scatter(batch, std::array{Team::Green, Team::Yellow, Team::Blue});
     EntityId killer;
     ledger.record_spawns(EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
     EXPECT_EQ(killer, (EntityId{0, EntityType::Turret}));

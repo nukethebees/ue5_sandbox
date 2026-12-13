@@ -104,8 +104,10 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
     context.ledger.record_spawns(
         EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
-    context.tables.append_hulls(
-        EntityType::Turret, new_entity_ids, spawn_data_teams, spawn_data_healths);
+    EntityRuns const batch{new_entity_ids};
+    context.tables.add_defaulted(batch);
+    context.tables.teams().scatter(batch, spawn_data_teams);
+    context.tables.healths().scatter(batch, spawn_data_healths);
     auto const fixed{
         context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -139,7 +141,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     for (auto const id : inputs.removals) {
         inputs.changes.add(EntityFrameChangeKind::Remove, Vector3f{}, Quaternion4f{}, Team{}, id);
     }
-    inputs.tables.retire(entities_, inputs.removals, inputs.scratch);
+    inputs.tables.remove_turrets(entities_, inputs.removals, inputs.scratch);
 }
 
 /* **************************************** */

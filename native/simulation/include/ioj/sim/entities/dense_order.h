@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/sim/entities/entity_runs.h>
+#include <ioj/sim/entities/entity_type_run.h>
 #include <ioj/sim/entities/spatial_columns.h>
 #include <ioj/single_allocation/removal.h>
 
@@ -30,30 +30,43 @@ class DenseOrder {
     }
     void set(EntityId id, auto column, auto value) const { column.set(position(id), value); }
 
-    void gather(EntityRuns const& batch,
-                EntityTypeRun run,
+    template <typename T>
+    auto bind(std::span<T> column) const {
+        return [this, column](EntityId id) -> T& { return column[position(id)]; };
+    }
+
+    void gather(EntityTypeRun const& run,
                 vectors3f::ConstView positions,
                 vectors3f::ConstView velocities,
                 vectors3f::View output,
                 vectors3f::View speeds,
                 std::span<std::uint8_t> found) const;
-    void scatter(std::span<EntityId const> ids,
-                 IndexSpan range,
+    void scatter(EntityTypeRun const& run,
                  vectors3f::ConstView positions,
                  vectors3f::ConstView velocities,
                  motion::CompactView destination) const;
 
-    void append(std::span<EntityId const> ids, std::uint32_t first) {
+    void add_defaulted(std::span<EntityId const> ids, auto& primary, auto&... aligned) {
+        auto first{primary.num()};
+        assert(((aligned.num() == first) && ...));
         for (auto const id : ids) {
             assert(id.index() == positions_.size());
             positions_.push_back(first++);
         }
+        auto const count{static_cast<std::uint32_t>(ids.size())};
+        primary.add_defaulted(count);
+        (aligned.add_defaulted(count), ...);
     }
+
     void retire(auto& owner,
                 std::span<EntityId const> victims,
                 std::pmr::memory_resource& scratch,
-                auto compact) {
+                auto&... aligned) {
+        if (victims.empty()) {
+            return;
+        }
         auto const ids{owner.const_view().entity_ids()};
+        assert(((aligned.num() == ids.size()) && ...));
         std::pmr::vector<std::uint32_t> removed{&scratch};
         removed.reserve(victims.size());
         for (auto const id : victims) {
@@ -71,7 +84,7 @@ class DenseOrder {
                                                              destination + i;
                                                      }
                                                  });
-        compact(removed);
+        (aligned.remove_at_swap(removed), ...);
         owner.remove_at_swap(removed);
     }
   private:

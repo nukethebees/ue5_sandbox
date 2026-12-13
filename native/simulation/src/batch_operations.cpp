@@ -1,18 +1,157 @@
 #include "ioj/sim/batch_operations.h"
 
 #include <ioj/column_math.h>
+#include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
+#include <ioj/sim/fighters/fighter_entity_data.h>
+#include <ioj/sim/mine_entities.h>
+#include <ioj/sim/missile_entities.h>
 #include <ioj/sim/profiling.h>
+#include <ioj/sim/turrets/turret_entity_data.h>
 
 #include <cassert>
 
 namespace ioj::sim {
-void EntityTables::gather_motion(EntityRuns const& batch,
-                                 EntityTypeRun run,
+void EntityTables::add_defaulted(EntityRuns const& batch) {
+    for (auto const& run : batch.populated()) {
+        auto const ids{run.ids};
+        switch (run.type) {
+            case EntityType::Fighter:
+                add_fighters(ids);
+                break;
+            case EntityType::CapitalShip:
+                add_capitals(ids);
+                break;
+            case EntityType::Turret:
+                add_turrets(ids);
+                break;
+            case EntityType::Missile:
+                add_missiles(ids);
+                break;
+            case EntityType::Mine:
+                add_mines(ids);
+                break;
+            case EntityType::PlayerShip:
+                break;
+        }
+    }
+}
+
+void EntityTables::add_hulls(EntityType type, std::span<EntityId const> ids) {
+    storage_.health.add_defaulted(type, ids);
+    storage_.teams.add_defaulted(type, ids);
+}
+
+void EntityTables::add_fighters(std::span<EntityId const> ids) {
+    add_hulls(EntityType::Fighter, ids);
+    dense_[EntityType::Fighter].add_defaulted(
+        ids, storage_.motion.block(EntityType::Fighter), storage_.turning);
+}
+
+void EntityTables::add_capitals(std::span<EntityId const> ids) {
+    add_hulls(EntityType::CapitalShip, ids);
+    dense_[EntityType::CapitalShip].add_defaulted(
+        ids,
+        storage_.stationary.block(EntityType::CapitalShip),
+        storage_.fixed.block(EntityType::CapitalShip));
+}
+
+void EntityTables::add_turrets(std::span<EntityId const> ids) {
+    add_hulls(EntityType::Turret, ids);
+    dense_[EntityType::Turret].add_defaulted(ids,
+                                             storage_.stationary.block(EntityType::Turret),
+                                             storage_.fixed.block(EntityType::Turret));
+}
+
+void EntityTables::add_missiles(std::span<EntityId const> ids) {
+    dense_[EntityType::Missile].add_defaulted(
+        ids, storage_.motion.block(EntityType::Missile), storage_.fixed.block(EntityType::Missile));
+}
+
+void EntityTables::add_mines(std::span<EntityId const> ids) {
+    dense_[EntityType::Mine].add_defaulted(ids, storage_.stationary.block(EntityType::Mine));
+}
+
+void EntityTables::remove(EntityRuns const& batch,
+                          FighterEntityData& fighters,
+                          CapitalEntityData& capitals,
+                          TurretEntityData& turrets,
+                          MissileEntities& missiles,
+                          MineEntities& mines,
+                          std::pmr::memory_resource& scratch) {
+    for (auto const& run : batch.populated()) {
+        auto const ids{run.ids};
+        switch (run.type) {
+            case EntityType::Fighter:
+                remove_fighters(fighters, ids, scratch);
+                break;
+            case EntityType::CapitalShip:
+                remove_capitals(capitals, ids, scratch);
+                break;
+            case EntityType::Turret:
+                remove_turrets(turrets, ids, scratch);
+                break;
+            case EntityType::Missile:
+                remove_missiles(missiles, ids, scratch);
+                break;
+            case EntityType::Mine:
+                remove_mines(mines, ids, scratch);
+                break;
+            case EntityType::PlayerShip:
+                break;
+        }
+    }
+}
+
+void EntityTables::remove_fighters(FighterEntityData& owner,
+                                   std::span<EntityId const> ids,
+                                   std::pmr::memory_resource& scratch) {
+    dense_[EntityType::Fighter].retire(
+        owner, ids, scratch, storage_.motion.block(EntityType::Fighter), storage_.turning);
+}
+
+void EntityTables::remove_capitals(CapitalEntityData& owner,
+                                   std::span<EntityId const> ids,
+                                   std::pmr::memory_resource& scratch) {
+    dense_[EntityType::CapitalShip].retire(owner,
+                                           ids,
+                                           scratch,
+                                           storage_.stationary.block(EntityType::CapitalShip),
+                                           storage_.fixed.block(EntityType::CapitalShip));
+}
+
+void EntityTables::remove_turrets(TurretEntityData& owner,
+                                  std::span<EntityId const> ids,
+                                  std::pmr::memory_resource& scratch) {
+    dense_[EntityType::Turret].retire(owner,
+                                      ids,
+                                      scratch,
+                                      storage_.stationary.block(EntityType::Turret),
+                                      storage_.fixed.block(EntityType::Turret));
+}
+
+void EntityTables::remove_missiles(MissileEntities& owner,
+                                   std::span<EntityId const> ids,
+                                   std::pmr::memory_resource& scratch) {
+    dense_[EntityType::Missile].retire(owner,
+                                       ids,
+                                       scratch,
+                                       storage_.motion.block(EntityType::Missile),
+                                       storage_.fixed.block(EntityType::Missile));
+}
+
+void EntityTables::remove_mines(MineEntities& owner,
+                                std::span<EntityId const> ids,
+                                std::pmr::memory_resource& scratch) {
+    dense_[EntityType::Mine].retire(
+        owner, ids, scratch, storage_.stationary.block(EntityType::Mine));
+}
+
+void EntityTables::gather_motion(EntityTypeRun const& run,
                                  vectors3f::View output,
                                  vectors3f::View speeds,
                                  std::span<std::uint8_t> found) const {
@@ -20,19 +159,18 @@ void EntityTables::gather_motion(EntityRuns const& batch,
     auto const velocities{is_moving(run.type) && !speeds.is_empty()
                               ? motion(run.type).view_velocities().resolve()
                               : vectors3f::ConstView{}};
-    order(run.type).gather(batch, run, positions, velocities, output, speeds, found);
+    dense_[run.type].gather(run, positions, velocities, output, speeds, found);
 }
-void DenseOrder::gather(EntityRuns const& batch,
-                        EntityTypeRun run,
+void DenseOrder::gather(EntityTypeRun const& run,
                         vectors3f::ConstView positions,
                         vectors3f::ConstView velocities,
                         vectors3f::View output,
                         vectors3f::View speeds,
                         std::span<std::uint8_t> found) const {
-    auto const end{run.rows.end()};
-    for (auto i{run.rows.offset}; i < end; ++i) {
-        auto const id{batch.ids[i]};
-        auto const dest{batch.output_row(i)};
+    auto const end{static_cast<std::uint32_t>(run.ids.size())};
+    for (std::uint32_t i{}; i < end; ++i) {
+        auto const id{run.ids[i]};
+        auto const dest{run.caller_index(i)};
         auto const present{contains(id)};
         auto const source{present ? position(id) : 0u};
         output.set(dest, present ? positions[source] : Vector3f{});
@@ -45,35 +183,72 @@ void DenseOrder::gather(EntityRuns const& batch,
     }
 }
 
-void EntityTables::scatter_motion(std::span<EntityId const> ids,
+void EntityTables::scatter_motion(EntityRuns const& batch,
                                   vectors3f::ConstView positions,
                                   vectors3f::ConstView velocities) {
-    auto const count{positions.num()};
-    assert(count == ids.size() && count == velocities.num());
-    for (std::uint32_t first{}; first < count;) {
-        auto const type{ids[first].entity_type()};
-        auto end{first + 1};
-        while (end < count && ids[end].entity_type() == type) {
-            ++end;
-        }
-        auto const n{end - first};
-        auto& block{storage_.motion.block(type)};
-        block.order.scatter(ids, {first, n}, positions, velocities, block.view());
-        first = end;
+    assert(batch.ids.size() == positions.num() && positions.num() == velocities.num());
+    for (auto const& run : batch.populated()) {
+        auto& block{storage_.motion.block(run.type)};
+        dense_[run.type].scatter(run, positions, velocities, block.view());
     }
 }
-void DenseOrder::scatter(std::span<EntityId const> ids,
-                         IndexSpan range,
+
+void DenseOrder::scatter(EntityTypeRun const& run,
                          vectors3f::ConstView positions,
                          vectors3f::ConstView velocities,
                          motion::CompactView destination) const {
     auto const output{destination.view_locations().resolve()};
     auto const speeds{destination.view_velocities().resolve()};
-    auto const end{range.end()};
-    for (auto i{range.offset}; i < end; ++i) {
-        auto const target{position(ids[i])};
-        output.set(target, positions[i]);
-        speeds.set(target, velocities[i]);
+    auto const end{static_cast<std::uint32_t>(run.ids.size())};
+    for (std::uint32_t i{}; i < end; ++i) {
+        auto const target{position(run.ids[i])};
+        auto const source{run.caller_index(i)};
+        output.set(target, positions[source]);
+        speeds.set(target, velocities[source]);
+    }
+}
+
+void EntityTables::gather_orientations(EntityTypeRun const& run, quaternion4fs::View output) const {
+    auto const source{orientations(run.type)};
+    auto const& index{dense_[run.type]};
+    auto const end{static_cast<std::uint32_t>(run.ids.size())};
+    for (std::uint32_t i{}; i < end; ++i) {
+        auto const id{run.ids[i]};
+        output.set(run.caller_index(i),
+                   index.contains(id) ? index.get(id, source) : Quaternion4f{});
+    }
+}
+
+void EntityTables::scatter_orientations(EntityRuns const& batch, quaternion4fs::ConstView input) {
+    assert(batch.ids.size() == input.num());
+    for (auto const& run : batch.populated()) {
+        auto const destination{orientations(run.type)};
+        auto const& index{dense_[run.type]};
+        auto const end{static_cast<std::uint32_t>(run.ids.size())};
+        for (std::uint32_t i{}; i < end; ++i) {
+            index.set(run.ids[i], destination, input[run.caller_index(i)]);
+        }
+    }
+}
+
+void EntityAccess::gather_orientations(EntityRuns const& batch, quaternion4fs::View output) const {
+    assert(batch.ids.size() == output.num());
+    std::uint32_t processed{};
+    for (auto const& run : batch.populated()) {
+        auto const end{static_cast<std::uint32_t>(run.ids.size())};
+        processed += end;
+        if (is_turning(run.type) || is_fixed_orientation(run.type)) {
+            tables.gather_orientations(run, output);
+        } else {
+            for (std::uint32_t i{}; i < end; ++i) {
+                output.set(run.caller_index(i),
+                           run.ids[i] == player.id ? player.orientation : Quaternion4f{});
+            }
+        }
+    }
+    auto const count{output.num()};
+    for (auto i{processed}; i < count; ++i) {
+        output.set(batch.output_row(i), Quaternion4f{});
     }
 }
 
@@ -84,8 +259,7 @@ void EntityAccess::gather_motion(EntityRuns const& batch,
     auto const count{positions.num()};
     assert(count == batch.ids.size() && (velocities.is_empty() || velocities.num() == count));
     assert(found.empty() || found.size() == count);
-    auto const write_player{[&](std::uint32_t i, bool live) {
-        auto const dest{batch.output_row(i)};
+    auto const write_player{[&](std::uint32_t dest, bool live) {
         positions.set(dest, live ? player.location : Vector3f{});
         if (!velocities.is_empty()) {
             velocities.set(dest, live ? player.velocity : Vector3f{});
@@ -96,18 +270,18 @@ void EntityAccess::gather_motion(EntityRuns const& batch,
     }};
     std::uint32_t processed{};
     for (auto const& run : batch.populated()) {
-        auto const end{run.rows.end()};
+        auto const end{static_cast<std::uint32_t>(run.ids.size())};
         if (run.type == EntityType::PlayerShip) {
-            for (auto i{run.rows.offset}; i < end; ++i) {
-                write_player(i, batch.ids[i] == player.id);
+            for (std::uint32_t i{}; i < end; ++i) {
+                write_player(run.caller_index(i), run.ids[i] == player.id);
             }
         } else {
-            tables.gather_motion(batch, run, positions, velocities, found);
+            tables.gather_motion(run, positions, velocities, found);
         }
-        processed = end;
+        processed += end;
     }
     for (auto i{processed}; i < count; ++i) {
-        write_player(i, false);
+        write_player(batch.output_row(i), false);
     }
 }
 
@@ -136,22 +310,8 @@ void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
     if (!n_direct_events) {
         return;
     }
-    for (std::uint32_t event_index{}; event_index < n_direct_events; ++event_index) {
-        auto const element{static_cast<std::size_t>(event_index)};
-        auto const id{damaged_entities[element]};
-        auto& health{tables.health(id)};
-        if (is_dead(health)) {
-            continue;
-        }
-        auto const requested_damage{damage_amounts[element]};
-        if (requested_damage == 0) {
-            continue;
-        }
-        health.set_value(health.value() - requested_damage);
-        if (is_alive(health)) {
-            continue;
-        }
-
+    EntityTypeRun const run{damaged_entities.front().entity_type(), damaged_entities};
+    apply_hull_damage(tables.healths(), run, damage_amounts, [&](std::size_t element, EntityId id) {
         removals[static_cast<std::size_t>(current_removal_count++)] = id;
         auto const instigator{instigators[element]};
         auto const reason{instigator.is_valid() ? DeathReason::Combat : DeathReason::Unknown};
@@ -160,7 +320,7 @@ void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
         killers[current_death_count] = instigator;
         death_locations[current_death_count] = tables.location(id);
         ++current_death_count;
-    }
+    });
     removals.resize(static_cast<std::size_t>(current_removal_count));
     entity_death_info.set_num(current_death_count);
 }

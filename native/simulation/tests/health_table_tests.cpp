@@ -1,10 +1,11 @@
 #include "support/collision_agent_storage.h"
+#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/entities/entity_tables.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <memory_resource>
 
 namespace ioj::sim::tests {
@@ -13,29 +14,45 @@ TEST(HealthTable, SeparatesFixedTypeRangesAndCopiesBulkValues) {
     auto& health{owners.entity_tables};
     auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 900)};
     std::array const fighters{owners.spawn(EntityType::Fighter), owners.spawn(EntityType::Fighter)};
-    health.healths().scatter(fighters, std::array{Health{30}, Health{40}});
+    health.healths().scatter(EntityRuns{fighters}, std::array{Health{30}, Health{40}});
     std::array<Health, 2> copied;
-    health.healths().gather(fighters, copied);
+    owners.access().gather_health(EntityRuns{fighters}, copied);
     EXPECT_EQ(copied, (std::array<Health, 2>{Health{30}, Health{40}}));
     EXPECT_EQ(std::as_const(health).health(capital).value(), 900);
 }
 
-TEST(HealthTable, SameIdConsumerReadsDirectAndPermutedStorage) {
-    auto& memory{*std::pmr::get_default_resource()};
+TEST(HealthTable, DamageResolutionPreservesEventOrderWithPermutedStorage) {
     constexpr auto type{EntityType::Fighter};
-    std::array const ids{EntityId{0, type}, EntityId{1, type}, EntityId{2, type}};
-    DirectHealthTable direct{memory};
-    direct.append(type, ids, std::array{Health{10}, Health{30}, Health{20}});
+    std::array const ids{EntityId{0, type}, EntityId{1, type}};
+    DirectHealthTable direct{*std::pmr::get_default_resource()};
+    direct.add_defaulted(type, ids);
+    direct.scatter(EntityRuns{ids}, std::array{Health{30}, Health{10}});
+
     struct PermutedHealth {
-        std::array<Health, 3> values;
-        auto get(EntityId id) const -> Health { return values[2 - id.index()]; }
-    };
-    PermutedHealth const permuted{{Health{20}, Health{30}, Health{10}}};
-    auto const weakest{[&](auto const& table) {
-        return std::ranges::min(ids, {}, [&](EntityId id) { return table.get(id).value(); });
+        std::array<Health, 2> values{Health{10}, Health{30}};
+        auto bind(EntityType) {
+            return [this](EntityId id) -> Health& { return values[1 - id.index()]; };
+        }
+    } permuted;
+
+    std::array const recipients{ids[1], ids[0], ids[1], ids[1]};
+    std::array const amounts{7, 4, 5, 12};
+    auto const resolve{[&](auto& storage) {
+        std::uint32_t deaths{};
+        apply_hull_damage(
+            storage, {type, recipients}, amounts, [&](std::size_t event, EntityId victim) {
+                ++deaths;
+                EXPECT_EQ(event, 2u);
+                EXPECT_EQ(victim, ids[1]);
+            });
+        EXPECT_EQ(deaths, 1u);
     }};
-    EXPECT_EQ(weakest(direct), ids[0]);
-    EXPECT_EQ(weakest(permuted), ids[0]);
+    resolve(direct);
+    resolve(permuted);
+    EXPECT_EQ(direct.get(ids[0]), Health{26});
+    EXPECT_EQ(direct.get(ids[1]), Health{-2});
+    EXPECT_EQ(permuted.values[1], direct.get(ids[0]));
+    EXPECT_EQ(permuted.values[0], direct.get(ids[1]));
 }
 
 TEST(HealthTable, WritesHealthDirectlyThroughBorrowedViews) {

@@ -30,7 +30,7 @@ struct EntityRuns {
             while (end < count && ids[end].entity_type() == type) {
                 ++end;
             }
-            runs_[size_++] = {type, {first, end - first}};
+            runs_[size_++] = {type, ids.subspan(first, end - first), first, order};
             first = end;
         }
     }
@@ -52,7 +52,9 @@ inline auto group_entity_ids(std::span<EntityId const> ids,
     order = order.first(ids.size());
     sorted = sorted.first(ids.size());
     std::iota(order.begin(), order.end(), 0u);
-    std::ranges::sort(order, {}, [ids](auto row) { return ids[row]; });
+    // Equal IDs must retain caller order for last-write-wins scatter.
+    std::ranges::sort(order,
+                      [ids](auto a, auto b) { return ids[a] == ids[b] ? a < b : ids[a] < ids[b]; });
     std::ranges::transform(order, sorted.begin(), [ids](auto row) { return ids[row]; });
     return EntityRuns{sorted, order};
 }

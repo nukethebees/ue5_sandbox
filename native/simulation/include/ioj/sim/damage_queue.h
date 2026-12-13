@@ -40,6 +40,11 @@ class DamageQueue {
     }
     auto all_events() const -> DirectDamageEvents const& { return events_; }
   private:
+    auto filter_recipients(EntityType type,
+                           IndexSpan source,
+                           std::uint32_t destination,
+                           EntityAccess const& access) -> std::uint32_t;
+
     DirectDamageEvents events_;
     EnumArray<IndexSpan, EntityType> spans_{};
 };

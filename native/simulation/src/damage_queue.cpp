@@ -70,29 +70,47 @@ void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const
     }
 
     std::uint32_t destination{};
-    auto const sorted_events{events_.const_view()};
-    auto const sorted_entities{sorted_events.damaged_entities()};
     for (auto const type : EnumTraits<EntityType>::values) {
         auto const source{spans_[type]};
-        auto const end{source.end()};
         auto const first{destination};
-        if (source.count) {
-            for (auto row{source.offset}; row < end; ++row) {
-                auto const id{sorted_entities[row]};
-                if (!access.contains(id)) {
-                    continue;
-                }
-                if (is_hull(type) && is_dead(access.health(id))) {
-                    continue;
-                }
-                if (destination != row) {
-                    events_.copy_element(destination, sorted_events, row);
-                }
-                ++destination;
-            }
+        if (source.count != 0) {
+            destination = filter_recipients(type, source, destination, access);
         }
         spans_[type] = {first, destination - first};
     }
     events_.set_num(destination);
+}
+
+auto DamageQueue::filter_recipients(EntityType type,
+                                    IndexSpan source,
+                                    std::uint32_t destination,
+                                    EntityAccess const& access) -> std::uint32_t {
+    auto const sorted_events{events_.const_view()};
+    auto const sorted_entities{sorted_events.damaged_entities()};
+    EntityTypeRun const run{type, sorted_entities.subspan(source.offset, source.count)};
+    auto const keep{[&](std::uint32_t i, EntityId) {
+        auto const row{source.offset + i};
+        if (destination != row) {
+            events_.copy_element(destination, sorted_events, row);
+        }
+        ++destination;
+    }};
+    if (type == EntityType::PlayerShip) {
+        for (std::uint32_t i{}; i < source.count; ++i) {
+            if (run.ids[i] == access.player.id && is_alive(access.player.health)) {
+                keep(i, run.ids[i]);
+            }
+        }
+    } else if (is_hull(type)) {
+        auto const health{access.tables.healths().bind(type)};
+        access.tables.for_each_present(run, [&](std::uint32_t i, EntityId id) {
+            if (is_alive(health(id))) {
+                keep(i, id);
+            }
+        });
+    } else {
+        access.tables.for_each_present(run, keep);
+    }
+    return destination;
 }
 }
