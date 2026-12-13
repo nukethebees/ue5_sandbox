@@ -165,7 +165,7 @@ inline constexpr std::array<MenuCommand, 2ULL> menu_command_single_press_values{
 template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 
-using MenuControlUnderlying = std::int32_t;
+using MenuControlUnderlying = std::uint8_t;
 
 // Logical bit width: 5.
 enum class MenuControl : MenuControlUnderlying {

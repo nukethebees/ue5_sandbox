@@ -102,7 +102,7 @@
     (value Accept :groups (single_press))
     (value Back :groups (single_press))
     (projections (cpp)))
-  (enum MenuControl @native_int32
+  (enum MenuControl @native_uint8
     :native-api true
     :helpers ()
     (value ReturnToLevels)
