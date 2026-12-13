@@ -167,13 +167,12 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
         return ioj::err<Result>("level ended before its first benchmark tick");
     }
     simulation.start();
-    auto result{measure_workload(options, level, simulation, upstream)};
+    auto result{measure_workload(options, simulation, upstream)};
     simulation.stop_run(sim::RunEndReason::DurationReached);
     return result;
 }
 
 auto measure_workload(BenchmarkOptions const& options,
-                      levels::LevelDefinition const& level,
                       sim::LevelSim& simulation,
                       std::pmr::memory_resource& upstream,
                       FramePresenter presentation) -> std::expected<BenchmarkResult, std::string> {
@@ -366,8 +365,8 @@ auto measure_workload(BenchmarkOptions const& options,
     auto const timing_summary{summarize_tick_timings(std::move(tick_microseconds))};
     return BenchmarkResult{
         .level_path = options.level_path.generic_string(),
-        .level_id = level.metadata().id.value,
-        .level_title = level.metadata().title,
+        .level_id = simulation.level_metadata().id.value,
+        .level_title = simulation.level_metadata().title,
         .requested_seconds = options.simulated_seconds,
         .tick_rate_hz = simulation.clock().tick_rate().hz(),
         .game_speed = options.game_speed,
