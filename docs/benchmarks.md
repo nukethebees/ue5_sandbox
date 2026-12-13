@@ -1,6 +1,6 @@
 # Benchmarks
 
-Build the revision-local driver with `cmake --build --preset native --target benchmark-tools-host`.
+Build the revision-local driver with `cmake --build --preset ioj --target benchmark-tools-host`.
 
 Build first. Keep all measurement runs within three minutes and avoid competing workloads. Warm up before sampling. Results go under `.local/benchmarks/`.
 
@@ -9,8 +9,8 @@ Build first. Keep all measurement runs within three minutes and avoid competing 
 From the candidate checkout, compare local edits against `dev`:
 
 ```powershell
-./out/build/native/rust-tools/release/benchmark-tools compare --baseline dev --prepare-only
-./out/build/native/rust-tools/release/benchmark-tools compare --baseline dev --skip-build --baseline-worktree <printed-baseline>
+./out/build/ioj/rust-tools/release/benchmark-tools compare --baseline dev --prepare-only
+./out/build/ioj/rust-tools/release/benchmark-tools compare --baseline dev --skip-build --baseline-worktree <printed-baseline>
 ```
 
 Replace the placeholder with the path printed by preparation. For two commits, pass `--candidate <ref>` to both commands and `--candidate-worktree <printed-candidate>` to the second. Use identical workload options both times. Read `comparison.md` in the printed run directory. Lower tick time and higher throughput favor the candidate.
@@ -19,10 +19,10 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 
 | Measure | Command |
 | --- | --- |
-| Fighter tick time at 2,000 and 4,000 fighters | `./out/build/native/rust-tools/release/benchmark-tools fighter-simulation` |
-| One scripted level | `./out/build/native/rust-tools/release/benchmark-tools native-simulation --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
-| Frame memory | `./out/build/native/rust-tools/release/benchmark-tools frame-memory-level --seconds 20` |
-| Unreal instances | `./out/build/native/rust-tools/release/benchmark-tools sandbox-ismc --instances 1000 --warmup-seconds 1 --seconds 2` |
+| Fighter tick time at 2,000 and 4,000 fighters | `./out/build/ioj/rust-tools/release/benchmark-tools fighter-simulation` |
+| One scripted level | `./out/build/ioj/rust-tools/release/benchmark-tools ioj-simulation --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
+| Frame memory | `./out/build/ioj/rust-tools/release/benchmark-tools frame-memory-level --seconds 20` |
+| Unreal instances | `./out/build/ioj/rust-tools/release/benchmark-tools sandbox-ismc --instances 1000 --warmup-seconds 1 --seconds 2` |
 
 For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
@@ -31,8 +31,8 @@ For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unr
 Run the opt-in Release target from a prepared Windows checkout.
 
 ```powershell
-cmake --preset native-benchmark
-cmake --build out/build/native-benchmark --target benchmark-fighter-swarm-load
+cmake --preset ioj-benchmark
+cmake --build out/build/ioj-benchmark --target benchmark-fighter-swarm-load
 ```
 
 Both builders use the same wing layout. `grid` builds a list of positions and maps it to entities. `direct` constructs each entity during grid traversal. The runner warms up each builder, then alternates their order across five samples in fresh processes. It verifies all 100,000 decoded fighters and writes timings and peak working sets to `.local/benchmarks/fighter-swarm-load/comparison.csv`.
@@ -50,15 +50,15 @@ With an existing Development cook, `cmake --workflow --preset shipping-benchmark
 Open Tracy Profiler, then run from the repository root:
 
 ```powershell
-cmake --preset native-benchmark
+cmake --preset ioj-benchmark
 cmake --build --preset ioj-headless
-.\out\build\native-benchmark\bin\ioj-headless.exe benchmark --level LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm --seconds 20 --fighter-stress-cap 2000 --warmup-seconds 5 --saturation-timeout-seconds 60 --wait-for-profiler 60
+.\out\build\ioj-benchmark\bin\ioj-headless.exe benchmark --level LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm --seconds 20 --fighter-stress-cap 2000 --warmup-seconds 5 --saturation-timeout-seconds 60 --wait-for-profiler 60
 ```
 
 Connect to the waiting local process. After it exits, save the capture from Tracy as `.local/benchmarks/run.tracy`. With a compatible `tracy-csvexport` on PATH, locate the steady-state interval:
 
 ```powershell
-./out/build/native/rust-tools/release/benchmark-tools tracy-report --trace .local/benchmarks/run.tracy --filter "Benchmark measured ticks"
+./out/build/ioj/rust-tools/release/benchmark-tools tracy-report --trace .local/benchmarks/run.tracy --filter "Benchmark measured ticks"
 ```
 
 Run the report again with a subsystem `--filter` and the interval's `--from-seconds` and `--to-seconds`. Compare the same window and workload for subsystem probes and full ticks.

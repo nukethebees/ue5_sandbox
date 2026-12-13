@@ -9,8 +9,8 @@ Use `lispb fmt <path>` for standalone sources, `lispb fmt cpp <path>` for C++ ra
 Edit the inputs named in the [project manifest](../../lispb/project.lispb). From a prepared worktree, regenerate committed C++ and check for stale output:
 
 ```powershell
-cmake --build --preset native --target generate-code
-cmake --build --preset native --target check-generated-code
+cmake --build --preset ioj --target generate-code
+cmake --build --preset ioj --target check-generated-code
 ```
 
 ## Compiler commands
@@ -68,7 +68,7 @@ Execution currently uses a tree walk. Template macros receive unevaluated forms.
 
 | Input | What to edit |
 | --- | --- |
-| Schema | Define a logical type. Add `(projections (cpp))` for an owning C++ type. [Entity IDs](../../lispb/schema/native_entity_id.lispb) · [External scalar registry](../../lispb/schema/types.lispb) |
+| Schema | Define a logical type. Add `(projections (cpp))` for an owning C++ type. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb) · [External scalar registry](../../lispb/schema/types.lispb) |
 | Kernel | Declare operations, operand storage, type sets, and aliasing in a [kernel module](kernel/tests/kernels.lispb). |
 | Slate | Declare the static widget tree and slots. Keep dynamic state and event handling in the host. |
 | Material | Edit the [source graph](../../unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb). For UI glow, run `coj unreal generate-ui-glow-material`. See `coj unreal --help` for other assets. |
@@ -124,4 +124,4 @@ Use `:operators (+ - inc-pre inc-post dec-pre dec-post)` on an `integer-scalar` 
 
 ## Enum helpers
 
-Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require known, unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/native_simulation_enums.lispb)
+Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require known, unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/ioj_simulation_enums.lispb)

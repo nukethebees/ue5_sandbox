@@ -1,6 +1,6 @@
 # Space combat sandbox
 
-A C++ space combat game. The [native player](native/player/README.md) runs the simulation and loads the Unreal Engine 5.8 game DLL. The [Unreal project](unreal/Sandbox.uproject) contains the editor, presentation code, and assets.
+A C++ space combat game. The [game application](ioj/app/README.md) runs the simulation and loads the Unreal Engine 5.8 game DLL. The [Unreal project](unreal/Sandbox.uproject) contains the editor, presentation code, and assets.
 
 ## Setup
 
@@ -19,7 +19,7 @@ Set these before running commands from the repository root:
 - Add the command-line tools and `%IOJ_ROOT%\tools\coj\bin` to `PATH`.
 - Optionally set `LLVM_ROOT` to select a specific LLVM installation.
 
-Install the repository CLI once per machine:
+Install the repository CLI and refresh it when its commands change.
 
 ```powershell
 cd tools/rust
@@ -46,18 +46,19 @@ Press **Play** in the editor to start the game. Controls are listed in the optio
 
 ## Other builds
 
-- **Standalone native libraries** — `cmake --workflow --preset native-lean`
+- **Standalone game library** — `cmake --workflow --preset ioj-lean`
 - **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
-- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development-editor --target run-staged`. See the [Win64 host options](native/player/README.md)
-- **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](native/player/README.md#shipping-installer).
+- **Game executable and Unreal DLL** - `cmake --build --preset development-editor --target ioj-game`
+- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development-editor --target run-staged`. See the [Win64 host options](ioj/app/README.md)
+- **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](ioj/app/README.md#shipping-installer).
 - **Package the game** — `cmake --workflow --preset development-package`
 
 Editor builds, cooking, and automation share Unreal's local Zen derived data cache. Keep it between builds.
 
 ## Tests
 
-- **Simulation suite** — `cmake --workflow --preset native-simulation-tests`
-- **Full native suite**, including soak and compile contracts — `cmake --workflow --preset native-tests`
+- **Simulation suite** — `cmake --workflow --preset ioj-simulation-tests`
+- **Full standalone suite**, including soak and compile contracts — `cmake --workflow --preset ioj-tests`
 - **Developer tools** — `cmake --workflow --preset tool-tests`
 - **Unreal unit tests** — `cmake --workflow --preset debug-game-unit-tests`
 - **All editor automation** with an existing editor build — `ctest --preset debug-game-all-unreal-tests`
@@ -65,8 +66,8 @@ Editor builds, cooking, and automation share Unreal's local Zen derived data cac
 For a focused simulation run:
 
 ```powershell
-cmake --build --preset native --target native-simulation-tests
-ctest --test-dir out/build/native -L '^native-simulation$' -LE 'soak|compile-contract' --output-on-failure
+cmake --build --preset ioj --target ioj-simulation-tests
+ctest --test-dir out/build/ioj -L '^ioj-simulation$' -LE 'soak|compile-contract' --output-on-failure
 ```
 
 ### Build coordination
@@ -79,11 +80,11 @@ rather than granting user-profile access.
 
 - [Game architecture](GAME_ARCHITECTURE.md)
 - [Author a level](LevelScripts/README.md)
-- [Regenerate C++ or assets](native/lispb/README.md)
+- [Regenerate C++ or assets](ioj/lispb/README.md)
 - [Open a shader or UI showcase](unreal/Plugins/SandboxExperiments/README.md)
 - [Compare revisions or capture a trace](docs/benchmarks.md)
 - [Run the developer tools](tools/README.md)
 
-[Native libraries](native/README.md) · [Unreal plugins](unreal/Plugins/README.md) · [Material sources](unreal/FabAssets.md)
+[Game library](ioj/README.md) · [Unreal plugins](unreal/Plugins/README.md) · [Material sources](unreal/FabAssets.md)
 
-[Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Native C++ policy](docs/native-policy.md) · [Clang-tidy](docs/clang-tidy.md)
+[Build ownership](cmake/ARCHITECTURE.md) · [CMake style](cmake/STYLE.md) · [Ioj C++ policy](docs/ioj-policy.md) · [Clang-tidy](docs/clang-tidy.md)
