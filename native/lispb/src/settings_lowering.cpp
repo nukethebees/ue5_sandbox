@@ -213,7 +213,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const state{named("state")};
         auto const id{named("id")};
         auto const value{named("value")};
-        auto const id_parameter{parameter("GameSetting const", "id")};
+        auto const id_parameter{parameter("GameSetting", "id")};
         auto create = [&](std::string_view name,
                           CppTypeId type,
                           std::vector<FunctionParameterId> parameters,
