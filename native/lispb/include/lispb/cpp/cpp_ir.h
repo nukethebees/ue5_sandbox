@@ -61,7 +61,6 @@
 #include <lispb/cpp/ir/returns.h>
 #include <lispb/cpp/ir/sizeof_exprs.h>
 #include <lispb/cpp/ir/static_assertions.h>
-#include <lispb/cpp/ir/static_members.h>
 #include <lispb/cpp/ir/subscripts.h>
 #include <lispb/cpp/ir/switch_cases.h>
 #include <lispb/cpp/ir/switches.h>
@@ -129,7 +128,6 @@ class CppIR {
     Modules modules;
     auto node_list() -> NodeListBuilder { return NodeListBuilder{*this}; }
     auto store_text(std::string_view value) -> StringId;
-    auto store_optional_text(std::optional<std::string_view> value) -> std::optional<StringId>;
     void clear();
     auto line_comment(StringId text) -> NodeId;
     auto line_comment(std::string_view text) -> NodeId;
@@ -163,7 +161,6 @@ class CppIR {
         return macro_statement(name, std::span<Syntax const>{arguments});
     }
     auto macro_block(Syntax invocation, BlockId body) -> NodeId;
-    auto binding_list(std::initializer_list<std::string_view> names) -> Syntax;
     auto expr_stmt(Expr expr, std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
     auto expr_stmt(Expr expr, std::initializer_list<TypeDependencyId> dependencies) -> NodeId {
         return expr_stmt(expr, std::span<TypeDependencyId const>{dependencies});
@@ -205,16 +202,10 @@ class CppIR {
     auto friend_declaration(StringId name,
                             RecordKind kind = RecordKind::class_,
                             TemplateId declaration = {}) -> NodeId;
-    auto friend_type(CppTypeId type) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
     auto instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer = {})
         -> NodeId;
-    auto static_member(CppTypeId type,
-                       StringId name,
-                       std::optional<Syntax> initializer = {},
-                       bool is_inline = false,
-                       TemplateId template_declaration = {}) -> NodeId;
     // Require a nonempty initializer expression.
     auto constexpr_member(CppTypeId type,
                           StringId name,
@@ -524,8 +515,6 @@ class CppIR {
     std::vector<StringId> authored_fragments_;
     std::vector<CppTypeId> scope_name_owners_;
     std::vector<StringId> scope_name_members_;
-    std::vector<StringId> binding_names_;
-    std::vector<ir::Range> binding_lists_;
     std::vector<CppTypeId> type_references_;
     std::vector<TypeDependencyId> dependencies_;
     ir::RawNodes raw_nodes_;
@@ -551,7 +540,6 @@ class CppIR {
     ir::FriendDeclarations friend_declaration_nodes_;
     ir::UsingDeclarations using_declaration_nodes_;
     ir::InstanceMembers instance_members_;
-    ir::StaticMembers static_members_;
     ir::ConstexprMembers constexpr_members_;
     ir::FunctionNodes function_nodes_;
     ir::Enums enum_nodes_;

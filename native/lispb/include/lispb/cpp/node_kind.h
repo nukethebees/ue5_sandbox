@@ -34,7 +34,6 @@ enum class NodeKind : NodeKindUnderlying {
     friend_declaration,
     using_declaration,
     instance_member,
-    static_member,
     constexpr_member,
     function,
     enum_,

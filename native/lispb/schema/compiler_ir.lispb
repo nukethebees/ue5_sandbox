@@ -121,7 +121,6 @@
     (value friend_declaration)
     (value using_declaration)
     (value instance_member)
-    (value static_member)
     (value constexpr_member)
     (value function)
     (value enum_)

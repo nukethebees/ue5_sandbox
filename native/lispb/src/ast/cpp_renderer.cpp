@@ -412,13 +412,6 @@ void CppRenderer::declare_name(EnvironmentId environment,
                                Syntax syntax,
                                CppDeclarationId declaration) {
     auto& environments{state_.environments};
-    if (syntax.kind() == SyntaxKind::binding_list) {
-        for (auto const name :
-             ir::range_values(ir_.binding_names_, ir_.binding_lists_[syntax.index()])) {
-            environments.declare(environment, name, declaration);
-        }
-        return;
-    }
     auto const name{declaration_name(syntax)};
     if (name.value != 0) {
         environments.declare(environment, name, declaration);
@@ -537,9 +530,6 @@ void CppRenderer::collect_environment(EnvironmentId environment,
                 break;
             case NodeKind::instance_member:
                 add_name(ir_.instance_members_.name[i], declaration);
-                break;
-            case NodeKind::static_member:
-                add_name(ir_.static_members_.name[i], declaration);
                 break;
             case NodeKind::constexpr_member:
                 add_name(ir_.constexpr_members_.name[i], declaration);
@@ -688,9 +678,6 @@ auto CppRenderer::declaration_destination(SymbolBinding symbol) -> TypeDestinati
                 break;
             case NodeKind::instance_member:
                 type = ir_.instance_members_.type[index];
-                break;
-            case NodeKind::static_member:
-                type = ir_.static_members_.type[index];
                 break;
             case NodeKind::constexpr_member:
                 type = ir_.constexpr_members_.type[index];
@@ -1065,7 +1052,6 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> std::vector<SymbolB
                     ir_.access_specifier_nodes_.access[child.index()] == Access::public_;
                 break;
             case NodeKind::using_declaration:
-            case NodeKind::static_member:
             case NodeKind::constexpr_member:
             case NodeKind::line_comment:
             case NodeKind::new_lines:
@@ -1989,14 +1975,9 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::friend_declaration:
             template_prefix(ir_.friend_declaration_nodes_.template_declaration[i]);
             write_prefix("friend ");
-            if (auto const friend_type{ir_.friend_declaration_nodes_.type[i]};
-                friend_type.value != 0) {
-                type(friend_type);
-            } else {
-                output += to_serialized_string(ir_.friend_declaration_nodes_.kind[i]);
-                output += ' ';
-                text(ir_.friend_declaration_nodes_.name[i]);
-            }
+            output += to_serialized_string(ir_.friend_declaration_nodes_.kind[i]);
+            output += ' ';
+            text(ir_.friend_declaration_nodes_.name[i]);
             output += ';';
             break;
         case NodeKind::using_declaration:
@@ -2028,12 +2009,6 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::instance_member:
             member(ir_.instance_members_, "");
             break;
-        case NodeKind::static_member: {
-            template_prefix(ir_.static_members_.template_declaration[i]);
-            member(ir_.static_members_,
-                   ir_.static_members_.is_inline[i] ? "inline static " : "static ");
-            break;
-        }
         case NodeKind::constexpr_member: {
             template_prefix(ir_.constexpr_members_.template_declaration[i]);
             member(ir_.constexpr_members_, "static constexpr ");
@@ -2234,19 +2209,6 @@ void CppRenderer::append_expr(
             }
             output += ir_.strings.view(StringId{index});
             break;
-        case SyntaxKind::binding_list: {
-            output += '[';
-            bool first{true};
-            for (auto name : ir::range_values(ir_.binding_names_, ir_.binding_lists_[index])) {
-                if (!first) {
-                    output += ", ";
-                }
-                output += ir_.strings.view(name);
-                first = false;
-            }
-            output += ']';
-            break;
-        }
         case SyntaxKind::template_id:
             append_expr(output, ir_.template_id_exprs_.callee[index], ctx, 12);
             output += '<';
