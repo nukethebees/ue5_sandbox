@@ -1,7 +1,5 @@
 add_library(native-simulation-benchmark-lib STATIC)
 target_sources(native-simulation-benchmark-lib PRIVATE
-  include/sandbox/simulation_benchmark/benchmark_runner.hpp
-  include/sandbox/simulation_benchmark/command_line.hpp
   src/benchmark_runner.cpp
   src/command_line.cpp
 )

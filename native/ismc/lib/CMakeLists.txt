@@ -7,11 +7,6 @@ target_sources(native-ismc
   PRIVATE
     src/packing.cpp
     src/packing_scalar.cpp
-    include/ioj/ismc/packing.h
-    include/ioj/ismc/quat32.h
-    include/ioj/ismc/quat32_packing.h
-    include/ioj/ismc/transform.h
-    include/ioj/ismc/render.h
 )
 target_sources(native-ismc-highway-avx2
   PRIVATE

@@ -13,49 +13,10 @@ target_include_directories(native-core-headers
 )
 target_sources(native-core
   PRIVATE
-    include/ioj/vectors3f.h
-    include/ioj/vector_operations.h
-    include/ioj/column_math.h
-    include/ioj/rotator_types.h
-    include/ioj/rotators3f.h
-    include/ioj/rotator_math.h
     src/fixed_tick.cpp
     "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
     src/rotator_math.cpp
-    include/ioj/math_types.h
-    include/ioj/transform3f.h
     src/transform3f.cpp
-    include/ioj/memory/allocation.h
-    include/ioj/memory/bump_resource.h
-    include/ioj/memory/statistics.h
-    include/ioj/speed_response.h
-    include/ioj/diagnostics.h
-    include/ioj/require.h
-    include/ioj/constrained_numbers.h
-    include/ioj/constrained_value.h
-    include/ioj/structural_diff.h
-    include/ioj/subspan.h
-    include/ioj/enum_formatter.h
-    include/ioj/min_max_formatter.h
-    include/ioj/enum_strings.h
-    include/ioj/try_numeric_cast.h
-    include/ioj/constrained_vectors.h
-    include/ioj/constrained_strings.h
-    include/ioj/enum_traits.h
-    include/ioj/enumerator_range.h
-    include/ioj/enum_range_array.h
-    include/ioj/field_mask.h
-    include/ioj/packed_value.h
-    include/ioj/parallel_for.h
-    include/ioj/vector.h
-    include/ioj/component_sources.h
-    include/ioj/vector_value_math.h
-    include/ioj/quaternion.h
-    include/ioj/math_types.h
-    include/ioj/native_soa/storage.h
-    include/ioj/periodic_tick_countdown.h
-    include/ioj/tick_countdown.h
-    include/ioj/vector_normalization.h
     src/files.cpp
     src/paths.cpp
     src/require.cpp
