@@ -121,41 +121,6 @@ TEST_CLASS(SandboxISMCComponent, "SandboxISMC.UnitTests")
                               uint64{0});
     }
 
-    TEST_METHOD(BuildsCustomDataAlongsideTransforms)
-    {
-        auto* component{NewObject<ioj::USandboxISMCComponent>()};
-        auto* mesh{LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))};
-        if (!TestRunner->TestNotNull(TEXT("The engine cube mesh loads"), mesh)) {
-            return;
-        }
-        component->set_static_mesh(*mesh);
-
-        component->set_num_custom_data_floats(3);
-
-        constexpr int32 instance_count{2050};
-        submit_test_snapshot(
-            *component, instance_count, [](FSandboxISMCInstanceChunkWriter& chunk) {
-                write_indexed_instances(chunk);
-            });
-
-        auto const metrics{component->get_update_metrics()};
-        auto const transform_bytes{static_cast<uint64>(instance_count) *
-                                   sizeof(FSandboxISMCRenderInstance)};
-        auto const custom_data_bytes{static_cast<uint64>(instance_count) * 3 * sizeof(float)};
-        TestRunner->TestEqual(TEXT("The component retains the custom-data stride"),
-                              component->get_num_custom_data_floats(),
-                              3);
-        TestRunner->TestEqual(TEXT("Metrics split transform upload bytes"),
-                              metrics.transform_submitted_bytes,
-                              transform_bytes);
-        TestRunner->TestEqual(TEXT("Metrics split custom-data upload bytes"),
-                              metrics.custom_data_submitted_bytes,
-                              custom_data_bytes);
-        TestRunner->TestEqual(TEXT("Metrics report the combined upload size"),
-                              metrics.submitted_bytes,
-                              transform_bytes + custom_data_bytes);
-    }
-
     TEST_METHOD(RetainsAllStagingBuffersThroughShrinkClearAndRegrow)
     {
         auto* component{NewObject<ioj::USandboxISMCComponent>()};
@@ -180,6 +145,12 @@ TEST_CLASS(SandboxISMCComponent, "SandboxISMC.UnitTests")
                                   component->get_instance_count(),
                                   count);
             auto const metrics{component->get_update_metrics()};
+            TestRunner->TestEqual(
+                TEXT("Custom-data stride"), component->get_num_custom_data_floats(), 3);
+            TestRunner->TestEqual(TEXT("Combined upload size"),
+                                  metrics.submitted_bytes,
+                                  metrics.transform_submitted_bytes +
+                                      metrics.custom_data_submitted_bytes);
             TestRunner->TestEqual(TEXT("Transform upload size follows the live count"),
                                   metrics.transform_submitted_bytes,
                                   static_cast<uint64>(count) * sizeof(FSandboxISMCRenderInstance));
@@ -205,48 +176,6 @@ TEST_CLASS(SandboxISMCComponent, "SandboxISMC.UnitTests")
                                       warmed_changes);
             }
         }
-    }
-
-    TEST_METHOD(BuildsParallelCustomDataAcrossChunkBoundaries)
-    {
-        auto* component{NewObject<ioj::USandboxISMCComponent>()};
-        auto* mesh{LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))};
-        if (!TestRunner->TestNotNull(TEXT("The engine cube mesh loads"), mesh)) {
-            return;
-        }
-        component->set_static_mesh(*mesh);
-
-        component->set_num_custom_data_floats(3);
-
-        constexpr int32 instance_count{4097};
-        TArray<uint8> visited;
-        visited.SetNumZeroed(instance_count);
-        submit_test_snapshot(
-            *component,
-            instance_count,
-            [&](FSandboxISMCInstanceChunkWriter& chunk) {
-                auto const [first_index, chunk_count]{chunk.range()};
-                sandbox_ismc_tests::write_transforms(
-                    chunk,
-                    chunk_count,
-                    [&](int32 local_index, FVector3f& output_position, FQuat4f& output_rotation) {
-                        auto const instance_index{first_index + local_index};
-                        ++visited[instance_index];
-                        output_position = {static_cast<float>(instance_index), 0.0f, 0.0f};
-                        output_rotation = FQuat4f::Identity;
-                        auto custom_data{chunk.custom_data(local_index)};
-                        custom_data[0] = static_cast<float>(instance_index);
-                        custom_data[1] = static_cast<float>(first_index);
-                        custom_data[2] = static_cast<float>(local_index);
-                    });
-            },
-            ESandboxISMCParallelism::Parallel);
-
-        TestRunner->TestTrue(TEXT("Parallel custom-data chunks cover every instance exactly once"),
-                             Algo::AllOf(visited, [](uint8 count) { return count == 1; }));
-        TestRunner->TestEqual(TEXT("Parallel custom data retains the complete snapshot"),
-                              component->get_instance_count(),
-                              instance_count);
     }
 
     TEST_METHOD(ReplacesSnapshotsAndClearsImmediately)

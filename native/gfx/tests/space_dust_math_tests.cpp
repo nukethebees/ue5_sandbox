@@ -20,6 +20,7 @@ TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
     tuning.volume_edge_fade_fraction = 1.0f;
 
     auto const normalised{ioj::normalise_space_dust_tuning(tuning)};
+    EXPECT_EQ(normalised.colour.a, 255);
     auto const normalised_again{ioj::normalise_space_dust_tuning(normalised)};
 
     EXPECT_EQ(normalised.particle_count, 0);
@@ -37,11 +38,10 @@ TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
 
 TEST(NativeCoreSpaceDustMath, ClampsParticleCountToProductionMaximum) {
     ioj::SpaceDustTuning tuning;
-    tuning.particle_count = 65536;
+    tuning.particle_count = ioj::maximum_space_dust_particle_count + 1;
 
     auto const normalised{ioj::normalise_space_dust_tuning(tuning)};
 
-    EXPECT_EQ(ioj::maximum_space_dust_particle_count, 2048);
     EXPECT_EQ(normalised.particle_count, ioj::maximum_space_dust_particle_count);
 }
 

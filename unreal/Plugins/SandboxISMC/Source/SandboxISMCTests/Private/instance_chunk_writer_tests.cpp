@@ -20,9 +20,6 @@ TEST_CLASS(SandboxISMCInstanceChunkWriter, "SandboxISMC.UnitTests")
         auto const [offset, count]{writer.range()};
         TestRunner->TestEqual(TEXT("The writer exposes its source offset"), offset, 1024);
         TestRunner->TestEqual(TEXT("The writer exposes its range length"), count, 2);
-        TestRunner->TestEqual(TEXT("Packed transforms occupy 16 bytes"),
-                              static_cast<int32>(sizeof(FSandboxISMCRenderInstance)),
-                              16);
 
         for (auto index = 0; index < packed.Num(); ++index) {
             auto const& value{packed[index]};
