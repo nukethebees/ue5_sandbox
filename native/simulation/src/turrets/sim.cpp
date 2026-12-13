@@ -120,7 +120,6 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
         changes.add(EntityFrameChangeKind::Spawn,
-                    index,
                     vector_at(entities_locations, index),
                     entities_rotations[index],
                     entities_teams[index],
@@ -142,8 +141,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     auto const entity_ids{entities.entity_ids()};
 
     for (auto const index : inputs.local_indices_to_remove) {
-        inputs.changes.add(EntityFrameChangeKind::RemoveSwap,
-                           index,
+        inputs.changes.add(EntityFrameChangeKind::Remove,
                            Vector3f{},
                            Quaternion4f{},
                            Team{},

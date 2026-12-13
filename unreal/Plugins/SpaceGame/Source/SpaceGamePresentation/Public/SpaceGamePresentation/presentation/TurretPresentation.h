@@ -39,6 +39,7 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     FTurretConfig const* actor_config{nullptr};
     settings::TurretPresentation const* settings_{};
 
+    TMap<uint32, FPrimitiveInstanceId> instance_ids_;
     UInstancedStaticMeshComponent* instances{nullptr};
     FTeamColours const& team_colours_;
 

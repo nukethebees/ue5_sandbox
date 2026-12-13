@@ -11,7 +11,6 @@
   :namespace ioj::sim
   (struct EntityFrameChanges
     (member kinds array @native_frame_change_kind)
-    (member indices array uint32)
     (member locations array @native_vector_3f)
     (member rotations array @native_quaternion_4f)
     (member teams array @native_team)

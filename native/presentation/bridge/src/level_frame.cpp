@@ -24,7 +24,7 @@ auto bounds_view(auto const& view) -> presentation::world_aabbs::ConstView {
 
 auto instance_changes(sim::EntityFrameChanges const& events) -> presentation::InstanceChanges {
     auto const view{events.const_view().resolve()};
-    return {view.kinds(), view.indices(), view.locations(), view.rotations(), view.teams()};
+    return {view.kinds(), view.ids(), view.locations(), view.rotations(), view.teams()};
 }
 
 auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::FrameEvents {

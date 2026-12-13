@@ -68,7 +68,7 @@ struct LaserView {
 
 struct InstanceChanges {
     std::span<sim::EntityFrameChangeKind const> kinds;
-    std::span<std::uint32_t const> indices;
+    std::span<sim::EntityId const> ids;
     std::span<Vector3f const> locations;
     std::span<Quaternion4f const> rotations;
     std::span<Team const> teams;

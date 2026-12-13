@@ -350,7 +350,7 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     auto const changes{events.turret_changes.const_view()};
     ASSERT_EQ(changes.num(), 2);
     EXPECT_EQ(changes.kinds()[0], EntityFrameChangeKind::Spawn);
-    EXPECT_EQ(changes.kinds()[1], EntityFrameChangeKind::RemoveSwap);
+    EXPECT_EQ(changes.kinds()[1], EntityFrameChangeKind::Remove);
     EXPECT_EQ(changes.ids()[0], changes.ids()[1]);
     EXPECT_EQ(events.deaths.num(), 1);
     auto const dead_id{changes.ids()[1]};
@@ -552,7 +552,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
         EXPECT_EQ(capitals.num_instances(), 1);
         auto const changes{simulation.read_access().frame_events().capital_changes.const_view()};
         ASSERT_GT(changes.num(), 0u);
-        EXPECT_EQ(changes.kinds().back(), EntityFrameChangeKind::RemoveSwap);
+        EXPECT_EQ(changes.kinds().back(), EntityFrameChangeKind::Remove);
         EXPECT_EQ(changes.ids().back(), victim);
         ASSERT_EQ(simulation.read_access().frame_events().deaths.num(), 1);
         EXPECT_EQ(observe_entity_row(simulation, victim), EntityInstanceHandle::invalid_value);
@@ -571,7 +571,7 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
     }
 }
 
-TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
+TEST(TickPhases, RemovalEventsIdentifyVictimsAcrossTheCompleteFrame) {
     auto data{make_world()};
     for (auto const x : {-2000.f, 0.f, 2000.f}) {
         add_capital_spawn(data,
@@ -602,15 +602,10 @@ TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
     EXPECT_EQ(simulation.read_access().frame_events().deaths.num(), 2);
 
     auto const kinds{changes.kinds()};
-    auto const indices{changes.indices()};
     auto const ids{changes.ids()};
     for (std::uint32_t row{}; row < count; ++row) {
-        auto const index{indices[row]};
-        EXPECT_EQ(kinds[row], EntityFrameChangeKind::RemoveSwap);
-        ASSERT_LT(index, visual_ids.size());
-        EXPECT_EQ(visual_ids[index], ids[row]);
-        visual_ids[index] = visual_ids.back();
-        visual_ids.pop_back();
+        EXPECT_EQ(kinds[row], EntityFrameChangeKind::Remove);
+        EXPECT_EQ(std::erase(visual_ids, ids[row]), 1u);
     }
 
     ASSERT_EQ(visual_ids.size(), 1);
