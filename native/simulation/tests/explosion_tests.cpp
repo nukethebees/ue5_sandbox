@@ -46,7 +46,8 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     missiles.request_launch({100, 0, 0}, {-1, 0, 0}, edge);
     missiles.commit_launches();
     std::pmr::vector<MissileIndex> removals;
-    missiles.simulate(fixture.queries, queue, removals, memory);
+    missiles.simulate(
+        fixture.queries, fixture.owners.entity_tables.lookups, queue, removals, memory);
     missiles.commit_removals(removals);
     EXPECT_EQ(missiles.entities().num(), 0U);
 

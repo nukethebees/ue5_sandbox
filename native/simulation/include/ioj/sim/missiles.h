@@ -10,6 +10,7 @@
 namespace ioj::sim {
 using MissileIndex = std::uint32_t;
 class Explosions;
+class EntityLookupTables;
 struct SpatialQueryManager;
 
 // Advances unguided projectiles independently of their launchers.
@@ -27,6 +28,7 @@ class Missiles {
         launches_.add(origin, direction, instigator);
     }
     void simulate(SpatialQueryManager const& spatial,
+                  EntityLookupTables const& lookups,
                   Explosions& explosions,
                   std::pmr::vector<MissileIndex>& removals,
                   std::pmr::memory_resource& scratch);

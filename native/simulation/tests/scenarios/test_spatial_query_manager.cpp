@@ -102,7 +102,7 @@ TEST(SpatialQueries, RetiredBoundsBlockTracesUntilNextRebuild) {
     TraceHits hits;
     hits.set_num(1);
     auto const expect_hit{[&](EntityId expected) {
-        queries.trace_closest_lines(start, end, hits.view());
+        queries.trace_closest_lines(nullptr, start, end, hits.view());
         EXPECT_EQ(hits.entities()[0], expected);
         queries.sweep_closest_aabbs(start, end, {5, 5, 5}, hits.view());
         EXPECT_EQ(hits.entities()[0], expected);

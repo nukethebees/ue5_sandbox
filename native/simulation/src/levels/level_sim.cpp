@@ -322,12 +322,16 @@ void LevelSim::advance_tick(float const tick_period) {
                         tick_period,
                         damage_queue_,
                         spatial_queries_,
+                        entity_tables_.lookups,
                         phase_memory,
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
-                    missiles_.simulate(
-                        spatial_queries_, explosions_, missile_removals, phase_memory);
+                    missiles_.simulate(spatial_queries_,
+                                       entity_tables_.lookups,
+                                       explosions_,
+                                       missile_removals,
+                                       phase_memory);
                     explosions_.resolve(spatial_queries_, damage_queue_, frame_events_.explosions);
                 }
 

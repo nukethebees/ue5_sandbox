@@ -51,7 +51,7 @@ auto trace_capital(SpatialQueryManager const& queries, FrameMemoryResource& memo
     TraceHits hits{memory};
     hits.set_num(1);
     queries.trace_closest_lines(
-        starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
+        nullptr, starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
     return hits.entities()[0];
 }
 

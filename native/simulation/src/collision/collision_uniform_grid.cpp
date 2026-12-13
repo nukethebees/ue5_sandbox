@@ -8,6 +8,7 @@
 #include <ioj/sim/collision/grid_traversal.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
+#include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -465,15 +466,16 @@ auto CollisionUniformGrid::overlaps_impl(
     return result;
 }
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
-                                       TraceHits::CompactView const& hits) const {
-    trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
-        traces, hits, {}, {});
-}
-void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
                                        TraceHits::CompactView const& hits,
-                                       std::span<EntityId const> const ignored_entities) const {
-    trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
-        traces, hits, ignored_entities, {});
+                                       std::span<EntityId const> const ignored_entities,
+                                       EntityLookupTables const* const lookups) const {
+    if (ignored_entities.empty()) {
+        trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
+            traces, hits, {}, {}, lookups);
+    } else {
+        trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
+            traces, hits, ignored_entities, {}, lookups);
+    }
 }
 void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
                                        Vector3f const moving_half_extent,
@@ -488,11 +490,11 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
         switch (entity_filter) {
             case TraceEntityFilter::None:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::None>(
-                    centre_paths, hits, ignored_entities, moving_half_extent);
+                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr);
                 return;
             case TraceEntityFilter::ExcludeFighters:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::ExcludeFighters>(
-                    centre_paths, hits, ignored_entities, moving_half_extent);
+                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr);
                 return;
         }
     }};
@@ -513,7 +515,8 @@ template <CollisionUniformGrid::TraceKind Kind,
 void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                                             TraceHits::CompactView const hits,
                                             std::span<EntityId const> const ignored_entities,
-                                            Vector3f const moving_half_extent) const {
+                                            Vector3f const moving_half_extent,
+                                            EntityLookupTables const* const lookups) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::trace_aabbs_impl");
 
     traces.validate();
@@ -597,9 +600,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
-                    if (traces.lookups && !traces.lookups->for_type(id.entity_type())
-                                               .entries()[id.index()]
-                                               .is_valid()) {
+                    if (lookups && !lookups->has_live_handle(id)) {
                         continue;
                     }
                     if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {

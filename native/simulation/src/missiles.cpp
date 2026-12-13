@@ -25,6 +25,7 @@ void Missiles::commit_launches() {
 }
 
 void Missiles::simulate(SpatialQueryManager const& spatial,
+                        EntityLookupTables const& lookups,
                         Explosions& explosions,
                         std::pmr::vector<MissileIndex>& removals,
                         std::pmr::memory_resource& scratch) {
@@ -50,7 +51,7 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
         distances[i] -= distance;
     }
     spatial.trace_closest_lines(
-        locations.const_view(), destinations.const_view(), hits.view(), instigators);
+        &lookups, locations.const_view(), destinations.const_view(), hits.view(), instigators);
     auto const results{hits.const_view()};
     auto const flags{results.hits()};
     auto const impacts{results.view_locations().resolve()};

@@ -69,7 +69,8 @@ struct SpatialQueryManager {
                           std::span<LineQueryResult> clear_lines,
                           FrameMemoryResource* scratch_resource,
                           std::span<EntityId const> ignored_entities = {}) const;
-    void trace_closest_lines(vectors3f::ConstView start_locations,
+    void trace_closest_lines(EntityLookupTables const* lookups,
+                             vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
                              TraceHits::CompactView out_hits,
                              std::span<EntityId const> ignored_entities = {}) const;
@@ -143,7 +144,6 @@ struct SpatialQueryManager {
     // State
     /* **************************************** */
     collision::CollisionSystem collision_system_;
-    EntityLookupTables const* lookups_{};
     EntityTypeRadii entity_radii_{};
     EnumArray<vectors3f::ConstView, EntityType> locations_;
     EnumArray<vectors3f::ConstView, EntityType> velocities_;

@@ -19,6 +19,10 @@
 #include <string>
 #include <vector>
 
+namespace ioj::sim {
+class EntityLookupTables;
+}
+
 namespace ioj::sim::collision {
 struct CollisionGridEntities;
 
@@ -141,10 +145,10 @@ struct CollisionUniformGrid {
                         EntityId ignored_entity,
                         std::span<EntityId> out_entities,
                         std::span<StaticGeometryIndex> out_static_geometry_indices) const;
-    void trace_aabbs(LineTraceBatch const& traces, TraceHits::CompactView const& hits) const;
     void trace_aabbs(LineTraceBatch const& traces,
                      TraceHits::CompactView const& hits,
-                     std::span<EntityId const> ignored_entities) const;
+                     std::span<EntityId const> ignored_entities = {},
+                     EntityLookupTables const* lookups = nullptr) const;
     void sweep_aabbs(LineTraceBatch const& centre_paths,
                      Vector3f moving_half_extent,
                      TraceHits::CompactView const& hits,
@@ -188,7 +192,8 @@ struct CollisionUniformGrid {
     void trace_aabbs_impl(LineTraceBatch traces,
                           TraceHits::CompactView hits,
                           std::span<EntityId const> ignored_entities,
-                          Vector3f moving_half_extent) const;
+                          Vector3f moving_half_extent,
+                          EntityLookupTables const* lookups) const;
 
     /* **************************************** */
     // State
