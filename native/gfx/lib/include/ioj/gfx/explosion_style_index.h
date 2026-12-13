@@ -3,10 +3,14 @@
 
 #pragma once
 
+#include "ioj/enum_traits.h"
+#include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
+#include <array>
 #include <cassert>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 
 namespace ioj {
@@ -47,4 +51,41 @@ struct ExplosionStyleIndex : detail::ExplosionStyleIndexBase {
 };
 
 static_assert(valid_packed_value_layout<ExplosionStyleIndex>());
+
+using ExplosionStyleUnderlying = std::uint8_t;
+
+// Logical bit width: 3.
+enum class ExplosionStyle : ExplosionStyleUnderlying {
+    PlayerDeath,
+    FighterDeath,
+    TurretDeath,
+    CapitalBurst,
+    CapitalFinale,
+    Mine,
+    Missile,
+};
+
+template <>
+inline constexpr MinMax<ExplosionStyle> enum_range<ExplosionStyle>{
+    ExplosionStyle::PlayerDeath,
+    ExplosionStyle::Missile,
+};
+
+template <>
+struct EnumTraits<ExplosionStyle> {
+    static constexpr std::array values{
+        ExplosionStyle::PlayerDeath,
+        ExplosionStyle::FighterDeath,
+        ExplosionStyle::TurretDeath,
+        ExplosionStyle::CapitalBurst,
+        ExplosionStyle::CapitalFinale,
+        ExplosionStyle::Mine,
+        ExplosionStyle::Missile,
+    };
+};
+
+template <>
+[[nodiscard]] constexpr auto enum_count<ExplosionStyle>() noexcept -> std::size_t {
+    return 7ULL;
+}
 } // namespace ioj

@@ -2,6 +2,13 @@
   :header "native/levels/lib/include/ioj/sim/entities/entity_type.h"
   :header-include "ioj/sim/entities/entity_type.h"
   :namespace ioj::sim
+  (enum BlastKind @native_uint8
+    :native-api true
+    :helpers (traits)
+    :enum-array true
+    (value Mine)
+    (value Missile)
+    (projections (cpp)))
   (enum EntityType @native_uint8
     :bit-width 8
     :native-api true

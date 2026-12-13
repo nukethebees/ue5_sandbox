@@ -46,7 +46,7 @@ class LevelPresentationSystems {
                            float speed);
 
     Mode mode_{Mode::SimulationOnly};
-    Explosions explosions_;
+    ExplosionEffects explosions_;
     ObserverCamera observer_camera_;
     SparkQueue sparks_;
     SparkBurstStyle spark_style_{};

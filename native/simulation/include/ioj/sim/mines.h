@@ -11,7 +11,7 @@ namespace ioj::sim {
 using MineIndex = std::uint32_t;
 class DamageQueue;
 class EntityLedger;
-class Explosions;
+class ExplosionSystem;
 struct EntityDeathInfo;
 struct EntityTables;
 
@@ -25,7 +25,7 @@ class Mines {
 
     void resolve(EntityTables& tables,
                  DamageQueue const& damage,
-                 Explosions& blasts,
+                 ExplosionSystem& blasts,
                  EntityDeathInfo& deaths,
                  std::pmr::vector<MineIndex>& removals);
     void commit_removals(EntityTables& tables, std::span<MineIndex const> removals);

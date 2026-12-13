@@ -11,28 +11,35 @@
 #include <random>
 
 namespace ioj::presentation {
-Explosions::Explosions(std::pmr::memory_resource& memory)
-    : pending_{&memory}
+ExplosionEffects::ExplosionEffects(std::pmr::memory_resource& memory)
+    : pattern_{&memory}
+    , pending_{&memory}
     , spawns_{&memory}
     , ranges_{&memory} {}
 
-void Explosions::initialize(settings::Presentation const& styles, double tick_period) {
+void ExplosionEffects::initialize(settings::Presentation const& styles, double tick_period) {
     tick_period_ = tick_period;
-    capital_ = styles.capital_ships;
-    player_style_ = add_configuration(styles.player_ship.death_explosion);
-    fighter_style_ = add_configuration(styles.fighters.death_explosion);
-    turret_style_ = add_configuration(styles.turrets.death_explosion);
-    capital_burst_style_ = add_configuration(capital_.small_death_explosion);
-    capital_finale_style_ = add_configuration(capital_.main_death_explosion);
-    blast_styles_[sim::mine_explosion] = add_configuration(styles.mine_explosion);
-    blast_styles_[sim::missile_explosion] = add_configuration(styles.missile_explosion);
+    configuration_count_ = 0;
+    pattern_.clear();
+    pending_.clear();
+    styles_[ExplosionStyle::PlayerDeath] = add_configuration(styles.player_ship.death_explosion);
+    styles_[ExplosionStyle::FighterDeath] = add_configuration(styles.fighters.death_explosion);
+    styles_[ExplosionStyle::TurretDeath] = add_configuration(styles.turrets.death_explosion);
+    styles_[ExplosionStyle::CapitalBurst] =
+        add_configuration(styles.capital_ships.small_death_explosion);
+    styles_[ExplosionStyle::CapitalFinale] =
+        add_configuration(styles.capital_ships.main_death_explosion);
+    styles_[ExplosionStyle::Mine] = add_configuration(styles.mine_explosion);
+    styles_[ExplosionStyle::Missile] = add_configuration(styles.missile_explosion);
+    prepare_capital(styles.capital_ships);
 }
 
-auto Explosions::configurations() const -> std::span<ExplosionConfiguration const> {
+auto ExplosionEffects::configurations() const -> std::span<ExplosionConfiguration const> {
     return {configurations_.data(), configuration_count_};
 }
 
-auto Explosions::add_configuration(settings::ExplosionEffect const& style) -> ExplosionStyleIndex {
+auto ExplosionEffects::add_configuration(settings::ExplosionEffect const& style)
+    -> ExplosionStyleIndex {
     if (!is_explosion_enabled(style)) {
         return {};
     }
@@ -48,7 +55,7 @@ auto Explosions::add_configuration(settings::ExplosionEffect const& style) -> Ex
     return ExplosionStyleIndex{static_cast<std::uint32_t>(configuration_count_++)};
 }
 
-void Explosions::append(sim::SimTick spawn_tick, ExplosionSpawn spawn) {
+void ExplosionEffects::append(sim::SimTick spawn_tick, ExplosionSpawn spawn) {
     if (!spawn.configuration.is_valid()) {
         return;
     }
@@ -63,7 +70,7 @@ void Explosions::append(sim::SimTick spawn_tick, ExplosionSpawn spawn) {
     }
 }
 
-void Explosions::flush_through(sim::SimTick tick) {
+void ExplosionEffects::flush_through(sim::SimTick tick) {
     while (!pending_.empty() && pending_.front().spawn_tick <= tick) {
         std::pop_heap(pending_.begin(), pending_.end(), Pending::later);
         auto const entry{pending_.back()};
@@ -72,49 +79,53 @@ void Explosions::flush_through(sim::SimTick tick) {
     }
 }
 
-void Explosions::schedule(sim::SimTick death_tick, double delay, ExplosionSpawn spawn) {
-    auto const rounded{std::ceil(delay / tick_period_)};
-    using Tick = sim::SimTick::value_type;
-    if (rounded >= std::ldexp(1.0, std::numeric_limits<Tick>::digits)) {
-        return;
+void ExplosionEffects::schedule_capital(sim::SimTick death_tick, Vector3f location) {
+    for (auto const& burst : pattern_) {
+        if (burst.delay.value() >
+            std::numeric_limits<sim::SimTick::value_type>::max() - death_tick.value()) {
+            break;
+        }
+        pending_.push_back({sim::SimTick{death_tick.value() + burst.delay.value()},
+                            {location + burst.offset, burst.style}});
+        std::push_heap(pending_.begin(), pending_.end(), Pending::later);
     }
-
-    auto const ticks{static_cast<Tick>(rounded)};
-    if (ticks > std::numeric_limits<Tick>::max() - death_tick.value()) {
-        return;
-    }
-
-    pending_.push_back({sim::SimTick{death_tick.value() + ticks}, spawn});
-    std::push_heap(pending_.begin(), pending_.end(), Pending::later);
 }
 
-void Explosions::schedule_capital(sim::SimTick death_tick, Vector3f location) {
-    auto const count{capital_.n_small_explosions};
-    double const interval{capital_.time_between_explosions};
-    if (capital_burst_style_.is_valid()) {
-        auto const radius{std::max(capital_.small_death_explosion.radius,
-                                   capital_.main_death_explosion.radius * 0.5f)};
+void ExplosionEffects::prepare_capital(settings::CapitalPresentation const& capital) {
+    auto const add_burst{[this](double delay, Vector3f offset, ExplosionStyleIndex style) {
+        auto const rounded{std::ceil(delay / tick_period_)};
+        using Tick = sim::SimTick::value_type;
+        if (rounded < std::ldexp(1.0, std::numeric_limits<Tick>::digits)) {
+            pattern_.push_back({sim::SimTick{static_cast<Tick>(rounded)}, offset, style});
+        }
+    }};
+    std::minstd_rand random;
+    auto const count{capital.n_small_explosions};
+    double const interval{capital.time_between_explosions};
+    if (styles_[ExplosionStyle::CapitalBurst].is_valid()) {
+        auto const radius{std::max(capital.small_death_explosion.radius,
+                                   capital.main_death_explosion.radius * 0.5f)};
         std::uniform_real_distribution<float> sample{-1.f, 1.f};
         for (std::int32_t index{}; index < count; ++index) {
             Vector3f offset;
             do {
-                offset = {sample(random_), sample(random_), sample(random_)};
+                offset = {sample(random), sample(random), sample(random)};
             } while (size_squared(offset) > 1.f);
-            schedule(death_tick,
-                     interval * static_cast<double>(index),
-                     {location + offset * radius, capital_burst_style_});
+            add_burst(interval * static_cast<double>(index),
+                      offset * radius,
+                      styles_[ExplosionStyle::CapitalBurst]);
         }
     }
 
-    if (capital_finale_style_.is_valid()) {
+    if (styles_[ExplosionStyle::CapitalFinale].is_valid()) {
         auto const delay{count > 0 ? interval * static_cast<double>(count - 1) +
-                                         capital_.large_explosion_delay
+                                         capital.large_explosion_delay
                                    : 0.0};
-        schedule(death_tick, delay, {location, capital_finale_style_});
+        add_burst(delay, {}, styles_[ExplosionStyle::CapitalFinale]);
     }
 }
 
-auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
+auto ExplosionEffects::update(sim::SimTick completed_tick, FrameEvents const& events)
     -> ExplosionFrameView {
     spawns_.clear();
     ranges_.clear();
@@ -132,13 +143,13 @@ auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
                 case Mine:
                     break;
                 case PlayerShip:
-                    append(death_tick, {location, player_style_});
+                    append(death_tick, {location, styles_[ExplosionStyle::PlayerDeath]});
                     break;
                 case Fighter:
-                    append(death_tick, {location, fighter_style_});
+                    append(death_tick, {location, styles_[ExplosionStyle::FighterDeath]});
                     break;
                 case Turret:
-                    append(death_tick, {location, turret_style_});
+                    append(death_tick, {location, styles_[ExplosionStyle::TurretDeath]});
                     break;
                 case CapitalShip:
                     schedule_capital(death_tick, location);
@@ -147,7 +158,9 @@ auto Explosions::update(sim::SimTick completed_tick, FrameEvents const& events)
         }
         for (; explosion_index < counts.explosions; ++explosion_index) {
             auto const& event{events.explosions[explosion_index]};
-            auto const style{blast_styles_[event.configuration]};
+            auto const style{
+                styles_[event.configuration == sim::BlastKind::Mine ? ExplosionStyle::Mine
+                                                                    : ExplosionStyle::Missile]};
             append(death_tick, {event.location, style});
         }
         flush_through(death_tick);

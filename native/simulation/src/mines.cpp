@@ -33,7 +33,7 @@ void Mines::publish(EntityTables& tables) const {
 
 void Mines::resolve(EntityTables& tables,
                     DamageQueue const& damage,
-                    Explosions& blasts,
+                    ExplosionSystem& blasts,
                     EntityDeathInfo& deaths,
                     std::pmr::vector<MineIndex>& removals) {
     auto const events{damage.events_for(EntityType::Mine)};
@@ -49,7 +49,7 @@ void Mines::resolve(EntityTables& tables,
         auto const location{locations[row]};
         removals.push_back(row);
         deaths.add(DeathReason::Unknown, id, EntityId{}, location);
-        blasts.enqueue({location, mine_explosion});
+        blasts.enqueue({location, BlastKind::Mine});
     }
     sort_removal_indices(removals);
 }
