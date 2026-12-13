@@ -63,27 +63,21 @@ void assign_row(View const& view, std::uint32_t index, Ts const&... values) {
 
 template <typename Self,
           typename Base,
-          typename Physical = typename Base::soa_schema::columns::physical,
           typename Logical = typename Base::soa_schema::columns::logical,
           typename Equivalent = typename Base::soa_schema::writable_equivalent>
 struct ViewRowOperations;
 
-template <typename Self, typename Base, typename... Ts, typename... Logical, typename Equivalent>
-struct ViewRowOperations<Self, Base, ColumnTypes<Ts...>, ColumnTypes<Logical...>, Equivalent>
-    : Base {
+template <typename Self, typename Base, typename... Logical, typename Equivalent>
+struct ViewRowOperations<Self, Base, ColumnTypes<Logical...>, Equivalent> : Base {
     using Base::Base;
     using implementation_type = ViewRowOperations;
     static constexpr bool generated_set{true};
-    void set(std::uint32_t index, Ts... values) const {
-        assign_row(static_cast<Self const&>(*this), index, values...);
-    }
-    void set(std::uint32_t index, Logical... values) const
-        requires (!std::is_same_v<ColumnTypes<Ts...>, ColumnTypes<Logical...>>)
-    {
+    void set(std::uint32_t index, Logical... values) const {
         assign_row(static_cast<Self const&>(*this), index, values...);
     }
     void set(std::uint32_t index, Equivalent value) const
-        requires (!std::is_same_v<Equivalent, NoEquivalentRow>)
+        requires (!std::is_same_v<Equivalent, NoEquivalentRow> &&
+                  !std::is_same_v<ColumnTypes<Logical...>, ColumnTypes<Equivalent>>)
     {
         assign_row(static_cast<Self const&>(*this), index, value);
     }
@@ -133,11 +127,6 @@ struct ViewOperations : Schema {
 // A temporary view still borrows live storage; a temporary owner destroys that storage.
 template <typename T>
 concept ColumnReceiver = std::is_lvalue_reference_v<T> || requires { typename T::const_view_type; };
-
-template <std::size_t Index, typename Source>
-auto column_at(Source& source) {
-    return Source::soa_schema::columns::template column<Index>(source);
-}
 
 // Schemas use these aliases to select view types.
 template <class View, class ConstView, class Compact, class ConstCompact, class Columns>

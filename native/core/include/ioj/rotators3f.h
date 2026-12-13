@@ -23,7 +23,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -34,13 +33,9 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.pitches(), source.yaws(), source.rolls());
-    }
-    auto pitches(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto yaws(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto rolls(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto pitches(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto yaws(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto rolls(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     using equivalent_type = Rotator3f;
     auto operator[](this auto const& self, std::uint32_t index) -> equivalent_type {
         assert((index < self.num()));
@@ -75,6 +70,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t pitches_column{0ULL};
     static constexpr std::size_t yaws_column{1ULL};
     static constexpr std::size_t rolls_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.pitches(), source.yaws(), source.rolls());
+    }
 };
 
 /* **************************************** */

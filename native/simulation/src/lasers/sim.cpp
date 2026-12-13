@@ -248,13 +248,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
                                           ? Vector3f{0.f, 0.f, -1.f}
                                           : velocity * (-1.f / std::sqrt(length_squared))};
         auto const hit_location{hit_locations[entity_index]};
-        inputs.impacts.add(hit_location.x(),
-                           hit_location.y(),
-                           hit_location.z(),
-                           emission_direction.x(),
-                           emission_direction.y(),
-                           emission_direction.z(),
-                           sources[element]);
+        inputs.impacts.add(hit_location, emission_direction, sources[element]);
     }
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {

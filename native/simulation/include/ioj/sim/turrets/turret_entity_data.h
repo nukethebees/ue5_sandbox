@@ -25,7 +25,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -49,54 +48,29 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& fire_point_locations_view{source.view_fire_point_locations()};
-        auto const& rotations_view{source.view_rotations()};
-        auto const& target_locations_view{source.view_target_locations()};
-        auto const& target_velocities_view{source.view_target_velocities()};
-        return func(source.entity_ids(),
-                    source.integral_biases(),
-                    locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    fire_point_locations_view.xs(),
-                    fire_point_locations_view.ys(),
-                    fire_point_locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
-                    source.teams(),
-                    source.laser_cooldowns(),
-                    source.laser_damages(),
-                    source.target_refresh_countdowns_periods(),
-                    source.target_refresh_countdowns_remaining_ticks(),
-                    source.target_ids(),
-                    target_locations_view.xs(),
-                    target_locations_view.ys(),
-                    target_locations_view.zs(),
-                    target_velocities_view.xs(),
-                    target_velocities_view.ys(),
-                    target_velocities_view.zs());
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto integral_biases(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto view_fire_point_locations(this ColumnReceiver auto&& self) {
+        return Columns::column<3>(self);
     }
-    auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto integral_biases(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto view_fire_point_locations(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto view_rotations(this ColumnReceiver auto&& self) { return column_at<4>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return column_at<5>(self); }
-    auto laser_cooldowns(this ColumnReceiver auto&& self) { return column_at<6>(self); }
-    auto laser_damages(this ColumnReceiver auto&& self) { return column_at<7>(self); }
+    auto view_rotations(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
+    auto laser_cooldowns(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
+    auto laser_damages(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
     auto target_refresh_countdowns_periods(this ColumnReceiver auto&& self) {
-        return column_at<8>(self);
+        return Columns::column<8>(self);
     }
     auto target_refresh_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
-        return column_at<9>(self);
+        return Columns::column<9>(self);
     }
-    auto target_ids(this ColumnReceiver auto&& self) { return column_at<10>(self); }
-    auto view_target_locations(this ColumnReceiver auto&& self) { return column_at<11>(self); }
-    auto view_target_velocities(this ColumnReceiver auto&& self) { return column_at<12>(self); }
+    auto target_ids(this ColumnReceiver auto&& self) { return Columns::column<10>(self); }
+    auto view_target_locations(this ColumnReceiver auto&& self) {
+        return Columns::column<11>(self);
+    }
+    auto view_target_velocities(this ColumnReceiver auto&& self) {
+        return Columns::column<12>(self);
+    }
 };
 
 /* **************************************** */
@@ -137,6 +111,37 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t target_velocities_xs_column{20ULL};
     static constexpr std::size_t target_velocities_ys_column{21ULL};
     static constexpr std::size_t target_velocities_zs_column{22ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& locations_view{source.view_locations()};
+        auto const& fire_point_locations_view{source.view_fire_point_locations()};
+        auto const& rotations_view{source.view_rotations()};
+        auto const& target_locations_view{source.view_target_locations()};
+        auto const& target_velocities_view{source.view_target_velocities()};
+        return func(source.entity_ids(),
+                    source.integral_biases(),
+                    locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    fire_point_locations_view.xs(),
+                    fire_point_locations_view.ys(),
+                    fire_point_locations_view.zs(),
+                    rotations_view.pitches(),
+                    rotations_view.yaws(),
+                    rotations_view.rolls(),
+                    source.teams(),
+                    source.laser_cooldowns(),
+                    source.laser_damages(),
+                    source.target_refresh_countdowns_periods(),
+                    source.target_refresh_countdowns_remaining_ticks(),
+                    source.target_ids(),
+                    target_locations_view.xs(),
+                    target_locations_view.ys(),
+                    target_locations_view.zs(),
+                    target_velocities_view.xs(),
+                    target_velocities_view.ys(),
+                    target_velocities_view.zs());
+    }
 };
 
 /* **************************************** */

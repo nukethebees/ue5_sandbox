@@ -40,7 +40,6 @@ void validate_source(Source const& source) {
 
 template <typename Self,
           typename Base,
-          typename Physical = typename Base::soa_schema::columns::physical,
           typename Logical = typename Base::soa_schema::columns::logical,
           typename Equivalent = typename Base::soa_schema::writable_equivalent>
 struct OwnerRowOperations;
@@ -65,34 +64,25 @@ auto append_row(Self& self, Ts... values) -> std::uint32_t {
     return index;
 }
 
-template <typename Self, typename Base, typename... Ts, typename... Logical, typename Equivalent>
-struct OwnerRowOperations<Self, Base, ColumnTypes<Ts...>, ColumnTypes<Logical...>, Equivalent>
-    : Base {
+template <typename Self, typename Base, typename... Logical, typename Equivalent>
+struct OwnerRowOperations<Self, Base, ColumnTypes<Logical...>, Equivalent> : Base {
     using implementation_type = OwnerRowOperations;
     using Base::Base;
-    void set(std::uint32_t index, Ts... values) {
-        set_owner_row(static_cast<Self&>(*this), index, values...);
-    }
-    void set(std::uint32_t index, Logical... values)
-        requires (!std::is_same_v<ColumnTypes<Ts...>, ColumnTypes<Logical...>>)
-    {
+    void set(std::uint32_t index, Logical... values) {
         set_owner_row(static_cast<Self&>(*this), index, values...);
     }
     void set(std::uint32_t index, Equivalent value)
-        requires (!std::is_same_v<Equivalent, NoEquivalentRow>)
+        requires (!std::is_same_v<Equivalent, NoEquivalentRow> &&
+                  !std::is_same_v<ColumnTypes<Logical...>, ColumnTypes<Equivalent>>)
     {
         set_owner_row(static_cast<Self&>(*this), index, value);
     }
-    auto add(Ts... values) -> std::uint32_t {
-        return append_row(static_cast<Self&>(*this), values...);
-    }
-    auto add(Logical... values) -> std::uint32_t
-        requires (!std::is_same_v<ColumnTypes<Ts...>, ColumnTypes<Logical...>>)
-    {
+    auto add(Logical... values) -> std::uint32_t {
         return append_row(static_cast<Self&>(*this), values...);
     }
     auto add(Equivalent value) -> std::uint32_t
-        requires (!std::is_same_v<Equivalent, NoEquivalentRow>)
+        requires (!std::is_same_v<Equivalent, NoEquivalentRow> &&
+                  !std::is_same_v<ColumnTypes<Logical...>, ColumnTypes<Equivalent>>)
     {
         return append_row(static_cast<Self&>(*this), value);
     }
@@ -161,7 +151,7 @@ struct StorageOperations {
         } else if constexpr (std::derived_from<Source, ViewOperations<typename Self::soa_schema>>) {
             return convert_pointers<Result>(source.resolve().physical_pointers());
         } else {
-            return Self::soa_schema::with_columns(
+            return Self::Layout::with_columns(
                 source, [](auto const&... columns) { return Result{source_data(columns)...}; });
         }
     }

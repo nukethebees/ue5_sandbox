@@ -25,7 +25,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -63,103 +62,59 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& desired_move_locations_view{source.view_desired_move_locations()};
-        auto const& aim_directions_view{source.view_aim_directions()};
-        auto const& planned_aim_directions_view{source.view_planned_aim_directions()};
-        auto const& desired_aiming_directions_view{source.view_desired_aiming_directions()};
-        auto const& movement_directions_view{source.view_movement_directions()};
-        auto const& velocities_view{source.view_velocities()};
-        auto const& separation_steering_view{source.view_separation_steering()};
-        auto const& target_locations_view{source.view_target_locations()};
-        auto const& target_velocities_view{source.view_target_velocities()};
-        return func(source.entity_ids(),
-                    source.integral_biases(),
-                    source.float_biases(),
-                    locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    desired_move_locations_view.xs(),
-                    desired_move_locations_view.ys(),
-                    desired_move_locations_view.zs(),
-                    aim_directions_view.xs(),
-                    aim_directions_view.ys(),
-                    aim_directions_view.zs(),
-                    planned_aim_directions_view.xs(),
-                    planned_aim_directions_view.ys(),
-                    planned_aim_directions_view.zs(),
-                    desired_aiming_directions_view.xs(),
-                    desired_aiming_directions_view.ys(),
-                    desired_aiming_directions_view.zs(),
-                    movement_directions_view.xs(),
-                    movement_directions_view.ys(),
-                    movement_directions_view.zs(),
-                    velocities_view.xs(),
-                    velocities_view.ys(),
-                    velocities_view.zs(),
-                    source.move_distances(),
-                    source.teams(),
-                    source.navigation_update_countdowns_remaining_ticks(),
-                    source.navigation_update_countdowns_periods(),
-                    separation_steering_view.xs(),
-                    separation_steering_view.ys(),
-                    separation_steering_view.zs(),
-                    source.navigation_risk_tiers(),
-                    source.navigation_lower_risk_scan_counts(),
-                    source.avoidance_choice_indices(),
-                    source.avoidance_clear_scan_counts(),
-                    source.attack_cooldowns(),
-                    source.target_ids(),
-                    target_locations_view.xs(),
-                    target_locations_view.ys(),
-                    target_locations_view.zs(),
-                    target_velocities_view.xs(),
-                    target_velocities_view.ys(),
-                    target_velocities_view.zs(),
-                    source.intercept_times(),
-                    source.target_distance_sq(),
-                    source.target_radii(),
-                    source.carrier_launched());
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto integral_biases(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto float_biases(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto view_desired_move_locations(this ColumnReceiver auto&& self) {
+        return Columns::column<4>(self);
     }
-    auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto integral_biases(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto float_biases(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto view_desired_move_locations(this ColumnReceiver auto&& self) { return column_at<4>(self); }
-    auto view_aim_directions(this ColumnReceiver auto&& self) { return column_at<5>(self); }
-    auto view_planned_aim_directions(this ColumnReceiver auto&& self) { return column_at<6>(self); }
+    auto view_aim_directions(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
+    auto view_planned_aim_directions(this ColumnReceiver auto&& self) {
+        return Columns::column<6>(self);
+    }
     auto view_desired_aiming_directions(this ColumnReceiver auto&& self) {
-        return column_at<7>(self);
+        return Columns::column<7>(self);
     }
-    auto view_movement_directions(this ColumnReceiver auto&& self) { return column_at<8>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return column_at<9>(self); }
-    auto move_distances(this ColumnReceiver auto&& self) { return column_at<10>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return column_at<11>(self); }
+    auto view_movement_directions(this ColumnReceiver auto&& self) {
+        return Columns::column<8>(self);
+    }
+    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
+    auto move_distances(this ColumnReceiver auto&& self) { return Columns::column<10>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return Columns::column<11>(self); }
     auto navigation_update_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
-        return column_at<12>(self);
+        return Columns::column<12>(self);
     }
     auto navigation_update_countdowns_periods(this ColumnReceiver auto&& self) {
-        return column_at<13>(self);
+        return Columns::column<13>(self);
     }
-    auto view_separation_steering(this ColumnReceiver auto&& self) { return column_at<14>(self); }
-    auto navigation_risk_tiers(this ColumnReceiver auto&& self) { return column_at<15>(self); }
+    auto view_separation_steering(this ColumnReceiver auto&& self) {
+        return Columns::column<14>(self);
+    }
+    auto navigation_risk_tiers(this ColumnReceiver auto&& self) {
+        return Columns::column<15>(self);
+    }
     auto navigation_lower_risk_scan_counts(this ColumnReceiver auto&& self) {
-        return column_at<16>(self);
+        return Columns::column<16>(self);
     }
-    auto avoidance_choice_indices(this ColumnReceiver auto&& self) { return column_at<17>(self); }
+    auto avoidance_choice_indices(this ColumnReceiver auto&& self) {
+        return Columns::column<17>(self);
+    }
     auto avoidance_clear_scan_counts(this ColumnReceiver auto&& self) {
-        return column_at<18>(self);
+        return Columns::column<18>(self);
     }
-    auto attack_cooldowns(this ColumnReceiver auto&& self) { return column_at<19>(self); }
-    auto target_ids(this ColumnReceiver auto&& self) { return column_at<20>(self); }
-    auto view_target_locations(this ColumnReceiver auto&& self) { return column_at<21>(self); }
-    auto view_target_velocities(this ColumnReceiver auto&& self) { return column_at<22>(self); }
-    auto intercept_times(this ColumnReceiver auto&& self) { return column_at<23>(self); }
-    auto target_distance_sq(this ColumnReceiver auto&& self) { return column_at<24>(self); }
-    auto target_radii(this ColumnReceiver auto&& self) { return column_at<25>(self); }
-    auto carrier_launched(this ColumnReceiver auto&& self) { return column_at<26>(self); }
+    auto attack_cooldowns(this ColumnReceiver auto&& self) { return Columns::column<19>(self); }
+    auto target_ids(this ColumnReceiver auto&& self) { return Columns::column<20>(self); }
+    auto view_target_locations(this ColumnReceiver auto&& self) {
+        return Columns::column<21>(self);
+    }
+    auto view_target_velocities(this ColumnReceiver auto&& self) {
+        return Columns::column<22>(self);
+    }
+    auto intercept_times(this ColumnReceiver auto&& self) { return Columns::column<23>(self); }
+    auto target_distance_sq(this ColumnReceiver auto&& self) { return Columns::column<24>(self); }
+    auto target_radii(this ColumnReceiver auto&& self) { return Columns::column<25>(self); }
+    auto carrier_launched(this ColumnReceiver auto&& self) { return Columns::column<26>(self); }
 };
 
 /* **************************************** */
@@ -224,6 +179,66 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t target_distance_sq_column{44ULL};
     static constexpr std::size_t target_radii_column{45ULL};
     static constexpr std::size_t carrier_launched_column{46ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& locations_view{source.view_locations()};
+        auto const& desired_move_locations_view{source.view_desired_move_locations()};
+        auto const& aim_directions_view{source.view_aim_directions()};
+        auto const& planned_aim_directions_view{source.view_planned_aim_directions()};
+        auto const& desired_aiming_directions_view{source.view_desired_aiming_directions()};
+        auto const& movement_directions_view{source.view_movement_directions()};
+        auto const& velocities_view{source.view_velocities()};
+        auto const& separation_steering_view{source.view_separation_steering()};
+        auto const& target_locations_view{source.view_target_locations()};
+        auto const& target_velocities_view{source.view_target_velocities()};
+        return func(source.entity_ids(),
+                    source.integral_biases(),
+                    source.float_biases(),
+                    locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    desired_move_locations_view.xs(),
+                    desired_move_locations_view.ys(),
+                    desired_move_locations_view.zs(),
+                    aim_directions_view.xs(),
+                    aim_directions_view.ys(),
+                    aim_directions_view.zs(),
+                    planned_aim_directions_view.xs(),
+                    planned_aim_directions_view.ys(),
+                    planned_aim_directions_view.zs(),
+                    desired_aiming_directions_view.xs(),
+                    desired_aiming_directions_view.ys(),
+                    desired_aiming_directions_view.zs(),
+                    movement_directions_view.xs(),
+                    movement_directions_view.ys(),
+                    movement_directions_view.zs(),
+                    velocities_view.xs(),
+                    velocities_view.ys(),
+                    velocities_view.zs(),
+                    source.move_distances(),
+                    source.teams(),
+                    source.navigation_update_countdowns_remaining_ticks(),
+                    source.navigation_update_countdowns_periods(),
+                    separation_steering_view.xs(),
+                    separation_steering_view.ys(),
+                    separation_steering_view.zs(),
+                    source.navigation_risk_tiers(),
+                    source.navigation_lower_risk_scan_counts(),
+                    source.avoidance_choice_indices(),
+                    source.avoidance_clear_scan_counts(),
+                    source.attack_cooldowns(),
+                    source.target_ids(),
+                    target_locations_view.xs(),
+                    target_locations_view.ys(),
+                    target_locations_view.zs(),
+                    target_velocities_view.xs(),
+                    target_velocities_view.ys(),
+                    target_velocities_view.zs(),
+                    source.intercept_times(),
+                    source.target_distance_sq(),
+                    source.target_radii(),
+                    source.carrier_launched());
+    }
 };
 
 /* **************************************** */

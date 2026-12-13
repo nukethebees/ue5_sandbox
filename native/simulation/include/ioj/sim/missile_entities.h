@@ -22,7 +22,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -37,23 +36,10 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& directions_view{source.view_directions()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    directions_view.xs(),
-                    directions_view.ys(),
-                    directions_view.zs(),
-                    source.remaining_distances(),
-                    source.instigator_ids());
-    }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_directions(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto remaining_distances(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto remaining_distances(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -79,6 +65,19 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t directions_zs_column{5ULL};
     static constexpr std::size_t remaining_distances_column{6ULL};
     static constexpr std::size_t instigator_ids_column{7ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& locations_view{source.view_locations()};
+        auto const& directions_view{source.view_directions()};
+        return func(locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    directions_view.xs(),
+                    directions_view.ys(),
+                    directions_view.zs(),
+                    source.remaining_distances(),
+                    source.instigator_ids());
+    }
 };
 
 /* **************************************** */

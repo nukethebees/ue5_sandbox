@@ -24,7 +24,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -39,23 +38,10 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& rotations_view{source.view_rotations()};
-        return func(source.entity_ids(),
-                    locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
-                    source.teams());
-    }
-    auto entity_ids(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto view_rotations(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_rotations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -81,6 +67,19 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t rotations_yaws_column{5ULL};
     static constexpr std::size_t rotations_rolls_column{6ULL};
     static constexpr std::size_t teams_column{7ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& locations_view{source.view_locations()};
+        auto const& rotations_view{source.view_rotations()};
+        return func(source.entity_ids(),
+                    locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    rotations_view.pitches(),
+                    rotations_view.yaws(),
+                    rotations_view.rolls(),
+                    source.teams());
+    }
 };
 
 /* **************************************** */

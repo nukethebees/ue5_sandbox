@@ -22,7 +22,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -33,13 +32,9 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.damaged_entities(), source.damage_amounts(), source.instigators());
-    }
-    auto damaged_entities(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto damage_amounts(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto instigators(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto damaged_entities(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto damage_amounts(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto instigators(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -60,6 +55,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t damaged_entities_column{0ULL};
     static constexpr std::size_t damage_amounts_column{1ULL};
     static constexpr std::size_t instigators_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.damaged_entities(), source.damage_amounts(), source.instigators());
+    }
 };
 
 /* **************************************** */

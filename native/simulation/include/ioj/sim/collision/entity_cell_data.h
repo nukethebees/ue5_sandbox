@@ -23,7 +23,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -39,31 +38,11 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& min_points_view{source.view_min_points()};
-        auto const& max_points_view{source.view_max_points()};
-        auto const& min_cells_view{source.view_min_cells()};
-        auto const& max_cells_view{source.view_max_cells()};
-        return func(min_points_view.xs(),
-                    min_points_view.ys(),
-                    min_points_view.zs(),
-                    max_points_view.xs(),
-                    max_points_view.ys(),
-                    max_points_view.zs(),
-                    min_cells_view.xs(),
-                    min_cells_view.ys(),
-                    min_cells_view.zs(),
-                    max_cells_view.xs(),
-                    max_cells_view.ys(),
-                    max_cells_view.zs(),
-                    source.entity_ids());
-    }
-    auto view_min_points(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_max_points(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto view_min_cells(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto view_max_cells(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto entity_ids(this ColumnReceiver auto&& self) { return column_at<4>(self); }
+    auto view_min_points(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_max_points(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_min_cells(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto view_max_cells(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
 };
 
 /* **************************************** */
@@ -94,6 +73,26 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t max_cells_ys_column{10ULL};
     static constexpr std::size_t max_cells_zs_column{11ULL};
     static constexpr std::size_t entity_ids_column{12ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& min_points_view{source.view_min_points()};
+        auto const& max_points_view{source.view_max_points()};
+        auto const& min_cells_view{source.view_min_cells()};
+        auto const& max_cells_view{source.view_max_cells()};
+        return func(min_points_view.xs(),
+                    min_points_view.ys(),
+                    min_points_view.zs(),
+                    max_points_view.xs(),
+                    max_points_view.ys(),
+                    max_points_view.zs(),
+                    min_cells_view.xs(),
+                    min_cells_view.ys(),
+                    min_cells_view.zs(),
+                    max_cells_view.xs(),
+                    max_cells_view.ys(),
+                    max_cells_view.zs(),
+                    source.entity_ids());
+    }
 };
 
 /* **************************************** */

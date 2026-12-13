@@ -22,7 +22,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -33,12 +32,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.first_entities(), source.second_entities());
-    }
-    auto first_entities(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto second_entities(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto first_entities(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto second_entities(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -58,6 +53,10 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t first_entities_column{0ULL};
     static constexpr std::size_t second_entities_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.first_entities(), source.second_entities());
+    }
 };
 
 /* **************************************** */
@@ -97,7 +96,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -108,12 +106,10 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.entities(), source.static_geometry_indices());
+    auto entities(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto static_geometry_indices(this ColumnReceiver auto&& self) {
+        return Columns::column<1>(self);
     }
-    auto entities(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto static_geometry_indices(this ColumnReceiver auto&& self) { return column_at<1>(self); }
 };
 
 /* **************************************** */
@@ -133,6 +129,10 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entities_column{0ULL};
     static constexpr std::size_t static_geometry_indices_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.entities(), source.static_geometry_indices());
+    }
 };
 
 /* **************************************** */

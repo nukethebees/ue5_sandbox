@@ -25,7 +25,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -36,14 +35,10 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.keys(), source.modifiers(), source.states(), source.repeats());
-    }
-    auto keys(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto modifiers(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto states(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto repeats(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto modifiers(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto states(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto repeats(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -65,6 +60,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t modifiers_column{1ULL};
     static constexpr std::size_t states_column{2ULL};
     static constexpr std::size_t repeats_column{3ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.keys(), source.modifiers(), source.states(), source.repeats());
+    }
 };
 
 /* **************************************** */
@@ -106,7 +105,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -117,14 +115,10 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.positions(), source.keys(), source.states(), source.clicks());
-    }
-    auto positions(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto keys(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto states(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto clicks(this ColumnReceiver auto&& self) { return column_at<3>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto keys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto states(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto clicks(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -146,6 +140,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t keys_column{1ULL};
     static constexpr std::size_t states_column{2ULL};
     static constexpr std::size_t clicks_column{3ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.positions(), source.keys(), source.states(), source.clicks());
+    }
 };
 
 /* **************************************** */
@@ -187,7 +185,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -198,12 +195,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.keys(), source.positions());
-    }
-    auto keys(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto positions(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -223,6 +216,10 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t keys_column{0ULL};
     static constexpr std::size_t positions_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.keys(), source.positions());
+    }
 };
 
 /* **************************************** */
@@ -262,7 +259,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -273,12 +269,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.positions(), source.deltas());
-    }
-    auto positions(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto deltas(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto deltas(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -298,6 +290,10 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t positions_column{0ULL};
     static constexpr std::size_t deltas_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.positions(), source.deltas());
+    }
 };
 
 /* **************************************** */
@@ -337,7 +333,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -348,12 +343,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.positions(), source.steps());
-    }
-    auto positions(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto steps(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto steps(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -373,6 +364,10 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t positions_column{0ULL};
     static constexpr std::size_t steps_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.positions(), source.steps());
+    }
 };
 
 /* **************************************** */
