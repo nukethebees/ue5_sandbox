@@ -14,7 +14,7 @@ public class SpaceGameS7 : ModuleRules
         {
             "Core",
             "CoreUObject",
-            "NativeLevels",
+            "Ioj",
             "SpaceGame",
             "SpaceGameSimulation",
             "SpaceGamePresentation",
@@ -25,7 +25,6 @@ public class SpaceGameS7 : ModuleRules
         {
             "Engine",
             "InputCore",
-            "NativeProfiles",
             "SandboxCore",
             "SandboxCoreEngine",
             "Slate",

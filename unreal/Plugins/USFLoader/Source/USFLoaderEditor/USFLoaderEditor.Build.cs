@@ -1,5 +1,4 @@
 using UnrealBuildTool;
-using System.IO;
 
 public class USFLoaderEditor : ModuleRules
 {
@@ -9,9 +8,6 @@ public class USFLoaderEditor : ModuleRules
         PrivatePCHHeaderFile = "Private/USFLoaderEditorPCH.h";
         CppStandard = CppStandardVersion.Latest;
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
-        string repositoryRoot = Target.ProjectFile!.Directory.ParentDirectory!.FullName;
-        ExtraRootPath = ("IojRepository", repositoryRoot);
-        PrivateIncludePaths.Add(Path.Combine(repositoryRoot, "native", "core", "include"));
 
         PublicDependencyModuleNames.AddRange(new string[]
         {
@@ -25,6 +21,7 @@ public class USFLoaderEditor : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {
+            "Ioj",
             "CQTest",
             "GraphEditor",
             "RenderCore",

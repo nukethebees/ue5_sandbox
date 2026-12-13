@@ -182,7 +182,7 @@ add_unreal_editor_test(SandboxISMC.RenderTests
 add_custom_target(unreal-unit-tests
   DEPENDS
     editor
-    native-tests
+    ioj-tests
 )
 set_property(TARGET unreal-unit-tests PROPERTY FOLDER "Sandbox/Unreal/Tests")
 

@@ -19,8 +19,6 @@ function(add_unreal_build_cook_run_target target_name)
     ${uat_PRE_COMMAND}
     ${clean_output}
     COMMAND
-      "${CMAKE_COMMAND}" -E env
-      "IOJ_NATIVE_TOOLCHAIN=${IOJ_NATIVE_TOOLCHAIN}"
       cmd.exe /d /c call "${UE_RUN_UAT_SCRIPT}" BuildCookRun
       "-project=${IOJ_UPROJECT}"
       "-target=${IOJ_GAME_TARGET}"
@@ -65,11 +63,11 @@ function(add_unreal_packaging_targets)
     "${IOJ_GAME_COOK_ROOT}" "${IOJ_GAME_STAGE_ROOT}")
 
   cmake_path(GET IOJ_GAME_STAGE_EXECUTABLE PARENT_PATH staged_host_directory)
-  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/IojPlayer.path"
+  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/IojGame.path"
     CONTENT "${IOJ_GAME_STAGE_EXECUTABLE}\n")
-  # Resolve binary paths outside the staging commands so only the standalone stage builds the player.
-  set(stage_script "${CMAKE_CURRENT_BINARY_DIR}/stage-player.cmake")
-  configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/stage_player.cmake.in" "${stage_script}.in" @ONLY)
+  # Resolve binary paths outside the staging commands so only the standalone stage builds the app.
+  set(stage_script "${CMAKE_CURRENT_BINARY_DIR}/stage-game.cmake")
+  configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/stage_game.cmake.in" "${stage_script}.in" @ONLY)
   file(GENERATE OUTPUT "${stage_script}" INPUT "${stage_script}.in")
 
   set(stage_targets stage)
@@ -93,7 +91,7 @@ function(add_unreal_packaging_targets)
       VERBATIM
     )
   endforeach()
-  add_dependencies(stage IojPlayer)
+  add_dependencies(stage ioj-game)
 
   add_unreal_build_cook_run_target(archive
     SHIPPING_OUTPUT "${IOJ_GAME_ARCHIVE_DIRECTORY}"

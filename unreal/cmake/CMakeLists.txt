@@ -1,14 +1,3 @@
-add_custom_target(unreal-native-dependencies
-  DEPENDS
-    sbx-mimalloc
-    native-core
-    native-ismc
-    native-ui
-    native-presentation
-    native-profiles
-)
-set_property(TARGET unreal-native-dependencies PROPERTY FOLDER "Sandbox/Unreal/Dependencies")
-
 add_custom_target(unreal-generated-inputs
   DEPENDS
     check-generated-code
@@ -16,7 +5,6 @@ add_custom_target(unreal-generated-inputs
     compile-ui-glow-material
     compile-world-soft-target-material
     compile-migrated-materials
-    sandbox-material-gen
 )
 set_property(TARGET unreal-generated-inputs PROPERTY FOLDER "Sandbox/Unreal/Dependencies")
 
@@ -31,8 +19,8 @@ set(game_import_library "${game_binary_directory}/${game_binary_name}.lib")
 set(IOJ_GAME_DLL_NAME "${game_binary_name}.dll")
 set(game_dll "${game_binary_directory}/${IOJ_GAME_DLL_NAME}")
 add_unreal_target(game ${IOJ_GAME_TARGET} BYPRODUCTS "${game_import_library}" "${game_dll}")
-add_dependencies(editor native-level-authoring-s7 sandbox-s7 native-simulation unreal-native-dependencies unreal-generated-inputs)
-add_dependencies(game unreal-native-dependencies check-generated-code)
+add_dependencies(editor ioj unreal-generated-inputs)
+add_dependencies(game ioj check-generated-code)
 set_property(TARGET editor PROPERTY FOLDER "Sandbox/Unreal/Build")
 set_property(TARGET game PROPERTY FOLDER "Sandbox/Unreal/Build")
 

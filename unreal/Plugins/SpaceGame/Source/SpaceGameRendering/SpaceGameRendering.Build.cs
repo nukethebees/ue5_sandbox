@@ -4,6 +4,7 @@ public class SpaceGameRendering : ModuleRules
 {
     public SpaceGameRendering(ReadOnlyTargetRules Target) : base(Target)
     {
+        ExtraRootPath = ("IojRepository", Target.ProjectFile!.Directory.ParentDirectory!.FullName);
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivatePCHHeaderFile = "Private/SpaceGameRenderingPCH.h";
         CppStandard = CppStandardVersion.Latest;
@@ -15,7 +16,7 @@ public class SpaceGameRendering : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "NativePresentation",
+            "Ioj",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]

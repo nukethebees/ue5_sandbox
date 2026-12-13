@@ -1,6 +1,4 @@
 using UnrealBuildTool;
-using System;
-using System.IO;
 
 public class SandboxEditor : ModuleRules
 {
@@ -12,47 +10,11 @@ public class SandboxEditor : ModuleRules
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
         PublicIncludePaths.Add(ModuleDirectory);
 
-        if (Target.Platform != UnrealTargetPlatform.Win64 ||
-            Target.Architecture != UnrealArch.X64 ||
-            Target.bUseStaticCRT ||
-            (Target.Configuration == UnrealTargetConfiguration.Debug &&
-             Target.bDebugBuildsActuallyUseDebugCRT))
-        {
-            throw new BuildException(
-                "MaterialGen requires Win64 x64 with the dynamic release CRT.");
-        }
-
-        string repositoryRoot = Target.ProjectFile!.Directory.ParentDirectory!.FullName;
-        string nativeToolchain = Environment.GetEnvironmentVariable("IOJ_NATIVE_TOOLCHAIN") ?? "clang-cl";
-        string nativeMaterialGenRoot = Path.Combine(repositoryRoot, "native", "lispb", "material");
-        string nativeMaterialGenLibrary = Path.Combine(
-            repositoryRoot,
-            "out",
-            "native-libs",
-            "MaterialGen",
-            nativeToolchain,
-            Target.Platform.ToString(),
-            Target.Configuration.ToString(),
-            "sandbox_material_gen.lib");
-        PublicSystemIncludePaths.Add(Path.Combine(nativeMaterialGenRoot, "lib", "include"));
-        PublicSystemIncludePaths.Add(Path.Combine(repositoryRoot, "native", "lispb", "include"));
-        if (File.Exists(nativeMaterialGenLibrary))
-        {
-            PublicAdditionalLibraries.Add(nativeMaterialGenLibrary);
-        }
-        else
-        {
-            PublicSystemLibraryPaths.Add(Path.GetDirectoryName(nativeMaterialGenLibrary)!);
-            PublicSystemLibraries.Add(Path.GetFileName(nativeMaterialGenLibrary));
-        }
-
         // Core dependencies
         PublicDependencyModuleNames.AddRange(new string[]
         {
             "SandboxCore",
-            "NativeLevelAuthoring",
-            "NativePresentation",
-            "NativeSimulation",
+            "Ioj",
             "Core",
             "CoreUObject",
             "Engine",
@@ -82,7 +44,6 @@ public class SandboxEditor : ModuleRules
             "RHI",
             "Sandbox", // Reference to runtime module
             "SandboxGameShared",
-            "NativeProfiles",
             "SandboxUI",
             "SandboxShaders",
             "SpaceGame",

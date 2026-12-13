@@ -11,6 +11,6 @@ public class SpaceGameSimulation : ModuleRules
         bAllowUETypesInNamespaces = true;
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
         PublicDependencyModuleNames.AddRange(
-            new string[] { "Core", "NativeLevels", "SandboxCore" });
+            new string[] { "Core", "Ioj", "SandboxCore" });
     }
 }

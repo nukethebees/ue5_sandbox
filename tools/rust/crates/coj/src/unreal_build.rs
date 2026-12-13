@@ -14,8 +14,6 @@ pub(super) struct Arguments {
     configuration: String,
     #[arg(long)]
     project: PathBuf,
-    #[arg(long)]
-    native_toolchain: String,
 }
 
 fn file(path: &Path, description: &str) -> Result<PathBuf, String> {
@@ -41,7 +39,6 @@ pub fn run(args: Arguments) -> Result<i32, String> {
         .args([&args.target, &args.platform, &args.configuration])
         .arg(project_argument)
         .arg("-WaitMutex")
-        .env("IOJ_NATIVE_TOOLCHAIN", &args.native_toolchain)
         .env("MSBUILDDISABLENODEREUSE", "1")
         .status()
         .map_err(|e| {
