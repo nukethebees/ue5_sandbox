@@ -147,98 +147,174 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     // Module emission
     /* **************************************** */
-    auto linked_tables(LinkedTables const& links) -> detail::DeclarationEmission {
-        std::string code{"struct " + links.name + " {\n"};
-        auto const& key{links.key};
-        auto const kind{"id." + links.category + "()"};
-        auto const slot{"id." + links.index + "()"};
-        std::string init;
-        auto const field{[&](std::string const& type, std::string const& name) {
-            code += type + " " + name + ";\n";
-            init += (init.empty() ? " : " : ", ") + name + "{memory}";
+    auto linked_tables(detail::LoweringContext& ctx, LinkedTables const& links)
+        -> detail::DeclarationEmission {
+        auto const key{ctx.resolve(links.key)};
+        auto const ops{intern_type("Links")};
+        auto const kind{nested_type(ops, "Kind")};
+        auto const prefix{
+            [](LinkedCategory const& c) { return snake_case_type_name(c.name, false); }};
+        auto const column{[&](std::string const& table, std::string const& field) {
+            return member_call(member_call(named(table), "view"), field);
         }};
+        auto const ids{named("ids")};
+        auto const id_span{
+            template_type(intern_type("std::span"), {decorate_type(key, "", " const")})};
+        auto header{node_list()};
+        header.add(line_comment(std::format("Linked by {}: category {}(), slot {}()",
+                                            type_spelling(key),
+                                            links.category,
+                                            links.index)),
+                   1);
+        auto members{node_list()};
+        members.add(using_declaration(store_text("Links"),
+                                      template_type(named_type("ioj::RowLinks"),
+                                                    {type_reference(key),
+                                                     address_of(scope_name(key, links.category)),
+                                                     address_of(scope_name(key, links.index))})),
+                    2);
+        FunctionDefinition ctor{.name = name(links.name),
+                                .kind = FunctionKind::explicit_constructor,
+                                .parameters = {parameter("std::pmr::memory_resource&", "memory")},
+                                .implementation = {.kind = FunctionImplementationKind::body},
+                                .flags = FunctionDefinition::header_definition};
+        auto fields{node_list()};
+        auto field = [&](CppTypeId type, std::string const& label) {
+            fields.add(instance_member(type, store_text(label)), 1);
+            ctor.implementation.initializers.push_back(
+                member_initializer(store_text(label), named("memory")));
+        };
         for (auto const& t : links.tables) {
-            if (t.layout == LinkedTable::Layout::Dense) {
-                field("ioj::DenseRows<" + key + ", " + t.type + ">", t.name);
-            }
-        }
-        for (auto const& c : links.categories) {
-            auto const entry{c.name + "LookupEntry"};
-            code += "struct " + entry + " { std::uint8_t live{};\n";
-            for (auto i : c.tables) {
-                auto const& t{links.tables[i]};
-                if (t.layout == LinkedTable::Layout::Dense) {
-                    code += "std::uint32_t " + t.name + "{};\n";
-                }
-            }
-            code += "};\n";
-            auto const prefix{snake_case_type_name(c.name, false) + "_"};
-            field("ioj::IndexedRows<" + entry + ">", prefix + "lookup");
-            for (auto i : c.tables) {
-                auto const& t{links.tables[i]};
-                if (t.layout == LinkedTable::Layout::Indexed) {
-                    field(t.type, prefix + t.name);
-                }
-            }
-        }
-        code += "explicit " + links.name + "(std::pmr::memory_resource& memory)" + init + " {}\n";
-        for (auto const& t : links.tables) {
-            if (t.layout != LinkedTable::Layout::Dense) {
-                continue;
-            }
-            code += "void repair_" + t.name + "(" + key + " id, std::uint32_t row) {switch(" +
-                    kind + ") {\n";
+            std::string categories;
             for (auto const& c : links.categories) {
                 for (auto i : c.tables) {
                     if (&links.tables[i] == &t) {
-                        code += "case decltype(" + kind + ")::" + c.name + ": " +
-                                snake_case_type_name(c.name, false) + "_lookup.rows[" + slot +
-                                "]." + t.name + "=row; return;\n";
+                        categories += (categories.empty() ? "" : ", ") + c.name;
                     }
                 }
             }
-            code += "default: std::unreachable();}}\n";
+            auto const dense{t.layout == LinkedTable::Layout::Dense};
+            header.add(line_comment(std::format("{} ({} {}): {}",
+                                                t.name,
+                                                type_spelling(ctx.resolve(t.type)),
+                                                dense ? "dense" : "indexed",
+                                                categories)),
+                       1);
+            if (dense) {
+                field(ctx.resolve(t.type), t.name);
+            }
         }
-        for (auto op : {std::string_view{"insert"}, std::string_view{"retire"}}) {
-            code += "void " + std::string{op} + "(std::span<" + key + " const> ids" +
-                    (op == "retire" ? ", std::span<std::uint32_t const> rows) {for(auto "
-                                      "row:rows){auto const id{ids[row]};"
-                                    : ") {for(auto const id: ids){") +
-                    "switch(" + kind + ") {\n";
-            for (auto const& c : links.categories) {
-                auto const prefix{snake_case_type_name(c.name, false) + "_"};
-                code += "case decltype(" + kind + ")::" + c.name + ": {auto& entry=" + prefix +
-                        "lookup.";
-                code += op == "insert" ? "append(" + slot + "); entry.live=1;"
-                                       : "rows[" + slot + "]; assert(entry.live);";
-                for (auto i : c.tables) {
+        for (auto const& c : links.categories) {
+            field(intern_type(c.name + "Lookup"), prefix(c) + "_lookup");
+            for (auto i : c.tables) {
+                auto const& t{links.tables[i]};
+                if (t.layout == LinkedTable::Layout::Indexed) {
+                    field(ctx.resolve(t.type), prefix(c) + "_" + t.name);
+                }
+            }
+        }
+        members.add(header_function(add_function(ctor)), 2);
+        for (auto const& c : links.categories) {
+            auto const lookup{prefix(c) + "_lookup"};
+            auto const category{scope_member(kind, c.name)};
+            auto const result{c.name + "Insertion"};
+            auto ranges{node_list()};
+            auto insert{node_list()};
+            auto retire{node_list()};
+            insert.add(variable("auto const",
+                                "count",
+                                call(scope_name(ops, "insert"), {ids, category, named(lookup)})),
+                       1);
+            std::vector<Syntax> values;
+            std::vector<std::size_t> dense;
+            for (auto i : c.tables) {
+                auto const& t{links.tables[i]};
+                auto const indexed{t.layout == LinkedTable::Layout::Indexed};
+                auto const owner{indexed ? prefix(c) + "_" + t.name : t.name};
+                auto const range{"new_" + t.name};
+                ranges.add(instance_member(nested_type(ctx.resolve(t.type), "CompactView"),
+                                           store_text(t.name)),
+                           1);
+                insert.add(
+                    variable("auto const",
+                             range,
+                             call(scope_name(ops, "append"), {named(owner), named("count")})),
+                    1);
+                values.push_back(named(range));
+                if (!indexed) {
+                    insert.add(
+                        expr_stmt(call(scope_name(ops, "link"),
+                                       {ids, column(lookup, t.name), column(owner, t.reverse)})),
+                        1);
+                    dense.push_back(i);
+                }
+            }
+            std::vector<FunctionParameterId> params;
+            if (dense.empty()) {
+                auto const keys{column(lookup, "keys")};
+                insert.add(expr_stmt(call(scope_name(ops, "index_keys"), {ids, keys})), 1);
+                params.push_back(parameter(id_span, "ids"));
+                retire.add(expr_stmt(call(scope_name(ops, "retire_keys"), {ids, category, keys})));
+            } else {
+                params.push_back(parameter("std::span<std::uint32_t const>", "rows"));
+                if (dense.size() > 1) {
+                    params.push_back(parameter("std::pmr::memory_resource&", "scratch"));
+                }
+                auto const& primary{links.tables[dense.front()]};
+                auto const keys{column(primary.name, primary.reverse)};
+                for (auto i : dense | std::views::reverse) {
                     auto const& t{links.tables[i]};
-                    auto const& n{t.name};
-                    if (t.layout == LinkedTable::Layout::Indexed) {
-                        if (op == "insert") {
-                            code += prefix + n + ".set_num(" + slot + "+1);";
+                    std::vector<Syntax> columns;
+                    for (auto const& other : links.categories) {
+                        if (std::ranges::find(other.tables, i) != other.tables.end()) {
+                            columns.push_back(
+                                init_list({scope_member(kind, other.name),
+                                           column(prefix(other) + "_lookup", t.name)}));
                         }
-                    } else if (op == "insert") {
-                        code += "entry." + n + "=" + n + ".append(id);";
+                    }
+                    auto const rows{named("rows")};
+                    auto const slots{column(lookup, t.name)};
+                    if (i == dense.front()) {
+                        retire.add(
+                            expr_stmt(call(
+                                scope_name(ops, "retire"),
+                                {named(t.name), keys, rows, category, slots, init_list(columns)})),
+                            1);
                     } else {
-                        code += n + ".erase(entry." + n + ",[this](auto moved,auto row){repair_" +
-                                n + "(moved,row);});";
+                        retire.add(expr_stmt(call(scope_name(ops, "retire_linked"),
+                                                  {named(t.name),
+                                                   column(t.name, t.reverse),
+                                                   keys,
+                                                   rows,
+                                                   slots,
+                                                   init_list(columns),
+                                                   named("scratch")})),
+                                   1);
                     }
                 }
-                if (op == "retire") {
-                    code += "entry={};";
-                }
-                code += "break;}\n";
             }
-            code += "default: std::unreachable();}}}\n";
+            insert.add(return_stmt(init_list(values)));
+            members.add(add_record({.name = name(result), .children = ranges.build()}), 1);
+            members.add(header_function(add_function(
+                            {.name = name("insert_" + prefix(c) + "s"),
+                             .return_type = intern_type(result),
+                             .parameters = {parameter(id_span, "ids")},
+                             .implementation = {.kind = FunctionImplementationKind::body,
+                                                .body = insert.build()},
+                             .flags = FunctionDefinition::header_definition})),
+                        1);
+            members.add(header_function(add_function(
+                            {.name = name("retire_" + prefix(c) + "s"),
+                             .return_type = intern_type("void"),
+                             .parameters = params,
+                             .implementation = {.kind = FunctionImplementationKind::body,
+                                                .body = retire.build()},
+                             .flags = FunctionDefinition::header_definition})),
+                        2);
         }
-        code += "};";
-        auto header{node_list()};
-        header.add(raw(code));
-        detail::DeclarationEmission result;
-        result.header = header.build();
-        result.format_generated = true;
-        return result;
+        members.append(fields.build());
+        header.add(add_record({.name = name(links.name), .children = members.build()}));
+        return {.header = header.build(), .format_generated = true};
     }
 
     auto generated_forward_declarations(ModuleHandle module, schema::TypeGraph const& graph)
@@ -519,7 +595,7 @@ auto lower_schema_module(CppIR& ir,
             }
             auto const& links{store.normal_modules.links[module]};
             if (!links.name.empty()) {
-                emissions.push_back(emitter.linked_tables(links));
+                emissions.push_back(emitter.linked_tables(ctx, links));
             }
             if (store.normal_modules.s7_constructors[store.normal_modules.index(module)]) {
                 emissions.push_back(emitter.lower_s7_constructors(ctx));

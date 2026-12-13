@@ -16,7 +16,9 @@ namespace lispb {
 
 struct LinkedTable {
     std::string name;
-    std::string type;
+    TypeRefId type;
+    TypeRefId row;
+    std::string reverse;
     enum class Layout { Dense, Indexed } layout;
 };
 
@@ -27,7 +29,7 @@ struct LinkedCategory {
 
 struct LinkedTables {
     std::string name;
-    std::string key;
+    TypeRefId key;
     std::string category;
     std::string index;
     std::vector<LinkedTable> tables;

@@ -175,32 +175,34 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                  [missile_directions](std::uint32_t row) {
                      return quaternion_from_forward(missile_directions[row]);
                  });
-    auto const fixed{shared.fixed.values.const_view().view_orientations().resolve()};
-    append_batch(EntityType::CapitalShip,
-                 capitals.entity_ids(),
-                 capitals.view_locations().resolve(),
-                 health.const_view<EntityType::CapitalShip>(),
-                 [&](std::uint32_t row) {
-                     auto const id{capitals.entity_ids()[row]};
-                     return fixed[shared.capital_ship_lookup.rows[id.index()].fixed];
-                 });
+    auto const fixed{shared.fixed.const_view().view_orientations().resolve()};
+    append_batch(
+        EntityType::CapitalShip,
+        capitals.entity_ids(),
+        capitals.view_locations().resolve(),
+        health.const_view<EntityType::CapitalShip>(),
+        [&](std::uint32_t row) {
+            auto const id{capitals.entity_ids()[row]};
+            return fixed[shared.capital_ship_lookup.const_view().fixed()[id.index()].index()];
+        });
     append_batch(EntityType::Turret,
                  turrets.entity_ids(),
                  turrets.view_locations().resolve(),
                  health.const_view<EntityType::Turret>(),
                  [&](std::uint32_t row) {
                      auto const id{turrets.entity_ids()[row]};
-                     return fixed[shared.turret_lookup.rows[id.index()].fixed];
+                     return fixed[shared.turret_lookup.const_view().fixed()[id.index()].index()];
                  });
-    auto const turning{shared.turning.values.const_view().view_current().resolve()};
-    append_batch(EntityType::Fighter,
-                 fighters.entity_ids(),
-                 fighters.view_locations().resolve(),
-                 health.const_view<EntityType::Fighter>(),
-                 [&](std::uint32_t row) {
-                     auto const id{fighters.entity_ids()[row]};
-                     return turning[shared.fighter_lookup.rows[id.index()].turning];
-                 });
+    auto const turning{shared.turning.const_view().view_current().resolve()};
+    append_batch(
+        EntityType::Fighter,
+        fighters.entity_ids(),
+        fighters.view_locations().resolve(),
+        health.const_view<EntityType::Fighter>(),
+        [&](std::uint32_t row) {
+            auto const id{fighters.entity_ids()[row]};
+            return turning[shared.fighter_lookup.const_view().turning()[id.index()].index()];
+        });
 
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();

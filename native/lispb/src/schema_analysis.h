@@ -76,6 +76,10 @@ class SchemaAnalyzer {
     auto analyze_function(Declarations& declarations, lispb::FormId form, bool soa_owner = false)
         -> FunctionSchemaId;
     auto analyze_member(Declarations& declarations, lispb::FormId form) -> SoaMemberId;
+    void analyze_links(Declarations& declarations,
+                       FormId form,
+                       struct LinkedTables& links,
+                       std::vector<DeclarationHandle>& output);
     auto analyze_soa(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_module_settings(Declarations& declarations, lispb::Fields const& fields)
         -> ModuleSettingsId;

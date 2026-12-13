@@ -1,5 +1,6 @@
 (schema fighters_soa
   :header "native/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
+  :header-include "ioj/sim/fighters/fighter_entity_data.h"
   :namespace ioj::sim
   (struct FighterEntityData
     (member entity_ids array @native_unique_id)
@@ -31,6 +32,7 @@
 
 (schema capital_ships_soa
   :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
+  :header-include "ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim
   (struct CapitalEntityData
     (member entity_ids array @native_unique_id)
@@ -53,6 +55,7 @@
 
 (schema mine_entities
   :header "native/simulation/include/ioj/sim/mine_entities.h"
+  :header-include "ioj/sim/mine_entities.h"
   :namespace ioj::sim
   (struct MineEntities
     (member triggered array uint8)
@@ -69,6 +72,7 @@
 
 (schema missile_entities
   :header "native/simulation/include/ioj/sim/missile_entities.h"
+  :header-include "ioj/sim/missile_entities.h"
   :namespace ioj::sim
   (struct MissileEntities
     (member locations nested @native_vectors_3f)
@@ -105,6 +109,7 @@
 
 (schema turrets_soa
   :header "native/simulation/include/ioj/sim/turrets/turret_entity_data.h"
+  :header-include "ioj/sim/turrets/turret_entity_data.h"
   :namespace ioj::sim
   (struct TurretEntityData
     (member entity_ids array @native_unique_id)
@@ -129,33 +134,67 @@
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
 
+(defmacro row-index
+  (name)
+  `(record
+    ,name
+    :layout packed
+    :bits 32
+    :invalid-value 0xffffffff
+    (member index @LiveRowIndex)
+    (reserved future :bits 12)
+    (projections (cpp :storage std::uint32_t))))
+
 (schema simulation_tables
   :header "native/simulation/include/ioj/sim/entities/simulation_tables.h"
   :namespace ioj::sim
   :prelude #cpp{#include <ioj/linked_rows.h>
 #include <ioj/sim/entities/entity_id.h>}cpp#
+  (integer-scalar LiveRowIndex :bit-width 20)
+  (row-index FighterRow)
+  (row-index CapitalRow)
+  (row-index TurretRow)
+  (row-index MissileRow)
+  (row-index MineRow)
+  (row-index MotionRow)
+  (row-index StationaryRow)
+  (row-index TurningRow)
+  (row-index FixedRow)
   (struct Motion
+    (member entity_ids array @native_unique_id)
     (member locations nested @native_vectors_3f)
     (member velocities nested @native_vectors_3f))
-  (struct StaticLocations (member locations nested @native_vectors_3f))
+  (struct StaticLocations
+    (member entity_ids array @native_unique_id)
+    (member locations nested @native_vectors_3f))
   (struct TurningOrientations
+    (member entity_ids array @native_unique_id)
     (member current nested @native_quaternion_4fs)
     (member desired nested @native_quaternion_4fs)
     (member fractions array float))
-  (struct FixedOrientations (member orientations nested @native_quaternion_4fs))
+  (struct FixedOrientations
+    (member entity_ids array @native_unique_id)
+    (member orientations nested @native_quaternion_4fs))
   (struct TeamValues (member teams array @native_team))
-  (linked-tables SimulationTables EntityId entity_type index
-    (table motion Motion dense)
-    (table stationary StaticLocations dense)
-    (table turning TurningOrientations dense)
-    (table fixed FixedOrientations dense)
-    (table teams TeamValues indexed)
-    (key PlayerShip teams)
-    (key Fighter motion turning teams)
-    (key CapitalShip stationary fixed teams)
-    (key Turret stationary fixed teams)
-    (key Mine stationary)
-    (key Missile motion)))
+  (struct HealthValues (member healths array @native_health))
+  (linked-tables SimulationTables @native_unique_id entity_type index
+    (table fighters @fighters_soa/FighterEntityData dense @FighterRow entity_ids)
+    (table capitals @capital_ships_soa/CapitalEntityData dense @CapitalRow entity_ids)
+    (table turrets @turrets_soa/TurretEntityData dense @TurretRow entity_ids)
+    (table missiles @missile_entities/MissileEntities dense @MissileRow entity_ids)
+    (table mines @mine_entities/MineEntities dense @MineRow entity_ids)
+    (table motion @Motion dense @MotionRow entity_ids)
+    (table stationary @StaticLocations dense @StationaryRow entity_ids)
+    (table turning @TurningOrientations dense @TurningRow entity_ids)
+    (table fixed @FixedOrientations dense @FixedRow entity_ids)
+    (table teams @TeamValues indexed)
+    (table health @HealthValues indexed)
+    (key PlayerShip teams health)
+    (key Fighter fighters motion turning teams health)
+    (key CapitalShip capitals stationary fixed teams health)
+    (key Turret turrets stationary fixed teams health)
+    (key Mine mines stationary)
+    (key Missile missiles motion)))
 
 (export simulation_tables fighters_soa capital_ships_soa lasers_soa_spawn_requests
   lasers_soa_entities missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa

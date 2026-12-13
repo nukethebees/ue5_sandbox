@@ -312,7 +312,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands();
                 }
-                update_orientations(entity_tables_.shared.turning.values);
+                update_orientations(entity_tables_.shared.turning);
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
             }
@@ -358,12 +358,12 @@ void LevelSim::advance_tick(float const tick_period) {
                         fighter_fire_indices,
                         entity_tables_,
                     };
-                    integrate_motion(entity_tables_.shared.motion.values, tick_period);
+                    integrate_motion(entity_tables_.shared.motion, tick_period);
                     missiles_.finish_motion(entity_tables_);
                     fighters_phase.apply_movement(fighter_inputs);
                 }
 
-                auto const& movers{entity_tables_.shared.motion.keys};
+                auto const movers{entity_tables_.shared.motion.const_view().entity_ids()};
                 overlap_candidates_.insert(overlap_candidates_.end(), movers.begin(), movers.end());
                 detect_and_handle_overlaps(phase_memory);
                 missiles_.expire(damage_queue_);
@@ -453,18 +453,25 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, clock_, fighter_removal_indices};
+                    entity_tables_, clock_, fighter_removal_indices, phase_memory};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
-                    entity_tables_, frame_events_.capital_changes, clock_, capital_removal_indices};
-                turrets::ResolutionCommitInputs const turret_inputs{
-                    entity_tables_, frame_events_.turret_changes, clock_, turret_removal_indices};
+                    entity_tables_,
+                    frame_events_.capital_changes,
+                    clock_,
+                    capital_removal_indices,
+                    phase_memory};
+                turrets::ResolutionCommitInputs const turret_inputs{entity_tables_,
+                                                                    frame_events_.turret_changes,
+                                                                    clock_,
+                                                                    turret_removal_indices,
+                                                                    phase_memory};
 
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
-                missiles_.commit_removals(entity_tables_, missile_removals);
-                mines_.commit_removals(entity_tables_, mine_removals);
+                missiles_.commit_removals(entity_tables_, missile_removals, phase_memory);
+                mines_.commit_removals(entity_tables_, mine_removals, phase_memory);
             }
 
             capital_ships_commit.finish_action();

@@ -5,7 +5,15 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/native_soa/storage.h"
+#include "ioj/packed_value.h"
 #include "ioj/quaternion4fs.h"
+#include "ioj/sim/capital_ships/capital_entity_data.h"
+#include "ioj/sim/entities/entity_id.h"
+#include "ioj/sim/entities/health.h"
+#include "ioj/sim/fighters/fighter_entity_data.h"
+#include "ioj/sim/mine_entities.h"
+#include "ioj/sim/missile_entities.h"
+#include "ioj/sim/turrets/turret_entity_data.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -15,9 +23,400 @@
 #include <ioj/linked_rows.h>
 #include <ioj/sim/entities/entity_id.h>
 
+#include <cassert>
+#include <compare>
 #include <cstddef>
+#include <cstdint>
 
 namespace ioj::sim {
+struct FighterRow;
+
+namespace detail {
+inline constexpr std::uint32_t fighter_row_default_raw_value{4294967295ULL};
+
+using FighterRowBase =
+    PackedValueBase<FighterRow, PackedStorage<std::uint32_t, 32>{fighter_row_default_raw_value}>;
+} // namespace detail
+
+struct FighterRow : detail::FighterRowBase {
+  public:
+    // Storage
+    using Base = detail::FighterRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr FighterRow() noexcept = default;
+    constexpr explicit FighterRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(FighterRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<FighterRow>());
+
+struct CapitalRow;
+
+namespace detail {
+inline constexpr std::uint32_t capital_row_default_raw_value{4294967295ULL};
+
+using CapitalRowBase =
+    PackedValueBase<CapitalRow, PackedStorage<std::uint32_t, 32>{capital_row_default_raw_value}>;
+} // namespace detail
+
+struct CapitalRow : detail::CapitalRowBase {
+  public:
+    // Storage
+    using Base = detail::CapitalRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr CapitalRow() noexcept = default;
+    constexpr explicit CapitalRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(CapitalRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<CapitalRow>());
+
+struct TurretRow;
+
+namespace detail {
+inline constexpr std::uint32_t turret_row_default_raw_value{4294967295ULL};
+
+using TurretRowBase =
+    PackedValueBase<TurretRow, PackedStorage<std::uint32_t, 32>{turret_row_default_raw_value}>;
+} // namespace detail
+
+struct TurretRow : detail::TurretRowBase {
+  public:
+    // Storage
+    using Base = detail::TurretRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr TurretRow() noexcept = default;
+    constexpr explicit TurretRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(TurretRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<TurretRow>());
+
+struct MissileRow;
+
+namespace detail {
+inline constexpr std::uint32_t missile_row_default_raw_value{4294967295ULL};
+
+using MissileRowBase =
+    PackedValueBase<MissileRow, PackedStorage<std::uint32_t, 32>{missile_row_default_raw_value}>;
+} // namespace detail
+
+struct MissileRow : detail::MissileRowBase {
+  public:
+    // Storage
+    using Base = detail::MissileRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr MissileRow() noexcept = default;
+    constexpr explicit MissileRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(MissileRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<MissileRow>());
+
+struct MineRow;
+
+namespace detail {
+inline constexpr std::uint32_t mine_row_default_raw_value{4294967295ULL};
+
+using MineRowBase =
+    PackedValueBase<MineRow, PackedStorage<std::uint32_t, 32>{mine_row_default_raw_value}>;
+} // namespace detail
+
+struct MineRow : detail::MineRowBase {
+  public:
+    // Storage
+    using Base = detail::MineRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr MineRow() noexcept = default;
+    constexpr explicit MineRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(MineRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<MineRow>());
+
+struct MotionRow;
+
+namespace detail {
+inline constexpr std::uint32_t motion_row_default_raw_value{4294967295ULL};
+
+using MotionRowBase =
+    PackedValueBase<MotionRow, PackedStorage<std::uint32_t, 32>{motion_row_default_raw_value}>;
+} // namespace detail
+
+struct MotionRow : detail::MotionRowBase {
+  public:
+    // Storage
+    using Base = detail::MotionRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr MotionRow() noexcept = default;
+    constexpr explicit MotionRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(MotionRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<MotionRow>());
+
+struct StationaryRow;
+
+namespace detail {
+inline constexpr std::uint32_t stationary_row_default_raw_value{4294967295ULL};
+
+using StationaryRowBase =
+    PackedValueBase<StationaryRow,
+                    PackedStorage<std::uint32_t, 32>{stationary_row_default_raw_value}>;
+} // namespace detail
+
+struct StationaryRow : detail::StationaryRowBase {
+  public:
+    // Storage
+    using Base = detail::StationaryRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr StationaryRow() noexcept = default;
+    constexpr explicit StationaryRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(StationaryRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<StationaryRow>());
+
+struct TurningRow;
+
+namespace detail {
+inline constexpr std::uint32_t turning_row_default_raw_value{4294967295ULL};
+
+using TurningRowBase =
+    PackedValueBase<TurningRow, PackedStorage<std::uint32_t, 32>{turning_row_default_raw_value}>;
+} // namespace detail
+
+struct TurningRow : detail::TurningRowBase {
+  public:
+    // Storage
+    using Base = detail::TurningRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr TurningRow() noexcept = default;
+    constexpr explicit TurningRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(TurningRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<TurningRow>());
+
+struct FixedRow;
+
+namespace detail {
+inline constexpr std::uint32_t fixed_row_default_raw_value{4294967295ULL};
+
+using FixedRowBase =
+    PackedValueBase<FixedRow, PackedStorage<std::uint32_t, 32>{fixed_row_default_raw_value}>;
+} // namespace detail
+
+struct FixedRow : detail::FixedRowBase {
+  public:
+    // Storage
+    using Base = detail::FixedRowBase;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+
+    // index
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 20> index_layout{};
+
+    constexpr FixedRow() noexcept = default;
+    constexpr explicit FixedRow(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
+        assert((is_valid_index(index_value)));
+        assert((value_ != invalid_value));
+    }
+
+    [[nodiscard]] constexpr auto operator<=>(FixedRow const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
+        return static_cast<storage_type>(value) <= index_layout.value_mask;
+    }
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint32_t const value) noexcept {
+        assert((is_valid_index(value)));
+        insert<decltype(index_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<FixedRow>());
+
 namespace motion {
 struct Schema;
 struct View;
@@ -25,49 +424,52 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::ColumnReceiver;
+using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<
-    ioj::soa_storage_detail::NestedColumn<ioj::vectors3f::Schema>,
-    ioj::soa_storage_detail::NestedColumn<ioj::vectors3f::Schema>>;
+using Columns =
+    soa_storage_detail::SchemaColumns<EntityId,
+                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
+                                      soa_storage_detail::NestedColumn<vectors3f::Schema>>;
 using Pointers = Columns::pointers;
 
 struct Schema
-    : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
 // Views
 /* **************************************** */
-struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
 struct View
-    : ioj::soa_storage_detail::
-          ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
 
 /* **************************************** */
 // Layout
 /* **************************************** */
-struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t velocities_xs_column{3ULL};
-    static constexpr std::size_t velocities_ys_column{4ULL};
-    static constexpr std::size_t velocities_zs_column{5ULL};
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t entity_ids_column{0ULL};
+    static constexpr std::size_t locations_xs_column{1ULL};
+    static constexpr std::size_t locations_ys_column{2ULL};
+    static constexpr std::size_t locations_zs_column{3ULL};
+    static constexpr std::size_t velocities_xs_column{4ULL};
+    static constexpr std::size_t velocities_ys_column{5ULL};
+    static constexpr std::size_t velocities_zs_column{6ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
         auto const& velocities_view{source.view_velocities()};
-        return func(locations_view.xs(),
+        return func(source.entity_ids(),
+                    locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),
                     velocities_view.xs(),
@@ -79,30 +481,30 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
 /* **************************************** */
 // Compact views
 /* **************************************** */
-struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactConstView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
-    : ioj::soa_storage_detail::ViewRowOperations<
-          CompactView,
-          ioj::soa_storage_detail::CompactView<Schema, Layout, false>> {
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace motion
 
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (2 logical, 6 physical):
+// Columns (3 logical, 7 physical):
+// entity_ids: EntityId
 // locations: Vector3f (3 x float)
 // velocities: Vector3f (3 x float)
 struct Motion
-    : ioj::soa_storage_detail::OwnerRowOperations<
+    : soa_storage_detail::OwnerRowOperations<
           Motion,
-          ioj::native_soa::Owner<motion::CompactView, motion::CompactConstView>> {
+          native_soa::Owner<motion::CompactView, motion::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -113,73 +515,75 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::ColumnReceiver;
+using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<
-    ioj::soa_storage_detail::NestedColumn<ioj::vectors3f::Schema>>;
+using Columns =
+    soa_storage_detail::SchemaColumns<EntityId,
+                                      soa_storage_detail::NestedColumn<vectors3f::Schema>>;
 using Pointers = Columns::pointers;
 
 struct Schema
-    : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
 // Views
 /* **************************************** */
-struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
 struct View
-    : ioj::soa_storage_detail::
-          ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
 
 /* **************************************** */
 // Layout
 /* **************************************** */
-struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t entity_ids_column{0ULL};
+    static constexpr std::size_t locations_xs_column{1ULL};
+    static constexpr std::size_t locations_ys_column{2ULL};
+    static constexpr std::size_t locations_zs_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
-        return func(locations_view.xs(), locations_view.ys(), locations_view.zs());
+        return func(
+            source.entity_ids(), locations_view.xs(), locations_view.ys(), locations_view.zs());
     }
 };
 
 /* **************************************** */
 // Compact views
 /* **************************************** */
-struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactConstView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
-    : ioj::soa_storage_detail::ViewRowOperations<
-          CompactView,
-          ioj::soa_storage_detail::CompactView<Schema, Layout, false>> {
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace static_locations
 
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (1 logical, 3 physical):
+// Columns (2 logical, 4 physical):
+// entity_ids: EntityId
 // locations: Vector3f (3 x float)
 struct StaticLocations
-    : ioj::soa_storage_detail::OwnerRowOperations<
+    : soa_storage_detail::OwnerRowOperations<
           StaticLocations,
-          ioj::native_soa::Owner<static_locations::CompactView,
-                                 static_locations::CompactConstView>> {
+          native_soa::Owner<static_locations::CompactView, static_locations::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -190,54 +594,57 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::ColumnReceiver;
+using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<
-    ioj::soa_storage_detail::NestedColumn<ioj::quaternion4fs::Schema>,
-    ioj::soa_storage_detail::NestedColumn<ioj::quaternion4fs::Schema>,
-    float>;
+using Columns =
+    soa_storage_detail::SchemaColumns<EntityId,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
+                                      float>;
 using Pointers = Columns::pointers;
 
 struct Schema
-    : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_current(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_desired(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto fractions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_current(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_desired(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto fractions(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
 // Views
 /* **************************************** */
-struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
 struct View
-    : ioj::soa_storage_detail::
-          ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
 
 /* **************************************** */
 // Layout
 /* **************************************** */
-struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t current_xs_column{0ULL};
-    static constexpr std::size_t current_ys_column{1ULL};
-    static constexpr std::size_t current_zs_column{2ULL};
-    static constexpr std::size_t current_ws_column{3ULL};
-    static constexpr std::size_t desired_xs_column{4ULL};
-    static constexpr std::size_t desired_ys_column{5ULL};
-    static constexpr std::size_t desired_zs_column{6ULL};
-    static constexpr std::size_t desired_ws_column{7ULL};
-    static constexpr std::size_t fractions_column{8ULL};
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t entity_ids_column{0ULL};
+    static constexpr std::size_t current_xs_column{1ULL};
+    static constexpr std::size_t current_ys_column{2ULL};
+    static constexpr std::size_t current_zs_column{3ULL};
+    static constexpr std::size_t current_ws_column{4ULL};
+    static constexpr std::size_t desired_xs_column{5ULL};
+    static constexpr std::size_t desired_ys_column{6ULL};
+    static constexpr std::size_t desired_zs_column{7ULL};
+    static constexpr std::size_t desired_ws_column{8ULL};
+    static constexpr std::size_t fractions_column{9ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& current_view{source.view_current()};
         auto const& desired_view{source.view_desired()};
-        return func(current_view.xs(),
+        return func(source.entity_ids(),
+                    current_view.xs(),
                     current_view.ys(),
                     current_view.zs(),
                     current_view.ws(),
@@ -252,32 +659,32 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
 /* **************************************** */
 // Compact views
 /* **************************************** */
-struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactConstView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
-    : ioj::soa_storage_detail::ViewRowOperations<
-          CompactView,
-          ioj::soa_storage_detail::CompactView<Schema, Layout, false>> {
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace turning_orientations
 
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (3 logical, 9 physical):
+// Columns (4 logical, 10 physical):
+// entity_ids: EntityId
 // current: ioj::Quaternion4f (4 x float)
 // desired: ioj::Quaternion4f (4 x float)
 // fractions: float
 struct TurningOrientations
-    : ioj::soa_storage_detail::OwnerRowOperations<
+    : soa_storage_detail::OwnerRowOperations<
           TurningOrientations,
-          ioj::native_soa::Owner<turning_orientations::CompactView,
-                                 turning_orientations::CompactConstView>> {
+          native_soa::Owner<turning_orientations::CompactView,
+                            turning_orientations::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -288,44 +695,47 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::ColumnReceiver;
+using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<
-    ioj::soa_storage_detail::NestedColumn<ioj::quaternion4fs::Schema>>;
+using Columns =
+    soa_storage_detail::SchemaColumns<EntityId,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>>;
 using Pointers = Columns::pointers;
 
 struct Schema
-    : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_orientations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_orientations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
 // Views
 /* **************************************** */
-struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
 struct View
-    : ioj::soa_storage_detail::
-          ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
 
 /* **************************************** */
 // Layout
 /* **************************************** */
-struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t orientations_xs_column{0ULL};
-    static constexpr std::size_t orientations_ys_column{1ULL};
-    static constexpr std::size_t orientations_zs_column{2ULL};
-    static constexpr std::size_t orientations_ws_column{3ULL};
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t entity_ids_column{0ULL};
+    static constexpr std::size_t orientations_xs_column{1ULL};
+    static constexpr std::size_t orientations_ys_column{2ULL};
+    static constexpr std::size_t orientations_zs_column{3ULL};
+    static constexpr std::size_t orientations_ws_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& orientations_view{source.view_orientations()};
-        return func(orientations_view.xs(),
+        return func(source.entity_ids(),
+                    orientations_view.xs(),
                     orientations_view.ys(),
                     orientations_view.zs(),
                     orientations_view.ws());
@@ -335,30 +745,30 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
 /* **************************************** */
 // Compact views
 /* **************************************** */
-struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactConstView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
-    : ioj::soa_storage_detail::ViewRowOperations<
-          CompactView,
-          ioj::soa_storage_detail::CompactView<Schema, Layout, false>> {
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace fixed_orientations
 
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (1 logical, 4 physical):
+// Columns (2 logical, 5 physical):
+// entity_ids: EntityId
 // orientations: ioj::Quaternion4f (4 x float)
 struct FixedOrientations
-    : ioj::soa_storage_detail::OwnerRowOperations<
+    : soa_storage_detail::OwnerRowOperations<
           FixedOrientations,
-          ioj::native_soa::Owner<fixed_orientations::CompactView,
-                                 fixed_orientations::CompactConstView>> {
+          native_soa::Owner<fixed_orientations::CompactView,
+                            fixed_orientations::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -369,35 +779,34 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::ColumnReceiver;
+using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<::ioj::Team>;
+using Columns = soa_storage_detail::SchemaColumns<::ioj::Team>;
 using Pointers = Columns::pointers;
 
 struct Schema
-    : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto teams(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
 };
 
 /* **************************************** */
 // Views
 /* **************************************** */
-struct ConstView : ioj::soa_storage_detail::ResolvedView<Schema, true> {
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
     using implementation_type::implementation_type;
 };
 struct View
-    : ioj::soa_storage_detail::
-          ViewRowOperations<View, ioj::soa_storage_detail::ResolvedView<Schema, false>> {
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
     using implementation_type::implementation_type;
 };
 
 /* **************************************** */
 // Layout
 /* **************************************** */
-struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t teams_column{0ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
@@ -408,17 +817,16 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
 /* **************************************** */
 // Compact views
 /* **************************************** */
-struct CompactConstView : ioj::soa_storage_detail::CompactView<Schema, Layout, true> {
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactConstView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
 struct CompactView
-    : ioj::soa_storage_detail::ViewRowOperations<
-          CompactView,
-          ioj::soa_storage_detail::CompactView<Schema, Layout, false>> {
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
     using implementation_type::implementation_type;
 };
-static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace team_values
 
@@ -428,229 +836,815 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (1 logical, 1 physical):
 // teams: ::ioj::Team
 struct TeamValues
-    : ioj::soa_storage_detail::OwnerRowOperations<
+    : soa_storage_detail::OwnerRowOperations<
           TeamValues,
-          ioj::native_soa::Owner<team_values::CompactView, team_values::CompactConstView>> {
+          native_soa::Owner<team_values::CompactView, team_values::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
+namespace health_values {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<Health>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto healths(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t healths_column{0ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.healths());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace health_values
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (1 logical, 1 physical):
+// healths: Health
+struct HealthValues
+    : soa_storage_detail::OwnerRowOperations<
+          HealthValues,
+          native_soa::Owner<health_values::CompactView, health_values::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+namespace player_ship_lookup {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<EntityId>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto keys(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t keys_column{0ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.keys());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace player_ship_lookup
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (1 logical, 1 physical):
+// keys: EntityId
+struct PlayerShipLookup
+    : soa_storage_detail::OwnerRowOperations<
+          PlayerShipLookup,
+          native_soa::Owner<player_ship_lookup::CompactView,
+                            player_ship_lookup::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+namespace fighter_lookup {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<FighterRow, MotionRow, TurningRow>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto fighters(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto motion(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto turning(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t fighters_column{0ULL};
+    static constexpr std::size_t motion_column{1ULL};
+    static constexpr std::size_t turning_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.fighters(), source.motion(), source.turning());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace fighter_lookup
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (3 logical, 3 physical):
+// fighters: ioj::sim::FighterRow
+// motion: ioj::sim::MotionRow
+// turning: ioj::sim::TurningRow
+struct FighterLookup
+    : soa_storage_detail::OwnerRowOperations<
+          FighterLookup,
+          native_soa::Owner<fighter_lookup::CompactView, fighter_lookup::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+namespace capital_ship_lookup {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<CapitalRow, StationaryRow, FixedRow>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto capitals(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto stationary(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto fixed(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t capitals_column{0ULL};
+    static constexpr std::size_t stationary_column{1ULL};
+    static constexpr std::size_t fixed_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.capitals(), source.stationary(), source.fixed());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace capital_ship_lookup
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (3 logical, 3 physical):
+// capitals: ioj::sim::CapitalRow
+// stationary: ioj::sim::StationaryRow
+// fixed: ioj::sim::FixedRow
+struct CapitalShipLookup
+    : soa_storage_detail::OwnerRowOperations<
+          CapitalShipLookup,
+          native_soa::Owner<capital_ship_lookup::CompactView,
+                            capital_ship_lookup::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+namespace turret_lookup {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<TurretRow, StationaryRow, FixedRow>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto turrets(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto stationary(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto fixed(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t turrets_column{0ULL};
+    static constexpr std::size_t stationary_column{1ULL};
+    static constexpr std::size_t fixed_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.turrets(), source.stationary(), source.fixed());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace turret_lookup
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (3 logical, 3 physical):
+// turrets: ioj::sim::TurretRow
+// stationary: ioj::sim::StationaryRow
+// fixed: ioj::sim::FixedRow
+struct TurretLookup
+    : soa_storage_detail::OwnerRowOperations<
+          TurretLookup,
+          native_soa::Owner<turret_lookup::CompactView, turret_lookup::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+namespace mine_lookup {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<MineRow, StationaryRow>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto mines(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto stationary(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t mines_column{0ULL};
+    static constexpr std::size_t stationary_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.mines(), source.stationary());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace mine_lookup
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// mines: ioj::sim::MineRow
+// stationary: ioj::sim::StationaryRow
+struct MineLookup
+    : soa_storage_detail::OwnerRowOperations<
+          MineLookup,
+          native_soa::Owner<mine_lookup::CompactView, mine_lookup::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+namespace missile_lookup {
+struct Schema;
+struct View;
+struct ConstView;
+struct CompactView;
+struct CompactConstView;
+
+using soa_storage_detail::ColumnReceiver;
+
+/* **************************************** */
+// Columns
+/* **************************************** */
+using Columns = soa_storage_detail::SchemaColumns<MissileRow, MotionRow>;
+using Pointers = Columns::pointers;
+
+struct Schema
+    : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
+    auto missiles(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto motion(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+};
+
+/* **************************************** */
+// Views
+/* **************************************** */
+struct ConstView : soa_storage_detail::ResolvedView<Schema, true> {
+    using implementation_type::implementation_type;
+};
+struct View
+    : soa_storage_detail::ViewRowOperations<View, soa_storage_detail::ResolvedView<Schema, false>> {
+    using implementation_type::implementation_type;
+};
+
+/* **************************************** */
+// Layout
+/* **************************************** */
+struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
+    static constexpr std::size_t missiles_column{0ULL};
+    static constexpr std::size_t motion_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.missiles(), source.motion());
+    }
+};
+
+/* **************************************** */
+// Compact views
+/* **************************************** */
+struct CompactConstView : soa_storage_detail::CompactView<Schema, Layout, true> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactConstView>());
+struct CompactView
+    : soa_storage_detail::
+          ViewRowOperations<CompactView, soa_storage_detail::CompactView<Schema, Layout, false>> {
+    using implementation_type::implementation_type;
+};
+static_assert(soa_storage_detail::validate_compact_view<CompactView>());
+
+} // namespace missile_lookup
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// missiles: ioj::sim::MissileRow
+// motion: ioj::sim::MotionRow
+struct MissileLookup
+    : soa_storage_detail::OwnerRowOperations<
+          MissileLookup,
+          native_soa::Owner<missile_lookup::CompactView, missile_lookup::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
+// Linked by EntityId: category entity_type(), slot index()
+// fighters (ioj::sim::FighterEntityData dense): Fighter
+// capitals (ioj::sim::CapitalEntityData dense): CapitalShip
+// turrets (ioj::sim::TurretEntityData dense): Turret
+// missiles (ioj::sim::MissileEntities dense): Missile
+// mines (ioj::sim::MineEntities dense): Mine
+// motion (ioj::sim::Motion dense): Fighter, Missile
+// stationary (ioj::sim::StaticLocations dense): CapitalShip, Turret, Mine
+// turning (ioj::sim::TurningOrientations dense): Fighter
+// fixed (ioj::sim::FixedOrientations dense): CapitalShip, Turret
+// teams (ioj::sim::TeamValues indexed): PlayerShip, Fighter, CapitalShip, Turret
+// health (ioj::sim::HealthValues indexed): PlayerShip, Fighter, CapitalShip, Turret
 struct SimulationTables {
-    ioj::DenseRows<EntityId, Motion> motion;
-    ioj::DenseRows<EntityId, StaticLocations> stationary;
-    ioj::DenseRows<EntityId, TurningOrientations> turning;
-    ioj::DenseRows<EntityId, FixedOrientations> fixed;
-    struct PlayerShipLookupEntry {
-        std::uint8_t live{};
-    };
-    ioj::IndexedRows<PlayerShipLookupEntry> player_ship_lookup;
-    TeamValues player_ship_teams;
-    struct FighterLookupEntry {
-        std::uint8_t live{};
-        std::uint32_t motion{};
-        std::uint32_t turning{};
-    };
-    ioj::IndexedRows<FighterLookupEntry> fighter_lookup;
-    TeamValues fighter_teams;
-    struct CapitalShipLookupEntry {
-        std::uint8_t live{};
-        std::uint32_t stationary{};
-        std::uint32_t fixed{};
-    };
-    ioj::IndexedRows<CapitalShipLookupEntry> capital_ship_lookup;
-    TeamValues capital_ship_teams;
-    struct TurretLookupEntry {
-        std::uint8_t live{};
-        std::uint32_t stationary{};
-        std::uint32_t fixed{};
-    };
-    ioj::IndexedRows<TurretLookupEntry> turret_lookup;
-    TeamValues turret_teams;
-    struct MineLookupEntry {
-        std::uint8_t live{};
-        std::uint32_t stationary{};
-    };
-    ioj::IndexedRows<MineLookupEntry> mine_lookup;
-    struct MissileLookupEntry {
-        std::uint8_t live{};
-        std::uint32_t motion{};
-    };
-    ioj::IndexedRows<MissileLookupEntry> missile_lookup;
+    using Links = ioj::RowLinks<EntityId, &EntityId::entity_type, &EntityId::index>;
+
     explicit SimulationTables(std::pmr::memory_resource& memory)
-        : motion{memory}
+        : fighters{memory}
+        , capitals{memory}
+        , turrets{memory}
+        , missiles{memory}
+        , mines{memory}
+        , motion{memory}
         , stationary{memory}
         , turning{memory}
         , fixed{memory}
         , player_ship_lookup{memory}
         , player_ship_teams{memory}
+        , player_ship_health{memory}
         , fighter_lookup{memory}
         , fighter_teams{memory}
+        , fighter_health{memory}
         , capital_ship_lookup{memory}
         , capital_ship_teams{memory}
+        , capital_ship_health{memory}
         , turret_lookup{memory}
         , turret_teams{memory}
+        , turret_health{memory}
         , mine_lookup{memory}
         , missile_lookup{memory} {}
-    void repair_motion(EntityId id, std::uint32_t row) {
-        switch (id.entity_type()) {
-            case decltype(id.entity_type())::Fighter:
-                fighter_lookup.rows[id.index()].motion = row;
-                return;
-            case decltype(id.entity_type())::Missile:
-                missile_lookup.rows[id.index()].motion = row;
-                return;
-            default:
-                std::unreachable();
-        }
+
+    struct PlayerShipInsertion {
+        TeamValues::CompactView teams;
+        HealthValues::CompactView health;
+    };
+    PlayerShipInsertion insert_player_ships(std::span<EntityId const> ids) {
+        auto const count{Links::insert(ids, Links::Kind::PlayerShip, player_ship_lookup)};
+        auto const new_teams{Links::append(player_ship_teams, count)};
+        auto const new_health{Links::append(player_ship_health, count)};
+        Links::index_keys(ids, player_ship_lookup.view().keys());
+        return {new_teams, new_health};
     }
-    void repair_stationary(EntityId id, std::uint32_t row) {
-        switch (id.entity_type()) {
-            case decltype(id.entity_type())::CapitalShip:
-                capital_ship_lookup.rows[id.index()].stationary = row;
-                return;
-            case decltype(id.entity_type())::Turret:
-                turret_lookup.rows[id.index()].stationary = row;
-                return;
-            case decltype(id.entity_type())::Mine:
-                mine_lookup.rows[id.index()].stationary = row;
-                return;
-            default:
-                std::unreachable();
-        }
+    void retire_player_ships(std::span<EntityId const> ids) {
+        Links::retire_keys(ids, Links::Kind::PlayerShip, player_ship_lookup.view().keys());
     }
-    void repair_turning(EntityId id, std::uint32_t row) {
-        switch (id.entity_type()) {
-            case decltype(id.entity_type())::Fighter:
-                fighter_lookup.rows[id.index()].turning = row;
-                return;
-            default:
-                std::unreachable();
-        }
+
+    struct FighterInsertion {
+        FighterEntityData::CompactView fighters;
+        Motion::CompactView motion;
+        TurningOrientations::CompactView turning;
+        TeamValues::CompactView teams;
+        HealthValues::CompactView health;
+    };
+    FighterInsertion insert_fighters(std::span<EntityId const> ids) {
+        auto const count{Links::insert(ids, Links::Kind::Fighter, fighter_lookup)};
+        auto const new_fighters{Links::append(fighters, count)};
+        Links::link(ids, fighter_lookup.view().fighters(), fighters.view().entity_ids());
+        auto const new_motion{Links::append(motion, count)};
+        Links::link(ids, fighter_lookup.view().motion(), motion.view().entity_ids());
+        auto const new_turning{Links::append(turning, count)};
+        Links::link(ids, fighter_lookup.view().turning(), turning.view().entity_ids());
+        auto const new_teams{Links::append(fighter_teams, count)};
+        auto const new_health{Links::append(fighter_health, count)};
+        return {new_fighters, new_motion, new_turning, new_teams, new_health};
     }
-    void repair_fixed(EntityId id, std::uint32_t row) {
-        switch (id.entity_type()) {
-            case decltype(id.entity_type())::CapitalShip:
-                capital_ship_lookup.rows[id.index()].fixed = row;
-                return;
-            case decltype(id.entity_type())::Turret:
-                turret_lookup.rows[id.index()].fixed = row;
-                return;
-            default:
-                std::unreachable();
-        }
+    void retire_fighters(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+        Links::retire_linked(turning,
+                             turning.view().entity_ids(),
+                             fighters.view().entity_ids(),
+                             rows,
+                             fighter_lookup.view().turning(),
+                             {{Links::Kind::Fighter, fighter_lookup.view().turning()}},
+                             scratch);
+        Links::retire_linked(motion,
+                             motion.view().entity_ids(),
+                             fighters.view().entity_ids(),
+                             rows,
+                             fighter_lookup.view().motion(),
+                             {
+                                 {Links::Kind::Fighter, fighter_lookup.view().motion()},
+                                 {Links::Kind::Missile, missile_lookup.view().motion()},
+                             },
+                             scratch);
+        Links::retire(fighters,
+                      fighters.view().entity_ids(),
+                      rows,
+                      Links::Kind::Fighter,
+                      fighter_lookup.view().fighters(),
+                      {{Links::Kind::Fighter, fighter_lookup.view().fighters()}});
     }
-    void insert(std::span<EntityId const> ids) {
-        for (auto const id : ids) {
-            switch (id.entity_type()) {
-                case decltype(id.entity_type())::PlayerShip: {
-                    auto& entry = player_ship_lookup.append(id.index());
-                    entry.live = 1;
-                    player_ship_teams.set_num(id.index() + 1);
-                    break;
-                }
-                case decltype(id.entity_type())::Fighter: {
-                    auto& entry = fighter_lookup.append(id.index());
-                    entry.live = 1;
-                    entry.motion = motion.append(id);
-                    entry.turning = turning.append(id);
-                    fighter_teams.set_num(id.index() + 1);
-                    break;
-                }
-                case decltype(id.entity_type())::CapitalShip: {
-                    auto& entry = capital_ship_lookup.append(id.index());
-                    entry.live = 1;
-                    entry.stationary = stationary.append(id);
-                    entry.fixed = fixed.append(id);
-                    capital_ship_teams.set_num(id.index() + 1);
-                    break;
-                }
-                case decltype(id.entity_type())::Turret: {
-                    auto& entry = turret_lookup.append(id.index());
-                    entry.live = 1;
-                    entry.stationary = stationary.append(id);
-                    entry.fixed = fixed.append(id);
-                    turret_teams.set_num(id.index() + 1);
-                    break;
-                }
-                case decltype(id.entity_type())::Mine: {
-                    auto& entry = mine_lookup.append(id.index());
-                    entry.live = 1;
-                    entry.stationary = stationary.append(id);
-                    break;
-                }
-                case decltype(id.entity_type())::Missile: {
-                    auto& entry = missile_lookup.append(id.index());
-                    entry.live = 1;
-                    entry.motion = motion.append(id);
-                    break;
-                }
-                default:
-                    std::unreachable();
-            }
-        }
+
+    struct CapitalShipInsertion {
+        CapitalEntityData::CompactView capitals;
+        StaticLocations::CompactView stationary;
+        FixedOrientations::CompactView fixed;
+        TeamValues::CompactView teams;
+        HealthValues::CompactView health;
+    };
+    CapitalShipInsertion insert_capital_ships(std::span<EntityId const> ids) {
+        auto const count{Links::insert(ids, Links::Kind::CapitalShip, capital_ship_lookup)};
+        auto const new_capitals{Links::append(capitals, count)};
+        Links::link(ids, capital_ship_lookup.view().capitals(), capitals.view().entity_ids());
+        auto const new_stationary{Links::append(stationary, count)};
+        Links::link(ids, capital_ship_lookup.view().stationary(), stationary.view().entity_ids());
+        auto const new_fixed{Links::append(fixed, count)};
+        Links::link(ids, capital_ship_lookup.view().fixed(), fixed.view().entity_ids());
+        auto const new_teams{Links::append(capital_ship_teams, count)};
+        auto const new_health{Links::append(capital_ship_health, count)};
+        return {new_capitals, new_stationary, new_fixed, new_teams, new_health};
     }
-    void retire(std::span<EntityId const> ids, std::span<std::uint32_t const> rows) {
-        for (auto row : rows) {
-            auto const id{ids[row]};
-            switch (id.entity_type()) {
-                case decltype(id.entity_type())::PlayerShip: {
-                    auto& entry = player_ship_lookup.rows[id.index()];
-                    assert(entry.live);
-                    entry = {};
-                    break;
-                }
-                case decltype(id.entity_type())::Fighter: {
-                    auto& entry = fighter_lookup.rows[id.index()];
-                    assert(entry.live);
-                    motion.erase(entry.motion,
-                                 [this](auto moved, auto row) { repair_motion(moved, row); });
-                    turning.erase(entry.turning,
-                                  [this](auto moved, auto row) { repair_turning(moved, row); });
-                    entry = {};
-                    break;
-                }
-                case decltype(id.entity_type())::CapitalShip: {
-                    auto& entry = capital_ship_lookup.rows[id.index()];
-                    assert(entry.live);
-                    stationary.erase(entry.stationary, [this](auto moved, auto row) {
-                        repair_stationary(moved, row);
-                    });
-                    fixed.erase(entry.fixed,
-                                [this](auto moved, auto row) { repair_fixed(moved, row); });
-                    entry = {};
-                    break;
-                }
-                case decltype(id.entity_type())::Turret: {
-                    auto& entry = turret_lookup.rows[id.index()];
-                    assert(entry.live);
-                    stationary.erase(entry.stationary, [this](auto moved, auto row) {
-                        repair_stationary(moved, row);
-                    });
-                    fixed.erase(entry.fixed,
-                                [this](auto moved, auto row) { repair_fixed(moved, row); });
-                    entry = {};
-                    break;
-                }
-                case decltype(id.entity_type())::Mine: {
-                    auto& entry = mine_lookup.rows[id.index()];
-                    assert(entry.live);
-                    stationary.erase(entry.stationary, [this](auto moved, auto row) {
-                        repair_stationary(moved, row);
-                    });
-                    entry = {};
-                    break;
-                }
-                case decltype(id.entity_type())::Missile: {
-                    auto& entry = missile_lookup.rows[id.index()];
-                    assert(entry.live);
-                    motion.erase(entry.motion,
-                                 [this](auto moved, auto row) { repair_motion(moved, row); });
-                    entry = {};
-                    break;
-                }
-                default:
-                    std::unreachable();
-            }
-        }
+    void retire_capital_ships(std::span<std::uint32_t const> rows,
+                              std::pmr::memory_resource& scratch) {
+        Links::retire_linked(fixed,
+                             fixed.view().entity_ids(),
+                             capitals.view().entity_ids(),
+                             rows,
+                             capital_ship_lookup.view().fixed(),
+                             {
+                                 {Links::Kind::CapitalShip, capital_ship_lookup.view().fixed()},
+                                 {Links::Kind::Turret, turret_lookup.view().fixed()},
+                             },
+                             scratch);
+        Links::retire_linked(
+            stationary,
+            stationary.view().entity_ids(),
+            capitals.view().entity_ids(),
+            rows,
+            capital_ship_lookup.view().stationary(),
+            {
+                {Links::Kind::CapitalShip, capital_ship_lookup.view().stationary()},
+                {Links::Kind::Turret, turret_lookup.view().stationary()},
+                {Links::Kind::Mine, mine_lookup.view().stationary()},
+            },
+            scratch);
+        Links::retire(capitals,
+                      capitals.view().entity_ids(),
+                      rows,
+                      Links::Kind::CapitalShip,
+                      capital_ship_lookup.view().capitals(),
+                      {{Links::Kind::CapitalShip, capital_ship_lookup.view().capitals()}});
     }
+
+    struct TurretInsertion {
+        TurretEntityData::CompactView turrets;
+        StaticLocations::CompactView stationary;
+        FixedOrientations::CompactView fixed;
+        TeamValues::CompactView teams;
+        HealthValues::CompactView health;
+    };
+    TurretInsertion insert_turrets(std::span<EntityId const> ids) {
+        auto const count{Links::insert(ids, Links::Kind::Turret, turret_lookup)};
+        auto const new_turrets{Links::append(turrets, count)};
+        Links::link(ids, turret_lookup.view().turrets(), turrets.view().entity_ids());
+        auto const new_stationary{Links::append(stationary, count)};
+        Links::link(ids, turret_lookup.view().stationary(), stationary.view().entity_ids());
+        auto const new_fixed{Links::append(fixed, count)};
+        Links::link(ids, turret_lookup.view().fixed(), fixed.view().entity_ids());
+        auto const new_teams{Links::append(turret_teams, count)};
+        auto const new_health{Links::append(turret_health, count)};
+        return {new_turrets, new_stationary, new_fixed, new_teams, new_health};
+    }
+    void retire_turrets(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+        Links::retire_linked(fixed,
+                             fixed.view().entity_ids(),
+                             turrets.view().entity_ids(),
+                             rows,
+                             turret_lookup.view().fixed(),
+                             {
+                                 {Links::Kind::CapitalShip, capital_ship_lookup.view().fixed()},
+                                 {Links::Kind::Turret, turret_lookup.view().fixed()},
+                             },
+                             scratch);
+        Links::retire_linked(
+            stationary,
+            stationary.view().entity_ids(),
+            turrets.view().entity_ids(),
+            rows,
+            turret_lookup.view().stationary(),
+            {
+                {Links::Kind::CapitalShip, capital_ship_lookup.view().stationary()},
+                {Links::Kind::Turret, turret_lookup.view().stationary()},
+                {Links::Kind::Mine, mine_lookup.view().stationary()},
+            },
+            scratch);
+        Links::retire(turrets,
+                      turrets.view().entity_ids(),
+                      rows,
+                      Links::Kind::Turret,
+                      turret_lookup.view().turrets(),
+                      {{Links::Kind::Turret, turret_lookup.view().turrets()}});
+    }
+
+    struct MineInsertion {
+        MineEntities::CompactView mines;
+        StaticLocations::CompactView stationary;
+    };
+    MineInsertion insert_mines(std::span<EntityId const> ids) {
+        auto const count{Links::insert(ids, Links::Kind::Mine, mine_lookup)};
+        auto const new_mines{Links::append(mines, count)};
+        Links::link(ids, mine_lookup.view().mines(), mines.view().entity_ids());
+        auto const new_stationary{Links::append(stationary, count)};
+        Links::link(ids, mine_lookup.view().stationary(), stationary.view().entity_ids());
+        return {new_mines, new_stationary};
+    }
+    void retire_mines(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+        Links::retire_linked(
+            stationary,
+            stationary.view().entity_ids(),
+            mines.view().entity_ids(),
+            rows,
+            mine_lookup.view().stationary(),
+            {
+                {Links::Kind::CapitalShip, capital_ship_lookup.view().stationary()},
+                {Links::Kind::Turret, turret_lookup.view().stationary()},
+                {Links::Kind::Mine, mine_lookup.view().stationary()},
+            },
+            scratch);
+        Links::retire(mines,
+                      mines.view().entity_ids(),
+                      rows,
+                      Links::Kind::Mine,
+                      mine_lookup.view().mines(),
+                      {{Links::Kind::Mine, mine_lookup.view().mines()}});
+    }
+
+    struct MissileInsertion {
+        MissileEntities::CompactView missiles;
+        Motion::CompactView motion;
+    };
+    MissileInsertion insert_missiles(std::span<EntityId const> ids) {
+        auto const count{Links::insert(ids, Links::Kind::Missile, missile_lookup)};
+        auto const new_missiles{Links::append(missiles, count)};
+        Links::link(ids, missile_lookup.view().missiles(), missiles.view().entity_ids());
+        auto const new_motion{Links::append(motion, count)};
+        Links::link(ids, missile_lookup.view().motion(), motion.view().entity_ids());
+        return {new_missiles, new_motion};
+    }
+    void retire_missiles(std::span<std::uint32_t const> rows, std::pmr::memory_resource& scratch) {
+        Links::retire_linked(motion,
+                             motion.view().entity_ids(),
+                             missiles.view().entity_ids(),
+                             rows,
+                             missile_lookup.view().motion(),
+                             {
+                                 {Links::Kind::Fighter, fighter_lookup.view().motion()},
+                                 {Links::Kind::Missile, missile_lookup.view().motion()},
+                             },
+                             scratch);
+        Links::retire(missiles,
+                      missiles.view().entity_ids(),
+                      rows,
+                      Links::Kind::Missile,
+                      missile_lookup.view().missiles(),
+                      {{Links::Kind::Missile, missile_lookup.view().missiles()}});
+    }
+
+    FighterEntityData fighters;
+    CapitalEntityData capitals;
+    TurretEntityData turrets;
+    MissileEntities missiles;
+    MineEntities mines;
+    Motion motion;
+    StaticLocations stationary;
+    TurningOrientations turning;
+    FixedOrientations fixed;
+    PlayerShipLookup player_ship_lookup;
+    TeamValues player_ship_teams;
+    HealthValues player_ship_health;
+    FighterLookup fighter_lookup;
+    TeamValues fighter_teams;
+    HealthValues fighter_health;
+    CapitalShipLookup capital_ship_lookup;
+    TeamValues capital_ship_teams;
+    HealthValues capital_ship_health;
+    TurretLookup turret_lookup;
+    TeamValues turret_teams;
+    HealthValues turret_health;
+    MineLookup mine_lookup;
+    MissileLookup missile_lookup;
 };
 } // namespace ioj::sim

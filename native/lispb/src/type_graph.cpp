@@ -589,6 +589,44 @@ class TypeGraphBuilder {
         for (auto const module_id : manifest_.modules) {
             if (module_id.kind() == lispb::ModuleKind::normal) {
                 auto const module{module_id};
+                auto const& links{store_.normal_modules.links[module]};
+                if (!links.name.empty()) {
+                    auto const key{graph_.occurrences().type[bind_reference(links.key, module)]};
+                    for (auto const& table : links.tables) {
+                        auto const target{bind_reference(table.type, module)};
+                        auto const type{graph_.occurrences().type[target]};
+                        if (graph_.origin(type) != TypeOrigin::declaration ||
+                            graph_.source_declaration(type).kind() != DeclarationKind::soa ||
+                            store_.soas.layout_only[graph_.source_declaration(type)]) {
+                            throw std::invalid_argument{
+                                std::format("Linked table '{}' requires a SoA owner", table.name)};
+                        }
+                        graph_.bindings_.at({module, table.type}) =
+                            resolve_cpp_occurrence(target,
+                                                   table.type,
+                                                   module,
+                                                   {},
+                                                   TypeReferenceKind::ordinary,
+                                                   false,
+                                                   false);
+                        if (table.layout == LinkedTable::Layout::Dense) {
+                            auto const members{
+                                store_.items(store_.soas.members[graph_.source_declaration(type)])};
+                            auto const found{std::ranges::find_if(members, [&](auto member) {
+                                return str(store_.soa_members.name[member]) == table.reverse;
+                            })};
+                            if (found == members.end() ||
+                                store_.soa_members.kind[*found] != SoaMemberKind::array ||
+                                graph_.occurrences().type[bind_reference(
+                                    store_.soa_members.type[*found], graph_.module(type))] != key) {
+                                throw std::invalid_argument{std::format(
+                                    "Linked table '{}' requires a reverse key array '{}'",
+                                    table.name,
+                                    table.reverse)};
+                            }
+                        }
+                    }
+                }
                 for (auto const declaration : store_.expanded_declarations(module)) {
                     lispb::visit_type_references(
                         store_,

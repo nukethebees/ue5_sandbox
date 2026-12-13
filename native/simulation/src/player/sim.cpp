@@ -65,8 +65,7 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     laser_mode = spawn.laser_mode;
     max_health_ = spawn.health.max_health;
     ledger.record_spawns(EntityType::PlayerShip, team, spawn.health.health, {&unique_entity_id, 1});
-    tables.shared.insert({&unique_entity_id, 1});
-    tables.shared.player_ship_teams.view().teams()[unique_entity_id.index()] = team;
+    tables.shared.insert_player_ships({&unique_entity_id, 1}).teams.teams()[0] = team;
     auto const initial_health{spawn.health.health};
     tables.health.initialise_entities<EntityType::PlayerShip>({&unique_entity_id, 1},
                                                               initial_health);

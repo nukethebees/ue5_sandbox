@@ -112,10 +112,10 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     context.ledger.record_spawns(
         EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
     auto& shared{context.tables.shared};
-    shared.insert(new_entity_ids);
-    auto const fixed{shared.fixed.values.view().view_orientations().resolve()};
-    auto const stationary{shared.stationary.values.view().view_locations().resolve()};
-    auto const shared_teams{shared.turret_teams.view().teams()};
+    auto const added{shared.insert_turrets(new_entity_ids)};
+    auto const fixed{added.fixed.view_orientations().resolve()};
+    auto const stationary{added.stationary.view_locations().resolve()};
+    auto const shared_teams{added.teams.teams()};
     context.tables.health.initialise_entities<EntityType::Turret>(new_entity_ids,
                                                                   spawn_data_healths);
     make_deterministic_biases(std::span<EntityId const>{entities_entity_ids}.subspan(
@@ -124,11 +124,9 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
-        auto const id{new_entity_ids[i]};
-        auto const entry{shared.turret_lookup.rows[id.index()]};
-        shared_teams[id.index()] = spawn_data_teams[i];
-        stationary.set(entry.stationary, vector_at(entities_locations, index));
-        fixed.set(entry.fixed, entities_rotations[index]);
+        shared_teams[i] = spawn_data_teams[i];
+        stationary.set(i, vector_at(entities_locations, index));
+        fixed.set(i, entities_rotations[index]);
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     vector_at(entities_locations, index),
@@ -159,7 +157,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
                            Team{},
                            entity_ids[index]);
     }
-    inputs.tables.shared.retire(entity_ids, inputs.local_indices_to_remove);
+    inputs.tables.shared.retire_turrets(inputs.local_indices_to_remove, inputs.scratch);
     inputs.tables.lookups.for_type(EntityType::Turret)
         .retire_rows(entity_ids, inputs.local_indices_to_remove);
     entities_.remove_at_swap(inputs.local_indices_to_remove);

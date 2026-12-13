@@ -65,7 +65,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     missiles.resolve(tables, damage, queue, deaths, events, removals);
     EXPECT_EQ(deaths.num(), 2U);
     EXPECT_EQ(events.size(), 1U);
-    missiles.commit_removals(tables, removals);
+    missiles.commit_removals(tables, removals, scratch);
     EXPECT_EQ(missiles.entities().num(), 0U);
     events.clear();
     damage.reset();

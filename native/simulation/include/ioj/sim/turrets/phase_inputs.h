@@ -45,5 +45,6 @@ struct ResolutionCommitInputs {
     EntityFrameChanges& changes;
     SimClock const& clock;
     std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::memory_resource& scratch;
 };
 } // namespace ioj::sim::turrets

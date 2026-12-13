@@ -60,19 +60,18 @@ struct CollisionAgentStorage {
                 break;
         }
         auto& shared{entity_tables.shared};
-        shared.insert({&id, 1});
         switch (type) {
             case EntityType::PlayerShip:
-                shared.player_ship_teams.view().teams()[id.index()] = team;
+                shared.insert_player_ships({&id, 1}).teams.teams()[0] = team;
                 break;
             case EntityType::Fighter:
-                shared.fighter_teams.view().teams()[id.index()] = team;
+                shared.insert_fighters({&id, 1}).teams.teams()[0] = team;
                 break;
             case EntityType::Turret:
-                shared.turret_teams.view().teams()[id.index()] = team;
+                shared.insert_turrets({&id, 1}).teams.teams()[0] = team;
                 break;
             case EntityType::CapitalShip:
-                shared.capital_ship_teams.view().teams()[id.index()] = team;
+                shared.insert_capital_ships({&id, 1}).teams.teams()[0] = team;
                 break;
             default:
                 std::unreachable();
@@ -83,18 +82,18 @@ struct CollisionAgentStorage {
 
     void orient(EntityId id, Rotator3f rotation) {
         auto& shared{entity_tables.shared};
-        auto const fixed{shared.fixed.values.view().view_orientations().resolve()};
+        auto const fixed{shared.fixed.view().view_orientations().resolve()};
         auto const q{to_quaternion(rotation)};
         switch (id.entity_type()) {
             case EntityType::Fighter:
-                shared.turning.values.view().view_current().resolve().set(
-                    shared.fighter_lookup.rows[id.index()].turning, q);
+                shared.turning.view().view_current().resolve().set(
+                    shared.fighter_lookup.const_view().turning()[id.index()].index(), q);
                 break;
             case EntityType::CapitalShip:
-                fixed.set(shared.capital_ship_lookup.rows[id.index()].fixed, q);
+                fixed.set(shared.capital_ship_lookup.const_view().fixed()[id.index()].index(), q);
                 break;
             case EntityType::Turret:
-                fixed.set(shared.turret_lookup.rows[id.index()].fixed, q);
+                fixed.set(shared.turret_lookup.const_view().fixed()[id.index()].index(), q);
                 break;
             default:
                 break;
@@ -170,10 +169,10 @@ struct CollisionAgentStorage {
         auto const fighter_rows{fighters.const_view()};
         auto const turret_rows{turrets.const_view()};
         auto& shared{entity_tables.shared};
-        auto const motion{shared.motion.values.view()};
-        auto const stationary{shared.stationary.values.view().view_locations().resolve()};
+        auto const motion{shared.motion.view()};
+        auto const stationary{shared.stationary.view().view_locations().resolve()};
         for (auto id : fighter_rows.entity_ids()) {
-            auto const slot{shared.fighter_lookup.rows[id.index()].motion};
+            auto const slot{shared.fighter_lookup.const_view().motion()[id.index()].index()};
             auto const row{find_row(id)};
             motion.view_locations().resolve().set(slot,
                                                   fighter_rows.view_locations().resolve()[row]);
@@ -181,11 +180,11 @@ struct CollisionAgentStorage {
                                                    fighter_rows.view_velocities().resolve()[row]);
         }
         for (auto id : capital_rows.entity_ids()) {
-            stationary.set(shared.capital_ship_lookup.rows[id.index()].stationary,
+            stationary.set(shared.capital_ship_lookup.const_view().stationary()[id.index()].index(),
                            capital_rows.view_locations().resolve()[find_row(id)]);
         }
         for (auto id : turret_rows.entity_ids()) {
-            stationary.set(shared.turret_lookup.rows[id.index()].stationary,
+            stationary.set(shared.turret_lookup.const_view().stationary()[id.index()].index(),
                            turret_rows.view_locations().resolve()[find_row(id)]);
         }
         entity_tables.publish<EntityType::CapitalShip>(capital_rows.entity_ids());

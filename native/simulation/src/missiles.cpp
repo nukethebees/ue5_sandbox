@@ -26,7 +26,7 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
     auto& shared{tables.shared};
-    shared.insert(ids);
+    auto const added{shared.insert_missiles(ids)};
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};
     auto const headings{requests.view_directions().resolve()};
@@ -36,14 +36,13 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const velocities{rows.view_velocities().resolve()};
     auto const instigators{rows.instigator_ids()};
     auto const ticks{rows.remaining_ticks()};
-    auto const motion_rows{shared.motion.values.view()};
+    auto const motion_rows{added.motion};
     auto const locations{motion_rows.view_locations().resolve()};
     auto const speeds{motion_rows.view_velocities().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const row{shared.missile_lookup.rows[ids[i].index()].motion};
         auto const velocity{headings[i] * speed_};
-        locations.set(row, origins[i]);
-        speeds.set(row, velocity);
+        locations.set(i, origins[i]);
+        speeds.set(i, velocity);
         positions.set(i, origins[i]);
         velocities.set(i, velocity);
         directions.set(i, headings[i]);
@@ -59,10 +58,11 @@ void Missiles::finish_motion(EntityTables const& tables) {
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     auto const locations{rows.view_locations().resolve()};
-    auto const positions{tables.shared.motion.values.const_view().view_locations().resolve()};
+    auto const indices{tables.shared.missile_lookup.const_view().motion()};
+    auto const positions{tables.shared.motion.const_view().view_locations().resolve()};
     auto const count{rows.num()};
     for (std::uint32_t i{}; i < count; ++i) {
-        locations.set(i, positions[tables.shared.missile_lookup.rows[ids[i].index()].motion]);
+        locations.set(i, positions[indices[ids[i].index()].index()]);
     }
 }
 
@@ -150,12 +150,14 @@ void Missiles::resolve(EntityTables& tables,
     sort_removal_indices(removals);
 }
 
-void Missiles::commit_removals(EntityTables& tables, std::span<MissileIndex const> removals) {
+void Missiles::commit_removals(EntityTables& tables,
+                               std::span<MissileIndex const> removals,
+                               std::pmr::memory_resource& scratch) {
     if (removals.empty()) {
         return;
     }
     auto const ids{entities_.const_view().entity_ids()};
-    tables.shared.retire(ids, removals);
+    tables.shared.retire_missiles(removals, scratch);
     auto& lookup{tables.lookups.for_type(EntityType::Missile)};
     lookup.retire_rows(ids, removals);
     entities_.remove_at_swap(removals);

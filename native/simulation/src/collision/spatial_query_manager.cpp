@@ -387,10 +387,10 @@ void SpatialQueryManager::copy_entity_motion(EntityTables const& tables,
     order.set_num(count);
     auto const runs{tables.lookups.lookup_handles(ids, order, handles)};
     auto const& shared{tables.shared};
-    auto const motion{shared.motion.values.const_view()};
+    auto const motion{shared.motion.const_view()};
     auto const positions{motion.view_locations().resolve()};
     auto const velocities{motion.view_velocities().resolve()};
-    auto const stationary{shared.stationary.values.const_view().view_locations().resolve()};
+    auto const stationary{shared.stationary.const_view().view_locations().resolve()};
     bool const with_velocity{!output_velocities.is_empty()};
     for (std::uint32_t row{}; row < count; ++row) {
         output_locations.set(row, {});
@@ -409,18 +409,20 @@ void SpatialQueryManager::copy_entity_motion(EntityTables const& tables,
                 }
             }
         }};
-        auto const moving{[&](auto const& lookup) {
+        auto const moving{[&](auto const& table) {
+            auto const lookup{table.const_view().motion()};
             gather([&](auto row, auto slot) {
-                auto const source{lookup.rows[slot].motion};
+                auto const source{lookup[slot].index()};
                 output_locations.set(row, positions[source]);
                 if (with_velocity) {
                     output_velocities.set(row, velocities[source]);
                 }
             });
         }};
-        auto const fixed{[&](auto const& lookup) {
+        auto const fixed{[&](auto const& table) {
+            auto const lookup{table.const_view().stationary()};
             gather([&](auto row, auto slot) {
-                output_locations.set(row, stationary[lookup.rows[slot].stationary]);
+                output_locations.set(row, stationary[lookup[slot].index()]);
             });
         }};
         switch (runs.types[run]) {
