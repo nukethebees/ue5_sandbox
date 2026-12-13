@@ -64,7 +64,8 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
 TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
-    sim::LevelSim simulation{level_data(), arena};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    sim::LevelSim simulation{level_data(), arena, simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
     host::NativeEndpoint endpoint;
     auto const publish = [&] {
@@ -88,7 +89,8 @@ TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
     auto run = [&](sim::LevelSimInitData data) {
         memory::BumpResourceScope const scope{arena};
-        sim::LevelSim simulation{std::move(data), arena};
+        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+        sim::LevelSim simulation{std::move(data), arena, simulation_tick_zero_result};
         EXPECT_EQ(simulation.state(), sim::LevelState::Paused);
         simulation.stop_run(sim::RunEndReason::WorldEnd);
         return arena.used_bytes();

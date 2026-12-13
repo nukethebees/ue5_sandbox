@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <format>
 #include <memory_resource>
+#include <optional>
 
 namespace ioj::sim::tests {
 namespace {
@@ -58,7 +59,9 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built) << built.error().front();
-    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const capitals{simulation.capital_ships().get_entities()};
     ASSERT_EQ(capitals.num(), 2);
@@ -108,7 +111,9 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
     auto build{[&] { return make_level_simulation_init_data(*definition, {}, {}); }};
     auto built{build()};
     ASSERT_TRUE(built);
-    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
@@ -134,7 +139,8 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
 
     auto fresh{build()};
     ASSERT_TRUE(fresh);
-    LevelSim second{std::move(*fresh), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> second_tick_zero_result;
+    LevelSim second{std::move(*fresh), *std::pmr::new_delete_resource(), second_tick_zero_result};
 
     EXPECT_EQ(second.state(), LevelState::Paused);
     second.start();
@@ -176,7 +182,9 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     EXPECT_EQ(turret.healths()[0], Health{234});
     EXPECT_EQ(turret.laser_damages()[0], 17);
 
-    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
     auto const fighters{simulation.fighters().entities()};

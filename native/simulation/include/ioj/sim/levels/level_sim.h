@@ -53,7 +53,7 @@ struct LevelSim {
     /* **************************************** */
     explicit LevelSim(LevelSimInitData data,
                       std::pmr::memory_resource& memory,
-                      std::optional<LevelResult>* tick_zero_end_result = nullptr);
+                      std::optional<LevelResult>& tick_zero_end_result);
 
     LevelSim(LevelSim const&) = delete;
     LevelSim(LevelSim&&) = delete;
@@ -149,22 +149,22 @@ struct LevelSim {
     SimClock clock_;
 
     LevelMemoryManager memory_manager_;
-    SimulationFrameEvents frame_events_{memory_manager_.level_memory()};
-    EntityLedger entity_ledger_{memory_manager_.level_memory()};
-    DamageQueue damage_queue_{memory_manager_.level_memory()};
-    Explosions explosions_{memory_manager_.level_memory()};
-    Missiles missiles_{memory_manager_.level_memory()};
-    Mines mines_{memory_manager_.level_memory()};
-    EntityTables entity_tables_{memory_manager_.level_memory()};
-    SpatialQueryManager spatial_queries_{memory_manager_.level_memory()};
+    SimulationFrameEvents frame_events_;
+    EntityLedger entity_ledger_;
+    DamageQueue damage_queue_;
+    Explosions explosions_;
+    Missiles missiles_;
+    Mines mines_;
+    EntityTables entity_tables_;
+    SpatialQueryManager spatial_queries_;
     OverlapHandler overlap_handler_;
     std::pmr::vector<EntityId> overlap_candidates_;
 
-    lasers::Sim lasers_simulation_{memory_manager_.level_memory()};
+    lasers::Sim lasers_simulation_;
     std::optional<player::Sim> player_ship_simulation_;
-    fighters::Sim fighters_simulation_{memory_manager_.level_memory()};
-    capital_ships::Sim capital_ships_simulation_{memory_manager_.level_memory()};
-    turrets::Sim turrets_simulation_{memory_manager_.level_memory()};
+    fighters::Sim fighters_simulation_;
+    capital_ships::Sim capital_ships_simulation_;
+    turrets::Sim turrets_simulation_;
 
     tasks::TaskManager task_manager_;
     ConditionManager conditions_;

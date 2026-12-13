@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <memory_resource>
+#include <optional>
 
 namespace ioj::sim::tests::tick_phases {
 static_assert(tasks::Instruction::storage.encoded_bits == 34);
@@ -84,7 +85,10 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
         data.runtime.player->config.laser.fire_cooldown =
             ::ioj::NonNegativeFinite<float>::make(0.05f);
 
-        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+        LevelSim simulation{std::move(data).compile(),
+                            *std::pmr::new_delete_resource(),
+                            simulation_tick_zero_result};
 
         simulation.start();
         constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
@@ -110,7 +114,9 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     data.runtime.player->laser_trigger_mode = ShipTriggerMode::FullAuto;
     data.runtime.player->config.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(0.05f);
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     simulation.start();
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
@@ -137,7 +143,9 @@ TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
                       ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
     schedule_turret(data, {});
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
 
@@ -189,7 +197,9 @@ TEST(TickPhases, CarrierSpawnIsDeferredAndClearsTheCarrier) {
     data.runtime.fighters.health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.fighters.speed = 0.f;
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
 
@@ -214,7 +224,9 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
     auto data{make_world()};
     add_moving_player(data, {}, 1000.f);
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
 
@@ -250,7 +262,9 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
                       60.f,
                       ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
 
@@ -272,7 +286,9 @@ TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
                       ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
     schedule_turret(data, {{500.f, 100.f, 0.f}}, SimTick{1});
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     queue_capital_laser(simulation);
 
@@ -315,7 +331,9 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
         data.logic.payloads.add(levels::AnyExpr{{0, 1}})};
     data.logic.rules = {{2, {data.logic.payloads.add(levels::WinEffect{Team::Green})}}};
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
 
@@ -362,7 +380,9 @@ TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterwa
                       60.f,
                       ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const& laser_sim{simulation.lasers()};
 
@@ -397,7 +417,9 @@ TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterwa
 TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     auto data{make_world()};
     add_moving_player(data);
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
     auto const* player{simulation.player_ship_simulation()};
@@ -428,7 +450,9 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
                       60.f,
                       60.f,
                       ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
     lasers::LaserSpawnRequests shot;
@@ -482,7 +506,10 @@ TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
                   data.logic.payloads.add(levels::ChangePointsEffect{Team::Green, -3})}}};
         }
 
-        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+        LevelSim simulation{std::move(data).compile(),
+                            *std::pmr::new_delete_resource(),
+                            simulation_tick_zero_result};
 
         auto const& ledger{simulation.entity_ledger()};
         auto const& capitals{simulation.capital_ships()};
@@ -555,7 +582,9 @@ TEST(TickPhases, RemovalEventsReplaySwapRemovalAcrossTheCompleteFrame) {
                           ioj::settings::PositiveHealth::make(ioj::sim::Health{100}));
     }
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const initial{simulation.read_access().capitals().get_entities()};
     std::vector<EntityId> visual_ids{initial.entity_ids().begin(), initial.entity_ids().end()};

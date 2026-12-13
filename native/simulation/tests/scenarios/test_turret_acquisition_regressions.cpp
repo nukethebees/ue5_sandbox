@@ -3,6 +3,7 @@
 #include <ioj/sim/turrets/sim.h>
 
 #include <memory_resource>
+#include <optional>
 
 namespace ioj::sim {
 enum class TurretAcquisitionRegressionScenario : std::uint8_t {
@@ -31,7 +32,9 @@ void run_worldless_turret_acquisition_regression(
                                 ioj::NonNegative<std::int32_t>::make(0));
     }
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     simulation.advance(0.5);
 

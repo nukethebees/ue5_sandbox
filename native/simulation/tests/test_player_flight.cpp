@@ -58,7 +58,9 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
     auto data{make_data().compile()};
     data.mine_positions = {{10000, 0, 0}, {10005, 0, 0}, {14000, 0, 0}, {18000, 0, 0}};
     data.collision.static_bounds.add({9990, -10, -10}, {10010, 10, 10});
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
     simulation.start();
     auto const& events{simulation.read_access().frame_events()};
@@ -86,7 +88,9 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     // The two overlapping mines retire before the first missile trace.
     data.mine_positions = {{300, 0, 0}, {305, 0, 0}, {600, 0, 0}};
     data.mines.explosion.radius = PositiveFinite<float>{20.f};
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::array<EntityId, 4> targets{};
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
         simulation.entity_tables().lookups, {}, Team::Red, 5000.f, targets)};
@@ -111,7 +115,9 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
 TEST(Mines, LaserShotTriggersNeutralMine) {
     auto data{make_data().compile()};
     data.mine_positions = {{1500, 0, 0}};
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = press});
@@ -138,7 +144,9 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
     inputs.mine_positions = {{10000, 0, 0}};
     auto const contact{inputs.collision.overlap_response.damage_per_overlap_detection.get()};
     auto const blast{inputs.mines.explosion.damage};
-    LevelSim simulation{std::move(inputs), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(inputs), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
     auto const& health{simulation.entity_tables().health};
     auto const initial{health.health(id).value()};
@@ -153,7 +161,9 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
     auto data{make_data().compile()};
     data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
@@ -170,7 +180,9 @@ TEST(PlayerFlight, MissileExpiresAtRangeBeforeScenery) {
     auto data{make_data().compile()};
     data.missiles.max_distance = PositiveFinite<float>{300.f};
     data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
@@ -181,7 +193,9 @@ TEST(PlayerFlight, MissileExpiresAtRangeBeforeScenery) {
 }
 
 TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
@@ -203,7 +217,9 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
 TEST(PlayerFlight, MissileDetonatesOnImpact) {
     auto data{make_data()};
     add_capital_spawn(data, {600, 0, 0}, Team::Blue, 999.f);
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
     auto const initial{simulation.entity_tables().health.health(id)};
     simulation.start();
@@ -218,7 +234,9 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
 }
 
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array commands{player::PlayerInputKind::BoostPressed,
                                   player::PlayerInputKind::BoostPressed,
@@ -240,7 +258,9 @@ TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {
 }
 
 TEST(PlayerFlight, ReleaseAfter255InputsIsConsumedInOrder) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     std::array<player::PlayerInputKind, 256> commands;
     commands.fill(player::PlayerInputKind::BoostPressed);
@@ -254,7 +274,9 @@ TEST(PlayerFlight, ReleaseAfter255InputsIsConsumedInOrder) {
 }
 
 TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeaths) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const& ship{player_sim(simulation)};
     auto const id{ship.unique_entity_id};
     simulation.add_player_health(
@@ -283,7 +305,9 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
 }
 
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     auto const& events{simulation.read_access().frame_events().player};
     constexpr std::array pressed{player::PlayerInputKind::BrakePressed,
@@ -304,7 +328,9 @@ TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
 }
 
 TEST(PlayerFlight, FlightConvergesToCruiseAndSupportsBoostAndBrake) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     auto const& controller{player_sim(simulation).controller_state()};
     advance_ticks(simulation, 600);
@@ -331,8 +357,12 @@ TEST(PlayerFlight, FlightConvergesToCruiseAndSupportsBoostAndBrake) {
 }
 
 TEST(PlayerFlight, FlightEmergencyBrakeIsStrongerThanNormalBrake) {
-    LevelSim normal{make_data().compile(), *std::pmr::new_delete_resource()};
-    LevelSim emergency{make_data().compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> normal_tick_zero_result;
+    LevelSim normal{
+        make_data().compile(), *std::pmr::new_delete_resource(), normal_tick_zero_result};
+    std::optional<ioj::sim::LevelResult> emergency_tick_zero_result;
+    LevelSim emergency{
+        make_data().compile(), *std::pmr::new_delete_resource(), emergency_tick_zero_result};
     normal.start();
     emergency.start();
     advance_ticks(normal, 600);
@@ -349,7 +379,10 @@ TEST(PlayerFlight, FlightEmergencyBrakeIsStrongerThanNormalBrake) {
 }
 
 TEST(PlayerFlight, FlightTurnsLevelsRollAndRecoversBoostEnergy) {
-    LevelSim simulation{make_data({0.0, 0.0, 30.0}).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{make_data({0.0, 0.0, 30.0}).compile(),
+                        *std::pmr::new_delete_resource(),
+                        simulation_tick_zero_result};
     simulation.start();
     auto const& ship{player_sim(simulation)};
     auto const& physical{ship.physical_state()};

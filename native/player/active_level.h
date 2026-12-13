@@ -25,7 +25,7 @@ struct ActiveLevel {
         : scope{arena}
         , level_handle{launch.level_handle}
         , options{launch.options}
-        , simulation{std::move(data), arena, &tick_zero_end_result}
+        , simulation{std::move(data), arena, tick_zero_end_result}
         , presentation{arena} {}
 
     auto control_context() const -> levels::ControlContext {
