@@ -470,6 +470,11 @@ struct SimulationTables {
         std::uint32_t stationary{};
     };
     ioj::IndexedRows<MineLookupEntry> mine_lookup;
+    struct MissileLookupEntry {
+        std::uint8_t live{};
+        std::uint32_t motion{};
+    };
+    ioj::IndexedRows<MissileLookupEntry> missile_lookup;
     explicit SimulationTables(std::pmr::memory_resource& memory)
         : motion{memory}
         , stationary{memory}
@@ -483,11 +488,15 @@ struct SimulationTables {
         , capital_ship_teams{memory}
         , turret_lookup{memory}
         , turret_teams{memory}
-        , mine_lookup{memory} {}
+        , mine_lookup{memory}
+        , missile_lookup{memory} {}
     void repair_motion(EntityId id, std::uint32_t row) {
         switch (id.entity_type()) {
             case decltype(id.entity_type())::Fighter:
                 fighter_lookup.rows[id.index()].motion = row;
+                return;
+            case decltype(id.entity_type())::Missile:
+                missile_lookup.rows[id.index()].motion = row;
                 return;
             default:
                 std::unreachable();
@@ -568,13 +577,20 @@ struct SimulationTables {
                     entry.stationary = stationary.append(id);
                     break;
                 }
+                case decltype(id.entity_type())::Missile: {
+                    auto& entry = missile_lookup.append(id.index());
+                    entry.live = 1;
+                    entry.motion = motion.append(id);
+                    break;
+                }
                 default:
                     std::unreachable();
             }
         }
     }
-    void retire(std::span<EntityId const> ids) {
-        for (auto const id : ids) {
+    void retire(std::span<EntityId const> ids, std::span<std::uint32_t const> rows) {
+        for (auto row : rows) {
+            auto const id{ids[row]};
             switch (id.entity_type()) {
                 case decltype(id.entity_type())::PlayerShip: {
                     auto& entry = player_ship_lookup.rows[id.index()];
@@ -620,6 +636,14 @@ struct SimulationTables {
                     stationary.erase(entry.stationary, [this](auto moved, auto row) {
                         repair_stationary(moved, row);
                     });
+                    entry = {};
+                    break;
+                }
+                case decltype(id.entity_type())::Missile: {
+                    auto& entry = missile_lookup.rows[id.index()];
+                    assert(entry.live);
+                    motion.erase(entry.motion,
+                                 [this](auto moved, auto row) { repair_motion(moved, row); });
                     entry = {};
                     break;
                 }

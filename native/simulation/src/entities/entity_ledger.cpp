@@ -20,6 +20,19 @@ auto EntityLedger::require_history_index(EntityId const id) const -> HistoryInde
     }
     return index;
 }
+void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
+    assert(!is_hull(type));
+    auto& issued{issued_counts_[type]};
+    if (ids.size() > entity_lifetime_capacities[type] - issued) {
+        fatal_error("Entity lifetime capacity exhausted");
+    }
+    auto const states{history_.view().life_state()};
+    for (auto& id : ids) {
+        id = EntityId{issued++, type};
+        states[entity_identity_offsets[type] + id.index()] = LifeState::Alive;
+    }
+}
+
 template <typename Teams, typename Healths>
 void EntityLedger::record_spawns_impl(EntityType const type,
                                       Teams const& teams,
@@ -88,9 +101,11 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
     for (std::uint32_t index{}; index < count; ++index) {
         auto const victim{victims[index]};
         auto const row{require_history_index(victim)};
-        auto const team{teams[row]};
+
         auto const alive{life_states[row] == LifeState::Alive};
-        statistics_.record_death(team, victim.entity_type(), alive);
+        if (is_hull(victim.entity_type())) {
+            statistics_.record_death(teams[row], victim.entity_type(), alive);
+        }
         life_states[row] = static_cast<LifeState>(reasons[index]);
         death_ticks[row] = tick;
         death_locations[row] = locations[index];
@@ -100,7 +115,9 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
         }
         auto const killer_row{require_history_index(killer)};
         ++kills[killer_row];
-        statistics_.record_kill(teams[killer_row]);
+        if (is_hull(killer.entity_type())) {
+            statistics_.record_kill(teams[killer_row]);
+        }
     }
 }
 

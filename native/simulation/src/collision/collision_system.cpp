@@ -44,13 +44,13 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
                                    level.fighters().entities(),
                                    level.turrets().get_entities(),
                                    level.entity_tables().health};
+    entities.missiles = level.missiles();
     entities.mines = level.mines();
     if (auto const* player{level.player()}) {
         auto const& transform{player->physical_state().transform};
-        entities.player =
-            PlayerSpatialData{.id = player->unique_entity_id,
-                              .location = Vector3f{transform.location},
-                              .orientation = to_quaternion(Rotator3f{transform.rotator()})};
+        entities.player = PlayerSpatialData{.id = player->unique_entity_id,
+                                            .location = Vector3f{transform.location},
+                                            .orientation = transform.rotation};
     }
     uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
 }

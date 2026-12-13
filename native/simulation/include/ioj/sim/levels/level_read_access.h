@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/mine_entities.h>
+#include <ioj/sim/missile_entities.h>
 
 namespace ioj::sim {
 class EntityLedger;
@@ -35,6 +36,7 @@ class LevelReadAccess {
     auto fighters() const -> fighters::Sim const&;
     auto turrets() const -> turrets::Sim const&;
     auto lasers() const -> lasers::Sim const&;
+    auto missiles() const -> MissileEntities::CompactConstView;
     auto mines() const -> MineEntities::CompactConstView;
     auto player() const -> player::Sim const*;
     auto frame_events() const -> SimulationFrameEvents const&;

@@ -2,6 +2,7 @@
   :header "native/levels/lib/include/ioj/sim/entities/entity_type.h"
   :header-include "ioj/sim/entities/entity_type.h"
   :namespace ioj::sim
+  (enum DamageKind @native_uint8 (value Damage) (value Impact) (value Expiry) (projections (cpp)))
   (enum BlastKind @native_uint8
     :native-api true
     :helpers (traits)
@@ -17,17 +18,18 @@
     (value PlayerShip
       :display-name "Player Ship"
       :serialized-name "player_ship"
-      :groups (damageable))
-    (value Turret :display-name "Turret" :serialized-name "turret" :groups (damageable))
+      :groups (damageable hull))
+    (value Turret :display-name "Turret" :serialized-name "turret" :groups (damageable hull))
     (value CapitalShip
       :display-name "Capital Ship"
       :serialized-name "capital_ship"
-      :groups (damageable))
+      :groups (damageable hull))
     (value Fighter
       :display-name "Capital Ship Fighter"
       :serialized-name "capital_ship_fighter"
-      :groups (damageable))
+      :groups (damageable hull))
     (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable))
+    (value Missile :display-name "Missile" :serialized-name "missile" :groups (damageable))
     (projections (cpp))))
 
 (export native_entity_type)

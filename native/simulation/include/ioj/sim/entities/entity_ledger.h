@@ -20,6 +20,7 @@ class EntityLedger {
 
     explicit EntityLedger(std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
 
+    void record_spawns(EntityType type, std::span<EntityId> ids);
     // Require equally sized columns and output IDs. Do not borrow inputs from this ledger.
     void record_spawns(EntityType type,
                        std::span<Team const> teams,

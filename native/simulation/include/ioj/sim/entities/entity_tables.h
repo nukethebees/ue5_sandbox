@@ -19,7 +19,7 @@ struct EntityTables {
                  std::span<Team const> const teams,
                  Health const maximum) {
         auto& table{lookups.for_type(Type)};
-        if constexpr (is_damageable(Type)) {
+        if constexpr (is_hull(Type)) {
             auto const healths{health.const_view<Type>()};
             table.publish_rows(ids, teams, healths, maximum);
         } else {

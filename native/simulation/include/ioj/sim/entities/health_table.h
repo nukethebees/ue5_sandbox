@@ -23,7 +23,7 @@ struct Layout {
 inline constexpr auto layout{[] {
     Layout result;
     for (auto const type : EnumTraits<EntityType>::values) {
-        result.capacities[type] = is_damageable(type) ? entity_lifetime_capacities[type] : 0;
+        result.capacities[type] = is_hull(type) ? entity_lifetime_capacities[type] : 0;
         result.offsets[type] = result.capacity;
         result.capacity += result.capacities[type];
     }
@@ -99,11 +99,11 @@ class HealthTable : public EntityTableOperations {
     }
 
     [[nodiscard]] static constexpr auto is_supported_type(EntityType const type) noexcept -> bool {
-        return is_damageable(type);
+        return is_hull(type);
     }
 
     [[nodiscard]] static auto storage_index(EntityId const id) noexcept -> std::size_t {
-        assert(is_entity_identity_offset(id) && is_damageable(id.entity_type()));
+        assert(is_entity_identity_offset(id) && is_hull(id.entity_type()));
         return health_storage::layout.offsets[id.entity_type()] + id.index();
     }
 

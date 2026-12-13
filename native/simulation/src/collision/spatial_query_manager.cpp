@@ -315,7 +315,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
                                          radius,
                                          out_entities,
                                          [team](EntityId id, Team const candidate_team) {
-                                             return id.entity_type() != EntityType::Mine &&
+                                             return !is_hull(id.entity_type()) ||
                                                     candidate_team != team;
                                          });
     }
@@ -441,6 +441,8 @@ void SpatialQueryManager::bind_motion(LevelReadAccess const& level) {
         level.capitals().get_entities().view_locations().resolve();
     locations_[EntityType::Fighter] = level.fighters().entities().view_locations().resolve();
     locations_[EntityType::Turret] = level.turrets().get_entities().view_locations().resolve();
+    locations_[EntityType::Missile] = level.missiles().view_locations().resolve();
+    velocities_[EntityType::Missile] = level.missiles().view_velocities().resolve();
     locations_[EntityType::Mine] = level.mines().view_locations().resolve();
     velocities_[EntityType::Fighter] = level.fighters().entities().view_velocities().resolve();
     if (auto const* player{level.player()}) {

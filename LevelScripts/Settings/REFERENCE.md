@@ -59,6 +59,7 @@
 | `:capital-ship` | `MeshBounds` | |
 | `:fighter` | `MeshBounds` | |
 | `:turret` | `MeshBounds` | |
+| `:missile` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
 | `:fighter-launch-points` | `geometry_launch_points` | |
 | `:fighter-fire-point-distance` | `float` | |
@@ -121,7 +122,7 @@
 | --- | --- | --- |
 | `:explosion` | `Explosion` | |
 | `:projectile-speed` | `settings_positive_float` | |
-| `:max-distance` | `settings_positive_float` | |
+| `:lifetime` | `settings_positive_float` | |
 | `:fire-cooldown` | `settings_nonnegative_float` | |
 
 ## `capital-ships`

@@ -200,8 +200,11 @@ class ModuleLowering : public CppIRBuilder {
             code += "default: std::unreachable();}}\n";
         }
         for (auto op : {std::string_view{"insert"}, std::string_view{"retire"}}) {
-            code += "void " + std::string{op} + "(std::span<" + key +
-                    " const> ids) {for(auto const id: ids){switch(" + kind + ") {\n";
+            code += "void " + std::string{op} + "(std::span<" + key + " const> ids" +
+                    (op == "retire" ? ", std::span<std::uint32_t const> rows) {for(auto "
+                                      "row:rows){auto const id{ids[row]};"
+                                    : ") {for(auto const id: ids){") +
+                    "switch(" + kind + ") {\n";
             for (auto const& c : links.categories) {
                 auto const prefix{snake_case_type_name(c.name, false) + "_"};
                 code += "case decltype(" + kind + ")::" + c.name + ": {auto& entry=" + prefix +

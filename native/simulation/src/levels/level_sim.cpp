@@ -157,7 +157,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
-    missiles_.initialise(data.missiles, static_cast<float>(clock_.tick_period()));
+    missiles_.initialise(data.missiles, clock_);
     explosions_.initialise(data.mines.explosion, data.missiles.explosion);
     mines_.initialise(data.mine_positions, entity_ledger_, entity_tables_);
 }
@@ -236,7 +236,7 @@ void LevelSim::advance_tick(float const tick_period) {
         event_manager_.dispatch_preparation(spawn_manager_, spawn_context);
         spawn_manager_.commit_carrier_launches(spawn_context);
 
-        missiles_.commit_launches();
+        missiles_.commit_launches(entity_ledger_, entity_tables_);
         lasers_phase.commit_spawns({clock_});
 
         collect_spawn_candidates(previous_issued_counts);
@@ -337,11 +337,6 @@ void LevelSim::advance_tick(float const tick_period) {
                         laser_removal_indices,
                     };
                     lasers_phase.simulate(inputs);
-                    missiles_.simulate(spatial_queries_,
-                                       entity_tables_.lookups,
-                                       explosions_,
-                                       missile_removals,
-                                       phase_memory);
                     explosions_.resolve(spatial_queries_, damage_queue_, frame_events_.explosions);
                 }
 
@@ -364,12 +359,14 @@ void LevelSim::advance_tick(float const tick_period) {
                         entity_tables_,
                     };
                     integrate_motion(entity_tables_.shared.motion.values, tick_period);
+                    missiles_.finish_motion(entity_tables_);
                     fighters_phase.apply_movement(fighter_inputs);
                 }
 
                 auto const& movers{entity_tables_.shared.motion.keys};
                 overlap_candidates_.insert(overlap_candidates_.end(), movers.begin(), movers.end());
                 detect_and_handle_overlaps(phase_memory);
+                missiles_.expire(damage_queue_);
             }
         }
 
@@ -413,6 +410,12 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 auto const fighter_count{deaths.num() - first_fighter};
                 turrets_phase.resolve_damage_events(turret_inputs);
+                missiles_.resolve(entity_tables_,
+                                  damage_queue_,
+                                  explosions_,
+                                  deaths,
+                                  frame_events_.explosions,
+                                  missile_removals);
                 mines_.resolve(entity_tables_, damage_queue_, explosions_, deaths, mine_removals);
 
                 {
@@ -460,7 +463,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removal_indices, clock_});
-                missiles_.commit_removals(missile_removals);
+                missiles_.commit_removals(entity_tables_, missile_removals);
                 mines_.commit_removals(entity_tables_, mine_removals);
             }
 
@@ -515,6 +518,7 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     collision::EntityStaticOverlaps static_overlaps{scratch};
     spatial_queries_.detect_overlaps(
         entity_tables_.lookups, overlap_candidates_, entity_overlaps, static_overlaps, &scratch);
+    missiles_.filter_launch_contacts(entity_tables_, entity_overlaps);
     overlap_handler_.handle({entity_overlaps.const_view(), static_overlaps.const_view()},
                             damage_queue_);
 }

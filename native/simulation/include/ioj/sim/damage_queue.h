@@ -24,6 +24,10 @@ class DamageQueue {
     void add(EntityId recipient, Health::value_type amount, EntityId instigator) {
         events_.add(recipient, amount, instigator);
     }
+    void terminate(EntityId recipient, DamageKind kind) {
+        events_.add(recipient, 0, {});
+        events_.view().kinds().back() = kind;
+    }
     void reset() {
         events_.reset();
         spans_ = {};

@@ -468,9 +468,7 @@ void Sim::remove_entities(ResolutionCommitInputs const inputs) {
     sort_removal_indices(inputs.local_indices_to_remove);
 
     auto const ids{entities_.const_view().entity_ids()};
-    for (auto const row : inputs.local_indices_to_remove) {
-        inputs.entity_tables.shared.retire(ids.subspan(row, 1));
-    }
+    inputs.entity_tables.shared.retire(ids, inputs.local_indices_to_remove);
     remove_dead_entities(inputs.local_indices_to_remove, inputs.entity_tables.lookups);
 }
 void Sim::finish_action() {

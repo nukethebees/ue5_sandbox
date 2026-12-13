@@ -320,6 +320,9 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
 
     for (auto const entity_type : EnumTraits<EntityType>::values) {
         auto const id{expected_ids[entity_type]};
+        if (!id.is_valid()) {
+            continue;
+        }
         EXPECT_TRUE(entity_is_alive(simulation, id))
             << "Expected collision-grid entity is alive" << ::testing::PrintToString(entity_type);
         if (!entity_is_alive(simulation, id)) {

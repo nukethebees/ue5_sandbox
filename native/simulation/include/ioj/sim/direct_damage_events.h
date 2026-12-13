@@ -5,6 +5,7 @@
 
 #include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/sim/entities/entity_type.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -27,7 +28,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<EntityId, std::int32_t, EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, std::int32_t, EntityId, DamageKind>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -35,6 +36,7 @@ struct Schema
     auto damaged_entities(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto damage_amounts(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto instigators(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto kinds(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -55,9 +57,13 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t damaged_entities_column{0ULL};
     static constexpr std::size_t damage_amounts_column{1ULL};
     static constexpr std::size_t instigators_column{2ULL};
+    static constexpr std::size_t kinds_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.damaged_entities(), source.damage_amounts(), source.instigators());
+        return func(source.damaged_entities(),
+                    source.damage_amounts(),
+                    source.instigators(),
+                    source.kinds());
     }
 };
 
@@ -80,10 +86,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (3 logical, 3 physical):
+// Columns (4 logical, 4 physical):
 // damaged_entities: EntityId
 // damage_amounts: std::int32_t
 // instigators: EntityId
+// kinds: DamageKind
 struct DirectDamageEvents
     : soa_storage_detail::OwnerRowOperations<
           DirectDamageEvents,
@@ -99,6 +106,7 @@ struct DirectDamageEvents
         events.damaged_entities()[index] = damaged_entity;
         events.damage_amounts()[index] = damage_amount;
         events.instigators()[index] = instigator;
+        events.kinds()[index] = DamageKind::Damage;
     }
 };
 } // namespace ioj::sim

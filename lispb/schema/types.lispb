@@ -18,6 +18,11 @@
   :header "ioj/sim/levels/level_event_count.h"
   :pass-by value)
 
+(type native_damage_kind
+  :spelling "DamageKind"
+  :header "ioj/sim/entities/entity_type.h"
+  :pass-by value)
+
 (type native_sim_tick :spelling "SimTick" :header "ioj/sim/sim_tick.h" :pass-by value)
 
 (type native_uint8

@@ -29,7 +29,9 @@ void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
     }
 
     auto const append_damage = [&](EntityId id) {
-        if (damageable(id)) {
+        if (id.entity_type() == EntityType::Missile) {
+            events.terminate(id, DamageKind::Impact);
+        } else if (damageable(id)) {
             events.add(id, damage_per_overlap_detection_, {});
         }
     };

@@ -78,15 +78,19 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
                 simulation.entity_tables().health.const_view<EntityType::Fighter>(),
                 entities.teams());
         }
+        case EntityType::Missile: {
+            auto const rows{simulation.missiles()};
+            return observe_entity_columns(id,
+                                          rows.entity_ids(),
+                                          rows.view_locations().resolve(),
+                                          rows.view_velocities().resolve(),
+                                          {},
+                                          {});
+        }
         case EntityType::Mine: {
             auto const mines{simulation.mines()};
             return observe_entity_columns(
-                id,
-                mines.entity_ids(),
-                mines.view_locations().resolve(),
-                {},
-                simulation.entity_tables().health.const_view<EntityType::Mine>(),
-                {});
+                id, mines.entity_ids(), mines.view_locations().resolve(), {}, {}, {});
         }
         case EntityType::Turret: {
             auto const& view{access.turrets()};

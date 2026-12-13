@@ -66,6 +66,7 @@ void DamageQueue::prepare(EntityLookupTables const& indexes,
         apply_permutation(recipients, permutation);
         apply_permutation(amounts, permutation);
         apply_permutation(instigators, permutation);
+        apply_permutation(events.kinds(), permutation);
     }
 
     // Filter retired recipients with one bound lookup table per type run.

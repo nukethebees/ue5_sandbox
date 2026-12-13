@@ -112,9 +112,9 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, health, player, mines]{entities};
+    auto const& [capitals, fighters, turrets, health, player, mines, missiles]{entities};
     auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
-                                turrets.num() + mines.num() + (player ? 1u : 0u)};
+                                turrets.num() + missiles.num() + mines.num() + (player ? 1u : 0u)};
     assert(max_entity_count <= EntityCellData::max_capacity);
     storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{storage.rebuild_entity_data.view().resolve()};
@@ -163,8 +163,16 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     append_batch(EntityType::Mine,
                  mines.entity_ids(),
                  mines.view_locations().resolve(),
-                 health.const_view<EntityType::Mine>(),
+                 {},
                  [](std::uint32_t) { return to_quaternion(Rotator3f{}); });
+    auto const missile_directions{missiles.view_directions().resolve()};
+    append_batch(EntityType::Missile,
+                 missiles.entity_ids(),
+                 missiles.view_locations().resolve(),
+                 {},
+                 [missile_directions](std::uint32_t row) {
+                     return quaternion_from_forward(missile_directions[row]);
+                 });
     auto const capital_rotations{capitals.view_rotations().resolve()};
     append_batch(EntityType::CapitalShip,
                  capitals.entity_ids(),
@@ -187,7 +195,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                  fighters.view_locations().resolve(),
                  health.const_view<EntityType::Fighter>(),
                  [fighter_directions](std::uint32_t row) {
-                     return to_quaternion(direction_to_rotation(fighter_directions[row]));
+                     return quaternion_from_forward(fighter_directions[row]);
                  });
 
     storage.rebuild_entity_data.set_num(output_row);

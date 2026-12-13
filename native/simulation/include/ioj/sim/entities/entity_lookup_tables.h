@@ -13,7 +13,8 @@ class EntityLookupTables {
                    EntityLookupTable{EntityType::Turret, &memory},
                    EntityLookupTable{EntityType::CapitalShip, &memory},
                    EntityLookupTable{EntityType::Fighter, &memory},
-                   EntityLookupTable{EntityType::Mine, &memory}}} {}
+                   EntityLookupTable{EntityType::Mine, &memory},
+                   EntityLookupTable{EntityType::Missile, &memory}}} {}
 
     [[nodiscard]] auto for_type(EntityType const type) -> EntityLookupTable& {
         assert(is_valid(type));

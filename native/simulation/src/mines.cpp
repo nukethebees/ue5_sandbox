@@ -22,13 +22,18 @@ void Mines::initialise(std::span<Vector3f const> positions,
         locations.set(i, positions[i]);
     }
     auto const ids{rows.entity_ids()};
-    ledger.record_spawns(EntityType::Mine, Team{}, Health{1}, ids);
-    tables.health.initialise_entities<EntityType::Mine>(ids, Health{1});
+    ledger.record_spawns(EntityType::Mine, ids);
+    tables.shared.insert(ids);
+    auto const shared_locations{tables.shared.stationary.values.view().view_locations().resolve()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        shared_locations.set(tables.shared.mine_lookup.rows[ids[i].index()].stationary,
+                             positions[i]);
+    }
     publish(tables);
 }
 
 void Mines::publish(EntityTables& tables) const {
-    tables.publish<EntityType::Mine>(entities_.const_view().entity_ids(), {}, Health{1});
+    tables.lookups.for_type(EntityType::Mine).publish_rows(entities_.const_view().entity_ids(), {});
 }
 
 void Mines::resolve(EntityTables& tables,
@@ -37,15 +42,16 @@ void Mines::resolve(EntityTables& tables,
                     EntityDeathInfo& deaths,
                     std::pmr::vector<MineIndex>& removals) {
     auto const events{damage.events_for(EntityType::Mine)};
-    auto const health{tables.health.view<EntityType::Mine>()};
+
+    auto const triggered{entities_.view().triggered()};
     auto const handles{tables.lookups.for_type(EntityType::Mine).entries()};
     auto const locations{entities_.const_view().view_locations().resolve()};
     for (auto const id : events.damaged_entities()) {
-        if (is_dead(health.health(id))) {
+        auto const row{handles[id.index()].index()};
+        if (triggered[row]) {
             continue;
         }
-        health.set_health(id, Health{0});
-        auto const row{handles[id.index()].index()};
+        triggered[row] = 1;
         auto const location{locations[row]};
         removals.push_back(row);
         deaths.add(DeathReason::Unknown, id, EntityId{}, location);
@@ -58,6 +64,8 @@ void Mines::commit_removals(EntityTables& tables, std::span<MineIndex const> rem
     if (removals.empty()) {
         return;
     }
+    auto const ids{entities_.const_view().entity_ids()};
+    tables.shared.retire(ids, removals);
     tables.lookups.for_type(EntityType::Mine)
         .retire_rows(entities_.const_view().entity_ids(), removals);
     entities_.remove_at_swap(removals);

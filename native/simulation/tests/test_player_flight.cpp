@@ -85,8 +85,8 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
 
 TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     auto data{make_data().compile()};
-    // The two overlapping mines retire before the first missile trace.
-    data.mine_positions = {{300, 0, 0}, {305, 0, 0}, {600, 0, 0}};
+    // The two overlapping mines retire before the first missile moves.
+    data.mine_positions = {{300, 0, 0}, {305, 0, 0}, {833, 0, 0}};
     data.mines.explosion.radius = PositiveFinite<float>{20.f};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
@@ -94,22 +94,22 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     std::array<EntityId, 4> targets{};
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
         simulation.entity_tables().lookups, {}, Team::Red, 5000.f, targets)};
-    for (std::uint32_t i{}; i < count; ++i) {
-        EXPECT_NE(targets[i].entity_type(), EntityType::Mine);
-    }
+    EXPECT_GE(count, 3U);
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
-    advance_ticks(simulation, 2);
+    advance_ticks(simulation, 1);
+    auto const origin{player_sim(simulation).physical_state().transform.location.x()};
+    advance_ticks(simulation, 1);
     EXPECT_EQ(simulation.missiles().num(), 0U);
     auto const& events{simulation.read_access().frame_events()};
-    ASSERT_EQ(events.explosions.size(), 3U);
-    EXPECT_EQ(events.explosions.back().configuration, BlastKind::Missile);
-    EXPECT_NEAR(events.explosions.back().location.x(), 590.f, 0.01f);
-    EXPECT_EQ(simulation.mines().num(), 0U);
+    ASSERT_EQ(events.explosions.size(), 2U);
     advance_ticks(simulation, 1);
-    ASSERT_EQ(events.explosions.size(), 1U);
-    EXPECT_EQ(events.explosions.front().configuration, BlastKind::Mine);
+    ASSERT_EQ(events.explosions.size(), 2U);
+    EXPECT_EQ(events.explosions.front().configuration, BlastKind::Missile);
+    EXPECT_NEAR(events.explosions.front().location.x(), origin + 50000.f / 60.f, 0.01f);
+    EXPECT_EQ(simulation.mines().num(), 0U);
+    EXPECT_EQ(events.explosions.back().configuration, BlastKind::Mine);
 }
 
 TEST(Mines, LaserShotTriggersNeutralMine) {
@@ -160,26 +160,28 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
     auto data{make_data().compile()};
-    data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});
+    data.collision.static_bounds.add({810, -100, -100}, {850, 100, 100});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
-    simulation.advance(3.1 * simulation.clock().tick_period());
+    advance_ticks(simulation, 1);
+    auto const origin{player_sim(simulation).physical_state().transform.location.x()};
+    simulation.advance(2.1 * simulation.clock().tick_period());
     auto const& events{simulation.read_access().frame_events()};
-    ASSERT_EQ(events.ticks.size(), 3U);
+    ASSERT_EQ(events.ticks.size(), 2U);
+    EXPECT_EQ(events.ticks[0].explosions, 0U);
     EXPECT_EQ(events.ticks[1].explosions, 1U);
-    EXPECT_EQ(events.ticks[2].explosions, 1U);
     ASSERT_EQ(events.explosions.size(), 1U);
-    EXPECT_NEAR(events.explosions[0].location.x(), 600.f, 0.01f);
+    EXPECT_NEAR(events.explosions[0].location.x(), origin + 50000.f / 60.f, 0.01f);
 }
 
-TEST(PlayerFlight, MissileExpiresAtRangeBeforeScenery) {
+TEST(PlayerFlight, MissileExpiresBeforeScenery) {
     auto data{make_data().compile()};
-    data.missiles.max_distance = PositiveFinite<float>{300.f};
-    data.collision.static_bounds.add({600, -100, -100}, {700, 100, 100});
+    data.missiles.lifetime = PositiveFinite<float>{0.01f};
+    data.collision.static_bounds.add({1600, -100, -100}, {1700, 100, 100});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
@@ -216,7 +218,7 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
 
 TEST(PlayerFlight, MissileDetonatesOnImpact) {
     auto data{make_data()};
-    add_capital_spawn(data, {600, 0, 0}, Team::Blue, 999.f);
+    add_capital_spawn(data, {833, 0, 0}, Team::Blue, 999.f);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
@@ -227,10 +229,13 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
+    auto const contact_health{simulation.entity_tables().health.health(id)};
+    EXPECT_LT(contact_health, initial);
+    EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
+    advance_ticks(simulation, 1);
     auto const& blasts{simulation.read_access().frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
-    EXPECT_NEAR(blasts.front().location.x(), 590.f, 0.01f);
-    EXPECT_LT(simulation.entity_tables().health.health(id), initial);
+    EXPECT_LT(simulation.entity_tables().health.health(id), contact_health);
 }
 
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {

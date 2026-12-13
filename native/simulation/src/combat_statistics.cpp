@@ -13,7 +13,7 @@ void CombatStatistics::reset() noexcept {
 void CombatStatistics::record_spawn(Team const team,
                                     EntityType const type,
                                     bool const alive) noexcept {
-    if (alive && type != EntityType::Mine) {
+    if (alive) {
         adjust_alive_count(team, type, 1);
     }
 }
@@ -21,7 +21,7 @@ void CombatStatistics::record_spawn(Team const team,
 void CombatStatistics::record_death(Team const team,
                                     EntityType const type,
                                     bool const was_alive) noexcept {
-    if (was_alive && type != EntityType::Mine) {
+    if (was_alive) {
         adjust_alive_count(team, type, -1);
     }
 }

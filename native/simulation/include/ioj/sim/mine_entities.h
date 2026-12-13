@@ -13,6 +13,7 @@
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
+#include <cstdint>
 
 namespace ioj::sim {
 namespace mine_entities {
@@ -27,15 +28,15 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      EntityId>;
+using Columns = soa_storage_detail::
+    SchemaColumns<std::uint8_t, soa_storage_detail::NestedColumn<vectors3f::Schema>, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto triggered(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -53,15 +54,19 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t entity_ids_column{3ULL};
+    static constexpr std::size_t triggered_column{0ULL};
+    static constexpr std::size_t locations_xs_column{1ULL};
+    static constexpr std::size_t locations_ys_column{2ULL};
+    static constexpr std::size_t locations_zs_column{3ULL};
+    static constexpr std::size_t entity_ids_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
-        return func(
-            locations_view.xs(), locations_view.ys(), locations_view.zs(), source.entity_ids());
+        return func(source.triggered(),
+                    locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    source.entity_ids());
     }
 };
 
@@ -84,7 +89,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (2 logical, 4 physical):
+// Columns (3 logical, 5 physical):
+// triggered: std::uint8_t
 // locations: Vector3f (3 x float)
 // entity_ids: EntityId
 struct MineEntities
