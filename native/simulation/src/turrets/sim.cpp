@@ -22,7 +22,6 @@
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
-#include <ioj/vector_normalization.h>
 #include <ioj/vectors3f.h>
 
 #include <algorithm>
@@ -444,8 +443,8 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         auto const target_velocity{vector_at(target_velocities, index)};
         auto const intercept_time{solve_intercept_time(
             location, target_location, target_velocity, config_.laser.projectile_speed)};
-        auto const direction{native_math::safe_normal(
-            target_location + target_velocity * intercept_time - location, 1.e-8f)};
+        auto const direction{
+            safe_normal(target_location + target_velocity * intercept_time - location, 1.e-8f)};
         Rotator3f rotation{};
         native_math::to_rotations(&rotation.pitch,
                                   &rotation.yaw,

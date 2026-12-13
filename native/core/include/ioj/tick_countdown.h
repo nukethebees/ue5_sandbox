@@ -55,11 +55,6 @@ class TickCountdownView {
         counters_[index] = value;
     }
 
-    void zero_counter(std::size_t const index) const noexcept
-        requires (!std::is_const_v<Counter>)
-    {
-        set_counter(index, {});
-    }
   private:
     std::span<Counter> counters_;
     NonNegative<counter_type> restart_value_{};

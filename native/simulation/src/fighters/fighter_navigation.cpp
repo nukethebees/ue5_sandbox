@@ -2,7 +2,7 @@
 
 #include "ioj/sim/deterministic_bias.h"
 #include "ioj/trigonometry.h"
-#include "ioj/vector_normalization.h"
+#include "ioj/vector_math.h"
 
 #include <algorithm>
 #include <cassert>
@@ -10,7 +10,7 @@
 #include <limits>
 
 namespace ioj::sim::fighters {
-using ioj::native_math::safe_normal;
+using ioj::safe_normal;
 using ioj::native_math::sin_cos;
 namespace {
 inline constexpr float half_weight{0.5f};
