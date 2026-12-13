@@ -21,10 +21,7 @@ GENERATED_VENDOR = {
 
 CONFIGURATIONS = ("Debug", "Release")
 
-DEFAULT_NATIVE_CONFIGURATION = "native"
-CODEGEN_CONFIGURATION = DEFAULT_NATIVE_CONFIGURATION
 BENCHMARK_CONFIGURATION = "native-benchmark"
-CLANG_TIDY_CONFIGURATION = "win-x64-clangcl-debug-tidy"
 
 
 def generated_header() -> dict[str, Any]:
@@ -73,6 +70,35 @@ def make_base_document() -> dict[str, Any]:
     return document
 
 
+def configure(name: str, display: str, inherits: str, **settings: Any) -> dict[str, Any]:
+    return {"name": name, "displayName": display, "inherits": inherits, **settings}
+
+
+def build(name: str, config: str, *targets: str) -> dict[str, Any]:
+    return {"name": name, "configurePreset": config, "targets": list(targets)}
+
+
+def test(name: str, config: str, include: dict[str, str], **filters: dict[str, str]) -> dict[str, Any]:
+    return {
+        "name": name,
+        "inherits": "test-base",
+        "configurePreset": config,
+        "filter": {"include": include, **filters},
+    }
+
+
+def workflow(name: str, config: str, *builds: str, tests: tuple[str, ...] = (), **metadata: str) -> dict[str, Any]:
+    return {
+        "name": name,
+        **metadata,
+        "steps": [
+            {"type": "configure", "name": config},
+            *({"type": "build", "name": step} for step in builds),
+            *({"type": "test", "name": step} for step in tests),
+        ],
+    }
+
+
 def make_native_document() -> dict[str, Any]:
     document = generated_header()
     document["include"] = ["base.json"]
@@ -101,39 +127,23 @@ def make_native_document() -> dict[str, Any]:
         )
 
     variants = native_configure_presets(CONFIGURATIONS)
-    configure_presets.extend(variants)
     variant_names = [preset["name"] for preset in variants]
-
-    configure_presets.append(
-        {
-            "name": DEFAULT_NATIVE_CONFIGURATION,
-            "displayName": "Native development (Windows x64 clang-cl Debug + Unity)",
-            "inherits": "win-x64-clangcl-debug-unity",
-        }
-    )
-    configure_presets.append(
-        {
-            "name": "native-lean",
-            "displayName": "Native libraries without developer applications",
-            "inherits": DEFAULT_NATIVE_CONFIGURATION,
-            "cacheVariables": {"IOJ_BUILD_DEVELOPER_TOOLS": False},
-        }
-    )
-    configure_presets.append(
-        {
-            "name": "lispb-host",
-            "displayName": "Shared Release Lispb host tool",
-            "inherits": "windows-clang-cl",
-            "cacheVariables": {"IOJ_LISPB_ONLY": True, "CMAKE_BUILD_TYPE": "Release"},
-        }
-    )
-    configure_presets.append(
-        {
-            "name": CLANG_TIDY_CONFIGURATION,
-            "displayName": "Native Windows x64 clang-cl Debug + clang-tidy",
-            "inherits": "win-x64-clangcl-debug",
-            "binaryDir": "${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
-            "cacheVariables": {
+    document["configurePresets"] = [
+        *configure_presets,
+        *variants,
+        configure("native", "Native development (Windows x64 clang-cl Debug + Unity)", "win-x64-clangcl-debug-unity"),
+        configure(
+            "native-lean", "Native libraries without developer applications", "native",
+            cacheVariables={"IOJ_BUILD_DEVELOPER_TOOLS": False},
+        ),
+        configure(
+            "lispb-host", "Shared Release Lispb host tool", "windows-clang-cl",
+            cacheVariables={"IOJ_LISPB_ONLY": True, "CMAKE_BUILD_TYPE": "Release"},
+        ),
+        configure(
+            "win-x64-clangcl-debug-tidy", "Native Windows x64 clang-cl Debug + clang-tidy", "win-x64-clangcl-debug",
+            binaryDir="${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
+            cacheVariables={
                 "IOJ_ENABLE_CLANG_TIDY": True,
                 "IOJ_NATIVE_POLICY": "OFF",
                 "IOJ_WITH_UNREAL": True,
@@ -141,179 +151,68 @@ def make_native_document() -> dict[str, Any]:
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
                 "CMAKE_EXPORT_COMPILE_COMMANDS": True,
             },
-        }
-    )
-    document["configurePresets"] = configure_presets
+        ),
+    ]
     document["buildPresets"] = [
-        {"name": "format", "configurePreset": "lispb-host", "targets": ["format"]},
-        {"name": "lispb-host", "configurePreset": "lispb-host",
-         "targets": ["lispb"]},
-        {"name": "native-lean", "configurePreset": "native-lean",
-         "targets": ["native-core", "native-simulation"]},
-        {"name": "task-start", "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
-         "targets": ["task-start-build"]},
-        {"name": "tool-tests", "configurePreset": "win-x64-clangcl-debug",
-         "targets": ["developer-tools-build"]},
-        {
-            "name": "native",
-            "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
-            "targets": ["native-tests"],
-        },
-        *(
-            {
-                "name": test_target,
-                "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
-                "targets": [test_target],
-            }
-            for test_target in ("native-core-tests", "native-simulation-tests")
+        build("format", "lispb-host", "format"),
+        build("lispb-host", "lispb-host", "lispb"),
+        build("native-lean", "native-lean", "native-core", "native-simulation"),
+        build("task-start", "native", "task-start-build"),
+        build("tool-tests", "win-x64-clangcl-debug", "developer-tools-build"),
+        build("native", "native", "native-tests"),
+        build("native-core-tests", "native", "native-core-tests"),
+        build("native-simulation-tests", "native", "native-simulation-tests"),
+        *(build(name, name, "native-tests") for name in variant_names),
+        build(
+            "codegen", "native",
+            "lispb",
+            "codegen-tests",
+            "slate-codegen-tests",
+            "kernel-codegen-tests",
+            "check-generated-code",
         ),
-        *(
-            {
-                "name": name,
-                "configurePreset": name,
-                "targets": ["native-tests"],
-            }
-            for name in variant_names
-        ),
-        {
-            "name": "codegen",
-            "configurePreset": CODEGEN_CONFIGURATION,
-            "targets": [
-                "lispb",
-                "codegen-tests",
-                "slate-codegen-tests",
-                "kernel-codegen-tests",
-                "check-generated-code",
-            ],
-        },
-        {
-            "name": "generate-code",
-            "configurePreset": CODEGEN_CONFIGURATION,
-            "targets": ["generate-code"],
-        },
+        build("generate-code", "native", "generate-code"),
     ]
     document["testPresets"] = [
-        {
-            "name": "presets-check",
-            "inherits": "test-base",
-            "configurePreset": "win-x64-clangcl-debug",
-            "filter": {"include": {"name": "^CMake\\.Presets$"}},
-        },
-        {
-            "name": "native-tests",
-            "inherits": "test-base",
-            "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
-            "filter": {"include": {"label": "^native$"}},
-        },
-        {
-            "name": "tool-tests",
-            "inherits": "test-base",
-            "configurePreset": "win-x64-clangcl-debug",
-            "filter": {"include": {"label": "^developer-tool$"}},
-        },
-        *(
-            {
-                "name": test_target,
-                "inherits": "test-base",
-                "configurePreset": DEFAULT_NATIVE_CONFIGURATION,
-                "filter": {
-                    "include": {"label": f"^{label}$"},
-                    **({"exclude": {"label": "soak|compile-contract"}}
-                       if test_target == "native-simulation-tests" else {}),
-                },
-            }
-            for test_target, label in (
-                ("native-core-tests", "native-core"),
-                ("native-simulation-tests", "native-simulation"),
-            )
+        test("presets-check", "win-x64-clangcl-debug", {"name": "^CMake\\.Presets$"}),
+        test("native-tests", "native", {"label": "^native$"}),
+        test("tool-tests", "win-x64-clangcl-debug", {"label": "^developer-tool$"}),
+        test("native-core-tests", "native", {"label": "^native-core$"}),
+        test(
+            "native-simulation-tests", "native",
+            {"label": "^native-simulation$"},
+            exclude={"label": "soak|compile-contract"},
         ),
-        *(
-            {
-                "name": name,
-                "inherits": "test-base",
-                "configurePreset": name,
-                "filter": {"include": {"label": "^all$"}},
-            }
-            for name in variant_names
-        ),
-        {
-            "name": "codegen-tests",
-            "inherits": "test-base",
-            "configurePreset": CODEGEN_CONFIGURATION,
-            "filter": {"include": {"label": "codegen"}},
-        },
+        *(test(name, name, {"label": "^all$"}) for name in variant_names),
+        test("codegen-tests", "native", {"label": "codegen"}),
     ]
     document["workflowPresets"] = [
-        {"name": "format", "steps": [
-            {"type": "configure", "name": "lispb-host"},
-            {"type": "build", "name": "format"}]},
-        {"name": "lispb-host", "steps": [
-            {"type": "configure", "name": "lispb-host"},
-            {"type": "build", "name": "lispb-host"}]},
-        {"name": "native-lean", "steps": [
-            {"type": "configure", "name": "native-lean"},
-            {"type": "build", "name": "native-lean"}]},
-        {"name": "task-start", "steps": [
-            {"type": "configure", "name": DEFAULT_NATIVE_CONFIGURATION},
-            {"type": "build", "name": "task-start"}]},
-        {
-            "name": "native-tests",
-            "displayName": "Run the native validation suite",
-            "steps": [
-                {"type": "configure", "name": DEFAULT_NATIVE_CONFIGURATION},
-                {"type": "build", "name": "native"},
-                {"type": "test", "name": "native-tests"},
-            ],
-        },
-        {
-            "name": "tool-tests",
-            "displayName": "Run standalone developer-tool tests",
-            "steps": [
-                {"type": "configure", "name": "win-x64-clangcl-debug"},
-                {"type": "build", "name": "tool-tests"},
-                {"type": "test", "name": "tool-tests"},
-                {"type": "test", "name": "presets-check"},
-            ],
-        },
-        *(
-            {
-                "name": test_target,
-                "steps": [
-                    {"type": "configure", "name": DEFAULT_NATIVE_CONFIGURATION},
-                    {"type": "build", "name": test_target},
-                    {"type": "test", "name": test_target},
-                ],
-            }
-            for test_target in ("native-core-tests", "native-simulation-tests")
+        workflow("format", "lispb-host", "format"),
+        workflow("lispb-host", "lispb-host", "lispb-host"),
+        workflow("native-lean", "native-lean", "native-lean"),
+        workflow("task-start", "native", "task-start"),
+        workflow(
+            "native-tests", "native",
+            "native",
+            tests=("native-tests",),
+            displayName="Run the native validation suite",
         ),
-        *(
-            {
-                "name": name,
-                "steps": [
-                    {"type": "configure", "name": name},
-                    {"type": "build", "name": name},
-                    {"type": "test", "name": name},
-                ],
-            }
-            for name in variant_names
+        workflow(
+            "tool-tests", "win-x64-clangcl-debug",
+            "tool-tests",
+            tests=("tool-tests", "presets-check"),
+            displayName="Run standalone developer-tool tests",
         ),
-        {
-            "name": "codegen",
-            "steps": [
-                {"type": "configure", "name": CODEGEN_CONFIGURATION},
-                {"type": "build", "name": "codegen"},
-                {"type": "test", "name": "codegen-tests"},
-            ],
-        },
-        {
-            "name": "generate-code",
-            "steps": [
-                {"type": "configure", "name": CODEGEN_CONFIGURATION},
-                {"type": "build", "name": "generate-code"},
-            ],
-        },
+        workflow("native-core-tests", "native", "native-core-tests", tests=("native-core-tests",)),
+        workflow(
+            "native-simulation-tests", "native",
+            "native-simulation-tests",
+            tests=("native-simulation-tests",),
+        ),
+        *(workflow(name, name, name, tests=(name,)) for name in variant_names),
+        workflow("codegen", "native", "codegen", tests=("codegen-tests",)),
+        workflow("generate-code", "native", "generate-code"),
     ]
-
     validate_preset_references(document)
     return document
 
@@ -331,8 +230,7 @@ def make_unreal_document() -> dict[str, Any]:
         ("test-editor", "Test Editor", "Release", "Test"),
     )
 
-    configure_presets: list[dict[str, Any]] = []
-    configure_presets.append(
+    configure_presets = [
         {
             "name": "unreal",
             "hidden": True,
@@ -347,276 +245,128 @@ def make_unreal_document() -> dict[str, Any]:
                 "IOJ_WITH_UNREAL": True,
             },
         }
-    )
+    ]
 
     for name, display_name, cmake_build_type, ue_configuration in unreal_configurations:
         configure_presets.append(
-            {
-                "name": name,
-                "displayName": display_name,
-                "inherits": "unreal",
-                "cacheVariables": {
+            configure(
+                name, display_name, "unreal",
+                cacheVariables={
                     "CMAKE_BUILD_TYPE": cmake_build_type,
                     "UE_CONFIGURATION": ue_configuration,
                     **({"IOJ_SHIPPING_BENCHMARKING": True} if name == "shipping-benchmarking" else {}),
                 },
-            }
+            )
         )
 
-    build_presets: list[dict[str, Any]] = [
-        {
-            "name": "generate-worktree-code-debug-game",
-            "configurePreset": "debug-game-editor",
-            "targets": [
-                "generate-code",
-                "generate-slate-code",
-            ],
-        },
-        {
-            "name": "generate-worktree-code-development",
-            "configurePreset": "development-editor",
-            "targets": [
-                "generate-code",
-                "generate-slate-code",
-            ],
-        },
-    ]
-    for name, _, _, _ in unreal_configurations:
-        target = {"shipping": "game", "shipping-benchmarking": "stage"}.get(name, "editor")
-        build_presets.append(
-            {
-                "name": name,
-                "configurePreset": name,
-                "targets": [target],
-            }
-        )
-
-    build_presets.append(
-        {
-            "name": "debug-game-unit-prerequisites",
-            "configurePreset": "debug-game-editor",
-            "targets": ["unreal-unit-tests"],
-        }
-    )
-
-    build_presets.append({
-        "name": "debug-game-tool-tests-build", "configurePreset": "debug-game-editor",
-        "targets": ["developer-tools-build"],
-    })
-
-    packaging_build_presets = (
-        ("development-game", "development-editor", "game"),
-        ("development-player", "development-editor", "IojPlayer"),
-        ("development-cook", "development-editor", "cook"),
-        ("development-cook-incremental", "development-editor", "cook-incremental"),
-        ("development-stage", "development-editor", "stage"),
-        ("development-stage-existing", "development-editor", "stage-existing"),
-        ("development-archive", "development-editor", "archive"),
-        ("development-verify-package", "development-editor", "verify-package"),
-        ("shipping-stage", "shipping", "stage"),
-        ("shipping-archive", "shipping", "archive"),
-        ("shipping-verify-package", "shipping", "verify-package"),
-        ("shipping-installer", "shipping", "shipping-installer"),
-    )
-    build_presets.extend(
-        {
-            "name": name,
-            "configurePreset": configure_preset,
-            "targets": [target],
-        }
-        for name, configure_preset, target in packaging_build_presets
-    )
-
-    test_presets: list[dict[str, Any]] = []
-    for name, label in (
-        ("level-tests", "^level$"),
-        ("unit-tests", "^unit$"),
-    ):
-        test_presets.append(
-            {
-                "name": f"debug-game-{name}",
-                "inherits": "test-base",
-                "configurePreset": "debug-game-editor",
-                "filter": {"include": {"label": label}, "exclude": {"label": "^developer-tool$"}},
-            }
-        )
-    test_presets.extend(
-        [
-            {
-                "name": "debug-game-tests",
-                "inherits": "test-base",
-                "configurePreset": "debug-game-editor",
-                "filter": {
-                    "include": {"label": "^all$"},
-                    "exclude": {
-                        "name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"
-                    },
-                },
-            },
-            {
-                "name": "debug-game-full-tests",
-                "inherits": "test-base",
-                "configurePreset": "debug-game-editor",
-                "filter": {"include": {"label": "^(all|developer-tool)$"}},
-            },
-        ]
-    )
-    test_presets.append(
-        {
-            "name": "debug-game-usfloader-tests",
-            "inherits": "test-base",
-            "configurePreset": "debug-game-editor",
-            "filter": {"include": {"label": "^usfloader$"}},
-        }
-    )
-    test_presets.append(
-        {
-            "name": "debug-game-all-unreal-tests",
-            "inherits": "test-base",
-            "configurePreset": "debug-game-editor",
-            "filter": {"include": {"label": "^unreal-all$"}},
-        }
-    )
-
-    workflow_presets: list[dict[str, Any]] = []
-    for name, _, _, _ in unreal_configurations:
-        preset_name = name
-        workflow_presets.append(
-            {
-                "name": preset_name,
-                "steps": [
-                    {"type": "configure", "name": preset_name},
-                    {"type": "build", "name": preset_name},
-                ],
-            }
-        )
-
-    for test_suffix in ("unit-tests",):
-        test_name = f"debug-game-{test_suffix}"
-        workflow_presets.append(
-            {
-                "name": test_name,
-                "steps": [
-                    {"type": "configure", "name": "debug-game-editor"},
-                    {
-                        "type": "build",
-                        "name": "debug-game-unit-prerequisites",
-                    },
-                    {"type": "test", "name": test_name},
-                ],
-            }
-        )
-    workflow_presets.extend(
-        [
-            {
-                "name": "debug-game-tests",
-                "steps": [
-                    {"type": "configure", "name": "debug-game-editor"},
-                    {"type": "build", "name": "debug-game-unit-prerequisites"},
-                    {"type": "test", "name": "debug-game-tests"},
-                ],
-            },
-            {
-                "name": "debug-game-full-tests",
-                "steps": [
-                    {"type": "configure", "name": "debug-game-editor"},
-                    {"type": "build", "name": "debug-game-unit-prerequisites"},
-                    {"type": "build", "name": "debug-game-tool-tests-build"},
-                    {"type": "test", "name": "debug-game-full-tests"},
-                ],
-            },
-            {
-                "name": "debug-game-usfloader-tests",
-                "steps": [
-                    {"type": "configure", "name": "debug-game-editor"},
-                    {"type": "build", "name": "debug-game-editor"},
-                    {"type": "test", "name": "debug-game-usfloader-tests"},
-                ],
-            },
-        ]
-    )
-
-    workflow_presets.extend(
-        [
-            {
-                "name": "development-cook",
-                "steps": [
-                    {"type": "configure", "name": "development-editor"},
-                    {"type": "build", "name": "development-cook"},
-                ],
-            },
-            {
-                "name": "development-cook-incremental",
-                "steps": [
-                    {"type": "configure", "name": "development-editor"},
-                    {"type": "build", "name": "development-editor"},
-                    {"type": "build", "name": "development-cook-incremental"},
-                ],
-            },
-            {
-                "name": "development-cook-only",
-                "steps": [
-                    {"type": "configure", "name": "development-editor"},
-                    {"type": "build", "name": "development-cook-incremental"},
-                ],
-            },
-            {
-                "name": "development-editor-cook-and-stage",
-                "steps": [
-                    {"type": "configure", "name": "development-editor"},
-                    {"type": "build", "name": "development-cook-incremental"},
-                    {"type": "build", "name": "development-stage-existing"},
-                ],
-            },
-            {
-                "name": "development-staged-game",
-                "steps": [
-                    {"type": "configure", "name": "development-editor"},
-                    {"type": "build", "name": "development-editor"},
-                    {"type": "build", "name": "development-player"},
-                    {"type": "build", "name": "development-cook-incremental"},
-                    {"type": "build", "name": "development-stage-existing"},
-                ],
-            },
-            {
-                "name": "development-package",
-                "steps": [
-                    {"type": "configure", "name": "development-editor"},
-                    {"type": "build", "name": "development-game"},
-                    {"type": "build", "name": "development-cook"},
-                    {"type": "build", "name": "development-stage"},
-                    {"type": "build", "name": "development-archive"},
-                    {"type": "build", "name": "development-verify-package"},
-                ],
-            },
-            {
-                "name": "shipping-package",
-                "description": "Build, stage, archive, and verify Shipping using an existing Development cook",
-                "steps": [
-                    {"type": "configure", "name": "shipping"},
-                    {"type": "build", "name": "shipping"},
-                    {"type": "build", "name": "shipping-stage"},
-                    {"type": "build", "name": "shipping-archive"},
-                    {"type": "build", "name": "shipping-verify-package"},
-                ],
-            },
-            {
-                "name": "shipping-installer",
-                "description": "Build a Win64 setup executable using the existing Development cook",
-                "steps": [
-                    {"type": "configure", "name": "shipping"},
-                    {"type": "build", "name": "shipping-stage"},
-                    {"type": "build", "name": "shipping-archive"},
-                    {"type": "build", "name": "shipping-installer"},
-                ],
-            },
-        ]
-    )
-
+    unreal_names = [name for name, *_ in unreal_configurations]
+    game_targets = {"shipping": "game", "shipping-benchmarking": "stage"}
     document["configurePresets"] = configure_presets
-    document["buildPresets"] = build_presets
-    document["testPresets"] = test_presets
-    document["workflowPresets"] = workflow_presets
+    document["buildPresets"] = [
+        build("generate-worktree-code-debug-game", "debug-game-editor", "generate-code", "generate-slate-code"),
+        build("generate-worktree-code-development", "development-editor", "generate-code", "generate-slate-code"),
+        *(build(name, name, game_targets.get(name, "editor")) for name in unreal_names),
+        build("debug-game-unit-prerequisites", "debug-game-editor", "unreal-unit-tests"),
+        build("debug-game-tool-tests-build", "debug-game-editor", "developer-tools-build"),
+        build("development-game", "development-editor", "game"),
+        build("development-player", "development-editor", "IojPlayer"),
+        build("development-cook", "development-editor", "cook"),
+        build("development-cook-incremental", "development-editor", "cook-incremental"),
+        build("development-stage", "development-editor", "stage"),
+        build("development-stage-existing", "development-editor", "stage-existing"),
+        build("development-archive", "development-editor", "archive"),
+        build("development-verify-package", "development-editor", "verify-package"),
+        build("shipping-stage", "shipping", "stage"),
+        build("shipping-archive", "shipping", "archive"),
+        build("shipping-verify-package", "shipping", "verify-package"),
+        build("shipping-installer", "shipping", "shipping-installer"),
+    ]
+    document["testPresets"] = [
+        test(
+            "debug-game-level-tests", "debug-game-editor",
+            {"label": "^level$"},
+            exclude={"label": "^developer-tool$"},
+        ),
+        test(
+            "debug-game-unit-tests", "debug-game-editor",
+            {"label": "^unit$"},
+            exclude={"label": "^developer-tool$"},
+        ),
+        test(
+            "debug-game-tests", "debug-game-editor",
+            {"label": "^all$"},
+            exclude={"name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"},
+        ),
+        test("debug-game-full-tests", "debug-game-editor", {"label": "^(all|developer-tool)$"}),
+        test("debug-game-usfloader-tests", "debug-game-editor", {"label": "^usfloader$"}),
+        test("debug-game-all-unreal-tests", "debug-game-editor", {"label": "^unreal-all$"}),
+    ]
+    document["workflowPresets"] = [
+        *(workflow(name, name, name) for name in unreal_names),
+        workflow(
+            "debug-game-unit-tests", "debug-game-editor",
+            "debug-game-unit-prerequisites",
+            tests=("debug-game-unit-tests",),
+        ),
+        workflow(
+            "debug-game-tests", "debug-game-editor",
+            "debug-game-unit-prerequisites",
+            tests=("debug-game-tests",),
+        ),
+        workflow(
+            "debug-game-full-tests", "debug-game-editor",
+            "debug-game-unit-prerequisites",
+            "debug-game-tool-tests-build",
+            tests=("debug-game-full-tests",),
+        ),
+        workflow(
+            "debug-game-usfloader-tests", "debug-game-editor",
+            "debug-game-editor",
+            tests=("debug-game-usfloader-tests",),
+        ),
+        workflow("development-cook", "development-editor", "development-cook"),
+        workflow(
+            "development-cook-incremental", "development-editor",
+            "development-editor",
+            "development-cook-incremental",
+        ),
+        workflow("development-cook-only", "development-editor", "development-cook-incremental"),
+        workflow(
+            "development-editor-cook-and-stage", "development-editor",
+            "development-cook-incremental",
+            "development-stage-existing",
+        ),
+        workflow(
+            "development-staged-game", "development-editor",
+            "development-editor",
+            "development-player",
+            "development-cook-incremental",
+            "development-stage-existing",
+        ),
+        workflow(
+            "development-package", "development-editor",
+            "development-game",
+            "development-cook",
+            "development-stage",
+            "development-archive",
+            "development-verify-package",
+        ),
+        workflow(
+            "shipping-package", "shipping",
+            "shipping",
+            "shipping-stage",
+            "shipping-archive",
+            "shipping-verify-package",
+            description="Build, stage, archive, and verify Shipping using an existing Development cook",
+        ),
+        workflow(
+            "shipping-installer", "shipping",
+            "shipping-stage",
+            "shipping-archive",
+            "shipping-installer",
+            description="Build a Win64 setup executable using the existing Development cook",
+        ),
+    ]
     validate_preset_references(document)
     return document
 
@@ -625,88 +375,27 @@ def make_native_benchmark_document() -> dict[str, Any]:
     document = generated_header()
     document["include"] = ["native.json"]
     document["configurePresets"] = [
-        {
-            "name": BENCHMARK_CONFIGURATION,
-            "displayName": "Native benchmarks (clang-cl Release + Unity)",
-            "inherits": "win-x64-clangcl-release-unity",
-        },
+        configure(BENCHMARK_CONFIGURATION, "Native benchmarks (clang-cl Release + Unity)", "win-x64-clangcl-release-unity"),
     ]
     document["buildPresets"] = [
-        {
-            "name": "native-soa",
-            "configurePreset": BENCHMARK_CONFIGURATION,
-            "targets": [
-                "native-soa-tests",
-                "native-soa-benchmarks",
-                "codegen-tests",
-            ],
-        },
-        {
-            "name": "ioj-headless",
-            "configurePreset": BENCHMARK_CONFIGURATION,
-            "targets": [
-                "ioj-headless",
-                "benchmark-tools-host",
-            ],
-        },
-        {
-            "name": "frame-memory-level-benchmark",
-            "configurePreset": BENCHMARK_CONFIGURATION,
-            "targets": [
-                "ioj-headless",
-                "benchmark-tools-host",
-            ],
-        },
+        build("native-soa", BENCHMARK_CONFIGURATION, "native-soa-tests", "native-soa-benchmarks", "codegen-tests"),
+        build("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
+        build("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
     ]
     document["testPresets"] = [
-        {
-            "name": "native-soa",
-            "inherits": "test-base",
-            "configurePreset": BENCHMARK_CONFIGURATION,
-            "filter": {
-                "include": {
-                    "name": "^(native-soa|codegen-tests$|codegen-generated-tests$)"
-                }
-            },
-        },
-        {
-            "name": "frame-memory-level-benchmark",
-            "inherits": "test-base",
-            "configurePreset": BENCHMARK_CONFIGURATION,
-            "filter": {"include": {"label": "^frame-memory-level-benchmark$"}},
-        },
+        test("native-soa", BENCHMARK_CONFIGURATION, {"name": "^(native-soa|codegen-tests$|codegen-generated-tests$)"}),
+        test("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, {"label": "^frame-memory-level-benchmark$"}),
     ]
     document["workflowPresets"] = [
-        _workflow("native-soa", BENCHMARK_CONFIGURATION, "native-soa"),
-        {
-            "name": "ioj-headless",
-            "steps": [
-                {"type": "configure", "name": BENCHMARK_CONFIGURATION},
-                {"type": "build", "name": "ioj-headless"},
-            ],
-        },
-        _workflow(
+        workflow("native-soa", BENCHMARK_CONFIGURATION, "native-soa", tests=("native-soa",)),
+        workflow("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless"),
+        workflow(
+            "frame-memory-level-benchmark", BENCHMARK_CONFIGURATION,
             "frame-memory-level-benchmark",
-            BENCHMARK_CONFIGURATION,
-            "frame-memory-level-benchmark",
+            tests=("frame-memory-level-benchmark",),
         ),
     ]
     return document
-
-
-def _workflow(
-    name: str,
-    configure_name: str,
-    test_name: str,
-) -> dict[str, Any]:
-    return {
-        "name": name,
-        "steps": [
-            {"type": "configure", "name": configure_name},
-            {"type": "build", "name": name},
-            {"type": "test", "name": test_name},
-        ],
-    }
 
 
 def serialize(document: dict[str, Any]) -> str:
