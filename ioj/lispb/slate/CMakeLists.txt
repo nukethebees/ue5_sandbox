@@ -6,14 +6,13 @@ target_include_directories(slate-codegen-tests PRIVATE ../src/slate)
 target_link_libraries(slate-codegen-tests PRIVATE
   lispb-compiler
   GTest::gtest_main
-  sandbox::native_defaults
   ioj::test_pch
   ioj::codegen_pch
 )
 ioj_enable_warnings(slate-codegen-tests CODEGEN)
 
 add_test(NAME slate-codegen-tests COMMAND slate-codegen-tests)
-set_tests_properties(slate-codegen-tests PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(slate-codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 
 set(SLATE_COMPILE_FIXTURE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile")
 set(SLATE_COMPILE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/compile-generated")
@@ -39,11 +38,11 @@ add_executable(slate-generated-compile-tests
 )
 set_target_properties(slate-generated-compile-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(slate-generated-compile-tests PRIVATE "${SLATE_COMPILE_OUTPUT}")
-target_link_libraries(slate-generated-compile-tests PRIVATE sandbox::native_defaults)
+target_link_libraries(slate-generated-compile-tests PRIVATE ioj_defaults)
 ioj_enable_warnings(slate-generated-compile-tests CODEGEN)
 add_dependencies(slate-codegen-tests slate-generated-compile-tests)
 add_test(NAME SlateGeneratedCompileSmoke COMMAND slate-generated-compile-tests)
-set_tests_properties(SlateGeneratedCompileSmoke PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(SlateGeneratedCompileSmoke PROPERTIES LABELS "unit;all;ioj;codegen")
 
 add_test(NAME SlateExpandCli
   COMMAND "${CMAKE_COMMAND}"
@@ -53,7 +52,7 @@ add_test(NAME SlateExpandCli
     "-DBUILD_ROOT=${CMAKE_BINARY_DIR}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/expand_cli.cmake"
 )
-set_tests_properties(SlateExpandCli PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(SlateExpandCli PROPERTIES LABELS "unit;all;ioj;codegen")
 
 set(slate_code_modules
   slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select

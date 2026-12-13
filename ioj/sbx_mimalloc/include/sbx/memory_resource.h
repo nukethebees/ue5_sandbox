@@ -4,7 +4,14 @@
 
 namespace sbx::memory {
 
-// The shared resource remains valid for the lifetime of the module.
-[[nodiscard]] auto mimalloc_resource() noexcept -> std::pmr::memory_resource*;
+#ifdef IOJ_MIMALLOC_EXPORTS
+#define IOJ_MIMALLOC_API __declspec(dllexport)
+#else
+#define IOJ_MIMALLOC_API __declspec(dllimport)
+#endif
+
+[[nodiscard]] IOJ_MIMALLOC_API auto mimalloc_resource() noexcept -> std::pmr::memory_resource*;
+
+#undef IOJ_MIMALLOC_API
 
 }

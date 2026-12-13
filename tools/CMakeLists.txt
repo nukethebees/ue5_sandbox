@@ -9,5 +9,5 @@ add_custom_target(developer-tools-build
 )
 
 add_custom_target(task-start-build
-  DEPENDS native-tests developer-tools-build
+  DEPENDS ioj-tests developer-tools-build
 )

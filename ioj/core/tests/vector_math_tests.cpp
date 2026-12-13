@@ -6,7 +6,7 @@
 #include <array>
 #include <limits>
 
-TEST(NativeCoreVectorMath, ComparesWithinTolerance) {
+TEST(IojCoreVectorMath, ComparesWithinTolerance) {
     ioj::Vector3f const reference{1.f, 2.f, 3.f};
     EXPECT_TRUE(ioj::almost_equal(reference, ioj::Vector3f{1.f, 2.00005f, 3.f}, 1.e-4f));
     EXPECT_FALSE(ioj::almost_equal(reference, ioj::Vector3f{1.f, 2.001f, 3.f}, 1.e-4f));
@@ -17,12 +17,12 @@ TEST(NativeCoreVectorMath, ComparesWithinTolerance) {
     EXPECT_FALSE(ioj::almost_equal(nan, nan, 1.e-4f));
 }
 
-TEST(NativeCoreVectorMath, ComputesScalarMetrics) {
+TEST(IojCoreVectorMath, ComputesScalarMetrics) {
     EXPECT_FLOAT_EQ(ioj::native_math::size_squared(3.0f, 4.0f, 12.0f), 169.0f);
     EXPECT_EQ(ioj::native_math::dot_product(1, -1, 2, 2, 1, -1), -1);
 }
 
-TEST(NativeCoreVectorMath, ProducesDirectionsDistancesAndRotations) {
+TEST(IojCoreVectorMath, ProducesDirectionsDistancesAndRotations) {
     std::array<float, 2> const from_x{0.0f, 1.0f};
     std::array<float, 2> const from_y{0.0f, 1.0f};
     std::array<float, 2> const from_z{0.0f, 1.0f};

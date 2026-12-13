@@ -1,6 +1,6 @@
 ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 
-add_library(lispb-compiler)
+add_library(lispb-compiler STATIC)
 target_sources(lispb-compiler
   PRIVATE
     src/kernel/document.cpp
@@ -12,7 +12,8 @@ target_sources(lispb-compiler
     src/kernel/file_lowering.cpp
     src/kernel/test_renderer.cpp
     src/kernel/validation.cpp
-    material/lib/src/CompiledMaterial.cpp
+    material/src/CompiledMaterial.cpp
+    src/strings.cpp
     src/ast/cpp_declaration_id.cpp
     src/ast/cpp_files.cpp
     src/ast/cpp_ir.cpp
@@ -143,13 +144,13 @@ lispb_unity_group(sources
   src/syntax/syntax.cpp
 )
 set(material_sources
-  material/lib/src/CustomInputs.cpp
-  material/lib/src/MaterialIR.cpp
-  material/lib/src/NamedNodes.cpp
-  material/lib/src/Nodes.cpp
-  material/lib/src/Parameters.cpp
-  material/lib/src/SourceHash.cpp
-  material/lib/src/ValueType.cpp
+  material/src/CustomInputs.cpp
+  material/src/MaterialIR.cpp
+  material/src/NamedNodes.cpp
+  material/src/Nodes.cpp
+  material/src/Parameters.cpp
+  material/src/SourceHash.cpp
+  material/src/ValueType.cpp
 )
 lispb_unity_group(material
   ${material_sources}
@@ -182,32 +183,16 @@ target_compile_definitions(lispb-compiler
 target_include_directories(lispb-compiler
   PUBLIC
     include
-    material/lib/include
+    material/include
 )
 target_link_libraries(lispb-compiler
   PUBLIC
-    sandbox::native_defaults
-    native-core-headers
+    ioj_defaults
+    ioj-core-headers
   PRIVATE
-    lispb-strings
     ioj::codegen_pch
 )
 ioj_enable_warnings(lispb-compiler CODEGEN)
-
-add_library(lispb-strings OBJECT)
-target_sources(lispb-strings
-  PRIVATE
-    src/strings.cpp
-)
-target_include_directories(lispb-strings
-  PUBLIC
-    include
-)
-target_link_libraries(lispb-strings
-  PUBLIC
-    sandbox::native_defaults
-)
-ioj_enable_warnings(lispb-strings CODEGEN)
 
 if(IOJ_LISPB_HOST_BUILD)
   add_executable(lispb-executable)
@@ -219,7 +204,6 @@ if(IOJ_LISPB_HOST_BUILD)
   target_link_libraries(lispb-executable
     PRIVATE
       lispb-compiler
-      sandbox::native_defaults
   )
   set_target_properties(lispb-executable PROPERTIES
     OUTPUT_NAME lispb
@@ -243,11 +227,12 @@ target_include_directories(lispb-form-output
 )
 target_link_libraries(lispb-form-output
   PUBLIC
-    sandbox::native_defaults
+    ioj_defaults
   PRIVATE
     ioj::codegen_pch
 )
 ioj_enable_warnings(lispb-form-output CODEGEN)
+target_link_libraries(ioj PUBLIC lispb-form-output)
 
 add_executable(lispb-syntax-tests)
 target_sources(lispb-syntax-tests
@@ -258,13 +243,12 @@ target_sources(lispb-syntax-tests
 target_link_libraries(lispb-syntax-tests PRIVATE
   lispb-compiler
   GTest::gtest_main
-  sandbox::native_defaults
   ioj::test_pch
   ioj::codegen_pch
 )
 ioj_enable_warnings(lispb-syntax-tests CODEGEN)
 add_test(NAME LispbSyntaxTests COMMAND lispb-syntax-tests)
-set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;ioj;codegen")
 add_subdirectory(material)
 
 include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
@@ -307,9 +291,9 @@ target_include_directories(codegen-generated-compile-fixture PUBLIC
 )
 target_link_libraries(codegen-generated-compile-fixture
   PUBLIC
-    native-core-headers
+    ioj-core-headers
   PRIVATE
-    sandbox::native_defaults
+    ioj_defaults
 )
 ioj_enable_warnings(codegen-generated-compile-fixture CODEGEN)
 
@@ -326,12 +310,12 @@ if(IOJ_ENABLE_CLANG_TIDY)
     PRIVATE
       lispb-compiler
       codegen-generated-compile-fixture
-      native-simulation
-      sandbox::native_defaults
+      ioj
   )
 endif()
 
 add_executable(codegen-generated-tests)
+ioj_stage_runtime_dependencies(codegen-generated-tests)
 target_sources(codegen-generated-tests PRIVATE
   tests/generated_tests.cpp
   tests/packed_support_tests.cpp
@@ -341,13 +325,12 @@ target_sources(codegen-generated-tests PRIVATE
   tests/enum_formatter_tests.cpp
 )
 set_target_properties(codegen-generated-tests PROPERTIES UNITY_BUILD OFF)
+target_include_directories(codegen-generated-tests PRIVATE ../core/tests/include)
 target_link_libraries(codegen-generated-tests
   PRIVATE
-    native-test-support
+    ioj
     codegen-generated-compile-fixture
-    sandbox-s7
     GTest::gtest_main
-    sandbox::native_defaults
     ioj::test_pch
 )
 ioj_enable_warnings(codegen-generated-tests CODEGEN)
@@ -383,7 +366,6 @@ add_dependencies(codegen-tests
 target_link_libraries(codegen-tests PRIVATE
   lispb-compiler
   GTest::gtest_main
-  sandbox::native_defaults
   ioj::test_pch
   ioj::codegen_pch
 )
@@ -401,10 +383,10 @@ add_test(NAME LispBModules
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/module_cli_tests.py"
     "$<TARGET_FILE:lispb-executable>"
 )
-set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;native;codegen")
-set_tests_properties(codegen-tests PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;ioj;codegen")
+set_tests_properties(codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 add_test(NAME codegen-generated-tests COMMAND codegen-generated-tests)
-set_tests_properties(codegen-generated-tests PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(codegen-generated-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 add_library(codegen-reject-unsupported-reader OBJECT EXCLUDE_FROM_ALL)
 target_sources(codegen-reject-unsupported-reader
   PRIVATE
@@ -413,8 +395,7 @@ target_sources(codegen-reject-unsupported-reader
 target_link_libraries(codegen-reject-unsupported-reader
   PRIVATE
     codegen-generated-compile-fixture
-    native-s7-data
-    sandbox::native_defaults
+    ioj
 )
 ioj_enable_warnings(codegen-reject-unsupported-reader CODEGEN)
 add_test(NAME S7ReaderRejectsUnsupportedMember
@@ -424,7 +405,7 @@ add_test(NAME S7ReaderRejectsUnsupportedMember
     -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
 )
 set_tests_properties(S7ReaderRejectsUnsupportedMember PROPERTIES
-  LABELS "all;native;codegen;compile-contract;subprocess"
+  LABELS "all;ioj;codegen;compile-contract;subprocess"
   RESOURCE_LOCK codegen-negative-build
 )
 foreach(contract IN ITEMS short wrong_type scalar)
@@ -434,8 +415,7 @@ foreach(contract IN ITEMS short wrong_type scalar)
   target_link_libraries(${reject_target}
     PRIVATE
       codegen-generated-compile-fixture
-      sandbox::native_defaults
-      native-core
+      ioj
   )
   add_test(NAME EnumAccessorRejectsArray_${contract}
     COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
@@ -443,20 +423,20 @@ foreach(contract IN ITEMS short wrong_type scalar)
       -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
   )
   set_tests_properties(EnumAccessorRejectsArray_${contract} PROPERTIES
-    LABELS "all;native;codegen;compile-contract"
+    LABELS "all;ioj;codegen;compile-contract"
     RESOURCE_LOCK codegen-negative-build
   )
 endforeach()
 
 add_library(codegen-reject-unmapped-key OBJECT EXCLUDE_FROM_ALL tests/compile_fixture/unsupported_enum_accessor.cpp)
-target_link_libraries(codegen-reject-unmapped-key PRIVATE codegen-generated-compile-fixture sandbox::native_defaults native-core)
+target_link_libraries(codegen-reject-unmapped-key PRIVATE codegen-generated-compile-fixture ioj)
 add_test(NAME EnumAccessorRejectsUnmappedKey
   COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
     -DREJECT_TARGET=codegen-reject-unmapped-key "-DEXPECTED_DIAGNOSTIC=Unsupported enum accessor key"
     -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
 )
 set_tests_properties(EnumAccessorRejectsUnmappedKey PROPERTIES
-  LABELS "all;native;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
+  LABELS "all;ioj;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
 add_library(codegen-reject-single-DEFAULT OBJECT EXCLUDE_FROM_ALL)
 target_sources(codegen-reject-single-DEFAULT PRIVATE tests/compile_fixture/rejected_leaf.cpp)
 add_dependencies(codegen-reject-single-DEFAULT codegen-generated-compile-fixture)
@@ -466,7 +446,7 @@ target_include_directories(codegen-reject-single-DEFAULT
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
     "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
 )
-target_link_libraries(codegen-reject-single-DEFAULT PRIVATE native-core-headers sandbox::native_defaults)
+target_link_libraries(codegen-reject-single-DEFAULT PRIVATE ioj-core-headers ioj_defaults)
 ioj_enable_warnings(codegen-reject-single-DEFAULT CODEGEN)
 add_test(NAME SingleAllocationRejectsDEFAULT
   COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
@@ -474,7 +454,7 @@ add_test(NAME SingleAllocationRejectsDEFAULT
     -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
 )
 set_tests_properties(SingleAllocationRejectsDEFAULT PROPERTIES
-  LABELS "all;native;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
+  LABELS "all;ioj;codegen;compile-contract;subprocess" RESOURCE_LOCK codegen-negative-build)
 add_test(NAME CodegenCliRejectsInvalidArguments
   COMMAND "${CMAKE_COMMAND}"
     "-DEXECUTABLE=$<TARGET_FILE:lispb-executable>"
@@ -482,11 +462,11 @@ add_test(NAME CodegenCliRejectsInvalidArguments
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/reject_cli_arguments.cmake"
 )
 set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
-  LABELS "unit;all;native;codegen"
+  LABELS "unit;all;ioj;codegen"
 )
 
 set(code_modules
-  compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture native-soa-fixture
+  compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
 )
 lispb_add_manifest_target(generate-code compile ${code_modules})
 lispb_add_manifest_target(check-generated-code check ${code_modules})
@@ -494,5 +474,5 @@ lispb_add_manifest_target(check-generated-code check ${code_modules})
 
 add_subdirectory(slate)
 add_subdirectory(kernel)
-add_subdirectory(tests/native_soa)
+add_subdirectory(tests/soa)
 add_subdirectory(benchmarks/soa)

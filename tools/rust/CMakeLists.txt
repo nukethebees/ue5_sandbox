@@ -1,12 +1,12 @@
 add_custom_target(rust-tool-tests-build
   COMMAND "${IOJ_CARGO_EXECUTABLE}" test --locked --no-run
-    --package coj --package native-binary-tools --package game-package-tools --package benchmark-tools
+    --package coj --package ioj-binary-tools --package game-package-tools --package benchmark-tools
     --target-dir "${SANDBOX_RUST_TARGET_DIRECTORY}"
   WORKING_DIRECTORY "${SANDBOX_RUST_DIRECTORY}"
   VERBATIM
 )
 
-foreach(package IN ITEMS coj native-binary-tools game-package-tools benchmark-tools)
+foreach(package IN ITEMS coj ioj-binary-tools game-package-tools benchmark-tools)
   add_test(NAME ${package}
     COMMAND "${IOJ_CARGO_EXECUTABLE}" test --locked --package "${package}"
       --target-dir "${SANDBOX_RUST_TARGET_DIRECTORY}"

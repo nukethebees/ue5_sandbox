@@ -5,33 +5,32 @@ target_sources(ioj-headless
 )
 target_link_libraries(ioj-headless
   PRIVATE
-    native-simulation-benchmark-lib
+    ioj
 )
 ioj_copy_runtime_dependencies(ioj-headless)
 ioj_enable_warnings(ioj-headless)
-ioj_apply_native_abi(ioj-headless)
+ioj_apply_abi(ioj-headless)
 set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 if(WIN32)
-  add_library(native-player-input STATIC)
-  target_sources(native-player-input
+  target_sources(ioj
     PRIVATE
       input/input_system.cpp
       input/physical/physical_input_system.cpp
   )
-  target_include_directories(native-player-input
+  target_include_directories(ioj
     PUBLIC
-      ..
       include
+    PRIVATE
+      ..
   )
-  target_compile_definitions(native-player-input PUBLIC SDL_MAIN_HANDLED)
-  target_link_libraries(native-player-input
-    PUBLIC
-      native-simulation
-      native-presentation-bridge
-      SDL3::SDL3-static
+  set_source_files_properties(input/input_system.cpp input/physical/physical_input_system.cpp
+    TARGET_DIRECTORY ioj
+    PROPERTIES
+      COMPILE_DEFINITIONS SDL_MAIN_HANDLED
+      SKIP_PRECOMPILE_HEADERS ON
   )
-  ioj_enable_warnings(native-player-input)
+  target_link_libraries(ioj PRIVATE SDL3::SDL3-static)
   add_subdirectory(tests)
 endif()
 
@@ -39,14 +38,15 @@ if(NOT IOJ_WITH_UNREAL)
   return()
 endif()
 
-add_executable(IojPlayer WIN32)
-add_dependencies(IojPlayer game-version)
-set_target_properties(IojPlayer PROPERTIES OUTPUT_NAME ioj)
-target_include_directories(IojPlayer
+add_executable(ioj-game WIN32)
+add_dependencies(ioj-game game-version)
+set_target_properties(ioj-game PROPERTIES OUTPUT_NAME ioj)
+target_include_directories(ioj-game
   PRIVATE
+    ..
     "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
-target_sources(IojPlayer
+target_sources(ioj-game
   PRIVATE
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
@@ -67,35 +67,24 @@ target_sources(IojPlayer
     windows/system.cpp
     windows/system_capabilities.cpp
 )
-target_link_options(IojPlayer
+target_compile_definitions(ioj-game PRIVATE SDL_MAIN_HANDLED)
+target_link_options(ioj-game
   PRIVATE
     /ENTRY:mainCRTStartup
 )
-target_link_libraries(IojPlayer
+target_link_libraries(ioj-game
   PRIVATE
-    native-simulation-benchmark-lib
+    ioj
     ioj::unreal_game
     CLI11::CLI11
     CpuFeatures::cpu_features
-    native-player-input
-    TBB::tbb
+    SDL3::SDL3-static
     advapi32
     comctl32
-    native-level-authoring-s7
-    native-profiles
-    native-presentation
-    native-presentation-bridge
-    native-simulation
-    sandbox::profiling-api
-    sandbox::profiling
-    sbx-mimalloc
-    native-levels
-    native-core
-    ioj_build_configuration
     shell32
     ole32
     uuid
     user32
 )
 # FSandboxCoreModule owns the game process's profiler lifetime.
-ioj_copy_runtime_dependencies(IojPlayer)
+ioj_copy_runtime_dependencies(ioj-game)

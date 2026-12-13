@@ -1,14 +1,14 @@
 ioj_find_llvm_tool(SBX_LLVM_NM llvm-nm)
 ioj_find_llvm_tool(SBX_LLVM_READOBJ llvm-readobj)
 
-set(SBX_MIMALLOC_ROOT "${PROJECT_SOURCE_DIR}/native/third_party/mimalloc")
+set(SBX_MIMALLOC_ROOT "${PROJECT_SOURCE_DIR}/ioj/third_party/mimalloc")
 set(SBX_MIMALLOC_SOURCE "${SBX_MIMALLOC_ROOT}/src/static.c")
 set(SBX_MIMALLOC_PREFIX_HEADER
   "${CMAKE_CURRENT_BINARY_DIR}/generated/sbx_mimalloc_prefix.h"
 )
 sandbox_add_rust_host_tool(
-  native-binary-tools
-  IOJ_NATIVE_BINARY_TOOLS
+  ioj-binary-tools
+  IOJ_BINARY_TOOLS
 )
 
 set_source_files_properties("${SBX_MIMALLOC_SOURCE}" PROPERTIES LANGUAGE CXX)
@@ -29,121 +29,120 @@ function(configure_sbx_mimalloc_object target)
       MI_STATIC_LIB=1
       MI_WIN_NOREDIRECT=1
   )
-  ioj_apply_native_abi(${target})
+  ioj_apply_abi(${target})
   set_property(TARGET ${target} PROPERTY POSITION_INDEPENDENT_CODE ON)
 endfunction()
 
-add_library(sbx-mimalloc-prefix-probe OBJECT "${SBX_MIMALLOC_SOURCE}")
-set_target_properties(sbx-mimalloc-prefix-probe PROPERTIES UNITY_BUILD OFF)
-configure_sbx_mimalloc_object(sbx-mimalloc-prefix-probe)
+add_library(ioj-mimalloc-prefix-probe OBJECT "${SBX_MIMALLOC_SOURCE}")
+set_target_properties(ioj-mimalloc-prefix-probe PROPERTIES UNITY_BUILD OFF)
+configure_sbx_mimalloc_object(ioj-mimalloc-prefix-probe)
 
 add_custom_command(
   OUTPUT "${SBX_MIMALLOC_PREFIX_HEADER}"
-  COMMAND "${IOJ_NATIVE_BINARY_TOOLS}" mimalloc-symbols generate
+  COMMAND "${IOJ_BINARY_TOOLS}" mimalloc-symbols generate
     --nm "${SBX_LLVM_NM}"
     --readobj "${SBX_LLVM_READOBJ}"
     --output "${SBX_MIMALLOC_PREFIX_HEADER}"
-    $<TARGET_OBJECTS:sbx-mimalloc-prefix-probe>
-  DEPENDS $<TARGET_OBJECTS:sbx-mimalloc-prefix-probe> "${IOJ_NATIVE_BINARY_TOOLS}" native-binary-tools-host
+    $<TARGET_OBJECTS:ioj-mimalloc-prefix-probe>
+  DEPENDS $<TARGET_OBJECTS:ioj-mimalloc-prefix-probe> "${IOJ_BINARY_TOOLS}" ioj-binary-tools-host
   COMMAND_EXPAND_LISTS
   VERBATIM
 )
-add_custom_target(sbx-mimalloc-prefix-header DEPENDS "${SBX_MIMALLOC_PREFIX_HEADER}")
+add_custom_target(ioj-mimalloc-prefix-header DEPENDS "${SBX_MIMALLOC_PREFIX_HEADER}")
 
-add_library(sbx-mimalloc-implementation OBJECT "${SBX_MIMALLOC_SOURCE}")
-set_target_properties(sbx-mimalloc-implementation PROPERTIES UNITY_BUILD OFF)
-configure_sbx_mimalloc_object(sbx-mimalloc-implementation)
-target_compile_definitions(sbx-mimalloc-implementation
+add_library(ioj-mimalloc-implementation OBJECT "${SBX_MIMALLOC_SOURCE}")
+set_target_properties(ioj-mimalloc-implementation PROPERTIES UNITY_BUILD OFF)
+configure_sbx_mimalloc_object(ioj-mimalloc-implementation)
+target_compile_definitions(ioj-mimalloc-implementation
   PRIVATE
     SBX_MIMALLOC_PREFIXED_LINKER_INCLUDES=1
 )
-add_dependencies(sbx-mimalloc-implementation sbx-mimalloc-prefix-header)
+add_dependencies(ioj-mimalloc-implementation ioj-mimalloc-prefix-header)
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(sbx-mimalloc-implementation
+  target_compile_options(ioj-mimalloc-implementation
     PRIVATE
       /Zl
       "/FI${SBX_MIMALLOC_PREFIX_HEADER}"
   )
 else()
-  target_compile_options(sbx-mimalloc-implementation
+  target_compile_options(ioj-mimalloc-implementation
     PRIVATE
       -fno-autolink
       -include "${SBX_MIMALLOC_PREFIX_HEADER}"
   )
 endif()
 
-set(SBX_MIMALLOC_AUDIT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/sbx-mimalloc-symbol-audit.stamp")
+set(SBX_MIMALLOC_AUDIT_STAMP "${CMAKE_CURRENT_BINARY_DIR}/ioj-mimalloc-symbol-audit.stamp")
 add_custom_command(
   OUTPUT "${SBX_MIMALLOC_AUDIT_STAMP}"
-  COMMAND "${IOJ_NATIVE_BINARY_TOOLS}" mimalloc-symbols verify
+  COMMAND "${IOJ_BINARY_TOOLS}" mimalloc-symbols verify
     --nm "${SBX_LLVM_NM}"
     --readobj "${SBX_LLVM_READOBJ}"
-    $<TARGET_OBJECTS:sbx-mimalloc-implementation>
+    $<TARGET_OBJECTS:ioj-mimalloc-implementation>
   COMMAND "${CMAKE_COMMAND}" -E touch "${SBX_MIMALLOC_AUDIT_STAMP}"
-  DEPENDS $<TARGET_OBJECTS:sbx-mimalloc-implementation> "${IOJ_NATIVE_BINARY_TOOLS}"
-    sbx-mimalloc-implementation native-binary-tools-host
+  DEPENDS $<TARGET_OBJECTS:ioj-mimalloc-implementation> "${IOJ_BINARY_TOOLS}"
+    ioj-mimalloc-implementation ioj-binary-tools-host
   COMMAND_EXPAND_LISTS
   VERBATIM
 )
-add_custom_target(sbx-mimalloc-symbol-audit DEPENDS "${SBX_MIMALLOC_AUDIT_STAMP}")
+add_custom_target(ioj-mimalloc-symbol-audit DEPENDS "${SBX_MIMALLOC_AUDIT_STAMP}")
 
-add_library(sbx-mimalloc STATIC)
-add_library(sandbox::mimalloc ALIAS sbx-mimalloc)
-set_target_properties(sbx-mimalloc PROPERTIES UNITY_BUILD OFF)
-target_sources(sbx-mimalloc
+add_library(ioj-mimalloc SHARED)
+set_target_properties(ioj-mimalloc PROPERTIES UNITY_BUILD OFF)
+target_sources(ioj-mimalloc
   PRIVATE
     src/memory_resource.cpp
-    $<TARGET_OBJECTS:sbx-mimalloc-implementation>
+    $<TARGET_OBJECTS:ioj-mimalloc-implementation>
 )
-target_include_directories(sbx-mimalloc
+target_include_directories(ioj-mimalloc
   PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
   PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
 )
-target_include_directories(sbx-mimalloc SYSTEM
+target_include_directories(ioj-mimalloc SYSTEM
   PRIVATE
     "${SBX_MIMALLOC_ROOT}/include"
 )
-target_link_libraries(sbx-mimalloc
-  PUBLIC
-    ioj::cxx_standard ioj::cxx_conformance psapi shell32 user32 advapi32 bcrypt
+target_link_libraries(ioj-mimalloc
   PRIVATE
-    sandbox::native_defaults
-    sandbox::profiling
+    ioj_defaults
+    psapi shell32 user32 advapi32 bcrypt
 )
-ioj_enable_warnings(sbx-mimalloc)
+target_compile_definitions(ioj-mimalloc PRIVATE IOJ_MIMALLOC_EXPORTS)
+if(IOJ_WITH_TRACY)
+  target_compile_definitions(ioj-mimalloc PRIVATE IOJ_WITH_TRACY)
+  target_include_directories(ioj-mimalloc PRIVATE ../profiling/include)
+  target_link_libraries(ioj-mimalloc PRIVATE Tracy::TracyClient)
+endif()
+ioj_apply_abi(ioj-mimalloc)
+ioj_enable_warnings(ioj-mimalloc)
+add_dependencies(ioj-mimalloc ioj-mimalloc-symbol-audit)
 
-add_dependencies(sbx-mimalloc sbx-mimalloc-symbol-audit)
-
-set_target_properties(sbx-mimalloc PROPERTIES
-  OUTPUT_NAME SandboxMimalloc
-)
 if(IOJ_WITH_UNREAL)
-  target_link_libraries(sbx-mimalloc-prefix-probe
+  target_link_libraries(ioj-mimalloc-prefix-probe
     PRIVATE
       ioj::unreal_avx2
   )
-  target_link_libraries(sbx-mimalloc-implementation
+  target_link_libraries(ioj-mimalloc-implementation
     PRIVATE
       ioj::unreal_avx2
   )
-  target_link_libraries(sbx-mimalloc
+  target_link_libraries(ioj-mimalloc
     PRIVATE
       ioj::unreal_avx2
   )
-  ioj_unreal_output(SbxMimalloc sbx-mimalloc)
 endif()
 
-add_executable(sbx-mimalloc-tests tests/memory_tests.cpp)
-ioj_stage_runtime_dependencies(sbx-mimalloc-tests)
-target_link_libraries(sbx-mimalloc-tests
+add_executable(ioj-mimalloc-tests tests/memory_tests.cpp)
+ioj_stage_runtime_dependencies(ioj-mimalloc-tests)
+target_link_libraries(ioj-mimalloc-tests
   PRIVATE
-    sandbox::mimalloc
-    sandbox::native_defaults
+    ioj-mimalloc
+    ioj_defaults
 )
-ioj_enable_warnings(sbx-mimalloc-tests)
-ioj_apply_native_abi(sbx-mimalloc-tests)
+ioj_enable_warnings(ioj-mimalloc-tests)
+ioj_apply_abi(ioj-mimalloc-tests)
 
-add_test(NAME sbx-mimalloc-tests COMMAND sbx-mimalloc-tests)
-set_tests_properties(sbx-mimalloc-tests PROPERTIES LABELS "unit;all;native;sbx-mimalloc")
+add_test(NAME ioj-mimalloc-tests COMMAND ioj-mimalloc-tests)
+set_tests_properties(ioj-mimalloc-tests PROPERTIES LABELS "unit;all;ioj;ioj-mimalloc")

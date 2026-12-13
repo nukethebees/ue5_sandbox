@@ -6,7 +6,7 @@
 #include <array>
 #include <cstdint>
 
-TEST(NativeCountdown, DecrementsAndPeriodicallyClamps) {
+TEST(IojCountdown, DecrementsAndPeriodicallyClamps) {
     std::array<std::int8_t, 3> counters{1, 0, -1};
     std::int8_t cleaner{1};
 
@@ -16,7 +16,7 @@ TEST(NativeCountdown, DecrementsAndPeriodicallyClamps) {
     EXPECT_EQ(cleaner, 0);
 }
 
-TEST(NativeCountdown, PeriodicCountdownSaturatesAtZero) {
+TEST(IojCountdown, PeriodicCountdownSaturatesAtZero) {
     std::array<std::int16_t, 3> counters{2, 5, 0};
 
     ioj::tick_periodic_countdowns<std::int16_t>(counters, 3);
@@ -24,7 +24,7 @@ TEST(NativeCountdown, PeriodicCountdownSaturatesAtZero) {
     EXPECT_EQ(counters, (std::array<std::int16_t, 3>{0, 2, 0}));
 }
 
-TEST(NativePeriodicTickCountdown, UsesIndividualPeriods) {
+TEST(IojPeriodicTickCountdown, UsesIndividualPeriods) {
     ioj::PeriodicTickCountdown8 countdown;
     countdown.add_started(ioj::Positive<std::int8_t>::make(2));
     countdown.add_started(ioj::Positive<std::int8_t>::make(4));

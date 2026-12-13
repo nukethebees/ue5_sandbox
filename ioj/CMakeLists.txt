@@ -1,76 +1,72 @@
 if(WIN32 AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
-  message(FATAL_ERROR "Native libraries require an MSVC-compatible ABI on Windows.")
+  message(FATAL_ERROR "Ioj libraries require an MSVC-compatible ABI on Windows.")
 endif()
 
-function(ioj_unreal_output component)
-  if(IOJ_WITH_UNREAL)
-    set(directory "${PROJECT_SOURCE_DIR}/out/native-libs/${component}/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}")
-    foreach(target IN LISTS ARGN)
-      set_target_properties(${target} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${directory}")
-      get_target_property(type ${target} TYPE)
-      if(type STREQUAL "SHARED_LIBRARY")
-        set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${directory}")
-      endif()
-    endforeach()
-  endif()
-endfunction()
-
-add_library(sandbox_native_no_rtti INTERFACE)
-add_library(sandbox::native_no_rtti ALIAS sandbox_native_no_rtti)
-target_compile_options(sandbox_native_no_rtti INTERFACE
+add_library(ioj_no_rtti INTERFACE)
+target_compile_options(ioj_no_rtti INTERFACE
   "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/GR->"
   "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-rtti>"
 )
 
-add_library(sandbox_native_defaults INTERFACE)
-add_library(sandbox::native_defaults ALIAS sandbox_native_defaults)
-target_link_libraries(sandbox_native_defaults INTERFACE
-  sandbox::native_no_rtti
+add_library(ioj_defaults INTERFACE)
+target_link_libraries(ioj_defaults INTERFACE
+  ioj_no_rtti
   ioj::cxx_standard
   ioj::cxx_conformance
-  ioj::native_abi
+  ioj::abi
   ioj::asan
 )
 
-add_library(native-core-headers INTERFACE)
-target_include_directories(native-core-headers
+add_library(ioj-core-headers INTERFACE)
+target_include_directories(ioj-core-headers
   INTERFACE
     core/include
 )
 
-# Apply privately after all native targets exist. The S7 wrapper is first-party, while
+# Apply privately after all ioj targets exist. The S7 wrapper is first-party, while
 # the two mimalloc objects compile the vendored allocator directly as C++.
-function(ioj_apply_native_directory_policy directory)
+function(ioj_apply_directory_policy directory)
   get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
   foreach(target IN LISTS targets)
     get_target_property(type "${target}" TYPE)
     if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$"
-       AND NOT target MATCHES "^sbx-mimalloc-(implementation|prefix-probe)$")
+       AND NOT target MATCHES "^ioj-mimalloc-(implementation|prefix-probe)$")
       target_link_libraries("${target}"
         PRIVATE
-          "$<BUILD_LOCAL_INTERFACE:ioj::native_policy>"
+          "$<BUILD_LOCAL_INTERFACE:ioj::policy>"
       )
     endif()
   endforeach()
   get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
   foreach(child IN LISTS children)
-    if(NOT child MATCHES "/native/third_party(/|$)")
-      ioj_apply_native_directory_policy("${child}")
+    if(NOT child MATCHES "/ioj/third_party(/|$)")
+      ioj_apply_directory_policy("${child}")
     endif()
   endforeach()
 endfunction()
 
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(lispb)
-  if(IOJ_NATIVE_POLICY_AVAILABLE)
-    ioj_apply_native_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
+  if(IOJ_POLICY_AVAILABLE)
+    ioj_apply_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
   endif()
   return()
 endif()
 
-add_library(ioj_build_configuration INTERFACE)
-target_compile_definitions(ioj_build_configuration
-  INTERFACE
+add_library(ioj STATIC)
+target_link_libraries(ioj
+  PUBLIC
+    ioj_defaults
+    ioj-core-headers
+    ioj-mimalloc
+    TBB::tbb
+  PRIVATE
+    ioj::core_pch
+)
+ioj_enable_warnings(ioj)
+ioj_apply_abi(ioj)
+target_compile_definitions(ioj
+  PUBLIC
     IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
 )
 
@@ -82,7 +78,7 @@ if(IOJ_WITH_UNREAL)
     set(IOJ_WITH_TRACY ON)
   endif()
 else()
-  option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone native targets" ON)
+  option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
   set(IOJ_WITH_TRACY ${IOJ_ENABLE_PROFILING})
 endif()
 if(IOJ_WITH_TRACY)
@@ -96,32 +92,47 @@ if(IOJ_WITH_TRACY)
 
   find_package(Threads REQUIRED)
   add_subdirectory(third_party/tracy EXCLUDE_FROM_ALL)
-  ioj_apply_native_abi(TracyClient)
+  ioj_apply_abi(TracyClient)
   target_link_libraries(TracyClient PRIVATE "$<BUILD_LOCAL_INTERFACE:ioj::asan>")
 
   target_compile_options(TracyClient PRIVATE -Wno-format -Wno-unused-value)
   set_target_properties(TracyClient PROPERTIES OUTPUT_NAME SandboxTracyClient)
-
-  ioj_unreal_output(Tracy TracyClient)
 endif()
 
-add_custom_target(native-tests
+add_custom_target(ioj-tests
   DEPENDS
     codegen-tests
     kernel-codegen-tests
-    sbx-mimalloc-tests
+    ioj-mimalloc-tests
     slate-codegen-tests
     check-generated-code
 )
-set_property(TARGET native-tests PROPERTY FOLDER "Sandbox/Native/Tests")
+set_property(TARGET ioj-tests PROPERTY FOLDER "Ioj/Tests")
 
-function(ioj_native_test target label)
-  target_link_libraries(${target} PRIVATE GTest::gtest_main)
+function(ioj_test target label)
+  target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/core/tests/include")
+  target_link_libraries(${target}
+    PRIVATE
+      ioj
+      GTest::gtest_main
+  )
+  ioj_stage_runtime_dependencies(${target})
   ioj_enable_warnings(${target})
-  ioj_apply_native_abi(${target})
+  ioj_apply_abi(${target})
   add_test(NAME ${target} COMMAND ${target})
-  set_tests_properties(${target} PROPERTIES LABELS "unit;all;native;${label}")
-  add_dependencies(native-tests ${target})
+  set_tests_properties(${target} PROPERTIES LABELS "unit;all;ioj;${label}")
+  add_dependencies(ioj-tests ${target})
+endfunction()
+
+function(ioj_unreal_avx2_sources)
+  if(IOJ_WITH_UNREAL)
+    set_source_files_properties(${ARGN}
+      TARGET_DIRECTORY ioj
+      PROPERTIES
+        SKIP_PRECOMPILE_HEADERS ON
+        COMPILE_OPTIONS "$<TARGET_PROPERTY:ioj_unreal_avx2,INTERFACE_COMPILE_OPTIONS>"
+    )
+  endif()
 endfunction()
 
 add_subdirectory(profiling)
@@ -139,8 +150,24 @@ add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
 add_subdirectory(shaders)
-add_subdirectory(player)
+add_subdirectory(app)
 
-if(IOJ_NATIVE_POLICY_AVAILABLE)
-  ioj_apply_native_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
+if(IOJ_WITH_UNREAL)
+  set(configuration "${UE_CONFIGURATION}")
+  if(IOJ_SHIPPING_BENCHMARKING)
+    set(configuration ShippingBenchmarking)
+  endif()
+  set(ioj_output "${PROJECT_SOURCE_DIR}/out/ioj/${UE_PLATFORM}/${configuration}")
+  set(outputs ioj ioj-mimalloc tbb hwy)
+  if(IOJ_WITH_TRACY)
+    list(APPEND outputs TracyClient)
+  endif()
+  set_target_properties(${outputs} PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${ioj_output}"
+    RUNTIME_OUTPUT_DIRECTORY "${ioj_output}"
+  )
+endif()
+
+if(IOJ_POLICY_AVAILABLE)
+  ioj_apply_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
 endif()

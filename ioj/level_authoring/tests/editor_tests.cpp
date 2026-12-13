@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 namespace ioj::levels::authoring::tests {
-TEST(NativeEditorIdentifiers, CanonicalizesAsciiSymbols) {
+TEST(IojEditorIdentifiers, CanonicalizesAsciiSymbols) {
     struct Case {
         std::string_view input;
         std::string_view expected;

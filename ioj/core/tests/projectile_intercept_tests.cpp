@@ -46,7 +46,7 @@ constexpr InterceptCase scalar_intercept_cases[]{
     {{}, {10, 0, 0}, {-5, 5, 0}, 5, 2},
     {{}, {10, 0, 0}, {-10, 0, 0}, 5, 2.f / 3.f},
 };
-INSTANTIATE_TEST_SUITE_P(NativeCoreProjectileIntercept,
+INSTANTIATE_TEST_SUITE_P(IojCoreProjectileIntercept,
                          ScalarIntercept,
                          testing::ValuesIn(scalar_intercept_cases));
 
@@ -64,11 +64,11 @@ constexpr InterceptCase rejected_intercept_cases[]{
     {{}, {10, 0, 0}, {0, 10, 0}, 5, 0},
     {{3, 4, 5}, {3, 4, 5}, {1, 2, 3}, 20, 0},
 };
-INSTANTIATE_TEST_SUITE_P(NativeCoreProjectileIntercept,
+INSTANTIATE_TEST_SUITE_P(IojCoreProjectileIntercept,
                          RejectedIntercept,
                          testing::ValuesIn(rejected_intercept_cases));
 
-TEST(NativeCoreProjectileIntercept, BatchImplementationsMatchExpectedResults) {
+TEST(IojCoreProjectileIntercept, BatchImplementationsMatchExpectedResults) {
     std::array<float, 5> const shooter_x{100.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     std::array<float, 5> const shooter_y{-50.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     std::array<float, 5> const shooter_z{25.0f, 0.0f, 0.0f, 0.0f, 0.0f};

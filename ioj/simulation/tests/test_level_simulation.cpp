@@ -143,7 +143,7 @@ void kill_enemy(LevelSim& simulation) {
 // Initialization and spatial queries
 /* **************************************** */
 
-TEST(NativeSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeometry) {
+TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeometry) {
     auto const root{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts"};
     auto settings{levels::authoring::DefinitionReader{root}
                       .read_settings_file(root / "Settings/level-defaults.scm")
@@ -189,7 +189,7 @@ TEST(NativeSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGe
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
 }
 
-TEST(NativeSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
+TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
     auto data{make_simulation_data(make_fixture())};
     auto& bounds{data.collision.entity_bounds};
     bounds.set_centre(EntityType::CapitalShip, {110.f, -30.f, 55.f});
@@ -212,7 +212,7 @@ TEST(NativeSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
     EXPECT_EQ(column.heading.z(), 0.f);
 }
 
-TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
+TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     auto definition{
         ioj::levels::authoring::tests::read_test_level(levels::authoring::DefinitionReader{}, R"(
       (level :id 'geometry :title "Geometry"
@@ -228,7 +228,7 @@ TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     }));
 }
 
-TEST(NativeSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
+TEST(IojSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
     auto data{make_scheduled_acquisition_battle()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
@@ -250,7 +250,7 @@ TEST(NativeSimulation, ThinkingDiscoversScheduledSpawnOnFollowingTick) {
               simulation.capital_ships().get_entities().entity_ids()[1]);
 }
 
-TEST(NativeSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {
+TEST(IojSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{make_scheduled_acquisition_battle().compile(),
                         *std::pmr::new_delete_resource(),
@@ -268,7 +268,7 @@ TEST(NativeSimulation, QueryScratchMemoryIsReleasedAfterTheTick) {
         << "No turret scratch allocation survives the reset";
 }
 
-TEST(NativeSimulation, LevelSimReturnsAllocationsToItsUpstream) {
+TEST(IojSimulation, LevelSimReturnsAllocationsToItsUpstream) {
     constexpr std::size_t frame_capacity{1024 * 1024};
     GameMemory upstream{*std::pmr::new_delete_resource()};
     auto data{make_battle()};
@@ -291,7 +291,7 @@ TEST(NativeSimulation, LevelSimReturnsAllocationsToItsUpstream) {
     EXPECT_EQ(upstream.stats().live_bytes, 0u);
 }
 
-TEST(NativeSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) {
+TEST(IojSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) {
     auto data{make_battle()};
     data.logic.expressions = {data.logic.payloads.add(levels::EntityReachedPositionExpr{
                                   data.entities[0].id,
@@ -321,7 +321,7 @@ TEST(NativeSimulation, PositionSamplesCanBecomeFalseWhileLatchRemembersArrival) 
     EXPECT_TRUE(simulation.conditions().result(gone));
 }
 
-TEST(NativeSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects) {
+TEST(IojSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects) {
     auto data{make_battle()};
     data.logic.expressions = {data.logic.payloads.add(levels::AllExpr{})};
     data.logic.rules = {{0,
@@ -345,7 +345,7 @@ TEST(NativeSimulation, FirstDispatchedWinDeterminesResultAndStrandsOtherEffects)
     EXPECT_EQ(simulation.events().tick_end_events().size(), 3);
 }
 
-TEST(NativeSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumedEvents) {
+TEST(IojSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumedEvents) {
     auto data{make_unspawned_battle()};
     auto& definitions{data.level_events};
     auto const first{definitions.add_spawn_event({0, 1})};
@@ -373,7 +373,7 @@ TEST(NativeSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumed
     EXPECT_EQ(ledger.issued_counts()[EntityType::CapitalShip], 2);
 }
 
-TEST(NativeSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendingEvents) {
+TEST(IojSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendingEvents) {
     auto data{make_scheduled_battle().compile()};
     auto& definitions{data.level_events};
     auto const second{definitions.add_stop_event(RunEndReason::WorldEnd)};
@@ -419,7 +419,7 @@ TEST(NativeSimulation, QuantizedTerminalEventsDispatchInFifoOrderAndRetainPendin
     EXPECT_FALSE(simulation.stop_run(RunEndReason::WorldEnd));
 }
 
-TEST(NativeSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
+TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     auto data{make_scheduled_battle()};
     data.logic.timer_count = 1;
     data.logic.expressions = {data.logic.payloads.add(levels::TimerElapsedExpr{0})};
@@ -441,7 +441,7 @@ TEST(NativeSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     EXPECT_EQ(record->tick, SimTick{2});
 }
 
-TEST(NativeSimulation, ZeroDurationStopsOnFirstTick) {
+TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {
     auto data{make_battle_config().compile()};
     add_duration_limit(data, Duration::make(0));
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
@@ -454,7 +454,7 @@ TEST(NativeSimulation, ZeroDurationStopsOnFirstTick) {
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{1});
 }
 
-TEST(NativeSimulation, InitialAndTriggeredTimerStartsUseDispatchWithoutAdvancingLogicDuringSetup) {
+TEST(IojSimulation, InitialAndTriggeredTimerStartsUseDispatchWithoutAdvancingLogicDuringSetup) {
     auto data{make_battle()};
     data.runtime.clock_settings.tick_rate = Frequency::make(10);
     auto& definitions{data.runtime.level_events};
@@ -497,7 +497,7 @@ TEST(NativeSimulation, InitialAndTriggeredTimerStartsUseDispatchWithoutAdvancing
                                    std::array{initial_start, later_start, stop}));
 }
 
-TEST(NativeSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTerminalDispatch) {
+TEST(IojSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTerminalDispatch) {
     auto data{make_unspawned_battle()};
     auto& definitions{data.level_events};
     auto const first_spawn{definitions.add_spawn_event({0, 1})};
@@ -533,7 +533,7 @@ TEST(NativeSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTer
         std::ranges::equal(simulation.events().pending_tick_end_events(), std::array{stranded}));
 }
 
-TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases) {
+TEST(IojSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases) {
     auto data{make_unspawned_battle()};
     auto const timer{data.timers.add()};
     auto const elapsed{data.conditions.add_timer_elapsed(timer)};
@@ -563,7 +563,7 @@ TEST(NativeSimulation, RuntimeDefinitionsAndTriggersExecuteInTheirExistingPhases
     EXPECT_TRUE(std::ranges::equal(events.tick_end_events(), std::array{start, pause, win}));
 }
 
-TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
+TEST(IojSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
     auto data{make_battle()};
     data.entities[0].initial_spawn_delay = NonNegativeFinite<float>{0.f};
     data.runtime.column_launch_count = 1;
@@ -622,7 +622,7 @@ TEST(NativeSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) 
     EXPECT_EQ(executors.current_instructions[index], manager.first_instruction(green));
 }
 
-TEST(NativeSimulation, RunsWithoutACompletionOrDurationEvent) {
+TEST(IojSimulation, RunsWithoutACompletionOrDurationEvent) {
     auto data{make_battle_config()};
     data.runtime.clock_settings.tick_rate = Frequency::make(10);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
@@ -635,7 +635,7 @@ TEST(NativeSimulation, RunsWithoutACompletionOrDurationEvent) {
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{10});
 }
 
-TEST(NativeSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
+TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     auto data{make_scheduled_battle().compile()};
     std::array const pause{EventHandle{0, EventKind::Pause}};
     add_timed_events(data, Duration::make(0.21), pause);
@@ -676,7 +676,7 @@ TEST(NativeSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     EXPECT_EQ(record->tick, SimTick{5});
 }
 
-TEST(NativeSimulation, LaserFrameOutputsTest) {
+TEST(IojSimulation, LaserFrameOutputsTest) {
     auto data{make_battle()};
     data.runtime.clock_settings.tick_rate = ioj::Frequency::make(10.0);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
@@ -722,7 +722,7 @@ TEST(NativeSimulation, LaserFrameOutputsTest) {
         << "Next frame does not repeat consumed impacts";
 }
 
-TEST(NativeSimulation, LevelSimCollisionBoundsTest) {
+TEST(IojSimulation, LevelSimCollisionBoundsTest) {
     auto data{make_battle()};
     std::array<WorldAABB, 1> static_bounds{
         WorldAABB{{{-10.f, 490.f, -10.f}}, {{10.f, 510.f, 10.f}}}};
@@ -752,7 +752,7 @@ TEST(NativeSimulation, LevelSimCollisionBoundsTest) {
     EXPECT_EQ(current_static_bounds.view_max_points()[0].y(), 510.f);
 }
 
-TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
+TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     auto data{make_battle()};
     add_player_spawn(data, {});
     add_turret_spawn(data,
@@ -799,7 +799,7 @@ TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
     EXPECT_EQ(turrets.num(), 2) << "Both compiled turrets are registered";
 }
 
-TEST(NativeSimulation, PlayerPreservesPartialSpawnHealth) {
+TEST(IojSimulation, PlayerPreservesPartialSpawnHealth) {
     auto data{make_battle_config()};
     add_player_spawn(data, {});
     data.runtime.player->health = {Health{50}, Health{100}};
@@ -814,7 +814,7 @@ TEST(NativeSimulation, PlayerPreservesPartialSpawnHealth) {
     EXPECT_EQ(player->health(simulation.entity_tables()).max_health.value(), 100);
 }
 
-TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings) {
+TEST(IojSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings) {
     auto data{make_battle()};
     player::PlayerSpawnData player_spawn{};
     player_spawn.health = {Health{100}, Health{100}};
@@ -906,7 +906,7 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
     EXPECT_EQ(simulation.turrets().num_instances(), 2);
 }
 
-TEST(NativeSimulation, LevelSimOverlapResponseTest) {
+TEST(IojSimulation, LevelSimOverlapResponseTest) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{make_overlap_response_battle().compile(),
                         *std::pmr::new_delete_resource(),
@@ -937,7 +937,7 @@ TEST(NativeSimulation, LevelSimOverlapResponseTest) {
         << "Environmental overlap death gives no combat kill";
 }
 
-TEST(NativeSimulation, SimulationsKeepClocksAndEntitiesIndependent) {
+TEST(IojSimulation, SimulationsKeepClocksAndEntitiesIndependent) {
     std::optional<ioj::sim::LevelResult> first_tick_zero_result;
     LevelSim first{
         make_battle().compile(), *std::pmr::new_delete_resource(), first_tick_zero_result};

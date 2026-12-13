@@ -1,17 +1,18 @@
-add_library(native-presentation-interface INTERFACE)
-target_include_directories(native-presentation-interface
-  INTERFACE
+target_include_directories(ioj
+  PUBLIC
     include
-    ${PROJECT_SOURCE_DIR}/native/levels/lib/include
-    ${PROJECT_SOURCE_DIR}/native/profiles/lib/include
 )
-target_link_libraries(native-presentation-interface
-  INTERFACE
-    native-core-headers
-    native-gfx
-    sandbox::native_defaults
+target_sources(ioj
+  PRIVATE
+    src/audio_source_library.cpp
+    src/soft_target.cpp
+    src/entity_overlay.cpp
+    src/explosions.cpp
+    src/level_presentation_systems.cpp
+    src/observer_camera.cpp
+    src/hud_model.cpp
+    src/sparks.cpp
 )
 
 add_subdirectory(bridge)
-add_subdirectory(lib)
 add_subdirectory(tests)

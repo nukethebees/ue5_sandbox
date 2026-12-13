@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-TEST(NativeObserverCamera, AggregatesTargetsAndLooksBackAtTheirFocus) {
+TEST(IojObserverCamera, AggregatesTargetsAndLooksBackAtTheirFocus) {
     std::array<ioj::Vector3f, 2> const targets{{{10., 20., 30.}, {30., 40., 50.}}};
     auto const camera{
         ioj::presentation::make_observer_camera_transform(targets, {0., -2., 0.}, 100.)};
@@ -25,7 +25,7 @@ TEST(NativeObserverCamera, AggregatesTargetsAndLooksBackAtTheirFocus) {
     EXPECT_NEAR(observer.transform.rotator().pitch, 89.0, 1.e-3);
 }
 
-TEST(NativeObserverCamera, RejectsMissingOrDegenerateInputs) {
+TEST(IojObserverCamera, RejectsMissingOrDegenerateInputs) {
     std::array<ioj::Vector3f, 1> targets{{{1., 2., 3.}}};
     auto const make = [&](ioj::Vector3f direction, double distance) {
         return ioj::presentation::make_observer_camera_transform(targets, direction, distance);

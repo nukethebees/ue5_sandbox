@@ -1,66 +1,39 @@
-add_library(native-core STATIC)
-add_dependencies(native-core game-version)
-target_sources(native-core
+add_dependencies(ioj game-version)
+set(core_sources
+  src/fixed_tick.cpp
+  "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
+  src/rotator_math.cpp
+  src/transform3f.cpp
+  src/files.cpp
+  src/paths.cpp
+  src/require.cpp
+  src/rotator3d.cpp
+  src/display_name.cpp
+  src/trigonometry.cpp
+  src/frame_memory_resource.cpp
+  src/bump_resource.cpp
+  src/projectile_intercept.cpp
+  src/structural_diff.cpp
+)
+target_sources(ioj
   PRIVATE
-    src/fixed_tick.cpp
-    "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
-    src/rotator_math.cpp
-    src/transform3f.cpp
-    src/files.cpp
-    src/paths.cpp
-    src/require.cpp
-    src/rotator3d.cpp
-    src/display_name.cpp
-    src/trigonometry.cpp
-    src/frame_memory_resource.cpp
-    src/bump_resource.cpp
-    src/projectile_intercept.cpp
-    src/structural_diff.cpp
+    ${core_sources}
 )
 
-# Isolate code with link dependencies that only some Unreal modules consume.
+ioj_unreal_avx2_sources(${core_sources})
+
 set_source_files_properties(
   src/files.cpp
   src/frame_memory_resource.cpp
   src/bump_resource.cpp
   src/require.cpp
+  TARGET_DIRECTORY ioj
   PROPERTIES
     SKIP_UNITY_BUILD_INCLUSION ON
 )
 
-target_link_libraries(native-core
-  PUBLIC
-    native-core-headers
-    sandbox::native_defaults
-    TBB::tbb
-
-  PRIVATE
-    ioj::core_pch
-    sandbox::mimalloc
-    sandbox::profiling
-    "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::unreal_avx2>"
-)
-ioj_enable_warnings(native-core)
-
-set_target_properties(native-core PROPERTIES
-  OUTPUT_NAME SandboxNativeCore
-)
-ioj_unreal_output(Core native-core)
-
-add_executable(native-core-tests)
-add_library(native-test-support INTERFACE)
-target_include_directories(native-test-support
-  INTERFACE
-    tests/include
-)
-target_link_libraries(native-test-support
-  INTERFACE
-    native-core
-    GTest::gtest
-)
-ioj_stage_runtime_dependencies(native-core-tests)
-
-target_sources(native-core-tests
+add_executable(ioj-core-tests)
+target_sources(ioj-core-tests
   PRIVATE
     tests/display_name_tests.cpp
     tests/container_tests.cpp
@@ -78,13 +51,10 @@ target_sources(native-core-tests
     tests/vector3d_tests.cpp
 )
 
-ioj_native_test(native-core-tests native-core)
+ioj_test(ioj-core-tests ioj-core)
 
-target_link_libraries(native-core-tests
+target_link_libraries(ioj-core-tests
   PRIVATE
-    native-core
-    native-test-support
-    sandbox::native_defaults
     ioj::test_pch
 )
 
@@ -97,8 +67,8 @@ target_sources(structural-diff-reject-unsupported
 )
 target_link_libraries(structural-diff-reject-unsupported
   PRIVATE
-    native-core-headers
-    sandbox::native_defaults
+    ioj-core-headers
+    ioj_defaults
 )
 add_test(NAME StructuralDiffRejectsUnsupportedType
   COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
@@ -107,6 +77,6 @@ add_test(NAME StructuralDiffRejectsUnsupportedType
     -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
 )
 set_tests_properties(StructuralDiffRejectsUnsupportedType PROPERTIES
-  LABELS "all;native;native-core;codegen;compile-contract;subprocess"
+  LABELS "all;ioj;ioj-core;codegen;compile-contract;subprocess"
   RESOURCE_LOCK codegen-negative-build
 )

@@ -27,7 +27,7 @@ void expect_sequence(std::int32_t const begin, std::int32_t const end, std::int3
 }
 }
 
-TEST(NativeCoreLoopBounds, MatchesModuloReference) {
+TEST(IojCoreLoopBounds, MatchesModuloReference) {
     for (std::int32_t offset{}; offset < 24; ++offset) {
         expect_sequence(10, 20, offset);
     }

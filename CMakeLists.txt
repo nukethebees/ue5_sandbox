@@ -6,11 +6,11 @@ project(IsleOfJebbers
 )
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 24)
-  message(FATAL_ERROR "Native targets require Clang 24 or later.")
+  message(FATAL_ERROR "Ioj targets require Clang 24 or later.")
 endif()
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 include(cmake/compiler_cache.cmake)
-include(cmake/native_policy.cmake)
+include(cmake/policy.cmake)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
@@ -24,7 +24,7 @@ endif()
 
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(cmake)
-  add_subdirectory(native)
+  add_subdirectory(ioj)
   return()
 endif()
 
@@ -35,11 +35,9 @@ if(IOJ_SHIPPING_BENCHMARKING)
   if(NOT IOJ_WITH_UNREAL OR NOT UE_CONFIGURATION STREQUAL "Shipping")
     message(FATAL_ERROR "Shipping benchmarking requires the Unreal Shipping configuration")
   endif()
-  # Keep instrumented libraries separate from the release game's link inputs.
-  string(APPEND IOJ_NATIVE_TOOLCHAIN "-benchmarking")
 endif()
-option(IOJ_ENABLE_ASAN "Instrument native targets with AddressSanitizer" OFF)
-option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for native targets" OFF)
+option(IOJ_ENABLE_ASAN "Instrument ioj targets with AddressSanitizer" OFF)
+option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for ioj targets" OFF)
 option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their test/build dependencies" ON)
 option(IOJ_LISPB_ONLY "Configure only the shared Lispb host build driver" OFF)
 
@@ -76,7 +74,7 @@ sandbox_add_rust_host_tool(
 )
 
 set(IOJ_UNREAL_PROJECT_DIR "${PROJECT_SOURCE_DIR}/unreal")
-add_subdirectory(native)
+add_subdirectory(ioj)
 add_subdirectory(tools)
 add_subdirectory(lispb/materials)
 add_subdirectory(unreal)

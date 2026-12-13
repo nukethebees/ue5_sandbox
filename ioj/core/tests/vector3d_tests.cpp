@@ -96,7 +96,7 @@ struct UpperEulerAccessors {
 };
 }
 
-TEST(NativeCoreVector, ExplicitStructuralConversionsPreserveComponentsAndDefaults) {
+TEST(IojCoreVector, ExplicitStructuralConversionsPreserveComponentsAndDefaults) {
     using namespace ioj;
     using namespace numeric_conversion_test;
     auto const check{[]<typename Source>(Source const source) {
@@ -115,7 +115,7 @@ TEST(NativeCoreVector, ExplicitStructuralConversionsPreserveComponentsAndDefault
     static_assert(Quaternion4f{UpperFields{}}.z() == 3.75f);
 }
 
-TEST(NativeCoreVector, IndexedConversionsPreserveDimensionsAndDeduceScalarTypes) {
+TEST(IojCoreVector, IndexedConversionsPreserveDimensionsAndDeduceScalarTypes) {
     using namespace ioj;
     using namespace numeric_conversion_test;
     auto const check{[]<int N, typename T = float>() {
@@ -154,7 +154,7 @@ TEST(NativeCoreVector, IndexedConversionsPreserveDimensionsAndDeduceScalarTypes)
     static_assert(!IndexedComponents<IndexedSource<-1>>);
 }
 
-TEST(NativeCoreVector, ExplicitEulerConversionsDelegateToComponentConstruction) {
+TEST(IojCoreVector, ExplicitEulerConversionsDelegateToComponentConstruction) {
     using namespace ioj;
     using namespace numeric_conversion_test;
     auto const check{[]<typename Source>(Source const source) {
@@ -186,7 +186,7 @@ static_assert(ioj::Vector<int, 3>{1, 2, 3} < ioj::Vector<int, 3>{1, 2, 4});
 static_assert(std::same_as<decltype(std::declval<ioj::Vector3f&>().x()), float&>);
 static_assert(std::same_as<decltype(std::declval<ioj::Vector3f const&>().x()), float const&>);
 
-TEST(NativeCoreVector, MovesTowardsTargetWithoutOvershoot) {
+TEST(IojCoreVector, MovesTowardsTargetWithoutOvershoot) {
     auto const current{ioj::Vector3f{3.0, 4.0, 0.0}};
     auto const target{ioj::Vector3f{0.0, 0.0, 0.0}};
 
@@ -227,12 +227,12 @@ constexpr VectorDimensionsCase dimension_cases[]{
     {"PositiveInfinity", {std::numeric_limits<double>::infinity(), 2, 3}, {false, false}},
     {"NotANumber", {1, std::numeric_limits<double>::quiet_NaN(), 3}, {false, false}},
     {"NegativeInfinity", {1, 2, -std::numeric_limits<double>::infinity()}, {false, false}}};
-INSTANTIATE_TEST_SUITE_P(NativeCoreVector,
+INSTANTIATE_TEST_SUITE_P(IojCoreVector,
                          VectorDimensions,
                          testing::ValuesIn(dimension_cases),
                          [](auto const& info) { return std::string{info.param.name}; });
 
-TEST(NativeCoreVector, NaNComparisonIsUnordered) {
+TEST(IojCoreVector, NaNComparisonIsUnordered) {
     auto const nan{std::numeric_limits<double>::quiet_NaN()};
     ioj::Vector3f const unordered{nan, 0.0, 0.0};
     EXPECT_EQ(unordered <=> unordered, std::partial_ordering::unordered);

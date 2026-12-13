@@ -17,7 +17,7 @@ set(CACHE{UE_PLATFORM}
 
 set(CACHE{UE_CONFIGURATION}
   TYPE STRING
-  HELP "Unreal target configuration and native artifact configuration"
+  HELP "Unreal target configuration and ioj artifact configuration"
   VALUE Development
 )
 set_property(CACHE UE_CONFIGURATION PROPERTY STRINGS

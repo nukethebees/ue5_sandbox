@@ -1,24 +1,10 @@
-add_library(native-presentation-bridge STATIC)
-target_sources(native-presentation-bridge
+target_include_directories(ioj
+  PUBLIC
+    include
+)
+target_sources(ioj
   PRIVATE
     src/completed_level.cpp
     src/level_catalog.cpp
     src/level_frame.cpp
 )
-target_include_directories(native-presentation-bridge
-  PUBLIC
-    include
-)
-target_link_libraries(native-presentation-bridge
-  PUBLIC
-    native-presentation-interface
-  PRIVATE
-    native-presentation
-    native-simulation
-    sandbox::profiling-api
-    sandbox::profiling
-    native-profiles
-    native-level-authoring
-)
-ioj_apply_native_abi(native-presentation-bridge)
-ioj_enable_warnings(native-presentation-bridge)

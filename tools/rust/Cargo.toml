@@ -2,7 +2,7 @@
 resolver = "2"
 members = [
     "crates/coj",
-    "crates/native-binary-tools",
+    "crates/ioj-binary-tools",
     "crates/game-package-tools",
     "crates/benchmark-tools",
     "crates/test-support",

@@ -8,7 +8,6 @@ function(ioj_copy_runtime_dependencies target)
       VERBATIM
     )
   endif()
-
 endfunction()
 
 function(ioj_stage_runtime_dependencies target)
@@ -16,7 +15,7 @@ function(ioj_stage_runtime_dependencies target)
   if(IOJ_WITH_UNREAL AND IOJ_WITH_TRACY)
     target_sources(${target}
       PRIVATE
-        "${PROJECT_SOURCE_DIR}/native/profiling/src/executable_lifetime.cpp"
+        "${PROJECT_SOURCE_DIR}/ioj/profiling/src/executable_lifetime.cpp"
     )
     target_link_libraries(${target}
       PRIVATE

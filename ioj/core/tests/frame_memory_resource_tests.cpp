@@ -22,7 +22,7 @@
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
 
-namespace native_core_frame_memory_resource_tests {
+namespace ioj_core_frame_memory_resource_tests {
 struct alignas(256) OverAlignedValue {
     std::uint64_t value{};
 };
@@ -68,7 +68,7 @@ class CountingResource final : public std::pmr::memory_resource {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-TEST(NativeCoreFrameMemoryResource, AlignsAllocationsIncludingZeroSizedRequests) {
+TEST(IojCoreFrameMemoryResource, AlignsAllocationsIncludingZeroSizedRequests) {
     ioj::FrameMemoryResource resource{4096};
 
     auto* const byte{resource.allocate(1, 1)};
@@ -87,7 +87,7 @@ TEST(NativeCoreFrameMemoryResource, AlignsAllocationsIncludingZeroSizedRequests)
     resource.deallocate(byte, 1, 1);
 }
 
-TEST(NativeCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) {
+TEST(IojCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) {
     CountingResource upstream;
     {
         ioj::FrameMemoryResource resource{64, upstream};
@@ -109,7 +109,7 @@ TEST(NativeCoreFrameMemoryResource, ForwardsOverflowWithoutClaimingLocalMemory) 
     EXPECT_EQ(upstream.deallocation_count, 2);
 }
 
-TEST(NativeCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatistics) {
+TEST(IojCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatistics) {
     CountingResource upstream;
     ioj::FrameMemoryResource resource{256, upstream};
     auto* const exact{resource.allocate(256, 1)};
@@ -134,7 +134,7 @@ TEST(NativeCoreFrameMemoryResource, RecordsExactBoundaryOverflowAndFrameStatisti
     EXPECT_EQ(reset.last_frame_root_claim_count, 2);
 }
 
-TEST(NativeCoreFrameMemoryResource, ReclaimsPhasesWhilePreservingFrameTotals) {
+TEST(IojCoreFrameMemoryResource, ReclaimsPhasesWhilePreservingFrameTotals) {
     ioj::FrameMemoryResource resource{512};
 
     auto* const first{resource.allocate(128, 16)};
@@ -156,7 +156,7 @@ TEST(NativeCoreFrameMemoryResource, ReclaimsPhasesWhilePreservingFrameTotals) {
     EXPECT_EQ(reset.last_frame_root_claim_count, 2);
 }
 
-TEST(NativeCoreFrameMemoryResource, MakesConcurrentNonOverlappingClaims) {
+TEST(IojCoreFrameMemoryResource, MakesConcurrentNonOverlappingClaims) {
     constexpr std::int32_t thread_count{8};
     constexpr std::int32_t allocations_per_thread{64};
     constexpr std::size_t allocation_bytes{37};
@@ -213,7 +213,7 @@ TEST(NativeCoreFrameMemoryResource, MakesConcurrentNonOverlappingClaims) {
     EXPECT_EQ(resource.stats().outstanding_allocation_count, 0);
 }
 
-TEST(NativeCoreFrameMemoryResource, TracksFrameArraysWithoutDefaultResourceFallback) {
+TEST(IojCoreFrameMemoryResource, TracksFrameArraysWithoutDefaultResourceFallback) {
     ASSERT_EQ(TrackedValue::live_count, 0);
     CountingResource fallback;
     auto* const previous_default{std::pmr::set_default_resource(&fallback)};
@@ -235,7 +235,7 @@ TEST(NativeCoreFrameMemoryResource, TracksFrameArraysWithoutDefaultResourceFallb
     EXPECT_EQ(fallback.allocation_count, 0);
 }
 
-TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptions) {
+TEST(IojCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptions) {
     ioj::FrameMemoryResource resource{4096};
     void* first{};
     {
@@ -267,7 +267,7 @@ TEST(NativeCoreFrameMemoryResource, ScratchScopesReclaimAndCleanUpDuringExceptio
     EXPECT_GT(stats.current_frame_peak_claimed_bytes, 0);
 }
 
-TEST(NativeCoreFrameMemoryResource, RefusesReclaimWithOutstandingAllocationsAndValidatesCapacity) {
+TEST(IojCoreFrameMemoryResource, RefusesReclaimWithOutstandingAllocationsAndValidatesCapacity) {
     ioj::FrameMemoryResource resource{4096};
     auto* const allocation{resource.allocate(64, 16)};
 

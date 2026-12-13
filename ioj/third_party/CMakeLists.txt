@@ -33,7 +33,7 @@ foreach(google_test_target IN ITEMS gtest gtest_main)
     PRIVATE
       ioj::asan
   )
-  ioj_apply_native_abi(${google_test_target})
+  ioj_apply_abi(${google_test_target})
 endforeach()
 
 set(HWY_ENABLE_CONTRIB OFF CACHE BOOL "" FORCE)
@@ -46,10 +46,9 @@ target_link_libraries(hwy
   PRIVATE
     ioj::asan
 )
-ioj_apply_native_abi(hwy)
+ioj_apply_abi(hwy)
 
 if(IOJ_WITH_UNREAL)
-  ioj_unreal_output(Highway hwy)
   add_library(cpu_features STATIC EXCLUDE_FROM_ALL)
   add_library(CpuFeatures::cpu_features ALIAS cpu_features)
   target_sources(cpu_features
@@ -61,7 +60,7 @@ if(IOJ_WITH_UNREAL)
     PUBLIC
       "${CMAKE_CURRENT_SOURCE_DIR}/cpu_features/include"
   )
-  ioj_apply_native_abi(cpu_features)
+  ioj_apply_abi(cpu_features)
 endif()
 
 set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
@@ -76,5 +75,5 @@ foreach(google_benchmark_target IN ITEMS benchmark benchmark_main)
     PRIVATE
       "$<BUILD_LOCAL_INTERFACE:ioj::asan>"
   )
-  ioj_apply_native_abi(${google_benchmark_target})
+  ioj_apply_abi(${google_benchmark_target})
 endforeach()
