@@ -98,9 +98,9 @@ flowchart TD
     Release --> Next[Return/replace/shutdown]
 ```
 
-[Application failure handling](native/player/README.md#failure-handling).
+[Application failure handling](ioj/app/README.md#failure-handling).
 
-[Host API](native/player/include/ioj/host/game_host_api.h)
+[Host API](ioj/app/include/ioj/host/game_host_api.h)
 
 ## Memory Hierarchy
 
@@ -144,9 +144,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S[Scheme level or campaign] -->|evaluate imports| R[sandbox-s7]
-    R -->|owned AST| A[native-level-authoring]
-    A -->|decode records| V[native-levels validation]
+    S[Scheme level or campaign] -->|evaluate imports| R[S7 interpreter]
+    R -->|owned AST| A[Level authoring]
+    A -->|decode records| V[Level validation]
     V --> N[Native simulation]
     V --> U[Unreal level loader]
 ```
@@ -155,11 +155,11 @@ flowchart TD
 
 ## Profiles and saves
 
-[Profile ownership, storage and score history](native/profiles/README.md)
+[Profile ownership, storage and score history](ioj/profiles/README.md)
 
 ## Simulation property tables
 
-[Entity type groups](lispb/schema/native_entity_type.lispb) define membership at compile time.
+[Entity type groups](lispb/schema/ioj_entity_type.lispb) define membership at compile time.
 [Table schemas](lispb/schema/batch_game.lispb) define spatial and health columns.
 
 ```mermaid
@@ -182,7 +182,7 @@ flowchart LR
   Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
 * All hulls, including the player, share one health allocation with fixed per-type ranges sized
   by lifetime capacity. Bind the type's span once per run and index it with the ID's ordinal.
-* [Entity history](lispb/schema/native_entity_history.lispb) records team membership at spawn.
+* [Entity history](lispb/schema/ioj_entity_history.lispb) records team membership at spawn.
   Retirement preserves final health and team until the level ends. Spatial membership determines
   presence independently of those values.
 * Each type's addition handler extends its spatial columns before spawn fills them.

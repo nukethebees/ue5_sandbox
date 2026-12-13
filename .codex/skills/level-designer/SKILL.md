@@ -13,7 +13,7 @@ Use this skill for authored-level work: designing encounters, modifying level la
 2. Inspect relevant existing levels in `LevelScripts/` and, when applicable, authored maps in `unreal/Content/Levels/`.
 3. Understand the requested gameplay goal, including the intended player experience and success conditions.
 4. Make the smallest coherent level change that achieves that goal.
-5. Use the `native-level-authoring` CTest label for DSL and catalog changes. Use `debug-game-level-tests` for Unreal level loading.
+5. Use the `ioj-level-authoring` CTest label for DSL and catalog changes. Use `debug-game-level-tests` for Unreal level loading.
 
 ## Level Design Rules
 

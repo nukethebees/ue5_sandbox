@@ -1,6 +1,6 @@
-# Native C++ policy
+# Ioj C++ policy
 
-First-party native C++ requires maintainer approval for the following features.
+First-party ioj C++ requires maintainer approval for the following features.
 
 | Feature | Scope or exemption |
 | --- | --- |
@@ -17,7 +17,7 @@ First-party native C++ requires maintainer approval for the following features.
 
 Simulation also warns about calls in C-style `for` conditions and constructing views or calling view accessors inside loops.
 
-Native builds and policy audits treat naming violations as errors under `-Wioj-naming`.
+Ioj builds and policy audits treat naming violations as errors under `-Wioj-naming`.
 Functions and variables use snake_case, named records and enums use PascalCase, and boolean
 names cannot start with `b_`. Private and protected non-static fields end in an underscore.
 PascalCase permits acronyms and digits, and the rule leaves type aliases to their interfaces.
@@ -53,11 +53,11 @@ auto const& ref = copy;
 auto [x, y] = ref;
 ```
 
-**Ordinary builds.** `IOJ_NATIVE_POLICY=AUTO` enables enforcement when the compiler supports it. Use `ON` to require it or `OFF` to disable it. The native targets enable `-Wioj-policy`. Architecture violations are errors by default. To collect them as warnings during a build, configure with `-DIOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS=OFF`. Simulation diagnostics are warnings in both modes.
+**Ordinary builds.** `IOJ_POLICY=AUTO` enables enforcement when the compiler supports it. Use `ON` to require it or `OFF` to disable it. The ioj targets enable `-Wioj-policy`. Architecture violations are errors by default. To collect them as warnings during a build, configure with `-DIOJ_POLICY_WARNINGS_AS_ERRORS=OFF`. Simulation diagnostics are warnings in both modes.
 
 ```powershell
-cmake --preset native -DIOJ_NATIVE_POLICY=ON
-cmake --build --preset native
+cmake --preset ioj -DIOJ_POLICY=ON
+cmake --build --preset ioj
 ```
 
 **Approved exceptions.** For data members, put one diagnostic push before the class or struct (including its template declaration) and pop after its closing semicolon. For other approvals, wrap the smallest approved declaration or statement. Ignore only the warning names approved for that scope and guard the pragmas with `#ifdef IOJ_NATIVE_POLICY_ACTIVE` in shared code. Search for `clang diagnostic ignored "-Wioj-` to review approvals.

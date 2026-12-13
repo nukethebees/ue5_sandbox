@@ -44,7 +44,7 @@ Add individual mines and fields to a level with `:mines` and `:minefields`. Each
 Run a saved level headlessly:
 
 ```powershell
-./out/build/native/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 10
+./out/build/ioj/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 10
 ```
 
 [Level logic](docs/logic.md) · [Edit a map in Unreal](../unreal/Source/SandboxEditor/levels/README.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading)

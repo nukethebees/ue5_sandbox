@@ -37,7 +37,7 @@ changes. Persistent non-owning dependencies require explicit approval.
 # C++ and generation
 
 * Use integer simulation ticks for gameplay timers, cooldowns, delays and scheduling
-* Follow [C++ guidance and native policy](docs/native-policy.md); native restrictions include external-API exemptions.
+* Follow [C++ guidance and native policy](docs/ioj-policy.md); native restrictions include external-API exemptions.
   Prefer named aggregates and explicit control flow. Use SoA for performance-sensitive collections.
 * Obtain explicit approval before adding/moving warning suppressions, changing their scope, weakening
   checks or circumventing restrictions, including hand-rolled equivalents. Approval applies only to
@@ -46,7 +46,7 @@ changes. Persistent non-owning dependencies require explicit approval.
   to non-obvious contracts or implementation reasoning.
 * Put generated production code beside handwritten code, never in production generated/ directories.
   Generated test fixtures may use them. For compiler/schema work, use the
-  [LispB guide](native/lispb/README.md).
+  [LispB guide](ioj/lispb/README.md).
 
 # Build and validation
 
