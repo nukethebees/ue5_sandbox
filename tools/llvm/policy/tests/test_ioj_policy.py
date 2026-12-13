@@ -3,9 +3,9 @@ from textwrap import dedent
 from policy_test_support import PolicyTest
 
 
-class NativePolicyTests(PolicyTest):
+class IojPolicyTests(PolicyTest):
     def test_console_io(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "console.h").write_text("#include <iostream>\n", encoding="utf-8")
         code = dedent("""\
@@ -30,10 +30,10 @@ class NativePolicyTests(PolicyTest):
                            extra_args=[f"-Wno-{rule}"])
 
     def test_direct_storage_members(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "flags.h").write_text("struct Vendor { bool state; };\n", encoding="utf-8")
-        (self.player / "storage.h").write_text(
+        (self.app / "storage.h").write_text(
             dedent("""\
                 #include <optional>
                 using Flag = bool;
@@ -126,7 +126,7 @@ class NativePolicyTests(PolicyTest):
         self.audit("\n".join(lines), expected)
 
     def test_restricted_function_references(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "adapter.h").write_text(
             "#include <cstdlib>\ninline auto vendor_system = &std::system;\n", encoding="utf-8")
@@ -152,7 +152,7 @@ class NativePolicyTests(PolicyTest):
         self.audit("\n".join(lines), expected)
 
     def test_language_and_source_ownership(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "api.h").write_text(
             dedent("""\
@@ -162,7 +162,7 @@ class NativePolicyTests(PolicyTest):
                 #define PASS(ARG) ARG
                 #define RAISE() throw 1
                 """), encoding="utf-8")
-        (self.player / "policy.h").write_text(
+        (self.app / "policy.h").write_text(
             dedent("""\
                 #include "../third_party/api.h"
                 template<class T> struct Derived : T {};
@@ -201,7 +201,7 @@ class NativePolicyTests(PolicyTest):
         )
 
     def test_union_typedef_pointer_access(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "event.h").write_text("typedef union Event { int key; } VendorEvent;\n", encoding="utf-8")
         self.audit(
@@ -214,13 +214,13 @@ class NativePolicyTests(PolicyTest):
         )
 
     def test_virtuals_in_test_code(self):
-        tests = self.player / "tests"
+        tests = self.app / "tests"
         tests.mkdir()
         self.source = tests / "input.cpp"
-        support = self.player / "include" / "testing"
+        support = self.app / "include" / "testing"
         support.mkdir(parents=True)
         (support / "fixture.h").write_text("struct Fixture { virtual void setup(); };\n", encoding="utf-8")
-        (self.player / "production.h").write_text("struct Production { virtual void run(); };\n", encoding="utf-8")
+        (self.app / "production.h").write_text("struct Production { virtual void run(); };\n", encoding="utf-8")
         self.audit(
             dedent("""\
                 #include "../include/testing/fixture.h"
@@ -251,7 +251,7 @@ class NativePolicyTests(PolicyTest):
         )
 
     def test_macro_type_ownership(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "bindings.h").write_text(
             dedent("""\

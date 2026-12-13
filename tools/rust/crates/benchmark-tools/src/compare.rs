@@ -1,6 +1,6 @@
-use crate::cli::{CompareOptions, NativeWorkload, SimulationOptions};
+use crate::cli::{CompareOptions, IojWorkload, SimulationOptions};
 use crate::{
-    native,
+    ioj,
     results::{self, Capture, Conditions, Identity, Metric, Summary},
     revision::{self, Revisions, Run, Source},
     support::*,
@@ -8,7 +8,7 @@ use crate::{
 use serde_json::{Value, json};
 use std::{fs, path::Path};
 
-struct NativeBenchmarkConfig {
+struct IojBenchmarkConfig {
     level: String,
     caps: Vec<u32>,
     seconds: f64,
@@ -54,11 +54,11 @@ fn parse_measurement_sequence(args: &CompareOptions) -> Result<Vec<revision::Rep
         .collect())
 }
 
-impl NativeBenchmarkConfig {
-    fn parse_native_benchmark_options(args: &CompareOptions) -> Result<Self> {
-        let fighter = args.workload == NativeWorkload::FighterSimulation;
+impl IojBenchmarkConfig {
+    fn parse_ioj_benchmark_options(args: &CompareOptions) -> Result<Self> {
+        let fighter = args.workload == IojWorkload::FighterSimulation;
         if fighter && (args.level.is_some() || args.game_speed.is_some()) {
-            return Err("--level and --game-speed apply only to native-simulation.".into());
+            return Err("--level and --game-speed apply only to ioj-simulation.".into());
         }
         if !fighter
             && (args.fighter_caps.is_some()
@@ -72,7 +72,7 @@ impl NativeBenchmarkConfig {
         } else {
             args.level
                 .as_deref()
-                .ok_or("--level is required for native-simulation.")?
+                .ok_or("--level is required for ioj-simulation.")?
         };
         if Path::new(level).is_absolute()
             || Path::new(level).components().any(|component| {
@@ -89,7 +89,7 @@ impl NativeBenchmarkConfig {
         Ok(Self {
             level: level.into(),
             caps: if fighter {
-                native::parse_fighter_caps(args.fighter_caps.as_deref().unwrap_or("2000,4000"))?
+                ioj::parse_fighter_caps(args.fighter_caps.as_deref().unwrap_or("2000,4000"))?
             } else {
                 vec![]
             },
@@ -120,7 +120,7 @@ impl NativeBenchmarkConfig {
         }
     }
 
-    fn parse_native_capture(
+    fn parse_ioj_capture(
         &self,
         values: &[Value],
         item: revision::Repetition,
@@ -138,7 +138,7 @@ impl NativeBenchmarkConfig {
         let mut metrics = Vec::new();
         let mut conditions = Conditions::new();
         for (index, value) in values.iter().enumerate() {
-            self.validate_native_result(value, index)?;
+            self.validate_ioj_result(value, index)?;
 
             let case = self
                 .caps
@@ -158,7 +158,7 @@ impl NativeBenchmarkConfig {
         })
     }
 
-    fn validate_native_result(&self, value: &Value, index: usize) -> Result<()> {
+    fn validate_ioj_result(&self, value: &Value, index: usize) -> Result<()> {
         let ticks = (self.seconds * 60.0).ceil() as u64;
 
         if value["schema_version"] != 3
@@ -168,11 +168,11 @@ impl NativeBenchmarkConfig {
             || value["workload"]["game_speed"].as_u64() != Some(self.speed.into())
             || value["memory"]["frame_overflow_count"] != 0
         {
-            return Err("Unsupported or incomplete native benchmark result.".into());
+            return Err("Unsupported or incomplete ioj benchmark result.".into());
         }
 
         if let Some(&cap) = self.caps.get(index) {
-            native::validate_fighter_result(value, cap, ticks)?;
+            ioj::validate_fighter_result(value, cap, ticks)?;
         } else if value["fighter_stress"]["enabled"] != false {
             return Err("Unexpected fighter stress workload.".into());
         }
@@ -239,9 +239,9 @@ fn read_case_metrics(value: &Value, case: &str) -> Result<Vec<Metric>> {
     Ok(metrics)
 }
 
-pub fn run_native_comparison(args: &CompareOptions, arguments: &[String]) -> Result<()> {
+pub fn run_ioj_comparison(args: &CompareOptions, arguments: &[String]) -> Result<()> {
     let baseline = &args.baseline;
-    let config = NativeBenchmarkConfig::parse_native_benchmark_options(args)?;
+    let config = IojBenchmarkConfig::parse_ioj_benchmark_options(args)?;
     let sequence = parse_measurement_sequence(args)?;
     if args.skip_build
         && (args.baseline_worktree.is_none()
@@ -305,7 +305,7 @@ pub fn run_native_comparison(args: &CompareOptions, arguments: &[String]) -> Res
                 record_comparison_inputs(&mut run, &config, baseline, candidate)?;
 
                 if !args.skip_build {
-                    native::prepare_comparison(&baseline_input, candidate_input.as_ref())?;
+                    ioj::prepare_comparison(&baseline_input, candidate_input.as_ref())?;
                 }
                 revision::verify_source_unchanged(baseline)?;
                 revision::verify_source_unchanged(candidate)?;
@@ -344,7 +344,7 @@ pub fn run_native_comparison(args: &CompareOptions, arguments: &[String]) -> Res
 
 fn record_comparison_inputs(
     run: &mut Run,
-    config: &NativeBenchmarkConfig,
+    config: &IojBenchmarkConfig,
     baseline: &Source,
     candidate: &Source,
 ) -> Result<()> {
@@ -431,7 +431,7 @@ fn write_preparation_result(
 
 fn measure_and_report_comparison(
     run: &mut Run,
-    config: &NativeBenchmarkConfig,
+    config: &IojBenchmarkConfig,
     sequence: &[revision::Repetition],
     baseline: &Source,
     candidate: &Source,
@@ -442,12 +442,12 @@ fn measure_and_report_comparison(
     write_json(&run.path("sequence.json"), &sequence)?;
     run.expect_artifact("sequence.json")?;
     run.set_status("measuring")?;
-    let captures = collect_native_captures(run, config, sequence, baseline, candidate)?;
+    let captures = collect_ioj_captures(run, config, sequence, baseline, candidate)?;
 
     revision::verify_source_unchanged(baseline)?;
     revision::verify_source_unchanged(candidate)?;
 
-    let comparable = write_native_comparison_reports(run, &captures)?;
+    let comparable = write_ioj_comparison_reports(run, &captures)?;
     for name in [
         "captures.json",
         "comparison.json",
@@ -465,9 +465,9 @@ fn measure_and_report_comparison(
     Ok(())
 }
 
-fn collect_native_captures(
+fn collect_ioj_captures(
     run: &Run,
-    config: &NativeBenchmarkConfig,
+    config: &IojBenchmarkConfig,
     sequence: &[revision::Repetition],
     baseline: &Source,
     candidate: &Source,
@@ -481,28 +481,28 @@ fn collect_native_captures(
             candidate
         };
         let directory = run.path(&format!("runs/{}-{}", item.sequence, item.side));
-        let output = native::run_revision_workload(
+        let output = ioj::run_revision_workload(
             &source.root,
             &config.simulation_options(source),
             Some(&directory),
         )?;
         let values = parse_json_lines(&output)?;
         write_json(&directory.join("results.json"), &values)?;
-        captures.push(config.parse_native_capture(&values, item, &directory)?);
+        captures.push(config.parse_ioj_capture(&values, item, &directory)?);
         write_json(&run.path("captures.json"), &captures)?;
     }
 
     Ok(captures)
 }
 
-fn write_native_comparison_reports(run: &mut Run, captures: &[Capture]) -> Result<bool> {
+fn write_ioj_comparison_reports(run: &mut Run, captures: &[Capture]) -> Result<bool> {
     let comparison = results::compare_captures(captures)?;
     write_json(
         &run.path("comparison.json"),
         &json!({"schemaVersion":1,"provenance":run.manifest["provenance"],"comparison":comparison}),
     )?;
     let mut text = format!(
-        "# Native revision comparison\n\nBaseline: `{}`. Candidate: `{}` ({}).\n\nDeltas are candidate minus baseline, paired by repetition. Timing reductions are improvements; throughput increases are improvements. Values summarize complete runs; tick samples are not independent repetitions.\n\n",
+        "# Ioj revision comparison\n\nBaseline: `{}`. Candidate: `{}` ({}).\n\nDeltas are candidate minus baseline, paired by repetition. Timing reductions are improvements; throughput increases are improvements. Values summarize complete runs; tick samples are not independent repetitions.\n\n",
         run.manifest["provenance"]["baseline"]["commit"]
             .as_str()
             .unwrap_or(""),

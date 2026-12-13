@@ -14,14 +14,14 @@ fn captures() -> Vec<Capture> {
 }
 
 fn run(root: &Path) -> Run {
-    Run::new(root, "native-comparison", root, json!({}), "fixture", false).unwrap()
+    Run::new(root, "ioj-comparison", root, json!({}), "fixture", false).unwrap()
 }
 
 #[test]
 fn comparison_reports_link_only_successfully_written_charts() {
     let output = ioj_test_support::temp_dir("comparison report plots");
     let mut run = run(output.path());
-    assert!(write_native_comparison_reports(&mut run, &captures()).unwrap());
+    assert!(write_ioj_comparison_reports(&mut run, &captures()).unwrap());
     let markdown = fs::read_to_string(run.path("comparison.md")).unwrap();
     for name in ["timings", "throughput", "deltas"] {
         let file = format!("plots/{name}.svg");
@@ -44,12 +44,12 @@ fn incomparable_reports_and_plot_failures_have_no_broken_links() {
     data[1]
         .conditions
         .insert("workload".into(), "different".into());
-    assert!(!write_native_comparison_reports(&mut incomparable, &data).unwrap());
+    assert!(!write_ioj_comparison_reports(&mut incomparable, &data).unwrap());
     assert!(!incomparable.path("plots").exists());
 
     let mut blocked = run(output.path());
     fs::write(blocked.path("plots"), "occupied").unwrap();
-    assert!(write_native_comparison_reports(&mut blocked, &captures()).unwrap());
+    assert!(write_ioj_comparison_reports(&mut blocked, &captures()).unwrap());
     assert!(blocked.path("comparison.json").is_file());
     assert!(blocked.path("comparison.csv").is_file());
     assert!(

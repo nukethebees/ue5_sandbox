@@ -3,7 +3,7 @@ mod compare;
 mod frame_revision;
 mod gpu;
 mod ismc;
-mod native;
+mod ioj;
 mod plots;
 mod results;
 mod revision;
@@ -25,16 +25,16 @@ fn dispatch_benchmark_command(args: &[String]) -> Result<()> {
     let root = || find_repository_root(&std::env::current_dir()?);
     match cli.command {
         Command::Plot(options) => plots::run(&options),
-        Command::Compare(options) => compare::run_native_comparison(&options, &args[1..]),
+        Command::Compare(options) => compare::run_ioj_comparison(&options, &args[1..]),
         Command::TracyReport(options) => tracy::generate_tracy_report(&options),
         Command::SandboxIsmcReport(options) => ismc::regenerate_comparison_reports(&options),
-        Command::NativeSimulation(options) => {
-            print!("{}", native::run_simulation_benchmark(&root()?, &options)?);
+        Command::IojSimulation(options) => {
+            print!("{}", ioj::run_simulation_benchmark(&root()?, &options)?);
             Ok(())
         }
-        Command::FighterSimulation(options) => native::run_fighter_benchmark(&root()?, &options),
+        Command::FighterSimulation(options) => ioj::run_fighter_benchmark(&root()?, &options),
         Command::FrameMemoryLevel(options) => {
-            native::run_frame_memory_benchmark(&root()?, &options)
+            ioj::run_frame_memory_benchmark(&root()?, &options)
         }
         Command::FrameMemoryRevisionAb(options) => {
             frame_revision::run_frame_memory_comparison(&root()?, &options, &args[1..])

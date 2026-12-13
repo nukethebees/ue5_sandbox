@@ -42,7 +42,7 @@ fn tidy_passes_policy_and_workers_without_building_checked_in_fixtures() {
     let directory = repository();
     let root = directory.path();
     let build = configured(root);
-    fs::create_dir(root.join("native")).unwrap();
+    fs::create_dir(root.join("ioj")).unwrap();
     fs::write(
         root.join(".clang-tidy-scopes.json"),
         include_str!("../../../../../.clang-tidy-scopes.json"),
@@ -61,16 +61,16 @@ checks=os.environ['EXPECTED_CHECKS']
 assert [a for a in args if a.startswith('-checks=')]==(['-checks='+checks] if checks else [])
 build=pathlib.Path(args[args.index('-p')+1])
 assert args[args.index('-j')+1]=='3'
-assert pathlib.Path.cwd().name=='native'
+assert pathlib.Path.cwd().name=='ioj'
 pattern = re.compile(args[-1])
-native = pathlib.Path.cwd().as_posix()
-full = os.environ['EXPECTED_SCOPE'] == 'native'
+ioj = pathlib.Path.cwd().as_posix()
+full = os.environ['EXPECTED_SCOPE'] == 'ioj'
 for sep in ('/', '\\'):
     def selected(relative):
-        return pattern.search(f'{native}/{relative}'.replace('/', sep)) is not None
+        return pattern.search(f'{ioj}/{relative}'.replace('/', sep)) is not None
     for path in ('lispb/src/a.cpp', 'lispb/slate/tests/compile/main.cpp'):
         assert selected(path), path
-    for path in ('core_extra/a.cpp', 'lispb_extra/a.cpp', 'player/main.cpp',
+    for path in ('core_extra/a.cpp', 'lispb_extra/a.cpp', 'app/main.cpp',
                  'core/src/generated/example.cpp', 's7/third_party/s7_sandbox.cpp'):
         assert selected(path) == full, path
     for path in ('third_party/a.cpp', 's7/third_party/s7/s7.cpp', 'lispb/include/a.h',
@@ -85,7 +85,7 @@ raise SystemExit(23)
 "#,
     )
     .unwrap();
-    for (scope, checks) in [("native", None), ("lispb", Some("-clang-analyzer-*"))] {
+    for (scope, checks) in [("ioj", None), ("lispb", Some("-clang-analyzer-*"))] {
         let output = coj(root)
             .args(["tidy", "--scope", scope, "--jobs", "3", "--build-dir"])
             .arg(&build)

@@ -2,7 +2,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/assertions.cmake")
 
 if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   set(cache_test_options)
-  if(IOJ_NATIVE_POLICY_AVAILABLE)
+  if(IOJ_POLICY_AVAILABLE)
     list(APPEND cache_test_options --policy)
   endif()
   add_test(NAME CMake.CompilerCache
@@ -32,13 +32,13 @@ set_tests_properties(CMake.Presets PROPERTIES
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
 )
 
-add_test(NAME CMake.NativeWorkflow
-  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/presets/test_native_workflow.py"
+add_test(NAME CMake.IojWorkflow
+  COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/presets/test_ioj_workflow.py"
     --source-dir "${PROJECT_SOURCE_DIR}"
     --cmake "${CMAKE_COMMAND}"
     "--llvm-root=${LLVM_ROOT}"
 )
-set_tests_properties(CMake.NativeWorkflow PROPERTIES
+set_tests_properties(CMake.IojWorkflow PROPERTIES
   LABELS "integration;subprocess;all;cmake"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
 )

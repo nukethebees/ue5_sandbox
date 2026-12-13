@@ -76,20 +76,20 @@ class NamingTests(PolicyTest):
         )
 
     def test_external_contracts(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "api.h").write_text(
             "struct external_base { virtual void Run() = 0; };\nvoid ExternalName();\n",
             encoding="utf-8",
         )
-        self.source = self.native / "tests" / "input.cpp"
+        self.source = self.ioj / "tests" / "input.cpp"
         self.source.parent.mkdir()
         self.audit(
             dedent("""\
                 #include "../third_party/api.h"
                 struct Derived : external_base { void Run() override; };
                 void ExternalName() {}
-                namespace ioj { extern "C" int IojPlayer_Start(); }
+                namespace ioj { extern "C" int IojGame_Start(); }
                 """),
-            [],
+            [("input.cpp", 4, "ioj-snake-case")],
         )

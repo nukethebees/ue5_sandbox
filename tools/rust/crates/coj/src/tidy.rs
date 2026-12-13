@@ -6,7 +6,7 @@ use std::process::Command;
 
 #[derive(clap::Args)]
 pub(super) struct Scope {
-    #[arg(long, default_value = "native")]
+    #[arg(long, default_value = "ioj")]
     scope: String,
     #[arg(long)]
     build_dir: PathBuf,
@@ -16,7 +16,7 @@ pub(super) struct Scope {
 
 #[derive(clap::Subcommand)]
 pub(super) enum Audit {
-    /// Audit native C++ policy using syntax-only compilation.
+    /// Audit ioj C++ policy using syntax-only compilation.
     Policy(Scope),
     /// Run LLVM analysis using revision-local scopes.
     Tidy {
@@ -55,7 +55,7 @@ fn source_filter(root: &Path, scope: &str) -> Result<String, String> {
         .get(scope)
         .ok_or_else(|| format!("Unknown audit scope '{scope}'"))?;
     let relative_filter = policy.source_filter;
-    let native = regex_escape(&root.join("native").to_string_lossy().replace('\\', "/"))
+    let ioj = regex_escape(&root.join("ioj").to_string_lossy().replace('\\', "/"))
         .replace('/', "[/\\\\]");
     let scope_filter = if directories.is_empty() {
         String::new()
@@ -64,9 +64,9 @@ fn source_filter(root: &Path, scope: &str) -> Result<String, String> {
             .iter()
             .map(|name| regex_escape(name))
             .collect::<Vec<_>>();
-        format!("(?=^{native}[/\\\\](?:{})[/\\\\])", names.join("|"))
+        format!("(?=^{ioj}[/\\\\](?:{})[/\\\\])", names.join("|"))
     };
-    Ok(format!("{scope_filter}^{native}[/\\\\]{relative_filter}"))
+    Ok(format!("{scope_filter}^{ioj}[/\\\\]{relative_filter}"))
 }
 
 pub fn run(audit: Audit) -> Result<i32, String> {
@@ -105,7 +105,7 @@ pub fn run(audit: Audit) -> Result<i32, String> {
                 .arg(args.jobs.to_string())
                 .args(checks.as_ref().map(|checks| format!("-checks={checks}")))
                 .arg(filter)
-                .current_dir(root.join("native"));
+                .current_dir(root.join("ioj"));
         }
     }
     let status = command

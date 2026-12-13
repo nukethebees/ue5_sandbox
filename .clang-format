@@ -68,7 +68,7 @@ IncludeCategories:
   # generated headers are ordinary project dependencies.
   - Regex: '^"[^/"]+\.generated\.h"$'
     Priority: 100
-  - Regex: '^["<](ioj/|native/|SpaceGame[^/]*[/\.]|ShooterGame[^/]*/|Sandbox(GameShared|Editor|Tests)?/)'
+  - Regex: '^["<](ioj/|SpaceGame[^/]*[/\.]|ShooterGame[^/]*/|Sandbox(GameShared|Editor|Tests)?/)'
     Priority: 1
     CaseSensitive: true
   - Regex: '^["<](sandbox/|sbx/|codegen/|lispb/|kernel_codegen/|slate_codegen/|material_gen/|Sandbox(Core|CoreEngine|UI|UIExamples|Shaders|Celestials)/|Sbx(ShadersExperiments|UIExperiments)/)'

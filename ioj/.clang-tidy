@@ -257,9 +257,9 @@ Checks:
   - readability-isolate-declaration
   - readability-non-const-parameter
 WarningsAsErrors: 'clang-tidy-config'
-HeaderFilterRegex: '(^|[/\\])native[/\\]'
-# Clang can retain a relative include such as player/../third_party in diagnostics.
-ExcludeHeaderFilterRegex: '(^|[/\\])((native|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
+HeaderFilterRegex: '(^|[/\\])ioj[/\\]'
+# Clang can retain a relative include such as app/../third_party in diagnostics.
+ExcludeHeaderFilterRegex: '(^|[/\\])((ioj|\.\.)[/\\]third_party|third_party[/\\]s7)[/\\]'
 ExtraArgsBefore:
   - /EHsc
 CheckOptions:

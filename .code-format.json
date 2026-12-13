@@ -4,7 +4,7 @@
     "unreal/Plugins/SandboxExperiments/Source",
     "unreal/Plugins/SandboxGameShared/Source",
     "unreal/Plugins/SandboxISMCLab/Source",
-    "native",
+    "ioj",
     "tools",
     "unreal/Source",
     "unreal/Plugins/USFLoader",

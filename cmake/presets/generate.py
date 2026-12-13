@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-from matrix import native_configure_presets, validate_preset_references
+from matrix import ioj_configure_presets, validate_preset_references
 
 
 PRESET_DIRECTORY = Path(__file__).resolve().parent
@@ -21,7 +21,7 @@ GENERATED_VENDOR = {
 
 CONFIGURATIONS = ("Debug", "Release")
 
-BENCHMARK_CONFIGURATION = "native-benchmark"
+BENCHMARK_CONFIGURATION = "ioj-benchmark"
 
 
 def generated_header() -> dict[str, Any]:
@@ -99,13 +99,13 @@ def workflow(name: str, config: str, *builds: str, tests: tuple[str, ...] = (), 
     }
 
 
-def make_native_document() -> dict[str, Any]:
+def make_ioj_document() -> dict[str, Any]:
     document = generated_header()
     document["include"] = ["base.json"]
 
     configure_presets: list[dict[str, Any]] = [
         {
-            "name": "native-common",
+            "name": "ioj-common",
             "hidden": True,
             "cacheVariables": {
                 "IOJ_WITH_UNREAL": False,
@@ -118,7 +118,7 @@ def make_native_document() -> dict[str, Any]:
     for configuration in CONFIGURATIONS:
         configure_presets.append(
             {
-                "name": f"native-config-{configuration.lower()}",
+                "name": f"ioj-config-{configuration.lower()}",
                 "hidden": True,
                 "cacheVariables": {
                     "CMAKE_BUILD_TYPE": configuration,
@@ -126,14 +126,14 @@ def make_native_document() -> dict[str, Any]:
             }
         )
 
-    variants = native_configure_presets(CONFIGURATIONS)
+    variants = ioj_configure_presets(CONFIGURATIONS)
     variant_names = [preset["name"] for preset in variants]
     document["configurePresets"] = [
         *configure_presets,
         *variants,
-        configure("native", "Native development (Windows x64 clang-cl Debug + Unity)", "win-x64-clangcl-debug-unity"),
+        configure("ioj", "Ioj development (Windows x64 clang-cl Debug + Unity)", "win-x64-clangcl-debug-unity"),
         configure(
-            "native-lean", "Native libraries without developer applications", "native",
+            "ioj-lean", "Game library without developer applications", "ioj",
             cacheVariables={"IOJ_BUILD_DEVELOPER_TOOLS": False},
         ),
         configure(
@@ -141,11 +141,11 @@ def make_native_document() -> dict[str, Any]:
             cacheVariables={"IOJ_LISPB_ONLY": True, "CMAKE_BUILD_TYPE": "Release"},
         ),
         configure(
-            "win-x64-clangcl-debug-tidy", "Native Windows x64 clang-cl Debug + clang-tidy", "win-x64-clangcl-debug",
+            "win-x64-clangcl-debug-tidy", "Ioj Windows x64 clang-cl Debug + clang-tidy", "win-x64-clangcl-debug",
             binaryDir="${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
             cacheVariables={
                 "IOJ_ENABLE_CLANG_TIDY": True,
-                "IOJ_NATIVE_POLICY": "OFF",
+                "IOJ_POLICY": "OFF",
                 "IOJ_WITH_UNREAL": True,
                 "UE_ROOT": "$env{UE_ROOT}",
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
@@ -156,46 +156,46 @@ def make_native_document() -> dict[str, Any]:
     document["buildPresets"] = [
         build("format", "lispb-host", "format"),
         build("lispb-host", "lispb-host", "lispb"),
-        build("native-lean", "native-lean", "native-core", "native-simulation"),
-        build("task-start", "native", "task-start-build"),
+        build("ioj-lean", "ioj-lean", "ioj"),
+        build("task-start", "ioj", "task-start-build"),
         build("tool-tests", "win-x64-clangcl-debug", "developer-tools-build"),
-        build("native", "native", "native-tests"),
-        build("native-core-tests", "native", "native-core-tests"),
-        build("native-simulation-tests", "native", "native-simulation-tests"),
-        *(build(name, name, "native-tests") for name in variant_names),
+        build("ioj", "ioj", "ioj-tests"),
+        build("ioj-core-tests", "ioj", "ioj-core-tests"),
+        build("ioj-simulation-tests", "ioj", "ioj-simulation-tests"),
+        *(build(name, name, "ioj-tests") for name in variant_names),
         build(
-            "codegen", "native",
+            "codegen", "ioj",
             "lispb",
             "codegen-tests",
             "slate-codegen-tests",
             "kernel-codegen-tests",
             "check-generated-code",
         ),
-        build("generate-code", "native", "generate-code"),
+        build("generate-code", "ioj", "generate-code"),
     ]
     document["testPresets"] = [
         test("presets-check", "win-x64-clangcl-debug", {"name": "^CMake\\.Presets$"}),
-        test("native-tests", "native", {"label": "^native$"}),
+        test("ioj-tests", "ioj", {"label": "^ioj$"}),
         test("tool-tests", "win-x64-clangcl-debug", {"label": "^developer-tool$"}),
-        test("native-core-tests", "native", {"label": "^native-core$"}),
+        test("ioj-core-tests", "ioj", {"label": "^ioj-core$"}),
         test(
-            "native-simulation-tests", "native",
-            {"label": "^native-simulation$"},
+            "ioj-simulation-tests", "ioj",
+            {"label": "^ioj-simulation$"},
             exclude={"label": "soak|compile-contract"},
         ),
         *(test(name, name, {"label": "^all$"}) for name in variant_names),
-        test("codegen-tests", "native", {"label": "codegen"}),
+        test("codegen-tests", "ioj", {"label": "codegen"}),
     ]
     document["workflowPresets"] = [
         workflow("format", "lispb-host", "format"),
         workflow("lispb-host", "lispb-host", "lispb-host"),
-        workflow("native-lean", "native-lean", "native-lean"),
-        workflow("task-start", "native", "task-start"),
+        workflow("ioj-lean", "ioj-lean", "ioj-lean"),
+        workflow("task-start", "ioj", "task-start"),
         workflow(
-            "native-tests", "native",
-            "native",
-            tests=("native-tests",),
-            displayName="Run the native validation suite",
+            "ioj-tests", "ioj",
+            "ioj",
+            tests=("ioj-tests",),
+            displayName="Run the ioj validation suite",
         ),
         workflow(
             "tool-tests", "win-x64-clangcl-debug",
@@ -203,15 +203,15 @@ def make_native_document() -> dict[str, Any]:
             tests=("tool-tests", "presets-check"),
             displayName="Run standalone developer-tool tests",
         ),
-        workflow("native-core-tests", "native", "native-core-tests", tests=("native-core-tests",)),
+        workflow("ioj-core-tests", "ioj", "ioj-core-tests", tests=("ioj-core-tests",)),
         workflow(
-            "native-simulation-tests", "native",
-            "native-simulation-tests",
-            tests=("native-simulation-tests",),
+            "ioj-simulation-tests", "ioj",
+            "ioj-simulation-tests",
+            tests=("ioj-simulation-tests",),
         ),
         *(workflow(name, name, name, tests=(name,)) for name in variant_names),
-        workflow("codegen", "native", "codegen", tests=("codegen-tests",)),
-        workflow("generate-code", "native", "generate-code"),
+        workflow("codegen", "ioj", "codegen", tests=("codegen-tests",)),
+        workflow("generate-code", "ioj", "generate-code"),
     ]
     validate_preset_references(document)
     return document
@@ -260,7 +260,7 @@ def make_unreal_document() -> dict[str, Any]:
         )
 
     unreal_names = [name for name, *_ in unreal_configurations]
-    game_targets = {"shipping": "game", "shipping-benchmarking": "stage"}
+    game_targets = {"shipping": "ioj-game", "shipping-benchmarking": "stage"}
     document["configurePresets"] = configure_presets
     document["buildPresets"] = [
         build("generate-worktree-code-debug-game", "debug-game-editor", "generate-code", "generate-slate-code"),
@@ -268,8 +268,7 @@ def make_unreal_document() -> dict[str, Any]:
         *(build(name, name, game_targets.get(name, "editor")) for name in unreal_names),
         build("debug-game-unit-prerequisites", "debug-game-editor", "unreal-unit-tests"),
         build("debug-game-tool-tests-build", "debug-game-editor", "developer-tools-build"),
-        build("development-game", "development-editor", "game"),
-        build("development-player", "development-editor", "IojPlayer"),
+        build("development-game", "development-editor", "ioj-game"),
         build("development-cook", "development-editor", "cook"),
         build("development-cook-incremental", "development-editor", "cook-incremental"),
         build("development-stage", "development-editor", "stage"),
@@ -339,13 +338,12 @@ def make_unreal_document() -> dict[str, Any]:
         workflow(
             "development-staged-game", "development-editor",
             "development-editor",
-            "development-player",
+            "development-game",
             "development-cook-incremental",
             "development-stage-existing",
         ),
         workflow(
             "development-package", "development-editor",
-            "development-game",
             "development-cook",
             "development-stage",
             "development-archive",
@@ -353,7 +351,6 @@ def make_unreal_document() -> dict[str, Any]:
         ),
         workflow(
             "shipping-package", "shipping",
-            "shipping",
             "shipping-stage",
             "shipping-archive",
             "shipping-verify-package",
@@ -371,23 +368,23 @@ def make_unreal_document() -> dict[str, Any]:
     return document
 
 
-def make_native_benchmark_document() -> dict[str, Any]:
+def make_ioj_benchmark_document() -> dict[str, Any]:
     document = generated_header()
-    document["include"] = ["native.json"]
+    document["include"] = ["ioj.json"]
     document["configurePresets"] = [
-        configure(BENCHMARK_CONFIGURATION, "Native benchmarks (clang-cl Release + Unity)", "win-x64-clangcl-release-unity"),
+        configure(BENCHMARK_CONFIGURATION, "Ioj benchmarks (clang-cl Release + Unity)", "win-x64-clangcl-release-unity"),
     ]
     document["buildPresets"] = [
-        build("native-soa", BENCHMARK_CONFIGURATION, "native-soa-tests", "native-soa-benchmarks", "codegen-tests"),
+        build("ioj-soa", BENCHMARK_CONFIGURATION, "ioj-soa-tests", "ioj-soa-benchmarks", "codegen-tests"),
         build("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
         build("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
     ]
     document["testPresets"] = [
-        test("native-soa", BENCHMARK_CONFIGURATION, {"name": "^(native-soa|codegen-tests$|codegen-generated-tests$)"}),
+        test("ioj-soa", BENCHMARK_CONFIGURATION, {"name": "^(ioj-soa|codegen-tests$|codegen-generated-tests$)"}),
         test("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, {"label": "^frame-memory-level-benchmark$"}),
     ]
     document["workflowPresets"] = [
-        workflow("native-soa", BENCHMARK_CONFIGURATION, "native-soa", tests=("native-soa",)),
+        workflow("ioj-soa", BENCHMARK_CONFIGURATION, "ioj-soa", tests=("ioj-soa",)),
         workflow("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless"),
         workflow(
             "frame-memory-level-benchmark", BENCHMARK_CONFIGURATION,
@@ -436,9 +433,9 @@ def main() -> int:
 
     documents = {
         PRESET_DIRECTORY / "base.json": make_base_document(),
-        PRESET_DIRECTORY / "native.json": make_native_document(),
+        PRESET_DIRECTORY / "ioj.json": make_ioj_document(),
         PRESET_DIRECTORY / "unreal.json": make_unreal_document(),
-        PRESET_DIRECTORY / "native-benchmarks.json": make_native_benchmark_document(),
+        PRESET_DIRECTORY / "ioj-benchmarks.json": make_ioj_benchmark_document(),
     }
     stale = False
     for path, document in documents.items():

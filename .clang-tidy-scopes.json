@@ -1,7 +1,7 @@
 {
   "source_filter": "(?!third_party[/\\\\])(?!s7[/\\\\]third_party[/\\\\]s7[/\\\\])(?!core[/\\\\]tests[/\\\\]structural_diff_reject_unsupported\\.cpp$)(?!lispb[/\\\\]tests[/\\\\]compile_fixture[/\\\\](?:rejected_leaf|rejected_array_(?:scalar|short|long|wrong_type)|unsupported_reader|unsupported_enum_accessor)\\.cpp$).*\\.cpp$",
   "scopes": {
-    "native": [],
+    "ioj": [],
     "core": [
       "core",
       "profiling",
@@ -36,8 +36,8 @@
     "ui": [
       "ui"
     ],
-    "player": [
-      "player"
+    "app": [
+      "app"
     ]
   }
 }

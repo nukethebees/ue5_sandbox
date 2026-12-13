@@ -19,10 +19,10 @@ pub fn prepare_comparison(baseline: &Revisions, explicit_candidate: Option<&Revi
 
 fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
     if owned || revision::paths_equal(root, target) {
-        // Historical revisions use their own pinned native submodules.
+        // Historical revisions use their own pinned ioj submodules.
         let tree = revision::run_git_capture(
             target,
-            &["ls-tree", "-r", "-z", "HEAD", "--", "native/third_party"],
+            &["ls-tree", "-r", "-z", "HEAD", "--", "ioj/third_party"],
         )?;
         let modules: Vec<_> = tree
             .split('\0')
@@ -33,7 +33,7 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
             revision::initialize_submodules(target, owned.then_some(root), Some(&modules))?;
         }
     }
-    run_process_inherited(target, "cmake", &["--preset", "native-benchmark"])?;
+    run_process_inherited(target, "cmake", &["--preset", "ioj-benchmark"])?;
     run_process_inherited(
         target,
         "cmake",
@@ -44,7 +44,7 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
 pub fn run_simulation_benchmark(root: &Path, args: &SimulationOptions) -> Result<String> {
     let build = args.build_preset.as_str();
     let configure = match build {
-        "ioj-headless" | "frame-memory-level-benchmark" => "native-benchmark",
+        "ioj-headless" | "frame-memory-level-benchmark" => "ioj-benchmark",
         _ => build,
     };
     if !args.skip_build {
@@ -63,11 +63,11 @@ pub fn run_revision_workload(
     args: &SimulationOptions,
     directory: Option<&Path>,
 ) -> Result<String> {
-    let driver = root.join("out/build/native-benchmark/rust-tools/release/benchmark-tools.exe");
+    let driver = root.join("out/build/ioj-benchmark/rust-tools/release/benchmark-tools.exe");
     capture_simulation_output(
         root,
         &driver,
-        &["native-simulation", "--skip-build"],
+        &["ioj-simulation", "--skip-build"],
         args,
         directory,
     )
@@ -269,7 +269,7 @@ pub fn run_frame_memory_benchmark(root: &Path, parsed: &FrameMemoryOptions) -> R
     command.skip_build = parsed.skip_build;
     let results = parse_json_lines(&run_simulation_benchmark(root, &command)?)?;
     if results.len() != 1 {
-        return Err("Expected one native simulation benchmark JSON result.".into());
+        return Err("Expected one ioj simulation benchmark JSON result.".into());
     }
     validate_frame_memory_result(&results[0])?;
     println!("{}", results[0]);
@@ -308,5 +308,5 @@ pub fn validate_frame_memory_result(result: &Value) -> Result<()> {
 }
 
 #[cfg(test)]
-#[path = "../tests/native/mod.rs"]
+#[path = "../tests/ioj/mod.rs"]
 mod tests;

@@ -83,7 +83,7 @@ pub fn plot_comparison(comparison: &Comparison, output: &Path) -> Result<Vec<Pat
             ("p99_tick_microseconds", "us") => "p99 tick",
             ("ticks_per_second", "ticks/s") => "Ticks/s",
             ("realtime_factor", "ratio") => continue,
-            _ => return Err("Unsupported native comparison metric or unit.".into()),
+            _ => return Err("Unsupported ioj comparison metric or unit.".into()),
         };
         metric.baseline.validate_summary()?;
         metric.candidate.validate_summary()?;
@@ -114,7 +114,7 @@ pub fn plot_comparison(comparison: &Comparison, output: &Path) -> Result<Vec<Pat
         }
     }
     if timings.is_empty() || throughput.is_empty() {
-        return Err("Native comparison has no timing or throughput metrics.".into());
+        return Err("Ioj comparison has no timing or throughput metrics.".into());
     }
     let timing_path = output.join("timings.svg");
     let throughput_path = output.join("throughput.svg");

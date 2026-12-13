@@ -1,6 +1,6 @@
-mod native;
+mod ioj;
 
-pub use native::{plot_comparison, plot_fighters};
+pub use ioj::{plot_comparison, plot_fighters};
 
 use crate::cli::{PlotKind, PlotOptions};
 use crate::support::*;
@@ -30,7 +30,7 @@ pub fn run(args: &PlotOptions) -> Result<()> {
         PlotKind::Fighter => plot_fighters(&input, output)?,
         PlotKind::Comparison => {
             if input["schemaVersion"] != 1 {
-                return Err("Unsupported native comparison schema.".into());
+                return Err("Unsupported ioj comparison schema.".into());
             }
             let comparison = serde_json::from_value(input["comparison"].clone())?;
             plot_comparison(&comparison, output)?

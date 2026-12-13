@@ -47,7 +47,7 @@ def expand_arguments(arguments, directory, active=()):
             yield argument
 
 
-def syntax_arguments(entry, build, native, self_check_compiler=None):
+def syntax_arguments(entry, build, source_root, self_check_compiler=None):
     directory = Path(entry["directory"])
     argv = entry.get("arguments") or split_command(entry["command"])
     arguments = iter(expand_arguments(argv, directory))
@@ -57,7 +57,7 @@ def syntax_arguments(entry, build, native, self_check_compiler=None):
     cl = Path(compiler).stem.lower() == "clang-cl" or "--driver-mode=cl" in argv
     result = [str(self_check_compiler or compiler), "-Wioj-policy", "-Werror=ioj-architecture",
               "-Wno-error=ioj-simulation", "-Werror=ioj-naming"]
-    generated = {directory / "native", build / "native"}
+    generated = {directory / "ioj", build / "ioj"}
     inputs = []
     for arg in arguments:
         if arg == "--":
@@ -103,7 +103,7 @@ def syntax_arguments(entry, build, native, self_check_compiler=None):
             result.append(arg)
 
     result.extend(("-fsyntax-only", "-ferror-limit=0", "-Xclang", "-add-plugin", "-Xclang", "ioj-policy"))
-    options = [f"native-root={native}"]
+    options = [f"native-root={source_root}"]
     if not self_check_compiler:
         options.extend(f"generated-root={path}" for path in sorted(generated))
     for option in options:
@@ -111,8 +111,8 @@ def syntax_arguments(entry, build, native, self_check_compiler=None):
     return result + inputs
 
 
-def run_entry(entry, build, native, compiler):
-    command = syntax_arguments(entry, build, native, compiler)
+def run_entry(entry, build, source_root, compiler):
+    command = syntax_arguments(entry, build, source_root, compiler)
     return subprocess.run(command, cwd=entry["directory"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
 
@@ -150,10 +150,10 @@ def main():
         compiler = args.self_check_compiler.absolute()
         if not compiler.is_file():
             raise ValueError(f"missing self-check compiler: {compiler}")
-        native = Path(__file__).resolve().parent
-        selected = policy_implementation_commands(database, native)
+        source_root = Path(__file__).resolve().parent
+        selected = policy_implementation_commands(database, source_root)
     else:
-        native = Path.cwd() / "native"
+        source_root = Path.cwd() / "ioj"
         pattern = re.compile(args.source_filter, re.IGNORECASE if os.name == "nt" else 0)
         selected = [entry for entry in database
                     if pattern.search(str(source_path(entry)))]
@@ -163,7 +163,7 @@ def main():
     print(f"Auditing {len(selected)} compilation commands with {jobs} workers")
     failures = 0
     with ThreadPoolExecutor(max_workers=jobs) as workers:
-        pending = {workers.submit(run_entry, entry, build, native, compiler): entry for entry in selected}
+        pending = {workers.submit(run_entry, entry, build, source_root, compiler): entry for entry in selected}
         for index, future in enumerate(as_completed(pending), start=1):
             source = pending[future]["file"]
             try:

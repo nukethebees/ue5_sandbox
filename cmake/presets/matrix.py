@@ -8,11 +8,11 @@ from typing import Any, cast
 Preset = dict[str, Any]
 
 
-def native_configure_presets(configurations: Iterable[str]) -> list[Preset]:
+def ioj_configure_presets(configurations: Iterable[str]) -> list[Preset]:
     presets: list[Preset] = []
     for config, asan, unity in product(configurations, (False, True), (False, True)):
         name = f"win-x64-clangcl-{config.lower()}"
-        display_name = f"Native Windows x64 clang-cl {config}"
+        display_name = f"Ioj Windows x64 clang-cl {config}"
         cache: dict[str, bool | str] = {}
         if asan:
             name += "-asan"
@@ -26,7 +26,7 @@ def native_configure_presets(configurations: Iterable[str]) -> list[Preset]:
         preset: Preset = {
             "name": name,
             "displayName": display_name,
-            "inherits": ["windows-clang-cl", "native-common", f"native-config-{config.lower()}"],
+            "inherits": ["windows-clang-cl", "ioj-common", f"ioj-config-{config.lower()}"],
         }
         if cache:
             preset["cacheVariables"] = cache

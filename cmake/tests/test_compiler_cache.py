@@ -34,7 +34,7 @@ class CompilerCacheTests(unittest.TestCase):
                 self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
                 self.assertIn("-Wioj-bool-member]", failed.stdout + failed.stderr)
 
-            source = root / "native"
+            source = root / "ioj"
             source.mkdir()
             (source / "system.hpp").write_text("""\
 #pragma clang system_header
@@ -66,17 +66,17 @@ project(PchCache LANGUAGES CXX)
 set(msvc_cl "{msvc_compiler.as_posix()}")
 include("{module.as_posix()}")
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-set(IOJ_NATIVE_POLICY {"ON" if self.policy else "OFF"} CACHE STRING "")
-include("{self.source_dir.as_posix()}/cmake/native_policy.cmake")
-add_subdirectory(native)
+set(IOJ_POLICY {"ON" if self.policy else "OFF"} CACHE STRING "")
+include("{self.source_dir.as_posix()}/cmake/policy.cmake")
+add_subdirectory(ioj)
 ''')
             (source / "CMakeLists.txt").write_text('''\
 add_library(probe OBJECT probe.cpp)
 target_precompile_headers(probe PRIVATE pch.hpp)
-if(IOJ_NATIVE_POLICY_AVAILABLE)
+if(IOJ_POLICY_AVAILABLE)
   add_library(plain OBJECT plain.cpp)
   foreach(target IN ITEMS plain probe)
-    target_link_libraries(${target} PRIVATE ioj::native_policy)
+    target_link_libraries(${target} PRIVATE ioj::policy)
     target_compile_features(${target} PRIVATE cxx_std_20)
   endforeach()
 endif()
@@ -152,11 +152,11 @@ endif()
 
             if self.policy:
                 (source / "probe.cpp").write_text("struct PchConsumer { bool value; };\n")
-                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_NATIVE_POLICY=OFF")
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY=OFF")
                 run(self.cmake, "--build", str(build))
-                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_NATIVE_POLICY=AUTO")
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY=AUTO")
                 build_with_violation()
-                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_NATIVE_POLICY_WARNINGS_AS_ERRORS=OFF",
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY_WARNINGS_AS_ERRORS=OFF",
                     "-DCMAKE_COMPILE_WARNING_AS_ERROR=ON")
                 output = run(self.cmake, "--build", str(build))
                 self.assertRegex(output, r"warning: [^\n]*\[-Wioj-bool-member\]")

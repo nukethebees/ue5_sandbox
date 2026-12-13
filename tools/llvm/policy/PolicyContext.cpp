@@ -38,7 +38,7 @@ static std::string default_root(FileManager const& files, llvm::StringRef main_f
     auto const path{normalized_path(files, main_file)};
     auto const directory{llvm::sys::path::parent_path(path)};
     for (auto ancestor{directory}; !ancestor.empty();) {
-        if (llvm::sys::path::filename(ancestor) == "native") {
+        if (llvm::sys::path::filename(ancestor) == "ioj") {
             return root_prefix(files, ancestor);
         }
 

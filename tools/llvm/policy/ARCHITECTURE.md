@@ -1,8 +1,8 @@
-# Native policy plugin
+# Ioj policy plugin
 
 ```mermaid
 flowchart LR
-    Build["Native CMake target"] --> Driver["Clang with -add-plugin ioj-policy"]
+    Build["Ioj CMake target"] --> Driver["Clang with -add-plugin ioj-policy"]
     Audit["coj policy · syntax-only"] --> Driver
     Driver --> Action["PolicyAction"]
     Action --> Consumer["PolicyConsumer"]
@@ -23,6 +23,6 @@ flowchart LR
 - **Rules.** Restricted-type inspection caches a bitmask per written type. External provenance follows local values and is invalidated by mutation. Simulation rules use the current loop region. Use `-ftime-trace` to inspect traversal, classification, provenance and diagnostics.
 - **Diagnostics.** The visitor reports built-in diagnostic IDs at their source locations. Clang applies warning flags and scoped diagnostic pragmas. The context deduplicates by rule and location. [Warning groups](IojDiagnosticGroups.td) · [Diagnostics](IojDiagnosticFrontendKinds.td)
 - **Changes from clang-tidy.** Union access includes typedefs such as `SDL_Event`. An implicit conversion at an API boundary preserves the distinction between a library-supplied value and a restricted value constructed by our code.
-- **Build integration.** CMake checks a compliant and a violating translation unit. The compiler fingerprint invalidates affected objects and PCHs when Clang changes. Policy-enabled PCH wrappers preserve first-party header ownership. [CMake integration](../../../cmake/native_policy.cmake)
+- **Build integration.** CMake checks a compliant and a violating translation unit. The compiler fingerprint invalidates affected objects and PCHs when Clang changes. Policy-enabled PCH wrappers preserve first-party header ownership. [CMake integration](../../../cmake/policy.cmake)
 
-[Native C++ policy](../../../docs/native-policy.md) · [Compiler maintenance](../README.md)
+[Ioj C++ policy](../../../docs/ioj-policy.md) · [Compiler maintenance](../README.md)
