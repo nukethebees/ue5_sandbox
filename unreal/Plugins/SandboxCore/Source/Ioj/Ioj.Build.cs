@@ -72,7 +72,7 @@ public class Ioj : ModuleRules
         void AddRuntime(string name)
         {
             PublicAdditionalLibraries.Add(RequireFile(name + ".lib"));
-            RuntimeDependencies.Add("$(BinaryOutputDir)/" + name + ".dll", RequireFile(name + ".dll"));
+            RuntimeDependencies.Add("$(ProjectDir)/Binaries/Win64/" + name + ".dll", RequireFile(name + ".dll"));
         }
 
         PublicAdditionalLibraries.Add(RequireFile("ioj.lib"));
