@@ -46,7 +46,7 @@ struct UnrealEndpoint {
             return {views_.column(columns)...};
         });
     }
-    void hit(MenuTarget value) { append(UnrealMessageKind::Hit, outgoing_.hits, std::move(value)); }
+    void hit(MenuTarget const& value) { append(UnrealMessageKind::Hit, outgoing_.hits, value); }
     void pause_interaction(PauseWidgetEvent value) {
         append(UnrealMessageKind::PauseInteraction, outgoing_.pause_events, value);
     }
@@ -67,16 +67,16 @@ struct UnrealEndpoint {
         auto const index{append_message_payload(outgoing_.setting_values(value), value)};
         outgoing_.order.push_back({UnrealMessageKind::Setting, setting, index});
     }
-    void edit_text(MenuTextEdit value) {
+    void edit_text(MenuTextEdit&& value) {
         append(UnrealMessageKind::EditText, outgoing_.edits, std::move(value));
     }
     void viewport_applied(ViewportResult value) {
         append(UnrealMessageKind::ViewportApplied, outgoing_.viewport_results, value);
     }
-    void settings_applied(SettingsApplied value) {
+    void settings_applied(SettingsApplied&& value) {
         append(UnrealMessageKind::Applied, outgoing_.settings_results, std::move(value));
     }
-    void level_initialized(std::string value) {
+    void level_initialized(std::string&& value) {
         append(UnrealMessageKind::LevelInitialized, outgoing_.level_results, std::move(value));
     }
     void refresh_catalog() { send(UnrealMessageKind::RefreshCatalog); }

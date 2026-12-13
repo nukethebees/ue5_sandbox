@@ -19,12 +19,12 @@
 namespace ioj {
 struct ActiveLevel {
     ActiveLevel(memory::BumpResource& arena,
-                LaunchRequest&& launch,
+                LaunchRequest launch,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
         : scope{arena}
         , source{std::move(launch.level)}
-        , options{std::move(launch.options)}
+        , options{launch.options}
         , simulation{std::move(data), arena, &tick_zero_end_result}
         , presentation{arena} {}
 
