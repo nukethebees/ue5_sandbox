@@ -1,10 +1,5 @@
 add_library(native-core STATIC)
 add_dependencies(native-core game-version)
-add_library(native-core-headers INTERFACE)
-target_include_directories(native-core-headers
-  INTERFACE
-    include
-)
 target_sources(native-core
   PRIVATE
     src/fixed_tick.cpp

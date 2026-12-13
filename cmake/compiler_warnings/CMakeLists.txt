@@ -45,9 +45,9 @@ endif()
 
 add_library(ioj_codegen_warnings INTERFACE)
 add_library(ioj::codegen_warnings ALIAS ioj_codegen_warnings)
-target_link_libraries(ioj_codegen_warnings INTERFACE ioj::warnings)
 target_compile_options(ioj_codegen_warnings
   INTERFACE
+    "$<TARGET_PROPERTY:ioj_warnings,INTERFACE_COMPILE_OPTIONS>"
     -Wno-missing-designated-field-initializers
     -Wno-missing-field-initializers
 )
