@@ -50,7 +50,13 @@ defensive programming without evidence of need.
 
 ## Responses
 
-- Answer the user's specific observation first.
+- Investigate the complete list before answering. Keep
+  progress updates focused on the work in progress.
+- Answer all review questions together at the end of
+  the investigation, grouping related observations.
+- Then discuss one structural decision at a time.
+  Distinguish agreed changes from open questions and
+  revisit recommendations as new evidence emerges.
 - Reference relevant code and provide evidence.
 - Explain meaningful trade-offs.
 - Suggest alternatives where they offer real value.
