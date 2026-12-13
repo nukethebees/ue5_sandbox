@@ -59,6 +59,14 @@
     (member locations nested @native_vectors_3f)
     (member entity_ids array @native_unique_id)))
 
+(schema missile_launch_requests
+  :header "native/simulation/include/ioj/sim/missile_launch_requests.h"
+  :namespace ioj::sim
+  (struct MissileLaunchRequests
+    (member origins nested @native_vectors_3f)
+    (member directions nested @native_vectors_3f)
+    (member instigator_ids array @native_unique_id)))
+
 (schema missile_entities
   :header "native/simulation/include/ioj/sim/missile_entities.h"
   :namespace ioj::sim
@@ -118,4 +126,5 @@
     (member sources array @laser_source)))
 
 (export fighters_soa capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities
-  missile_entities mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)
+  missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa turrets_soa
+  laser_hit_details)

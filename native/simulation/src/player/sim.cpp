@@ -193,9 +193,9 @@ void Sim::apply_movement(ActionInputs const inputs) {
         missile_cooldown_ == 0) {
         missile_cooldown_ = missile_cooldown_period_;
         auto const socket{get_middle_socket()};
-        inputs.missiles.request_launch({Vector3f{socket.location},
-                                        forward_direction(Rotator3f{socket.rotator()}),
-                                        unique_entity_id});
+        inputs.missiles.request_launch(Vector3f{socket.location},
+                                       forward_direction(Rotator3f{socket.rotator()}),
+                                       unique_entity_id);
     }
     if (std::exchange(fire_requested_, false)) {
         materialize_fire_command(inputs);
