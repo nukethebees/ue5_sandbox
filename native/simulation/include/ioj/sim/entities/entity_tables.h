@@ -15,16 +15,17 @@ struct EntityTables {
         , executors{memory} {}
 
     template <EntityType Type>
-    void publish(std::span<EntityId const> const ids,
-                 std::span<Team const> const teams,
-                 Health const maximum) {
-        auto& table{lookups.for_type(Type)};
-        if constexpr (is_hull(Type)) {
-            auto const healths{health.const_view<Type>()};
-            table.publish_rows(ids, teams, healths, maximum);
-        } else {
-            table.publish_rows(ids, teams);
-        }
+    void publish(std::span<EntityId const> ids) {
+        lookups.for_type(Type).publish_rows(ids, health.const_view<Type>());
+    }
+
+    auto team_columns() const {
+        EnumArray<std::span<Team const>, EntityType> result;
+        result[EntityType::PlayerShip] = shared.player_ship_teams.const_view().teams();
+        result[EntityType::Fighter] = shared.fighter_teams.const_view().teams();
+        result[EntityType::CapitalShip] = shared.capital_ship_teams.const_view().teams();
+        result[EntityType::Turret] = shared.turret_teams.const_view().teams();
+        return result;
     }
 
     SimulationTables shared;

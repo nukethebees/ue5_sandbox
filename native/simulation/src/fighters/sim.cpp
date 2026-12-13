@@ -180,8 +180,7 @@ void Sim::update_entity_lookup_table(EntityTables& entity_tables,
     assert(is_preparation_mutation_allowed(clock));
 
     auto const rows{entities_.const_view()};
-    entity_tables.publish<EntityType::Fighter>(
-        rows.entity_ids(), rows.teams(), config_.settings.health);
+    entity_tables.publish<EntityType::Fighter>(rows.entity_ids());
 }
 void Sim::prepare_tick(PreparationInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::prepare_tick");

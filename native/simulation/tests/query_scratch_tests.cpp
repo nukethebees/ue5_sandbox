@@ -140,7 +140,7 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
                 EXPECT_EQ(query_scratch_detail::trace_capital(manager, frame.resource), id);
                 std::array<EntityId, 4> nearby;
                 EXPECT_EQ(manager.collect_non_team_entities_in_range(
-                              owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby),
+                              owners.entity_tables, {}, Team::Green, 20.f, nearby),
                           1u);
                 EXPECT_EQ(nearby[0], id);
             }};
@@ -168,7 +168,7 @@ TEST(QueryScratch, RangeQueryDeduplicatesUsingOnlyTheWrittenOutput) {
     std::array<EntityId, 4> nearby;
     nearby.fill(id);
     ASSERT_EQ(manager.collect_non_team_entities_in_range(
-                  owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby),
+                  owners.entity_tables, {}, Team::Green, 20.f, nearby),
               1u);
     EXPECT_EQ(nearby[0], id);
 }

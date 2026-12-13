@@ -65,6 +65,8 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     laser_mode = spawn.laser_mode;
     max_health_ = spawn.health.max_health;
     ledger.record_spawns(EntityType::PlayerShip, team, spawn.health.health, {&unique_entity_id, 1});
+    tables.shared.insert({&unique_entity_id, 1});
+    tables.shared.player_ship_teams.view().teams()[unique_entity_id.index()] = team;
     auto const initial_health{spawn.health.health};
     tables.health.initialise_entities<EntityType::PlayerShip>({&unique_entity_id, 1},
                                                               initial_health);
@@ -109,7 +111,7 @@ Sim::Sim(std::pmr::memory_resource& memory)
 void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock) {
     assert(is_preparation_mutation_allowed(clock));
 
-    tables.publish<EntityType::PlayerShip>({&unique_entity_id, 1}, {&team, 1}, max_health_);
+    tables.publish<EntityType::PlayerShip>({&unique_entity_id, 1});
 }
 void Sim::prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::prepare_tick");

@@ -110,6 +110,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
     context.ledger.record_spawns(
         EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
+    auto& shared{context.tables.shared};
+    shared.insert(new_entity_ids);
+    auto const fixed{shared.fixed.values.view().view_orientations().resolve()};
+    auto const stationary{shared.stationary.values.view().view_locations().resolve()};
+    auto const shared_teams{shared.turret_teams.view().teams()};
     context.tables.health.initialise_entities<EntityType::Turret>(new_entity_ids,
                                                                   spawn_data_healths);
     make_deterministic_biases(std::span<EntityId const>{entities_entity_ids}.subspan(
@@ -118,6 +123,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
+        auto const id{new_entity_ids[i]};
+        auto const entry{shared.turret_lookup.rows[id.index()]};
+        shared_teams[id.index()] = spawn_data_teams[i];
+        stationary.set(entry.stationary, vector_at(entities_locations, index));
+        fixed.set(entry.fixed, to_quaternion(rotation_at(entities_rotations, index)));
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     vector_at(entities_locations, index),
@@ -148,6 +158,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
                            Team{},
                            entity_ids[index]);
     }
+    inputs.tables.shared.retire(entity_ids, inputs.local_indices_to_remove);
     inputs.tables.lookups.for_type(EntityType::Turret)
         .retire_rows(entity_ids, inputs.local_indices_to_remove);
     entities_.remove_at_swap(inputs.local_indices_to_remove);
@@ -161,7 +172,7 @@ void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimC
     assert(is_preparation_mutation_allowed(clock));
 
     auto const rows{entities_.const_view()};
-    tables.publish<EntityType::Turret>(rows.entity_ids(), rows.teams(), config_.max_health);
+    tables.publish<EntityType::Turret>(rows.entity_ids());
 }
 void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::prepare_tick");
@@ -299,7 +310,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const this_team{turret_teams[i]};
 
             auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                inputs.tables.lookups, turret_location, this_team, radius, target_capacity)};
+                inputs.tables, turret_location, this_team, radius, target_capacity)};
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

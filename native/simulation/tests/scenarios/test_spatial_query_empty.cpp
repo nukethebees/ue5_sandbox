@@ -27,7 +27,7 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryEmptyBatchesAndWorld) {
         Vector3f{0.f, 0.f, 0.f}, ends.const_view().resolve(), {}, line_of_sight, &query_memory);
     std::vector<EntityId> results{};
     auto const count{queries.collect_non_team_entities_in_range(
-        owners.entity_tables.lookups, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
+        owners.entity_tables, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
     EXPECT_EQ(count, 0) << "Empty range query has no results";
 }
 
@@ -48,7 +48,7 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
     owners.refresh(queries);
     std::array<EntityId, 4> results;
     auto const count{queries.collect_non_team_entities_in_range(
-        owners.entity_tables.lookups, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
+        owners.entity_tables, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
     EXPECT_EQ(count, 1) << "Only one enemy is within the inclusive radius";
     if (count == 1) {
         EXPECT_EQ(boundary_enemy, results[0]) << "Boundary enemy is included";

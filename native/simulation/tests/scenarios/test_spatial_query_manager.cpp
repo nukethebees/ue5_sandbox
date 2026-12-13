@@ -132,7 +132,9 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     auto const& queries{fixture.queries};
     auto const& lookups{owners.entity_tables.lookups};
     std::array<EntityId, 3> results{};
-    ASSERT_EQ(queries.collect_non_team_entities_in_range(lookups, {}, Team::Red, 300, results), 1u);
+    ASSERT_EQ(queries.collect_non_team_entities_in_range(
+                  owners.entity_tables, {}, Team::Red, 300, results),
+              1u);
     EXPECT_EQ(results[0], survivor);
     ASSERT_EQ(queries.collect_entities_of_type_in_range(
                   lookups, {}, EntityType::Fighter, 300, {}, results),

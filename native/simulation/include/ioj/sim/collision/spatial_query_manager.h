@@ -19,6 +19,7 @@
 
 namespace ioj::sim {
 class EntityLookupTables;
+struct EntityTables;
 class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
@@ -85,7 +86,7 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Scalar and entity queries
     /* **************************************** */
-    auto collect_non_team_entities_in_range(EntityLookupTables const& lookups,
+    auto collect_non_team_entities_in_range(EntityTables const& tables,
                                             Vector3f const& origin,
                                             Team team,
                                             float radius,

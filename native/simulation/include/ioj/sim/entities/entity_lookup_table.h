@@ -4,7 +4,6 @@
 #include <ioj/sim/entities/entity_instance_handle.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/health_table.h>
-#include <ioj/sim/entities/quantise_health.h>
 
 #include <algorithm>
 #include <cassert>
@@ -29,11 +28,7 @@ class EntityLookupTable {
         : type_{type}
         , handles_(entity_lifetime_capacities[type], EntityInstanceHandle{}, resource) {}
 
-    void publish_rows(std::span<EntityId const> const ids,
-                      std::span<Team const> const teams,
-                      HealthConstView const healths = {},
-                      Health const maximum = Health{1}) {
-        assert(teams.empty() || teams.size() == ids.size());
+    void publish_rows(std::span<EntityId const> const ids, HealthConstView const healths = {}) {
         assert(range_fits<std::size_t>(0,
                                        ids.size(),
                                        EntityInstanceHandle::index_layout.range.min,
@@ -50,10 +45,7 @@ class EntityLookupTable {
                 handle = {};
                 continue;
             }
-            auto const team{teams.empty() ? Team::White : teams[row]};
-            auto const health_state{healths.is_empty() ? QuantisedHealth::value_type{3}
-                                                       : quantise_health(health, maximum)};
-            handle = EntityInstanceHandle{row, team, health_state};
+            handle = EntityInstanceHandle{row};
         }
     }
 

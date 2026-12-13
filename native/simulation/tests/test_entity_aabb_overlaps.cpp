@@ -178,10 +178,9 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};
     std::array<EntityId, 2> nearby{};
-    EXPECT_EQ(
-        queries.collect_non_team_entities_in_range(
-            fixture.owners.entity_tables.lookups, {{300.f, 0.f, 0.f}}, Team::Blue, 10.f, nearby),
-        1);
+    EXPECT_EQ(queries.collect_non_team_entities_in_range(
+                  fixture.owners.entity_tables, {{300.f, 0.f, 0.f}}, Team::Blue, 10.f, nearby),
+              1);
     EXPECT_EQ(nearby[0], stationary);
     std::array<EntityId, 2> nearby_ids{};
     EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.entity_tables.lookups,
@@ -196,10 +195,9 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
                                                                            Health{0});
     fixture.owners.publish();
     fixture.owners.refresh(fixture.query_manager);
-    EXPECT_EQ(
-        queries.collect_non_team_entities_in_range(
-            fixture.owners.entity_tables.lookups, {{300.f, 0.f, 0.f}}, Team::Blue, 20.f, nearby),
-        0);
+    EXPECT_EQ(queries.collect_non_team_entities_in_range(
+                  fixture.owners.entity_tables, {{300.f, 0.f, 0.f}}, Team::Blue, 20.f, nearby),
+              0);
     fixture.refresh_and_detect_overlaps(handles);
     EXPECT_EQ(fixture.entity_overlaps.num(), 0)
         << "Dead entities are excluded after the spatial index is rebuilt";

@@ -22,8 +22,6 @@ void diff_members(EntityInstanceHandle const expected,
     context.diff("valid", expected.is_valid(), actual.is_valid());
     if (expected.is_valid() && actual.is_valid()) {
         context.diff("index", expected.index(), actual.index());
-        context.diff("team", expected.team(), actual.team());
-        context.diff("health_state", expected.health_state(), actual.health_state());
     }
 }
 }
@@ -72,7 +70,7 @@ TEST(EntityLookupTables, PublishedCountIncludesDeadRowsUntilRepublished) {
     HealthTable health;
     health.initialise_entities<EntityType::Fighter>(ids,
                                                     std::array<Health, 2>{Health{0}, Health{100}});
-    lookup.publish_rows(ids, {}, health.const_view<EntityType::Fighter>(), Health{100});
+    lookup.publish_rows(ids, health.const_view<EntityType::Fighter>());
     EXPECT_EQ(lookup.row_count(), 2u);
     EXPECT_FALSE(lookup.entries()[0].is_valid());
     lookup.retire(std::span{ids}.last(1));
@@ -88,16 +86,14 @@ TEST(EntityLookupTables, ResolvesArbitraryIdsInCallerOrder) {
     EntityLookupTables lookups{};
     std::array const fighters{EntityId{2, EntityType::Fighter}, EntityId{3, EntityType::Fighter}};
     std::array const capitals{EntityId{0, EntityType::CapitalShip}};
-    lookups.for_type(EntityType::Fighter)
-        .publish_rows(fighters, std::array{Team::Blue, Team::Blue});
-    lookups.for_type(EntityType::CapitalShip).publish_rows(capitals, std::array{Team::Red});
+    lookups.for_type(EntityType::Fighter).publish_rows(fighters);
+    lookups.for_type(EntityType::CapitalShip).publish_rows(capitals);
     lookups.for_type(EntityType::Fighter).retire(std::span{fighters}.last(1));
     std::array const ids{fighters[0], EntityId{}, capitals[0], fighters[0], fighters[1]};
     std::array<std::uint32_t, ids.size()> order;
     std::array<EntityInstanceHandle, ids.size()> handles;
     lookups.lookup_handles(ids, order, handles);
-    std::array<Handle, 5> const expected{
-        {Handle{0, Team::Blue, 3}, {}, Handle{0, Team::Red, 3}, Handle{0, Team::Blue, 3}, {}}};
+    std::array<Handle, 5> const expected{{Handle{0}, {}, Handle{0}, Handle{0}, {}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, handles);
 }
 
@@ -105,8 +101,8 @@ TEST(EntityLookupTables, ResolvesTypeRunsAndPreservesDuplicateAndMissingSlots) {
     EntityLookupTables lookups{};
     std::array const fighters{EntityId{2, EntityType::Fighter}, EntityId{5, EntityType::Fighter}};
     std::array const capitals{EntityId{0, EntityType::CapitalShip}};
-    lookups.for_type(EntityType::Fighter).publish_rows(fighters, std::array{Team::Blue, Team::Red});
-    lookups.for_type(EntityType::CapitalShip).publish_rows(capitals, std::array{Team::Green});
+    lookups.for_type(EntityType::Fighter).publish_rows(fighters);
+    lookups.for_type(EntityType::CapitalShip).publish_rows(capitals);
 
     std::array const ids{capitals[0],
                          fighters[1],
@@ -116,12 +112,7 @@ TEST(EntityLookupTables, ResolvesTypeRunsAndPreservesDuplicateAndMissingSlots) {
                          EntityId{}};
     std::array<EntityInstanceHandle, ids.size()> handles;
     lookups.lookup_handles(ids, handles);
-    std::array<Handle, 6> const expected{{Handle{0, Team::Green, 3},
-                                          Handle{1, Team::Red, 3},
-                                          Handle{0, Team::Blue, 3},
-                                          Handle{1, Team::Red, 3},
-                                          {},
-                                          {}}};
+    std::array<Handle, 6> const expected{{Handle{0}, Handle{1}, Handle{0}, Handle{1}, {}, {}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, handles);
     lookups.lookup_handles({}, {});
 }
@@ -137,8 +128,7 @@ TEST(EntityLookupTables, RetirementAndReorderingCannotAliasStableIdentity) {
     lookup.publish_rows(reordered, {});
     std::array<EntityInstanceHandle, ids.size()> handles;
     lookup.lookup_handles(ids, handles);
-    std::array<Handle, 3> const expected{
-        {{}, Handle{1, Team::White, 3}, Handle{0, Team::White, 3}}};
+    std::array<Handle, 3> const expected{{{}, Handle{1}, Handle{0}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, handles);
 }
 

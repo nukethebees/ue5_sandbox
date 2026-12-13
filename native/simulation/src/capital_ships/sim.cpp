@@ -35,7 +35,7 @@ void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimC
     assert(is_preparation_mutation_allowed(clock));
 
     auto const rows{entities_.const_view()};
-    tables.publish<EntityType::CapitalShip>(rows.entity_ids(), rows.teams(), max_health_);
+    tables.publish<EntityType::CapitalShip>(rows.entity_ids());
 }
 void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::prepare_tick");
@@ -97,6 +97,11 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
     auto const new_entity_ids{entities_.right(n_to_add).entity_ids()};
     context.ledger.record_spawns(
         EntityType::CapitalShip, spawn_teams, spawn_healths, new_entity_ids);
+    auto& shared{context.tables.shared};
+    shared.insert(new_entity_ids);
+    auto const fixed{shared.fixed.values.view().view_orientations().resolve()};
+    auto const stationary{shared.stationary.values.view().view_locations().resolve()};
+    auto const shared_teams{shared.capital_ship_teams.view().teams()};
     context.tables.health.initialise_entities<EntityType::CapitalShip>(new_entity_ids,
                                                                        spawn_healths);
     auto const entities{entities_.const_view()};
@@ -106,6 +111,11 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
     auto const entity_ids{entities.entity_ids()};
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
+        auto const id{new_entity_ids[i]};
+        auto const entry{shared.capital_ship_lookup.rows[id.index()]};
+        shared_teams[id.index()] = spawn_teams[i];
+        stationary.set(entry.stationary, vector_at(locations, index));
+        fixed.set(entry.fixed, to_quaternion(rotation_at(rotations, index)));
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     vector_at(locations, index),
@@ -158,6 +168,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
                            entity_ids[index]);
     }
 
+    inputs.tables.shared.retire(entity_ids, inputs.local_indices_to_remove);
     inputs.tables.lookups.for_type(EntityType::CapitalShip)
         .retire_rows(entity_ids, inputs.local_indices_to_remove);
     entities_.remove_at_swap(inputs.local_indices_to_remove);

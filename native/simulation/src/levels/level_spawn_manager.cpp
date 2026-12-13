@@ -138,6 +138,7 @@ void LevelSpawnManager::queue_fighter_spawns(
 
     auto const locations{capitals.view_locations().resolve()};
     auto const rotations{capitals.view_rotations().resolve()};
+    auto const teams{capitals.teams()};
 
     for (auto& source : fighter_spawn_sources_) {
         source.remaining_delay -= dt;
@@ -147,7 +148,7 @@ void LevelSpawnManager::queue_fighter_spawns(
 
         source.remaining_delay = source.cooldown;
         auto const handle{capital_handles[source.capital_id.index()]};
-        auto const team{handle.team()};
+        auto const team{teams[handle.index()]};
         if (fighters_per_carrier_launch_ == 0) {
             continue;
         }

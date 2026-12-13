@@ -93,7 +93,7 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::array<EntityId, 4> targets{};
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
-        simulation.entity_tables().lookups, {}, Team::Red, 5000.f, targets)};
+        simulation.entity_tables(), {}, Team::Red, 5000.f, targets)};
     EXPECT_GE(count, 3U);
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};

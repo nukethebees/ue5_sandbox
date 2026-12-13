@@ -58,6 +58,24 @@ struct CollisionAgentStorage {
                 assert(false);
                 break;
         }
+        auto& shared{entity_tables.shared};
+        shared.insert({&id, 1});
+        switch (type) {
+            case EntityType::PlayerShip:
+                shared.player_ship_teams.view().teams()[id.index()] = team;
+                break;
+            case EntityType::Fighter:
+                shared.fighter_teams.view().teams()[id.index()] = team;
+                break;
+            case EntityType::Turret:
+                shared.turret_teams.view().teams()[id.index()] = team;
+                break;
+            case EntityType::CapitalShip:
+                shared.capital_ship_teams.view().teams()[id.index()] = team;
+                break;
+            default:
+                std::unreachable();
+        }
         return id;
     }
 
@@ -128,16 +146,10 @@ struct CollisionAgentStorage {
         auto const capital_rows{capitals.const_view()};
         auto const fighter_rows{fighters.const_view()};
         auto const turret_rows{turrets.const_view()};
-        entity_tables.publish<EntityType::CapitalShip>(
-            capital_rows.entity_ids(), capital_rows.teams(), Health{100});
-        entity_tables.publish<EntityType::Fighter>(
-            fighter_rows.entity_ids(), fighter_rows.teams(), Health{100});
-        entity_tables.publish<EntityType::Turret>(
-            turret_rows.entity_ids(), turret_rows.teams(), Health{100});
-        entity_tables.publish<EntityType::PlayerShip>(
-            player_ids,
-            player_ids.empty() ? std::span<Team const>{} : std::span<Team const>{&player_team, 1},
-            Health{100});
+        entity_tables.publish<EntityType::CapitalShip>(capital_rows.entity_ids());
+        entity_tables.publish<EntityType::Fighter>(fighter_rows.entity_ids());
+        entity_tables.publish<EntityType::Turret>(turret_rows.entity_ids());
+        entity_tables.publish<EntityType::PlayerShip>(player_ids);
         advance_to(clock, SimulationPhase::Thinking);
     }
 

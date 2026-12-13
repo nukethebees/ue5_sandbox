@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/levels/team.h"
 #include "ioj/packed_value.h"
 
 #include <cassert>
@@ -50,45 +49,6 @@ struct EntityFrameIndex : detail::EntityFrameIndexBase {
 
 static_assert(valid_packed_value_layout<EntityFrameIndex>());
 
-struct QuantisedHealth;
-
-namespace detail {
-using QuantisedHealthBase = PackedValueBase<QuantisedHealth, PackedStorage<std::uint8_t, 2>{0}>;
-} // namespace detail
-
-struct QuantisedHealth : detail::QuantisedHealthBase {
-  public:
-    // Storage
-    using Base = detail::QuantisedHealthBase;
-    using packed_integer_tag = packed::ScalarTag;
-
-    // value
-    using value_type = std::uint8_t;
-    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
-
-    constexpr QuantisedHealth() noexcept = default;
-    constexpr explicit QuantisedHealth(value_type const value) noexcept
-        : Base{packed_pack<decltype(value_layout)>(value)} {
-        assert((is_valid_value(value)));
-    }
-
-    [[nodiscard]] constexpr auto operator<=>(QuantisedHealth const&) const noexcept = default;
-
-    [[nodiscard]] static constexpr auto is_valid_value(value_type const value) noexcept -> bool {
-        return static_cast<storage_type>(value) <= value_layout.value_mask;
-    }
-
-    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
-        return extract<decltype(value_layout)>();
-    }
-    constexpr void set_value(value_type const value) noexcept {
-        assert((is_valid_value(value)));
-        insert<decltype(value_layout)>(value);
-    }
-};
-
-static_assert(valid_packed_value_layout<QuantisedHealth>());
-
 struct EntityInstanceHandle;
 
 namespace detail {
@@ -109,23 +69,10 @@ struct EntityInstanceHandle : detail::EntityInstanceHandleBase {
     // index
     static constexpr PackedField<storage_type, std::uint32_t, 0, 18> index_layout{};
 
-    // team
-    static constexpr PackedField<storage_type, Team, 18, 3> team_layout{};
-
-    // health_state
-    static constexpr PackedField<storage_type, std::uint8_t, 21, 2> health_state_layout{};
-
     constexpr EntityInstanceHandle() noexcept = default;
-    constexpr explicit EntityInstanceHandle(std::uint32_t const index_value,
-                                            Team const team_value,
-                                            std::uint8_t const health_state_value) noexcept
-        : Base{static_cast<storage_type>(
-              packed_pack<decltype(index_layout)>(index_value) |
-              packed_pack<decltype(team_layout)>(team_value) |
-              packed_pack<decltype(health_state_layout)>(health_state_value))} {
+    constexpr explicit EntityInstanceHandle(std::uint32_t const index_value) noexcept
+        : Base{packed_pack<decltype(index_layout)>(index_value)} {
         assert((is_valid_index(index_value)));
-        assert((is_valid_team(team_value)));
-        assert((is_valid_health_state(health_state_value)));
         assert((value_ != invalid_value));
     }
 
@@ -134,16 +81,6 @@ struct EntityInstanceHandle : detail::EntityInstanceHandleBase {
     [[nodiscard]] static constexpr auto is_valid_index(std::uint32_t const value) noexcept -> bool {
         return static_cast<storage_type>(value) <= index_layout.value_mask;
     }
-    [[nodiscard]] static constexpr auto is_valid_team(Team const value) noexcept -> bool {
-        return value <= team_layout.range.max;
-    }
-    [[nodiscard]] static constexpr auto is_valid_health_state(std::uint8_t const value) noexcept
-        -> bool {
-        return static_cast<storage_type>(value) <= health_state_layout.value_mask;
-    }
-    [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
-        return Base::is_valid() && is_valid_team(extract<decltype(team_layout)>());
-    }
 
     [[nodiscard]] constexpr auto index() const noexcept -> std::uint32_t {
         return extract<decltype(index_layout)>();
@@ -151,22 +88,6 @@ struct EntityInstanceHandle : detail::EntityInstanceHandleBase {
     constexpr void set_index(std::uint32_t const value) noexcept {
         assert((is_valid_index(value)));
         insert<decltype(index_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto team() const noexcept -> Team {
-        return extract<decltype(team_layout)>();
-    }
-    constexpr void set_team(Team const value) noexcept {
-        assert((is_valid_team(value)));
-        insert<decltype(team_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto health_state() const noexcept -> std::uint8_t {
-        return extract<decltype(health_state_layout)>();
-    }
-    constexpr void set_health_state(std::uint8_t const value) noexcept {
-        assert((is_valid_health_state(value)));
-        insert<decltype(health_state_layout)>(value);
     }
 };
 

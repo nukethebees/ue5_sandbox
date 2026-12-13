@@ -176,7 +176,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!handle.is_valid() || !include_entity(id, handle.team())) {
+                    if (!handle.is_valid() || !include_entity(id)) {
                         continue;
                     }
                     auto const local_index{handle.index()};
@@ -292,7 +292,7 @@ void SpatialQueryManager::sweep_closest_aabbs(
 // Scalar and entity queries
 /* **************************************** */
 auto SpatialQueryManager::collect_non_team_entities_in_range(
-    EntityLookupTables const& lookups,
+    EntityTables const& tables,
     Vector3f const& origin,
     Team const team,
     float const radius,
@@ -308,15 +308,16 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
+        auto const teams{tables.team_columns()};
         return collect_entities_in_range(grid,
-                                         lookups,
+                                         tables.lookups,
                                          locations_,
                                          origin,
                                          radius,
                                          out_entities,
-                                         [team](EntityId id, Team const candidate_team) {
-                                             return !is_hull(id.entity_type()) ||
-                                                    candidate_team != team;
+                                         [team, &teams](EntityId id) {
+                                             return teams[id.entity_type()].empty() ||
+                                                    teams[id.entity_type()][id.index()] != team;
                                          });
     }
 }
@@ -342,7 +343,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
                                      origin,
                                      radius,
                                      out_entities,
-                                     [entity_type, ignored_entity](EntityId const id, Team) {
+                                     [entity_type, ignored_entity](EntityId const id) {
                                          return id != ignored_entity &&
                                                 id.entity_type() == entity_type;
                                      });
