@@ -68,6 +68,7 @@ void Declarations::clear() {
     enumerator_id_items_.clear();
     facade_method_id_items_.clear();
     function_schema_id_items_.clear();
+    integer_scalar_operator_items_.clear();
     native_enum_helper_items_.clear();
     packed_named_code_id_items_.clear();
     parameter_id_items_.clear();

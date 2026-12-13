@@ -18,6 +18,7 @@
 #include <lispb/schema/declarations/fixed_point_rounding.h>
 #include <lispb/schema/declarations/floating_point_format.h>
 #include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/integer_scalar_operator.h>
 #include <lispb/schema/declarations/integer_varint_encoding.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/native_enum_helper.h>
@@ -1384,7 +1385,7 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
 auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
     Fields const fields{syntax_, form, "integer-scalar", 1};
-    fields.validate({P::signed_, P::minimum, P::maximum, P::bit_width},
+    fields.validate({P::signed_, P::minimum, P::maximum, P::bit_width, P::operators},
                     {"code", "relation", "projections"});
 
     std::optional<std::uint32_t> bit_width;
@@ -1426,6 +1427,23 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
         }
     }
 
+    std::vector<IntegerScalarOperator> operators;
+    if (auto const list{fields.optional(P::operators)}) {
+        if (!syntax_.is_list(*list)) {
+            syntax_.fail(*list, "operators must be a list");
+        }
+        for (auto const item : syntax_.children(*list)) {
+            auto const op{parse_keyword(syntax_,
+                                        item,
+                                        "integer scalar operator",
+                                        try_parse_serialized_integer_scalar_operator)};
+            if (std::ranges::contains(operators, op)) {
+                syntax_.fail(item, "duplicate integer scalar operator");
+            }
+            operators.push_back(op);
+        }
+    }
+
     auto& records{declarations.integer_scalars};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
@@ -1451,6 +1469,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
                      : PackedIntegerValue{maximum};
     records.bit_width[record_index] = bit_width;
     records.named_codes[record_index] = declarations.range(named_codes);
+    records.operators[record_index] = declarations.range(operators);
     records.relationship[record_index] = relationship;
     records.cpp_projection[record_index] = analyze_projections(declarations, fields);
     return record_id;

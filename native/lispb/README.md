@@ -118,6 +118,10 @@ Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and
 
 A record may map keys from several enums and may use a subset of each enum. Keys must be unique within the record, including aliases for the same enum value. When all mapped members for an enum have the same access type, use `get(key)` and `set(key, value)` with a mapped runtime key.
 
+## Integer scalar operators
+
+Use `:operators (+ - inc-pre inc-post dec-pre dec-post)` on an `integer-scalar` to select C++ operators individually. Binary operands and results have the same scalar type. Prefix returns a reference, postfix returns the previous value. Results must fit the scalar's declared range.
+
 ## Enum helpers
 
 Use `:helpers` for identifiers, serialized names, display labels, and formatting. String conversions require known, unique enum values. Mark enum members with groups to generate membership predicates and ordered value arrays. [Simulation enums](../../lispb/schema/native_simulation_enums.lispb)
