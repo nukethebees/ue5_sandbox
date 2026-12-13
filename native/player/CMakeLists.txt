@@ -12,6 +12,29 @@ ioj_enable_warnings(ioj-headless)
 ioj_apply_native_abi(ioj-headless)
 set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
+if(WIN32)
+  add_library(native-player-input STATIC)
+  target_sources(native-player-input
+    PRIVATE
+      input/input_system.cpp
+      input/physical/physical_input_system.cpp
+  )
+  target_include_directories(native-player-input
+    PUBLIC
+      ..
+      include
+  )
+  target_compile_definitions(native-player-input PUBLIC SDL_MAIN_HANDLED)
+  target_link_libraries(native-player-input
+    PUBLIC
+      native-simulation
+      native-presentation-bridge
+      SDL3::SDL3-static
+  )
+  ioj_enable_warnings(native-player-input)
+  add_subdirectory(tests)
+endif()
+
 if(NOT IOJ_WITH_UNREAL)
   return()
 endif()
@@ -21,13 +44,7 @@ add_dependencies(IojPlayer game-version)
 set_target_properties(IojPlayer PROPERTIES OUTPUT_NAME ioj)
 target_include_directories(IojPlayer
   PRIVATE
-    "${PROJECT_SOURCE_DIR}/native"
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
-)
-target_compile_definitions(IojPlayer
-  PRIVATE
-    SDL_MAIN_HANDLED
 )
 target_sources(IojPlayer
   PRIVATE
@@ -42,8 +59,6 @@ target_sources(IojPlayer
     application_menu.cpp
     application_profiles.cpp
     application_settings.cpp
-    input/input_system.cpp
-    input/physical/physical_input_system.cpp
     engine.cpp
     windows/engine.cpp
     window.cpp
@@ -62,7 +77,7 @@ target_link_libraries(IojPlayer
     ioj::unreal_game
     CLI11::CLI11
     CpuFeatures::cpu_features
-    SDL3::SDL3-static
+    native-player-input
     TBB::tbb
     advapi32
     comctl32

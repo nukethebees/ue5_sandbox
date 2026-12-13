@@ -97,7 +97,6 @@ class NativeWorkflowTests(unittest.TestCase):
                            "-DUE_CONFIGURATION=Shipping", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF",
                            "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_NATIVE_POLICY=OFF")
             cache = (build / "CMakeCache.txt").read_text()
-            self.assertNotIn("SDL_STATIC:", cache)
             self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
             graph = (build / "build.ninja").read_text()
             self.assertIn("SandboxTracyClient.dll", graph)

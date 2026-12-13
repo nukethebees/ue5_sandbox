@@ -108,10 +108,6 @@ add_subdirectory(simulation_benchmark)
 add_subdirectory(shaders)
 add_subdirectory(player)
 
-if(WIN32 AND TARGET SDL3::SDL3-static)
-  add_subdirectory(player/tests)
-endif()
-
 # Apply privately after all native targets exist. The S7 wrapper is first-party, while
 # the two mimalloc objects compile the vendored allocator directly as C++.
 function(ioj_apply_native_directory_policy directory)
