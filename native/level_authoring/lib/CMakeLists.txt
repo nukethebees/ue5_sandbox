@@ -33,10 +33,6 @@ target_sources(native-level-authoring-s7
     ../s7/src/level_definition_writer.cpp
     ../s7/src/script_reader.cpp
 )
-target_include_directories(native-level-authoring-s7
-  PUBLIC
-    include
-)
 target_link_libraries(native-level-authoring-s7
   PUBLIC
     native-level-authoring
@@ -47,10 +43,4 @@ target_link_libraries(native-level-authoring-s7
     ioj::codegen_pch
 )
 ioj_enable_warnings(native-level-authoring-s7)
-ioj_apply_native_abi(native-level-authoring-s7)
-if(IOJ_WITH_UNREAL)
-  set(authoring_output_dir
-    "${IOJ_NATIVE_OUTPUT_ROOT}/LevelAuthoring/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}"
-  )
-  ioj_unreal_output(LevelAuthoring native-level-authoring native-level-authoring-s7)
-endif()
+ioj_unreal_output(LevelAuthoring native-level-authoring native-level-authoring-s7)

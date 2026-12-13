@@ -15,7 +15,6 @@ include(cmake/native_policy.cmake)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 include(cmake/llvm_tools.cmake)
-include(cmake/ue_cache_vars.cmake)
 
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   set(IOJ_IS_CLANG_CL TRUE)
@@ -23,6 +22,13 @@ else()
   set(IOJ_IS_CLANG_CL FALSE)
 endif()
 
+if(IOJ_LISPB_HOST_BUILD)
+  add_subdirectory(cmake)
+  add_subdirectory(native)
+  return()
+endif()
+
+include(cmake/ue_cache_vars.cmake)
 option(IOJ_WITH_UNREAL "Configure Unreal Engine integration and targets" ON)
 option(IOJ_SHIPPING_BENCHMARKING "Instrument the Shipping game for benchmarks" OFF)
 if(IOJ_SHIPPING_BENCHMARKING)

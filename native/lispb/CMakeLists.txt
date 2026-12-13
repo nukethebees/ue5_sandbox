@@ -236,7 +236,27 @@ target_link_libraries(lispb-strings
     sandbox::native_defaults
 )
 ioj_enable_warnings(lispb-strings CODEGEN)
-ioj_apply_native_abi(lispb-strings)
+
+if(IOJ_LISPB_HOST_BUILD)
+  add_executable(lispb-executable)
+  target_sources(lispb-executable
+    PRIVATE
+      src/main.cpp
+      src/source_formatter.cpp
+  )
+  target_link_libraries(lispb-executable
+    PRIVATE
+      lispb-compiler
+      sandbox::native_defaults
+  )
+  set_target_properties(lispb-executable PROPERTIES
+    OUTPUT_NAME lispb
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<0:>"
+  )
+  ioj_enable_warnings(lispb-executable CODEGEN)
+  add_custom_target(lispb DEPENDS lispb-executable)
+  return()
+endif()
 
 add_library(lispb-form-output OBJECT)
 target_sources(lispb-form-output
@@ -256,7 +276,6 @@ target_link_libraries(lispb-form-output
     ioj::codegen_pch
 )
 ioj_enable_warnings(lispb-form-output CODEGEN)
-ioj_apply_native_abi(lispb-form-output)
 
 add_executable(lispb-syntax-tests)
 target_sources(lispb-syntax-tests
@@ -276,52 +295,11 @@ add_test(NAME LispbSyntaxTests COMMAND lispb-syntax-tests)
 set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;native;codegen")
 add_subdirectory(material)
 
-if(IOJ_LISPB_HOST_BUILD)
-  add_executable(lispb-executable)
-  target_sources(lispb-executable
-    PRIVATE
-      src/main.cpp
-      src/source_formatter.cpp
-  )
-  target_link_libraries(lispb-executable
-    PRIVATE
-      lispb-compiler
-      sandbox::native_defaults
-  )
-  set_target_properties(lispb-executable PROPERTIES
-    OUTPUT_NAME lispb
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<0:>"
-  )
-  ioj_enable_warnings(lispb-executable CODEGEN)
-else()
-  include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
-endif()
+include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
 add_custom_target(lispb DEPENDS lispb-executable)
 
 set(CODEGEN_COMPILE_FIXTURE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_fixture")
 set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated")
-set(CODEGEN_COMPILE_FIXTURE_HEADERS
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/Records.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/NestedSettings.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/NestedSettings_reader.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/FieldMasks.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/RestrictionRows.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/ReferenceFacade.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/Generated.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/Mixed.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureDefinitions.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/InlineFacade.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SourceFacade.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/GroupedEnums.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PackedEnums.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/ScalarValues.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PackedValues.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/UnifiedPacked.h"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PackedLookup.h"
-)
 set(CODEGEN_COMPILE_FIXTURE_SOURCES
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.cpp"
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.cpp"
@@ -350,16 +328,14 @@ lispb_add_manifest_target(check-generated-codegen-compile-fixture check cpp-comp
 
 add_library(codegen-generated-compile-fixture OBJECT)
 target_sources(codegen-generated-compile-fixture PRIVATE
-  ${CODEGEN_COMPILE_FIXTURE_HEADERS}
   ${CODEGEN_COMPILE_FIXTURE_SOURCES}
 )
 set_target_properties(codegen-generated-compile-fixture PROPERTIES UNITY_BUILD OFF)
 target_include_directories(codegen-generated-compile-fixture PUBLIC
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
   "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
-  "${PROJECT_SOURCE_DIR}/native/core/include"
 )
-target_link_libraries(codegen-generated-compile-fixture PRIVATE sandbox::native_defaults)
+target_link_libraries(codegen-generated-compile-fixture PUBLIC native-core-headers PRIVATE sandbox::native_defaults)
 ioj_enable_warnings(codegen-generated-compile-fixture CODEGEN)
 
 # The CLI normally builds in the separate host tree. The assembly probes have no build target.
@@ -513,9 +489,8 @@ target_include_directories(codegen-reject-single-DEFAULT
   PRIVATE
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
     "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
-    "${PROJECT_SOURCE_DIR}/native/core/include"
 )
-target_link_libraries(codegen-reject-single-DEFAULT PRIVATE sandbox::native_defaults)
+target_link_libraries(codegen-reject-single-DEFAULT PRIVATE native-core-headers sandbox::native_defaults)
 ioj_enable_warnings(codegen-reject-single-DEFAULT CODEGEN)
 add_test(NAME SingleAllocationRejectsDEFAULT
   COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"

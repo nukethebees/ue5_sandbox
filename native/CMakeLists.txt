@@ -38,7 +38,40 @@ target_link_libraries(sandbox_native_defaults INTERFACE
   ioj::asan
 )
 
-enable_language(C)
+add_library(native-core-headers INTERFACE)
+target_include_directories(native-core-headers
+  INTERFACE
+    core/include
+)
+
+# Apply privately after all native targets exist. The S7 wrapper is first-party, while
+# the two mimalloc objects compile the vendored allocator directly as C++.
+function(ioj_apply_native_directory_policy directory)
+  get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+  foreach(target IN LISTS targets)
+    get_target_property(type "${target}" TYPE)
+    if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$"
+       AND NOT target MATCHES "^sbx-mimalloc-(implementation|prefix-probe)$")
+      target_link_libraries("${target}"
+        PRIVATE
+          "$<BUILD_LOCAL_INTERFACE:ioj::native_policy>"
+      )
+    endif()
+  endforeach()
+  get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+  foreach(child IN LISTS children)
+    if(NOT child MATCHES "/native/third_party(/|$)")
+      ioj_apply_native_directory_policy("${child}")
+    endif()
+  endforeach()
+endfunction()
+if(IOJ_LISPB_HOST_BUILD)
+  add_subdirectory(lispb)
+  if(IOJ_NATIVE_POLICY_AVAILABLE)
+    ioj_apply_native_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
+  endif()
+  return()
+endif()
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
@@ -75,7 +108,6 @@ add_custom_target(native-tests
   DEPENDS
     codegen-tests
     kernel-codegen-tests
-    native-soa-tests
     sbx-mimalloc-tests
     slate-codegen-tests
     check-generated-code
@@ -108,27 +140,6 @@ add_subdirectory(simulation_benchmark)
 add_subdirectory(shaders)
 add_subdirectory(player)
 
-# Apply privately after all native targets exist. The S7 wrapper is first-party, while
-# the two mimalloc objects compile the vendored allocator directly as C++.
-function(ioj_apply_native_directory_policy directory)
-  get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
-  foreach(target IN LISTS targets)
-    get_target_property(type "${target}" TYPE)
-    if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$"
-       AND NOT target MATCHES "^sbx-mimalloc-(implementation|prefix-probe)$")
-      target_link_libraries("${target}"
-        PRIVATE
-          "$<BUILD_LOCAL_INTERFACE:ioj::native_policy>"
-      )
-    endif()
-  endforeach()
-  get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
-  foreach(child IN LISTS children)
-    if(NOT child MATCHES "/native/third_party(/|$)")
-      ioj_apply_native_directory_policy("${child}")
-    endif()
-  endforeach()
-endfunction()
 if(IOJ_NATIVE_POLICY_AVAILABLE)
   ioj_apply_native_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
 endif()

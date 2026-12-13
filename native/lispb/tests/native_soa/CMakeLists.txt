@@ -8,16 +8,13 @@ target_sources(native-soa-tests
     src/types.cpp
 )
 set_source_files_properties(resolved_view_tests.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-ioj_enable_warnings(native-soa-tests)
 target_include_directories(native-soa-tests
   PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    "${PROJECT_SOURCE_DIR}/native/core/include"
 )
 target_link_libraries(native-soa-tests
   PRIVATE
+    native-core-headers
     sandbox::native_defaults
-    GTest::gtest_main
 )
-add_test(NAME native-soa-tests COMMAND native-soa-tests)
-set_tests_properties(native-soa-tests PROPERTIES LABELS "unit;all;native;native-soa")
+ioj_native_test(native-soa-tests native-soa)

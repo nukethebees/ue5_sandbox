@@ -8,7 +8,6 @@ ioj_enable_warnings(native-soa-benchmarks)
 target_include_directories(native-soa-benchmarks
   PRIVATE
     "${PROJECT_SOURCE_DIR}/native/simulation/include"
-    "${PROJECT_SOURCE_DIR}/native/core/include"
 )
 target_link_libraries(native-soa-benchmarks
   PRIVATE
