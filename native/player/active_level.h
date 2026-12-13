@@ -2,6 +2,7 @@
 
 #include "player/application_work.h"
 #include "player/launch_request.h"
+#include <ioj/bridge/level_frame.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/presentation_mode.h>
@@ -46,6 +47,7 @@ struct ActiveLevel {
     levels::LaunchOptions options;
     sim::LevelSim simulation;
     presentation::LevelPresentationSystems presentation;
+    bridge::LevelFrameStorage frame_storage;
     std::chrono::steady_clock::time_point previous_frame{};
 };
 }

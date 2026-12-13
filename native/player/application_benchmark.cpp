@@ -60,7 +60,7 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
             work_.complete_level(*completion);
         }
         for (;;) {
-            auto frame{bridge::level_frame(level.simulation)};
+            auto frame{bridge::level_frame(level.simulation, level.frame_storage)};
             level.presentation.update(
                 level.simulation.clock().get_completed_ticks(), seconds, frame);
             endpoint_.present_frame({seconds, frame});

@@ -75,7 +75,7 @@ auto write_debug_frames(FString const& output_directory) -> bool {
 
     using enum ::ioj::sim::EntityType;
     std::array<::ioj::presentation::AgentDisplayBatch, 1> const batches{{
-        {Turret, ids, {xs, ys, zs}, {}, ::ioj::sim::HealthConstView{Turret, health}, teams},
+        {Turret, ids, {xs, ys, zs}, {}, health, teams},
     }};
 
     FMatrix44f projection{FMatrix44f::Identity};

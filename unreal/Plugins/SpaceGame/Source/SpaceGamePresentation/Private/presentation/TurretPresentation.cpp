@@ -158,9 +158,8 @@ void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch 
         if (draw_debug_entity_info_enabled) {
             auto const entity_id{ids[i]};
 
-            auto const msg{FString::Printf(TEXT("[%u] HP=%d"),
-                                           entity_id.raw_value(),
-                                           entities.healths.health(entity_id).value())};
+            auto const msg{FString::Printf(
+                TEXT("[%u] HP=%d"), entity_id.raw_value(), entities.health(i).value())};
             auto const msg_location{turret_location + text_offset};
             drawer.draw_string(msg_location, msg);
         }

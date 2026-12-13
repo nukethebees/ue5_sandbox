@@ -4,7 +4,7 @@
 #include <ioj/presentation/column_views.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <ioj/sim/entities/health_const_view.h>
+#include <ioj/sim/entities/health.h>
 
 #include <span>
 
@@ -14,13 +14,12 @@ using ::ioj::Vector3f;
 using ::ioj::sim::EntityId;
 using ::ioj::sim::EntityType;
 using ::ioj::sim::Health;
-using ::ioj::sim::HealthConstView;
-// Borrowed owner columns, valid only until the next structural mutation.
+// All columns are in display order and expire after presentation.
 // Static/indestructible owners omit columns whose values are constant.
 struct AgentDisplayBatch {
     auto num() const noexcept -> std::uint32_t { return locations.num(); }
     auto health(std::uint32_t index) const -> Health {
-        return healths.is_empty() ? Health{1000000} : healths.health(ids[index]);
+        return healths.empty() ? Health{1000000} : healths[index];
     }
     auto team(std::uint32_t index) const -> Team {
         return teams.empty() ? Team::White : teams[index];
@@ -33,7 +32,7 @@ struct AgentDisplayBatch {
     std::span<EntityId const> ids;
     vectors3f::ConstView locations;
     vectors3f::ConstView velocities;
-    HealthConstView healths;
+    std::span<Health const> healths;
     std::span<Team const> teams;
 };
 inline auto display_entity_count(std::span<AgentDisplayBatch const> batches) -> std::uint32_t {

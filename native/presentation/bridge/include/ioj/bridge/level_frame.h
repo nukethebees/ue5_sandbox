@@ -1,7 +1,9 @@
 #pragma once
 
+#include <ioj/bridge/display_rows.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
+#include <ioj/vectors3f.h>
 
 #include <string_view>
 
@@ -19,5 +21,14 @@ auto make_level_presentation_setup(levels::LevelDefinition const& definition,
     -> presentation::LevelPresentationSetup;
 auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim const& level)
     -> presentation::LevelInit;
-auto level_frame(sim::LevelSim const& level) -> presentation::LevelFrame;
+// Keep gathered columns alive until the host has consumed the frame.
+struct LevelFrameStorage {
+    HullDisplayRows capitals;
+    HullDisplayRows fighters;
+    HullDisplayRows turrets;
+    Vectors3f fighter_aim;
+    Vectors3f missile_directions;
+};
+auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
+    -> presentation::LevelFrame;
 }

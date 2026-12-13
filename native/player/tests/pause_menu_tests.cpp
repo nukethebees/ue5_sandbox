@@ -68,12 +68,13 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     sim::LevelSim simulation{level_data(), arena, simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
     host::NativeEndpoint endpoint;
+    bridge::LevelFrameStorage frame_storage;
     auto const publish = [&] {
         presentation::LevelPresentationSetup setup{};
         setup.source_path = source_path;
         setup.laser_reserve = 42;
-        endpoint.initialize_level(
-            {bridge::level_init(setup, simulation), bridge::level_frame(simulation)});
+        endpoint.initialize_level({bridge::level_init(setup, simulation),
+                                   bridge::level_frame(simulation, frame_storage)});
     };
     publish();
 
