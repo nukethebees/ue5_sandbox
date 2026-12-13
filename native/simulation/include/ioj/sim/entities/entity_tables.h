@@ -2,13 +2,15 @@
 
 #include <ioj/sim/entities/entity_lookup_tables.h>
 #include <ioj/sim/entities/health_table.h>
+#include <ioj/sim/entities/simulation_tables.h>
 #include <ioj/sim/tasks/executor_table.h>
 
 namespace ioj::sim {
 // Own shared entity state indexed by stable identity.
 struct EntityTables {
     explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : lookups{memory}
+        : shared{memory}
+        , lookups{memory}
         , health{memory}
         , executors{memory} {}
 
@@ -25,6 +27,7 @@ struct EntityTables {
         }
     }
 
+    SimulationTables shared;
     EntityLookupTables lookups;
     HealthTable health;
     tasks::ExecutorTable executors;

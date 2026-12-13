@@ -125,6 +125,33 @@
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
 
-(export fighters_soa capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities
-  missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa turrets_soa
-  laser_hit_details)
+(schema simulation_tables
+  :header "native/simulation/include/ioj/sim/entities/simulation_tables.h"
+  :namespace ioj::sim
+  :prelude #cpp{#include <ioj/linked_rows.h>
+#include <ioj/sim/entities/entity_id.h>}cpp#
+  (struct Motion
+    (member locations nested @native_vectors_3f)
+    (member velocities nested @native_vectors_3f))
+  (struct StaticLocations (member locations nested @native_vectors_3f))
+  (struct TurningOrientations
+    (member current nested @native_quaternion_4fs)
+    (member desired nested @native_quaternion_4fs)
+    (member fractions array float))
+  (struct FixedOrientations (member orientations nested @native_quaternion_4fs))
+  (struct TeamValues (member teams array @native_team))
+  (linked-tables SimulationTables EntityId entity_type index
+    (table motion Motion dense)
+    (table stationary StaticLocations dense)
+    (table turning TurningOrientations dense)
+    (table fixed FixedOrientations dense)
+    (table teams TeamValues indexed)
+    (key PlayerShip teams)
+    (key Fighter motion turning teams)
+    (key CapitalShip stationary fixed teams)
+    (key Turret stationary fixed teams)
+    (key Mine stationary)))
+
+(export simulation_tables fighters_soa capital_ships_soa lasers_soa_spawn_requests
+  lasers_soa_entities missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa
+  turrets_soa laser_hit_details)

@@ -147,6 +147,97 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     // Module emission
     /* **************************************** */
+    auto linked_tables(LinkedTables const& links) -> detail::DeclarationEmission {
+        std::string code{"struct " + links.name + " {\n"};
+        auto const& key{links.key};
+        auto const kind{"id." + links.category + "()"};
+        auto const slot{"id." + links.index + "()"};
+        std::string init;
+        auto const field{[&](std::string const& type, std::string const& name) {
+            code += type + " " + name + ";\n";
+            init += (init.empty() ? " : " : ", ") + name + "{memory}";
+        }};
+        for (auto const& t : links.tables) {
+            if (t.layout == LinkedTable::Layout::Dense) {
+                field("ioj::DenseRows<" + key + ", " + t.type + ">", t.name);
+            }
+        }
+        for (auto const& c : links.categories) {
+            auto const entry{c.name + "LookupEntry"};
+            code += "struct " + entry + " { std::uint8_t live{};\n";
+            for (auto i : c.tables) {
+                auto const& t{links.tables[i]};
+                if (t.layout == LinkedTable::Layout::Dense) {
+                    code += "std::uint32_t " + t.name + "{};\n";
+                }
+            }
+            code += "};\n";
+            auto const prefix{snake_case_type_name(c.name, false) + "_"};
+            field("ioj::IndexedRows<" + entry + ">", prefix + "lookup");
+            for (auto i : c.tables) {
+                auto const& t{links.tables[i]};
+                if (t.layout == LinkedTable::Layout::Indexed) {
+                    field(t.type, prefix + t.name);
+                }
+            }
+        }
+        code += "explicit " + links.name + "(std::pmr::memory_resource& memory)" + init + " {}\n";
+        for (auto const& t : links.tables) {
+            if (t.layout != LinkedTable::Layout::Dense) {
+                continue;
+            }
+            code += "void repair_" + t.name + "(" + key + " id, std::uint32_t row) {switch(" +
+                    kind + ") {\n";
+            for (auto const& c : links.categories) {
+                for (auto i : c.tables) {
+                    if (&links.tables[i] == &t) {
+                        code += "case decltype(" + kind + ")::" + c.name + ": " +
+                                snake_case_type_name(c.name, false) + "_lookup.rows[" + slot +
+                                "]." + t.name + "=row; return;\n";
+                    }
+                }
+            }
+            code += "default: std::unreachable();}}\n";
+        }
+        for (auto op : {std::string_view{"insert"}, std::string_view{"retire"}}) {
+            code += "void " + std::string{op} + "(std::span<" + key +
+                    " const> ids) {for(auto const id: ids){switch(" + kind + ") {\n";
+            for (auto const& c : links.categories) {
+                auto const prefix{snake_case_type_name(c.name, false) + "_"};
+                code += "case decltype(" + kind + ")::" + c.name + ": {auto& entry=" + prefix +
+                        "lookup.";
+                code += op == "insert" ? "append(" + slot + "); entry.live=1;"
+                                       : "rows[" + slot + "]; assert(entry.live);";
+                for (auto i : c.tables) {
+                    auto const& t{links.tables[i]};
+                    auto const& n{t.name};
+                    if (t.layout == LinkedTable::Layout::Indexed) {
+                        if (op == "insert") {
+                            code += prefix + n + ".set_num(" + slot + "+1);";
+                        }
+                    } else if (op == "insert") {
+                        code += "entry." + n + "=" + n + ".append(id);";
+                    } else {
+                        code += n + ".erase(entry." + n + ",[this](auto moved,auto row){repair_" +
+                                n + "(moved,row);});";
+                    }
+                }
+                if (op == "retire") {
+                    code += "entry={};";
+                }
+                code += "break;}\n";
+            }
+            code += "default: std::unreachable();}}}\n";
+        }
+        code += "};";
+        auto header{node_list()};
+        header.add(raw(code));
+        detail::DeclarationEmission result;
+        result.header = header.build();
+        result.format_generated = true;
+        return result;
+    }
+
     auto generated_forward_declarations(ModuleHandle module, schema::TypeGraph const& graph)
         -> detail::DeclarationEmission {
         std::set<schema::TypeId> targets;
@@ -422,6 +513,10 @@ auto lower_schema_module(CppIR& ir,
                             std::unreachable();
                     }
                 }());
+            }
+            auto const& links{store.normal_modules.links[module]};
+            if (!links.name.empty()) {
+                emissions.push_back(emitter.linked_tables(links));
             }
             if (store.normal_modules.s7_constructors[store.normal_modules.index(module)]) {
                 emissions.push_back(emitter.lower_s7_constructors(ctx));

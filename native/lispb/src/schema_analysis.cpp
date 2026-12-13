@@ -1675,6 +1675,63 @@ auto SchemaAnalyzer::analyze_normal_declaration(Declarations& declarations,
     syntax_.fail(form, std::format("unknown normal module declaration '{}'", head));
 }
 
+static void analyze_links(Syntax const& syntax, FormId form, LinkedTables& links) {
+    auto const args{syntax.children(form)};
+    if (args.size() < 7) {
+        syntax.fail(
+            form, "expected linked-tables name, key, category field, index field, tables and keys");
+    }
+    auto const name{[&](FormId id) {
+        static_cast<void>(syntax.identifier(id, "linked table identifier"));
+        return std::string{syntax.text(id)};
+    }};
+    links.name = name(args[1]);
+    links.key = name(args[2]);
+    links.category = name(args[3]);
+    links.index = name(args[4]);
+    for (auto clause : args.subspan(5)) {
+        auto const parts{syntax.children(clause)};
+        auto const head{syntax.head(clause)};
+        if (head == "table" && parts.size() == 4) {
+            auto const field{name(parts[1])};
+            if (std::ranges::find(links.tables, field, &LinkedTable::name) != links.tables.end()) {
+                syntax.fail(clause, "duplicate table");
+            }
+            auto const layout{syntax.text(parts[3])};
+            if (layout != "dense" && layout != "indexed") {
+                syntax.fail(parts[3], "expected dense or indexed");
+            }
+            links.tables.push_back(
+                {field,
+                 name(parts[2]),
+                 layout == "dense" ? LinkedTable::Layout::Dense : LinkedTable::Layout::Indexed});
+        } else if (head == "key" && parts.size() >= 3) {
+            LinkedCategory category{name(parts[1]), {}};
+            if (std::ranges::find(links.categories, category.name, &LinkedCategory::name) !=
+                links.categories.end()) {
+                syntax.fail(clause, "duplicate key category");
+            }
+            for (auto member : parts.subspan(2)) {
+                auto const it{std::ranges::find(links.tables, name(member), &LinkedTable::name)};
+                if (it == links.tables.end()) {
+                    syntax.fail(member, "unknown linked table");
+                }
+                auto const index{static_cast<std::size_t>(it - links.tables.begin())};
+                if (std::ranges::find(category.tables, index) != category.tables.end()) {
+                    syntax.fail(member, "duplicate table membership");
+                }
+                category.tables.push_back(index);
+            }
+            links.categories.push_back(std::move(category));
+        } else {
+            syntax.fail(clause, "expected (table name type layout) or (key category tables...)");
+        }
+    }
+    if (links.categories.empty()) {
+        syntax.fail(form, "missing key categories");
+    }
+}
+
 auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId const form)
     -> ModuleHandle {
     auto const head{syntax_.head(form)};
@@ -1700,6 +1757,7 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
                          "tagged-union",
                          "struct",
                          "layout",
+                         "linked-tables",
                          "facade"});
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};
@@ -1711,6 +1769,14 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
         for (auto const declaration_id : fields.declarations()) {
             try {
                 auto const declaration{declaration_id};
+                if (syntax_.head(declaration) == "linked-tables") {
+                    auto& links{modules.links[module_index]};
+                    if (!links.name.empty()) {
+                        syntax_.fail(declaration, "duplicate linked-tables declaration");
+                    }
+                    analyze_links(syntax_, declaration, links);
+                    continue;
+                }
                 module_declarations.push_back(
                     analyze_normal_declaration(declarations, declaration));
             } catch (lispb::SourceError const& error) {
@@ -1725,6 +1791,18 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
                 syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
         }
 
+        for (auto const& table : modules.links[module_index].tables) {
+            auto const declared{std::ranges::any_of(module_declarations, [&](DeclarationHandle id) {
+                return id.kind() == DeclarationKind::soa &&
+                       declarations.strings().view(declarations.soas.name[id]) == table.type;
+            })};
+            if (!declared) {
+                syntax_.fail(form,
+                             std::format("linked table '{}' requires a local SoA declaration '{}'",
+                                         table.name,
+                                         table.type));
+            }
+        }
         modules.declarations[module_index] = declarations.range(module_declarations);
         return module;
     }

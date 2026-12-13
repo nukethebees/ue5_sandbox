@@ -9,10 +9,33 @@
 #include <lispb/schema/declarations/schema_range.h>
 
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace lispb {
 
+struct LinkedTable {
+    std::string name;
+    std::string type;
+    enum class Layout { Dense, Indexed } layout;
+};
+
+struct LinkedCategory {
+    std::string name;
+    std::vector<std::size_t> tables;
+};
+
+struct LinkedTables {
+    std::string name;
+    std::string key;
+    std::string category;
+    std::string index;
+    std::vector<LinkedTable> tables;
+    std::vector<LinkedCategory> categories;
+};
+
 struct NormalModuleSchemas {
+
     using Indexing = TaggedIndex<ModuleHandle, ModuleKind::normal>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
@@ -21,6 +44,7 @@ struct NormalModuleSchemas {
     [[nodiscard]] auto index(ModuleHandle id) const -> std::uint32_t;
     void clear();
 
+    Column<LinkedTables> links;
     Column<ModuleSettingsId> settings;
     Column<SchemaRange<DeclarationHandle>> declarations;
     Column<std::uint8_t> s7_constructors;

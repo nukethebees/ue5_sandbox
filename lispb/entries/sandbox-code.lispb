@@ -107,6 +107,7 @@
 (import native-rotators native_rotators_3f)
 (import level-definition level_runtime_events_change_points_events level_spawn_tables)
 (import batch-game
+  simulation_tables
   fighters_soa
   capital_ships_soa
   lasers_soa_spawn_requests
