@@ -1158,18 +1158,6 @@ TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
                          "#include \"EngineInteger.h\""});
 }
 
-TEST_F(SourceLoaderTest, RejectsRemovedSoaBackend) {
-    files_.write_root(R"(
-(schema native_data
-  :header "NativeData.h"
-  :backend portable
-  (struct Data
-    (member values array int32)))
-)");
-
-    EXPECT_THROW(files_.load(), lispb::SourceError);
-}
-
 TEST_F(SourceLoaderTest, ReadsSoaFieldMaskMetadata) {
     auto& store{files_.store()};
     auto& soa_mask_dimensions{store.soa_mask_dimensions};

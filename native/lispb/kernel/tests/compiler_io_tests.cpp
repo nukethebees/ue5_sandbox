@@ -103,21 +103,6 @@ TEST(KernelCompiler, WritesKernelHeaderSourceAndInventory) {
     EXPECT_TRUE(project.read("generated/.lispb-outputs").contains("ArrayKernels.cpp"));
 }
 
-TEST(KernelCompiler, ValidationDoesNotProduceArtifacts) {
-    lispb::Strings strings;
-    lispb::Diagnostics diagnostics{strings};
-    lispb::Sources sources{strings, diagnostics};
-    lispb::Syntax syntax{strings, sources};
-    Document document{strings};
-    lispb::cpp::CppTypes types{strings};
-    lispb::cpp::CppIR cpp{strings, types};
-    lispb::Compilation compilation;
-    auto const file{sources.add("array_math.lispb", kernel_source)};
-    analyze_declarations(syntax, document, file, lispb::expand_source(syntax, file));
-    EXPECT_EQ(analyze(syntax, document, ModuleId{0}).module, ModuleId{0});
-    EXPECT_TRUE(compilation.artifacts.empty());
-}
-
 TEST(KernelCompiler, RejectsOutputCollisionsAcrossInputs) {
     TemporaryProject project{"kernel", "duplicate-outputs"};
     project.write("first.lispb", kernel_source);

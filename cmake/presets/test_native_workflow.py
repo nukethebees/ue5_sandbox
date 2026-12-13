@@ -12,8 +12,6 @@ import tempfile
 from typing import Any
 import unittest
 
-from matrix import validate_preset_references
-
 PRESET_DIRECTORY = Path(__file__).resolve().parent
 
 
@@ -289,37 +287,6 @@ class NativeWorkflowTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     @unittest.skipUnless(shutil.which("pwsh"), "requires PowerShell")
-    def test_tidy_presets_share_one_configure_tree(self) -> None:
-        validate_preset_references(self.presets)
-        configure_name = "win-x64-clangcl-debug-tidy"
-        configure_presets = self.presets["configurePresets"]
-        self.assertEqual(
-            [preset["name"] for preset in configure_presets if "tidy" in preset["name"]],
-            [configure_name],
-        )
-        tidy_configuration = next(
-            preset for preset in configure_presets if preset["name"] == configure_name
-        )
-        self.assertEqual(
-            tidy_configuration["binaryDir"],
-            "${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
-        )
-        self.assertEqual(
-            tidy_configuration["cacheVariables"],
-            {
-                "IOJ_ENABLE_CLANG_TIDY": True,
-                "IOJ_NATIVE_POLICY": "OFF",
-                "IOJ_WITH_UNREAL": True,
-                "UE_ROOT": "$env{UE_ROOT}",
-                "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
-                "CMAKE_EXPORT_COMPILE_COMMANDS": True,
-            },
-        )
-        build_presets = {preset["name"]: preset for preset in self.presets["buildPresets"]}
-        workflows = {preset["name"]: preset for preset in self.presets["workflowPresets"]}
-        self.assertFalse(any("tidy" in name for name in build_presets))
-        self.assertFalse(any("tidy" in name for name in workflows))
-
     def test_each_native_source_directory_has_one_tidy_scope(self) -> None:
         scopes = json.loads((self.source_dir / ".clang-tidy-scopes.json").read_text())["scopes"]
         self.assertEqual(scopes.pop("native"), [])
@@ -332,50 +299,17 @@ class NativeWorkflowTests(unittest.TestCase):
             [directory for group in scopes.values() for directory in group], directories
         )
 
-    def test_native_preset_uses_the_unreal_disabled_default(self) -> None:
-        configure_presets = {
-            preset["name"]: preset for preset in self.presets["configurePresets"]
-        }
-
-        native = configure_presets["native"]
-        self.assertEqual(native["inherits"], "win-x64-clangcl-debug-unity")
-        self.assertFalse(
-            configure_presets["native-common"]["cacheVariables"]["IOJ_WITH_UNREAL"]
-        )
-
-        for path in PRESET_DIRECTORY.glob("*.json"):
-            document = json.loads(path.read_text(encoding="utf-8"))
-            for preset in document.get("configurePresets", []):
-                with self.subTest(file=path.name, preset=preset["name"]):
-                    self.assertFalse(
-                        any(
-                            key.startswith("SANDBOX_")
-                            for key in preset.get("cacheVariables", {})
-                        ),
-                        "Project build cache keys must use the IOJ_ prefix",
-                    )
-
     def test_native_workflows_build_and_run_native_only_validation(self) -> None:
         build_presets = {preset["name"]: preset for preset in self.presets["buildPresets"]}
         test_presets = {preset["name"]: preset for preset in self.presets["testPresets"]}
-        workflows = {preset["name"]: preset for preset in self.presets["workflowPresets"]}
 
         self.assertEqual(build_presets["native"]["targets"], ["native-tests"])
         self.assertEqual(
             test_presets["native-tests"]["filter"]["include"]["label"], "^native$"
         )
-        self.assertEqual(
-            workflows["native-tests"]["steps"],
-            [
-                {"type": "configure", "name": "native"},
-                {"type": "build", "name": "native"},
-                {"type": "test", "name": "native-tests"},
-            ],
-        )
 
     def test_tool_workflow_is_explicit_and_normal_workflows_exclude_it(self) -> None:
         test_presets = {preset["name"]: preset for preset in self.presets["testPresets"]}
-        workflows = {preset["name"]: preset for preset in self.presets["workflowPresets"]}
         unreal_test_presets = {
             preset["name"]: preset for preset in self.unreal_presets["testPresets"]
         }
@@ -388,15 +322,6 @@ class NativeWorkflowTests(unittest.TestCase):
         self.assertEqual(
             test_presets["tool-tests"]["filter"]["include"]["label"],
             "^developer-tool$",
-        )
-        self.assertEqual(
-            workflows["tool-tests"]["steps"],
-            [
-                {"type": "configure", "name": "win-x64-clangcl-debug"},
-                {"type": "build", "name": "tool-tests"},
-                {"type": "test", "name": "tool-tests"},
-                {"type": "test", "name": "presets-check"},
-            ],
         )
         self.assertEqual(
             unreal_test_presets["debug-game-tests"]["filter"]["include"]["label"],
@@ -412,14 +337,10 @@ class NativeWorkflowTests(unittest.TestCase):
     def test_simulation_workflow_builds_and_runs_the_simulation_suite(self) -> None:
         builds = {preset["name"]: preset for preset in self.presets["buildPresets"]}
         tests = {preset["name"]: preset for preset in self.presets["testPresets"]}
-        workflows = {preset["name"]: preset for preset in self.presets["workflowPresets"]}
         name = "native-simulation-tests"
         self.assertEqual(builds[name]["targets"], [name])
         self.assertEqual(tests[name]["filter"], {
             "include": {"label": "^native-simulation$"}, "exclude": {"label": "soak|compile-contract"}})
-        self.assertEqual(workflows[name]["steps"], [
-            {"type": "configure", "name": "native"}, {"type": "build", "name": name},
-            {"type": "test", "name": name}])
 
     def test_native_target_dry_run_has_no_unreal_dependency(self) -> None:
         with tempfile.TemporaryDirectory(

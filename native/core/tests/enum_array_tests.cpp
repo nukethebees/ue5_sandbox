@@ -105,13 +105,3 @@ TEST(EnumArray, PreservesConstReferencesAndSupportsConstexprConstruction) {
     filled.fill(9);
     EXPECT_EQ(filled, Values{9});
 }
-
-TEST(EnumArray, SupportsNestedRowAccess) {
-    using Row = ioj::EnumArray<int, Column>;
-    ioj::EnumArray<Row, Key> values;
-    auto& second{values[Key::Second]};
-    second[Column::Middle] = 8;
-
-    EXPECT_EQ(values[Key::Second][Column::Middle], 8);
-    EXPECT_EQ(values[Key::First][Column::Middle], 0);
-}

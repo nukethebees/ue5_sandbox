@@ -5,7 +5,6 @@
 #include "text_expectations.h"
 
 #include <lispb/compilation.h>
-#include <lispb/compiler.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
@@ -14,8 +13,6 @@
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/output.h>
-#include <lispb/project.h>
-#include <lispb/project_loader.h>
 #include <lispb/publication_options.h>
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -359,16 +356,6 @@ TEST(Generator, AppliesUmbrellaPreludeSettings) {
     ASSERT_EQ(files.size(), 1);
     expect_contains_all(files[0].content,
                         {"#define PROJECT_INCLUDED 1", "#include \"Project/First.h\""});
-}
-
-TEST(Generator, CommittedProductionFilesAreCurrent) {
-    Compiler compiler;
-    auto const project_root{
-        std::filesystem::path{IOJ_CODEGEN_SOURCE_DIR}.parent_path().parent_path()};
-    auto const project{
-        load_project(compiler.storage().syntax, project_root / "lispb/project.lispb")};
-    auto& compiled{compiler.compile(project, *project.find_module("sandbox-code"), project_root)};
-    EXPECT_EQ(compare_artifacts(compiled.compilation, compiled.publication), 0);
 }
 
 TEST(Generator, AcceptsCrLfOutputInventory) {

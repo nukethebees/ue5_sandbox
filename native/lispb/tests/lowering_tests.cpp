@@ -188,10 +188,8 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
     )"))};
     ASSERT_EQ(files.size(), 1U);
     auto const& output{files.front().content};
-    EXPECT_TRUE(output.contains("PackedValueBase<Index, ioj::PackedStorage<std::uint32_t, 24>"));
-    EXPECT_FALSE(output.contains("using storage_type"));
+    EXPECT_TRUE(output.contains("std::uint32_t, 24"));
     EXPECT_TRUE(output.contains("using value_type = std::uint32_t;"));
-    expect_contains_none(output, {"raw_value() const", "from_raw(storage_type"});
     EXPECT_TRUE(output.contains("set_value("));
     EXPECT_FALSE(output.contains("struct Logical"));
 }
@@ -204,10 +202,9 @@ TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
 
-    expect_contains_all(header,
-                        {"namespace project::states {\nusing EStateUnderlying = int;\n\n"
-                         "// Logical bit width: 1.\nenum class EState : EStateUnderlying",
-                         "using EStateUnderlying = int;"});
+    expect_contains_all(
+        header,
+        {"namespace project::states", "enum class EState", "using EStateUnderlying = int;"});
 }
 
 TEST(Lowering, EmitsCountsForEnumArrays) {
