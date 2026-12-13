@@ -1139,10 +1139,19 @@ class PackedEmitter : public CppIRBuilder {
             }
         }
         std::vector<SwitchCaseId> cases;
+        std::vector<Expr> unconditional;
         for (auto const& [code, guard] : codes) {
-            auto const validity{valid_children({}, type_, std::nullopt, guard)};
-            cases.push_back(
-                switch_case(guard_code(*guard), block({return_stmt(boolean(validity))}), false));
+            auto const label{guard_code(*guard)};
+            if (auto const validity{valid_children({}, type_, std::nullopt, guard)}) {
+                cases.push_back(switch_case(label, block({return_stmt(*validity)}), false));
+            } else {
+                unconditional.push_back(label);
+            }
+        }
+        auto const count{unconditional.size()};
+        for (std::size_t index{}; index < count; ++index) {
+            auto const body{index + 1 == count ? block({return_stmt(literal(true))}) : block({})};
+            cases.push_back(switch_case(unconditional[index], body, false));
         }
         cases.push_back(switch_case(std::nullopt, block({return_stmt(literal(false))}), false));
         return {if_stmt(unary(UnaryOperator::logical_not, base_validity),

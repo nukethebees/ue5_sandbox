@@ -185,10 +185,10 @@ struct InputCommand : detail::InputCommandBase {
         switch (kind()) {
             case InputCommandKind::Action:
                 return is_valid_action(extract<decltype(action_layout)>());
-            case InputCommandKind::Navigation:
-                return true;
             case InputCommandKind::Capture:
                 return is_valid_capture(extract<decltype(capture_layout)>());
+            case InputCommandKind::Navigation:
+                return true;
             default:
                 return false;
         }

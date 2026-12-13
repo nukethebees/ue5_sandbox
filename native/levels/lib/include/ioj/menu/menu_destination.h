@@ -105,12 +105,12 @@ struct MenuDestination : detail::MenuDestinationBase {
             return false;
         }
         switch (kind()) {
-            case MenuDestinationKind::None:
-                return true;
             case MenuDestinationKind::Page:
                 return is_valid_page(extract<decltype(page_layout)>());
             case MenuDestinationKind::PauseItem:
                 return is_valid_pause_item(extract<decltype(pause_item_layout)>());
+            case MenuDestinationKind::None:
+                return true;
             default:
                 return false;
         }
