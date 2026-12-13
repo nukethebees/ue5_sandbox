@@ -55,9 +55,8 @@ add_test(NAME SlateExpandCli
 )
 set_tests_properties(SlateExpandCli PROPERTIES LABELS "unit;all;native;codegen")
 
-lispb_add_manifest_target(generate-slate-code compile
+set(slate_code_modules
   slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select
 )
-lispb_add_manifest_target(check-generated-slate-code check
-  slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select
-)
+lispb_add_manifest_target(generate-slate-code compile ${slate_code_modules})
+lispb_add_manifest_target(check-generated-slate-code check ${slate_code_modules})

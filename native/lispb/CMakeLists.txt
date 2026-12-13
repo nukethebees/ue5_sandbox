@@ -13,28 +13,6 @@ target_sources(lispb-compiler
     src/kernel/test_renderer.cpp
     src/kernel/validation.cpp
     material/lib/src/CompiledMaterial.cpp
-    material/lib/src/CustomInputs.cpp
-    src/material_analysis.cpp
-    material/lib/src/MaterialIR.cpp
-    material/lib/src/NamedNodes.cpp
-    material/lib/src/Nodes.cpp
-    material/lib/src/Parameters.cpp
-    material/lib/src/SourceHash.cpp
-    material/lib/src/ValueType.cpp
-    src/syntax/evaluator.cpp
-    src/syntax/fields.cpp
-    src/syntax/lexer.cpp
-    src/syntax/macro_expansion.cpp
-    src/syntax/parser.cpp
-    src/syntax/reader.cpp
-    src/syntax/source_error.cpp
-    src/syntax/source_location.cpp
-    src/syntax/sources.cpp
-    src/syntax/syntax.cpp
-
-    src/slate/document.cpp
-    src/slate/semantic_analysis.cpp
-    src/slate/lowering.cpp
     src/ast/cpp_declaration_id.cpp
     src/ast/cpp_files.cpp
     src/ast/cpp_ir.cpp
@@ -49,13 +27,10 @@ target_sources(lispb-compiler
     src/ast/render_state.cpp
     src/bit_layout.cpp
     src/child_occurrences.cpp
-    src/compilation.cpp
-    src/compiler.cpp
     src/complete_dependencies.cpp
     src/cpp_string.cpp
     src/declaration_schema.cpp
     src/declarations.cpp
-    src/diagnostics.cpp
     src/enum_accessor_lowering.cpp
     src/enum_domains.cpp
     src/enum_lowering.cpp
@@ -72,7 +47,6 @@ target_sources(lispb-compiler
     src/fixed_point_schemas.cpp
     src/fixed_point_types.cpp
     src/format_expansion.cpp
-    src/format_generated.cpp
     src/function_schemas.cpp
     src/generator.cpp
     src/integer_domain.cpp
@@ -85,7 +59,6 @@ target_sources(lispb-compiler
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/manifest.cpp
-    src/material_compiler.cpp
     src/mini_float_schemas.cpp
     src/mini_float_types.cpp
     src/module_assembly.cpp
@@ -95,15 +68,12 @@ target_sources(lispb-compiler
     src/optional_presence_bit_types.cpp
     src/optional_sentinel_schemas.cpp
     src/optional_sentinel_types.cpp
-    src/output.cpp
     src/packed_integer_value.cpp
     src/packed_named_code_schemas.cpp
     src/packed_value_internal.cpp
     src/packed_value_lowering.cpp
     src/parameter_schemas.cpp
     src/physical_type_use.cpp
-    src/project.cpp
-    src/project_loader.cpp
     src/record_fields.cpp
     src/record_group_lowering.cpp
     src/record_lowering.cpp
@@ -113,7 +83,6 @@ target_sources(lispb-compiler
     src/registered_types.cpp
     src/resolved_children.cpp
     src/resolved_occurrences.cpp
-    src/rooted_path.cpp
     src/schema.cpp
     src/schema_analysis.cpp
     src/semantic_relation_schemas.cpp
@@ -150,57 +119,57 @@ else()
   target_sources(lispb-compiler PRIVATE src/platform/posix/output_path_key.cpp)
 endif()
 
-set_source_files_properties(
+function(lispb_unity_group group)
+  target_sources(lispb-compiler PRIVATE ${ARGN})
+  set_source_files_properties(${ARGN} PROPERTIES UNITY_GROUP ${group})
+endfunction()
+
+lispb_unity_group(syntax
   src/syntax/evaluator.cpp
   src/syntax/fields.cpp
-  src/syntax/parser.cpp
   src/syntax/lexer.cpp
   src/syntax/macro_expansion.cpp
+  src/syntax/parser.cpp
   src/syntax/reader.cpp
-
   src/diagnostics.cpp
-  PROPERTIES UNITY_GROUP syntax
 )
-set_source_files_properties(
-  src/syntax/syntax.cpp
-  src/syntax/sources.cpp
-  src/syntax/source_location.cpp
+lispb_unity_group(sources
   src/syntax/source_error.cpp
-  PROPERTIES UNITY_GROUP sources
+  src/syntax/source_location.cpp
+  src/syntax/sources.cpp
+  src/syntax/syntax.cpp
 )
-set_source_files_properties(
-  src/material_analysis.cpp
-  material/lib/src/MaterialIR.cpp
+set(material_sources
   material/lib/src/CustomInputs.cpp
+  material/lib/src/MaterialIR.cpp
+  material/lib/src/NamedNodes.cpp
   material/lib/src/Nodes.cpp
   material/lib/src/Parameters.cpp
-  material/lib/src/NamedNodes.cpp
-  material/lib/src/ValueType.cpp
   material/lib/src/SourceHash.cpp
-  PROPERTIES UNITY_GROUP material
+  material/lib/src/ValueType.cpp
 )
-set_source_files_properties(
+lispb_unity_group(material
+  ${material_sources}
+  src/material_analysis.cpp
+)
+lispb_unity_group(slate
   src/slate/document.cpp
   src/slate/semantic_analysis.cpp
   src/slate/lowering.cpp
-  PROPERTIES UNITY_GROUP slate
 )
-set_source_files_properties(
+lispb_unity_group(project
   src/project.cpp
   src/project_loader.cpp
   src/rooted_path.cpp
-  PROPERTIES UNITY_GROUP project
 )
-set_source_files_properties(
+lispb_unity_group(driver
   src/compiler.cpp
   src/material_compiler.cpp
-  PROPERTIES UNITY_GROUP driver
 )
-set_source_files_properties(
-  src/output.cpp
+lispb_unity_group(publication
   src/compilation.cpp
   src/format_generated.cpp
-  PROPERTIES UNITY_GROUP publication
+  src/output.cpp
 )
 set_target_properties(lispb-compiler PROPERTIES UNITY_BUILD_MODE GROUP)
 target_compile_definitions(lispb-compiler
@@ -300,13 +269,6 @@ add_custom_target(lispb DEPENDS lispb-executable)
 
 set(CODEGEN_COMPILE_FIXTURE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_fixture")
 set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated")
-set(CODEGEN_COMPILE_FIXTURE_SOURCES
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.cpp"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.cpp"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureDefinitions.cpp"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SourceFacade.cpp"
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
-)
 
 function(lispb_add_manifest_target target operation)
   set(commands)
@@ -327,15 +289,25 @@ lispb_add_manifest_target(generate-codegen-compile-fixture compile cpp-compile-f
 lispb_add_manifest_target(check-generated-codegen-compile-fixture check cpp-compile-fixture)
 
 add_library(codegen-generated-compile-fixture OBJECT)
-target_sources(codegen-generated-compile-fixture PRIVATE
-  ${CODEGEN_COMPILE_FIXTURE_SOURCES}
+target_sources(codegen-generated-compile-fixture
+  PRIVATE
+    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.cpp"
+    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.cpp"
+    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureDefinitions.cpp"
+    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SourceFacade.cpp"
+    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
 )
 set_target_properties(codegen-generated-compile-fixture PROPERTIES UNITY_BUILD OFF)
 target_include_directories(codegen-generated-compile-fixture PUBLIC
   "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
   "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
 )
-target_link_libraries(codegen-generated-compile-fixture PUBLIC native-core-headers PRIVATE sandbox::native_defaults)
+target_link_libraries(codegen-generated-compile-fixture
+  PUBLIC
+    native-core-headers
+  PRIVATE
+    sandbox::native_defaults
+)
 ioj_enable_warnings(codegen-generated-compile-fixture CODEGEN)
 
 # The CLI normally builds in the separate host tree. The assembly probes have no build target.
@@ -509,12 +481,12 @@ set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
   LABELS "unit;all;native;codegen"
 )
 
-lispb_add_manifest_target(generate-code compile
+set(code_modules
   compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture native-soa-fixture
 )
-lispb_add_manifest_target(check-generated-code check
-  compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture native-soa-fixture
-)
+lispb_add_manifest_target(generate-code compile ${code_modules})
+lispb_add_manifest_target(check-generated-code check ${code_modules})
+
 
 add_subdirectory(slate)
 add_subdirectory(kernel)
