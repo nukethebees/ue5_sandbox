@@ -120,7 +120,10 @@ else()
 endif()
 
 function(lispb_unity_group group)
-  target_sources(lispb-compiler PRIVATE ${ARGN})
+  target_sources(lispb-compiler
+    PRIVATE
+      ${ARGN}
+  )
   set_source_files_properties(${ARGN} PROPERTIES UNITY_GROUP ${group})
 endfunction()
 
@@ -417,7 +420,8 @@ ioj_enable_warnings(codegen-reject-unsupported-reader CODEGEN)
 add_test(NAME S7ReaderRejectsUnsupportedMember
   COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
     -DREJECT_TARGET=codegen-reject-unsupported-reader
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/reject_unsupported_reader.cmake"
+    "-DEXPECTED_DIAGNOSTIC=No S7 TypeReader specialization for this destination type"
+    -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
 )
 set_tests_properties(S7ReaderRejectsUnsupportedMember PROPERTIES
   LABELS "all;native;codegen;compile-contract;subprocess"

@@ -36,6 +36,10 @@ target_link_libraries(ioj_codegen_pch
     ioj::core_pch
 )
 
+if(IOJ_LISPB_HOST_BUILD)
+  return()
+endif()
+
 add_library(ioj_test_pch INTERFACE)
 add_library(ioj::test_pch ALIAS ioj_test_pch)
 target_precompile_headers(ioj_test_pch INTERFACE
