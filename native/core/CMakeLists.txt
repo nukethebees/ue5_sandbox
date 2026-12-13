@@ -1,9 +1,3 @@
-if(WIN32 AND
-   NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND
-   NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
-  message(FATAL_ERROR "native-core requires an MSVC-compatible ABI on Windows.")
-endif()
-
 add_library(native-core STATIC)
 add_dependencies(native-core game-version)
 add_library(native-core-headers INTERFACE)
@@ -28,10 +22,6 @@ target_sources(native-core
     src/projectile_intercept.cpp
     src/structural_diff.cpp
 )
-target_include_directories(native-core
-  PUBLIC
-    include
-)
 
 # Isolate code with link dependencies that only some Unreal modules consume.
 set_source_files_properties(
@@ -45,6 +35,7 @@ set_source_files_properties(
 
 target_link_libraries(native-core
   PUBLIC
+    native-core-headers
     sandbox::native_defaults
     TBB::tbb
 
@@ -59,12 +50,7 @@ ioj_enable_warnings(native-core)
 set_target_properties(native-core PROPERTIES
   OUTPUT_NAME SandboxNativeCore
 )
-if(IOJ_WITH_UNREAL)
-  set_target_properties(native-core PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${IOJ_NATIVE_OUTPUT_ROOT}/Core/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(Core native-core)
 
 add_executable(native-core-tests)
 add_library(native-test-support INTERFACE)
@@ -112,7 +98,6 @@ target_link_libraries(native-core-tests
 
 add_subdirectory(benchmarks)
 
-ioj_apply_native_abi(native-core)
 ioj_apply_native_abi(native-core-tests)
 
 add_library(structural-diff-reject-unsupported OBJECT EXCLUDE_FROM_ALL)

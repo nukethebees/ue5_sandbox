@@ -24,9 +24,4 @@ target_link_libraries(native-presentation
 )
 ioj_enable_warnings(native-presentation)
 ioj_apply_native_abi(native-presentation)
-if(IOJ_WITH_UNREAL)
-  set_target_properties(native-presentation PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${IOJ_NATIVE_OUTPUT_ROOT}/Presentation/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(Presentation native-presentation)

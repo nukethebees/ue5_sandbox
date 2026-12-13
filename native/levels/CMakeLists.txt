@@ -31,12 +31,6 @@ target_link_libraries(native-levels
     ioj_build_configuration
 )
 ioj_enable_warnings(native-levels)
-ioj_apply_native_abi(native-levels)
-if(IOJ_WITH_UNREAL)
-  set(levels_output_dir "${IOJ_NATIVE_OUTPUT_ROOT}/Levels/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}")
-  set_target_properties(native-levels PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${levels_output_dir}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(Levels native-levels)
 
 add_subdirectory(tests)

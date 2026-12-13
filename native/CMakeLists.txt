@@ -1,4 +1,19 @@
-set(IOJ_NATIVE_OUTPUT_ROOT "${PROJECT_SOURCE_DIR}/out/native-libs")
+if(WIN32 AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+  message(FATAL_ERROR "Native libraries require an MSVC-compatible ABI on Windows.")
+endif()
+
+function(ioj_unreal_output component)
+  if(IOJ_WITH_UNREAL)
+    set(directory "${PROJECT_SOURCE_DIR}/out/native-libs/${component}/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}")
+    foreach(target IN LISTS ARGN)
+      set_target_properties(${target} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${directory}")
+      get_target_property(type ${target} TYPE)
+      if(type STREQUAL "SHARED_LIBRARY")
+        set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${directory}")
+      endif()
+    endforeach()
+  endif()
+endfunction()
 
 add_library(sandbox_native_no_rtti INTERFACE)
 add_library(sandbox::native_no_rtti ALIAS sandbox_native_no_rtti)
@@ -53,14 +68,7 @@ if(IOJ_WITH_TRACY)
   target_compile_options(TracyClient PRIVATE -Wno-format -Wno-unused-value)
   set_target_properties(TracyClient PROPERTIES OUTPUT_NAME SandboxTracyClient)
 
-  if(IOJ_WITH_UNREAL)
-    set_target_properties(TracyClient PROPERTIES
-      ARCHIVE_OUTPUT_DIRECTORY
-        "${IOJ_NATIVE_OUTPUT_ROOT}/Tracy/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-      RUNTIME_OUTPUT_DIRECTORY
-        "${IOJ_NATIVE_OUTPUT_ROOT}/Tracy/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-    )
-  endif()
+  ioj_unreal_output(Tracy TracyClient)
 endif()
 
 add_subdirectory(profiling)

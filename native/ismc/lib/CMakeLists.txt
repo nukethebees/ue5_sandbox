@@ -53,12 +53,6 @@ endif()
 ioj_apply_native_abi(native-ismc-highway-avx2)
 ioj_enable_warnings(native-ismc-highway-avx2)
 
-ioj_apply_native_abi(native-ismc)
 ioj_enable_warnings(native-ismc)
 set_target_properties(native-ismc PROPERTIES OUTPUT_NAME SandboxNativeISMC)
-if(IOJ_WITH_UNREAL)
-  set_target_properties(native-ismc PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY
-      "${IOJ_NATIVE_OUTPUT_ROOT}/ISMC/${IOJ_NATIVE_TOOLCHAIN}/${UE_PLATFORM}/${UE_CONFIGURATION}"
-  )
-endif()
+ioj_unreal_output(ISMC native-ismc)
