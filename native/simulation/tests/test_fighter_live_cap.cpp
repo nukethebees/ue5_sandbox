@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <memory_resource>
+#include <optional>
 #include <type_traits>
 
 namespace ioj::sim::tests {
@@ -66,8 +67,10 @@ auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
 
 TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
     std::array const carriers{Team::Blue, Team::Blue};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{make_cap_battle(carriers, 3, 2, 0.f).compile(),
-                        *std::pmr::new_delete_resource()};
+                        *std::pmr::new_delete_resource(),
+                        simulation_tick_zero_result};
     start_and_tick(simulation);
     ASSERT_EQ(simulation.fighters().num_instances(), 3u);
 
@@ -99,7 +102,9 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
         {{100.f, 0.f, 100.f}, {1.f, 0.f, 0.f}},
         {{200.f, 0.f, 100.f}, {0.f, 1.f, 0.f}},
     };
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     start_and_tick(simulation);
 
     auto const fighters{simulation.fighters().entities()};
@@ -131,7 +136,10 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
 #endif
         auto const remainder{team_count > 1 ? team_count - 1 : 0};
         auto data{make_cap_battle(participants, team_count * 3 + remainder, 4)};
-        LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+        std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+        LevelSim simulation{std::move(data).compile(),
+                            *std::pmr::new_delete_resource(),
+                            simulation_tick_zero_result};
         start_and_tick(simulation);
         EXPECT_EQ(simulation.fighters().num_instances(), team_count * 3)
             << "Floor partition leaves the global remainder unused";
@@ -142,21 +150,27 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     }
 
     std::vector<Team> const one_capital{Team::White};
+    std::optional<ioj::sim::LevelResult> zero_wave_tick_zero_result;
     LevelSim zero_wave{make_cap_battle(one_capital, 7, 0).compile(),
-                       *std::pmr::new_delete_resource()};
+                       *std::pmr::new_delete_resource(),
+                       zero_wave_tick_zero_result};
     start_and_tick(zero_wave);
     EXPECT_EQ(zero_wave.fighters().num_instances(), 0);
 
     auto data{make_cap_battle(one_capital, 7, 8)};
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     start_and_tick(simulation);
     EXPECT_EQ(simulation.fighters().num_instances(), 7)
         << "An absent team does not reserve fighter capacity";
 
     std::vector<Team> const repeated_capital_teams{Team::White, Team::White, Team::Red};
     auto inferred_data{make_cap_battle(repeated_capital_teams, 14, 8)};
+    std::optional<ioj::sim::LevelResult> inferred_simulation_tick_zero_result;
     LevelSim inferred_simulation{std::move(inferred_data).compile(),
-                                 *std::pmr::new_delete_resource()};
+                                 *std::pmr::new_delete_resource(),
+                                 inferred_simulation_tick_zero_result};
     start_and_tick(inferred_simulation);
     EXPECT_EQ(inferred_simulation.fighters().num_instances(), 14)
         << "Compiled team inference deduplicates team sources";
@@ -172,7 +186,9 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
         });
     }
 
-    LevelSim mixed_sim{std::move(mixed).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> mixed_sim_tick_zero_result;
+    LevelSim mixed_sim{
+        std::move(mixed).compile(), *std::pmr::new_delete_resource(), mixed_sim_tick_zero_result};
     auto const placed{mixed_sim.fighters().entities()};
     ASSERT_EQ(placed.num(), 3);
     EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
@@ -197,8 +213,10 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     EXPECT_EQ(mixed_sim.fighters().num_instances(), 4);
     EXPECT_EQ(mixed_sim.entity_ledger().issued_counts()[EntityType::Fighter], 6);
 
+    std::optional<ioj::sim::LevelResult> empty_simulation_tick_zero_result;
     LevelSim empty_simulation{make_cap_battle(std::span<Team const>{}, 10, 0).compile(),
-                              *std::pmr::new_delete_resource()};
+                              *std::pmr::new_delete_resource(),
+                              empty_simulation_tick_zero_result};
 
     auto const empty_clk_period{empty_simulation.clock().tick_period()};
     empty_simulation.start();
@@ -210,8 +228,10 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
 TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     std::vector<Team> const capitals{Team::Blue};
     auto initial_only{make_cap_battle(capitals, 7, 8)};
+    std::optional<ioj::sim::LevelResult> initial_simulation_tick_zero_result;
     LevelSim initial_simulation{std::move(initial_only).compile(),
-                                *std::pmr::new_delete_resource()};
+                                *std::pmr::new_delete_resource(),
+                                initial_simulation_tick_zero_result};
     start_and_tick(initial_simulation);
     EXPECT_EQ(count_team(initial_simulation, Team::Blue), 7);
 
@@ -225,8 +245,10 @@ TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     with_reinforcements.entities[turret].spawn_time_seconds = NonNegativeFinite<double>::make(
         100.0 / with_reinforcements.runtime.clock_settings.tick_rate.hz());
 
+    std::optional<ioj::sim::LevelResult> scheduled_simulation_tick_zero_result;
     LevelSim scheduled_simulation{std::move(with_reinforcements).compile(),
-                                  *std::pmr::new_delete_resource()};
+                                  *std::pmr::new_delete_resource(),
+                                  scheduled_simulation_tick_zero_result};
     start_and_tick(scheduled_simulation);
     EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 3)
         << "Blue shares the carrier allowance with the scheduled red turret";

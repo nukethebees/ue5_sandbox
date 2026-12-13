@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory_resource>
+#include <optional>
 
 namespace ioj::sim {
 namespace laser_lifecycle_test {
@@ -65,8 +66,10 @@ void queue_targeted_projectiles(LevelSim& simulation, std::int32_t const count =
 }
 
 TEST(WorldlessSpaceGameSimulation, LasersQueuedSpawnHitsOnLaterTick) {
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{laser_lifecycle_test::make_fixture().compile(),
-                        *std::pmr::new_delete_resource()};
+                        *std::pmr::new_delete_resource(),
+                        simulation_tick_zero_result};
     auto const target{simulation.capital_ships().get_entities().entity_ids()[1]};
     laser_lifecycle_test::advance_to_projectile_queue_time(simulation);
     laser_lifecycle_test::queue_targeted_projectiles(simulation);
@@ -80,8 +83,10 @@ TEST(WorldlessSpaceGameSimulation, LasersQueuedSpawnHitsOnLaterTick) {
 }
 
 TEST(WorldlessSpaceGameSimulation, LasersSimultaneousHitsCauseOneDeath) {
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{laser_lifecycle_test::make_fixture(15).compile(),
-                        *std::pmr::new_delete_resource()};
+                        *std::pmr::new_delete_resource(),
+                        simulation_tick_zero_result};
     auto const ids{simulation.capital_ships().get_entities().entity_ids()};
     auto const shooter{ids[0]};
     auto const target{ids[1]};
@@ -97,8 +102,10 @@ TEST(WorldlessSpaceGameSimulation, LasersSimultaneousHitsCauseOneDeath) {
 }
 
 TEST(WorldlessSpaceGameSimulation, LasersMissExpiresWithoutDamage) {
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{laser_lifecycle_test::make_fixture().compile(),
-                        *std::pmr::new_delete_resource()};
+                        *std::pmr::new_delete_resource(),
+                        simulation_tick_zero_result};
     auto const ids{simulation.capital_ships().get_entities().entity_ids()};
     auto const shooter{ids[0]};
     auto const target{ids[1]};
@@ -117,7 +124,9 @@ TEST(WorldlessSpaceGameSimulation, LasersMissExpiresWithoutDamage) {
 TEST(WorldlessSpaceGameSimulation, LasersWorldBlockerConsumesProjectileWithoutEntityDamage) {
     auto data{laser_lifecycle_test::make_fixture()};
     data.runtime.collision.static_bounds.add({-1100.f, -100.f, -100.f}, {-900.f, 100.f, 100.f});
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const ids{simulation.capital_ships().get_entities().entity_ids()};
     auto const shooter{ids[0]};
     auto const target{ids[1]};

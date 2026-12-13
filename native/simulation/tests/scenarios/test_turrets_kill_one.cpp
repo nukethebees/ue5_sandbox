@@ -6,6 +6,7 @@
 #include <ioj/sim/turrets/sim.h>
 
 #include <memory_resource>
+#include <optional>
 
 namespace ioj::sim {
 namespace {
@@ -88,7 +89,9 @@ TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
-    LevelSim simulation{make_turret_duel(100), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_turret_duel(100), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     simulation.advance(3.0);
 
@@ -100,7 +103,9 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 }
 
 TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
-    LevelSim simulation{make_turret_duel(0), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        make_turret_duel(0), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const& turrets{simulation.turrets()};
     auto const ids{turrets.get_entities().entity_ids()};
     auto const blue{ids[0]};

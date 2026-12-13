@@ -23,15 +23,27 @@ namespace ioj::sim {
 // Construction and lifecycle
 /* **************************************** */
 LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
-                   std::optional<LevelResult>* tick_zero_end_result)
+                   std::optional<LevelResult>& tick_zero_end_result)
     : clock_{data.clock_settings}
     , memory_manager_{
           memory,
           data.tick_memory_capacity_bytes,
           data.phase_memory_capacity_bytes,
       }
+    , frame_events_{memory_manager_.level_memory()}
+    , entity_ledger_{memory_manager_.level_memory()}
+    , damage_queue_{memory_manager_.level_memory()}
+    , explosions_{memory_manager_.level_memory()}
+    , missiles_{memory_manager_.level_memory()}
+    , mines_{memory_manager_.level_memory()}
+    , entity_tables_{memory_manager_.level_memory()}
+    , spatial_queries_{memory_manager_.level_memory()}
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}
+    , lasers_simulation_{memory_manager_.level_memory()}
+    , fighters_simulation_{memory_manager_.level_memory()}
+    , capital_ships_simulation_{memory_manager_.level_memory()}
+    , turrets_simulation_{memory_manager_.level_memory()}
     , task_manager_{memory_manager_.level_memory()}
     , conditions_{memory_manager_.level_memory()}
     , timers_{memory_manager_.level_memory()}
@@ -83,10 +95,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
 
     clock_.reset();
     state_ = LevelState::Paused;
-    auto const result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)};
-    if (tick_zero_end_result) {
-        *tick_zero_end_result = result;
-    }
+    tick_zero_end_result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
 }
 void LevelSim::start() {
     assert(state_ == LevelState::Paused);
@@ -250,7 +259,6 @@ void LevelSim::advance_tick(float const tick_period) {
     }
 
     {
-        std::pmr::vector<MineIndex> mine_removals{&memory_manager_.tick_memory()};
         std::pmr::vector<MissileIndex> missile_removals{&memory_manager_.tick_memory()};
         std::pmr::vector<lasers::LaserIndex> laser_removal_indices{&memory_manager_.tick_memory()};
         {
@@ -365,6 +373,7 @@ void LevelSim::advance_tick(float const tick_period) {
             fighters::ResolutionInterface fighters_phase{fighters_simulation_};
             turrets::ResolutionInterface turrets_phase{turrets_simulation_};
             auto& phase_memory{memory_manager_.phase_memory()};
+            std::pmr::vector<MineIndex> mine_removals{&memory_manager_.tick_memory()};
             std::pmr::vector<std::uint32_t> fighter_removal_indices{&memory_manager_.tick_memory()};
             std::pmr::vector<std::uint32_t> capital_removal_indices{&memory_manager_.tick_memory()};
             std::pmr::vector<std::uint32_t> turret_removal_indices{&memory_manager_.tick_memory()};

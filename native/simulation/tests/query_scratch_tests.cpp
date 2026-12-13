@@ -16,6 +16,7 @@
 #include <atomic>
 #include <barrier>
 #include <memory_resource>
+#include <optional>
 #include <thread>
 
 namespace ioj::sim::tests::query_scratch_detail {
@@ -83,7 +84,8 @@ TEST(LevelLifetime, DisconnectsHudAndReturnsOverflowBeforeReusingArena) {
             SimulationScenario data{make_simulation_data(fixture)};
             add_player_spawn(data, make_player_spawn(fixture));
             {
-                LevelSim level{std::move(data).compile(), arena};
+                std::optional<ioj::sim::LevelResult> level_tick_zero_result;
+                LevelSim level{std::move(data).compile(), arena, level_tick_zero_result};
                 auto const frame{bridge::level_frame(level)};
                 hud.initialise(frame.entity_counts, frame.player);
                 ASSERT_TRUE(hud.active());

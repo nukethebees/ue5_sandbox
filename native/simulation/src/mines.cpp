@@ -7,6 +7,8 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions.h>
 
+#include <span>
+
 namespace ioj::sim {
 void Mines::initialise(std::span<Vector3f const> positions,
                        EntityLedger& ledger,
@@ -49,13 +51,13 @@ void Mines::resolve(EntityTables& tables,
         deaths.add(DeathReason::Unknown, id, EntityId{}, location);
         blasts.enqueue({location, mine_explosion});
     }
+    sort_removal_indices(removals);
 }
 
-void Mines::commit_removals(EntityTables& tables, std::pmr::vector<MineIndex>& removals) {
+void Mines::commit_removals(EntityTables& tables, std::span<MineIndex const> removals) {
     if (removals.empty()) {
         return;
     }
-    sort_removal_indices(removals);
     tables.lookups.for_type(EntityType::Mine)
         .retire_rows(entities_.const_view().entity_ids(), removals);
     entities_.remove_at_swap(removals);

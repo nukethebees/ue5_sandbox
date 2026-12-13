@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <memory_resource>
+#include <optional>
 #include <vector>
 
 namespace ioj::sim {
@@ -27,7 +28,9 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryResolvesLineOfSightBatches) {
         tests::add_capital_spawn(data, location, Team::White, 999.f, 999.f);
     }
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     auto const& capitals{simulation.capital_ships()};
     auto const capital_ids{capitals.get_entities().entity_ids()};

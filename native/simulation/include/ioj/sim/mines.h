@@ -28,7 +28,7 @@ class Mines {
                  Explosions& blasts,
                  EntityDeathInfo& deaths,
                  std::pmr::vector<MineIndex>& removals);
-    void commit_removals(EntityTables& tables, std::pmr::vector<MineIndex>& removals);
+    void commit_removals(EntityTables& tables, std::span<MineIndex const> removals);
     auto entities() const { return entities_.const_view(); }
 
   private:

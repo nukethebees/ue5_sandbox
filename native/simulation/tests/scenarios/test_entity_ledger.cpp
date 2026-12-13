@@ -3,6 +3,7 @@
 #include <ioj/testing/structural_diff.h>
 
 #include <memory_resource>
+#include <optional>
 
 namespace ioj::sim {
 using ioj::testing::structurally_equal;
@@ -26,7 +27,9 @@ TEST(WorldlessSpaceGameSimulation, EntityLedgerCountsTeams) {
         }
     }
 
-    LevelSim simulation{std::move(data).compile(), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
     simulation.advance(0.1);
     EXPECT_PRED_FORMAT2(structurally_equal,

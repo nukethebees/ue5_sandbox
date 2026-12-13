@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <format>
 #include <memory_resource>
+#include <optional>
 #include <vector>
 
 namespace ioj::sim::tests::defend_capital {
@@ -57,7 +58,9 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
 
     auto built{make_level_simulation_init_data(*level, {}, {})};
     ASSERT_TRUE(built) << built.error().front();
-    LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    LevelSim simulation{
+        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const blue_capital{capital_id(simulation, *level, "capitalship-blue")};
     auto const red_objective{capital_id(simulation, *level, "capitalship-red2")};
     auto const clearance{

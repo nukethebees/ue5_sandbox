@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj::sim {
@@ -32,7 +33,7 @@ class Missiles {
                   Explosions& explosions,
                   std::pmr::vector<MissileIndex>& removals,
                   std::pmr::memory_resource& scratch);
-    void commit_removals(std::pmr::vector<MissileIndex>& removals);
+    void commit_removals(std::span<MissileIndex const> removals);
     auto entities() const { return entities_.const_view(); }
 
   private:

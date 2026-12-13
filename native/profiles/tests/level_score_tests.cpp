@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <memory_resource>
+#include <optional>
 #include <utility>
 
 namespace ioj::profiles {
@@ -60,7 +61,9 @@ TEST(LevelScore, QueriesRetainedPlayerResultWithoutSideEffects) {
     ASSERT_TRUE(definition);
     auto built{sim::make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built) << built.error().front();
-    sim::LevelSim simulation{std::move(*built), *std::pmr::new_delete_resource()};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    sim::LevelSim simulation{
+        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     EXPECT_EQ(simulation.state(), sim::LevelState::Paused);
 
     auto const player{simulation.player_ship_simulation()->unique_entity_id};

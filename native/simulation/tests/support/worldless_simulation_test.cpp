@@ -7,9 +7,13 @@
 #include <ioj/sim/testing/level_sim_test_access.h>
 
 #include <algorithm>
+#include <optional>
 namespace ioj::sim::tests {
 WorldlessSimulationTest::WorldlessSimulationTest(LevelSimInitData data)
-    : simulation_{std::move(data), *std::pmr::new_delete_resource()} {}
+    : simulation_{[&data] {
+        std::optional<LevelResult> tick_zero_result;
+        return LevelSim{std::move(data), *std::pmr::new_delete_resource(), tick_zero_result};
+    }()} {}
 
 auto WorldlessSimulationTest::advance(time_type const dt) -> bool {
     auto const previous_tick{simulation_.clock().get_completed_ticks()};

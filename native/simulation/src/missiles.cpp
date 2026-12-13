@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <span>
 
 namespace ioj::sim {
 void Missiles::commit_launches() {
@@ -66,12 +67,10 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
             removals.push_back(i);
         }
     }
+    std::ranges::reverse(removals);
 }
 
-void Missiles::commit_removals(std::pmr::vector<MissileIndex>& removals) {
-    while (!removals.empty()) {
-        entities_.remove_at_swap(removals.back(), 1);
-        removals.pop_back();
-    }
+void Missiles::commit_removals(std::span<MissileIndex const> removals) {
+    entities_.remove_at_swap(removals);
 }
 }

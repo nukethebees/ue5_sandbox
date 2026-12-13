@@ -26,6 +26,7 @@
 #include <iterator>
 #include <limits>
 #include <memory_resource>
+#include <optional>
 #include <print>
 #include <thread>
 #include <utility>
@@ -162,7 +163,8 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
     }
 
     memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, upstream};
-    sim::LevelSim simulation{std::move(*compiled), arena};
+    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
+    sim::LevelSim simulation{std::move(*compiled), arena, simulation_tick_zero_result};
     if (simulation.state() == sim::LevelState::Stopped) {
         return ioj::err<Result>("level ended before its first benchmark tick");
     }
