@@ -9,8 +9,7 @@
 #define IOJ_TRACY_MEMORY_API
 #endif
 
-namespace ioj {
-namespace profiling {
+namespace ioj::profiling {
 enum class MemoryDomain : std::uint8_t {
     PersistentRoot,
     FrameScratch,
@@ -22,7 +21,6 @@ extern "C" IOJ_TRACY_MEMORY_API void
     record_memory_allocation(MemoryDomain domain, void const* pointer, std::size_t bytes) noexcept;
 extern "C" IOJ_TRACY_MEMORY_API void record_memory_free(MemoryDomain domain,
                                                         void const* pointer) noexcept;
-}
 }
 
 #undef IOJ_TRACY_MEMORY_API
