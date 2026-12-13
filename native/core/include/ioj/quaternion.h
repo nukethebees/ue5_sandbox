@@ -5,7 +5,7 @@
 namespace ioj {
 template <std::floating_point T>
 struct alignas(std::same_as<T, float> ? 16 : alignof(T)) Quaternion {
-    constexpr Quaternion() = default;
+    constexpr Quaternion() noexcept = default;
     constexpr Quaternion(T const x, T const y, T const z, T const w)
         : components{x, y, z, w} {}
     constexpr Quaternion(Vector<T, 4> const values)

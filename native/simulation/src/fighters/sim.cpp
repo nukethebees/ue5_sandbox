@@ -437,7 +437,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
         set_vector(laser_locations,
                    row,
                    vector_at(locations, index) + direction * config_.settings.fire_point_distance);
-        set_rotation(laser_rotations, row, direction_to_rotation(direction));
+        laser_rotations.set(row, quaternion_from_forward(direction));
         set_vector(laser_velocities, row, vector_at(velocities, index));
         laser_ids[row] = entity_ids[index];
         laser_sources[row] = {teams[index], EntityType::Fighter};

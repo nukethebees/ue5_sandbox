@@ -8,6 +8,7 @@
 #include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
+#include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
@@ -104,8 +105,8 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     }
 
     for (std::uint32_t i{}; i < n_to_add; ++i) {
-        auto const rotation{rotation_at(spawn_data_rotations, i)};
-        set_rotation(entities_rotations, first_new_index + i, rotation);
+        auto const rotation{spawn_data_rotations[i]};
+        entities_rotations.set(first_new_index + i, rotation);
     }
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
     context.ledger.record_spawns(
@@ -127,11 +128,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
         auto const entry{shared.turret_lookup.rows[id.index()]};
         shared_teams[id.index()] = spawn_data_teams[i];
         stationary.set(entry.stationary, vector_at(entities_locations, index));
-        fixed.set(entry.fixed, to_quaternion(rotation_at(entities_rotations, index)));
+        fixed.set(entry.fixed, entities_rotations[index]);
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     vector_at(entities_locations, index),
-                    rotation_at(entities_rotations, index),
+                    entities_rotations[index],
                     entities_teams[index],
                     entities_entity_ids[index]);
     }
@@ -154,7 +155,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
         inputs.changes.add(EntityFrameChangeKind::RemoveSwap,
                            index,
                            Vector3f{},
-                           Rotator3f{},
+                           Quaternion4f{},
                            Team{},
                            entity_ids[index]);
     }
@@ -456,16 +457,9 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
             location, target_location, target_velocity, config_.laser.projectile_speed)};
         auto const direction{
             safe_normal(target_location + target_velocity * intercept_time - location, 1.e-8f)};
-        Rotator3f rotation{};
-        native_math::to_rotations(&rotation.pitch,
-                                  &rotation.yaw,
-                                  &rotation.roll,
-                                  &direction.x(),
-                                  &direction.y(),
-                                  &direction.z(),
-                                  1);
+        auto const rotation{quaternion_from_forward(direction)};
         set_vector(laser_locations, candidate, location);
-        set_rotation(laser_rotations, candidate, rotation);
+        laser_rotations.set(candidate, rotation);
         set_vector(laser_velocities, candidate, Vector3f{0.f, 0.f, 0.f});
         damages[candidate] = laser_damages[element];
         laser_ids[candidate] = entity_ids[element];

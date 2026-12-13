@@ -60,7 +60,7 @@ struct TargetView {
 
 struct LaserView {
     vectors3f::ConstView locations;
-    rotators3f::ConstView rotations;
+    quaternion4fs::ConstView rotations;
     std::span<sim::LaserSource const> sources;
     std::span<float const> initial_lifetimes;
     std::span<float const> spawn_times;
@@ -70,7 +70,7 @@ struct InstanceChanges {
     std::span<sim::EntityFrameChangeKind const> kinds;
     std::span<std::uint32_t const> indices;
     std::span<Vector3f const> locations;
-    std::span<Rotator3f const> rotations;
+    std::span<Quaternion4f const> rotations;
     std::span<Team const> teams;
 };
 
@@ -110,10 +110,10 @@ struct LevelFrame {
 
     LevelStatus status;
     std::array<AgentDisplayBatch, 3> agents;
-    rotators3f::ConstView capital_rotations;
+    quaternion4fs::ConstView capital_rotations;
     vectors3f::ConstView fighter_aim;
     TargetView fighter_targets;
-    rotators3f::ConstView turret_rotations;
+    quaternion4fs::ConstView turret_rotations;
     TargetView turret_targets;
     LaserView lasers;
     vectors3f::ConstView missile_locations{};

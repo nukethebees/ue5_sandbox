@@ -7,6 +7,7 @@
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <sandbox/profiling/scope.h>
+#include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <Components/SceneComponent.h>
@@ -87,9 +88,6 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
     auto const chunk_count{chunk.num()};
     auto const locations{lasers.locations};
     auto const rotations{lasers.rotations};
-    auto const pitches{rotations.pitches};
-    auto const yaws{rotations.yaws};
-    auto const rolls{rotations.rolls};
     auto const sources{lasers.sources};
     auto const initial_lifetimes{lasers.initial_lifetimes};
     auto const spawn_times{lasers.spawn_times};
@@ -101,7 +99,7 @@ void FLaserPresentation::fill_chunk(presentation::LaserView const& lasers,
         auto const index{first_index + local_index};
         auto const location{
             FVector3f{locations.xs[index], locations.ys[index], locations.zs[index]}};
-        auto const rotation{FRotator3f{pitches[index], yaws[index], rolls[index]}.Quaternion()};
+        auto const rotation{to_unreal(rotations[index])};
         transform_positions[local_index] = location;
         transform_rotations[local_index] = rotation;
 

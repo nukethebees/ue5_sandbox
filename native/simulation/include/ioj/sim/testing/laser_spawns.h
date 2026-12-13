@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/column_math.h>
+#include <ioj/rotator_math.h>
 #include <ioj/sim/lasers/laser_entities.h>
 #include <ioj/sim/lasers/laser_spawn_requests.h>
 
@@ -18,7 +19,7 @@ inline void add_laser_spawn(lasers::LaserSpawnRequests& requests,
     requests.add_uninitialised(1);
     auto const view{requests.view()};
     set_vector(view.view_locations(), row, location);
-    set_rotation(view.view_rotations(), row, rotation);
+    view.view_rotations().resolve().set(row, to_quaternion(rotation));
     set_vector(view.view_base_velocities(), row, velocity);
     view.damages()[row] = damage;
     view.speeds()[row] = speed;

@@ -123,9 +123,7 @@ void ATestCapitalShipProxy::draw_fighter_spawn_preview(float lifetime) {
     auto const rotation{GetActorRotation()};
     auto const frame{sim::fighter_launch_frame(preview_bounds_,
                                                Vector3f{pivot},
-                                               Rotator3f{static_cast<float>(rotation.Pitch),
-                                                         static_cast<float>(rotation.Yaw),
-                                                         static_cast<float>(rotation.Roll)},
+                                               Quaternion4f{FQuat4f{rotation.Quaternion()}},
                                                preview_clearance_,
                                                preview_launch_points_.empty())};
     for (uint32 i{}; i < preview_launch_count_; ++i) {

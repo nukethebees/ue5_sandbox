@@ -28,9 +28,10 @@ struct LevelSimTestAccess {
         copy_vectors(destination.view_locations(), requests.view_locations());
         auto const rotations{destination.view_rotations().resolve()};
         auto const source_rotations{requests.view_rotations().resolve()};
-        std::ranges::copy(source_rotations.pitches(), rotations.pitches().begin());
-        std::ranges::copy(source_rotations.yaws(), rotations.yaws().begin());
-        std::ranges::copy(source_rotations.rolls(), rotations.rolls().begin());
+        auto const count{source_rotations.xs().size()};
+        for (std::uint32_t i{}; i < count; ++i) {
+            rotations.set(i, source_rotations[i]);
+        }
         copy_vectors(destination.view_base_velocities(), requests.view_base_velocities());
         std::ranges::copy(requests.damages(), destination.damages().begin());
         std::ranges::copy(requests.speeds(), destination.speeds().begin());

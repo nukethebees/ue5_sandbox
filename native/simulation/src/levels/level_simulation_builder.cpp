@@ -100,21 +100,21 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     for (std::uint32_t row{}; row < fighter_count; ++row) {
         check_spawn(EntityType::Fighter,
                     fighter_locations[row],
-                    to_quaternion(direction_to_rotation(fighter_directions[row])));
+                    quaternion_from_forward(fighter_directions[row]));
     }
     auto const capitals{data.level_events.capital_spawns().const_view()};
     auto const capital_count{capitals.num()};
     for (std::uint32_t row{}; row < capital_count; ++row) {
         check_spawn(EntityType::CapitalShip,
                     vector_at(capitals.view_locations(), row),
-                    to_quaternion(rotation_at(capitals.view_rotations(), row)));
+                    capitals.view_rotations().resolve()[row]);
     }
     auto const turrets{data.level_events.turret_spawns().const_view()};
     auto const turret_count{turrets.num()};
     for (std::uint32_t row{}; row < turret_count; ++row) {
         check_spawn(EntityType::Turret,
                     vector_at(turrets.view_locations(), row),
-                    to_quaternion(rotation_at(turrets.view_rotations(), row)));
+                    turrets.view_rotations().resolve()[row]);
     }
     if (!errors.empty()) {
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));
