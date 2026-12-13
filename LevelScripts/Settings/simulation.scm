@@ -9,7 +9,7 @@
   (missiles
     :explosion (explosion :damage 250 :radius (q 30 m))
     :projectile-speed (q 500 m/s)
-    :max-distance (q 2 km)
+    :lifetime (q 120 s)
     :fire-cooldown (q 1 s)))
 
 (define default-tick

@@ -192,7 +192,6 @@
 
 (types-from-header "ioj/sim/fighters/phase_inputs.h"
   ()
-  (fighters_preparation_inputs "PreparationInputs")
   (fighters_thinking_inputs "ThinkingInputs")
   (fighters_action_inputs "ActionInputs")
   (fighters_resolution_inputs "ResolutionInputs")

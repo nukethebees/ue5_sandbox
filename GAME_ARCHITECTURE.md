@@ -157,24 +157,56 @@ flowchart TD
 
 [Profile ownership, storage and score history](native/profiles/README.md)
 
+## Simulation property tables
+
+[Entity type groups](lispb/schema/native_entity_type.lispb) define membership at compile time.
+[Table schemas](lispb/schema/batch_game.lispb) define spatial and health columns.
+
+```mermaid
+flowchart LR
+    ID[Entity ID] --> Access[Property access]
+    Access --> Player[Player transform and velocity]
+    Access --> Health[HealthTable]
+    Access --> Team[EntityHistory teams]
+    Access --> Motion[Motion]
+    Access --> Stationary[Stationary locations]
+    Access --> Turning[Turning orientations]
+    Access --> Fixed[Fixed orientations]
+    Motion -->|Fighter span| Move[Integrate positions]
+    Motion -->|Missile span| Move
+    Turning --> Turn[Parallel quaternion SLERP]
+```
+
+* Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
+  permutation. Gathers preserve caller order and the last write wins for repeated scatter IDs.
+  Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
+* All hulls, including the player, share one health allocation with fixed per-type ranges sized
+  by lifetime capacity. Bind the type's span once per run and index it with the ID's ordinal.
+* [Entity history](lispb/schema/native_entity_history.lispb) records team membership at spawn.
+  Retirement preserves final health and team until the level ends. Spatial membership determines
+  presence independently of those values.
+* Each type's addition handler extends its spatial columns before spawn fills them.
+  The type's removal handler compacts only columns sharing the simulation owner's dense order and
+  updates their private ID index once. Presentation receives additions and removals by ID.
+* The player simulation owns the player's transform and velocity. Lasers have no entity ID.
+
 ## Fixed tick
 
 ```mermaid
 flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
-    B -->|running and a tick is due| P["Preparation<br/>Commit spawns, publish lookups and bind motion views"]
+    B -->|running and a tick is due| P["Preparation<br/>Commit spawns"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
-    T --> A["Action<br/>Trace projectiles, resolve blasts, move, then rebuild for overlaps"]
+    T --> A["Action<br/>Trace lasers, resolve pending blasts, move, then rebuild for overlaps"]
     A --> R["Resolution<br/>Apply damage and evaluate level logic"]
-    R --> C["ResolutionCommit<br/>Remove dead entities and compact rows"]
-    C -->|row handles expire| B
+    R --> C["ResolutionCommit<br/>Retire entities and compact dense columns"]
+    C --> B
     B -->|terminal result| Stop[Stopped]
 ```
 
 | Reference | Validity |
 | --- | --- |
 | Entity ID | One incarnation for the level lifetime, including after death. |
-| Row handle | Expires at resolution commit; swap removal can move survivors. |
 | Borrowed column view | Expires on structural mutation. |
 
 * Tick zero may complete the level.
@@ -187,24 +219,25 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Launcher[Launching entity] -->|cooldown ready| Request[Queue missile launch]
-    Request -->|next tick| Spawn[Spawn missile]
-    Spawn --> Trace[Trace against the published grid]
-    Trace -->|no hit| Move[Advance missile]
-    Move -->|range remaining, next tick| Trace
-    Move -->|range exhausted| Remove[Schedule missile removal]
-    Trace -->|impact| Remove
-    Trace -->|impact| Queue[Queue explosion]
-    Queue -->|after traces, before movement| Blast[Resolve against intersecting entity boxes]
-    Blast --> Damage[Damage queue]
-    Blast --> Visual[Present on the damage tick]
-    Overlap[Entity overlaps] --> Damage
-    Laser[Laser impacts] --> Damage
-    Damage --> Resolve[Resolve damage]
-    Resolve -->|mine triggered once| Mine[Schedule mine removal]
-    Mine -->|blast due next tick| Queue
-    Mine --> Commit[ResolutionCommit]
-    Remove --> Commit
+    Launcher[Launch request] -->|next tick| Move[Integrate straight-line missile motion]
+    Move --> Overlap[Check final overlaps for every mover]
+    Overlap --> Contact[Apply ordinary contact damage to both participants]
+    Contact --> Queue[Damage queue]
+    Laser[Laser hit] --> Queue
+    Expiry[120 seconds in simulation ticks] --> Queue
+    Queue --> Gather[Count and gather simultaneous hits by victim ID]
+    Gather --> Death[Resolve once per victim]
+    Death -->|missile or mine destroyed| Pending[Queue blast with instigator]
+    Death -->|capital destroyed| Effect[Visual effect only]
+    Death --> Commit[Remove at resolution commit]
+    Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
+    Blast --> Queue
+    Blast --> Effect
 ```
+
+The hit that depletes health receives kill credit. Same-tick hit order is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
+
+Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target and ignore launch contact with their source until separated. A missile can pass through an object between successive overlap checks.
+
 
 [Level timing](LevelScripts/docs/logic.md)

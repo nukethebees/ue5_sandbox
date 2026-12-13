@@ -3,10 +3,8 @@
 
 #pragma once
 
-#include "ioj/sim/entities/entity_tables.h"
 #include "ioj/sim/player/phase_inputs.h"
 #include "ioj/sim/player/sim.h"
-#include "ioj/sim/sim_clock.h"
 
 namespace ioj::sim::player {
 class InitialisationInterface {
@@ -15,11 +13,11 @@ class InitialisationInterface {
         : simulation_{new_target} {}
 
     void initialise(PlayerSpawnData const& spawn,
-                    EntityTables& tables,
                     EntityLedger& ledger,
+                    EntityTables& tables,
                     SimClock const& clock,
                     float missile_cooldown) {
-        simulation_.initialise(spawn, tables, ledger, clock, missile_cooldown);
+        simulation_.initialise(spawn, ledger, tables, clock, missile_cooldown);
     }
 
     friend sim::LevelSim;
@@ -31,9 +29,7 @@ class PreparationInterface {
     PreparationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void prepare_tick(float const dt, EntityTables& tables, SimClock const& clock) {
-        simulation_.prepare_tick(dt, tables, clock);
-    }
+    void prepare_tick(float const dt) { simulation_.prepare_tick(dt); }
 
     friend sim::LevelSim;
     Sim& simulation_;
@@ -68,8 +64,8 @@ class ResolutionInterface {
     ResolutionInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void resolve_damage_events(ResolutionInputs const inputs) {
-        simulation_.resolve_damage_events(inputs);
+    void resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
+        simulation_.resolve_damage_events(inputs, tables);
     }
 
     friend sim::LevelSim;

@@ -14,13 +14,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
-#include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace ioj::sim {
-class EntityLookupTables;
+struct EntityTables;
+struct EntityRuns;
 }
 
 namespace ioj::sim::collision {
@@ -72,9 +72,10 @@ struct CollisionUniformGrid {
     void rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                              CollisionGridEntities const& entities);
     auto entity_world_bounds() const -> EntityCellData::CompactConstView;
-    auto entity_row_to_aabb_row(EntityType const type) const -> std::span<EntityAabbRow const> {
-        return entity_storage_.entity_row_to_aabb_row[type];
-    }
+    auto gather_bounds(EntityTables const& tables,
+                       EntityRuns const& batch,
+                       std::span<EntityId> ids,
+                       std::span<WorldAABB> bounds) const -> std::uint32_t;
     auto cell_entities(CellCoord const cell_coord) const -> std::span<EntityId const> {
         auto const dimensions{spec_.dimensions};
         assert(cell_coord.x() >= 0 && cell_coord.x() < dimensions.x() && cell_coord.y() >= 0 &&
@@ -148,7 +149,8 @@ struct CollisionUniformGrid {
     void trace_aabbs(LineTraceBatch const& traces,
                      TraceHits::CompactView const& hits,
                      std::span<EntityId const> ignored_entities = {},
-                     EntityLookupTables const* lookups = nullptr) const;
+                     EntityTables const* tables = nullptr,
+                     EntityId player_id = {}) const;
     void sweep_aabbs(LineTraceBatch const& centre_paths,
                      Vector3f moving_half_extent,
                      TraceHits::CompactView const& hits,
@@ -193,7 +195,8 @@ struct CollisionUniformGrid {
                           TraceHits::CompactView hits,
                           std::span<EntityId const> ignored_entities,
                           Vector3f moving_half_extent,
-                          EntityLookupTables const* lookups) const;
+                          EntityTables const* tables,
+                          EntityId player_id) const;
 
     /* **************************************** */
     // State

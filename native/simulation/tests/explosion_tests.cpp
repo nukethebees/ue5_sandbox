@@ -1,7 +1,12 @@
 #include "support/collision_agent_storage.h"
 #include <ioj/presentation/explosions.h>
+#include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/explosions.h>
+#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/missiles.h>
+#include <ioj/sim/sim_clock.h>
 
 #include <gtest/gtest.h>
 
@@ -39,27 +44,41 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     queue.resolve(fixture.queries, damage, events);
     EXPECT_EQ(events.size(), 2U);
 
-    // Both launchers fire through their own bounds on the same tick.
-    Missiles missiles{memory};
-    missiles.initialise({}, 1.f / 60.f);
+    SimClock clock;
+    clock.reset();
+    Missiles missiles{memory, {}, clock};
     missiles.request_launch({}, {1, 0, 0}, player);
     missiles.request_launch({100, 0, 0}, {-1, 0, 0}, edge);
-    missiles.commit_launches();
-    std::pmr::vector<MissileIndex> removals;
-    missiles.simulate(
-        fixture.queries, fixture.owners.entity_tables.lookups, queue, removals, memory);
-    missiles.commit_removals(removals);
+    EntityLedger ledger;
+    auto& tables{fixture.owners.entity_tables};
+    missiles.commit_launches(ledger, tables);
+    auto const missile_ids{missiles.entities().entity_ids()};
+    damage.reset();
+    damage.add(missile_ids[0], 50, {});
+    damage.add(missile_ids[1], 10, player);
+    damage.add(missile_ids[0], 10, edge);
+    damage.add(missile_ids[1], 50, {});
+    FrameMemoryResource scratch{4096};
+    damage.prepare(tables, {}, &scratch);
+    std::pmr::vector<EntityId> removals;
+    EntityDeathInfo deaths{memory};
+    events.clear();
+    auto const hits_by_missile{damage.events_for(EntityType::Missile)};
+    ASSERT_EQ(hits_by_missile.recipients.size(), 2U);
+    EXPECT_EQ(hits_by_missile.recipients[0], (IndexSpan{0, 2}));
+    EXPECT_EQ(hits_by_missile.recipients[1], (IndexSpan{2, 2}));
+    missiles.resolve(tables, damage, queue, deaths, removals);
+    EXPECT_EQ(deaths.num(), 2U);
+    EXPECT_TRUE(events.empty());
+    missiles.commit_removals(tables, removals, scratch);
     EXPECT_EQ(missiles.entities().num(), 0U);
-
     events.clear();
     damage.reset();
     queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
-    EXPECT_FLOAT_EQ(events.front().location.x(), 90.f);
-    EXPECT_FLOAT_EQ(events.back().location.x(), 10.f);
-    auto const instigators{damage.all_events().const_view().instigators()};
-    EXPECT_GE(std::ranges::count(instigators, player), 2);
-    EXPECT_GE(std::ranges::count(instigators, edge), 2);
+    EXPECT_EQ(events.back().location, (Vector3f{100, 0, 0}));
+    EXPECT_EQ(events.front().location, Vector3f{});
+    EXPECT_GT(std::ranges::count(damage.all_events().const_view().instigators(), player), 0);
 }
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {

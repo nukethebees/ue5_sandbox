@@ -217,8 +217,8 @@ native/simulation/include/ioj/sim/direct_damage_events.h	native-direct-damage-ev
 native/simulation/include/ioj/sim/entities/entity_death_info.h	native-entity-death-info native_entity_death_info	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_frame_changes.h	native-entity-death-info native_entity_frame_changes	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_history.h	native-entity-history native_entity_history	sandbox-code
-native/simulation/include/ioj/sim/entities/entity_instance_handle.h	entity-instance-handle entity_instance_handle	sandbox-code
 native/simulation/include/ioj/sim/entities/entity_life_state.h	native-entity-life-state native_entity_life_state	sandbox-code
+native/simulation/include/ioj/sim/entities/health_table.h	batch-game health_table	sandbox-code
 native/simulation/include/ioj/sim/entities/spatial_columns.h	batch-game spatial_columns	sandbox-code
 native/simulation/include/ioj/sim/expressions/detail/timer_state.h	timer-types timer_state	sandbox-code
 native/simulation/include/ioj/sim/expressions/expr_handle.h	expression-handles expression_expr_handle	sandbox-code

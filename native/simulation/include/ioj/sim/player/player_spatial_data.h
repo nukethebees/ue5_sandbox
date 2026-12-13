@@ -9,5 +9,6 @@ struct PlayerSpatialData {
     EntityId id;
     Vector3f location{};
     Quaternion4f orientation{};
+    Vector3f velocity{};
 };
 }

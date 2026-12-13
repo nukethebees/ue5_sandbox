@@ -1,76 +1,124 @@
 #include <ioj/sim/missiles.h>
 
-#include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/collision/trace_hits.h>
+#include <ioj/duration.h>
+#include <ioj/rotator_math.h>
+#include <ioj/sim/batch_operations.h>
+#include <ioj/sim/collision/entity_overlaps.h>
+#include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_runs.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions.h>
-#include <ioj/vector_value_math.h>
-#include <ioj/vectors3f.h>
-
-#include <algorithm>
-#include <cstdint>
-#include <span>
+#include <ioj/sim/levels/blast_kind.h>
+#include <ioj/sim/sim_clock.h>
 
 namespace ioj::sim {
-void Missiles::commit_launches() {
+Missiles::Missiles(std::pmr::memory_resource& memory,
+                   settings::Missiles config,
+                   SimClock const& clock)
+    : speed_{config.projectile_speed}
+    , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()}
+    , entities_{memory}
+    , launches_{memory} {}
+
+void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const count{launches_.num()};
+    if (!count) {
+        return;
+    }
     auto const first{entities_.num()};
-    entities_.add_uninitialised(count);
+    entities_.add_defaulted(count);
+    auto const rows{entities_.view(first, count)};
+    auto const ids{rows.entity_ids()};
+    ledger.record_spawns(EntityType::Missile, ids);
+    tables.add_defaulted(EntityRuns{ids});
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};
-    auto const directions{requests.view_directions().resolve()};
-    auto const instigators{requests.instigator_ids()};
+    auto const headings{requests.view_directions().resolve()};
+    auto const sources{requests.instigator_ids()};
+    auto const orientations{tables.orientations(EntityType::Missile).slice(first, count)};
+    auto const instigators{rows.instigator_ids()};
+    auto const ticks{rows.remaining_ticks()};
+    auto const motion_rows{tables.motion(EntityType::Missile).right(count)};
+    auto const locations{motion_rows.view_locations().resolve()};
+    auto const speeds{motion_rows.view_velocities().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
-        entities_.set(first + i, origins[i], directions[i], max_distance_, instigators[i]);
+        auto const velocity{headings[i] * speed_.get()};
+        locations.set(i, origins[i]);
+        speeds.set(i, velocity);
+        orientations.set(i, quaternion_from_forward(headings[i]));
+        instigators[i] = sources[i];
+        ticks[i] = lifetime_;
     }
     launches_.reset();
 }
 
-void Missiles::simulate(SpatialQueryManager const& spatial,
-                        EntityLookupTables const& lookups,
-                        ExplosionSystem& explosions,
-                        std::pmr::vector<MissileIndex>& removals,
-                        std::pmr::memory_resource& scratch) {
-    auto const count{entities_.num()};
-    if (count == 0) {
+void Missiles::filter_launch_contacts(EntityTables const& tables,
+                                      collision::EntityEntityOverlaps& pairs) {
+    if (entities_.is_empty()) {
         return;
     }
-
-    Vectors3f ends{scratch};
-    TraceHits hits{scratch};
-    ends.set_num(count);
-    hits.set_num(count);
-    auto const destinations{ends.view().resolve()};
     auto const rows{entities_.view()};
-    auto const locations{rows.view_locations().resolve()};
-    auto const directions{rows.view_directions().resolve()};
-    auto const distances{rows.remaining_distances()};
-    auto const instigators{rows.instigator_ids()};
-
+    auto const separated{rows.separated()};
+    auto const source_for{tables.bind_missile_column(rows.instigator_ids())};
+    auto const state_for{tables.bind_missile_column(separated)};
+    auto const contacts{pairs.view()};
+    auto const first{contacts.first_entities()};
+    auto const second{contacts.second_entities()};
+    auto const count{pairs.num()};
+    std::uint32_t output{};
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const distance{std::min(distance_per_tick_, distances[i])};
-        destinations.set(i, locations[i] + directions[i] * distance);
-        distances[i] -= distance;
-    }
-    spatial.trace_closest_lines(
-        &lookups, locations.const_view(), destinations.const_view(), hits.view(), instigators);
-    auto const results{hits.const_view()};
-    auto const flags{results.hits()};
-    auto const impacts{results.view_locations().resolve()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        if (flags[i].value() != 0) {
-            explosions.enqueue({impacts[i], BlastKind::Missile, instigators[i]});
-            distances[i] = 0.f;
-        } else {
-            locations.set(i, destinations[i]);
+        auto const missile{first[i].entity_type() == EntityType::Missile ? first[i] : second[i]};
+        if (missile.entity_type() == EntityType::Missile) {
+            auto& state{state_for(missile)};
+            auto const other{first[i] == missile ? second[i] : first[i]};
+            if (!state && source_for(missile) == other) {
+                state = 2;
+                continue;
+            }
         }
-        if (distances[i] <= 0.f) {
-            removals.push_back(i);
-        }
+        first[output] = first[i];
+        second[output++] = second[i];
     }
-    std::ranges::reverse(removals);
+    pairs.set_num(output);
+    for (auto& state : separated) {
+        state = state == 2 ? 0 : 1;
+    }
 }
 
-void Missiles::commit_removals(std::span<MissileIndex const> removals) {
-    entities_.remove_at_swap(removals);
+void Missiles::expire(DamageQueue& damage) {
+    auto const rows{entities_.view()};
+    auto const ids{rows.entity_ids()};
+    auto const ticks{rows.remaining_ticks()};
+    auto const count{rows.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        if (--ticks[i] == TickCount{}) {
+            damage.add(ids[i], 1, {});
+        }
+    }
+}
+
+void Missiles::resolve(EntityTables& tables,
+                       DamageQueue const& damage,
+                       ExplosionSystem& blasts,
+                       EntityDeathInfo& deaths,
+                       std::pmr::vector<EntityId>& removals) {
+    auto const first{removals.size()};
+    resolve_damage_events(damage.events_for(EntityType::Missile), tables, removals, deaths);
+
+    auto const source_for{tables.bind_missile_column(entities_.const_view().instigator_ids())};
+    for (auto const id : std::span{removals}.subspan(first)) {
+        blasts.enqueue({tables.location(id), BlastKind::Missile, source_for(id)});
+    }
+}
+
+void Missiles::commit_removals(EntityTables& tables,
+                               std::span<EntityId const> removals,
+                               std::pmr::memory_resource& scratch) {
+    if (removals.empty()) {
+        return;
+    }
+    tables.remove_missiles(entities_, removals, scratch);
 }
 }

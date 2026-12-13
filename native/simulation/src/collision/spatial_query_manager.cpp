@@ -7,7 +7,9 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/line_trace_batch.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
@@ -119,8 +121,8 @@ namespace ioj::sim {
 namespace {
 template <typename IncludeEntity>
 auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
-                               EntityLookupTables const& lookups,
-                               EnumArray<vectors3f::ConstView, EntityType> const& locations,
+                               EntityTables const& tables,
+                               PlayerSpatialData const& player,
                                Vector3f const origin,
                                float const radius,
                                std::span<EntityId> const out_entities,
@@ -144,18 +146,6 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
     max_coord = component_min(max_coord, max_grid_coord);
 
     auto const radius_squared{radius * radius};
-    EnumArray<std::span<EntityInstanceHandle const>, EntityType> handles;
-    for (auto const type : EnumTraits<EntityType>::values) {
-        // Bind each type's table once before scanning.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        handles[type] = lookups.for_type(type).entries();
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-    }
     auto* const first{out_entities.data()};
     std::uint32_t count{};
     auto const max_x{max_coord.x()};
@@ -171,24 +161,20 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
                 for (auto const id : grid.cell_entities({x, y, z})) {
-                    // Select the candidate type's already-bound lookup span.
-                    auto const handle{handles[id.entity_type()][id.index()]};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!handle.is_valid() || !include_entity(id, handle.team())) {
+                    if (!contains_entity(tables, player.id, id) || !include_entity(id)) {
                         continue;
                     }
-                    auto const local_index{handle.index()};
 
                     auto const written_end{first + count};
                     if (std::find(first, written_end, id) != written_end) {
                         continue;
                     }
 
-                    // Select the candidate type's already-bound location view.
-                    if (size_squared(locations[id.entity_type()][local_index] - origin) <=
-                        radius_squared) {
+                    auto const position{entity_location(tables, player, id)};
+                    if (size_squared(position - origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {
                             return count;
@@ -261,7 +247,8 @@ void SpatialQueryManager::have_clear_lines(vectors3f::ConstView const start_loca
 }
 
 void SpatialQueryManager::trace_closest_lines(
-    EntityLookupTables const* const lookups,
+    EntityTables const* const tables,
+    EntityId player_id,
     vectors3f::ConstView const start_locations,
     vectors3f::ConstView const end_locations,
     TraceHits::CompactView const out_hits,
@@ -269,7 +256,8 @@ void SpatialQueryManager::trace_closest_lines(
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     LineTraceBatch const traces{start_locations, end_locations};
-    collision_system_.uniform_grid_.trace_aabbs(traces, out_hits, ignored_entities, lookups);
+    collision_system_.uniform_grid_.trace_aabbs(
+        traces, out_hits, ignored_entities, tables, player_id);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(
@@ -292,7 +280,9 @@ void SpatialQueryManager::sweep_closest_aabbs(
 // Scalar and entity queries
 /* **************************************** */
 auto SpatialQueryManager::collect_non_team_entities_in_range(
-    EntityLookupTables const& lookups,
+    EntityTables const& tables,
+    PlayerSpatialData const& player,
+    EntityLedger const& ledger,
     Vector3f const& origin,
     Team const team,
     float const radius,
@@ -308,21 +298,16 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
-        return collect_entities_in_range(grid,
-                                         lookups,
-                                         locations_,
-                                         origin,
-                                         radius,
-                                         out_entities,
-                                         [team](EntityId id, Team const candidate_team) {
-                                             return id.entity_type() != EntityType::Mine &&
-                                                    candidate_team != team;
-                                         });
+        return collect_entities_in_range(
+            grid, tables, player, origin, radius, out_entities, [&](EntityId id) {
+                return !is_hull(id.entity_type()) || ledger.team(id) != team;
+            });
     }
 }
 
 auto SpatialQueryManager::collect_entities_of_type_in_range(
-    EntityLookupTables const& lookups,
+    EntityTables const& tables,
+    PlayerSpatialData const& player,
     Vector3f const& origin,
     EntityType const entity_type,
     float const radius,
@@ -337,12 +322,12 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     auto const& grid{collision_system_.uniform_grid_};
     validate_grid_for_range_query(grid, origin, radius);
     return collect_entities_in_range(grid,
-                                     lookups,
-                                     locations_,
+                                     tables,
+                                     player,
                                      origin,
                                      radius,
                                      out_entities,
-                                     [entity_type, ignored_entity](EntityId const id, Team) {
+                                     [entity_type, ignored_entity](EntityId const id) {
                                          return id != ignored_entity &&
                                                 id.entity_type() == entity_type;
                                      });
@@ -363,65 +348,6 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
     return entity_radii_;
 }
 
-void SpatialQueryManager::copy_entity_locations(EntityLookupTables const& lookups,
-                                                std::span<EntityId const> const ids,
-                                                vectors3f::View const output,
-                                                FrameMemoryResource* const scratch_resource) const {
-    auto const count{output.num()};
-    assert(ids.size() == count);
-    FrameArray<std::uint32_t> order{scratch_resource};
-    FrameArray<EntityInstanceHandle> handles{scratch_resource};
-    order.set_num(count);
-    handles.set_num(count);
-    auto const runs{lookups.lookup_handles(ids, order, handles)};
-    for (std::uint32_t row{}; row < count; ++row) {
-        output.set(row, {});
-    }
-    for (std::uint32_t run{}; run < runs.num; ++run) {
-        // Bind locations once for each populated entity-type run.
-        auto const locations{locations_[runs.types[run]]};
-        auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
-            auto const row{order[index]};
-            if (handles[row].is_valid()) {
-                output.set(row, locations[handles[row].index()]);
-            }
-        }
-    }
-}
-void SpatialQueryManager::copy_entity_motion(EntityLookupTables const& lookups,
-                                             std::span<EntityId const> const ids,
-                                             vectors3f::View const output_locations,
-                                             vectors3f::View const output_velocities,
-                                             std::span<EntityInstanceHandle> const handles,
-                                             FrameMemoryResource* const scratch_resource) const {
-    auto const count{output_locations.num()};
-    assert(ids.size() == count && output_velocities.num() == count);
-    FrameArray<std::uint32_t> order{scratch_resource};
-    order.set_num(count);
-    auto const runs{lookups.lookup_handles(ids, order, handles)};
-    for (std::uint32_t row{}; row < count; ++row) {
-        output_locations.set(row, {});
-        output_velocities.set(row, {});
-    }
-    for (std::uint32_t run{}; run < runs.num; ++run) {
-        // Bind motion once for each populated entity-type run.
-        auto const locations{locations_[runs.types[run]]};
-        auto const velocities{velocities_[runs.types[run]]};
-        auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
-            auto const row{order[index]};
-            auto const handle{handles[row]};
-            if (handle.is_valid()) {
-                output_locations.set(row, locations[handle.index()]);
-                if (!velocities.is_empty()) {
-                    output_velocities.set(row, velocities[handle.index()]);
-                }
-            }
-        }
-    }
-}
-
 /* **************************************** */
 // Collision and spatial-index lifecycle
 /* **************************************** */
@@ -431,32 +357,9 @@ void SpatialQueryManager::set_static_collision(collision::WorldAABBs bounds,
 }
 void SpatialQueryManager::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
-    bind_motion(level);
     collision_system_.refresh_spatial_index(level);
 }
-void SpatialQueryManager::bind_motion(LevelReadAccess const& level) {
-    locations_ = {};
-    velocities_ = {};
-    locations_[EntityType::CapitalShip] =
-        level.capitals().get_entities().view_locations().resolve();
-    locations_[EntityType::Fighter] = level.fighters().entities().view_locations().resolve();
-    locations_[EntityType::Turret] = level.turrets().get_entities().view_locations().resolve();
-    locations_[EntityType::Mine] = level.mines().view_locations().resolve();
-    velocities_[EntityType::Fighter] = level.fighters().entities().view_velocities().resolve();
-    if (auto const* player{level.player()}) {
-        auto const& physical{player->physical_state()};
-        set_player_motion(Vector3f{physical.transform.location}, Vector3f{physical.velocity});
-    }
-}
-void SpatialQueryManager::set_player_motion(Vector3f location, Vector3f velocity) {
-    player_location_ = location;
-    player_velocity_ = velocity;
-    locations_[EntityType::PlayerShip] = {
-        {&player_location_.x(), 1}, {&player_location_.y(), 1}, {&player_location_.z(), 1}};
-    velocities_[EntityType::PlayerShip] = {
-        {&player_velocity_.x(), 1}, {&player_velocity_.y(), 1}, {&player_velocity_.z(), 1}};
-}
-void SpatialQueryManager::detect_overlaps(EntityLookupTables const& lookups,
+void SpatialQueryManager::detect_overlaps(EntityTables const& lookups,
                                           std::span<EntityId const> const overlap_candidates,
                                           collision::EntityEntityOverlaps& entity_overlaps,
                                           collision::EntityStaticOverlaps& static_overlaps,

@@ -1,19 +1,15 @@
 (schema fighters_soa
   :header "native/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
+  :header-include "ioj/sim/fighters/fighter_entity_data.h"
   :namespace ioj::sim
   (struct FighterEntityData
     (member entity_ids array @native_unique_id)
     (member integral_biases array uint32)
     (member float_biases array float)
-    (member locations nested @native_vectors_3f)
     (member desired_move_locations nested @native_vectors_3f)
-    (member aim_directions nested @native_vectors_3f)
-    (member planned_aim_directions nested @native_vectors_3f)
     (member desired_aiming_directions nested @native_vectors_3f)
     (member movement_directions nested @native_vectors_3f)
-    (member velocities nested @native_vectors_3f)
     (member move_distances array float)
-    (member teams array @native_team)
     (member navigation_update_countdowns_remaining_ticks array int16)
     (member navigation_update_countdowns_periods array int16)
     (member separation_steering nested @native_vectors_3f)
@@ -32,12 +28,9 @@
 
 (schema capital_ships_soa
   :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
+  :header-include "ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim
-  (struct CapitalEntityData
-    (member entity_ids array @native_unique_id)
-    (member locations nested @native_vectors_3f)
-    (member rotations nested @native_quaternion_4fs)
-    (member teams array @native_team)))
+  (struct CapitalEntityData (member entity_ids array @native_unique_id)))
 
 (schema lasers_soa_spawn_requests
   :header "native/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
@@ -54,10 +47,9 @@
 
 (schema mine_entities
   :header "native/simulation/include/ioj/sim/mine_entities.h"
+  :header-include "ioj/sim/mine_entities.h"
   :namespace ioj::sim
-  (struct MineEntities
-    (member locations nested @native_vectors_3f)
-    (member entity_ids array @native_unique_id)))
+  (struct MineEntities (member entity_ids array @native_unique_id)))
 
 (schema missile_launch_requests
   :header "native/simulation/include/ioj/sim/missile_launch_requests.h"
@@ -69,11 +61,12 @@
 
 (schema missile_entities
   :header "native/simulation/include/ioj/sim/missile_entities.h"
+  :header-include "ioj/sim/missile_entities.h"
   :namespace ioj::sim
   (struct MissileEntities
-    (member locations nested @native_vectors_3f)
-    (member directions nested @native_vectors_3f)
-    (member remaining_distances array float)
+    (member entity_ids array @native_unique_id)
+    (member separated array uint8)
+    (member remaining_ticks array @native_tick_count)
     (member instigator_ids array @native_unique_id)))
 
 (schema lasers_soa_entities
@@ -101,14 +94,12 @@
 
 (schema turrets_soa
   :header "native/simulation/include/ioj/sim/turrets/turret_entity_data.h"
+  :header-include "ioj/sim/turrets/turret_entity_data.h"
   :namespace ioj::sim
   (struct TurretEntityData
     (member entity_ids array @native_unique_id)
     (member integral_biases array uint32)
-    (member locations nested @native_vectors_3f)
     (member fire_point_locations nested @native_vectors_3f)
-    (member rotations nested @native_quaternion_4fs)
-    (member teams array @native_team)
     (member laser_cooldowns array int16)
     (member laser_damages array int32)
     (member target_refresh_countdowns_periods array int16)
@@ -124,6 +115,11 @@
     (member locations nested @native_vectors_3f)
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
+
+(schema health_table
+  :header "native/simulation/include/ioj/sim/entities/health_table.h"
+  :namespace ioj::sim
+  (struct HealthTable (member values array @native_health)))
 
 (schema spatial_columns
   :header "native/simulation/include/ioj/sim/entities/spatial_columns.h"
@@ -141,6 +137,6 @@
   :namespace ioj::bridge
   (struct HullDisplayRows (member healths array @native_health) (member teams array @native_team)))
 
-(export display_rows spatial_columns fighters_soa capital_ships_soa
+(export health_table display_rows spatial_columns fighters_soa capital_ships_soa
   lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
   mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

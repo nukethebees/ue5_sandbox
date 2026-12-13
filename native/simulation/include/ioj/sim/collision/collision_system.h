@@ -14,7 +14,7 @@ class FrameMemoryResource;
 }
 
 namespace ioj::sim {
-class EntityLookupTables;
+struct EntityTables;
 class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
@@ -49,7 +49,7 @@ class CollisionSystem {
     /* **************************************** */
     // Overlap detection
     /* **************************************** */
-    void detect_overlaps(EntityLookupTables const& lookups,
+    void detect_overlaps(EntityTables const& lookups,
                          std::span<EntityId const> overlap_candidates,
                          EntityEntityOverlaps& entity_overlaps,
                          EntityStaticOverlaps& static_overlaps,

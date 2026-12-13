@@ -52,7 +52,7 @@ auto trace_capital(SpatialQueryManager const& queries, FrameMemoryResource& memo
     TraceHits hits{memory};
     hits.set_num(1);
     queries.trace_closest_lines(
-        nullptr, starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
+        nullptr, {}, starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
     return hits.entities()[0];
 }
 
@@ -86,7 +86,8 @@ TEST(LevelLifetime, DisconnectsHudAndReturnsOverflowBeforeReusingArena) {
             {
                 std::optional<ioj::sim::LevelResult> level_tick_zero_result;
                 LevelSim level{std::move(data).compile(), arena, level_tick_zero_result};
-                auto const frame{bridge::level_frame(level)};
+                bridge::LevelFrameStorage storage;
+                auto const frame{bridge::level_frame(level, storage)};
                 hud.initialise(frame.entity_counts, frame.player);
                 ASSERT_TRUE(hud.active());
                 EXPECT_GT(upstream.outstanding.load(), 1u);
@@ -139,8 +140,13 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
                 start.arrive_and_wait();
                 EXPECT_EQ(query_scratch_detail::trace_capital(manager, frame.resource), id);
                 std::array<EntityId, 4> nearby;
-                EXPECT_EQ(manager.collect_non_team_entities_in_range(
-                              owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby),
+                EXPECT_EQ(manager.collect_non_team_entities_in_range(owners.entity_tables,
+                                                                     owners.player_spatial(),
+                                                                     owners.ledger,
+                                                                     {},
+                                                                     Team::Green,
+                                                                     20.f,
+                                                                     nearby),
                           1u);
                 EXPECT_EQ(nearby[0], id);
             }};
@@ -167,8 +173,13 @@ TEST(QueryScratch, RangeQueryDeduplicatesUsingOnlyTheWrittenOutput) {
 
     std::array<EntityId, 4> nearby;
     nearby.fill(id);
-    ASSERT_EQ(manager.collect_non_team_entities_in_range(
-                  owners.entity_tables.lookups, {}, Team::Green, 20.f, nearby),
+    ASSERT_EQ(manager.collect_non_team_entities_in_range(owners.entity_tables,
+                                                         owners.player_spatial(),
+                                                         owners.ledger,
+                                                         {},
+                                                         Team::Green,
+                                                         20.f,
+                                                         nearby),
               1u);
     EXPECT_EQ(nearby[0], id);
 }
@@ -185,8 +196,7 @@ TEST(QueryScratch, OverlapOutputsReleaseBeforeScratchReclaim) {
             FrameScratchScope scope{frame.resource};
             collision::EntityEntityOverlaps entities{frame.resource};
             collision::EntityStaticOverlaps statics{frame.resource};
-            manager.detect_overlaps(
-                owners.entity_tables.lookups, ids, entities, statics, &frame.resource);
+            manager.detect_overlaps(owners.entity_tables, ids, entities, statics, &frame.resource);
             ASSERT_EQ(entities.num(), 1u);
             EXPECT_TRUE(frame.resource.owns(entities.first_entities().data()));
             EXPECT_EQ(entities.first_entities()[0], std::min(ids[0], ids[1]));
@@ -211,8 +221,7 @@ TEST(QueryScratch, DamagingOverlapBurstAllocatesOnceAndReusesStorage) {
     FrameScratchScope scope{frame.resource};
     collision::EntityEntityOverlaps entities{frame.resource};
     collision::EntityStaticOverlaps statics{frame.resource};
-    queries.detect_overlaps(
-        owners.entity_tables.lookups, fighters, entities, statics, &frame.resource);
+    queries.detect_overlaps(owners.entity_tables, fighters, entities, statics, &frame.resource);
 
     auto const damage_count{fighters.size() * (fighters.size() - 1)};
     ASSERT_EQ(entities.num() * 2u, damage_count);

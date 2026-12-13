@@ -13,8 +13,11 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/deterministic_bias.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_query_scratch.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/phase_checks.h>
@@ -71,15 +74,12 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     entities_.add_defaulted(n_to_add);
     auto const entities{entities_.view()};
     auto const spawn_count{static_cast<std::size_t>(n_to_add)};
-    auto const entities_locations{entities.view_locations().resolve()};
     auto const entities_fire_point_locations{entities.view_fire_point_locations().resolve()};
-    auto const entities_teams{entities.teams()};
     auto const entities_laser_damages{entities.laser_damages()};
     auto const entities_target_refresh_countdowns_periods{
         entities.target_refresh_countdowns_periods()};
     auto const entities_target_refresh_countdowns_remaining_ticks{
         entities.target_refresh_countdowns_remaining_ticks()};
-    auto const entities_rotations{entities.view_rotations().resolve()};
     auto const entities_entity_ids{entities.entity_ids()};
 
     auto const spawn_data_locations{spawn_data.view_locations().resolve()};
@@ -91,9 +91,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
         auto const index{first_new_index + local_index};
         auto const location{vector_at(spawn_data_locations, local_index)};
-        set_vector(entities_locations, index, location);
         set_vector(entities_fire_point_locations, index, location + config_.fire_point_offset);
-        entities_teams[index] = spawn_data_teams[local_index];
         entities_laser_damages[index] = spawn_data_laser_damages[local_index];
         entities_target_refresh_countdowns_periods[index] = target_refresh_tick_period;
         entities_target_refresh_countdowns_remaining_ticks[index] =
@@ -104,25 +102,28 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
         }
     }
 
-    for (std::uint32_t i{}; i < n_to_add; ++i) {
-        auto const rotation{spawn_data_rotations[i]};
-        entities_rotations.set(first_new_index + i, rotation);
-    }
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
     context.ledger.record_spawns(
         EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
-    context.tables.health.initialise_entities<EntityType::Turret>(new_entity_ids,
-                                                                  spawn_data_healths);
+    EntityRuns const batch{new_entity_ids};
+    context.tables.add_defaulted(batch);
+    context.tables.scatter_health(batch, spawn_data_healths);
+    auto const fixed{
+        context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
+    auto const stationary{
+        context.tables.locations(EntityType::Turret).slice(first_new_index, n_to_add)};
     make_deterministic_biases(std::span<EntityId const>{entities_entity_ids}.subspan(
                                   static_cast<std::size_t>(first_new_index), spawn_count),
                               std::span<std::uint32_t>{entities.integral_biases()}.subspan(
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
+        stationary.set(i, spawn_data_locations[i]);
+        fixed.set(i, spawn_data_rotations[i]);
         changes.add(EntityFrameChangeKind::Spawn,
-                    vector_at(entities_locations, index),
-                    entities_rotations[index],
-                    entities_teams[index],
+                    spawn_data_locations[i],
+                    spawn_data_rotations[i],
+                    spawn_data_teams[i],
                     entities_entity_ids[index]);
     }
     return new_entity_ids;
@@ -133,42 +134,26 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
 /* **************************************** */
 void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::handle_dead_entities");
-    if (inputs.local_indices_to_remove.empty()) {
+    if (inputs.removals.empty()) {
         return;
     }
 
-    auto const entities{entities_.const_view()};
-    auto const entity_ids{entities.entity_ids()};
-
-    for (auto const index : inputs.local_indices_to_remove) {
-        inputs.changes.add(EntityFrameChangeKind::Remove,
-                           Vector3f{},
-                           Quaternion4f{},
-                           Team{},
-                           entity_ids[index]);
+    for (auto const id : inputs.removals) {
+        inputs.changes.add(EntityFrameChangeKind::Remove, Vector3f{}, Quaternion4f{}, Team{}, id);
     }
-    inputs.tables.lookups.for_type(EntityType::Turret)
-        .retire_rows(entity_ids, inputs.local_indices_to_remove);
-    entities_.remove_at_swap(inputs.local_indices_to_remove);
+    inputs.tables.remove_turrets(entities_, inputs.removals, inputs.scratch);
 }
 
 /* **************************************** */
 // Sim phases
 /* **************************************** */
 // Preparation
-void Sim::update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock) {
-    assert(is_preparation_mutation_allowed(clock));
-
-    auto const rows{entities_.const_view()};
-    tables.publish<EntityType::Turret>(rows.entity_ids(), rows.teams(), config_.max_health);
-}
-void Sim::prepare_tick(EntityTables& tables, SimClock const& clock) {
+void Sim::prepare_tick() {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::prepare_tick");
 
     auto const entities{entities_.view()};
     tick_countdowns<std::int16_t>(entities.laser_cooldowns(), cooldown_cleaner_, 16384);
     tick_periodic_countdowns<std::int16_t>(entities.target_refresh_countdowns_remaining_ticks());
-    update_entity_lookup_table(tables, clock);
 }
 
 // Thinking
@@ -185,16 +170,17 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     auto const entities{entities_.view()};
     auto const count{entities.num()};
     auto const target_ids{entities.target_ids()};
-    FrameArray<EntityInstanceHandle> targets{scratch_resource};
+    FrameArray<std::uint8_t> targets{scratch_resource};
     targets.set_num(count);
-    inputs.spatial_query_manager.copy_entity_motion(inputs.tables.lookups,
-                                                    target_ids,
-                                                    entities.view_target_locations().resolve(),
-                                                    entities.view_target_velocities().resolve(),
-                                                    targets,
-                                                    scratch_resource);
+    EntityQueryScratch query{scratch_resource};
+    gather_motion(inputs.tables,
+                  inputs.player,
+                  query.prepare(target_ids),
+                  entities.view_target_locations().resolve(),
+                  entities.view_target_velocities().resolve(),
+                  targets);
     for (std::uint32_t row{}; row < count; ++row) {
-        if (!targets[row].is_valid()) {
+        if (!targets[row]) {
             target_ids[row] = {};
         }
     }
@@ -210,13 +196,9 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("turrets::Sim::resolve_damage_events");
 
-    auto const entities{entities_.view()};
-    auto const healths{inputs.tables.health.view<EntityType::Turret>()};
     sim::resolve_damage_events(inputs.damage_queue.events_for(EntityType::Turret),
-                               inputs.tables.lookups.for_type(EntityType::Turret),
-                               entities.view_locations().const_view().resolve(),
-                               healths,
-                               inputs.local_indices_to_remove,
+                               inputs.tables,
+                               inputs.removals,
                                inputs.entity_death_info);
 }
 
@@ -224,7 +206,6 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 void Sim::remove_entities(ResolutionCommitInputs const inputs) {
     assert(is_removal_allowed(inputs.clock));
     SANDBOX_PROFILE_SCOPE("turrets::Sim::remove_entities");
-    sort_removal_indices(inputs.local_indices_to_remove);
 
     handle_dead_entities(inputs);
 }
@@ -263,13 +244,14 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
                                   float const radius,
                                   ThinkingInputs const inputs) {
     auto* const scratch_resource{&inputs.scratch_resource};
-
     constexpr std::size_t max_candidates{128};
     std::array<float, max_candidates> candidate_xs;
     std::array<float, max_candidates> candidate_ys;
     std::array<float, max_candidates> candidate_zs;
     std::array<LineQueryResult, max_candidates> line_of_sight_storage;
     std::array<EntityId, max_candidates> target_storage;
+    std::array<EntityId, max_candidates> sorted;
+    std::array<std::uint32_t, max_candidates> order;
     auto const target_capacity{std::span{target_storage}};
     auto const line_of_sight_capacity{std::span{line_of_sight_storage}};
     auto const entities{entities_.view()};
@@ -278,8 +260,9 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         entities.target_refresh_countdowns_remaining_ticks(),
         entities.target_refresh_countdowns_periods()};
     auto const current_targets{entities.target_ids()};
-    auto const locations{entities.view_locations().resolve()};
-    auto const turret_teams{entities.teams()};
+    auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const teams{inputs.ledger.teams(EntityType::Turret)};
+    auto const ids{entities.entity_ids()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
 
@@ -289,16 +272,23 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         }
 
         auto& current_target{current_targets[i]};
-        if (current_target.is_valid() && !inputs.tables.lookups.has_live_handle(current_target)) {
+        if (current_target.is_valid() &&
+            !contains_entity(inputs.tables, inputs.player.id, current_target)) {
             current_target = {};
         }
 
         if (!current_target.is_valid()) {
-            auto const turret_location{vector_at(locations, i)};
-            auto const this_team{turret_teams[i]};
+            auto const turret_location{locations[i]};
+            auto const this_team{teams[ids[i].index()]};
 
-            auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                inputs.tables.lookups, turret_location, this_team, radius, target_capacity)};
+            auto const target_count{
+                inputs.spatial_query_manager.collect_non_team_entities_in_range(inputs.tables,
+                                                                                inputs.player,
+                                                                                inputs.ledger,
+                                                                                turret_location,
+                                                                                this_team,
+                                                                                radius,
+                                                                                target_capacity)};
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -315,8 +305,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-            inputs.spatial_query_manager.copy_entity_locations(
-                inputs.tables.lookups, target_ids, candidate_locations_view, scratch_resource);
+            gather_motion(inputs.tables,
+                          inputs.player,
+                          group_entity_ids(target_ids, sorted, order),
+                          candidate_locations_view);
 
             inputs.spatial_query_manager.has_line_of_sight_to_targets(
                 vector_at(fire_point_locations, i),
@@ -373,7 +365,9 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     auto cooldowns{
         TickCountdownView<std::int16_t>{entities.laser_cooldowns(), cooldown_restart_ticks_}};
     auto const target_ids{entities.target_ids()};
-    auto const locations{entities.view_locations().resolve()};
+    auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const teams{inputs.ledger.teams(EntityType::Turret)};
+    auto const ids{entities.entity_ids()};
     auto const target_locations{entities.view_target_locations().resolve()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
 
@@ -386,7 +380,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         if (!cooldowns.is_ready(element)) {
             continue;
         }
-        if (size_squared(vector_at(locations, index) - vector_at(target_locations, index)) >=
+        if (size_squared(locations[index] - vector_at(target_locations, index)) >=
             disengage_radius_squared) {
             target = {};
             continue;
@@ -430,8 +424,6 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
 
     auto const target_velocities{entities.view_target_velocities().resolve()};
     auto const laser_damages{entities.laser_damages()};
-    auto const entity_ids{entities.entity_ids()};
-    auto const teams{entities.teams()};
 
     for (std::uint32_t candidate{}; candidate < accepted_count; ++candidate) {
         auto const index{candidate_indices[candidate]};
@@ -449,8 +441,8 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         laser_rotations.set(candidate, rotation);
         set_vector(laser_velocities, candidate, Vector3f{0.f, 0.f, 0.f});
         damages[candidate] = laser_damages[element];
-        laser_ids[candidate] = entity_ids[element];
-        laser_sources[candidate] = {teams[element], EntityType::Turret};
+        laser_ids[candidate] = ids[element];
+        laser_sources[candidate] = {teams[ids[element].index()], EntityType::Turret};
     }
 }
 auto Sim::disengage_radius() const -> float {

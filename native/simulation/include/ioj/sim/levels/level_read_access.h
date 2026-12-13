@@ -1,10 +1,12 @@
 #pragma once
 #include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/mine_entities.h>
+#include <ioj/sim/missile_entities.h>
 
 namespace ioj::sim {
 class EntityLedger;
 struct EntityTables;
+struct PlayerSpatialData;
 struct LevelSim;
 struct SimClock;
 
@@ -35,11 +37,13 @@ class LevelReadAccess {
     auto fighters() const -> fighters::Sim const&;
     auto turrets() const -> turrets::Sim const&;
     auto lasers() const -> lasers::Sim const&;
+    auto missiles() const -> MissileEntities::CompactConstView;
     auto mines() const -> MineEntities::CompactConstView;
     auto player() const -> player::Sim const*;
     auto frame_events() const -> SimulationFrameEvents const&;
     auto clock() const -> SimClock const&;
     auto entity_ledger() const -> EntityLedger const&;
+    auto player_spatial_data() const -> PlayerSpatialData;
     auto entity_tables() const -> EntityTables const&;
     auto interpolation_alpha() const -> double;
   private:

@@ -1,7 +1,6 @@
 #include <ioj/frame_memory_resource.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/expressions/timers.h>
@@ -51,8 +50,7 @@ TEST(LevelEvents, MixedTriggersRouteOnceAndQueuesDrainIndependently) {
     ConditionManager expressions;
     Timers timers;
     EntityLedger ledger;
-    EntityLookupTables lookups{};
-    SpatialQueryManager spatial{};
+    EntityTables tables{};
     FrameMemoryResource scratch{4096};
     LevelEventManager data;
     auto const spawn{data.add_spawn_event({7, 2})};
@@ -76,14 +74,14 @@ TEST(LevelEvents, MixedTriggersRouteOnceAndQueuesDrainIndependently) {
     }
 
     timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, spatial, lookups, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
     manager.collect_ready(expressions);
     EXPECT_TRUE(manager.preparation_events().empty());
     EXPECT_TRUE(std::ranges::equal(manager.tick_end_events(), initial_events));
     EXPECT_TRUE(manager.pending_tick_end_events().empty());
 
     timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, spatial, lookups, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
     manager.collect_ready(expressions);
     manager.collect_ready(expressions);
     EXPECT_TRUE(std::ranges::equal(manager.preparation_events(), std::array{spawn}));
@@ -92,14 +90,14 @@ TEST(LevelEvents, MixedTriggersRouteOnceAndQueuesDrainIndependently) {
     EXPECT_FALSE(manager.consume_tick_end_event());
 
     timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, spatial, lookups, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
     manager.collect_ready(expressions);
     EXPECT_TRUE(std::ranges::equal(manager.pending_tick_end_events(), late));
     EXPECT_TRUE(std::ranges::equal(manager.preparation_events(), std::array{spawn}));
     EXPECT_EQ(manager.consume_tick_end_event(), late.front());
     EXPECT_EQ(manager.consume_preparation_event(), spawn);
     timers.tick(1);
-    expressions.evaluate({ledger, timers, {}, spatial, lookups, scratch});
+    expressions.evaluate({ledger, timers, {}, tables, {}, scratch});
     manager.collect_ready(expressions);
     EXPECT_TRUE(manager.pending_preparation_events().empty());
     EXPECT_TRUE(manager.pending_tick_end_events().empty());
@@ -111,13 +109,12 @@ TEST(LevelEvents, MixedTriggersRouteOnceAndQueuesDrainIndependently) {
 }
 
 struct EventConditions {
-    void evaluate() { conditions.evaluate({ledger, timers, {}, spatial, lookups, scratch}); }
+    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, {}, scratch}); }
 
     ConditionManager conditions;
     Timers timers;
     EntityLedger ledger;
-    EntityLookupTables lookups;
-    SpatialQueryManager spatial;
+    EntityTables tables;
     FrameMemoryResource scratch{4096};
 };
 

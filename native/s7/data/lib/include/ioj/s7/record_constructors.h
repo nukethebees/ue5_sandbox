@@ -54,7 +54,7 @@ constexpr auto s7_record_constructors() -> std::string_view {
 (define mine (ioj-constructor :mine #(:position) #f))
 (define minefield (ioj-constructor :minefield #(:position :shape :half-extents :radius :count) #f (vector #f #f (lambda () #(0 0 0)) (lambda () 0) #f)))
 (define mines (ioj-constructor :mines #(:explosion) #f))
-(define missiles (ioj-constructor :missiles #(:explosion :projectile-speed :max-distance :fire-cooldown) #f))
+(define missiles (ioj-constructor :missiles #(:explosion :projectile-speed :lifetime :fire-cooldown) #f))
 (define nebular-knot (ioj-constructor :nebular-knot #(:strength :size-degrees) #f))
 (define observer (ioj-constructor :observer #(:max-speed :speed-step) #f))
 (define player-ship (ioj-constructor :player-ship #(:thrust-energy-max :cruise-speed :boost-speed :brake-speed :brake-deceleration :emergency-brake-deceleration :turn-rate :roll-level-delay :roll-level-rate :response-settling-time :response-damping-ratio :boost-energy-drain :brake-energy-drain :energy-recharge :pitch-angle-max :pitch-speed :yaw-angle-max :yaw-speed :turn-bank-angle-max :turn-bank-speed :laser :health :laser-mode :laser-trigger-mode) #f))

@@ -1,5 +1,6 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
+#include <ioj/rotator_math.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -54,10 +55,15 @@ void start_and_tick(LevelSim& simulation) {
     simulation.advance(clk_period);
 }
 
+auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
+    return rotate_vector(simulation.entity_tables().orientation(id), Vector3f{1, 0, 0});
+}
+
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
     std::int32_t count{};
-    for (auto const fighter_team : simulation.fighters().entities().teams()) {
-        count += fighter_team == team ? 1 : 0;
+    auto const& ledger{simulation.entity_ledger()};
+    for (auto const id : simulation.fighters().entities().entity_ids()) {
+        count += ledger.team(id) == team ? 1 : 0;
     }
 
     return count;
@@ -89,8 +95,7 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
     auto const replacement{
         std::ranges::find_if(ids, [issued](EntityId id) { return id.index() == issued; })};
     ASSERT_NE(replacement, ids.end());
-    auto const row{static_cast<std::uint32_t>(replacement - ids.begin())};
-    EXPECT_NEAR(vector_at(fighters.view_locations(), row).x(), 0.f, 100.f);
+    EXPECT_NEAR(simulation.entity_tables().location(*replacement).x(), 0.f, 100.f);
 }
 
 TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
@@ -109,11 +114,11 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1u);
-    auto const position{vector_at(fighters.view_locations(), 0)};
+    auto const position{simulation.entity_tables().location(fighters.entity_ids()[0])};
     EXPECT_NEAR(position.x(), 0.f, 0.01f);
     EXPECT_NEAR(position.y(), 100.f, 0.01f);
     EXPECT_NEAR(position.z(), 100.f, 0.01f);
-    auto const direction{vector_at(fighters.view_aim_directions(), 0)};
+    auto const direction{fighter_direction(simulation, fighters.entity_ids()[0])};
     EXPECT_NEAR(direction.x(), 0.f, 0.01f);
     EXPECT_NEAR(direction.y(), 1.f, 0.01f);
     EXPECT_NEAR(direction.z(), 0.f, 0.01f);
@@ -192,8 +197,9 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto const placed{mixed_sim.fighters().entities()};
     ASSERT_EQ(placed.num(), 3);
     EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
-    EXPECT_EQ(vector_at(placed.view_locations(), 1), (Vector3f{2000.f, 1000.f, 0.f}));
-    EXPECT_NEAR(vector_at(placed.view_aim_directions(), 0).y(), 1.f, 1e-5f);
+    EXPECT_EQ(mixed_sim.entity_tables().location(placed.entity_ids()[1]),
+              (Vector3f{2000.f, 1000.f, 0.f}));
+    EXPECT_NEAR(fighter_direction(mixed_sim, placed.entity_ids()[0]).y(), 1.f, 1e-5f);
     auto const placed_id{placed.entity_ids()[0]};
     start_and_tick(mixed_sim);
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);

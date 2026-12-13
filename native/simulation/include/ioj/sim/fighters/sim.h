@@ -17,7 +17,7 @@
 #include <span>
 
 namespace ioj::sim {
-class EntityLookupTables;
+struct EntityTables;
 class LevelSpawnManager;
 struct LevelSim;
 }
@@ -60,15 +60,14 @@ struct Sim {
     // Sim phases
     /* **************************************** */
     void initialise(FighterSimConfig const& new_config, SimClock const& clock);
-    void update_entity_lookup_table(EntityTables& entity_tables, SimClock const& clock);
-    void prepare_tick(PreparationInputs inputs);
+    void prepare_tick();
     void think(ThinkingInputs inputs);
     void plan_instructions(ThinkingInputs inputs);
     void change_task(std::uint32_t row, tasks::TaskId task, ThinkingInputs inputs);
-    void clear_task_intent(std::uint32_t row);
-    void plan_attack_positions();
+    void clear_task_intent(std::uint32_t row, vectors3f::ConstView locations);
+    void plan_attack_positions(vectors3f::ConstView locations);
     void plan_movement(ThinkingInputs inputs);
-    void apply_movement(ActionInputs inputs);
+    void emit_fire_commands(ActionInputs inputs);
     void generate_fire_commands(ThinkingInputs inputs);
     void resolve_damage_events(ResolutionInputs inputs);
     void remove_entities(ResolutionCommitInputs inputs);
@@ -77,7 +76,6 @@ struct Sim {
     /* **************************************** */
     // Movement
     /* **************************************** */
-    void move(EntityStorage::CompactView fighters, ActionInputs inputs);
     void update_navigation_steering(ThinkingInputs inputs);
     void collect_navigation_updates(NavigationScratch& scratch);
     void update_separation_observations(NavigationScratch& scratch, ThinkingInputs inputs);
@@ -93,7 +91,9 @@ struct Sim {
     void execute_navigation_sweeps(NavigationScratch& scratch,
                                    float clearance,
                                    ThinkingInputs inputs);
-    void select_navigation_alternatives(NavigationScratch& scratch, float safe_progress_distance);
+    void select_navigation_alternatives(NavigationScratch& scratch,
+                                        float safe_progress_distance,
+                                        vectors3f::ConstView locations);
     void apply_navigation_choices(NavigationScratch& scratch);
 
     /* **************************************** */
@@ -110,8 +110,7 @@ struct Sim {
     /* **************************************** */
     // Destruction
     /* **************************************** */
-    void remove_dead_entities(std::span<std::uint32_t const> local_indices_to_remove,
-                              EntityLookupTables& lookups);
+    void remove_dead_entities(ResolutionCommitInputs inputs);
 
     /* **************************************** */
     // Targets

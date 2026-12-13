@@ -5,7 +5,7 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
@@ -18,6 +18,7 @@
 #include <oneapi/tbb/parallel_for.h>
 
 #include <algorithm>
+#include <array>
 #include <memory_resource>
 #include <numeric>
 #include <utility>
@@ -40,25 +41,23 @@ void CollisionSystem::set_static_collision(WorldAABBs bounds, std::pmr::memory_r
 /* **************************************** */
 void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     SANDBOX_PROFILE_SCOPE("CollisionSystem::refresh_spatial_index");
-    CollisionGridEntities entities{level.capitals().get_entities(),
-                                   level.fighters().entities(),
-                                   level.turrets().get_entities(),
-                                   level.entity_tables().health};
-    entities.mines = level.mines();
-    if (auto const* player{level.player()}) {
-        auto const& transform{player->physical_state().transform};
-        entities.player =
-            PlayerSpatialData{.id = player->unique_entity_id,
-                              .location = Vector3f{transform.location},
-                              .orientation = to_quaternion(Rotator3f{transform.rotator()})};
-    }
-    uniform_grid_.rebuild_entity_grid(entity_aabbs_, entities);
+    auto const& tables{level.entity_tables()};
+    using enum EntityType;
+    std::array const batches{
+        collision_batch(tables, Mine, level.mines().entity_ids()),
+        collision_batch(tables, Missile, level.missiles().entity_ids()),
+        collision_batch(tables, CapitalShip, level.capitals().get_entities().entity_ids()),
+        collision_batch(tables, Turret, level.turrets().get_entities().entity_ids()),
+        collision_batch(tables, Fighter, level.fighters().entities().entity_ids()),
+    };
+    uniform_grid_.rebuild_entity_grid(entity_aabbs_,
+                                      {tables, level.player_spatial_data(), batches});
 }
 
 /* **************************************** */
 // Overlap detection
 /* **************************************** */
-void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
+void CollisionSystem::detect_overlaps(EntityTables const& lookups,
                                       std::span<EntityId const> const overlap_candidates,
                                       EntityEntityOverlaps& entity_overlaps,
                                       EntityStaticOverlaps& static_overlaps,
@@ -76,50 +75,14 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     FrameArray<WorldAABB> bounds{scratch_resource};
     bounds.set_num(candidate_count);
 
-    FrameArray<std::uint32_t> order{scratch_resource};
-    FrameArray<EntityInstanceHandle> handles{scratch_resource};
-    order.set_num(candidate_count);
-    handles.set_num(candidate_count);
-    auto const runs{lookups.lookup_handles(overlap_candidates, order, handles)};
-    auto const built{uniform_grid_.entity_world_bounds()};
-    auto const built_ids{built.entity_ids()};
-    auto const min_points{built.view_min_points().resolve()};
-    auto const max_points{built.view_max_points().resolve()};
-
-    // Compact the sorted candidate order in place, keeping one row per live collision bound.
-    std::uint32_t valid_count{};
-    EntityId previous_id{};
-    for (std::uint32_t run{}; run < runs.num; ++run) {
-        // Bind the row mapping once for each populated entity-type run.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        auto const rows{uniform_grid_.entity_row_to_aabb_row(runs.types[run])};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
-            auto const candidate{order[index]};
-            auto const id{overlap_candidates[candidate]};
-            if (id == previous_id) {
-                continue;
-            }
-            previous_id = id;
-            auto const handle{handles[candidate]};
-            if (!handle.is_valid() || handle.index() >= rows.size()) {
-                continue;
-            }
-            auto const row{rows[handle.index()]};
-            if (row == invalid_entity_aabb_row || built_ids[row] != id) {
-                continue;
-            }
-            order[valid_count] = candidate;
-            bounds[valid_count] = {min_points[row], max_points[row]};
-            ++valid_count;
-        }
+    FrameArray<EntityId> sorted{scratch_resource};
+    sorted.set_num(candidate_count);
+    std::ranges::copy(overlap_candidates, sorted.begin());
+    if (!std::ranges::is_sorted(sorted)) {
+        std::ranges::sort(sorted);
     }
+    auto const valid_count{
+        uniform_grid_.gather_bounds(lookups, EntityRuns{sorted}, sorted, bounds)};
 
     // Count first so each candidate can write into a disjoint output span without allocating.
     FrameArray<CollisionUniformGrid::OverlapCounts> counts{scratch_resource};
@@ -134,7 +97,7 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
             SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
             auto const end{chunk.end()};
             for (auto index{chunk.begin()}; index < end; ++index) {
-                auto const id{overlap_candidates[order[index]]};
+                auto const id{sorted[index]};
                 counts[index] = uniform_grid_.count_overlaps(bounds[index], id);
             }
         });
@@ -172,7 +135,7 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
                 if (count.entities == 0 && count.static_geometry == 0) {
                     continue;
                 }
-                auto const id{overlap_candidates[order[index]]};
+                auto const id{sorted[index]};
                 auto const offset{offsets[index]};
                 auto const first_entities{
                     first_entity_output.subspan(offset.entities, count.entities)};

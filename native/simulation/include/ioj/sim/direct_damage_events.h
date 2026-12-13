@@ -90,15 +90,5 @@ struct DirectDamageEvents
           native_soa::Owner<direct_damage_events::CompactView,
                             direct_damage_events::CompactConstView>> {
     using implementation_type::implementation_type;
-    void add(EntityId const damaged_entity,
-             std::int32_t const damage_amount,
-             EntityId const instigator) {
-        auto const index{num()};
-        add_uninitialised(1);
-        auto const events{view()};
-        events.damaged_entities()[index] = damaged_entity;
-        events.damage_amounts()[index] = damage_amount;
-        events.instigators()[index] = instigator;
-    }
 };
 } // namespace ioj::sim

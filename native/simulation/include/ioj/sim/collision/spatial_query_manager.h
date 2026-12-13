@@ -6,7 +6,6 @@
 #include <ioj/sim/collision/query_result_types.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/entities/entity_instance_handle.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 
@@ -18,7 +17,9 @@
 #include <vector>
 
 namespace ioj::sim {
-class EntityLookupTables;
+struct EntityTables;
+struct PlayerSpatialData;
+class EntityLedger;
 class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
@@ -69,7 +70,8 @@ struct SpatialQueryManager {
                           std::span<LineQueryResult> clear_lines,
                           FrameMemoryResource* scratch_resource,
                           std::span<EntityId const> ignored_entities = {}) const;
-    void trace_closest_lines(EntityLookupTables const* lookups,
+    void trace_closest_lines(EntityTables const* tables,
+                             EntityId player_id,
                              vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
                              TraceHits::CompactView out_hits,
@@ -85,13 +87,16 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Scalar and entity queries
     /* **************************************** */
-    auto collect_non_team_entities_in_range(EntityLookupTables const& lookups,
+    auto collect_non_team_entities_in_range(EntityTables const& tables,
+                                            PlayerSpatialData const& player,
+                                            EntityLedger const& ledger,
                                             Vector3f const& origin,
                                             Team team,
                                             float radius,
                                             std::span<EntityId> out_entities) const
         -> std::uint32_t;
-    auto collect_entities_of_type_in_range(EntityLookupTables const& lookups,
+    auto collect_entities_of_type_in_range(EntityTables const& tables,
+                                           PlayerSpatialData const& player,
                                            Vector3f const& origin,
                                            EntityType entity_type,
                                            float radius,
@@ -108,16 +113,6 @@ struct SpatialQueryManager {
     }
     auto entity_type_radius(EntityType entity_type) const noexcept -> float;
     auto entity_type_radii() const noexcept -> EntityTypeRadii const&;
-    void copy_entity_locations(EntityLookupTables const& lookups,
-                               std::span<EntityId const> ids,
-                               vectors3f::View output,
-                               FrameMemoryResource* scratch_resource) const;
-    void copy_entity_motion(EntityLookupTables const& lookups,
-                            std::span<EntityId const> ids,
-                            vectors3f::View locations,
-                            vectors3f::View velocities,
-                            std::span<EntityInstanceHandle> handles,
-                            FrameMemoryResource* scratch_resource) const;
 
     /* **************************************** */
     // Collision and spatial-index lifecycle
@@ -125,9 +120,8 @@ struct SpatialQueryManager {
     void set_static_collision(
         collision::WorldAABBs bounds,
         std::pmr::memory_resource& scratch = *std::pmr::get_default_resource());
-    void bind_motion(LevelReadAccess const& level);
     void refresh_spatial_index(LevelReadAccess const& level);
-    void detect_overlaps(EntityLookupTables const& lookups,
+    void detect_overlaps(EntityTables const& lookups,
                          std::span<EntityId const> overlap_candidates,
                          collision::EntityEntityOverlaps& entity_overlaps,
                          collision::EntityStaticOverlaps& static_overlaps,
@@ -138,16 +132,10 @@ struct SpatialQueryManager {
   private:
     friend SpatialQueryManagerTestAccess;
 
-    void set_player_motion(Vector3f location, Vector3f velocity);
-
     /* **************************************** */
     // State
     /* **************************************** */
     collision::CollisionSystem collision_system_;
     EntityTypeRadii entity_radii_{};
-    EnumArray<vectors3f::ConstView, EntityType> locations_;
-    EnumArray<vectors3f::ConstView, EntityType> velocities_;
-    Vector3f player_location_{};
-    Vector3f player_velocity_{};
 };
 }

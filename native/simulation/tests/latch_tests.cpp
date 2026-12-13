@@ -1,8 +1,7 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -24,14 +23,13 @@ struct Samples {
         conditions.append(payloads, nodes, {{}, std::span{&timer, 1}}, handles);
         return handles;
     }
-    void evaluate() { conditions.evaluate({ledger, timers, {}, spatial, lookups, scratch}); }
+    void evaluate() { conditions.evaluate({ledger, timers, {}, tables, {}, scratch}); }
 
     ConditionManager conditions;
     Timers timers;
     TimerHandle timer{timers.add()};
     EntityLedger ledger;
-    EntityLookupTables lookups;
-    SpatialQueryManager spatial;
+    EntityTables tables;
     FrameMemoryResource scratch{4096};
 };
 

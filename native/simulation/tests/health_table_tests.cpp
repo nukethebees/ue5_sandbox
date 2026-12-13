@@ -1,103 +1,95 @@
+#include "support/collision_agent_storage.h"
+#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/entities/entity_tables.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace ioj::sim::tests {
 TEST(HealthTable, SeparatesFixedTypeRangesAndCopiesBulkValues) {
-    HealthTable health;
-    std::array const fighters{
-        EntityId{entity_lifetime_capacities[EntityType::Fighter] - 1, EntityType::Fighter},
-        EntityId{2, EntityType::Fighter}};
-    std::array const capitals{EntityId{3, EntityType::CapitalShip}};
-    health.initialise_entities<EntityType::Fighter>(fighters,
-                                                    std::array<Health, 2>{Health{10}, Health{20}});
-    health.initialise_entities<EntityType::CapitalShip>(capitals, Health{900});
-    auto const fighter_health{health.view<EntityType::Fighter>()};
-    fighter_health.copy_from(fighters, std::array<Health, 2>{Health{30}, Health{40}});
+    CollisionAgentStorage owners;
+    auto& health{owners.entity_tables};
+    auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 900)};
+    std::array const fighters{owners.spawn(EntityType::Fighter), owners.spawn(EntityType::Fighter)};
+    health.scatter_health(EntityRuns{fighters}, std::array{Health{30}, Health{40}});
     std::array<Health, 2> copied;
-    health.const_view<EntityType::Fighter>().copy_to(fighters, copied);
+    gather_health(health, EntityRuns{fighters}, copied);
     EXPECT_EQ(copied, (std::array<Health, 2>{Health{30}, Health{40}}));
-    EXPECT_EQ(health.const_view<EntityType::CapitalShip>().health(capitals[0]).value(), 900);
+    EXPECT_EQ(std::as_const(health).health(capital).value(), 900);
+}
+
+TEST(HealthTable, DamageStopsAtLethalHitWithPermutedStorage) {
+    constexpr auto type{EntityType::Fighter};
+    std::array const ids{EntityId{0, type}, EntityId{1, type}};
+    EntityTables direct;
+    direct.scatter_health(EntityRuns{ids}, std::array{Health{30}, Health{10}});
+
+    struct PermutedHealth {
+        std::array<Health, 2> values{Health{10}, Health{30}};
+        auto operator[](std::size_t index) -> Health& { return values[1 - index]; }
+    } permuted;
+
+    std::array const amounts{4, 7, 5, 12};
+    auto const resolve{[&](auto& values) {
+        EXPECT_EQ(apply_damage(values[ids[1].index()], amounts, {1, 3}), 2U);
+        EXPECT_EQ(apply_damage(values[ids[0].index()], amounts, {0, 1}), 1U);
+    }};
+    auto const healths{direct.healths(type)};
+    resolve(healths);
+    resolve(permuted);
+    EXPECT_EQ(direct.health(ids[0]), Health{26});
+    EXPECT_EQ(direct.health(ids[1]), Health{-2});
+    EXPECT_EQ(permuted.values[1], direct.health(ids[0]));
+    EXPECT_EQ(permuted.values[0], direct.health(ids[1]));
 }
 
 TEST(HealthTable, WritesHealthDirectlyThroughBorrowedViews) {
-    HealthTable health;
-    std::array const ids{EntityId{7, EntityType::Fighter}, EntityId{19, EntityType::Fighter}};
-    health.initialise_entities<EntityType::Fighter>(ids, Health{100});
-    auto const view{health.view<EntityType::Fighter>()};
-    auto const read{health.const_view<EntityType::Fighter>()};
+    CollisionAgentStorage owners;
+    auto& health{owners.entity_tables};
+    std::array const ids{owners.spawn(EntityType::Fighter), owners.spawn(EntityType::Fighter)};
+    auto const view{health.healths(EntityType::Fighter)};
+    auto const read{std::as_const(health).healths(EntityType::Fighter)};
 
-    view.set_health(ids[0], Health{100});
-    view.set_health(ids[1], Health{80});
-    EXPECT_EQ(read.health(ids[0]).value(), 100);
-    EXPECT_EQ(read.health(ids[1]).value(), 80);
+    view[ids[0].index()] = Health{100};
+    view[ids[1].index()] = Health{80};
+    EXPECT_EQ(read[ids[0].index()].value(), 100);
+    EXPECT_EQ(read[ids[1].index()].value(), 80);
 
-    view.set_health(ids[1], Health{60});
-    EXPECT_EQ(read.health(ids[1]).value(), 60);
+    view[ids[1].index()] = Health{60};
+    EXPECT_EQ(read[ids[1].index()].value(), 60);
 }
 
-TEST(EntityTables, RebuildsHandlesAfterOwnerReorderingAndMaximumHealthChanges) {
-    EntityTables tables{};
-    std::array const ids{EntityId{2, EntityType::Fighter}, EntityId{6, EntityType::Fighter}};
-    std::array const teams{Team::Blue, Team::Red};
-    tables.health.initialise_entities<EntityType::Fighter>(
-        ids, std::array<Health, 2>{Health{50}, Health{100}});
-    tables.publish<EntityType::Fighter>(ids, teams, Health{100});
-    auto& lookup{tables.lookups.for_type(EntityType::Fighter)};
-    std::array<EntityInstanceHandle, 2> handles;
-    lookup.lookup_handles(ids, handles);
-    EXPECT_EQ(handles[0].health_state(), 1u);
-    EXPECT_EQ(handles[1].health_state(), 3u);
-
-    tables.health.view<EntityType::Fighter>().set_health(ids[1], Health{25});
-    lookup.lookup_handles(ids, handles);
-    EXPECT_EQ(handles[1].health_state(), 3u);
-
-    tables.publish<EntityType::Fighter>(
-        std::array{ids[1], ids[0]}, std::array{teams[1], teams[0]}, Health{100});
-    lookup.lookup_handles(ids, handles);
-    EXPECT_EQ(handles[0].index(), 1u);
-    EXPECT_EQ(handles[0].health_state(), 1u);
-    EXPECT_EQ(handles[1].index(), 0u);
-    EXPECT_EQ(handles[1].health_state(), 0u);
-    EXPECT_EQ(handles[1].team(), Team::Red);
-
-    // Rebuild metadata even when the stored health values have not changed.
-    tables.publish<EntityType::Fighter>(
-        std::array{ids[1], ids[0]}, std::array{teams[1], teams[0]}, Health{50});
-    lookup.lookup_handles(ids, handles);
-    EXPECT_EQ(handles[0].health_state(), 3u);
-    EXPECT_EQ(handles[1].health_state(), 1u);
+TEST(EntityTables, PreservesDirectSlotsAcrossCompaction) {
+    CollisionAgentStorage owners;
+    auto& tables{owners.entity_tables};
+    auto const first{owners.spawn(EntityType::Fighter, {}, {}, 50, Team::Red)};
+    auto const second{owners.spawn(EntityType::Fighter)};
+    tables.health(second) = Health{25};
+    auto const* slot{&tables.health(second)};
+    owners.remove(first);
+    EXPECT_EQ(&tables.health(second), slot);
+    EXPECT_FALSE(tables.contains(first));
+    EXPECT_EQ(tables.healths(EntityType::Fighter).size(),
+              entity_lifetime_capacities[EntityType::Fighter]);
+    EXPECT_EQ(tables.health(second), Health{25});
+    EXPECT_EQ(owners.ledger.team(first), Team::Red);
 }
 
 TEST(EntityTables, KeepsRetiredIdsInvalidAndOtherTypeHealthUnchanged) {
-    EntityTables tables{};
-    std::array const ids{EntityId{7, EntityType::Fighter}, EntityId{2, EntityType::Fighter}};
-    std::array const player{EntityId{0, EntityType::PlayerShip}};
-    tables.health.initialise_entities<EntityType::Fighter>(ids, Health{100});
-    tables.health.initialise_entities<EntityType::PlayerShip>(player, Health{75});
-    tables.publish<EntityType::Fighter>(ids, {}, Health{100});
-    tables.health.view<EntityType::Fighter>().set_health(ids[0], Health{0});
-    tables.publish<EntityType::Fighter>(ids, {}, Health{100});
-    EXPECT_FALSE(tables.lookups.for_type(EntityType::Fighter).entries()[ids[0].index()].is_valid());
-    tables.lookups.for_type(EntityType::Fighter).retire(std::span{ids}.first(1));
-    tables.publish<EntityType::Fighter>(std::span{ids}.last(1), {}, Health{100});
-    EXPECT_EQ(tables.health.const_view<EntityType::PlayerShip>().health(player[0]).value(), 75);
-    EXPECT_FALSE(tables.lookups.for_type(EntityType::Fighter).entries()[ids[0].index()].is_valid());
-    EXPECT_EQ(tables.lookups.for_type(EntityType::Fighter).entries()[ids[1].index()].index(), 0u);
-    EXPECT_EQ(tables.health.health(ids[0]), Health{0});
+    CollisionAgentStorage owners;
+    auto& tables{owners.entity_tables};
+    auto const first{owners.spawn(EntityType::Fighter)};
+    auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 75)};
+    auto const second{owners.spawn(EntityType::Fighter)};
+    tables.health(first) = Health{0};
+    EXPECT_TRUE(tables.contains(first));
+    owners.remove(first);
+    EXPECT_EQ(tables.health(capital), Health{75});
+    EXPECT_FALSE(tables.contains(first));
+    EXPECT_TRUE(tables.contains(second));
 }
 
-TEST(EntityTables, QuantisesQuarterBoundariesAndClampsOverheal) {
-    EXPECT_EQ(quantise_health(Health{1}, Health{100}), 0u);
-    EXPECT_EQ(quantise_health(Health{25}, Health{100}), 0u);
-    EXPECT_EQ(quantise_health(Health{26}, Health{100}), 1u);
-    EXPECT_EQ(quantise_health(Health{50}, Health{100}), 1u);
-    EXPECT_EQ(quantise_health(Health{51}, Health{100}), 2u);
-    EXPECT_EQ(quantise_health(Health{75}, Health{100}), 2u);
-    EXPECT_EQ(quantise_health(Health{76}, Health{100}), 3u);
-    EXPECT_EQ(quantise_health(Health{150}, Health{100}), 3u);
-}
 } // namespace ioj::sim::tests

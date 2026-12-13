@@ -53,7 +53,7 @@ auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
             return {InputContext::Benchmark};
         case levels::ControlContext::Player: {
             auto const* ship{level.simulation.player_ship_simulation()};
-            if (ship && ship->is_alive(level.simulation.entity_tables().health)) {
+            if (ship && ship->is_alive(level.simulation.entity_tables())) {
                 return {InputContext::Gameplay};
             }
             break;

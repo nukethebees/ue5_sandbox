@@ -16,16 +16,13 @@
   (phase-interface InitialisationInterface @player_sim
     (method initialise void
       (parameter spawn (type-ref @player_spawn_data :suffix " const&"))
-      (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter ledger "EntityLedger&")
+      (parameter tables "EntityTables&")
       (parameter clock "SimClock const&")
       (parameter missile_cooldown float)))
 
   (phase-interface PreparationInterface @player_sim
-    (method prepare_tick void
-      (parameter dt "float const")
-      (parameter tables (type-ref @entity_tables :suffix "&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&"))))
+    (method prepare_tick void (parameter dt "float const")))
 
   (phase-interface ThinkingInterface @player_sim
     (method think void (parameter dt "float const") (parameter events "PlayerEvents&"))
@@ -37,7 +34,8 @@
 
   (phase-interface ResolutionInterface @player_sim
     (method resolve_damage_events void
-      (parameter inputs (type-ref @player_resolution_inputs :suffix " const")))))
+      (parameter inputs (type-ref @player_resolution_inputs :suffix " const"))
+      (parameter tables "EntityTables&"))))
 
 (schema lasers_phase_interface
   :header "native/simulation/include/ioj/sim/lasers/phase_interface.h"
@@ -62,15 +60,7 @@
   :header "native/simulation/include/ioj/sim/capital_ships/phase_interface.h"
   :namespace ioj::sim::capital_ships
   (phase-interface InitialisationInterface @capital_ships_sim
-    (method initialise void (parameter max_health @settings_positive_health))
-    (method update_entity_lookup_table void
-      (parameter tables (type-ref @entity_tables :suffix "&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&"))))
-
-  (phase-interface PreparationInterface @capital_ships_sim
-    (method prepare_tick void
-      (parameter tables (type-ref @entity_tables :suffix "&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&"))))
+    (method initialise void (parameter max_health @settings_positive_health)))
 
   (phase-interface ResolutionInterface @capital_ships_sim
     (method resolve_damage_events void
@@ -101,14 +91,9 @@
   (phase-interface InitialisationInterface @fighters_sim
     (method initialise void
       (parameter config (type-ref ioj::sim::FighterSimConfig :suffix " const&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&")))
-    (method update_entity_lookup_table void
-      (parameter entity_tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))
 
-  (phase-interface PreparationInterface @fighters_sim
-    (method prepare_tick void
-      (parameter inputs (type-ref @fighters_preparation_inputs :suffix " const"))))
+  (phase-interface PreparationInterface @fighters_sim (method prepare_tick void))
 
   (phase-interface ThinkingInterface @fighters_sim
     (method think void (parameter inputs (type-ref @fighters_thinking_inputs :suffix " const")))
@@ -116,7 +101,7 @@
       (parameter inputs (type-ref @fighters_thinking_inputs :suffix " const"))))
 
   (phase-interface ActionInterface @fighters_sim
-    (method apply_movement void
+    (method emit_fire_commands void
       (parameter inputs (type-ref @fighters_action_inputs :suffix " const"))))
 
   (phase-interface ResolutionInterface @fighters_sim
@@ -134,15 +119,9 @@
   (phase-interface InitialisationInterface @turrets_sim
     (method initialise void
       (parameter config (type-ref ioj::sim::TurretSimConfig :suffix " const&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&")))
-    (method update_entity_lookup_table void
-      (parameter tables (type-ref @entity_tables :suffix "&"))
       (parameter clock (type-ref @sim_clock :suffix " const&"))))
 
-  (phase-interface PreparationInterface @turrets_sim
-    (method prepare_tick void
-      (parameter tables (type-ref @entity_tables :suffix "&"))
-      (parameter clock (type-ref @sim_clock :suffix " const&"))))
+  (phase-interface PreparationInterface @turrets_sim (method prepare_tick void))
 
   (phase-interface ThinkingInterface @turrets_sim
     (method think void (parameter inputs (type-ref @turrets_thinking_inputs :suffix " const")))

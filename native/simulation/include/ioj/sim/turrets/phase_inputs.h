@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <cstdint>
@@ -27,6 +29,8 @@ struct Sim;
 namespace ioj::sim::turrets {
 struct ThinkingInputs {
     EntityTables const& tables;
+    PlayerSpatialData player;
+    EntityLedger const& ledger;
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
@@ -36,7 +40,7 @@ struct ThinkingInputs {
 struct ResolutionInputs {
     EntityTables& tables;
     DamageQueue const& damage_queue;
-    std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::vector<EntityId>& removals;
     EntityDeathInfo& entity_death_info;
 };
 
@@ -44,6 +48,7 @@ struct ResolutionCommitInputs {
     EntityTables& tables;
     EntityFrameChanges& changes;
     SimClock const& clock;
-    std::pmr::vector<std::uint32_t>& local_indices_to_remove;
+    std::pmr::vector<EntityId>& removals;
+    std::pmr::memory_resource& scratch;
 };
 } // namespace ioj::sim::turrets

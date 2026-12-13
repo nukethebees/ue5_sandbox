@@ -1,46 +1,49 @@
 #pragma once
+#include <ioj/constrained_numbers.h>
 #include <ioj/settings/ordnance.h>
 #include <ioj/sim/missile_entities.h>
 #include <ioj/sim/missile_launch_requests.h>
+#include <ioj/sim/tick_count.h>
 
-#include <cstdint>
 #include <memory_resource>
 #include <span>
 #include <vector>
 
 namespace ioj::sim {
-using MissileIndex = std::uint32_t;
+namespace collision {
+struct EntityEntityOverlaps;
+}
 class ExplosionSystem;
-class EntityLookupTables;
-struct SpatialQueryManager;
+struct EntityTables;
+class EntityLedger;
+class DamageQueue;
+struct EntityDeathInfo;
+struct SimClock;
 
 // Advances unguided projectiles independently of their launchers.
 class Missiles {
   public:
-    explicit Missiles(std::pmr::memory_resource& memory)
-        : entities_{memory}
-        , launches_{memory} {}
-    void initialise(settings::Missiles config, float tick_period) {
-        max_distance_ = config.max_distance;
-        distance_per_tick_ = config.projectile_speed * tick_period;
-    }
-    void commit_launches();
+    Missiles(std::pmr::memory_resource& memory, settings::Missiles config, SimClock const& clock);
+    void commit_launches(EntityLedger& ledger, EntityTables& tables);
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.add(origin, direction, instigator);
     }
-    void simulate(SpatialQueryManager const& spatial,
-                  EntityLookupTables const& lookups,
-                  ExplosionSystem& explosions,
-                  std::pmr::vector<MissileIndex>& removals,
-                  std::pmr::memory_resource& scratch);
-    void commit_removals(std::span<MissileIndex const> removals);
+    void filter_launch_contacts(EntityTables const& tables, collision::EntityEntityOverlaps& pairs);
+    void expire(DamageQueue& damage);
+    void resolve(EntityTables& tables,
+                 DamageQueue const& damage,
+                 ExplosionSystem& blasts,
+                 EntityDeathInfo& deaths,
+                 std::pmr::vector<EntityId>& removals);
+    void commit_removals(EntityTables& tables,
+                         std::span<EntityId const> removals,
+                         std::pmr::memory_resource& scratch);
     auto entities() const { return entities_.const_view(); }
 
   private:
-    float max_distance_{};
+    PositiveFinite<float> speed_;
+    TickCount lifetime_;
     MissileEntities entities_;
-
     MissileLaunchRequests launches_;
-    float distance_per_tick_{};
 };
 }

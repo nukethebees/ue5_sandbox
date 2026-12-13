@@ -32,7 +32,7 @@ struct Missiles {
     static constexpr std::array<std::string_view, 4> member_names{
         "explosion",
         "projectile_speed",
-        "max_distance",
+        "lifetime",
         "fire_cooldown",
     };
 
@@ -40,7 +40,7 @@ struct Missiles {
 
     Explosion explosion{250, ioj::PositiveFinite<float>{3000.f}};
     ioj::PositiveFinite<float> projectile_speed{50000.0f};
-    ioj::PositiveFinite<float> max_distance{2e+05f};
+    ioj::PositiveFinite<float> lifetime{120.0f};
     ioj::NonNegativeFinite<float> fire_cooldown{1.0f};
 };
 } // namespace ioj::settings
@@ -70,7 +70,7 @@ struct RecordSchema<settings::Missiles> {
     static constexpr std::array<std::string_view, 4> field_names{
         "explosion",
         "projectile-speed",
-        "max-distance",
+        "lifetime",
         "fire-cooldown",
     };
 

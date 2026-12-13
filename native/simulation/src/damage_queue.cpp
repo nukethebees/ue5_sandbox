@@ -2,12 +2,14 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/native_soa/storage.h>
+#include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/soa_permutation.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 namespace ioj::sim {
 void DamageQueue::reserve_additional(std::size_t const count) {
@@ -21,83 +23,87 @@ void DamageQueue::reserve_additional(std::size_t const count) {
     }
 }
 
-void DamageQueue::prepare(EntityLookupTables const& indexes,
+void DamageQueue::prepare(EntityTables const& tables,
+                          EntityId player_id,
                           FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("DamageQueue::prepare");
     spans_ = {};
-    auto const count{events_.num()};
+    groups_ = {};
+    recipients_.clear();
+    auto const events{events_.const_view()};
+    auto const ids{events.damaged_entities()};
+    auto const amounts{events.damage_amounts()};
+    auto const count{events.num()};
     if (count == 0) {
         return;
     }
 
-    auto const damaged_entities{events_.const_view().damaged_entities()};
+    // Limit counting storage to the ID interval hit in each type.
+    EntityTypeSizes first{entity_lifetime_capacities};
+    EntityTypeSizes end{};
+    FrameArray<std::uint32_t> kept{scratch_resource};
+    kept.reserve(count);
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const id{damaged_entities[i]};
-        assert(id.is_valid());
-        ++spans_[id.entity_type()].count;
-    }
-
-    EntityTypeSizes write_offsets{};
-    std::uint32_t offset{};
-    std::uint32_t groups{};
-    auto const entity_type_count{EntityTypeSizes::size()};
-    // Assign contiguous type runs and count nonempty groups before reordering damage events.
-    for (std::size_t i{}; i < entity_type_count; ++i) {
-        auto const type{static_cast<EntityType>(i)};
-        auto& span{spans_[type]};
-        span.offset = offset;
-        write_offsets[type] = static_cast<std::uint32_t>(offset);
-        offset += span.count;
-        groups += span.count > 0 ? 1 : 0;
-    }
-    if (groups > 1) {
-        FrameArray<std::int32_t> order{scratch_resource};
-        order.set_num(count);
-        for (std::uint32_t i{}; i < count; ++i) {
-            auto const type{damaged_entities[i].entity_type()};
-            auto const destination{static_cast<std::uint32_t>(write_offsets[type]++)};
-            order[destination] = static_cast<std::int32_t>(i);
+        auto const id{ids[i]};
+        assert(is_entity_identity_offset(id));
+        auto const type{id.entity_type()};
+        auto const present{type == EntityType::PlayerShip ? id == player_id : tables.contains(id)};
+        if (!present || amounts[i] == 0 || (is_hull(type) && is_dead(tables.health(id)))) {
+            continue;
         }
-        auto const events{events_.view()};
-        auto const recipients{events.damaged_entities()};
-        auto const amounts{events.damage_amounts()};
-        auto const instigators{events.instigators()};
-        auto const permutation{order.view()};
-        apply_permutation(recipients, permutation);
-        apply_permutation(amounts, permutation);
-        apply_permutation(instigators, permutation);
+
+        kept.emplace(i);
+        first[type] = std::min(first[type], id.index());
+        end[type] = std::max(end[type], id.index() + 1);
     }
 
-    // Filter retired recipients with one bound lookup table per type run.
-    std::uint32_t destination{};
-    auto const sorted_events{events_.const_view()};
-    auto const sorted_entities{sorted_events.damaged_entities()};
+    EnumArray<IndexSpan, EntityType> buckets{};
+    std::uint32_t size{};
     for (auto const type : EnumTraits<EntityType>::values) {
-        auto const source{spans_[type]};
-        auto const end{source.end()};
-        // bind a different table for each type run.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
-#endif
-        auto const handles{indexes.for_type(type).entries()};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        auto const handle_count{handles.size()};
-        auto const first{destination};
-        for (auto row{source.offset}; row < end; ++row) {
-            auto const id{sorted_entities[row]};
-            if (id.index() >= handle_count || !handles[id.index()].is_valid()) {
-                continue;
-            }
-            if (destination != row) {
-                events_.copy_element(destination, sorted_events, row);
-            }
-            ++destination;
+        if (end[type] != 0) {
+            buckets[type] = {size, end[type] - first[type]};
+            size += buckets[type].count;
         }
-        spans_[type] = {first, destination - first};
     }
-    events_.set_num(destination);
+
+    FrameArray<std::uint32_t> counts{scratch_resource};
+    counts.set_num(size);
+    auto const bucket_for{[&](EntityId id) -> std::uint32_t& {
+        auto const type{id.entity_type()};
+        return counts[buckets[type].offset + (id.index() - first[type])];
+    }};
+    for (auto const row : kept.view()) {
+        ++bucket_for(ids[row]);
+    }
+
+    std::uint32_t total{};
+    for (auto const type : EnumTraits<EntityType>::values) {
+        auto& span{spans_[type]};
+        auto& group{groups_[type]};
+        span.offset = total;
+        group.offset = static_cast<std::uint32_t>(recipients_.size());
+        auto const bucket{buckets[type]};
+        auto const limit{bucket.end()};
+        for (auto i{bucket.offset}; i < limit; ++i) {
+            auto& hits{counts[i]};
+            if (hits != 0) {
+                recipients_.push_back({span.count, hits});
+                ++group.count;
+                span.count += hits;
+                total += hits;
+                hits = total;
+            }
+        }
+    }
+
+    // Fill each range backwards. Simultaneous hits have no arrival order.
+    FrameArray<std::uint32_t> order{scratch_resource};
+    order.set_num(total);
+    for (auto const row : kept.view()) {
+        order[--bucket_for(ids[row])] = row;
+    }
+    gathered_.reset();
+    gathered_.append_from(events, order.view());
+    std::swap(events_, gathered_);
 }
 }

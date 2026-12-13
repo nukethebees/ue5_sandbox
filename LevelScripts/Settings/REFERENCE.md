@@ -122,7 +122,7 @@
 | --- | --- | --- |
 | `:explosion` | `Explosion` | |
 | `:projectile-speed` | `settings_positive_float` | |
-| `:max-distance` | `settings_positive_float` | |
+| `:lifetime` | `settings_positive_float` | |
 | `:fire-cooldown` | `settings_nonnegative_float` | |
 
 ## `capital-ships`

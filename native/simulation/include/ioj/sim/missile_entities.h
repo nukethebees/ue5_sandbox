@@ -5,14 +5,15 @@
 
 #include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/sim/tick_count.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
-#include "ioj/vectors3f.h"
 
 #include <cstddef>
+#include <cstdint>
 
 namespace ioj::sim {
 namespace missile_entities {
@@ -27,18 +28,14 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      float,
-                                      EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, std::uint8_t, TickCount, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto remaining_distances(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto separated(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
@@ -57,25 +54,15 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t directions_xs_column{3ULL};
-    static constexpr std::size_t directions_ys_column{4ULL};
-    static constexpr std::size_t directions_zs_column{5ULL};
-    static constexpr std::size_t remaining_distances_column{6ULL};
-    static constexpr std::size_t instigator_ids_column{7ULL};
+    static constexpr std::size_t entity_ids_column{0ULL};
+    static constexpr std::size_t separated_column{1ULL};
+    static constexpr std::size_t remaining_ticks_column{2ULL};
+    static constexpr std::size_t instigator_ids_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& directions_view{source.view_directions()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    directions_view.xs(),
-                    directions_view.ys(),
-                    directions_view.zs(),
-                    source.remaining_distances(),
+        return func(source.entity_ids(),
+                    source.separated(),
+                    source.remaining_ticks(),
                     source.instigator_ids());
     }
 };
@@ -99,10 +86,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 8 physical):
-// locations: Vector3f (3 x float)
-// directions: Vector3f (3 x float)
-// remaining_distances: float
+// Columns (4 logical, 4 physical):
+// entity_ids: EntityId
+// separated: std::uint8_t
+// remaining_ticks: TickCount
 // instigator_ids: EntityId
 struct MissileEntities
     : soa_storage_detail::OwnerRowOperations<

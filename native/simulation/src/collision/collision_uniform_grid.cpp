@@ -8,7 +8,8 @@
 #include <ioj/sim/collision/grid_traversal.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
-#include <ioj/sim/entities/entity_lookup_tables.h>
+#include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -112,82 +113,77 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, health, player, mines]{entities};
-    auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
-                                turrets.num() + mines.num() + (player ? 1u : 0u)};
+    auto const& player{entities.player};
+    std::uint64_t max_entity_count{player.id.is_valid() ? 1u : 0u};
+    for (auto const& batch : entities.batches) {
+        max_entity_count += batch.ids.size();
+    }
     assert(max_entity_count <= EntityCellData::max_capacity);
     storage.rebuild_entity_data.add_uninitialised(static_cast<std::uint32_t>(max_entity_count));
     auto const output{storage.rebuild_entity_data.view().resolve()};
     EntityAabbRow output_row{};
 
-    auto const append_batch{[&](EntityType const type,
-                                std::span<EntityId const> const ids,
-                                vectors3f::ConstView const locations,
-                                HealthConstView const healths,
-                                auto orientation_at) {
-        auto& rows{storage.entity_row_to_aabb_row[type]};
-        rows.assign(ids.size(), invalid_entity_aabb_row);
-        auto const count{static_cast<std::uint32_t>(ids.size())};
-        auto const append_row{[&](std::uint32_t const row) {
-            rows[row] = output_row;
-            write_entity_bounds(
-                output,
-                output_row++,
-                ids[row],
-                make_entity_world_bounds(entity_aabbs, type, locations[row], orientation_at(row)));
-        }};
-        if (healths.is_empty()) {
-            for (std::uint32_t row{}; row < count; ++row) {
-                append_row(row);
-            }
-        } else {
-            for (std::uint32_t row{}; row < count; ++row) {
-                if (is_dead(healths.health(ids[row]))) {
-                    continue;
-                }
-                append_row(row);
-            }
+    auto const append{[&](EntityId id, Vector3f location, Quaternion4f orientation) {
+        auto const type{id.entity_type()};
+        auto& rows{storage.bounds_by_id[type]};
+        if (id.index() >= rows.size()) {
+            rows.resize(id.index() + 1, invalid_entity_aabb_row);
         }
+        rows[id.index()] = output_row;
+        write_entity_bounds(output,
+                            output_row++,
+                            id,
+                            make_entity_world_bounds(entity_aabbs, type, location, orientation));
     }};
-    auto& player_rows{storage.entity_row_to_aabb_row[EntityType::PlayerShip]};
-    player_rows.assign(player ? 1u : 0u, invalid_entity_aabb_row);
-    if (player && is_alive(health.health(player->id))) {
-        player_rows[0] = output_row;
-        write_entity_bounds(
-            output,
-            output_row++,
-            player->id,
-            make_entity_world_bounds(
-                entity_aabbs, EntityType::PlayerShip, player->location, player->orientation));
+    if (player.id.is_valid()) {
+        append(player.id, player.location, player.orientation);
     }
-    append_batch(EntityType::Mine,
-                 mines.entity_ids(),
-                 mines.view_locations().resolve(),
-                 health.const_view<EntityType::Mine>(),
-                 [](std::uint32_t) { return to_quaternion(Rotator3f{}); });
-    auto const capital_rotations{capitals.view_rotations().resolve()};
-    append_batch(EntityType::CapitalShip,
-                 capitals.entity_ids(),
-                 capitals.view_locations().resolve(),
-                 health.const_view<EntityType::CapitalShip>(),
-                 [capital_rotations](std::uint32_t row) { return capital_rotations[row]; });
-    auto const turret_rotations{turrets.view_rotations().resolve()};
-    append_batch(EntityType::Turret,
-                 turrets.entity_ids(),
-                 turrets.view_locations().resolve(),
-                 health.const_view<EntityType::Turret>(),
-                 [turret_rotations](std::uint32_t row) { return turret_rotations[row]; });
-    auto const fighter_directions{fighters.view_aim_directions().resolve()};
-    append_batch(EntityType::Fighter,
-                 fighters.entity_ids(),
-                 fighters.view_locations().resolve(),
-                 health.const_view<EntityType::Fighter>(),
-                 [fighter_directions](std::uint32_t row) {
-                     return to_quaternion(direction_to_rotation(fighter_directions[row]));
-                 });
-
+    for (auto const& batch : entities.batches) {
+        auto const count{batch.ids.size()};
+        assert(count == batch.locations.num());
+        for (std::uint32_t i{}; i < count; ++i) {
+            auto const id{batch.ids[i]};
+            if (is_hull(id.entity_type()) && is_dead(entities.tables.health(id))) {
+                continue;
+            }
+            append(id,
+                   batch.locations[i],
+                   batch.orientations.is_empty() ? Quaternion4f{} : batch.orientations[i]);
+        }
+    }
     storage.rebuild_entity_data.set_num(output_row);
     finish_entity_grid();
+}
+auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
+                                         EntityRuns const& batch,
+                                         std::span<EntityId> ids,
+                                         std::span<WorldAABB> bounds) const -> std::uint32_t {
+    auto const built{entity_world_bounds()};
+    auto const built_ids{built.entity_ids()};
+    auto const mins{built.view_min_points().resolve()};
+    auto const maxs{built.view_max_points().resolve()};
+    std::uint32_t count{};
+    for (auto const& run : batch.populated()) {
+        auto const& rows{entity_storage_.bounds_by_id[run.type]};
+        EntityId previous{};
+        auto const collect{[&](std::uint32_t, EntityId id) {
+            if (id == previous || id.index() >= rows.size()) {
+                return;
+            }
+            previous = id;
+            auto const row{rows[id.index()]};
+            if (row < built_ids.size() && built_ids[row] == id) {
+                ids[count] = id;
+                bounds[count++] = {mins[row], maxs[row]};
+            }
+        }};
+        if (run.type == EntityType::PlayerShip) {
+            collect(0, run.ids.front());
+        } else {
+            tables.for_each_present(run, collect);
+        }
+    }
+    return count;
 }
 void CollisionUniformGrid::begin_entity_grid() {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::begin_entity_grid");
@@ -464,13 +460,14 @@ auto CollisionUniformGrid::overlaps_impl(
 void CollisionUniformGrid::trace_aabbs(LineTraceBatch const& traces,
                                        TraceHits::CompactView const& hits,
                                        std::span<EntityId const> const ignored_entities,
-                                       EntityLookupTables const* const lookups) const {
+                                       EntityTables const* const tables,
+                                       EntityId player_id) const {
     if (ignored_entities.empty()) {
         trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::None, TraceEntityFilter::None>(
-            traces, hits, {}, {}, lookups);
+            traces, hits, {}, {}, tables, player_id);
     } else {
         trace_aabbs_impl<TraceKind::Line, IgnoredEntityMode::PerTrace, TraceEntityFilter::None>(
-            traces, hits, ignored_entities, {}, lookups);
+            traces, hits, ignored_entities, {}, tables, player_id);
     }
 }
 void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
@@ -486,11 +483,11 @@ void CollisionUniformGrid::sweep_aabbs(LineTraceBatch const& centre_paths,
         switch (entity_filter) {
             case TraceEntityFilter::None:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::None>(
-                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr);
+                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr, {});
                 return;
             case TraceEntityFilter::ExcludeFighters:
                 trace_aabbs_impl<TraceKind::Sweep, IgnoredMode, TraceEntityFilter::ExcludeFighters>(
-                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr);
+                    centre_paths, hits, ignored_entities, moving_half_extent, nullptr, {});
                 return;
         }
     }};
@@ -512,7 +509,8 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                                             TraceHits::CompactView const hits,
                                             std::span<EntityId const> const ignored_entities,
                                             Vector3f const moving_half_extent,
-                                            EntityLookupTables const* const lookups) const {
+                                            EntityTables const* const tables,
+                                            EntityId player_id) const {
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::trace_aabbs_impl");
 
     traces.validate();
@@ -596,7 +594,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
-                    if (lookups && !lookups->has_live_handle(id)) {
+                    if (tables && !contains_entity(*tables, player_id, id)) {
                         continue;
                     }
                     if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {

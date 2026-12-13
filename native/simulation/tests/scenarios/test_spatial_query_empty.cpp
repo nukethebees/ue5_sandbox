@@ -26,8 +26,13 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryEmptyBatchesAndWorld) {
     queries.has_line_of_sight_to_targets(
         Vector3f{0.f, 0.f, 0.f}, ends.const_view().resolve(), {}, line_of_sight, &query_memory);
     std::vector<EntityId> results{};
-    auto const count{queries.collect_non_team_entities_in_range(
-        owners.entity_tables.lookups, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
+    auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables,
+                                                                owners.player_spatial(),
+                                                                owners.ledger,
+                                                                Vector3f{0.f, 0.f, 0.f},
+                                                                Team::Blue,
+                                                                1000.f,
+                                                                results)};
     EXPECT_EQ(count, 0) << "Empty range query has no results";
 }
 
@@ -47,15 +52,21 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
     owners.publish();
     owners.refresh(queries);
     std::array<EntityId, 4> results;
-    auto const count{queries.collect_non_team_entities_in_range(
-        owners.entity_tables.lookups, Vector3f{0.f, 0.f, 0.f}, Team::Blue, 1000.f, results)};
+    auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables,
+                                                                owners.player_spatial(),
+                                                                owners.ledger,
+                                                                Vector3f{0.f, 0.f, 0.f},
+                                                                Team::Blue,
+                                                                1000.f,
+                                                                results)};
     EXPECT_EQ(count, 1) << "Only one enemy is within the inclusive radius";
     if (count == 1) {
         EXPECT_EQ(boundary_enemy, results[0]) << "Boundary enemy is included";
     }
 
     std::array<EntityId, 4> ids;
-    auto const type_count{queries.collect_entities_of_type_in_range(owners.entity_tables.lookups,
+    auto const type_count{queries.collect_entities_of_type_in_range(owners.entity_tables,
+                                                                    owners.player_spatial(),
                                                                     Vector3f{0.f, 0.f, 0.f},
                                                                     EntityType::CapitalShip,
                                                                     1000.f,

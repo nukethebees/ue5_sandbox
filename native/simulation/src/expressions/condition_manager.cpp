@@ -3,8 +3,9 @@
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/levels/logic_payload_store.h>
-#include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/expressions/timers.h>
@@ -355,8 +356,8 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     positions.add_uninitialised(live_count);
     auto const output{positions.view().resolve()};
 
-    inputs.spatial.copy_entity_locations(
-        inputs.lookups, std::span<EntityId const>{ids.data(), live_count}, output, &inputs.scratch);
+    EntityQueryScratch query{&inputs.scratch};
+    gather_motion(inputs.tables, inputs.player, query.prepare({ids.data(), live_count}), output);
 
     for (std::uint32_t row{}; row < live_count; ++row) {
         auto const leaf{live_leaves[row]};

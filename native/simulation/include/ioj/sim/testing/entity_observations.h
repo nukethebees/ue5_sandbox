@@ -13,27 +13,21 @@ struct EntityObservation {
     Vector3f velocity{};
     Team team{};
     Health health{};
-    EntityFrameIndex::value_type row{};
 };
 
-// Inspect current storage without extending a published frame handle's lifetime.
-inline auto observe_entity_columns(EntityId const id,
-                                   std::span<EntityId const> ids,
-                                   vectors3f::ConstView locations,
-                                   vectors3f::ConstView velocities,
-                                   HealthConstView healths,
-                                   std::span<Team const> teams)
+inline auto observe_entity(EntityTables const& tables, EntityLedger const& ledger, EntityId id)
     -> std::optional<EntityObservation> {
-    auto const found{std::ranges::find(ids, id)};
-    if (found == ids.end()) {
+    if (!id.is_valid() || !tables.contains(id)) {
         return {};
     }
-    auto const row{static_cast<EntityFrameIndex::value_type>(found - ids.begin())};
-    return EntityObservation{locations[row],
-                             velocities.is_empty() ? Vector3f{} : velocities[row],
-                             teams.empty() ? Team::White : teams[row],
-                             healths.is_empty() ? Health{1} : healths.health(id),
-                             row};
+    auto const type{id.entity_type()};
+    EntityObservation result{.location = tables.location(id),
+                             .team = is_hull(type) ? ledger.team(id) : Team::White,
+                             .health = is_hull(type) ? tables.health(id) : Health{1}};
+    if (is_moving(type)) {
+        result.velocity = tables.velocity(id);
+    }
+    return result;
 }
 
 inline auto observe_entity(LevelSim const& simulation, EntityId const id)
@@ -41,67 +35,19 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
     if (!id.is_valid()) {
         return {};
     }
-    auto const access{simulation.read_access()};
     if (id.entity_type() == EntityType::PlayerShip) {
         auto const* player{simulation.player_ship_simulation()};
         if (!player || player->unique_entity_id != id ||
-            !player->is_alive(simulation.entity_tables().health)) {
+            !player->is_alive(simulation.entity_tables())) {
             return {};
         }
         auto const& state{player->physical_state()};
         return EntityObservation{Vector3f{state.transform.location},
                                  Vector3f{state.velocity},
-                                 player->team,
-                                 player->health(simulation.entity_tables().health).health,
-                                 0};
+                                 simulation.entity_ledger().team(id),
+                                 simulation.entity_tables().health(id)};
     }
-    switch (id.entity_type()) {
-        case EntityType::CapitalShip: {
-            auto const& view{access.capitals()};
-            auto const entities{view.get_entities()};
-            return observe_entity_columns(
-                id,
-                entities.entity_ids(),
-                entities.view_locations().resolve(),
-                {},
-                access.entity_tables().health.const_view<EntityType::CapitalShip>(),
-                entities.teams());
-        }
-        case EntityType::Fighter: {
-            auto const& view{access.fighters()};
-            auto const entities{view.entities()};
-            return observe_entity_columns(
-                id,
-                entities.entity_ids(),
-                entities.view_locations().resolve(),
-                entities.view_velocities().resolve(),
-                simulation.entity_tables().health.const_view<EntityType::Fighter>(),
-                entities.teams());
-        }
-        case EntityType::Mine: {
-            auto const mines{simulation.mines()};
-            return observe_entity_columns(
-                id,
-                mines.entity_ids(),
-                mines.view_locations().resolve(),
-                {},
-                simulation.entity_tables().health.const_view<EntityType::Mine>(),
-                {});
-        }
-        case EntityType::Turret: {
-            auto const& view{access.turrets()};
-            auto const entities{view.get_entities()};
-            return observe_entity_columns(
-                id,
-                entities.entity_ids(),
-                entities.view_locations().resolve(),
-                {},
-                access.entity_tables().health.const_view<EntityType::Turret>(),
-                entities.teams());
-        }
-        default:
-            return {};
-    }
+    return observe_entity(simulation.entity_tables(), simulation.entity_ledger(), id);
 }
 
 inline auto observe_live_entity(LevelSim const& source, EntityId const id)
@@ -117,9 +63,4 @@ inline auto entity_is_alive(LevelSim const& source, EntityId const id) -> bool {
     return observe_live_entity(source, id).has_value();
 }
 
-inline auto observe_entity_row(LevelSim const& source, EntityId const id)
-    -> EntityFrameIndex::value_type {
-    auto const entity{observe_entity(source, id)};
-    return entity ? entity->row : EntityInstanceHandle::invalid_value;
-}
 } // namespace ioj::sim

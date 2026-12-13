@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/sim/entities/entity_tables.h"
 #include "ioj/sim/fighters/fighter_sim_config.h"
 #include "ioj/sim/fighters/phase_inputs.h"
 #include "ioj/sim/fighters/sim.h"
@@ -19,10 +18,6 @@ class InitialisationInterface {
         simulation_.initialise(config, clock);
     }
 
-    void update_entity_lookup_table(EntityTables& entity_tables, SimClock const& clock) {
-        simulation_.update_entity_lookup_table(entity_tables, clock);
-    }
-
     friend sim::LevelSim;
     Sim& simulation_;
 };
@@ -32,7 +27,7 @@ class PreparationInterface {
     PreparationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void prepare_tick(PreparationInputs const inputs) { simulation_.prepare_tick(inputs); }
+    void prepare_tick() { simulation_.prepare_tick(); }
 
     friend sim::LevelSim;
     Sim& simulation_;
@@ -58,7 +53,7 @@ class ActionInterface {
     ActionInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void apply_movement(ActionInputs const inputs) { simulation_.apply_movement(inputs); }
+    void emit_fire_commands(ActionInputs const inputs) { simulation_.emit_fire_commands(inputs); }
 
     friend sim::LevelSim;
     Sim& simulation_;

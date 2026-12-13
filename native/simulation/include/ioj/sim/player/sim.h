@@ -3,8 +3,6 @@
 #include <ioj/kill_count.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
-#include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
@@ -30,6 +28,7 @@
 namespace ioj::sim {
 struct LevelSim;
 class EntityLedger;
+struct EntityTables;
 }
 
 namespace ioj::sim::player {
@@ -85,8 +84,8 @@ struct Sim {
     // Health and status
     /* **************************************** */
     void add_health(Health delta);
-    [[nodiscard]] auto health(HealthTable const& health_table) const -> ShipHealth;
-    [[nodiscard]] auto is_alive(HealthTable const& health_table) const -> bool;
+    [[nodiscard]] auto health(EntityTables const& tables) const -> ShipHealth;
+    [[nodiscard]] auto is_alive(EntityTables const& tables) const -> bool;
 
     auto speed() const noexcept -> float;
     auto energy() const -> float;
@@ -97,7 +96,6 @@ struct Sim {
     // Sim state
     /* **************************************** */
     EntityId unique_entity_id;
-    Team team{Team::White};
 
     Transform3f left_socket{Transform3f{}};
     Transform3f right_socket{Transform3f{}};
@@ -116,16 +114,15 @@ struct Sim {
     // Tick phases
     /* **************************************** */
     void initialise(PlayerSpawnData const& spawn,
-                    EntityTables& tables,
                     EntityLedger& ledger,
+                    EntityTables& tables,
                     SimClock const& clock,
                     float missile_cooldown);
-    void update_entity_lookup_table(EntityTables& tables, [[maybe_unused]] SimClock const& clock);
-    void prepare_tick(float dt, EntityTables& tables, SimClock const& clock);
+    void prepare_tick(float dt);
     void think(float dt, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
     void generate_fire_commands();
-    void resolve_damage_events(ResolutionInputs inputs);
+    void resolve_damage_events(ResolutionInputs inputs, EntityTables& tables);
 
     /* **************************************** */
     // Movement
@@ -163,7 +160,7 @@ struct Sim {
     enum class SecondaryFire : std::uint8_t { Idle, Requested };
     SecondaryFire secondary_fire_{};
     PlayerSimConfig config_{};
-    Health max_health_{1000};
+    Health max_health_{};
     PlayerInputEvents input_queue_;
     std::pmr::vector<Health> health_changes_;
 };
