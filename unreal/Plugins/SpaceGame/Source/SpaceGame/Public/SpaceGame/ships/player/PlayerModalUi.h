@@ -42,8 +42,6 @@ struct SPACEGAME_API FPlayerModalUi {
     auto pause_menu() const -> UPauseMenuWidget* { return pause_menu_; }
     auto has_root() const -> bool;
     auto has_modal() const -> bool;
-    auto has_completion() const -> bool;
-    auto is_completion_active() const -> bool;
 
   private:
     UPROPERTY(Transient)

@@ -18,8 +18,6 @@ class SPACEGAME_API USpaceGameUserSettings : public UGameUserSettings {
     auto anti_aliasing_method() const -> GameAntiAliasingMethod;
     void set_anti_aliasing_method(GameAntiAliasingMethod value);
 
-    auto bloom_enabled() const -> bool;
-    auto motion_blur_enabled() const -> bool;
     void set_bloom_enabled(bool value);
     void set_motion_blur_enabled(bool value);
 

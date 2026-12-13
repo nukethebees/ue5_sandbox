@@ -16,21 +16,11 @@ namespace ioj {
 class USpaceGameUiTheme;
 
 struct SPACEGAMEPRESENTATION_API FGameHudStyle {
-    FTextBlockStyle heading_text{};
     FTextBlockStyle primary_text{};
     FTextBlockStyle secondary_text{};
     FTextBlockStyle caption_text{};
-    FTextBlockStyle data_text{};
-    FTextBlockStyle data_accent_text{};
-    FTextBlockStyle accent_text{};
-    FTextBlockStyle success_text{};
-    FTextBlockStyle warning_text{};
-    FTextBlockStyle danger_text{};
 
     FSlateBrush panel_background{};
-    FSlateBrush table_header_background{};
-    FSlateBrush table_row_background{};
-    FSlateBrush table_alternate_row_background{};
     FSlateBrush control_background{};
     FSlateBrush border{};
     FProgressBarStyle health_bar{};
@@ -44,8 +34,6 @@ struct SPACEGAMEPRESENTATION_API FGameHudStyle {
     FMargin table_cell_padding{6.0f, 3.0f};
     FVector2f force_status_bar_size{18.0f, 104.0f};
     float force_status_bar_spacing{4.0f};
-    float team_wash_opacity{0.08f};
-    float team_text_blend{0.20f};
     float health_warning_threshold{0.50f};
     float health_critical_threshold{0.25f};
 };

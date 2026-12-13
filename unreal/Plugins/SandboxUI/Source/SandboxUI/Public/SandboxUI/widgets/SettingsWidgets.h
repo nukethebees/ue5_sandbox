@@ -53,9 +53,6 @@ struct SANDBOXUI_API FSettingsStyle {
     FScrollBarStyle scroll_bar{};
 
     UPROPERTY(EditAnywhere, Category = "Panels")
-    FSlateBrush page_background{};
-
-    UPROPERTY(EditAnywhere, Category = "Panels")
     FSlateBrush section_background{};
 
     UPROPERTY(EditAnywhere, Category = "Panels")
@@ -63,9 +60,6 @@ struct SANDBOXUI_API FSettingsStyle {
 
     UPROPERTY(EditAnywhere, Category = "Panels")
     FSlateBrush value_background{};
-
-    UPROPERTY(EditAnywhere, Category = "Layout")
-    FMargin page_margin{48.0f};
 
     UPROPERTY(EditAnywhere, Category = "Layout")
     FMargin body_padding{24.0f};
@@ -86,19 +80,7 @@ struct SANDBOXUI_API FSettingsStyle {
     float section_spacing{18.0f};
 
     UPROPERTY(EditAnywhere, Category = "Layout")
-    float header_spacing{22.0f};
-
-    UPROPERTY(EditAnywhere, Category = "Layout")
-    float footer_spacing{20.0f};
-
-    UPROPERTY(EditAnywhere, Category = "Layout")
-    float tab_spacing{8.0f};
-
-    UPROPERTY(EditAnywhere, Category = "Layout")
     float button_spacing{12.0f};
-
-    UPROPERTY(EditAnywhere, Category = "Layout")
-    FVector2f window_size{1240.0f, 760.0f};
 
     UPROPERTY(EditAnywhere, Category = "Layout")
     float label_width{300.0f};

@@ -35,8 +35,6 @@ ioj::FSettingsStyle::FSettingsStyle() {
     combo_box = core_style.GetWidgetStyle<FComboBoxStyle>("ComboBox");
     combo_row = core_style.GetWidgetStyle<FTableRowStyle>("TableView.Row");
     scroll_bar = core_style.GetWidgetStyle<FScrollBarStyle>("ScrollBar");
-    page_background.DrawAs = ESlateBrushDrawType::Box;
-    page_background.TintColor = FSlateColor{FLinearColor{0.018f, 0.028f, 0.045f, 0.99f}};
     section_background.DrawAs = ESlateBrushDrawType::Box;
     section_background.TintColor = FSlateColor{FLinearColor{0.04f, 0.05f, 0.065f, 0.96f}};
     section_border = section_background;

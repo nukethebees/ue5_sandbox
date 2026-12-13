@@ -14,18 +14,6 @@ void ioj::FCelestialBackdropAppearanceSettings::apply_to(
     target.rings = rings;
 }
 
-ioj::FCelestialBackdropAppearanceSettings ioj::FCelestialBackdropAppearanceSettings::from_settings(
-    ioj::FCelestialBackdropSettings const& source) {
-    auto result{ioj::FCelestialBackdropAppearanceSettings{}};
-    result.terminator_softness = source.terminator_softness;
-    result.surface = source.surface;
-    result.accents = source.accents;
-    result.clouds = source.clouds;
-    result.atmosphere = source.atmosphere;
-    result.rings = source.rings;
-    return result;
-}
-
 namespace ioj {
 void UCelestialBackdropProfile::apply_to(FCelestialBackdropSettings& target) const {
     appearance.apply_to(target);

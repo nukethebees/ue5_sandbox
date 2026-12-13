@@ -22,13 +22,6 @@ class SPACEGAME_API ULevelCompletionWidget : public UMenuActivatableWidget {
     void request_return_to_level_select();
     auto completion() const -> FLevelCompletion const& { return completion_; }
 
-    [[nodiscard]] auto get_level_display_name() const -> FString const& {
-        return completion_.level_display_name;
-    }
-    [[nodiscard]] auto get_par_time_seconds() const -> TOptional<float> const& {
-        return completion_.par_time_seconds;
-    }
-    [[nodiscard]] auto is_new_best_time() const -> bool { return completion_.new_best_time; }
 
   protected:
     void NativeOnInitialized() override;

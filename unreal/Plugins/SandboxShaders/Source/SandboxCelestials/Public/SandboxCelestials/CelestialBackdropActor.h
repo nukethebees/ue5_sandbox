@@ -422,8 +422,6 @@ struct SANDBOXCELESTIALS_API FCelestialBackdropAppearanceSettings {
     FCelestialBackdropRingSettings rings;
 
     void apply_to(FCelestialBackdropSettings& target) const;
-    static FCelestialBackdropAppearanceSettings
-        from_settings(FCelestialBackdropSettings const& source);
 };
 
 UCLASS(Blueprintable, ClassGroup = (Rendering))

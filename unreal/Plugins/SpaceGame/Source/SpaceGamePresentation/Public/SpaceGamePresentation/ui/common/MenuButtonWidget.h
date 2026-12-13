@@ -23,7 +23,6 @@ class SPACEGAMEPRESENTATION_API UMenuButtonWidget : public UUserWidget {
     auto focus_target() const -> UWidget*;
 
     void set_text(FText const& text);
-    [[nodiscard]] auto get_text() const -> FText;
     void set_audio(FGameAudioFacade audio);
   protected:
     void NativePreConstruct() override;
