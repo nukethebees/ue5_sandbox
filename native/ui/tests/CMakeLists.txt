@@ -10,10 +10,6 @@ target_sources(native-ui-tests
 target_link_libraries(native-ui-tests
   PRIVATE
     native-ui
-    GTest::gtest_main
     ioj::test_pch
 )
-ioj_enable_warnings(native-ui-tests)
-ioj_apply_native_abi(native-ui-tests)
-add_test(NAME native-ui-tests COMMAND native-ui-tests)
-set_tests_properties(native-ui-tests PROPERTIES LABELS "unit;all;native;native-ui")
+ioj_native_test(native-ui-tests native-ui)
