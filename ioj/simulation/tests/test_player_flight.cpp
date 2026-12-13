@@ -155,13 +155,13 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
         std::move(inputs), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
     auto const& health{simulation.entity_tables()};
-    auto const initial{health.health(id).value()};
+    auto const initial{health.healths(id.entity_type())[id.index()].value()};
     simulation.start();
     advance_ticks(simulation, 1);
     EXPECT_EQ(simulation.mines().num(), 0U);
-    EXPECT_EQ(health.health(id).value(), initial - contact);
+    EXPECT_EQ(health.healths(id.entity_type())[id.index()].value(), initial - contact);
     advance_ticks(simulation, 1);
-    EXPECT_EQ(health.health(id).value(), initial - contact - blast);
+    EXPECT_EQ(health.healths(id.entity_type())[id.index()].value(), initial - contact - blast);
 }
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
@@ -215,11 +215,11 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     ASSERT_EQ(simulation.missiles().num(), 1U);
-    auto const first{simulation.entity_tables().location(simulation.missiles().entity_ids()[0])};
+    auto const first{simulation.entity_tables().locations(EntityType::Missile)[0]};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 58);
     ASSERT_EQ(simulation.missiles().num(), 1U);
-    auto const second{simulation.entity_tables().location(simulation.missiles().entity_ids()[0])};
+    auto const second{simulation.entity_tables().locations(EntityType::Missile)[0]};
     EXPECT_NEAR(second.x() - first.x(), 50000.f * 58.f / 60.f, 1.f);
     EXPECT_FLOAT_EQ(first.y(), second.y());
     EXPECT_FLOAT_EQ(first.z(), second.z());
@@ -235,19 +235,19 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const initial{simulation.entity_tables().health(id)};
+    auto const initial{simulation.entity_tables().healths(id.entity_type())[id.index()]};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
-    auto const contact_health{simulation.entity_tables().health(id)};
+    auto const contact_health{simulation.entity_tables().healths(id.entity_type())[id.index()]};
     EXPECT_LT(contact_health, initial);
     EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
     advance_ticks(simulation, 1);
     auto const& blasts{simulation.read_access().frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
-    EXPECT_LT(simulation.entity_tables().health(id), contact_health);
+    EXPECT_LT(simulation.entity_tables().healths(id.entity_type())[id.index()], contact_health);
 }
 
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {

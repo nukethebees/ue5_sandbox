@@ -196,7 +196,8 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
                                                         nearby_ids),
               1);
     EXPECT_EQ(nearby_ids[0], moved);
-    fixture.owners.entity_tables.health(owner.entity_ids()[0]) = Health{0};
+    fixture.owners.entity_tables.healths(
+        owner.entity_ids()[0].entity_type())[owner.entity_ids()[0].index()] = Health{0};
     fixture.owners.publish();
     fixture.owners.refresh(fixture.query_manager);
     EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,

@@ -69,7 +69,7 @@ void Sim::initialise(PlayerSpawnData const& spawn,
                          spawn.team,
                          spawn.health.health,
                          {&unique_entity_id, 1});
-    tables.health(unique_entity_id) = spawn.health.health;
+    tables.healths(EntityType::PlayerShip)[unique_entity_id.index()] = spawn.health.health;
     state_.physical.velocity = Vector3f{};
     state_.resources.thrust_energy = config_.thrust_energy_max;
     state_.controller = {};
@@ -200,7 +200,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
     auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip).events};
-    auto const original_health{tables.health(unique_entity_id)};
+    auto const original_health{tables.healths(EntityType::PlayerShip)[unique_entity_id.index()]};
     auto health{original_health};
     for (auto const delta : health_changes_) {
         if (is_dead(health)) {
@@ -219,7 +219,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
         }
     }
 
-    tables.health(unique_entity_id) = health;
+    tables.healths(EntityType::PlayerShip)[unique_entity_id.index()] = health;
 
     if (sim::is_alive(original_health) && is_dead(health)) {
         inputs.deaths.add(killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown,
@@ -452,11 +452,12 @@ void Sim::add_health(Health const delta) {
 }
 
 auto Sim::health(EntityTables const& tables) const -> ShipHealth {
-    return {tables.health(unique_entity_id), max_health_};
+    return {tables.healths(EntityType::PlayerShip)[unique_entity_id.index()], max_health_};
 }
 
 auto Sim::is_alive(EntityTables const& tables) const -> bool {
-    return unique_entity_id.is_valid() && sim::is_alive(tables.health(unique_entity_id));
+    return unique_entity_id.is_valid() &&
+           sim::is_alive(tables.healths(EntityType::PlayerShip)[unique_entity_id.index()]);
 }
 
 auto Sim::speed() const noexcept -> float {

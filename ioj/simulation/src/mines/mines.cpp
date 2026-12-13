@@ -4,11 +4,11 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/levels/blast_kind.h>
 
+#include <algorithm>
 #include <span>
 
 namespace ioj::sim {
@@ -16,12 +16,13 @@ void Mines::initialise(std::span<Vector3f const> positions,
                        EntityLedger& ledger,
                        EntityTables& tables) {
 
-    auto const count{static_cast<std::uint32_t>(positions.size())};
+    auto const count{static_cast<std::uint32_t>(std::min<std::size_t>(
+        positions.size(), tables.available(EntityType::Mine, ledger.issued_counts())))};
     entities_.set_num(count);
     auto const rows{entities_.view()};
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Mine, ids);
-    tables.add_defaulted(EntityRuns{ids});
+    tables.append(EntityType::Mine, ids);
     auto const shared_locations{tables.locations(EntityType::Mine)};
     for (std::uint32_t i{}; i < count; ++i) {
         shared_locations.set(i, positions[i]);
@@ -36,8 +37,10 @@ void Mines::resolve(EntityTables& tables,
     auto const first{removals.size()};
     resolve_damage_events(damage.events_for(EntityType::Mine), tables, removals, deaths);
 
+    auto const rows{tables.rows(EntityType::Mine)};
+    auto const locations{tables.locations(EntityType::Mine)};
     for (auto const id : std::span{removals}.subspan(first)) {
-        blasts.enqueue({tables.location(id), BlastKind::Mine});
+        blasts.enqueue({locations[rows[id.index()]], BlastKind::Mine});
     }
 }
 

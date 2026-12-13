@@ -80,9 +80,12 @@ struct TraceFixture {
         std::vector<EntityId> reversed{handles.rbegin(), handles.rend()};
         Vectors3f positions;
         Quaternion4fs orientations;
+        auto const rows{owners.entity_tables.rows(EntityType::CapitalShip)};
+        auto const locations{owners.entity_tables.locations(EntityType::CapitalShip)};
+        auto const rotations{owners.entity_tables.orientations(EntityType::CapitalShip)};
         for (auto const id : reversed) {
-            positions.add(owners.entity_tables.location(id));
-            orientations.add(owners.entity_tables.orientation(id));
+            positions.add(locations[rows[id.index()]]);
+            orientations.add(rotations[rows[id.index()]]);
         }
         collision::CollisionBatch const batch{
             reversed, positions.const_view().resolve(), orientations.const_view().resolve()};
@@ -818,7 +821,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
              {{moved_location.x() - aabb_half_extents.x(), 0.f, 0.f}}},
         }};
         check_traces(authoritative, owner_cases);
-        authoritative.owners.entity_tables.health(owner.entity_ids()[0]) = Health{0};
+        authoritative.owners.entity_tables.healths(
+            owner.entity_ids()[0].entity_type())[owner.entity_ids()[0].index()] = Health{0};
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const dead_owner_cases{{
             {"Rebuild removes dead owners before subsequent queries",

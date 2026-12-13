@@ -7,7 +7,6 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
 
@@ -65,9 +64,6 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));
     }
 
-    if (data.mine_positions.size() > entity_lifetime_capacities[EntityType::Mine]) {
-        errors.emplace_back("Level exceeds the mine identity capacity");
-    }
     auto check_spawn =
         [&](EntityType const type, Vector3f const position, Quaternion4f const rotation) {
             auto const bounds{collision::make_entity_world_bounds(
@@ -151,15 +147,21 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
         return ioj::err<LevelSimulationBuildResult>(1, "Mines require exported mine mesh bounds");
     }
-    for (auto const& placement : definition.mines()) {
-        inputs.mine_positions.push_back(placement.position);
-    }
-    auto const capacity{entity_lifetime_capacities[EntityType::Mine]};
+    auto const capacity{static_cast<std::uint32_t>(settings.entity_limits.mines.get())};
     if (inputs.mine_positions.size() > capacity) {
-        return ioj::err<LevelSimulationBuildResult>(1, "Too many individual mine placements");
+        inputs.mine_positions.resize(capacity);
+    }
+    for (auto const& placement : definition.mines()) {
+        if (inputs.mine_positions.size() == capacity) {
+            break;
+        }
+        inputs.mine_positions.push_back(placement.position);
     }
     std::size_t field_index{};
     for (auto const& field : definition.minefields()) {
+        if (inputs.mine_positions.size() >= capacity) {
+            break;
+        }
         ++field_index;
         if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents) ||
             field.radius < 0.f) {

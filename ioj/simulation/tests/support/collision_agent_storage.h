@@ -27,7 +27,7 @@ struct CollisionAgentStorage {
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
                 player_ids.push_back(id);
-                entity_tables.health(id) = health;
+                entity_tables.healths(id.entity_type())[id.index()] = health;
                 break;
             case EntityType::Fighter:
                 fighters.add_defaulted(1);
@@ -44,9 +44,8 @@ struct CollisionAgentStorage {
                 std::unreachable();
         }
         if (type != EntityType::PlayerShip) {
-            EntityRuns const batch{{&id, 1}};
-            entity_tables.add_defaulted(batch);
-            entity_tables.health(id) = health;
+            entity_tables.append(type, {&id, 1});
+            entity_tables.healths(id.entity_type())[id.index()] = health;
         }
         set_location(id, location);
         orient(id, rotation);
@@ -58,21 +57,23 @@ struct CollisionAgentStorage {
         if (id.entity_type() == EntityType::PlayerShip) {
             player_transform.rotation = q;
         } else {
-            entity_tables.set_orientation(id, q);
+            auto const type{id.entity_type()};
+            entity_tables.orientations(type).set(entity_tables.rows(type)[id.index()], q);
         }
     }
     void set_location(EntityId id, Vector3f location) {
         if (id.entity_type() == EntityType::PlayerShip) {
             player_transform.location = location;
         } else {
-            entity_tables.set_location(id, location);
+            auto const type{id.entity_type()};
+            entity_tables.locations(type).set(entity_tables.rows(type)[id.index()], location);
         }
     }
 
     void set(EntityId id, Vector3f location, Rotator3f rotation, Health::value_type health_value) {
         set_location(id, location);
         orient(id, rotation);
-        entity_tables.health(id) = Health{health_value};
+        entity_tables.healths(id.entity_type())[id.index()] = Health{health_value};
     }
 
     void remove(EntityId id) {
@@ -100,7 +101,7 @@ struct CollisionAgentStorage {
     void publish() { advance_to(clock, SimulationPhase::Thinking); }
 
     auto player_spatial() const -> PlayerSpatialData {
-        if (player_ids.empty() || is_dead(entity_tables.health(player_ids.front()))) {
+        if (player_ids.empty() || is_dead(entity_tables.healths(EntityType::PlayerShip).front())) {
             return {};
         }
         return PlayerSpatialData{
@@ -162,7 +163,7 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
         return EntityObservation{Vector3f{owners.player_transform.location},
                                  Vector3f{owners.player_velocity},
                                  owners.entity_tables.teams(EntityType::PlayerShip)[id.index()],
-                                 owners.entity_tables.health(id)};
+                                 owners.entity_tables.healths(id.entity_type())[id.index()]};
     }
     return sim::observe_entity(owners.entity_tables, id);
 }

@@ -38,7 +38,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , explosions_{memory_manager_.level_memory()}
     , missiles_{memory_manager_.level_memory(), data.missiles, clock_}
     , mines_{memory_manager_.level_memory()}
-    , entity_tables_{memory_manager_.level_memory()}
+    , entity_tables_{memory_manager_.level_memory(),data.entity_limits}
     , spatial_queries_{memory_manager_.level_memory()}
     , overlap_handler_{data.collision.overlap_response.damage_per_overlap_detection}
     , overlap_candidates_{&memory_manager_.level_memory()}

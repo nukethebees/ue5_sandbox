@@ -17,15 +17,20 @@ struct EntityObservation {
 
 inline auto observe_entity(EntityTables const& tables, EntityId id)
     -> std::optional<EntityObservation> {
-    if (!id.is_valid() || !tables.contains(id)) {
+    if (!is_entity_identity_offset(id)) {
         return {};
     }
     auto const type{id.entity_type()};
-    EntityObservation result{.location = tables.location(id),
+    auto const row{tables.rows(type)[id.index()]};
+    if (row == EntityTables::missing_row) {
+        return {};
+    }
+    EntityObservation result{.location = tables.locations(type)[row],
                              .team = is_hull(type) ? tables.teams(type)[id.index()] : Team::White,
-                             .health = is_hull(type) ? tables.health(id) : Health{1}};
+                             .health =
+                                 is_hull(type) ? tables.healths(type)[id.index()] : Health{1}};
     if (is_moving(type)) {
-        result.velocity = tables.velocity(id);
+        result.velocity = tables.motion(type).view_velocities().resolve()[row];
     }
     return result;
 }
@@ -46,7 +51,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
             Vector3f{state.transform.location},
             Vector3f{state.velocity},
             simulation.entity_tables().teams(EntityType::PlayerShip)[id.index()],
-            simulation.entity_tables().health(id)};
+            simulation.entity_tables().healths(EntityType::PlayerShip)[id.index()]};
     }
     return observe_entity(simulation.entity_tables(), id);
 }

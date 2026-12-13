@@ -92,6 +92,8 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         auto const count{fighters.num()};
         auto const ids{fighters.entity_ids()};
         auto const& tables{simulation.entity_tables()};
+        auto const locations{tables.locations(EntityType::Fighter)};
+        auto const teams{tables.teams(EntityType::Fighter)};
 
         if (first_wave_issued == 0) {
             first_wave_issued = issued;
@@ -104,7 +106,7 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
             }
 
             for (std::uint32_t row{}; row < count; ++row) {
-                first_wave.push_back({ids[row], tables.location(ids[row])});
+                first_wave.push_back({ids[row], locations[row]});
             }
 
             return;
@@ -114,8 +116,8 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         for (std::uint32_t row{}; row < count; ++row) {
             auto const launch{std::ranges::find(first_wave, ids[row], &Launch::id)};
             ASSERT_NE(launch, first_wave.end());
-            if (size(tables.location(ids[row]) - launch->position) > clearance) {
-                auto const team{tables.teams(EntityType::Fighter)[ids[row].index()]};
+            if (size(locations[row] - launch->position) > clearance) {
+                auto const team{teams[ids[row].index()]};
                 if (team == Team::Blue && !launch->departed) {
                     launch->departed = true;
                     ++blue_departures;

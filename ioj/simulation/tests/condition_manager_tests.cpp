@@ -153,10 +153,10 @@ TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
     EXPECT_EQ(expressions.result(handles[3]), false);
 
     ledger.record_spawns(tables.teams(), EntityType::Fighter, Team::Red, Health{1}, entities);
-    EntityRuns const batch{entities};
-    tables.add_defaulted(batch);
+    tables.append(EntityType::Fighter, entities);
+    auto const healths{tables.healths(EntityType::Fighter)};
     for (auto const id : entities) {
-        tables.health(id) = Health{1};
+        healths[id.index()] = Health{1};
     }
     timers.tick(1);
     expressions.evaluate({ledger, timers, entities, tables, {}, scratch});

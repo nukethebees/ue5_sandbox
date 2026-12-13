@@ -114,6 +114,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     begin_entity_grid();
     auto& storage{entity_storage_};
     auto const& player{entities.player};
+    auto const healths{entities.tables.healths()};
     std::uint64_t max_entity_count{player.id.is_valid() ? 1u : 0u};
     for (auto const& batch : entities.batches) {
         max_entity_count += batch.ids.size();
@@ -143,7 +144,8 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
         assert(count == batch.locations.num());
         for (std::uint32_t i{}; i < count; ++i) {
             auto const id{batch.ids[i]};
-            if (is_hull(id.entity_type()) && is_dead(entities.tables.health(id))) {
+            if (is_hull(id.entity_type()) &&
+                is_dead(healths[hull_layout.offsets[id.entity_type()] + id.index()])) {
                 continue;
             }
             append(id,
@@ -166,7 +168,7 @@ auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
     for (auto const& run : batch.populated()) {
         auto const& rows{entity_storage_.bounds_by_id[run.type]};
         EntityId previous{};
-        auto const collect{[&](std::uint32_t, EntityId id) {
+        auto const collect{[&](EntityId id) {
             if (id == previous || id.index() >= rows.size()) {
                 return;
             }
@@ -178,9 +180,15 @@ auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
             }
         }};
         if (run.type == EntityType::PlayerShip) {
-            collect(0, run.ids.front());
+            collect(run.ids.front());
         } else {
-            tables.for_each_present(run, collect);
+            auto const indices{tables.rows(run.type)};
+            for (auto const id : run.ids) {
+                if (id.index() < indices.size() &&
+                    indices[id.index()] != EntityTables::missing_row) {
+                    collect(id);
+                }
+            }
         }
     }
     return count;
@@ -543,6 +551,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
     auto const hit_entities{hits.entities()};
     auto const hit_static_indices{hits.static_geometry_indices()};
     auto const half_size{grid_half_size(spec)};
+    auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
     auto const trace_count{traces.num()};
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
         auto const output_index{static_cast<std::size_t>(trace_index)};
@@ -594,7 +603,7 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
                 for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
                     auto const entity{entities[static_cast<std::size_t>(entity_index)]};
                     auto const id{entity};
-                    if (tables && !contains_entity(*tables, player_id, id)) {
+                    if (tables && !contains_entity(rows, player_id, id)) {
                         continue;
                     }
                     if constexpr (IgnoredMode == IgnoredEntityMode::PerTrace) {

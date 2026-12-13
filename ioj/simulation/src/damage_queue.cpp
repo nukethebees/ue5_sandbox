@@ -1,6 +1,7 @@
 #include <ioj/sim/damage_queue.h>
 
 #include <ioj/frame_array.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/soa/storage.h>
@@ -41,14 +42,17 @@ void DamageQueue::prepare(EntityTables const& tables,
     // Limit counting storage to the ID interval hit in each type.
     EntityTypeSizes first{entity_lifetime_capacities};
     EntityTypeSizes end{};
+    auto const rows{tables.rows()};
+    auto const healths{tables.healths()};
     FrameArray<std::uint32_t> kept{scratch_resource};
     kept.reserve(count);
     for (std::uint32_t i{}; i < count; ++i) {
         auto const id{ids[i]};
         assert(is_entity_identity_offset(id));
         auto const type{id.entity_type()};
-        auto const present{type == EntityType::PlayerShip ? id == player_id : tables.contains(id)};
-        if (!present || amounts[i] == 0 || (is_hull(type) && is_dead(tables.health(id)))) {
+        auto const present{contains_entity(rows, player_id, id)};
+        if (!present || amounts[i] == 0 ||
+            (is_hull(type) && is_dead(healths[hull_layout.offsets[type] + id.index()]))) {
             continue;
         }
 

@@ -15,10 +15,10 @@ TEST(HealthTable, SeparatesFixedTypeRangesAndCopiesBulkValues) {
     auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 900)};
     std::array const fighters{owners.spawn(EntityType::Fighter), owners.spawn(EntityType::Fighter)};
     health.scatter_health(EntityRuns{fighters}, std::array{Health{30}, Health{40}});
-    std::array<Health, 2> copied;
-    gather_health(health, EntityRuns{fighters}, copied);
-    EXPECT_EQ(copied, (std::array<Health, 2>{Health{30}, Health{40}}));
-    EXPECT_EQ(std::as_const(health).health(capital).value(), 900);
+    auto const values{health.healths(EntityType::Fighter)};
+    EXPECT_EQ(values[fighters[0].index()], Health{30});
+    EXPECT_EQ(values[fighters[1].index()], Health{40});
+    EXPECT_EQ(std::as_const(health).healths(capital.entity_type())[capital.index()].value(), 900);
 }
 
 TEST(HealthTable, DamageStopsAtLethalHitWithPermutedStorage) {
@@ -40,10 +40,10 @@ TEST(HealthTable, DamageStopsAtLethalHitWithPermutedStorage) {
     auto const healths{direct.healths(type)};
     resolve(healths);
     resolve(permuted);
-    EXPECT_EQ(direct.health(ids[0]), Health{26});
-    EXPECT_EQ(direct.health(ids[1]), Health{-2});
-    EXPECT_EQ(permuted.values[1], direct.health(ids[0]));
-    EXPECT_EQ(permuted.values[0], direct.health(ids[1]));
+    EXPECT_EQ(healths[ids[0].index()], Health{26});
+    EXPECT_EQ(healths[ids[1].index()], Health{-2});
+    EXPECT_EQ(permuted.values[1], healths[ids[0].index()]);
+    EXPECT_EQ(permuted.values[0], healths[ids[1].index()]);
 }
 
 TEST(HealthTable, WritesHealthDirectlyThroughBorrowedViews) {
@@ -67,14 +67,14 @@ TEST(EntityTables, PreservesDirectSlotsAcrossCompaction) {
     auto& tables{owners.entity_tables};
     auto const first{owners.spawn(EntityType::Fighter, {}, {}, 50, Team::Red)};
     auto const second{owners.spawn(EntityType::Fighter)};
-    tables.health(second) = Health{25};
-    auto const* slot{&tables.health(second)};
+    tables.healths(second.entity_type())[second.index()] = Health{25};
+    auto const* slot{&tables.healths(second.entity_type())[second.index()]};
     owners.remove(first);
-    EXPECT_EQ(&tables.health(second), slot);
-    EXPECT_FALSE(tables.contains(first));
+    EXPECT_EQ(&tables.healths(second.entity_type())[second.index()], slot);
+    EXPECT_EQ(tables.rows(first.entity_type())[first.index()], EntityTables::missing_row);
     EXPECT_EQ(tables.healths(EntityType::Fighter).size(),
               entity_lifetime_capacities[EntityType::Fighter]);
-    EXPECT_EQ(tables.health(second), Health{25});
+    EXPECT_EQ(tables.healths(second.entity_type()) [second.index()], Health { 25 });
     EXPECT_EQ(tables.teams(EntityType::Fighter)[first.index()], Team::Red);
 }
 
@@ -84,12 +84,12 @@ TEST(EntityTables, KeepsRetiredIdsInvalidAndOtherTypeHealthUnchanged) {
     auto const first{owners.spawn(EntityType::Fighter)};
     auto const capital{owners.spawn(EntityType::CapitalShip, {}, {}, 75)};
     auto const second{owners.spawn(EntityType::Fighter)};
-    tables.health(first) = Health{0};
-    EXPECT_TRUE(tables.contains(first));
+    tables.healths(first.entity_type())[first.index()] = Health{0};
+    EXPECT_NE(tables.rows(first.entity_type())[first.index()], EntityTables::missing_row);
     owners.remove(first);
-    EXPECT_EQ(tables.health(capital), Health{75});
-    EXPECT_FALSE(tables.contains(first));
-    EXPECT_TRUE(tables.contains(second));
+    EXPECT_EQ(tables.healths(capital.entity_type()) [capital.index()], Health { 75 });
+    EXPECT_EQ(tables.rows(first.entity_type())[first.index()], EntityTables::missing_row);
+    EXPECT_NE(tables.rows(second.entity_type())[second.index()], EntityTables::missing_row);
 }
 
 } // namespace ioj::sim::tests

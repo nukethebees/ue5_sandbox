@@ -144,6 +144,13 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
     min_coord = component_max(min_coord, collision::CellCoord{});
     max_coord = component_min(max_coord, max_grid_coord);
 
+    auto const rows{tables.rows()};
+    EnumArray<vectors3f::ConstView, EntityType> locations;
+    for (auto const type : EnumTraits<EntityType>::values) {
+        if (type != EntityType::PlayerShip) {
+            locations[type] = tables.locations(type);
+        }
+    }
     auto const radius_squared{radius * radius};
     auto* const first{out_entities.data()};
     std::uint32_t count{};
@@ -163,7 +170,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!contains_entity(tables, player.id, id) || !include_entity(id)) {
+                    if (!contains_entity(rows, player.id, id) || !include_entity(id)) {
                         continue;
                     }
 
@@ -172,7 +179,11 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                         continue;
                     }
 
-                    auto const position{entity_location(tables, player, id)};
+                    auto const type{id.entity_type()};
+                    auto const position{
+                        type == EntityType::PlayerShip
+                            ? player.location
+                            : locations[type][rows[entity_identity_offsets[type] + id.index()]]};
                     if (size_squared(position - origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {

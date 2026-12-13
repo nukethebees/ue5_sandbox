@@ -55,13 +55,16 @@ void Sim::initialise(TurretSimConfig const& new_config, SimClock const& clock) {
 /* **************************************** */
 // Spawning
 /* **************************************** */
-auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_data,
+auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const requested,
                            SpawnContext const context,
                            EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::register_turrets");
     assert(is_preparation_mutation_allowed(context.clock));
-    spawn_data.validate();
-    auto const n_to_add{spawn_data.num()};
+    requested.validate();
+    auto const available{
+        context.tables.available(EntityType::Turret, context.ledger.issued_counts())};
+    auto const n_to_add{std::min(requested.num(), available)};
+    auto const spawn_data{requested.slice(0, n_to_add)};
     if (n_to_add == 0) {
         return {};
     }
@@ -109,7 +112,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
                                  spawn_data_healths,
                                  new_entity_ids);
     EntityRuns const batch{new_entity_ids};
-    context.tables.add_defaulted(batch);
+    context.tables.append(EntityType::Turret, new_entity_ids);
     context.tables.scatter_health(batch, spawn_data_healths);
     auto const fixed{
         context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
@@ -264,6 +267,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         entities.target_refresh_countdowns_periods()};
     auto const current_targets{entities.target_ids()};
     auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const rows{inputs.tables.rows()};
     auto const teams{inputs.tables.teams(EntityType::Turret)};
     auto const ids{entities.entity_ids()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
@@ -275,8 +279,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         }
 
         auto& current_target{current_targets[i]};
-        if (current_target.is_valid() &&
-            !contains_entity(inputs.tables, inputs.player.id, current_target)) {
+        if (current_target.is_valid() && !contains_entity(rows, inputs.player.id, current_target)) {
             current_target = {};
         }
 

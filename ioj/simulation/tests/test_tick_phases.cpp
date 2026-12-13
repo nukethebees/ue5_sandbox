@@ -176,7 +176,8 @@ TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
     auto const turret{turrets.entity_ids()[0]};
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
     EXPECT_EQ(simulation.entity_tables()
-                  .health(simulation.capital_ships().get_entities().entity_ids()[0])
+                  .healths(EntityType::CapitalShip)
+                      [simulation.capital_ships().get_entities().entity_ids()[0].index()]
                   .value(),
               75);
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 0);
@@ -366,7 +367,9 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     auto const dead_id{changes.ids()[1]};
     expect_entity_unregistered(simulation, dead_id);
     EXPECT_EQ(ledger.count_alive(), 1);
-    EXPECT_EQ(simulation.entity_tables().health(capitals.get_entities().entity_ids()[0]).value(),
+    EXPECT_EQ(simulation.entity_tables()
+                  .healths(EntityType::CapitalShip)[capitals.get_entities().entity_ids()[0].index()]
+                  .value(),
               900);
     ASSERT_TRUE(result);
     EXPECT_EQ(result->winner, Team::Green);
@@ -468,7 +471,8 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.read_access()
                   .entity_tables()
-                  .health(simulation.read_access().capitals().get_entities().entity_ids()[0])
+                  .healths(EntityType::CapitalShip)
+                      [simulation.read_access().capitals().get_entities().entity_ids()[0].index()]
                   .value(),
               75);
     EXPECT_EQ(simulation.lasers().num_instances(), 0);

@@ -27,7 +27,9 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     auto const retired_fighter{make_id(EntityType::Fighter, 0)};
     std::array const ids{turret, capital};
     EntityRuns const batch{ids};
-    indexes.add_defaulted(batch);
+    for (auto const& run : batch.populated()) {
+        indexes.append(run.type, run.ids);
+    }
     indexes.scatter_health(batch, std::array{Health{1}, Health{1}});
 
     DamageQueue queue;
@@ -75,10 +77,8 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     ledger.record_spawns(
         indexes.teams(), EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
 
-    std::array const fighters{victim};
-    EntityRuns const batch{fighters};
-    indexes.add_defaulted(batch);
-    indexes.health(victim) = Health{10};
+    indexes.append(EntityType::Fighter, std::array{victim});
+    indexes.healths(victim.entity_type())[victim.index()] = Health{10};
 
     DamageQueue events;
     events.add(retired, 100, attacker);
@@ -93,7 +93,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     }
     ASSERT_EQ(events.all_events().num(), 3);
 
-    indexes.health(victim) = Health{10};
+    indexes.healths(victim.entity_type())[victim.index()] = Health{10};
     std::pmr::vector<EntityId> removals;
     EntityDeathInfo deaths;
     {
@@ -108,7 +108,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
             break;
         }
     }
-    EXPECT_EQ(indexes.health(victim).value(), remaining);
+    EXPECT_EQ(indexes.healths(victim.entity_type())[victim.index()].value(), remaining);
     EXPECT_EQ(removals, std::pmr::vector<EntityId>{victim});
     ASSERT_EQ(deaths.num(), 1);
     EXPECT_EQ(deaths.view().victims()[0], victim);

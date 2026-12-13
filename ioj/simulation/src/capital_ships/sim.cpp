@@ -13,6 +13,7 @@
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <span>
@@ -63,11 +64,14 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 /* **************************************** */
 // Ship spawning
 /* **************************************** */
-auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_data,
+auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const requested,
                          SpawnContext const context,
                          EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
-    auto const n_to_add{spawn_data.num()};
+    auto const available{
+        context.tables.available(EntityType::CapitalShip, context.ledger.issued_counts())};
+    auto const n_to_add{std::min(requested.num(), available)};
+    auto const spawn_data{requested.slice(0, n_to_add)};
     if (n_to_add == 0) {
         return {};
     }
@@ -86,7 +90,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
                                  spawn_healths,
                                  new_entity_ids);
     EntityRuns const batch{new_entity_ids};
-    context.tables.add_defaulted(batch);
+    context.tables.append(EntityType::CapitalShip, new_entity_ids);
     context.tables.scatter_health(batch, spawn_healths);
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};

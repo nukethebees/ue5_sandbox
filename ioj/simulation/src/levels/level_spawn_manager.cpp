@@ -99,7 +99,7 @@ void LevelSpawnManager::spawn_fighters(FighterSpawnQueue::CompactConstView const
     }
 
     auto const ids{level.fighters.spawn(placements, level.fighter_inputs)};
-    auto const count{placements.num()};
+    auto const count{ids.size()};
     for (std::uint32_t row{}; row < count; ++row) {
         set_entity_id(refs[row], ids[row]);
     }
@@ -112,9 +112,9 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
     if (entity_ids_[events.entity_indices()[0].index()].is_valid()) {
         return;
     }
-    auto const count{events.num()};
     auto const ids{
         capital_ships::SpawnInterface{capital_ships}.register_ships(events, context, changes)};
+    auto const count{ids.size()};
     auto const entity_indices{events.entity_indices()};
     auto const initial_delays{events.initial_fighter_spawn_delays()};
     auto const cooldowns{events.fighter_spawn_cooldowns()};
@@ -130,8 +130,11 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
                                              collision::EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
     auto const teams{tables.teams(EntityType::CapitalShip)};
-    std::erase_if(fighter_spawn_sources_, [&tables](FighterSpawnSource const& source) {
-        return !tables.contains(source.capital_id);
+    auto const rows{tables.rows(EntityType::CapitalShip)};
+    auto const locations{tables.locations(EntityType::CapitalShip)};
+    auto const orientations{tables.orientations(EntityType::CapitalShip)};
+    std::erase_if(fighter_spawn_sources_, [rows](FighterSpawnSource const& source) {
+        return rows[source.capital_id.index()] == EntityTables::missing_row;
     });
 
     for (auto& source : fighter_spawn_sources_) {
@@ -146,8 +149,9 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
             continue;
         }
 
-        auto const location{tables.location(source.capital_id)};
-        auto const rotation{tables.orientation(source.capital_id)};
+        auto const row{rows[source.capital_id.index()]};
+        auto const location{locations[row]};
+        auto const rotation{orientations[row]};
         carrier_launches_.push_back(
             {team,
              fighter_launch_frame(
@@ -193,7 +197,7 @@ void LevelSpawnManager::spawn_turrets(LevelTurretSpawnEvents::CompactConstView c
         return;
     }
     auto const ids{turrets::SpawnInterface{turrets}.register_turrets(events, context, changes)};
-    auto const count{events.num()};
+    auto const count{ids.size()};
     auto const entity_indices{events.entity_indices()};
 
     for (std::uint32_t i{}; i < count; ++i) {

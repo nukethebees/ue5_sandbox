@@ -160,14 +160,14 @@ flowchart TD
 ## Simulation property tables
 
 [Entity type groups](lispb/schema/ioj_entity_type.lispb) define membership at compile time.
-[Table schemas](lispb/schema/batch_game.lispb) define spatial and health columns.
+[Table schemas](lispb/schema/batch_game.lispb) define spatial, health and team columns.
 
 ```mermaid
 flowchart LR
     ID[Entity ID] --> Access[Property access]
     Access --> Player[Player transform and velocity]
     Access --> Health[HealthTable]
-    Access --> Team[EntityHistory teams]
+    Access --> Team[TeamTable]
     Access --> Motion[Motion]
     Access --> Stationary[Stationary locations]
     Access --> Turning[Turning orientations]
@@ -180,14 +180,13 @@ flowchart LR
 * Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
   permutation. Gathers preserve caller order and the last write wins for repeated scatter IDs.
   Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
-* All hulls, including the player, share one health allocation with fixed per-type ranges sized
-  by lifetime capacity. Bind the type's span once per run and index it with the ID's ordinal.
-* [Entity history](lispb/schema/ioj_entity_history.lispb) records team membership at spawn.
-  Retirement preserves final health and team until the level ends. Spatial membership determines
-  presence independently of those values.
-* Each type's addition handler extends its spatial columns before spawn fills them.
-  The type's removal handler compacts only columns sharing the simulation owner's dense order and
-  updates their private ID index once. Presentation receives additions and removals by ID.
+* Health and team each use one allocation with fixed per-hull lifetime ranges. Index a type's
+  span by ID ordinal. Retirement preserves both values for combat accounting.
+* Each spatial table has one allocation split into fixed type ranges. The
+  [simulation limits](LevelScripts/Settings/simulation.scm) set concurrent capacities.
+  Spawn batches accept the prefix that fits the remaining live and lifetime slots.
+* Only the live prefix of each range participates in simulation and presentation.
+  Removal compacts aligned rows with the simulation owner and updates the shared ID-to-row map.
 * The player simulation owns the player's transform and velocity. Lasers have no entity ID.
 
 ## Fixed tick

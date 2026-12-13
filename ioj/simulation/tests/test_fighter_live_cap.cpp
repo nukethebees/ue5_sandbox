@@ -56,7 +56,10 @@ void start_and_tick(LevelSim& simulation) {
 }
 
 auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
-    return rotate_vector(simulation.entity_tables().orientation(id), Vector3f{1, 0, 0});
+    return rotate_vector(
+        simulation.entity_tables().orientations(
+            EntityType::Fighter)[simulation.entity_tables().rows(EntityType::Fighter)[id.index()]],
+        Vector3f{1, 0, 0});
 }
 
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
@@ -95,7 +98,12 @@ TEST(FighterLiveCap, FirstQueuedCarrierGetsSlotFreedDuringResolution) {
     auto const replacement{
         std::ranges::find_if(ids, [issued](EntityId id) { return id.index() == issued; })};
     ASSERT_NE(replacement, ids.end());
-    EXPECT_NEAR(simulation.entity_tables().location(*replacement).x(), 0.f, 100.f);
+    EXPECT_NEAR(simulation.entity_tables()
+                    .locations(EntityType::Fighter)[simulation.entity_tables().rows(
+                        EntityType::Fighter)[replacement->index()]]
+                    .x(),
+                0.f,
+                100.f);
 }
 
 TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
@@ -114,7 +122,7 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1u);
-    auto const position{simulation.entity_tables().location(fighters.entity_ids()[0])};
+    auto const position{simulation.entity_tables().locations(EntityType::Fighter)[0]};
     EXPECT_NEAR(position.x(), 0.f, 0.01f);
     EXPECT_NEAR(position.y(), 100.f, 0.01f);
     EXPECT_NEAR(position.z(), 100.f, 0.01f);
@@ -197,7 +205,7 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto const placed{mixed_sim.fighters().entities()};
     ASSERT_EQ(placed.num(), 3);
     EXPECT_EQ(placed.entity_ids()[0], LevelSimTestAccess::level_entity_ids(mixed_sim)[1]);
-    EXPECT_EQ(mixed_sim.entity_tables().location(placed.entity_ids()[1]),
+    EXPECT_EQ(mixed_sim.entity_tables().locations(EntityType::Fighter)[1],
               (Vector3f{2000.f, 1000.f, 0.f}));
     EXPECT_NEAR(fighter_direction(mixed_sim, placed.entity_ids()[0]).y(), 1.f, 1e-5f);
     auto const placed_id{placed.entity_ids()[0]};
