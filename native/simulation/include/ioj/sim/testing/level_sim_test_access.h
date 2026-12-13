@@ -19,9 +19,6 @@ struct LevelSimTestAccess {
         return simulation.spatial_queries_;
     }
 
-    static auto player_simulation(LevelSim& simulation) -> player::Sim& {
-        return simulation.player_ship_simulation_.value();
-    }
     static auto damage_queue(LevelSim& simulation) -> DamageQueue& {
         return simulation.damage_queue_;
     }
