@@ -7,7 +7,7 @@
 namespace ioj::profiles {
 struct ProfileDirectory {
     ProfileDirectory()
-        : path{std::filesystem::temp_directory_path() / ("native-profiles-" + make_profile_id())} {
+        : path{std::filesystem::temp_directory_path() / ("ioj-profiles-" + make_profile_id())} {
         std::filesystem::create_directories(path);
     }
     ~ProfileDirectory() {

@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace {
-TEST(NativeCoreMultiBuffer, CyclesThroughAllThreeSlots) {
+TEST(IojCoreMultiBuffer, CyclesThroughAllThreeSlots) {
     ioj::MultiBuffer<int, 3> buffers;
     buffers.current() = 10;
     buffers.next() = 20;
@@ -25,7 +25,7 @@ TEST(NativeCoreMultiBuffer, CyclesThroughAllThreeSlots) {
     EXPECT_EQ(buffers.next(), 20);
 }
 
-TEST(NativeCorePermutation, AppliesCyclesAndRestoresIndices) {
+TEST(IojCorePermutation, AppliesCyclesAndRestoresIndices) {
     std::vector<std::string> values{"zero", "one", "two", "three"};
     std::array<std::int32_t, 4> indices{2, 0, 3, 1};
     auto const original{indices};
@@ -36,7 +36,7 @@ TEST(NativeCorePermutation, AppliesCyclesAndRestoresIndices) {
     EXPECT_EQ(indices, original);
 }
 
-TEST(NativeCorePermutation, UnsignedCyclesRestoreIndicesForTheNextColumn) {
+TEST(IojCorePermutation, UnsignedCyclesRestoreIndicesForTheNextColumn) {
     std::vector<std::string> values{"zero", "one", "two", "three", "four", "five"};
     std::vector<int> numbers{0, 1, 2, 3, 4, 5};
     std::array<std::uint32_t, 6> indices{1, 0, 2, 5, 3, 4};
@@ -53,7 +53,7 @@ TEST(NativeCorePermutation, UnsignedCyclesRestoreIndicesForTheNextColumn) {
     EXPECT_EQ(indices, original);
 }
 
-TEST(NativeCorePermutation, UnsignedEmptyAndIdentityPermutationsPreserveValues) {
+TEST(IojCorePermutation, UnsignedEmptyAndIdentityPermutationsPreserveValues) {
     std::vector<int> values;
     std::span<std::uint32_t> empty_indices;
     ioj::apply_permutation(std::span{values}, empty_indices);
@@ -68,7 +68,7 @@ TEST(NativeCorePermutation, UnsignedEmptyAndIdentityPermutationsPreserveValues) 
 }
 
 #ifndef NDEBUG
-TEST(NativeCorePermutation, RejectsInvalidUnsignedIndices) {
+TEST(IojCorePermutation, RejectsInvalidUnsignedIndices) {
     std::vector<int> values{10, 20, 30};
     std::array<std::uint32_t, 3> duplicate{0, 0, 2};
     std::array<std::uint32_t, 3> out_of_bounds{0, 3, 2};

@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 namespace ioj::tests {
-TEST(NativeInputResponse, RemapsScalarDeadZoneAndAppliesSelectedDeviceInversion) {
+TEST(IojInputResponse, RemapsScalarDeadZoneAndAppliesSelectedDeviceInversion) {
     ControlsSettings settings{.mouse_turn_sensitivity = 0.5f,
                               .gamepad_turn_sensitivity = 2.0f,
                               .gamepad_turn_dead_zone = 0.25f};
@@ -26,7 +26,7 @@ TEST(NativeInputResponse, RemapsScalarDeadZoneAndAppliesSelectedDeviceInversion)
         apply_response(400.0f, InputResponse::TurnPointerDelta, FlightAxis::Yaw, settings), 0.5f);
 }
 
-TEST(NativeInputResponse, RadialDeadZonePreservesDirectionSaturatesAndInvertsOnlyY) {
+TEST(IojInputResponse, RadialDeadZonePreservesDirectionSaturatesAndInvertsOnlyY) {
     ControlsSettings settings{.gamepad_turn_sensitivity = 2.0f, .gamepad_turn_dead_zone = 0.25f};
     settings.bit_options.set_invert_gamepad_pitch(true);
     EXPECT_EQ(
@@ -43,7 +43,7 @@ TEST(NativeInputResponse, RadialDeadZonePreservesDirectionSaturatesAndInvertsOnl
     EXPECT_NEAR(saturated.z(), 1.6, 1.e-7);
 }
 
-TEST(NativeInputResponse, ClampsTuningWithoutRestrictingPointerMagnitude) {
+TEST(IojInputResponse, ClampsTuningWithoutRestrictingPointerMagnitude) {
     EXPECT_FLOAT_EQ(clamp_sensitivity(-2.0f), 0.0f);
     EXPECT_FLOAT_EQ(clamp_dead_zone(-1.0f), 0.0f);
     EXPECT_FLOAT_EQ(clamp_dead_zone(1.0f), 0.95f);

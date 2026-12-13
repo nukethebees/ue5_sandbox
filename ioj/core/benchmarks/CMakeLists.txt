@@ -1,14 +1,12 @@
-add_executable(native-core-benchmarks)
-ioj_stage_runtime_dependencies(native-core-benchmarks)
-target_sources(native-core-benchmarks
+add_executable(ioj-core-benchmarks)
+ioj_stage_runtime_dependencies(ioj-core-benchmarks)
+target_sources(ioj-core-benchmarks
   PRIVATE
     projectile_intercept_benchmarks.cpp
 )
-target_link_libraries(native-core-benchmarks
+target_link_libraries(ioj-core-benchmarks
   PRIVATE
-    native-core
-    benchmark::benchmark
+    ioj
     benchmark::benchmark_main
-    sandbox::native_defaults
 )
-ioj_enable_warnings(native-core-benchmarks)
+ioj_enable_warnings(ioj-core-benchmarks)

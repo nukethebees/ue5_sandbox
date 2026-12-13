@@ -1,2 +1,15 @@
-add_subdirectory(lib)
+target_include_directories(ioj
+  PUBLIC
+    include
+)
+target_sources(ioj
+  PRIVATE
+    src/level_score.cpp
+    src/profile.cpp
+    src/profile_manager.cpp
+    src/profile_storage.cpp
+    src/progression.cpp
+    src/save_browser.cpp
+)
+
 add_subdirectory(tests)

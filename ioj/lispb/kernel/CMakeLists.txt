@@ -7,14 +7,13 @@ target_include_directories(kernel-codegen-tests PRIVATE ../src/kernel)
 target_link_libraries(kernel-codegen-tests PRIVATE
   lispb-compiler
   GTest::gtest_main
-  sandbox::native_defaults
   ioj::test_pch
   ioj::codegen_pch
 )
 ioj_enable_warnings(kernel-codegen-tests CODEGEN)
 
 add_test(NAME kernel-codegen-tests COMMAND kernel-codegen-tests)
-set_tests_properties(kernel-codegen-tests PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(kernel-codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 
 set(KERNEL_STANDARD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard-generated")
 set(KERNEL_STANDARD_FILES
@@ -48,10 +47,10 @@ target_include_directories(kernel-generated-standard-tests PRIVATE
 target_link_libraries(kernel-generated-standard-tests
   PRIVATE
     GTest::gtest_main
-    sandbox::native_defaults
+    ioj_defaults
     ioj::test_pch
 )
 ioj_enable_warnings(kernel-generated-standard-tests CODEGEN)
 add_test(NAME kernel-generated-standard-tests COMMAND kernel-generated-standard-tests)
-set_tests_properties(kernel-generated-standard-tests PROPERTIES LABELS "unit;all;native;codegen")
+set_tests_properties(kernel-generated-standard-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 add_dependencies(kernel-codegen-tests kernel-generated-standard-tests)

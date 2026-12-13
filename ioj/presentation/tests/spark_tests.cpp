@@ -28,7 +28,7 @@ auto make_burst() -> SparkBurst {
                       .spread_angle_degrees = 45.f,
                       .streak_time = 0.1f}};
 }
-TEST(NativeSparks, InvalidAndZeroCountBurstsAreIgnored) {
+TEST(IojSparks, InvalidAndZeroCountBurstsAreIgnored) {
     auto zero{make_burst()};
     zero.style.count = 0;
     auto invalid{make_burst()};
@@ -45,7 +45,7 @@ TEST(NativeSparks, InvalidAndZeroCountBurstsAreIgnored) {
     EXPECT_EQ(result.admitted, 2);
     EXPECT_EQ(pending.bursts.size(), 1u);
 }
-TEST(NativeSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
+TEST(IojSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
     SparkStorage storage;
     storage.reset(10);
     auto first{make_burst()};
@@ -70,7 +70,7 @@ TEST(NativeSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
     pending.clear();
     EXPECT_EQ(storage.append_bursts(bursts, 0.f, pending).replaced_slots, 0);
 }
-TEST(NativeSparks, BoundedQueueAdvancesTimeAndDrainsPendingBursts) {
+TEST(IojSparks, BoundedQueueAdvancesTimeAndDrainsPendingBursts) {
     SparkQueue queue{2};
     auto burst{make_burst()};
     queue.queue(burst);
@@ -90,7 +90,7 @@ TEST(NativeSparks, BoundedQueueAdvancesTimeAndDrainsPendingBursts) {
     EXPECT_EQ(queue.effect_time(), 2.f);
 }
 
-TEST(NativeSparks, RendererSettingsClampLimitsAndRejectNonfiniteValues) {
+TEST(IojSparks, RendererSettingsClampLimitsAndRejectNonfiniteValues) {
     SparkRendererSettings settings{
         .capacity = -1,
         .maximum_draw_distance = -1.f,

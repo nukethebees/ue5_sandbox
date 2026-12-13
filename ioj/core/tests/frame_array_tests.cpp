@@ -23,7 +23,7 @@
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
 
-namespace native_core_frame_array_tests {
+namespace ioj_core_frame_array_tests {
 struct TrackedValue {
     explicit TrackedValue(std::int32_t const initial_value = 0)
         : value{initial_value} {
@@ -174,7 +174,7 @@ concept ResizesElements = requires(Array& array) { array.set_num(1); };
 template <typename Array>
 concept RemovesElements = requires(Array& array) { array.remove_at_swap(0); };
 
-TEST(NativeCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
+TEST(IojCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
     using Array = ioj::FrameArray<std::int32_t>;
 
     static_assert(!std::is_default_constructible_v<Array>);
@@ -203,7 +203,7 @@ TEST(NativeCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
     EXPECT_EQ(std::as_const(values).begin(), std::as_const(values).end());
 }
 
-TEST(NativeCoreFrameArray, AddsEmplacesAndExposesNativeViews) {
+TEST(IojCoreFrameArray, AddsEmplacesAndExposesNativeViews) {
     TrackedValue::reset_counts();
     std::pmr::unsynchronized_pool_resource resource;
     ioj::FrameArray<TrackedValue> values{&resource};
@@ -229,7 +229,7 @@ TEST(NativeCoreFrameArray, AddsEmplacesAndExposesNativeViews) {
     EXPECT_EQ(const_view[2].value, 30);
 }
 
-TEST(NativeCoreFrameArray, ReservesReusesAndIteratesWithConstCorrectness) {
+TEST(IojCoreFrameArray, ReservesReusesAndIteratesWithConstCorrectness) {
     std::pmr::unsynchronized_pool_resource resource;
     ioj::FrameArray<std::int32_t> values{&resource};
     values.reserve(4);
@@ -255,7 +255,7 @@ TEST(NativeCoreFrameArray, ReservesReusesAndIteratesWithConstCorrectness) {
     EXPECT_EQ(sum, 100);
 }
 
-TEST(NativeCoreFrameArray, DestroysActiveValuesAndSupportsMoveOnlyValues) {
+TEST(IojCoreFrameArray, DestroysActiveValuesAndSupportsMoveOnlyValues) {
     TrackedValue::reset_counts();
     {
         std::pmr::unsynchronized_pool_resource resource;
@@ -283,7 +283,7 @@ TEST(NativeCoreFrameArray, DestroysActiveValuesAndSupportsMoveOnlyValues) {
     EXPECT_EQ(values[1].value, 20);
 }
 
-TEST(NativeCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
+TEST(IojCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
     std::pmr::unsynchronized_pool_resource resource;
     ioj::FrameArray<std::int32_t> values{&resource};
     values.set_num(3);
@@ -304,7 +304,7 @@ TEST(NativeCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
     EXPECT_EQ(values[2049], 2047);
 }
 
-TEST(NativeCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedStorage) {
+TEST(IojCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedStorage) {
     struct alignas(256) AlignedValue {
         std::int32_t value{};
     };
@@ -340,7 +340,7 @@ TEST(NativeCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedS
     EXPECT_EQ(resource.outstanding, 0);
 }
 
-TEST(NativeCoreFrameArray, ShrinksAndRemovesExactlyTheActiveElements) {
+TEST(IojCoreFrameArray, ShrinksAndRemovesExactlyTheActiveElements) {
     TrackedValue::reset_counts();
     RecordingResource resource;
     {
@@ -376,9 +376,9 @@ TEST(NativeCoreFrameArray, ShrinksAndRemovesExactlyTheActiveElements) {
     EXPECT_EQ(scalars[2], 0);
 }
 
-class NativeCoreFrameArrayCapacity : public testing::TestWithParam<bool> {};
+class IojCoreFrameArrayCapacity : public testing::TestWithParam<bool> {};
 
-TEST(NativeCoreFrameArray, ConsumesAliasedArgumentsBeforeGrowingStorage) {
+TEST(IojCoreFrameArray, ConsumesAliasedArgumentsBeforeGrowingStorage) {
     RecordingResource resource;
     {
         ioj::FrameArray<TrackedValue> values{&resource};
@@ -406,7 +406,7 @@ TEST(NativeCoreFrameArray, ConsumesAliasedArgumentsBeforeGrowingStorage) {
     EXPECT_EQ(resource.outstanding, 0);
 }
 
-TEST(NativeCoreFrameArray, PreservesValuesWhenAllocationFails) {
+TEST(IojCoreFrameArray, PreservesValuesWhenAllocationFails) {
     RecordingResource resource;
     {
         ioj::FrameArray<MoveOnlyValue> values{&resource};
@@ -430,7 +430,7 @@ TEST(NativeCoreFrameArray, PreservesValuesWhenAllocationFails) {
     EXPECT_EQ(resource.outstanding, 0);
 }
 
-TEST_P(NativeCoreFrameArrayCapacity, RollsBackFailedInsertionAndPartialResize) {
+TEST_P(IojCoreFrameArrayCapacity, RollsBackFailedInsertionAndPartialResize) {
     ASSERT_EQ(ThrowingValue::live_count, 0);
     RecordingResource resource;
     ThrowingValue::constructions_before_throw = -1;
@@ -461,13 +461,13 @@ TEST_P(NativeCoreFrameArrayCapacity, RollsBackFailedInsertionAndPartialResize) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Storage,
-                         NativeCoreFrameArrayCapacity,
+                         IojCoreFrameArrayCapacity,
                          testing::Bool(),
                          [](testing::TestParamInfo<bool> const& info) {
                              return info.param ? "WithSpareCapacity" : "WithoutSpareCapacity";
                          });
 
-TEST(NativeCoreFrameArray, ForwardsExplicitElementResourcesWithoutAllocatorInjection) {
+TEST(IojCoreFrameArray, ForwardsExplicitElementResourcesWithoutAllocatorInjection) {
     RecordingResource storage_resource;
     RecordingResource element_resource;
     {
@@ -483,7 +483,7 @@ TEST(NativeCoreFrameArray, ForwardsExplicitElementResourcesWithoutAllocatorInjec
     EXPECT_EQ(element_resource.outstanding, 0);
 }
 
-TEST(NativeCoreFrameArray, BalancesFrameResourceAllocationsAfterGrowthAndFailure) {
+TEST(IojCoreFrameArray, BalancesFrameResourceAllocationsAfterGrowthAndFailure) {
     ioj::FrameMemoryResource resource{4096};
     ThrowingValue::constructions_before_throw = -1;
     {

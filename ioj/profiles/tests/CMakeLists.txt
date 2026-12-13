@@ -1,6 +1,5 @@
-add_executable(native-profiles-tests)
-ioj_stage_runtime_dependencies(native-profiles-tests)
-target_sources(native-profiles-tests
+add_executable(ioj-profiles-tests)
+target_sources(ioj-profiles-tests
   PRIVATE
     profile_tests.cpp
     profile_storage_tests.cpp
@@ -8,12 +7,8 @@ target_sources(native-profiles-tests
     progression_tests.cpp
     level_score_tests.cpp
 )
-target_link_libraries(native-profiles-tests
+target_link_libraries(ioj-profiles-tests
   PRIVATE
-    native-profiles
-    native-presentation-bridge
-    native-simulation
-    sandbox::native_defaults
     ioj::test_pch
 )
-ioj_native_test(native-profiles-tests native-profiles)
+ioj_test(ioj-profiles-tests ioj-profiles)

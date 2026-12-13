@@ -120,7 +120,7 @@ static_assert(!std::is_default_constructible_v<LevelDefinition>);
 static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities()),
                              std::span<EntitySpawnDefinition const>>);
 
-TEST(NativeSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
+TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
     ScreenResolution const desktop{2560, 1440};
@@ -163,7 +163,7 @@ TEST(NativeSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
     EXPECT_EQ(persisted->applied, saved);
 }
 
-TEST(NativeSettings, ReboundClearedAndResetKeysSurviveReload) {
+TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
     ScreenResolution const desktop{1920, 1080};
@@ -190,7 +190,7 @@ TEST(NativeSettings, ReboundClearedAndResetKeysSurviveReload) {
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 }
 
-TEST(NativeSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
+TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
     TemporaryLevelDirectory directory;
     std::filesystem::path const scripts{IOJ_LEVEL_SCRIPTS};
     auto const path{directory.path() / "Settings/preferences.scm"};
@@ -247,7 +247,7 @@ TEST(NativeSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
     EXPECT_EQ(read_user_settings(scripts, path, desktop)->applied, config->defaults);
 }
 
-TEST(NativeSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalidValues) {
+TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalidValues) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Settings/preferences.scm"};
     auto const ini{directory.path() / "Saved/Config/GameUserSettings.ini"};
@@ -279,7 +279,7 @@ TEST(NativeSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInva
     EXPECT_EQ(read_file(path), invalid_source);
 }
 
-TEST(NativeSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
+TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     TemporaryLevelDirectory directory;
     auto const settings{directory.path() / "Settings"};
     auto const defaults{settings / "user-defaults.scm"};
@@ -332,7 +332,7 @@ TEST(NativeSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     EXPECT_EQ(reset->applied, updated->defaults);
 }
 
-TEST(NativeSettings, DerivesStarfieldBindingsAfterNestedOverride) {
+TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
     ASSERT_TRUE(write_files({{path, module_source("game-settings", R"((copy-with
@@ -365,7 +365,7 @@ TEST(NativeSettings, DerivesStarfieldBindingsAfterNestedOverride) {
     EXPECT_PRED_FORMAT2(structurally_equal, expected, result->starfield);
 }
 
-TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
+TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     settings::Settings initial;
     initial.presentation.entity_overlay.maximum_range = 4000;
     auto const source{read_test_settings(DefinitionReader{},
@@ -389,7 +389,7 @@ TEST(NativeSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
 }
 
-TEST(NativeSettings, RecordTagsRegisterConstructorsWithoutHandwrittenBindings) {
+TEST(IojSettings, RecordTagsRegisterConstructorsWithoutHandwrittenBindings) {
     auto const source{R"(
       (settings :presentation (presentation
         :entity-overlay (entity-overlay
@@ -403,7 +403,7 @@ TEST(NativeSettings, RecordTagsRegisterConstructorsWithoutHandwrittenBindings) {
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *settings);
 }
 
-TEST(NativeSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
+TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
     auto const result{read_test_settings(DefinitionReader{}, R"(
         (copy-with (settings) (:fighters (:health #t))
                               (:presentation (:entity-overlay (:maximum-range #t)))))")};
@@ -411,7 +411,7 @@ TEST(NativeSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase)
     EXPECT_EQ(result.error().size(), 2u) << format_diagnostics(result.error());
 }
 
-TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
+TEST(IojSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
     for (auto const value : {"3", "#f", "'(1 2)", "'( :entity-overlay )"}) {
         EXPECT_FALSE(read_test_settings(DefinitionReader{},
                                         std::format("(settings :presentation {})", value)))
@@ -453,7 +453,7 @@ TEST(NativeSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
     }
 }
 
-TEST(NativeSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
+TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
     struct Case {
@@ -481,7 +481,7 @@ TEST(NativeSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
     }
 }
 
-TEST(NativeSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
+TEST(IojSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
     auto const root{std::filesystem::path{IOJ_LEVEL_SCRIPTS}};
     auto shipped{DefinitionReader{root}.read_settings_file(root / "Settings/level-defaults.scm")};
     ASSERT_TRUE(shipped) << format_diagnostics(shipped.error());
@@ -505,7 +505,7 @@ TEST(NativeSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
     EXPECT_EQ(result.error().front().node_path, "starfield.star.scale");
 }
 
-TEST(NativeSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
+TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
     for (auto source :
@@ -527,7 +527,7 @@ TEST(NativeSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) 
     }
 }
 
-TEST(NativeLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
+TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
     auto components{make_level("owned")};
     auto level{LevelDefinition::make(components)};
     ASSERT_TRUE(level);
@@ -542,7 +542,7 @@ TEST(NativeLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
     EXPECT_EQ(level->entities().size(), 1u);
 }
 
-TEST(NativeLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
+TEST(IojLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
     auto const read{[](std::string_view const value) {
         return read_test_level(DefinitionReader{},
                                std::format(
@@ -561,7 +561,7 @@ TEST(NativeLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::InvalidNumber));
 }
 
-TEST(NativeLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
+TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
     auto const level{read_test_level(DefinitionReader{}, R"(
       (let ((distance (* 2 500)))
         (level :id 'generated-records :title "Generated records"
@@ -590,7 +590,7 @@ TEST(NativeLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
     EXPECT_EQ(level->logic().payloads.wins[effects[1].index()].team, Team::Blue);
 }
 
-TEST(NativeLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
+TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
     auto const ast{read_test_value(DefinitionReader{}, R"((level :id 'typed :title "Typed"
       :entities (list (entity :archetype 'capital-ship :team 'blue :position #(1 2 3)))
       :logic (logic (on :when (entity-destroyed 'missing) :do (win 'blue)))))")};
@@ -604,7 +604,7 @@ TEST(NativeLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
     EXPECT_FALSE(processed);
 }
 
-TEST(NativeLevelAuthoringReader, RejectsForeignHandlesAndRestoresLogicScope) {
+TEST(IojLevelAuthoringReader, RejectsForeignHandlesAndRestoresLogicScope) {
     DefinitionReader reader;
     for (auto const body :
          {"(define saved #f) (logic (set! saved (all-of))) (logic (on :when saved :do (stop)))",
@@ -617,7 +617,7 @@ TEST(NativeLevelAuthoringReader, RejectsForeignHandlesAndRestoresLogicScope) {
     EXPECT_TRUE(read_test_level(reader, minimal_source()));
 }
 
-TEST(NativeLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
+TEST(IojLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
     auto const read{[](std::string_view value) {
         return read_test_level(DefinitionReader{},
                                std::format(R"(
@@ -637,7 +637,7 @@ TEST(NativeLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::InvalidNumber));
 }
 
-TEST(NativeLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
+TEST(IojLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
     struct Case {
         std::string_view logic;
         std::string_view path;
@@ -678,7 +678,7 @@ TEST(NativeLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
     }
 }
 
-TEST(NativeLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedback) {
+TEST(IojLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedback) {
     struct Case {
         std::string_view graph;
         std::string_view path;
@@ -698,7 +698,7 @@ TEST(NativeLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedb
     }
 }
 
-TEST(NativeLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
+TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     TemporaryLevelDirectory directory;
     auto source{minimal_source()};
     source.replace(source.find("\"Test\""), 6, "benchmark-title");
@@ -734,13 +734,13 @@ TEST(NativeLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone->metadata().title, "Loaded From Library");
 }
-TEST(NativeLevelAuthoringReader, ReportsMissingFile) {
+TEST(IojLevelAuthoringReader, ReportsMissingFile) {
     auto const result{DefinitionReader{}.read_level_file("missing-level.scm")};
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error().front().code, DiagnosticCode::FileOpenFailed);
     EXPECT_EQ(result.error().front().source_path, "missing-level.scm");
 }
-TEST(NativeLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePaths) {
+TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePaths) {
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
     settings::Settings base;
@@ -808,7 +808,7 @@ TEST(NativeLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourc
     ASSERT_TRUE(variation->levels[0].definition);
     EXPECT_EQ(variation->levels[0].definition->metadata().title, "Shared");
 }
-TEST(NativeLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
+TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
     TemporaryLevelDirectory directory;
     auto const root{directory.path() / "catalog.scm"};
     ASSERT_TRUE(write_files({{root, "(undefined-root-function)"}}));
@@ -822,7 +822,7 @@ TEST(NativeLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
     ASSERT_FALSE(grammar);
     EXPECT_TRUE(grammar.error().front().message.contains("unexpected"));
 }
-TEST(NativeLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
+TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "binary.dat"};
     ASSERT_TRUE(write_files({{path, ""}}));
@@ -838,7 +838,7 @@ TEST(NativeLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors)
     EXPECT_EQ(missing.error().code, FileReadErrorCode::OpenFailed);
     EXPECT_TRUE(missing.error().system_error);
 }
-TEST(NativeLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
+TEST(IojLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
     DefinitionReader reader;
     auto const result{read_test_campaign(
         reader, R"((campaign :id 'first-campaign :title "First Campaign" :levels '(alpha beta)))")};
@@ -851,7 +851,7 @@ TEST(NativeLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
     ASSERT_FALSE(duplicate);
     EXPECT_TRUE(has_code(duplicate.error(), DiagnosticCode::DuplicateCampaignLevel));
 }
-TEST(NativeLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations) {
+TEST(IojLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations) {
     auto source{minimal_source()};
     auto const result{read_test_level(DefinitionReader{}, source)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
@@ -860,7 +860,7 @@ TEST(NativeLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations
     EXPECT_EQ(result->entities().front().team, Team::Blue);
     EXPECT_EQ(result->entities().front().archetype, EntityArchetype::PlayerFighter);
 }
-TEST(NativeLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
+TEST(IojLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
     auto const source{R"((level :id 'defaults :title "Defaults" :player 'player
       :entities (list
         (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
@@ -887,7 +887,7 @@ TEST(NativeLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
         EXPECT_DOUBLE_EQ(entity.rotation.roll, 0.0);
     }
 }
-TEST(NativeLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDuplicateIds) {
+TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDuplicateIds) {
     for (auto const properties : {":id #f",
                                   ":id 17",
                                   ":id (string->symbol \"\")",
@@ -904,7 +904,7 @@ TEST(NativeLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAnd
         EXPECT_FALSE(read_test_level(DefinitionReader{}, source)) << properties;
     }
 }
-TEST(NativeLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
+TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
     for (auto const name : {"first", "second"}) {
@@ -930,7 +930,7 @@ TEST(NativeLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot)
         EXPECT_EQ(entry.definition->entities().back().id, EntityId{"red-static-turret-0"});
     }
 }
-TEST(NativeLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
+TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
     auto const result{
         read_test_level(DefinitionReader{}, R"((level :id 'formation :title "Formation"
       :camera (camera :look-at '(flagship-0 flagship-1) :distance 1000 :offset-direction #(-1 0 0))
@@ -952,7 +952,7 @@ TEST(NativeLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) 
     EXPECT_DOUBLE_EQ(result->entities()[3].position.y(), 10.0);
     EXPECT_DOUBLE_EQ(result->entities()[3].position.z(), 20.0);
 }
-TEST(NativeLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
+TEST(IojLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
     auto definition{make_level("teams")};
     definition.entities.emplace_back(
         EntitySpawnDefinition{.id = EntityId{"reinforcement"},
@@ -968,7 +968,7 @@ TEST(NativeLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
     ASSERT_FALSE(invalid);
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::UnsupportedTeam));
 }
-TEST(NativeLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
+TEST(IojLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
     auto source{minimal_source()};
     source.replace(source.find("'player-fighter"), 15, "'unknown-ship");
     source.replace(source.find(":team 'blue"), 11, ":team 'unknown-team");
@@ -977,7 +977,7 @@ TEST(NativeLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
     EXPECT_TRUE(has_code(result.error(), DiagnosticCode::UnsupportedArchetype));
     EXPECT_TRUE(has_code(result.error(), DiagnosticCode::UnsupportedTeam));
 }
-TEST(NativeLevelAuthoringReader, ReportsIndependentMalformedProperties) {
+TEST(IojLevelAuthoringReader, ReportsIndependentMalformedProperties) {
     auto const result{read_test_level(DefinitionReader{}, R"((level
       :id 17 :title 'not-text
       :entities (list (entity :id 4 :team 6 :archetype 7
@@ -988,7 +988,7 @@ TEST(NativeLevelAuthoringReader, ReportsIndependentMalformedProperties) {
         return error.node_path == "level.entities[0].spawn-at";
     }));
 }
-TEST(NativeLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
+TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
     for (auto const source : {"(level)",
                               "(level :id)",
                               "'(level :id x :title \"X\")",
@@ -1001,7 +1001,7 @@ TEST(NativeLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
     ASSERT_FALSE(missing);
     EXPECT_TRUE(missing.error().front().message.contains("requires"));
 }
-TEST(NativeLevelAuthoringReader, DistinguishesEvaluationConversionAndParsingFailures) {
+TEST(IojLevelAuthoringReader, DistinguishesEvaluationConversionAndParsingFailures) {
     auto const evaluation{read_test_level(DefinitionReader{}, "(missing-function)")};
     auto const conversion{read_test_level(DefinitionReader{}, "(lambda () 1)")};
     auto const parsing{read_test_level(DefinitionReader{}, "'(1 2)")};
@@ -1012,7 +1012,7 @@ TEST(NativeLevelAuthoringReader, DistinguishesEvaluationConversionAndParsingFail
     EXPECT_TRUE(has_code(conversion.error(), DiagnosticCode::UnsupportedValue));
     EXPECT_TRUE(has_code(parsing.error(), DiagnosticCode::ExpectedRecord));
 }
-TEST(NativeLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
+TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
     settings::Settings base;
     base.fighters.speed = 7000.f;
     base.collision_grid.cell_size = {2500.f, 2500.f, 10000.f};
@@ -1041,7 +1041,7 @@ TEST(NativeLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
         EXPECT_PRED_FORMAT2(structurally_equal, expected, definition->settings());
     }
 }
-TEST(NativeLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimensions) {
+TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimensions) {
     for (auto const grid :
          {"(collision-grid :cell-size #(0 1 1))",
           "(collision-grid :level-size '(+nan.0 1 1))",
@@ -1055,7 +1055,7 @@ TEST(NativeLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimens
     }
 }
 
-TEST(NativeLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies) {
+TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies) {
     DefinitionCatalog catalog{
         {{"a.scm", checked_level("a", {LevelId{"b"}})},
          {"b.scm", checked_level("b", {LevelId{"a"}})},
@@ -1078,7 +1078,7 @@ TEST(NativeLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependenc
     }
 }
 
-TEST(NativeLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
+TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
     DefinitionCatalog catalog{
         {{"first.scm", checked_level("same")},
          {"second.scm", checked_level("same")},
@@ -1108,7 +1108,7 @@ TEST(NativeLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns)
     EXPECT_EQ(catalog_category(*definition), LevelCatalogCategory::BattleViewer);
 }
 
-TEST(NativeLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
+TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
     std::filesystem::path const root{IOJ_LEVEL_SCRIPTS};
     auto catalog{DefinitionReader{}.read_root_file(root / "catalog.scm")};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());

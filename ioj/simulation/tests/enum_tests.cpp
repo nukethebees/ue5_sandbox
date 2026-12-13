@@ -22,7 +22,7 @@ void expect_enum_contracts(std::array<Enum, Count> const& values,
     }
 }
 
-TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
+TEST(IojEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
     for (auto const value : EnumTraits<EntityType>::values) {
         EXPECT_FALSE(to_string(value).empty());
     }
@@ -34,7 +34,7 @@ TEST(NativeEnums, EntityTypeNamesAndSerializedNamesRemainStable) {
     EXPECT_EQ(enum_count<EntityType>(), 6U);
 }
 
-TEST(NativeEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {
+TEST(IojEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {
     using enum ExprKind;
     std::array const kinds{All,
                            Any,
@@ -69,7 +69,7 @@ TEST(NativeEnums, ExpressionKindsPreserveNumericValuesAndSerializedNames) {
     EXPECT_FALSE(try_parse_serialized_expr_kind("leaf"));
 }
 
-TEST(NativeEnums, ExpressionHandlesPackEveryKindWithBoundaryIndices) {
+TEST(IojEnums, ExpressionHandlesPackEveryKindWithBoundaryIndices) {
     static_assert(sizeof(ExprHandle) == 4);
     static_assert(sizeof(LeafDataHandle) == 4);
     static_assert(ExprHandle{0x0fffffff, ExprKind::EntityKillsReached}.raw_value() == 0x9fffffff);
@@ -98,7 +98,7 @@ TEST(NativeEnums, ExpressionHandlesPackEveryKindWithBoundaryIndices) {
     }
 }
 
-TEST(NativeEnums, TeamSerializedNamesRoundTrip) {
+TEST(IojEnums, TeamSerializedNamesRoundTrip) {
     for (auto const value : EnumTraits<Team>::values) {
         EXPECT_FALSE(to_string(value).empty());
         EXPECT_EQ(try_parse_serialized_team(to_serialized_string(value)), value);
@@ -110,7 +110,7 @@ TEST(NativeEnums, TeamSerializedNamesRoundTrip) {
     EXPECT_FALSE(try_parse_serialized_team("count").has_value());
 }
 
-TEST(NativeEnums, LevelOutcomeAndEndReasonSerializedNamesRoundTrip) {
+TEST(IojEnums, LevelOutcomeAndEndReasonSerializedNamesRoundTrip) {
     for (auto const value : {LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped}) {
         EXPECT_EQ(try_parse_serialized_level_outcome(to_serialized_string(value)), value);
     }

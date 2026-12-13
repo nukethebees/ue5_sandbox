@@ -9,7 +9,7 @@ struct MixedMembers {
     int& last;
 };
 
-TEST(NativeCoreMembers, ComparesOnlyExactMatches) {
+TEST(IojCoreMembers, ComparesOnlyExactMatches) {
     int last{3};
     MixedMembers const instance{3, 7.5, last};
     EXPECT_TRUE(ioj::members_equal(3, instance));
@@ -19,7 +19,7 @@ TEST(NativeCoreMembers, ComparesOnlyExactMatches) {
     EXPECT_FALSE(ioj::members_equal(4, instance));
 }
 
-TEST(NativeCoreMembers, AssignsEveryExactMatchAtCompileTime) {
+TEST(IojCoreMembers, AssignsEveryExactMatchAtCompileTime) {
     constexpr auto assigned{[] {
         int last{2};
         MixedMembers instance{1, 7.5, last};

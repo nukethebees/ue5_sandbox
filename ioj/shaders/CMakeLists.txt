@@ -32,7 +32,7 @@ function(sandbox_add_dxc_shader_test)
 
   add_test(NAME "${shader_NAME}" COMMAND ${dxc_command})
   set_tests_properties("${shader_NAME}" PROPERTIES
-    LABELS "unit;all;native;native-shader"
+    LABELS "unit;all;ioj;ioj-shader"
   )
 endfunction()
 

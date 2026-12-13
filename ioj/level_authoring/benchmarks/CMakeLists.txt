@@ -9,11 +9,10 @@ target_include_directories(fighter-swarm-load
 )
 target_link_libraries(fighter-swarm-load
   PRIVATE
-    native-level-authoring-s7
-    sandbox-s7
+    ioj
     psapi
 )
-ioj_apply_native_abi(fighter-swarm-load)
+ioj_apply_abi(fighter-swarm-load)
 ioj_enable_warnings(fighter-swarm-load)
 ioj_stage_runtime_dependencies(fighter-swarm-load)
 

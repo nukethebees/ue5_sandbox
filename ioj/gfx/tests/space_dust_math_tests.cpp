@@ -4,7 +4,7 @@
 
 #include <array>
 
-TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
+TEST(IojCoreSpaceDustMath, NormalisesTuningIdempotently) {
     ioj::SpaceDustTuning tuning;
     tuning.particle_count = -7;
     tuning.volume_dimensions = ioj::Vector3f{-2.0f, 0.0f, -30.0f};
@@ -36,7 +36,7 @@ TEST(NativeCoreSpaceDustMath, NormalisesTuningIdempotently) {
     EXPECT_EQ(normalised_again.full_motion_pixels, normalised.full_motion_pixels);
 }
 
-TEST(NativeCoreSpaceDustMath, ClampsParticleCountToProductionMaximum) {
+TEST(IojCoreSpaceDustMath, ClampsParticleCountToProductionMaximum) {
     ioj::SpaceDustTuning tuning;
     tuning.particle_count = ioj::maximum_space_dust_particle_count + 1;
 
@@ -45,7 +45,7 @@ TEST(NativeCoreSpaceDustMath, ClampsParticleCountToProductionMaximum) {
     EXPECT_EQ(normalised.particle_count, ioj::maximum_space_dust_particle_count);
 }
 
-TEST(NativeCoreSpaceDustMath, OrdersMotionVisibilityThresholds) {
+TEST(IojCoreSpaceDustMath, OrdersMotionVisibilityThresholds) {
     ioj::SpaceDustTuning tuning;
     tuning.minimum_motion_pixels = 6.0f;
     tuning.full_motion_pixels = 2.0f;
@@ -56,7 +56,7 @@ TEST(NativeCoreSpaceDustMath, OrdersMotionVisibilityThresholds) {
     EXPECT_GT(normalised.full_motion_pixels, normalised.minimum_motion_pixels);
 }
 
-TEST(NativeCoreSpaceDustMath, WrapsLargeNegativeAndPeriodicLocations) {
+TEST(IojCoreSpaceDustMath, WrapsLargeNegativeAndPeriodicLocations) {
     auto const dimensions{ioj::Vector3f{16000.0f, 12000.0f, 8000.0f}};
     auto const phase{ioj::make_translation_phase(
         std::array{16'000'000'125.0, -12'000'000'250.0, 8'000'000'999.0}, dimensions)};

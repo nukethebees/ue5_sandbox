@@ -9,7 +9,7 @@
 
 namespace ioj::sim::tests {
 
-TEST(NativeSimulation, GameMemoryTest) {
+TEST(IojSimulation, GameMemoryTest) {
     memory::BumpResource backing{512, *std::pmr::new_delete_resource()};
     GameMemory memory{backing};
     {

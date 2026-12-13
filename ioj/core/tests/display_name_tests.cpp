@@ -4,7 +4,7 @@
 
 #include <initializer_list>
 
-TEST(NativeCoreDisplayName, FormatsWordSeparatorsCaseAndNumberBoundaries) {
+TEST(IojCoreDisplayName, FormatsWordSeparatorsCaseAndNumberBoundaries) {
     struct DisplayNameCase {
         char const* identifier;
         char const* expected;

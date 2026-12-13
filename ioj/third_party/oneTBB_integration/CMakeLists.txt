@@ -9,7 +9,7 @@ set(TBB_VERIFY_DEPENDENCY_SIGNATURE OFF CACHE BOOL "" FORCE)
 # Use CMake's warning policy so global opt-outs also apply to oneTBB.
 set(TBB_STRICT OFF CACHE BOOL "" FORCE)
 add_subdirectory(../oneTBB oneTBB SYSTEM EXCLUDE_FROM_ALL)
-ioj_apply_native_abi(tbb)
+ioj_apply_abi(tbb)
 if(NOT DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
   set_property(TARGET tbb PROPERTY COMPILE_WARNING_AS_ERROR ON)
 endif()
@@ -30,5 +30,3 @@ if(WIN32)
       "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES}>"
   )
 endif()
-
-ioj_unreal_output(OneTBB tbb)

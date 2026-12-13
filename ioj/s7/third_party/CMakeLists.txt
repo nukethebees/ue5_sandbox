@@ -38,8 +38,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
       -Wno-inconsistent-dllimport
   )
 endif()
-ioj_apply_native_abi(sandbox-s7-third-party)
-
+ioj_apply_abi(sandbox-s7-third-party)
 
 target_include_directories(sandbox-s7-third-party
   PUBLIC

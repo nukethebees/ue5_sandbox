@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 namespace ioj::levels::authoring::tests {
-TEST(NativeLevelParser, ParsesOwnedAstWithoutLinkingTheInterpreter) {
+TEST(IojLevelParser, ParsesOwnedAstWithoutLinkingTheInterpreter) {
     s7::Ast ast;
     ast.text_bytes = "levelfixture";
     ast.nodes = {
