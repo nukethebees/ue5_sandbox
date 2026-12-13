@@ -1,6 +1,6 @@
 #pragma once
 
-#include "player/available_level.h"
+#include "player/application_work.h"
 #include "player/launch_request.h"
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
@@ -19,11 +19,11 @@
 namespace ioj {
 struct ActiveLevel {
     ActiveLevel(memory::BumpResource& arena,
-                LaunchRequest launch,
+                LaunchRequest const& launch,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
         : scope{arena}
-        , source{std::move(launch.level)}
+        , level_handle{launch.level_handle}
         , options{launch.options}
         , simulation{std::move(data), arena, &tick_zero_end_result}
         , presentation{arena} {}
@@ -42,7 +42,7 @@ struct ActiveLevel {
     }
 
     memory::BumpResourceScope scope;
-    AvailableLevel source;
+    LevelHandle level_handle;
     levels::LaunchOptions options;
     sim::LevelSim simulation;
     presentation::LevelPresentationSystems presentation;
