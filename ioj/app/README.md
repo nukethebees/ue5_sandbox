@@ -1,12 +1,12 @@
-# Isle of Jebbers player for Windows
+# Isle of Jebbers game for Windows
 
-Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development player and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `cmake --build --preset development-editor --target run-staged`, or use **Play Mission** in the editor to launch the current level.
+Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development game and stage its content with `cmake --workflow --preset development-staged-game`. Run it with `cmake --build --preset development-editor --target run-staged`, or use **Play Mission** in the editor to launch the current level.
 
-**Refresh & Play** cooks and stages edited content with the existing Development player. After changing C++, close the editor and rerun `cmake --workflow --preset development-staged-game` to rebuild the editor and player.
+**Refresh & Play** cooks and stages edited content with the existing Development game. After changing C++, close the editor and rerun `cmake --workflow --preset development-staged-game` to rebuild the editor and game.
 
 Run `ioj.exe` to open the main menu, or `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
-Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next player launch recreates defaults.
+Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next game launch recreates defaults.
 
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
 
@@ -14,9 +14,9 @@ Use `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` to w
 
 Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Each wheel notch changes speed by `:speed-step`, which is also the minimum speed. Shift multiplies speed by four up to `:max-speed`. The initial speed is 50,000 Unreal units per second, clamped to that range.
 
-For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the player prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
+For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace` with a new filename in an existing directory. After the first tick the game prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
 
-Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The native-only build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
+Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The standalone build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
 
 ## Failure handling
 
@@ -31,7 +31,7 @@ Application owns failure details and cleanup.
 
 ## Shipping installer
 
-Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping player, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.
+Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping game, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.
 
 For a release, set the version in the root CMake `project()`, create the matching annotated `v<version>` tag on the approved commit, and build the installer from that clean checkout.
 

@@ -1,10 +1,10 @@
-#include "player/active_level.h"
-#include "player/application.h"
-#include "player/application_errors.h"
-#include "player/application_work.h"
-#include "player/input/input_system.h"
-#include "player/native_endpoint.h"
-#include "player/window.h"
+#include "app/active_level.h"
+#include "app/application.h"
+#include "app/application_errors.h"
+#include "app/application_work.h"
+#include "app/input/input_system.h"
+#include "app/native_endpoint.h"
+#include "app/window.h"
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/files.h>
 #include <ioj/host/messages.h>

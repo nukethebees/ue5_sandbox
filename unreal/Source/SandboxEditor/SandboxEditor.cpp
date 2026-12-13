@@ -114,7 +114,7 @@ auto launch_staged_level(FString const& level,
                          bool exit_when_ready,
                          levels::ObserverCameraPose const* view) -> S7AuthoringResult<FProcHandle> {
     FString executable;
-    auto const marker{to_unreal_path(paths::staged_player_marker(*FPaths::ProjectSavedDir()))};
+    auto const marker{to_unreal_path(paths::staged_game_marker(*FPaths::ProjectSavedDir()))};
     FFileHelper::LoadFileToString(executable, *marker);
     executable.TrimStartAndEndInline();
     if (!FPaths::FileExists(executable)) {
@@ -518,7 +518,7 @@ void FSandboxEditorModule::register_menu_extensions() {
             FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_play_level)},
         LOCTEXT("PlayMission", "Play Mission"),
         LOCTEXT("PlayMissionTip",
-                "Export scene changes and run this mission with the staged Development player"),
+                "Export scene changes and run this mission with the staged Development game"),
         FSlateIcon(FAppStyle::GetAppStyleSetName(), "PlayWorld.PlayInViewport")));
 
     play_menu->FindOrAddSection("Play").AddEntry(FToolMenuEntry::InitToolBarButton(
@@ -539,7 +539,7 @@ void FSandboxEditorModule::register_menu_extensions() {
                   FCanExecuteAction::CreateRaw(this, &FSandboxEditorModule::can_play_level)},
         LOCTEXT("RefreshPlay", "Refresh & Play"),
         LOCTEXT("RefreshPlayTip",
-                "Cook saved asset changes, stage the Development player, and run this mission"),
+                "Cook saved asset changes, stage the Development game, and run this mission"),
         FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Refresh")));
 
     TRY_INIT_PTR(menu, tool_menus->ExtendMenu("LevelEditor.LevelEditorToolBar.User"));

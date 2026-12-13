@@ -82,7 +82,7 @@ auto validate_benchmark_options(BenchmarkOptions const& options, CLI::App const&
 
 auto parse_command_line(int const argc, char const* const* argv) -> CommandLineResult {
     BenchmarkOptions options;
-    CLI::App app{"Isle of Jebbers headless player"};
+    CLI::App app{"Isle of Jebbers headless game"};
     app.require_subcommand(1, 1);
     std::string display_mode;
     app.add_option("--display-mode", display_mode, "Select headless display")

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "player/run_mode.h"
+#include "app/run_mode.h"
 #include <ioj/field_mask.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>

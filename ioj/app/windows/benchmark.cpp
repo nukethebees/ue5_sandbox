@@ -1,8 +1,8 @@
-#include "player/benchmark.h"
+#include "app/benchmark.h"
 
-#include "player/cli_args.h"
-#include "player/startup.h"
-#include "player/windows/system.h"
+#include "app/cli_args.h"
+#include "app/startup.h"
+#include "app/windows/system.h"
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/system_error_message.h>
 
@@ -83,10 +83,10 @@ auto open_benchmark_output(bool redirect_engine_output)
 
 }
 
-auto run_player_benchmark(CliArgs args,
-                          std::filesystem::path const& project_directory,
-                          ApplicationErrors& errors,
-                          StartupTimings& timings) -> ApplicationResult {
+auto run_game_benchmark(CliArgs args,
+                        std::filesystem::path const& project_directory,
+                        ApplicationErrors& errors,
+                        StartupTimings& timings) -> ApplicationResult {
     auto output{open_benchmark_output(args.launch_display_mode != LaunchDisplayMode::Headless)};
     if (!output) {
         return std::unexpected{
@@ -104,6 +104,6 @@ auto run_player_benchmark(CliArgs args,
         }
         return {};
     }
-    return run_player(std::move(args), project_directory, errors, timings);
+    return run_game(std::move(args), project_directory, errors, timings);
 }
 }

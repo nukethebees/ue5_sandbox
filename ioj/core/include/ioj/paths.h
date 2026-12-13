@@ -6,7 +6,7 @@
 namespace ioj::paths {
 [[nodiscard]] auto project_file(std::filesystem::path const& project_directory)
     -> std::filesystem::path;
-[[nodiscard]] auto staged_player_marker(std::filesystem::path const& saved_directory)
+[[nodiscard]] auto staged_game_marker(std::filesystem::path const& saved_directory)
     -> std::filesystem::path;
 [[nodiscard]] auto level_scripts(std::filesystem::path const& project_directory)
     -> std::filesystem::path;

@@ -1,6 +1,6 @@
-#include "player/active_level.h"
-#include "player/application.h"
-#include "player/cli_args.h"
+#include "app/active_level.h"
+#include "app/application.h"
+#include "app/cli_args.h"
 #include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_frame.h>
 #include <ioj/files.h>

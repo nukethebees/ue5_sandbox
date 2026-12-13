@@ -1,8 +1,8 @@
-#include "player/application.h"
-#include "player/application_errors.h"
-#include "player/application_work.h"
-#include "player/native_endpoint.h"
-#include "player/window.h"
+#include "app/application.h"
+#include "app/application_errors.h"
+#include "app/application_work.h"
+#include "app/native_endpoint.h"
+#include "app/window.h"
 #include <ioj/host/messages.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/settings/game_settings_edit_state.h>

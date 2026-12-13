@@ -1,6 +1,6 @@
-#include "player/input/input_system.h"
+#include "app/input/input_system.h"
 
-#include "player/input/physical/physical_input_batch.h"
+#include "app/input/physical/physical_input_batch.h"
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/actions.h>

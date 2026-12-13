@@ -1,11 +1,11 @@
-#include "player/startup.h"
+#include "app/startup.h"
 
-#include "player/application.h"
-#include "player/application_errors.h"
-#include "player/cli_args.h"
-#include "player/engine.h"
-#include "player/run_mode.h"
-#include "player/startup_timings.h"
+#include "app/application.h"
+#include "app/application_errors.h"
+#include "app/cli_args.h"
+#include "app/engine.h"
+#include "app/run_mode.h"
+#include "app/startup_timings.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -68,7 +68,7 @@ auto reset_player_data(FieldMask<PlayerReset, 2> targets,
 }
 
 }
-auto player_project_directory(ApplicationErrors& errors)
+auto game_project_directory(ApplicationErrors& errors)
     -> std::expected<std::filesystem::path, ErrorHandle> {
     auto const base{SDL_GetBasePath()};
     if (!base) {
@@ -81,10 +81,10 @@ auto player_project_directory(ApplicationErrors& errors)
     return binary_directory.parent_path().parent_path();
 }
 
-auto run_player(CliArgs args,
-                std::filesystem::path const& project_directory,
-                ApplicationErrors& errors,
-                StartupTimings& timings) -> ApplicationResult {
+auto run_game(CliArgs args,
+              std::filesystem::path const& project_directory,
+              ApplicationErrors& errors,
+              StartupTimings& timings) -> ApplicationResult {
     using enum ApplicationError;
 
     if (!args.user_directory.empty()) {
@@ -118,7 +118,7 @@ auto run_player(CliArgs args,
 
     auto const save_directory{
         paths::profile_saves(project_directory, args.user_directory, *local_data, shipping)};
-    timings.mark("Locate player files");
+    timings.mark("Locate game files");
 
     if (args.command == CliCommand::Reset) {
         return reset_player_data(args.resets, settings_path, save_directory, errors);

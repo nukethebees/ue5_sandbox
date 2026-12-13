@@ -1,4 +1,4 @@
-#include "player/input/physical/physical_input_system.h"
+#include "app/input/physical/physical_input_system.h"
 
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_mouse.h>

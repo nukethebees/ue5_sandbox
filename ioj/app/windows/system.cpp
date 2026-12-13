@@ -1,7 +1,7 @@
-#include "player/windows/system.h"
+#include "app/windows/system.h"
 
-#include "player/cli.h"
-#include "player/engine.h"
+#include "app/cli.h"
+#include "app/engine.h"
 #include <ioj/expected.h>
 #include <ioj/system_error_message.h>
 

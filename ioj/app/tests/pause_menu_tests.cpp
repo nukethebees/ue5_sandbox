@@ -1,5 +1,5 @@
-#include "player/active_level.h"
-#include "player/native_endpoint.h"
+#include "app/active_level.h"
+#include "app/native_endpoint.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
 #include <ioj/memory/bump_resource.h>

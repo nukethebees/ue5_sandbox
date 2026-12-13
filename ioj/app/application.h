@@ -1,14 +1,14 @@
 #pragma once
 
-#include "player/application_errors.h"
-#include "player/application_queue.h"
-#include "player/application_work.h"
-#include "player/engine.h"
-#include "player/input/input_system.h"
-#include "player/launch_request.h"
-#include "player/native_endpoint.h"
-#include "player/run_mode.h"
-#include "player/window.h"
+#include "app/application_errors.h"
+#include "app/application_queue.h"
+#include "app/application_work.h"
+#include "app/engine.h"
+#include "app/input/input_system.h"
+#include "app/launch_request.h"
+#include "app/native_endpoint.h"
+#include "app/run_mode.h"
+#include "app/window.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>

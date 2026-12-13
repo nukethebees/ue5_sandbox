@@ -1,6 +1,6 @@
-#include "player/input/input_system.h"
-#include "player/input/physical/physical_input_system.h"
-#include "player/native_endpoint.h"
+#include "app/input/input_system.h"
+#include "app/input/physical/physical_input_system.h"
+#include "app/native_endpoint.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/host/messages.h>
