@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/sim/mine_entities.h>
+#include <ioj/sim/mines/mine_entities.h>
 #include <ioj/vector.h>
 
 #include <cstdint>

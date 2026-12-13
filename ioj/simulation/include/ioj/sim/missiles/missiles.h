@@ -1,8 +1,8 @@
 #pragma once
 #include <ioj/constrained_numbers.h>
 #include <ioj/settings/ordnance.h>
-#include <ioj/sim/missile_entities.h>
-#include <ioj/sim/missile_launch_requests.h>
+#include <ioj/sim/missiles/missile_entities.h>
+#include <ioj/sim/missiles/missile_launch_requests.h>
 #include <ioj/sim/tick_count.h>
 
 #include <memory_resource>

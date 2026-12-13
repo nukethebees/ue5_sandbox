@@ -9,8 +9,8 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/mine_entities.h>
-#include <ioj/sim/missile_entities.h>
+#include <ioj/sim/mines/mine_entities.h>
+#include <ioj/sim/missiles/missile_entities.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
 

@@ -1,9 +1,9 @@
 #include "ioj/fixed_tick.h"
 #include "ioj/fixed_tick_loop.h"
-#include "ioj/sim/sim_time.h"
+#include "ioj/sim/time/sim_time.h"
 #include "support/simulation_clock.h"
 #include <ioj/sim/levels/simulation_settings.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <gtest/gtest.h>
 

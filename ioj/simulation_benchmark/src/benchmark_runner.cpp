@@ -10,7 +10,7 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_end_reason.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <sbx/memory_resource.h>
 

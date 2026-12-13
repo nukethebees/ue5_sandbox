@@ -1,4 +1,4 @@
-#include <ioj/sim/explosions.h>
+#include <ioj/sim/explosions/explosions.h>
 
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>

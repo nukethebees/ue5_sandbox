@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 namespace ioj::sim::tests {
 inline void advance_to(SimClock& clock, SimulationPhase const phase) {

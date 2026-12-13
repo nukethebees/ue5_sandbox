@@ -6,9 +6,9 @@
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/motion.h>
-#include <ioj/sim/mine_entities.h>
-#include <ioj/sim/missiles.h>
+#include <ioj/sim/entities/motion_operations.h>
+#include <ioj/sim/mines/mine_entities.h>
+#include <ioj/sim/missiles/missiles.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
 #include <ioj/vectors3f.h>

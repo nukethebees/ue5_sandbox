@@ -2,7 +2,7 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/settings/ordnance.h>
-#include <ioj/sim/explosion_request.h>
+#include <ioj/sim/explosions/explosion_request.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/explosion_event.h>
 

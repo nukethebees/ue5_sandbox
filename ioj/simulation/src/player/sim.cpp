@@ -11,9 +11,9 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
-#include <ioj/sim/missiles.h>
-#include <ioj/sim/phase_checks.h>
+#include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/profiling.h>
+#include <ioj/sim/time/phase_checks.h>
 #include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 

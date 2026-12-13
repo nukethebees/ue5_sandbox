@@ -6,9 +6,9 @@
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
-#include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/phase_checks.h>
+#include <ioj/sim/time/sim_clock.h>
 #include <ioj/vectors3f.h>
 
 #include <algorithm>

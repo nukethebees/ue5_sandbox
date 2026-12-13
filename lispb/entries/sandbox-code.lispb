@@ -109,7 +109,8 @@
 (import batch-game
   display_rows
   health_table
-  spatial_columns
+  motion
+  turning_orientations
   fighters_soa
   capital_ships_soa
   lasers_soa_spawn_requests

@@ -281,7 +281,7 @@
 
 (type entity_tables :spelling "ioj::sim::EntityTables" :header "ioj/sim/entities/entity_tables.h")
 
-(type sim_clock :spelling "ioj::sim::SimClock" :header "ioj/sim/sim_clock.h")
+(type sim_clock :spelling "ioj::sim::SimClock" :header "ioj/sim/time/sim_clock.h")
 
 (type lasers_preparation_inputs
   :spelling "PreparationInputs"

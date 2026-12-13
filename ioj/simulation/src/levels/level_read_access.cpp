@@ -2,7 +2,7 @@
 
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_spatial_data.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 namespace ioj::sim {
 auto LevelReadAccess::capitals() const -> capital_ships::Sim const& {

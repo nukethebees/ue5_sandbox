@@ -2,15 +2,15 @@
 
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/entities/entity_death_info.h>
-#include <ioj/sim/entities/motion.h>
+#include <ioj/sim/entities/motion_operations.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
-#include <ioj/sim/phase_checks.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
+#include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/turrets/phase_interface.h>
 
 #include <algorithm>

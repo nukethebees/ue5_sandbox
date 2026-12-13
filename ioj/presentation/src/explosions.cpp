@@ -1,9 +1,9 @@
 #include <ioj/duration.h>
 #include <ioj/presentation/explosion_effects.h>
 #include <ioj/sim/levels/blast_kind.h>
-#include <ioj/sim/sim_clock.h>
-#include <ioj/sim/sim_time.h>
 #include <ioj/sim/tick_count.h>
+#include <ioj/sim/time/sim_clock.h>
+#include <ioj/sim/time/sim_time.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>

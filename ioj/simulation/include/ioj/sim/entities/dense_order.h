@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/sim/entities/entity_type_run.h>
-#include <ioj/sim/entities/spatial_columns.h>
+#include <ioj/sim/entities/motion.h>
 #include <ioj/single_allocation/removal.h>
 
 #include <algorithm>

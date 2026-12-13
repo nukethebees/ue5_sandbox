@@ -20,9 +20,9 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/spawn_context.h>
-#include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/phase_checks.h>
+#include <ioj/sim/time/sim_clock.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>

@@ -12,8 +12,8 @@
     (projections (cpp))))
 
 (schema ioj_simulation_phase
-  :header "ioj/simulation/include/ioj/sim/simulation_phase.h"
-  :header-include "ioj/sim/simulation_phase.h"
+  :header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
+  :header-include "ioj/sim/time/simulation_phase.h"
   :namespace ioj::sim
   (enum SimulationPhase @ioj_uint8
     :native-api true

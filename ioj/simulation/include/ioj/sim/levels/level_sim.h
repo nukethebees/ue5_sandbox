@@ -7,7 +7,7 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/explosions.h>
+#include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/expressions/timer_ticks.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/lasers/sim.h>
@@ -19,8 +19,8 @@
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/tick_player_ship_state.h>
-#include <ioj/sim/mines.h>
-#include <ioj/sim/missiles.h>
+#include <ioj/sim/mines/mines.h>
+#include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/overlap_handler.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/sim.h>

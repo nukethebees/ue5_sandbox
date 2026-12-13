@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "ioj/sim/sim_clock.h"
+#include "ioj/sim/time/sim_clock.h"
 #include "ioj/sim/turrets/phase_inputs.h"
 #include "ioj/sim/turrets/sim.h"
 #include "ioj/sim/turrets/turret_sim_config.h"

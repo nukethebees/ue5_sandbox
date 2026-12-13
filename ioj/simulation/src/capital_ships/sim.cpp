@@ -9,9 +9,9 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/spawn_context.h>
-#include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/phase_checks.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <cassert>
 #include <cstdint>

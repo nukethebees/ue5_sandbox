@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 namespace ioj::sim {
 [[nodiscard]] inline auto is_preparation_mutation_allowed(SimClock const& clock) noexcept -> bool {

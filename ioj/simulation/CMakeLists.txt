@@ -18,10 +18,10 @@ set(simulation_sources
   src/expressions/condition_manager.cpp
   src/expressions/timers.cpp
   src/overlap_handler.cpp
-  src/explosions.cpp
-  src/missiles.cpp
-  src/mines.cpp
-  src/sim_time.cpp
+  src/explosions/explosions.cpp
+  src/missiles/missiles.cpp
+  src/mines/mines.cpp
+  src/time/sim_time.cpp
   src/collision/spatial_query_manager.cpp
   src/step_response.cpp
   src/tasks/task_manager.cpp

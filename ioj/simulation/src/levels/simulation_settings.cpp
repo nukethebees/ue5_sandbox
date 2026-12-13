@@ -4,7 +4,7 @@
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
-#include <ioj/sim/sim_time.h>
+#include <ioj/sim/time/sim_time.h>
 #include <ioj/vector_value_math.h>
 
 #include <cmath>

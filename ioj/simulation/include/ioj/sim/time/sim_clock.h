@@ -2,8 +2,8 @@
 
 #include <ioj/fixed_tick_loop.h>
 #include <ioj/settings/tick_settings.h>
-#include <ioj/sim/sim_time.h>
-#include <ioj/sim/simulation_phase.h>
+#include <ioj/sim/time/sim_time.h>
+#include <ioj/sim/time/simulation_phase.h>
 
 #include <algorithm>
 #include <cassert>

@@ -1,7 +1,7 @@
 #pragma once
 #include <ioj/sim/levels/simulation_frame_events.h>
-#include <ioj/sim/mine_entities.h>
-#include <ioj/sim/missile_entities.h>
+#include <ioj/sim/mines/mine_entities.h>
+#include <ioj/sim/missiles/missile_entities.h>
 
 namespace ioj::sim {
 class EntityLedger;

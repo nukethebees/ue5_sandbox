@@ -1,4 +1,4 @@
-#include <ioj/sim/mines.h>
+#include <ioj/sim/mines/mines.h>
 
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
@@ -6,7 +6,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/explosions.h>
+#include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/levels/blast_kind.h>
 
 #include <span>

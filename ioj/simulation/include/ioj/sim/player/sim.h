@@ -16,7 +16,7 @@
 #include <ioj/sim/player/ship_laser_mode.h>
 #include <ioj/sim/player/space_ship_common.h>
 #include <ioj/sim/player/trigger_mode.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 #include <ioj/transform3f.h>
 #include <ioj/vector_value_math.h>
 

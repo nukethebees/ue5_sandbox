@@ -4,7 +4,7 @@
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/sim/levels/level_spawn_manager.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <sandbox/profiling/scope.h>
 

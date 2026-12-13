@@ -4,10 +4,10 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/explosions.h>
+#include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/levels/blast_kind.h>
-#include <ioj/sim/missiles.h>
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/missiles/missiles.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <gtest/gtest.h>
 

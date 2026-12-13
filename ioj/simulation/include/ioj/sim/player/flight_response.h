@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ioj/sim/sim_time.h"
 #include "ioj/sim/step_response.h"
+#include "ioj/sim/time/sim_time.h"
 
 #include <cmath>
 

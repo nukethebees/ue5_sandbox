@@ -1,5 +1,10 @@
 lispb-outputs-v2
 LevelScripts/Settings/REFERENCE.md	sandbox-code :artifact	sandbox-code
+ioj/app/application_work.h	application-work application_work	sandbox-code
+ioj/app/include/ioj/input/input_command.h	player-input input_command	sandbox-code
+ioj/app/include/ioj/input/physical/event_kind.h	player-input physical_event_kind	sandbox-code
+ioj/app/include/ioj/input/physical/physical_input_tables.h	player-input physical_input_tables	sandbox-code
+ioj/app/include/ioj/input/physical/window_input_events.h	player-input window_input_events	sandbox-code
 ioj/core/include/ioj/cpu_simd_capabilities.h	cpu-simd-capabilities cpu_simd_capabilities	sandbox-code
 ioj/core/include/ioj/expr_kind.h	expression-types expr_kind	sandbox-code
 ioj/core/include/ioj/quaternion4fs.h	ioj-vectors ioj_quaternion_4fs	sandbox-code
@@ -180,11 +185,6 @@ ioj/levels/include/ioj/world_aabb.h	ioj-simulation-model ioj_collision_world_aab
 ioj/levels/include/ioj/world_aabb_reader.h	ioj-simulation-model ioj_collision_world_aabb	sandbox-code
 ioj/levels/include/ioj/world_aabb_writer.h	ioj-simulation-model ioj_collision_world_aabb	sandbox-code
 ioj/levels/src/game_settings.cpp	settings game_settings	sandbox-code
-ioj/app/application_work.h	application-work application_work	sandbox-code
-ioj/app/include/ioj/input/input_command.h	player-input input_command	sandbox-code
-ioj/app/include/ioj/input/physical/event_kind.h	player-input physical_event_kind	sandbox-code
-ioj/app/include/ioj/input/physical/physical_input_tables.h	player-input physical_input_tables	sandbox-code
-ioj/app/include/ioj/input/physical/window_input_events.h	player-input window_input_events	sandbox-code
 ioj/presentation/bridge/include/ioj/bridge/display_rows.h	batch-game display_rows	sandbox-code
 ioj/presentation/include/ioj/presentation/hud_changes.h	s7-presentation-settings hud_changes	sandbox-code
 ioj/profiles/include/ioj/profiles/profile_metadata.h	profile-saves profile_metadata	sandbox-code
@@ -219,7 +219,8 @@ ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h	ioj-entity-death-
 ioj/simulation/include/ioj/sim/entities/entity_history.h	ioj-entity-history ioj_entity_history	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_life_state.h	ioj-entity-life-state ioj_entity_life_state	sandbox-code
 ioj/simulation/include/ioj/sim/entities/health_table.h	batch-game health_table	sandbox-code
-ioj/simulation/include/ioj/sim/entities/spatial_columns.h	batch-game spatial_columns	sandbox-code
+ioj/simulation/include/ioj/sim/entities/motion.h	batch-game motion	sandbox-code
+ioj/simulation/include/ioj/sim/entities/turning_orientations.h	batch-game turning_orientations	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h	timer-types timer_state	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/expr_handle.h	expression-handles expression_expr_handle	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/latch_handle.h	latch-types latch_handle	sandbox-code
@@ -244,9 +245,9 @@ ioj/simulation/include/ioj/sim/levels/level_entity_ref.h	level-events level_enti
 ioj/simulation/include/ioj/sim/levels/level_event_count.h	level-events level_events_level_event_count	sandbox-code
 ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h	level-definition level_spawn_tables	sandbox-code
 ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h	ioj-simulation-model ioj_tick_player_ship_state	sandbox-code
-ioj/simulation/include/ioj/sim/mine_entities.h	batch-game mine_entities	sandbox-code
-ioj/simulation/include/ioj/sim/missile_entities.h	batch-game missile_entities	sandbox-code
-ioj/simulation/include/ioj/sim/missile_launch_requests.h	batch-game missile_launch_requests	sandbox-code
+ioj/simulation/include/ioj/sim/mines/mine_entities.h	batch-game mine_entities	sandbox-code
+ioj/simulation/include/ioj/sim/missiles/missile_entities.h	batch-game missile_entities	sandbox-code
+ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h	batch-game missile_launch_requests	sandbox-code
 ioj/simulation/include/ioj/sim/player/flight_controller_state.h	ioj-simulation-model ioj_player_flight_controller_state	sandbox-code
 ioj/simulation/include/ioj/sim/player/phase_interface.h	facades player_phase_interface	sandbox-code
 ioj/simulation/include/ioj/sim/player/physical_movement_state.h	ioj-simulation-model ioj_player_physical_movement_state	sandbox-code
@@ -255,10 +256,10 @@ ioj/simulation/include/ioj/sim/player/player_held_controls.h	ioj-simulation-mode
 ioj/simulation/include/ioj/sim/player/player_presentation_state.h	ioj-simulation-model ioj_player_player_presentation_state	sandbox-code
 ioj/simulation/include/ioj/sim/player/player_resource_state.h	ioj-simulation-model ioj_player_player_resource_state	sandbox-code
 ioj/simulation/include/ioj/sim/player/player_simulation_state.h	ioj-simulation-model ioj_player_player_simulation_state	sandbox-code
-ioj/simulation/include/ioj/sim/simulation_phase.h	ioj-simulation-model ioj_simulation_phase	sandbox-code
 ioj/simulation/include/ioj/sim/tasks/instruction.h	task-instruction task_instruction	sandbox-code
 ioj/simulation/include/ioj/sim/tasks/instruction_handle.h	task-handles task_instruction_handle	sandbox-code
 ioj/simulation/include/ioj/sim/tasks/task_id.h	task-handles task_id	sandbox-code
+ioj/simulation/include/ioj/sim/time/simulation_phase.h	ioj-simulation-model ioj_simulation_phase	sandbox-code
 ioj/simulation/include/ioj/sim/turrets/phase_interface.h	facades turrets_phase_interface	sandbox-code
 ioj/simulation/include/ioj/sim/turrets/spawn_interface.h	facades turrets_spawn_interface	sandbox-code
 ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h	batch-game turrets_soa	sandbox-code

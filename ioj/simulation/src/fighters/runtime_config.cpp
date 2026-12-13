@@ -1,6 +1,6 @@
 #include <ioj/sim/fighters/runtime_config.h>
 
-#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <algorithm>
 #include <array>

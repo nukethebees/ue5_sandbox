@@ -4,7 +4,8 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health_table.h>
-#include <ioj/sim/entities/spatial_columns.h>
+#include <ioj/sim/entities/motion.h>
+#include <ioj/sim/entities/turning_orientations.h>
 #include <ioj/sim/tasks/executor_table.h>
 
 #include <cassert>

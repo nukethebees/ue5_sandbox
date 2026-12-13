@@ -19,10 +19,10 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/lasers/sim.h>
-#include <ioj/sim/phase_checks.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/sim_clock.h>
 #include <ioj/sim/tasks/task_manager.h>
+#include <ioj/sim/time/phase_checks.h>
+#include <ioj/sim/time/sim_clock.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
 #include <ioj/vector_operations.h>
