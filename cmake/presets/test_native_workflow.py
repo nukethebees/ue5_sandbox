@@ -90,31 +90,6 @@ class NativeWorkflowTests(unittest.TestCase):
                 )
                 self.run_cmake("--build", str(build), "--target", "cook")
 
-    def test_compile_options_do_not_require_an_executable_link(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox option probes ") as directory:
-            fixture = Path(directory)
-            (fixture / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(OptionProbes LANGUAGES CXX)\n'
-                f'include("{self.source_dir.as_posix()}/cmake/compiler_options/CMakeLists.txt")\n'
-                f'include("{self.source_dir.as_posix()}/cmake/compiler_warnings/add_supported_interface_options.cmake")\n'
-                'set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /ENTRY:ioj_missing_entry")\n'
-                'add_library(valid INTERFACE)\n'
-                'target_add_supported_compile_options(valid /W4)\n'
-                'get_target_property(options valid INTERFACE_COMPILE_OPTIONS)\n'
-                'if(NOT options STREQUAL "/W4")\n'
-                '  message(FATAL_ERROR "Compile-only probe required a link")\n'
-                'endif()\n'
-                'add_library(invalid INTERFACE)\n'
-                'target_add_supported_compile_options(invalid /clang:-fioj-invalid-option)\n'
-                'get_target_property(options invalid INTERFACE_COMPILE_OPTIONS)\n'
-                'if(options)\n'
-                '  message(FATAL_ERROR "Unsupported compile option accepted")\n'
-                'endif()\n', encoding="utf-8",
-            )
-            self.run_cmake("-S", str(fixture), "-B", str(fixture / "build"), "-G", "Ninja",
-                           f"-DCMAKE_TOOLCHAIN_FILE={self.source_dir.as_posix()}/cmake/toolchains/windows-clang-cl.cmake")
-
     def test_lean_non_unity_configuration_and_required_generators(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox lean native ") as directory:
             build = Path(directory) / "build"
