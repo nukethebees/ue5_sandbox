@@ -29,7 +29,9 @@ UCLASS()
 class SPACEGAME_API ASpaceGamePlayerController : public APlayerController {
     GENERATED_BODY()
 
-    friend FPlayerHudLifecycle, FPlayerModalUi, ATestBatchOrchestrator;
+    friend FPlayerHudLifecycle;
+    friend FPlayerModalUi;
+    friend ATestBatchOrchestrator;
   public:
     using Pawn = ATestSpaceShip;
     ASpaceGamePlayerController();
