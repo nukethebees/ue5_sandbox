@@ -76,9 +76,6 @@ auto handle(ExprKind kind, std::size_t index) -> Expr {
 auto CppIR::store_text(std::string_view value) -> StringId {
     return strings.intern(value);
 }
-auto CppIR::store_optional_text(std::optional<std::string_view> value) -> std::optional<StringId> {
-    return value ? std::optional{strings.intern(*value)} : std::nullopt;
-}
 
 auto CppIR::save_nodes(std::span<NodeId const> values) -> ir::Range {
     return ir::save_range(children_, values);
@@ -293,16 +290,6 @@ auto CppIR::friend_declaration(StringId name, RecordKind kind, TemplateId declar
     friend_declaration_nodes_.name.push_back(name);
     friend_declaration_nodes_.kind.push_back(kind);
     friend_declaration_nodes_.template_declaration.push_back(declaration);
-    friend_declaration_nodes_.type.push_back({});
-    return ir_detail::node(NodeKind::friend_declaration, index);
-}
-
-auto CppIR::friend_type(CppTypeId type) -> NodeId {
-    auto const index{friend_declaration_nodes_.name.size()};
-    friend_declaration_nodes_.name.push_back({});
-    friend_declaration_nodes_.kind.push_back(RecordKind::class_);
-    friend_declaration_nodes_.template_declaration.push_back({});
-    friend_declaration_nodes_.type.push_back(type);
     return ir_detail::node(NodeKind::friend_declaration, index);
 }
 
@@ -325,20 +312,6 @@ auto CppIR::instance_member(CppTypeId type, StringId name, std::optional<Syntax>
     instance_members_.name.push_back(name);
     instance_members_.initializer.push_back(initializer.value_or(Syntax{}));
     return ir_detail::node(NodeKind::instance_member, index);
-}
-
-auto CppIR::static_member(CppTypeId type,
-                          StringId name,
-                          std::optional<Syntax> initializer,
-                          bool is_inline,
-                          TemplateId template_declaration) -> NodeId {
-    auto const index{static_members_.name.size()};
-    static_members_.type.push_back(type);
-    static_members_.name.push_back(name);
-    static_members_.initializer.push_back(initializer.value_or(Syntax{}));
-    static_members_.template_declaration.push_back(template_declaration);
-    static_members_.is_inline.push_back(is_inline);
-    return ir_detail::node(NodeKind::static_member, index);
 }
 
 auto CppIR::constexpr_member(CppTypeId type,
@@ -612,7 +585,6 @@ void CppIR::clear() {
     clear(declaration_macro_nodes_.invocation,
           declaration_macro_nodes_.body,
           declaration_macro_nodes_.statement);
-    clear(binding_names_, binding_lists_);
     clear(return_stmt_nodes_.expr, return_stmt_nodes_.dependencies);
     clear(assignment_stmt_nodes_.target,
           assignment_stmt_nodes_.value,
@@ -632,17 +604,11 @@ void CppIR::clear() {
           forward_declaration_nodes_.export_specifier);
     clear(friend_declaration_nodes_.name,
           friend_declaration_nodes_.kind,
-          friend_declaration_nodes_.type,
           friend_declaration_nodes_.template_declaration);
     clear(using_declaration_nodes_.name,
           using_declaration_nodes_.type,
           using_declaration_nodes_.template_declaration);
     clear(instance_members_.type, instance_members_.name, instance_members_.initializer);
-    clear(static_members_.type,
-          static_members_.name,
-          static_members_.initializer,
-          static_members_.template_declaration,
-          static_members_.is_inline);
     clear(constexpr_members_.type,
           constexpr_members_.name,
           constexpr_members_.initializer,
@@ -1214,9 +1180,6 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
             break;
         case NodeKind::friend_declaration:
             collect_dependencies(friend_declaration_nodes_.template_declaration[i], result);
-            if (auto const friend_type{friend_declaration_nodes_.type[i]}; friend_type.value != 0) {
-                type(friend_type);
-            }
             break;
         case NodeKind::using_declaration:
             collect_dependencies(using_declaration_nodes_.template_declaration[i], result);
@@ -1225,13 +1188,6 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
         case NodeKind::instance_member:
             type(instance_members_.type[i]);
             if (auto const value{instance_members_.initializer[i]}) {
-                collect_dependencies(value, result);
-            }
-            break;
-        case NodeKind::static_member:
-            collect_dependencies(static_members_.template_declaration[i], result);
-            type(static_members_.type[i]);
-            if (auto const value{static_members_.initializer[i]}) {
                 collect_dependencies(value, result);
             }
             break;
@@ -1510,7 +1466,6 @@ void CppIR::collect_dependencies(Syntax syntax, std::vector<TypeDependencyId>& r
             break;
         case SyntaxKind::capture:
         case SyntaxKind::reference_capture:
-        case SyntaxKind::binding_list:
             break;
         case SyntaxKind::template_id:
             collect_dependencies(template_id_exprs_.callee[index], result);
@@ -1563,15 +1518,6 @@ auto CppIR::pack_expansion(Syntax pattern) -> Syntax {
 auto CppIR::capture(std::string_view name, bool by_reference) -> Syntax {
     return {by_reference ? SyntaxKind::reference_capture : SyntaxKind::capture,
             strings.intern(name).value};
-}
-auto CppIR::binding_list(std::initializer_list<std::string_view> names) -> Syntax {
-    auto const first{static_cast<std::uint32_t>(binding_names_.size())};
-    for (auto name : names) {
-        binding_names_.push_back(strings.intern(name));
-    }
-    auto const index{static_cast<std::uint32_t>(binding_lists_.size())};
-    binding_lists_.push_back({first, static_cast<std::uint32_t>(names.size())});
-    return {SyntaxKind::binding_list, index};
 }
 
 } // namespace lispb::cpp

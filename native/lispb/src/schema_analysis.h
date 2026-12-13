@@ -69,8 +69,6 @@ class SchemaAnalyzer {
         -> std::vector<lispb::StringId>;
     auto boolean_or(lispb::Fields const& fields, SchemaProperty key, bool fallback = false) -> bool;
     auto analyze_type_ref(Declarations& declarations, lispb::FormId form) -> TypeRefId;
-    auto type_ref_list(Declarations& declarations, lispb::FormId form, std::string_view purpose)
-        -> std::vector<TypeRefId>;
     auto analyze_initializer(Declarations& declarations,
                              lispb::Fields const& fields,
                              SchemaProperty key) -> std::optional<SchemaInitializer>;

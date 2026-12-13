@@ -250,22 +250,6 @@ auto SchemaAnalyzer::analyze_type_ref(Declarations& declarations, lispb::FormId 
     return record_id;
 }
 
-auto SchemaAnalyzer::type_ref_list(Declarations& declarations,
-                                   lispb::FormId const form,
-                                   std::string_view const purpose) -> std::vector<TypeRefId> {
-    if (!syntax_.is_list(form)) {
-        syntax_.fail(form, std::format("{} must be a list", purpose));
-    }
-
-    std::vector<TypeRefId> result;
-    result.reserve(syntax_.children(form).size());
-    for (auto const& child : syntax_.children(form)) {
-        result.push_back(analyze_type_ref(declarations, child));
-    }
-
-    return result;
-}
-
 auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
                                          lispb::Fields const& fields,
                                          SchemaProperty key) -> std::optional<SchemaInitializer> {
