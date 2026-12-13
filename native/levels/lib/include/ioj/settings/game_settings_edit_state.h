@@ -17,7 +17,6 @@
 namespace ioj {
 
 auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset;
-auto game_audio_volume(float value) -> float;
 auto game_setting_is_available(GameSettingAvailabilityProvider provider,
                                GameSettingsState const& state) -> bool;
 
@@ -66,7 +65,6 @@ class GameSettingsEditState {
   public:
     void begin(GameSettingsState applied, GameSettingsState defaults);
     void cancel();
-    void commit_all();
     template <typename T>
     auto set_setting(GameSetting setting, T value) -> bool {
         auto const normalized{
@@ -98,7 +96,6 @@ class GameSettingsEditState {
 
     auto applied() const -> GameSettingsState const&;
     auto pending() const -> GameSettingsState const&;
-    auto defaults() const -> GameSettingsState const&;
     template <typename T>
     auto value(GameSetting setting) const -> T {
         return visit_game_setting(

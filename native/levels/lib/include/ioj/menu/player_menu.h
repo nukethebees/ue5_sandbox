@@ -116,7 +116,6 @@ struct CatalogControl {
 struct ControlBindingRow {
     FlightControlDescriptor const& control;
     PhysicalKey current_key;
-    PhysicalKey default_key;
 };
 
 struct MenuPresentation {

@@ -21,7 +21,7 @@
 #include <vector>
 
 namespace ioj::tests {
-TEST(GameSettings, TracksCategoryResetCommitAndCancellation) {
+TEST(GameSettings, TracksCategoryResetAndCancellation) {
     GameSettingsState applied;
     applied.audio.master_volume = 0.25f;
     auto defaults{applied};
@@ -37,8 +37,6 @@ TEST(GameSettings, TracksCategoryResetCommitAndCancellation) {
     EXPECT_TRUE(state.is_at_defaults(GameSettingCategory::Video));
     EXPECT_EQ(state.pending().audio.master_volume, 0.5f);
     EXPECT_TRUE(state.is_dirty(GameSettingCategory::Video));
-    state.commit_all();
-    EXPECT_FALSE(state.is_dirty());
     ASSERT_TRUE(state.set_setting(GameSetting::MotionBlur, true));
     state.cancel();
     EXPECT_FALSE(state.pending().video.bit_options.motion_blur());
@@ -84,9 +82,6 @@ TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
     EXPECT_EQ(normalize_game_setting_value(volume, 4.f), 1.f);
     EXPECT_FALSE(normalize_game_setting_value(volume, true));
     EXPECT_FALSE(normalize_game_setting_value(volume, std::numeric_limits<float>::quiet_NaN()));
-    EXPECT_EQ(game_audio_volume(std::numeric_limits<float>::quiet_NaN()), 1.f);
-    EXPECT_EQ(game_audio_volume(-1.f), 0.f);
-    EXPECT_EQ(game_audio_volume(3.f), 1.f);
     EXPECT_FALSE(normalize_game_setting_value(game_setting_descriptor(GameSetting::AAQuality),
                                               static_cast<GameQualityLevel>(100)));
     std::array<ScreenResolution, 2> const supported{ScreenResolution{1920, 1080},

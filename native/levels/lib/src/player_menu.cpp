@@ -81,9 +81,7 @@ auto MenuPresentation::binding_rows() const -> std::vector<ControlBindingRow> {
     std::vector<ControlBindingRow> rows;
     for (auto const& control : flight_controls()) {
         if (is_gamepad_mapping(control.mapping) == (device == GameSettingDevice::Controller)) {
-            rows.push_back({control,
-                            draft.pending().controls.bindings[control.mapping],
-                            draft.defaults().controls.bindings[control.mapping]});
+            rows.push_back({control, draft.pending().controls.bindings[control.mapping]});
         }
     }
     return rows;

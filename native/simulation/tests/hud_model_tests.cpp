@@ -31,7 +31,7 @@ TEST(HudModel, InitialCachesAndChangeDetectionNeedNoWidget) {
     hud.deactivate();
     EXPECT_FALSE(hud.active());
     EXPECT_FALSE(hud.player_data());
-    EXPECT_FALSE(hud.advance(hud.seconds_per_tick(), initial, std::nullopt).entity_counts());
+    EXPECT_FALSE(hud.advance((1.0 / hud_tick_rate.hz()), initial, std::nullopt).entity_counts());
 }
 
 TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
@@ -44,9 +44,9 @@ TEST(HudModel, EntityCountsPollAtConfiguredPeriodWithoutWidgets) {
     auto const type{EntityType::CapitalShip};
     EntityCounts const updated{};
     EXPECT_FALSE(
-        hud.advance(14.25 * hud.seconds_per_tick(), updated, std::nullopt).entity_counts());
+        hud.advance(14.25 * (1.0 / hud_tick_rate.hz()), updated, std::nullopt).entity_counts());
     EXPECT_EQ((hud.entity_count_data()[team, type]), 1);
-    auto const changes{hud.advance(2.5 * hud.seconds_per_tick(), updated, std::nullopt)};
+    auto const changes{hud.advance(2.5 * (1.0 / hud_tick_rate.hz()), updated, std::nullopt)};
     EXPECT_TRUE(changes.entity_counts());
     EXPECT_EQ((hud.entity_count_data()[team, type]), 0);
 }

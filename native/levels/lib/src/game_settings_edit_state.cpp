@@ -42,11 +42,6 @@ auto graphics_preset(GameSettingsState const& state) -> GameGraphicsPreset {
     return static_cast<GameGraphicsPreset>(static_cast<std::uint8_t>(quality) + 1);
 }
 
-auto game_audio_volume(float const value) -> float {
-    return normalize_game_setting_value(game_setting_descriptor(GameSetting::MasterVolume), value)
-        .value_or(1.f);
-}
-
 auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
                                GameSettingsState const& state) -> bool {
     return provider != GameSettingAvailabilityProvider::AAQuality ||
@@ -102,10 +97,6 @@ void GameSettingsEditState::begin(GameSettingsState applied, GameSettingsState d
 void GameSettingsEditState::cancel() {
     binding_edit_ = {};
     pending_ = applied_;
-}
-
-void GameSettingsEditState::commit_all() {
-    applied_ = pending_;
 }
 
 auto GameSettingsEditState::binding_conflicts(FlightMapping mapping, PhysicalKey key) const
@@ -252,10 +243,6 @@ auto GameSettingsEditState::applied() const -> GameSettingsState const& {
 
 auto GameSettingsEditState::pending() const -> GameSettingsState const& {
     return pending_;
-}
-
-auto GameSettingsEditState::defaults() const -> GameSettingsState const& {
-    return defaults_;
 }
 
 auto GameSettingsEditState::is_dirty() const -> bool {
