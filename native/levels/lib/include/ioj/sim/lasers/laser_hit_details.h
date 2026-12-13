@@ -96,13 +96,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// emission_directions_xs: float
-// emission_directions_ys: float
-// emission_directions_zs: float
+// Columns (3 logical, 7 physical):
+// locations: Vector3f (3 x float)
+// emission_directions: Vector3f (3 x float)
 // sources: ioj::sim::LaserSource
 struct LaserHitDetails
     : soa_storage_detail::OwnerRowOperations<

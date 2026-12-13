@@ -100,13 +100,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// directions_xs: float
-// directions_ys: float
-// directions_zs: float
+// Columns (4 logical, 8 physical):
+// locations: Vector3f (3 x float)
+// directions: Vector3f (3 x float)
 // remaining_distances: float
 // instigator_ids: EntityId
 struct MissileEntities

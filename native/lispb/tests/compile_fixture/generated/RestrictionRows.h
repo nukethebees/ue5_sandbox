@@ -78,7 +78,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (1 logical, 1 physical):
 // restricted: RestrictedLeaf
 struct SingleRestrictionRows
     : ioj::soa_storage_detail::OwnerRowOperations<

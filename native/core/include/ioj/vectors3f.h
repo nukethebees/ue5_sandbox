@@ -92,7 +92,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // xs: float
 // ys: float
 // zs: float

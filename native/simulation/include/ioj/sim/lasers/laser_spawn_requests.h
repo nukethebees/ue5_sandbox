@@ -124,16 +124,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// rotations_pitches: float
-// rotations_yaws: float
-// rotations_rolls: float
-// base_velocities_xs: float
-// base_velocities_ys: float
-// base_velocities_zs: float
+// Columns (8 logical, 14 physical):
+// locations: Vector3f (3 x float)
+// rotations: Rotator3f (3 x float)
+// base_velocities: Vector3f (3 x float)
 // damages: std::int32_t
 // speeds: float
 // max_distances: float

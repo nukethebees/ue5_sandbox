@@ -97,10 +97,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
+// Columns (4 logical, 6 physical):
+// locations: Vector3f (3 x float)
 // entities: EntityId
 // static_geometry_indices: ioj::sim::collision::StaticGeometryIndex
 // hits: ioj::sim::TraceHit

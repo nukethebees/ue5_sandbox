@@ -115,19 +115,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// min_points_xs: float
-// min_points_ys: float
-// min_points_zs: float
-// max_points_xs: float
-// max_points_ys: float
-// max_points_zs: float
-// min_cells_xs: std::int32_t
-// min_cells_ys: std::int32_t
-// min_cells_zs: std::int32_t
-// max_cells_xs: std::int32_t
-// max_cells_ys: std::int32_t
-// max_cells_zs: std::int32_t
+// Columns (5 logical, 13 physical):
+// min_points: Vector3f (3 x float)
+// max_points: Vector3f (3 x float)
+// min_cells: ioj::sim::collision::CellCoord (3 x std::int32_t)
+// max_cells: ioj::sim::collision::CellCoord (3 x std::int32_t)
 // entity_ids: EntityId
 struct EntityCellData
     : soa_storage_detail::OwnerRowOperations<

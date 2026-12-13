@@ -88,7 +88,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // types: ioj::sim::EntityType
 // offsets: std::int32_t
 // counts: LevelEventCount
@@ -199,14 +199,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (7 logical, 11 physical):
 // entity_indices: ioj::sim::LevelEntityRef
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// rotations_pitches: float
-// rotations_yaws: float
-// rotations_rolls: float
+// locations: Vector3f (3 x float)
+// rotations: Rotator3f (3 x float)
 // teams: ::ioj::Team
 // healths: Health
 // initial_fighter_spawn_delays: ioj::NonNegativeFinite<float>
@@ -312,14 +308,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (6 logical, 10 physical):
 // entity_indices: ioj::sim::LevelEntityRef
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// rotations_pitches: float
-// rotations_yaws: float
-// rotations_rolls: float
+// locations: Vector3f (3 x float)
+// rotations: Rotator3f (3 x float)
 // teams: ::ioj::Team
 // healths: Health
 // laser_damages: ioj::NonNegative<std::int32_t>

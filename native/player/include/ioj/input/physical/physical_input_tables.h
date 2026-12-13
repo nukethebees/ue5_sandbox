@@ -86,7 +86,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (4 logical, 4 physical):
 // keys: ioj::PhysicalKey
 // modifiers: ioj::host::Modifiers
 // states: ioj::ButtonState
@@ -167,7 +167,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (4 logical, 4 physical):
 // positions: ioj::Vector2f
 // keys: ioj::PhysicalKey
 // states: ioj::ButtonState
@@ -244,7 +244,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // keys: ioj::PhysicalKey
 // positions: float
 struct PhysicalAxesRows
@@ -319,7 +319,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // positions: ioj::Vector2f
 // deltas: ioj::Vector2f
 struct PhysicalMotionsRows
@@ -394,7 +394,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // positions: ioj::Vector2f
 // steps: float
 struct PhysicalWheelsRows

@@ -245,50 +245,30 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (27 logical, 47 physical):
 // entity_ids: EntityId
 // integral_biases: std::uint32_t
 // float_biases: float
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// desired_move_locations_xs: float
-// desired_move_locations_ys: float
-// desired_move_locations_zs: float
-// aim_directions_xs: float
-// aim_directions_ys: float
-// aim_directions_zs: float
-// planned_aim_directions_xs: float
-// planned_aim_directions_ys: float
-// planned_aim_directions_zs: float
-// desired_aiming_directions_xs: float
-// desired_aiming_directions_ys: float
-// desired_aiming_directions_zs: float
-// movement_directions_xs: float
-// movement_directions_ys: float
-// movement_directions_zs: float
-// velocities_xs: float
-// velocities_ys: float
-// velocities_zs: float
+// locations: Vector3f (3 x float)
+// desired_move_locations: Vector3f (3 x float)
+// aim_directions: Vector3f (3 x float)
+// planned_aim_directions: Vector3f (3 x float)
+// desired_aiming_directions: Vector3f (3 x float)
+// movement_directions: Vector3f (3 x float)
+// velocities: Vector3f (3 x float)
 // move_distances: float
 // teams: ::ioj::Team
 // navigation_update_countdowns_remaining_ticks: std::int16_t
 // navigation_update_countdowns_periods: std::int16_t
-// separation_steering_xs: float
-// separation_steering_ys: float
-// separation_steering_zs: float
+// separation_steering: Vector3f (3 x float)
 // navigation_risk_tiers: ioj::sim::fighters::NavigationRiskCode
 // navigation_lower_risk_scan_counts: ioj::sim::fighters::NavigationScanCount
 // avoidance_choice_indices: ioj::sim::fighters::AvoidanceChoice
 // avoidance_clear_scan_counts: ioj::sim::fighters::NavigationScanCount
 // attack_cooldowns: std::int16_t
 // target_ids: EntityId
-// target_locations_xs: float
-// target_locations_ys: float
-// target_locations_zs: float
-// target_velocities_xs: float
-// target_velocities_ys: float
-// target_velocities_zs: float
+// target_locations: Vector3f (3 x float)
+// target_velocities: Vector3f (3 x float)
 // intercept_times: float
 // target_distance_sq: float
 // target_radii: float

@@ -103,7 +103,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (1 logical, 1 physical):
 // count: std::uint32_t
 struct Counts
     : soa_storage_detail::OwnerRowOperations<
@@ -192,7 +192,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (1 logical, 1 physical):
 // others: ioj::native_soa_fixture::PointerB*
 struct PointerA
     : soa_storage_detail::OwnerRowOperations<
@@ -263,7 +263,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (1 logical, 1 physical):
 // others: ioj::native_soa_fixture::PointerA*
 struct PointerB
     : soa_storage_detail::OwnerRowOperations<
@@ -334,7 +334,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (1 logical, 1 physical):
 // records: ioj::native_soa_fixture::MixedRecord*
 struct MixedRows
     : soa_storage_detail::OwnerRowOperations<
@@ -417,7 +417,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // pairs: ioj::native_soa_fixture::Pair
 // pointers: ioj::native_soa_fixture::Node*
 struct PairRows
@@ -493,7 +493,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // xs: float
 // ys: float
 // zs: float
@@ -720,14 +720,16 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 7 physical):
 // values: std::int32_t
-// positions_xs: float
-// positions_ys: float
-// positions_zs: float
-// velocities_xs: float
-// velocities_ys: float
-// velocities_zs: float
+// positions:
+//   xs: float
+//   ys: float
+//   zs: float
+// velocities:
+//   xs: float
+//   ys: float
+//   zs: float
 struct SingleRows
     : soa_storage_detail::OwnerRowOperations<
           SingleRows,
@@ -834,17 +836,21 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (6 logical, 12 physical):
 // bytes: std::uint8_t
-// odd_first: OddBytes
-// odd_second: OddBytes
+// odd:
+//   first: OddBytes
+//   second: OddBytes
 // aligned32: Aligned32
-// nested_starts_xs: float
-// nested_starts_ys: float
-// nested_starts_zs: float
-// nested_ends_xs: float
-// nested_ends_ys: float
-// nested_ends_zs: float
+// nested:
+//   starts:
+//     xs: float
+//     ys: float
+//     zs: float
+//   ends:
+//     xs: float
+//     ys: float
+//     zs: float
 // aligned64: Aligned64
 // aligned256: Aligned256
 struct SingleAlignmentRows
@@ -1051,11 +1057,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 4 physical):
 // values: float
 // masks: ApiMask
-// positions_xs: float
-// positions_ys: float
+// positions: ioj::native_soa_fixture::ApiPair (2 x float)
 struct NATIVE_SOA_FIXTURE_API ApiOwner
     : soa_storage_detail::OwnerRowOperations<
           ApiOwner,
@@ -1154,7 +1159,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // xs: float
 // ys: float
 struct EquivalentOwner
@@ -1248,7 +1253,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // horizontal: float
 // vertical: float
 // depth: float
