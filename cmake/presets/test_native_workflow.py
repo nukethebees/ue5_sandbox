@@ -577,7 +577,7 @@ cmake_language(DEFER CALL check_simulation_policy)
         environment["LLVM_ROOT"] = str(build / "different ambient LLVM")
         result = subprocess.run(
             [*workflow["command"],
-             "NativeWorkflowTests.test_compile_options_do_not_require_an_executable_link"],
+             "NativeWorkflowTests.test_negative_compile_requires_the_expected_diagnostic"],
             env=environment, capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
