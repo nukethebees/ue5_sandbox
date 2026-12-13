@@ -62,7 +62,6 @@ constexpr auto s7_record_constructors() -> std::string_view {
 (define presentation (ioj-constructor :presentation #(:team-colours :aiming-cursor :collision-visualization :gpu-sparks :player-ship :mine-explosion :missile-explosion :laser-projectiles :fighter-debug-targets :fighter-debug-locations :turret-debug-targets :turret-debug-entities :turrets :fighters :capital-ships :entity-overlay) #f))
 (define profile (ioj-constructor :profile #(:version :metadata :score-records) #f))
 (define profile-metadata (ioj-constructor :profile-metadata #(:profile-id :display-name :created-at) #f))
-(define radar (ioj-constructor :radar #(:combat-range :tactical-range :maximum-range :combat-display-radius :grid-opacity :core-cell-radius :combat-cell-radius :tactical-cell-radius :strategic-cell-radius :glyph-size-scale) #f))
 (define resolution (ioj-constructor :resolution #(:width :height) #t))
 (define score (ioj-constructor :score #(:date :level-name :team :outcome :end-reason :kills :time-seconds) #f))
 (define selection (ioj-constructor :selection #(:version :active-profile-id) #f))
