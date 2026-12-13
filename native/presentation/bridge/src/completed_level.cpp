@@ -6,18 +6,20 @@ namespace ioj::bridge {
 auto completed_level(sim::LevelSim const& simulation, sim::LevelResult const& result)
     -> profiles::CompletedLevel {
     auto const* player{simulation.player_ship_simulation()};
-    auto const outcome{!result.winner
-                           ? LevelOutcome::Stopped
-                           : (!player || player->team == *result.winner ? LevelOutcome::Victory
-                                                                        : LevelOutcome::Defeat)};
+    auto const team{player
+                        ? std::optional{simulation.entity_ledger().team(player->unique_entity_id)}
+                        : std::nullopt};
+    auto const outcome{!result.winner ? LevelOutcome::Stopped
+                                      : (!team || *team == *result.winner ? LevelOutcome::Victory
+                                                                          : LevelOutcome::Defeat)};
     return profiles::CompletedLevel{
         simulation.level_metadata(),
         result.reason,
         result.winner,
-        player ? std::optional{player->team} : std::nullopt,
+        team,
         outcome,
         Duration::make(sim::simulation_time(result.tick, simulation.clock().tick_period())),
-        player ? simulation.entity_ledger().count_kills(player->team) : 0};
+        team ? simulation.entity_ledger().count_kills(*team) : 0};
 }
 
 }

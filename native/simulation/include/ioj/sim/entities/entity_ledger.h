@@ -7,8 +7,10 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/health.h>
 
+#include <cassert>
 #include <limits>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj::sim {
@@ -20,6 +22,7 @@ class EntityLedger {
 
     explicit EntityLedger(std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
 
+    void record_spawns(EntityType type, std::span<EntityId> ids);
     // Require equally sized columns and output IDs. Do not borrow inputs from this ledger.
     void record_spawns(EntityType type,
                        std::span<Team const> teams,
@@ -45,6 +48,16 @@ class EntityLedger {
         return id.is_valid() && id.index() < issued_counts_[id.entity_type()];
     }
     auto issued_counts() const noexcept -> EntityTypeSizes const& { return issued_counts_; }
+    auto team(EntityId id) const -> Team {
+        assert(is_hull(id.entity_type()));
+        return history_.teams()[require_history_index(id)];
+    }
+    auto teams(EntityType type) const -> std::span<Team const> {
+        if (!is_hull(type)) {
+            return {};
+        }
+        return history_.teams().subspan(entity_identity_offsets[type], issued_counts_[type]);
+    }
     auto kills(EntityId id) const -> KillCount;
     auto count_alive() const noexcept -> std::int32_t { return statistics_.alive_count(); }
     auto count_alive_per_team_and_type() const noexcept -> EntityCounts const& {
