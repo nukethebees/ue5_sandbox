@@ -13,7 +13,8 @@ struct IndexedRows {
         : rows{&memory} {}
     auto append(std::uint32_t slot) -> Entry& {
         assert(slot == rows.size());
-        return rows.emplace_back();
+        rows.emplace_back();
+        return rows[slot];
     }
     std::pmr::vector<Entry> rows;
 };

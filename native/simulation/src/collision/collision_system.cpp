@@ -43,7 +43,7 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     CollisionGridEntities entities{level.capitals().get_entities(),
                                    level.fighters().entities(),
                                    level.turrets().get_entities(),
-                                   level.entity_tables().health};
+                                   level.entity_tables()};
     entities.missiles = level.missiles();
     entities.mines = level.mines();
     if (auto const* player{level.player()}) {

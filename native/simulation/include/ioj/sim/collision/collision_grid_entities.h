@@ -1,6 +1,6 @@
 #pragma once
 #include <ioj/sim/capital_ships/capital_entity_data.h>
-#include <ioj/sim/entities/health_table.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/mine_entities.h>
 #include <ioj/sim/missile_entities.h>
@@ -18,7 +18,7 @@ struct CollisionGridEntities {
     CapitalEntityData::CompactConstView capitals;
     FighterEntityData::CompactConstView fighters;
     TurretEntityData::CompactConstView turrets;
-    HealthTable const& health;
+    EntityTables const& tables;
     std::optional<PlayerSpatialData> player{};
     MineEntities::CompactConstView mines{};
     MissileEntities::CompactConstView missiles{};

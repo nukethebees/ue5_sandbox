@@ -430,6 +430,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto const teams{data.teams()};
     auto const aim_directions{data.view_aim_directions().resolve()};
     auto const entity_ids{data.entity_ids()};
+    auto const orientations{shared.turning.values.const_view().view_current().resolve()};
 
     for (std::uint32_t row{}; row < fire_count; ++row) {
         auto const index{pending_fire_indices[row]};
@@ -437,7 +438,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
         set_vector(laser_locations,
                    row,
                    vector_at(locations, index) + direction * config_.settings.fire_point_distance);
-        laser_rotations.set(row, quaternion_from_forward(direction));
+        laser_rotations.set(
+            row, orientations[shared.fighter_lookup.rows[entity_ids[index].index()].turning]);
         set_vector(laser_velocities, row, vector_at(velocities, index));
         laser_ids[row] = entity_ids[index];
         laser_sources[row] = {teams[index], EntityType::Fighter};

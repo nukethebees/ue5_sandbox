@@ -77,11 +77,33 @@ struct CollisionAgentStorage {
             default:
                 std::unreachable();
         }
+        orient(id, rotation);
         return id;
+    }
+
+    void orient(EntityId id, Rotator3f rotation) {
+        auto& shared{entity_tables.shared};
+        auto const fixed{shared.fixed.values.view().view_orientations().resolve()};
+        auto const q{to_quaternion(rotation)};
+        switch (id.entity_type()) {
+            case EntityType::Fighter:
+                shared.turning.values.view().view_current().resolve().set(
+                    shared.fighter_lookup.rows[id.index()].turning, q);
+                break;
+            case EntityType::CapitalShip:
+                fixed.set(shared.capital_ship_lookup.rows[id.index()].fixed, q);
+                break;
+            case EntityType::Turret:
+                fixed.set(shared.turret_lookup.rows[id.index()].fixed, q);
+                break;
+            default:
+                break;
+        }
     }
 
     void set(EntityId id, Vector3f location, Rotator3f rotation, Health::value_type health_value) {
         Health const health{health_value};
+        orient(id, rotation);
         auto const row{find_row(id)};
         assert(row != EntityInstanceHandle::invalid_value);
         switch (id.entity_type()) {
@@ -230,7 +252,7 @@ struct CollisionAgentStorage {
                                  {capitals.const_view(),
                                   fighters.const_view(),
                                   turrets.const_view(),
-                                  health_table,
+                                  entity_tables,
                                   player_spatial()});
     }
 

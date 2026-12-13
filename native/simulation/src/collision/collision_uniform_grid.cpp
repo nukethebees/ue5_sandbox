@@ -112,7 +112,9 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
     SANDBOX_PROFILE_SCOPE("CollisionUniformGrid::rebuild_entity_grid");
     begin_entity_grid();
     auto& storage{entity_storage_};
-    auto const& [capitals, fighters, turrets, health, player, mines, missiles]{entities};
+    auto const& [capitals, fighters, turrets, tables, player, mines, missiles]{entities};
+    auto const& health{tables.health};
+    auto const& shared{tables.shared};
     auto const max_entity_count{static_cast<std::uint64_t>(capitals.num()) + fighters.num() +
                                 turrets.num() + missiles.num() + mines.num() + (player ? 1u : 0u)};
     assert(max_entity_count <= EntityCellData::max_capacity);
@@ -164,7 +166,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                  mines.entity_ids(),
                  mines.view_locations().resolve(),
                  {},
-                 [](std::uint32_t) { return to_quaternion(Rotator3f{}); });
+                 [](std::uint32_t) { return Quaternion4f{}; });
     auto const missile_directions{missiles.view_directions().resolve()};
     append_batch(EntityType::Missile,
                  missiles.entity_ids(),
@@ -173,25 +175,31 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                  [missile_directions](std::uint32_t row) {
                      return quaternion_from_forward(missile_directions[row]);
                  });
-    auto const capital_rotations{capitals.view_rotations().resolve()};
+    auto const fixed{shared.fixed.values.const_view().view_orientations().resolve()};
     append_batch(EntityType::CapitalShip,
                  capitals.entity_ids(),
                  capitals.view_locations().resolve(),
                  health.const_view<EntityType::CapitalShip>(),
-                 [capital_rotations](std::uint32_t row) { return capital_rotations[row]; });
-    auto const turret_rotations{turrets.view_rotations().resolve()};
+                 [&](std::uint32_t row) {
+                     auto const id{capitals.entity_ids()[row]};
+                     return fixed[shared.capital_ship_lookup.rows[id.index()].fixed];
+                 });
     append_batch(EntityType::Turret,
                  turrets.entity_ids(),
                  turrets.view_locations().resolve(),
                  health.const_view<EntityType::Turret>(),
-                 [turret_rotations](std::uint32_t row) { return turret_rotations[row]; });
-    auto const fighter_directions{fighters.view_aim_directions().resolve()};
+                 [&](std::uint32_t row) {
+                     auto const id{turrets.entity_ids()[row]};
+                     return fixed[shared.turret_lookup.rows[id.index()].fixed];
+                 });
+    auto const turning{shared.turning.values.const_view().view_current().resolve()};
     append_batch(EntityType::Fighter,
                  fighters.entity_ids(),
                  fighters.view_locations().resolve(),
                  health.const_view<EntityType::Fighter>(),
-                 [fighter_directions](std::uint32_t row) {
-                     return quaternion_from_forward(fighter_directions[row]);
+                 [&](std::uint32_t row) {
+                     auto const id{fighters.entity_ids()[row]};
+                     return turning[shared.fighter_lookup.rows[id.index()].turning];
                  });
 
     storage.rebuild_entity_data.set_num(output_row);

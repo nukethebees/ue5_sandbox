@@ -16,6 +16,9 @@ inline void update_orientations(TurningOrientations& table) {
         for (auto i{first}; i < end; ++i) {
             auto const a{current[i]};
             auto const b{desired[i]};
+            if (a == b) {
+                continue;
+            }
             auto const product{dot(a, b)};
             auto const cosine{std::abs(product)};
             auto left{1.f - fractions[i]};
