@@ -10,7 +10,6 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 * Do not preserve old implementations or APIs solely because they exist. Aggressively make changes.
 * Removal means removing the old path, not renaming it. Replace experimental workflows without obsolete
   wrappers, fallback execution or duplicate configuration unless compatibility is requested.
-* Make all edits before entering the build/test cycle.
 * Do not make workarounds for issues such as failing builds. Issues must have proper fixes, not hacky workarounds.
 
 ### Explicit dependencies
@@ -21,7 +20,10 @@ changes. Persistent non-owning dependencies require explicit approval.
 
 # Repository workflow
 
-* Commit incrementally in small, easily reviewed commits. Report commit hashes. Do not bundle changes.
+* For each small, reviewable change, edit, format, commit and move on. Report commit hashes.
+* Finish and commit all planned edits before running builds or tests. Run generation and
+  validation once for the whole task, never per commit. Format and commit generated changes
+  together. Rebuild or rerun checks only as needed to verify fixes.
 * Run one simple shell command per invocation. 
 * Report additions, deletions and net changes separately for handwritten/generated files.
 * Answer maintainer questions and any issues concisely in a task's final response.
