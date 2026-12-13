@@ -42,38 +42,34 @@ void EntityTables::add_defaulted(EntityRuns const& batch) {
 }
 
 void EntityTables::add_hulls(EntityType type, std::span<EntityId const> ids) {
-    storage_.health.add_defaulted(type, ids);
-    storage_.teams.add_defaulted(type, ids);
+    health_.add_defaulted(type, ids);
+    teams_.add_defaulted(type, ids);
 }
 
 void EntityTables::add_fighters(std::span<EntityId const> ids) {
     add_hulls(EntityType::Fighter, ids);
-    dense_[EntityType::Fighter].add_defaulted(
-        ids, storage_.motion.block(EntityType::Fighter), storage_.turning);
+    dense_[EntityType::Fighter].add_defaulted(ids, motion_[EntityType::Fighter], turning_);
 }
 
 void EntityTables::add_capitals(std::span<EntityId const> ids) {
     add_hulls(EntityType::CapitalShip, ids);
     dense_[EntityType::CapitalShip].add_defaulted(
-        ids,
-        storage_.stationary.block(EntityType::CapitalShip),
-        storage_.fixed.block(EntityType::CapitalShip));
+        ids, stationary_[EntityType::CapitalShip], fixed_[EntityType::CapitalShip]);
 }
 
 void EntityTables::add_turrets(std::span<EntityId const> ids) {
     add_hulls(EntityType::Turret, ids);
-    dense_[EntityType::Turret].add_defaulted(ids,
-                                             storage_.stationary.block(EntityType::Turret),
-                                             storage_.fixed.block(EntityType::Turret));
+    dense_[EntityType::Turret].add_defaulted(
+        ids, stationary_[EntityType::Turret], fixed_[EntityType::Turret]);
 }
 
 void EntityTables::add_missiles(std::span<EntityId const> ids) {
     dense_[EntityType::Missile].add_defaulted(
-        ids, storage_.motion.block(EntityType::Missile), storage_.fixed.block(EntityType::Missile));
+        ids, motion_[EntityType::Missile], fixed_[EntityType::Missile]);
 }
 
 void EntityTables::add_mines(std::span<EntityId const> ids) {
-    dense_[EntityType::Mine].add_defaulted(ids, storage_.stationary.block(EntityType::Mine));
+    dense_[EntityType::Mine].add_defaulted(ids, stationary_[EntityType::Mine]);
 }
 
 void EntityTables::remove(EntityRuns const& batch,
@@ -110,45 +106,34 @@ void EntityTables::remove(EntityRuns const& batch,
 void EntityTables::remove_fighters(FighterEntityData& owner,
                                    std::span<EntityId const> ids,
                                    std::pmr::memory_resource& scratch) {
-    dense_[EntityType::Fighter].retire(
-        owner, ids, scratch, storage_.motion.block(EntityType::Fighter), storage_.turning);
+    dense_[EntityType::Fighter].retire(owner, ids, scratch, motion_[EntityType::Fighter], turning_);
 }
 
 void EntityTables::remove_capitals(CapitalEntityData& owner,
                                    std::span<EntityId const> ids,
                                    std::pmr::memory_resource& scratch) {
-    dense_[EntityType::CapitalShip].retire(owner,
-                                           ids,
-                                           scratch,
-                                           storage_.stationary.block(EntityType::CapitalShip),
-                                           storage_.fixed.block(EntityType::CapitalShip));
+    dense_[EntityType::CapitalShip].retire(
+        owner, ids, scratch, stationary_[EntityType::CapitalShip], fixed_[EntityType::CapitalShip]);
 }
 
 void EntityTables::remove_turrets(TurretEntityData& owner,
                                   std::span<EntityId const> ids,
                                   std::pmr::memory_resource& scratch) {
-    dense_[EntityType::Turret].retire(owner,
-                                      ids,
-                                      scratch,
-                                      storage_.stationary.block(EntityType::Turret),
-                                      storage_.fixed.block(EntityType::Turret));
+    dense_[EntityType::Turret].retire(
+        owner, ids, scratch, stationary_[EntityType::Turret], fixed_[EntityType::Turret]);
 }
 
 void EntityTables::remove_missiles(MissileEntities& owner,
                                    std::span<EntityId const> ids,
                                    std::pmr::memory_resource& scratch) {
-    dense_[EntityType::Missile].retire(owner,
-                                       ids,
-                                       scratch,
-                                       storage_.motion.block(EntityType::Missile),
-                                       storage_.fixed.block(EntityType::Missile));
+    dense_[EntityType::Missile].retire(
+        owner, ids, scratch, motion_[EntityType::Missile], fixed_[EntityType::Missile]);
 }
 
 void EntityTables::remove_mines(MineEntities& owner,
                                 std::span<EntityId const> ids,
                                 std::pmr::memory_resource& scratch) {
-    dense_[EntityType::Mine].retire(
-        owner, ids, scratch, storage_.stationary.block(EntityType::Mine));
+    dense_[EntityType::Mine].retire(owner, ids, scratch, stationary_[EntityType::Mine]);
 }
 
 void EntityTables::gather_motion(EntityTypeRun const& run,
@@ -188,7 +173,8 @@ void EntityTables::scatter_motion(EntityRuns const& batch,
                                   vectors3f::ConstView velocities) {
     assert(batch.ids.size() == positions.num() && positions.num() == velocities.num());
     for (auto const& run : batch.populated()) {
-        auto& block{storage_.motion.block(run.type)};
+        assert(is_moving(run.type));
+        auto& block{motion_[run.type]};
         dense_[run.type].scatter(run, positions, velocities, block.view());
     }
 }

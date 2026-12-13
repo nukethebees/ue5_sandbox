@@ -1,10 +1,12 @@
 #pragma once
 #include <ioj/enum_array.h>
 #include <ioj/sim/entities/dense_order.h>
+#include <ioj/sim/entities/direct_hull_table.h>
 #include <ioj/sim/entities/entity_runs.h>
-#include <ioj/sim/entities/simulation_tables.h>
+#include <ioj/sim/entities/spatial_columns.h>
 #include <ioj/sim/tasks/executor_table.h>
 
+#include <cassert>
 #include <cstdint>
 #include <memory_resource>
 #include <span>
@@ -19,39 +21,45 @@ struct MineEntities;
 struct EntityTables {
     explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : executors{memory}
-        , storage_{.motion{memory},
-                   .stationary{memory},
-                   .turning{memory},
-                   .fixed{memory},
-                   .health{memory},
-                   .teams{memory}}
+        , motion_{make_enum_array<EntityType>([&memory] { return Motion{memory}; })}
+        , stationary_{make_enum_array<EntityType>([&memory] { return Vectors3f{memory}; })}
+        , turning_{memory}
+        , fixed_{make_enum_array<EntityType>([&memory] { return Quaternion4fs{memory}; })}
+        , health_{memory}
+        , teams_{memory}
         , dense_{make_enum_array<EntityType>([&memory] { return DenseOrder{memory}; })} {}
 
-    auto health(this auto& self, EntityId id) -> decltype(auto) {
-        return self.storage_.health.get(id);
-    }
-    auto team(EntityId id) const -> Team { return storage_.teams.get(id); }
-    auto healths(this auto& self) -> auto& { return self.storage_.health; }
-    auto teams(this auto& self) -> auto& { return self.storage_.teams; }
+    auto health(this auto& self, EntityId id) -> decltype(auto) { return self.health_.get(id); }
+    auto team(EntityId id) const -> Team { return teams_.get(id); }
+    auto healths(this auto& self) -> auto& { return self.health_; }
+    auto teams(this auto& self) -> auto& { return self.teams_; }
 
     auto motion(this auto& self, EntityType type) {
-        return self.storage_.motion.block(type).view();
+        assert(is_moving(type));
+        return self.motion_[type].view();
     }
-    auto turning(this auto& self) { return self.storage_.turning.view(); }
+    auto turning(this auto& self) { return self.turning_.view(); }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
             return self.motion(type).view_locations().resolve();
         }
-        return self.storage_.stationary.block(type).view().resolve();
+        assert(is_stationary(type));
+        return self.stationary_[type].view().resolve();
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
             return self.turning().view_current().resolve();
         }
-        return self.storage_.fixed.block(type).view().resolve();
+        assert(is_fixed_orientation(type));
+        return self.fixed_[type].view().resolve();
     }
     void for_each_motion(this auto& self, auto visit) {
-        self.storage_.motion.for_each_block(visit);
+        for (auto const type : entity_type_moving_values) {
+            auto const rows{self.motion(type)};
+            if (!rows.is_empty()) {
+                visit(rows);
+            }
+        }
     }
 
     auto contains(EntityId id) const -> bool {
@@ -128,7 +136,7 @@ struct EntityTables {
                                   std::span<std::uint8_t const> launched,
                                   auto visit) const {
         auto const from_carrier{dense_[EntityType::Fighter].bind(launched)};
-        auto const team_for{storage_.teams.bind(EntityType::Fighter)};
+        auto const team_for{teams_.bind(EntityType::Fighter)};
         for (auto const id : ids) {
             visit(team_for(id), from_carrier(id));
         }
@@ -154,7 +162,12 @@ struct EntityTables {
     void add_missiles(std::span<EntityId const> ids);
     void add_mines(std::span<EntityId const> ids);
 
-    SimulationTables storage_;
+    EnumArray<Motion, EntityType> motion_;
+    EnumArray<Vectors3f, EntityType> stationary_;
+    TurningOrientations turning_;
+    EnumArray<Quaternion4fs, EntityType> fixed_;
+    DirectHealthTable health_;
+    DirectTeamTable teams_;
     // Each type's add/remove functions select which columns share its simulation owner's order.
     EnumArray<DenseOrder, EntityType> dense_;
 };

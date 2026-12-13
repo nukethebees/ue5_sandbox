@@ -128,25 +128,11 @@
     (member desired nested @native_quaternion_4fs)
     (member fractions array float)))
 
-(schema simulation_tables
-  :header "native/simulation/include/ioj/sim/entities/simulation_tables.h"
-  :namespace ioj::sim
-  :prelude #cpp{#include <ioj/sim/entities/direct_hull_table.h>
-#include <ioj/sim/entities/partitioned_table.h>}cpp#
-  (record SimulationTables
-    (member motion MotionTable)
-    (member stationary StationaryTable)
-    (member turning TurningOrientations)
-    (member fixed FixedOrientationTable)
-    (member health DirectHealthTable)
-    (member teams DirectTeamTable)
-    (projections (cpp))))
-
 (schema display_rows
   :header "native/presentation/bridge/include/ioj/bridge/display_rows.h"
   :namespace ioj::bridge
   (struct HullDisplayRows (member healths array @native_health) (member teams array @native_team)))
 
-(export display_rows spatial_columns simulation_tables fighters_soa capital_ships_soa
-  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
-  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)
+(export display_rows spatial_columns fighters_soa capital_ships_soa lasers_soa_spawn_requests
+  lasers_soa_entities missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa
+  turrets_soa laser_hit_details)
