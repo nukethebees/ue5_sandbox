@@ -19,17 +19,23 @@
       :display-name "Player Ship"
       :serialized-name "player_ship"
       :groups (damageable hull))
-    (value Turret :display-name "Turret" :serialized-name "turret" :groups (damageable hull))
+    (value Turret
+      :display-name "Turret"
+      :serialized-name "turret"
+      :groups (damageable hull stationary fixed_orientation))
     (value CapitalShip
       :display-name "Capital Ship"
       :serialized-name "capital_ship"
-      :groups (damageable hull))
+      :groups (damageable hull stationary fixed_orientation))
     (value Fighter
       :display-name "Capital Ship Fighter"
       :serialized-name "capital_ship_fighter"
-      :groups (damageable hull))
-    (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable))
-    (value Missile :display-name "Missile" :serialized-name "missile" :groups (damageable))
+      :groups (damageable hull moving turning))
+    (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable stationary))
+    (value Missile
+      :display-name "Missile"
+      :serialized-name "missile"
+      :groups (damageable moving fixed_orientation))
     (projections (cpp))))
 
 (export native_entity_type)
