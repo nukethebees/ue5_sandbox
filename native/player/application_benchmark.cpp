@@ -37,17 +37,15 @@ auto Application::run_benchmark_launch(LaunchRequest request,
                                        std::chrono::steady_clock::time_point& previous_input)
     -> std::expected<bool, ErrorHandle> {
     auto const options{simulation_benchmark::options_for_run(args.benchmark, run_index++)};
-    if (auto result{run_level_session(
-            std::move(request), &options, arena, incoming, next_work, previous_input)};
+    if (auto result{
+            run_level_session(request, &options, arena, incoming, next_work, previous_input)};
         !result) {
         return std::unexpected{result.error()};
     }
     if (run_index == simulation_benchmark::run_count(args.benchmark)) {
         return true;
     }
-    if (auto next{queue_direct_launch(args)}; !next) {
-        return std::unexpected{next.error()};
-    }
+    work_.launch(request);
     return false;
 }
 auto Application::run_rendered_benchmark(ActiveLevel& level,
