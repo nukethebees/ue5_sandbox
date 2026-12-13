@@ -26,7 +26,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -38,21 +37,12 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.kinds(),
-                    source.indices(),
-                    source.locations(),
-                    source.rotations(),
-                    source.teams(),
-                    source.ids());
-    }
-    auto kinds(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto indices(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto locations(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto rotations(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto teams(this ColumnReceiver auto&& self) { return column_at<4>(self); }
-    auto ids(this ColumnReceiver auto&& self) { return column_at<5>(self); }
+    auto kinds(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto indices(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto locations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto rotations(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
+    auto ids(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
 };
 
 /* **************************************** */
@@ -76,6 +66,15 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t rotations_column{3ULL};
     static constexpr std::size_t teams_column{4ULL};
     static constexpr std::size_t ids_column{5ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.kinds(),
+                    source.indices(),
+                    source.locations(),
+                    source.rotations(),
+                    source.teams(),
+                    source.ids());
+    }
 };
 
 /* **************************************** */

@@ -6,6 +6,8 @@
 #include <span>
 
 TEST(ResolvedView, SlicesIndependentColumns) {
+    static_assert(sizeof(ioj::vectors3f::CompactView) == 16);
+    static_assert(sizeof(ioj::vectors3f::View) == 32);
     std::array<float, 2> xs{1.f, 2.f};
     std::array<float, 2> ys{3.f, 4.f};
     std::array<float, 2> zs{5.f, 6.f};

@@ -23,7 +23,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -34,13 +33,9 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.xs(), source.ys(), source.zs());
-    }
-    auto xs(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto ys(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto zs(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto xs(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto ys(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto zs(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     using equivalent_type = Vector3f;
     auto operator[](this auto const& self, std::uint32_t index) -> equivalent_type {
         assert((index < self.num()));
@@ -71,6 +66,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t xs_column{0ULL};
     static constexpr std::size_t ys_column{1ULL};
     static constexpr std::size_t zs_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.xs(), source.ys(), source.zs());
+    }
 };
 
 /* **************************************** */

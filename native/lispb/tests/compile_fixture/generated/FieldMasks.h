@@ -40,7 +40,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -51,12 +50,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.masks(), source.values());
-    }
-    auto masks(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto values(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -77,6 +72,10 @@ struct View
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.masks(), source.values());
+    }
 };
 
 /* **************************************** */
@@ -122,7 +121,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -133,13 +131,9 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.masks(), source.values(), source.tail());
-    }
-    auto masks(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto values(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto tail(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto tail(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -161,6 +155,10 @@ struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
     static constexpr std::size_t tail_column{2ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.masks(), source.values(), source.tail());
+    }
 };
 
 /* **************************************** */
@@ -205,7 +203,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -216,12 +213,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.masks(), source.values());
-    }
-    auto masks(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto values(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -242,6 +235,10 @@ struct View
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.masks(), source.values());
+    }
 };
 
 /* **************************************** */
@@ -286,7 +283,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -297,12 +293,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.masks(), source.values());
-    }
-    auto masks(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto values(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -323,6 +315,10 @@ struct View
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.masks(), source.values());
+    }
 };
 
 /* **************************************** */
@@ -367,7 +363,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -378,12 +373,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.masks(), source.values());
-    }
-    auto masks(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto values(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -404,6 +395,10 @@ struct View
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.masks(), source.values());
+    }
 };
 
 /* **************************************** */
@@ -448,7 +443,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -459,12 +453,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.masks(), source.values());
-    }
-    auto masks(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto values(this ColumnReceiver auto&& self) { return column_at<1>(self); }
+    auto masks(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto values(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -485,6 +475,10 @@ struct View
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t masks_column{0ULL};
     static constexpr std::size_t values_column{1ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.masks(), source.values());
+    }
 };
 
 /* **************************************** */

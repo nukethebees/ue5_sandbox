@@ -22,7 +22,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -36,21 +35,11 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& emission_directions_view{source.view_emission_directions()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    emission_directions_view.xs(),
-                    emission_directions_view.ys(),
-                    emission_directions_view.zs(),
-                    source.sources());
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_emission_directions(this ColumnReceiver auto&& self) {
+        return Columns::column<1>(self);
     }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_emission_directions(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto sources(this ColumnReceiver auto&& self) { return column_at<2>(self); }
+    auto sources(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -75,6 +64,18 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t emission_directions_ys_column{4ULL};
     static constexpr std::size_t emission_directions_zs_column{5ULL};
     static constexpr std::size_t sources_column{6ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& locations_view{source.view_locations()};
+        auto const& emission_directions_view{source.view_emission_directions()};
+        return func(locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    emission_directions_view.xs(),
+                    emission_directions_view.ys(),
+                    emission_directions_view.zs(),
+                    source.sources());
+    }
 };
 
 /* **************************************** */

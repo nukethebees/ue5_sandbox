@@ -41,7 +41,8 @@ class SingleAllocationEmitter : public CppIRBuilder {
     /* **************************************** */
     // Lowering
     /* **************************************** */
-    auto emit_single_allocation_layout(SingleAllocationModel const& model) -> Nodes {
+    auto emit_single_allocation_layout(LoweringContext& ctx, SingleAllocationModel const& model)
+        -> Nodes {
         auto const& selected{model.columns};
         auto const base{template_type(
             named_type("Pointers::apply"),
@@ -56,6 +57,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
             children.add(constexpr_member(
                 std_types().size_t, store_text(selected[index].name + "_column"), literal(index)));
         }
+        children.new_lines(1).add(source_columns(ctx, model));
         auto const layout{add_record({.name = this->name(store_text("Layout")),
                                       .children = children.build(),
                                       .bases = {base}})};
@@ -71,8 +73,6 @@ class SingleAllocationEmitter : public CppIRBuilder {
         result
             .add(using_import(
                 named_type("ioj::soa_storage_detail::ColumnReceiver", NameOrigin::global)))
-            .new_lines(1)
-            .add(using_import(named_type("ioj::soa_storage_detail::column_at", NameOrigin::global)))
             .new_lines(2)
             .append(section_header("Columns"))
             .new_lines(1)
@@ -182,7 +182,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
                            {dependency("SchemaColumns", "ioj/single_allocation/column_types.h")}),
                 types));
     }
-    auto schema_node(LoweringContext& ctx, SingleAllocationModel const& model) -> NodeId {
+    auto source_columns(LoweringContext& ctx, SingleAllocationModel const& model) -> NodeId {
         auto body{node_list()};
         std::vector<Syntax> arguments;
         auto collect = [&](auto&& self,
@@ -216,15 +216,17 @@ class SingleAllocationEmitter : public CppIRBuilder {
             .template_declaration =
                 template_declaration({type_template_parameter(store_text("Columns")),
                                       type_template_parameter(store_text("Func"))})};
+        return header_function(add_function(function));
+    }
+    auto schema_node(LoweringContext& ctx, SingleAllocationModel const& model) -> NodeId {
         auto const schema{model.schema};
         auto const& members{ctx.declarations.soa_members};
         auto children{node_list()};
-        children.add(header_function(add_function(function))).new_lines(1);
         std::size_t index{};
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
             auto const name{(members.kind[member] == SoaMemberKind::nested ? "view_" : "") +
                             ctx.text(members.name[member])};
-            auto const access{template_call(this->name("column_at"),
+            auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
             FunctionDefinition const accessor{
@@ -334,7 +336,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
 
 auto emit_single_allocation_layout(LoweringContext& ctx, SingleAllocationModel const& model)
     -> Nodes {
-    return SingleAllocationEmitter{ctx.ir}.emit_single_allocation_layout(model);
+    return SingleAllocationEmitter{ctx.ir}.emit_single_allocation_layout(ctx, model);
 }
 auto emit_resolved_views(LoweringContext& ctx,
                          SingleAllocationModel const& model,

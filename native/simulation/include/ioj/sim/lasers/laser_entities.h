@@ -25,7 +25,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using soa_storage_detail::column_at;
 using soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -45,36 +44,15 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& rotations_view{source.view_rotations()};
-        auto const& velocities_view{source.view_velocities()};
-        return func(source.sources(),
-                    locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
-                    velocities_view.xs(),
-                    velocities_view.ys(),
-                    velocities_view.zs(),
-                    source.damages(),
-                    source.lifetimes_remaining(),
-                    source.instigator_ids(),
-                    source.initial_lifetimes(),
-                    source.spawn_times());
-    }
-    auto sources(this ColumnReceiver auto&& self) { return column_at<0>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return column_at<1>(self); }
-    auto view_rotations(this ColumnReceiver auto&& self) { return column_at<2>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return column_at<3>(self); }
-    auto damages(this ColumnReceiver auto&& self) { return column_at<4>(self); }
-    auto lifetimes_remaining(this ColumnReceiver auto&& self) { return column_at<5>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return column_at<6>(self); }
-    auto initial_lifetimes(this ColumnReceiver auto&& self) { return column_at<7>(self); }
-    auto spawn_times(this ColumnReceiver auto&& self) { return column_at<8>(self); }
+    auto sources(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_rotations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto damages(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
+    auto lifetimes_remaining(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
+    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
+    auto initial_lifetimes(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
+    auto spawn_times(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
 };
 
 /* **************************************** */
@@ -107,6 +85,27 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t instigator_ids_column{12ULL};
     static constexpr std::size_t initial_lifetimes_column{13ULL};
     static constexpr std::size_t spawn_times_column{14ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        auto const& locations_view{source.view_locations()};
+        auto const& rotations_view{source.view_rotations()};
+        auto const& velocities_view{source.view_velocities()};
+        return func(source.sources(),
+                    locations_view.xs(),
+                    locations_view.ys(),
+                    locations_view.zs(),
+                    rotations_view.pitches(),
+                    rotations_view.yaws(),
+                    rotations_view.rolls(),
+                    velocities_view.xs(),
+                    velocities_view.ys(),
+                    velocities_view.zs(),
+                    source.damages(),
+                    source.lifetimes_remaining(),
+                    source.instigator_ids(),
+                    source.initial_lifetimes(),
+                    source.spawn_times());
+    }
 };
 
 /* **************************************** */

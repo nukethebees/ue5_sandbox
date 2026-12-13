@@ -435,7 +435,7 @@ TEST(NativeSoa, PartialAppendDefaultsUnspecifiedColumnsAcrossGrowthAndReuse) {
 TEST(NativeSoa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
     ApiOwner owner;
     EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
-    EXPECT_EQ(owner.add(4.0f, ApiMask{}, 5.0f, 6.0f), 1U);
+    EXPECT_EQ(owner.add(4.0f, ApiMask{}, ApiPair{5.0f, 6.0f}), 1U);
     EXPECT_EQ(owner.values()[0], 1.0f);
     EXPECT_EQ(owner.view_positions()[0], (ApiPair{2.0f, 3.0f}));
     EXPECT_EQ(owner.view_positions()[1], (ApiPair{5.0f, 6.0f}));
@@ -530,26 +530,22 @@ TEST(NativeSoa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
                  "");
 }
 
-TEST(NativeSoa, ScalarInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
+TEST(NativeSoa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
     ApiOwner owner;
-    EXPECT_EQ(owner.add(1.0f, ApiMask{}, 2.0f, 3.0f), 0U);
+    EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
     EXPECT_EQ(owner.values()[0], 1.0f);
     EXPECT_EQ(owner.view_positions()[0].y, 3.0f);
     owner.set_num(owner.capacity());
     auto const first{owner.num()};
-    EXPECT_EQ(owner.add(owner.values()[0],
-                        owner.masks()[0],
-                        owner.view_positions().xs()[0],
-                        owner.view_positions().ys()[0]),
-              first);
+    EXPECT_EQ(owner.add(owner.values()[0], owner.masks()[0], owner.view_positions()[0]), first);
     EXPECT_EQ(owner.values()[first], 1.0f);
     EXPECT_EQ(owner.view_positions()[first], (ApiPair{2.0f, 3.0f}));
 
     auto rows{owner.view().resolve()};
-    rows.set(first, 4.0f, ApiMask{}, 5.0f, 6.0f);
+    rows.set(first, 4.0f, ApiMask{}, ApiPair{5.0f, 6.0f});
     EXPECT_EQ(owner.values()[first], 4.0f);
     EXPECT_EQ(owner.view_positions()[first].y, 6.0f);
-    owner.view().set(first, 7.0f, ApiMask{}, 8.0f, 9.0f);
+    owner.view().set(first, 7.0f, ApiMask{}, ApiPair{8.0f, 9.0f});
     EXPECT_EQ(owner.values()[first], 7.0f);
     EXPECT_EQ(owner.view_positions()[first].x, 8.0f);
     auto const positions{owner.view_positions()};

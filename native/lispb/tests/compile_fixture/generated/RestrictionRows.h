@@ -21,7 +21,6 @@ struct ConstView;
 struct CompactView;
 struct CompactConstView;
 
-using ioj::soa_storage_detail::column_at;
 using ioj::soa_storage_detail::ColumnReceiver;
 
 /* **************************************** */
@@ -32,11 +31,7 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    template <typename Columns, typename Func>
-    static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.restricted());
-    }
-    auto restricted(this ColumnReceiver auto&& self) { return column_at<0>(self); }
+    auto restricted(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
 };
 
 /* **************************************** */
@@ -56,6 +51,10 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t restricted_column{0ULL};
+    template <typename Columns, typename Func>
+    static auto with_columns(Columns const& source, Func&& func) {
+        return func(source.restricted());
+    }
 };
 
 /* **************************************** */
