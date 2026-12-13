@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `:entity-definitions` | `EntityDefinitions` | |
 | `:entity-geometry` | `EntityGeometry` | |
+| `:entity-limits` | `EntityLimits` | |
 | `:tick` | `TickSettings` | |
 | `:player-ship` | `PlayerSimConfig` | |
 | `:laser-projectiles` | `LaserSimConfig` | |
@@ -67,6 +68,17 @@
 | `:player-left-socket` | `AttachmentTransform` | |
 | `:player-middle-socket` | `AttachmentTransform` | |
 | `:player-right-socket` | `AttachmentTransform` | |
+
+## `entity-limits`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:player-ship` | `settings_positive_int` | |
+| `:turrets` | `settings_positive_int` | |
+| `:capital-ships` | `settings_positive_int` | |
+| `:fighters` | `settings_positive_int` | |
+| `:mines` | `settings_positive_int` | |
+| `:missiles` | `settings_positive_int` | |
 
 ## `tick`
 

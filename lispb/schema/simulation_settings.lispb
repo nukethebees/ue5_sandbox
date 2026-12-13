@@ -1,5 +1,17 @@
 (import s7-settings-records s7-settings-record finite-float)
 
+(schema entity_limits
+  :header "ioj/levels/include/ioj/settings/entity_limits.h"
+  :header-include "ioj/settings/entity_limits.h"
+  :namespace ioj::settings
+  (s7-settings-record EntityLimits "entity-limits"
+    (member player_ship @settings_positive_int :initializer 200000)
+    (member turrets @settings_positive_int :initializer 200000)
+    (member capital_ships @settings_positive_int :initializer 200000)
+    (member fighters @settings_positive_int :initializer 200000)
+    (member mines @settings_positive_int :initializer 200000)
+    (member missiles @settings_positive_int :initializer 200000)))
+
 (schema tick_settings
   :header "ioj/levels/include/ioj/settings/tick_settings.h"
   :header-include "ioj/settings/tick_settings.h"
@@ -136,6 +148,7 @@
   (s7-settings-record SettingsValues "settings"
     (member entity_definitions ioj::settings::EntityDefinitions :initializer #cpp{}cpp#)
     (member entity_geometry ioj::settings::EntityGeometry :initializer #cpp{}cpp#)
+    (member entity_limits ioj::settings::EntityLimits :initializer #cpp{}cpp#)
     (member tick ioj::settings::TickSettings :initializer #cpp{}cpp#)
     (member player_ship ioj::sim::PlayerSimConfig :initializer #cpp{}cpp#)
     (member laser_projectiles ioj::sim::LaserSimConfig :initializer #cpp{}cpp#)
@@ -149,5 +162,5 @@
     (member presentation ioj::settings::Presentation :initializer #cpp{}cpp#)
     (member starfield ioj::starfield::Settings :initializer #cpp{}cpp#)))
 
-(export tick_settings player_sim_config capital_ship_sim_config turret_sim_config hud_settings
-  geometry_shapes entity_definitions entity_geometry ordnance_settings settings_values)
+(export entity_limits tick_settings player_sim_config capital_ship_sim_config turret_sim_config
+  hud_settings geometry_shapes entity_definitions entity_geometry ordnance_settings settings_values)

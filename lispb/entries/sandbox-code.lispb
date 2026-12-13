@@ -47,6 +47,7 @@
 (import application-work menu_destination application_work)
 (import cpu-simd-capabilities cpu_simd_capabilities)
 (import simulation-settings
+  entity_limits
   tick_settings
   player_sim_config
   capital_ship_sim_config

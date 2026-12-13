@@ -67,6 +67,9 @@ ioj/levels/include/ioj/settings/entity_definitions_writer.h	simulation-settings 
 ioj/levels/include/ioj/settings/entity_geometry.h	simulation-settings entity_geometry	sandbox-code
 ioj/levels/include/ioj/settings/entity_geometry_reader.h	simulation-settings entity_geometry	sandbox-code
 ioj/levels/include/ioj/settings/entity_geometry_writer.h	simulation-settings entity_geometry	sandbox-code
+ioj/levels/include/ioj/settings/entity_limits.h	simulation-settings entity_limits	sandbox-code
+ioj/levels/include/ioj/settings/entity_limits_reader.h	simulation-settings entity_limits	sandbox-code
+ioj/levels/include/ioj/settings/entity_limits_writer.h	simulation-settings entity_limits	sandbox-code
 ioj/levels/include/ioj/settings/entity_overlay.h	s7-presentation-settings presentation_entity_overlay	sandbox-code
 ioj/levels/include/ioj/settings/entity_overlay_reader.h	s7-presentation-settings presentation_entity_overlay	sandbox-code
 ioj/levels/include/ioj/settings/entity_overlay_writer.h	s7-presentation-settings presentation_entity_overlay	sandbox-code

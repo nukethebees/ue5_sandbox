@@ -1,6 +1,15 @@
-(export default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid default-mines default-missiles)
+(export default-entity-limits default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid default-mines default-missiles)
 
 (import "Libraries/units.scm" q Hz m/s m/s^2 deg/s s deg km ms m)
+
+(define default-entity-limits
+  (entity-limits
+    :player-ship 200000
+    :turrets 200000
+    :capital-ships 200000
+    :fighters 200000
+    :mines 200000
+    :missiles 200000))
 
 (define default-mines
   (mines :explosion (explosion :damage 250 :radius (q 50 m))))
