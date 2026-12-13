@@ -249,13 +249,13 @@ fn verify(
     }
     let debug = matches!(request.configuration, Configuration::Debug | Configuration::DebugGame);
     if debug || matches!(request.configuration, Configuration::Development) {
-        require_file(&binaries.join("SandboxTracyClient.dll"))?;
+        require_file(&binaries.join("ioj-tracy.dll"))?;
     }
     for path in [
         binaries.join("ioj.exe"),
         binaries.join("ioj-mimalloc.dll"),
         binaries.join(binary),
-        binaries.join(if debug { "SandboxTBB12_debug.dll" } else { "SandboxTBB12.dll" }),
+        binaries.join(if debug { "ioj-tbb12_debug.dll" } else { "ioj-tbb12.dll" }),
         package.join("Engine/Extras/Redist/en-us/vc_redist.x64.exe"),
         request.unreal_pak.clone(),
     ] {

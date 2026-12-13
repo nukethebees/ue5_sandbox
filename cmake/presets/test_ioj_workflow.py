@@ -93,7 +93,7 @@ class IojWorkflowTests(unittest.TestCase):
             cache = (build / "CMakeCache.txt").read_text()
             self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
             graph = (build / "build.ninja").read_text()
-            self.assertIn("SandboxTracyClient.dll", graph)
+            self.assertIn("ioj-tracy.dll", graph)
             self.assertNotIn("cargo test", graph)
             commands = self.run_cmake("--build", str(build), "--target", "ioj", "--", "-t", "commands")
             self.assertNotIn("clang-scan-deps", commands)
