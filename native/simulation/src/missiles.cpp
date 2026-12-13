@@ -11,16 +11,17 @@
 
 namespace ioj::sim {
 void Missiles::commit_launches() {
-    for (auto const& request : launches_) {
-        auto const index{entities_.num()};
-        entities_.add_defaulted(1);
-        auto const rows{entities_.view()};
-        rows.view_locations().resolve().set(index, request.origin);
-        rows.view_directions().resolve().set(index, request.direction);
-        rows.remaining_distances()[index] = max_distance_;
-        rows.instigator_ids()[index] = request.instigator;
+    auto const count{launches_.num()};
+    auto const first{entities_.num()};
+    entities_.add_uninitialised(count);
+    auto const requests{launches_.const_view()};
+    auto const origins{requests.view_origins().resolve()};
+    auto const directions{requests.view_directions().resolve()};
+    auto const instigators{requests.instigator_ids()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        entities_.set(first + i, origins[i], directions[i], max_distance_, instigators[i]);
     }
-    launches_.clear();
+    launches_.reset();
 }
 
 void Missiles::simulate(SpatialQueryManager const& spatial,

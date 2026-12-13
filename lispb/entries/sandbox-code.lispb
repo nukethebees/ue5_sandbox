@@ -111,6 +111,7 @@
   capital_ships_soa
   lasers_soa_spawn_requests
   lasers_soa_entities
+  missile_launch_requests
   missile_entities
   mine_entities
   fighter_spawn_queue_soa

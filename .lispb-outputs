@@ -241,6 +241,7 @@ native/simulation/include/ioj/sim/levels/level_spawn_tables.h	level-definition l
 native/simulation/include/ioj/sim/levels/tick_player_ship_state.h	native-simulation-model native_tick_player_ship_state	sandbox-code
 native/simulation/include/ioj/sim/mine_entities.h	batch-game mine_entities	sandbox-code
 native/simulation/include/ioj/sim/missile_entities.h	batch-game missile_entities	sandbox-code
+native/simulation/include/ioj/sim/missile_launch_requests.h	batch-game missile_launch_requests	sandbox-code
 native/simulation/include/ioj/sim/player/flight_controller_state.h	native-simulation-model native_player_flight_controller_state	sandbox-code
 native/simulation/include/ioj/sim/player/phase_interface.h	facades player_phase_interface	sandbox-code
 native/simulation/include/ioj/sim/player/physical_movement_state.h	native-simulation-model native_player_physical_movement_state	sandbox-code

@@ -42,8 +42,8 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     // Both launchers fire through their own bounds on the same tick.
     Missiles missiles{memory};
     missiles.initialise({}, 1.f / 60.f);
-    missiles.request_launch({{}, {1, 0, 0}, player});
-    missiles.request_launch({{100, 0, 0}, {-1, 0, 0}, edge});
+    missiles.request_launch({}, {1, 0, 0}, player);
+    missiles.request_launch({100, 0, 0}, {-1, 0, 0}, edge);
     missiles.commit_launches();
     std::pmr::vector<MissileIndex> removals;
     missiles.simulate(fixture.queries, queue, removals, memory);
