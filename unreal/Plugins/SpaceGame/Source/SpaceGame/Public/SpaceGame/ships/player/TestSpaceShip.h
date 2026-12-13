@@ -27,7 +27,7 @@ DECLARE_DELEGATE(FOnPlayerShipDied);
 UCLASS()
 class SPACEGAME_API ATestSpaceShip : public APawn {
     GENERATED_BODY()
-    friend class ATestBatchOrchestrator;
+    friend ATestBatchOrchestrator;
   public:
     struct Sockets {
         inline static FName const left{"Left"};

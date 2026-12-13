@@ -115,8 +115,7 @@ class CppTypes {
     auto dependency_spelling(TypeDependencyId dependency) const -> std::string_view;
     auto dependency_header(TypeDependencyId dependency) const -> std::optional<std::string_view>;
   private:
-    friend class CppIR;
-    friend class CppRenderer;
+    friend CppIR, CppRenderer;
     auto decltype_type(Syntax operand, std::span<TypeDependencyId const> dependencies) -> CppTypeId;
     auto closure_type(Expr lambda, std::span<TypeDependencyId const> dependencies) -> CppTypeId;
     auto template_type(Syntax expression, std::span<TypeDependencyId const> dependencies)

@@ -8,7 +8,7 @@ struct SValueSliderBuilder;
 }
 
 class SANDBOXUI_API SValueSlider : public SCompoundWidget {
-    friend struct SlateGenerated::SValueSliderBuilder;
+    friend SlateGenerated::SValueSliderBuilder;
   public:
     SLATE_BEGIN_ARGS(SValueSlider)
         : _Label()

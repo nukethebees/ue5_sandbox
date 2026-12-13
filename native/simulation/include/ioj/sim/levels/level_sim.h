@@ -125,8 +125,7 @@ struct LevelSim {
     auto memory_manager() const noexcept -> LevelMemoryManager const& { return memory_manager_; }
   private:
     void refresh_spatial_index();
-    friend struct LevelSimTestAccess;
-    friend class LevelReadAccess;
+    friend LevelSimTestAccess, LevelReadAccess;
 
     /* **************************************** */
     // Subsystem setup

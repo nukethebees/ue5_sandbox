@@ -56,8 +56,7 @@ class SExprIR {
     auto form(T head, std::initializer_list<Expr> positional = {}) -> FormBuilder;
 
   private:
-    friend class FormBuilder;
-    friend class SExprRenderer;
+    friend FormBuilder, SExprRenderer;
     using Range = output_detail::Range;
     using TextId = output_detail::TextId;
     using ListId = output_detail::ListId;

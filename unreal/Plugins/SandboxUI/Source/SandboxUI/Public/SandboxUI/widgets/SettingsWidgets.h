@@ -106,7 +106,7 @@ struct SANDBOXUI_API FSettingsStyle {
 SANDBOXUI_API auto default_settings_style() -> ioj::FSettingsStyle const&;
 
 class SANDBOXUI_API SSettingsRow : public SCompoundWidget {
-    friend struct SlateGenerated::SSettingsRowBuilder;
+    friend SlateGenerated::SSettingsRowBuilder;
   public:
     SLATE_BEGIN_ARGS(SSettingsRow)
         : _Style(&default_settings_style())
@@ -124,7 +124,7 @@ class SANDBOXUI_API SSettingsRow : public SCompoundWidget {
 };
 
 class SANDBOXUI_API SSettingsSection : public SCompoundWidget {
-    friend struct SlateGenerated::SSettingsSectionBuilder;
+    friend SlateGenerated::SSettingsSectionBuilder;
   public:
     SLATE_BEGIN_ARGS(SSettingsSection)
         : _Style(&default_settings_style())
@@ -139,7 +139,7 @@ class SANDBOXUI_API SSettingsSection : public SCompoundWidget {
 };
 
 class SANDBOXUI_API SSettingsSlider : public SCompoundWidget {
-    friend struct SlateGenerated::SSettingsSliderBuilder;
+    friend SlateGenerated::SSettingsSliderBuilder;
   public:
     SLATE_BEGIN_ARGS(SSettingsSlider)
         : _Style(&default_settings_style())

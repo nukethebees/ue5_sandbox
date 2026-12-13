@@ -41,7 +41,7 @@ struct ExecutorTable : EntityTableOperations {
     }
 
   private:
-    friend struct ioj::sim::EntityTableOperations;
+    friend ioj::sim::EntityTableOperations;
 
     template <typename Self, typename Func>
     decltype(auto) with_columns(this Self& self, EntityType const type, Func&& func) {

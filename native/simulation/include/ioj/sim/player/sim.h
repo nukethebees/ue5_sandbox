@@ -61,6 +61,8 @@ struct PlayerSpawnData {
 #endif
 // Simulate the controlled ship from player commands.
 struct Sim {
+    using CooldownTicks = SimTick::value_type;
+
     /* **************************************** */
     // Construction and configuration
     /* **************************************** */
@@ -102,7 +104,6 @@ struct Sim {
     Transform3f middle_socket{Transform3f{}};
 
     ShipLaserMode laser_mode{ShipLaserMode::Single};
-    using CooldownTicks = SimTick::value_type;
     CooldownTicks laser_cooldown_period_{};
     CooldownTicks missile_cooldown_period_{};
     CooldownTicks laser_cooldown_{};
@@ -152,12 +153,8 @@ struct Sim {
     /* **************************************** */
     // Dependencies and internal state
     /* **************************************** */
-    friend class InitialisationInterface;
-    friend class PreparationInterface;
-    friend class ThinkingInterface;
-    friend class ActionInterface;
-    friend class ResolutionInterface;
-    friend struct sim::LevelSim;
+    friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
+        ResolutionInterface, sim::LevelSim;
 
     PlayerSimulationState state_{};
     PlayerSimulationState planned_state_{};

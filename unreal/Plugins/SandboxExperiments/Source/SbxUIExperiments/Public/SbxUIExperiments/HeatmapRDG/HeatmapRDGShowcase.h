@@ -17,7 +17,7 @@ UCLASS(Blueprintable)
 class SBXUIEXPERIMENTS_API UHeatmapRDGShowcase : public UEditorUtilityWidget {
     GENERATED_BODY()
 
-    friend struct SlateGenerated::UHeatmapRDGShowcaseBuilder;
+    friend SlateGenerated::UHeatmapRDGShowcaseBuilder;
   private:
     enum class EPattern : uint8 { Hotspots, GradientChecker };
   public:

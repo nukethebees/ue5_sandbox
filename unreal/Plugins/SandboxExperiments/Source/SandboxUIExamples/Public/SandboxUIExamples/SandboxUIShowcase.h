@@ -12,7 +12,7 @@ UCLASS()
 class SANDBOXUIEXAMPLES_API USandboxUIShowcase : public UUserWidget {
     GENERATED_BODY()
 
-    friend struct SlateGenerated::USandboxUIShowcaseBuilder;
+    friend SlateGenerated::USandboxUIShowcaseBuilder;
   protected:
     TSharedRef<SWidget> RebuildWidget() override;
   private:

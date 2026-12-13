@@ -14,7 +14,7 @@ class BlockId {
     auto index() const -> std::uint32_t { return value_ & NodeId::index_mask; }
     auto operator==(BlockId const&) const -> bool = default;
   private:
-    friend class CppIR;
+    friend CppIR;
     explicit BlockId(std::uint32_t value)
         : value_{value} {}
     std::uint32_t value_;

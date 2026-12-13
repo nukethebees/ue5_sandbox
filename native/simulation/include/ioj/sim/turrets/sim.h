@@ -87,12 +87,8 @@ struct Sim {
     /* **************************************** */
     void handle_dead_entities(ResolutionCommitInputs inputs);
 
-    friend class InitialisationInterface;
-    friend class PreparationInterface;
-    friend class ThinkingInterface;
-    friend class ResolutionInterface;
-    friend class ResolutionCommitInterface;
-    friend class SpawnInterface;
+    friend InitialisationInterface, PreparationInterface, ThinkingInterface, ResolutionInterface,
+        ResolutionCommitInterface, SpawnInterface;
 
     TurretSimConfig config_{};
 

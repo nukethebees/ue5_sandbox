@@ -16,7 +16,7 @@ struct SScatter3DWidgetBuilder;
 }
 
 class SScatter3DWidget final : public SCompoundWidget {
-    friend struct SlateGenerated::SScatter3DWidgetBuilder;
+    friend SlateGenerated::SScatter3DWidgetBuilder;
   public:
     SLATE_BEGIN_ARGS(SScatter3DWidget) {}
     SLATE_END_ARGS()

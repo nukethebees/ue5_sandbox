@@ -23,7 +23,7 @@ class ProfileStorage {
     auto selection() const -> std::expected<std::optional<std::string>, std::string>;
     auto select(std::string const& id) const -> std::expected<void, std::string>;
   private:
-    friend class ProfileManager;
+    friend ProfileManager;
     explicit ProfileStorage(std::filesystem::path root)
         : root_{std::move(root)} {}
     auto create_and_select(ProfileSnapshot const& profile) const

@@ -19,7 +19,7 @@ namespace ioj::s7 {
 using ioj::levels::authoring::LevelCatalogCategory;
 
 class SScriptLevelSelectView final : public SCompoundWidget {
-    friend struct ::SlateGenerated::ioj::s7::SScriptLevelSelectViewBuilder;
+    friend ::SlateGenerated::ioj::s7::SScriptLevelSelectViewBuilder;
   public:
     SLATE_BEGIN_ARGS(SScriptLevelSelectView)
         : _Style(nullptr) {}

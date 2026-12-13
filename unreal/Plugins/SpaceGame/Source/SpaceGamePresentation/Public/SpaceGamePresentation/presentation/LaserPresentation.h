@@ -14,7 +14,7 @@ class FSandboxISMCInstanceChunkWriter;
 
 namespace ioj {
 struct SPACEGAMEPRESENTATION_API FLaserPresentation {
-    friend struct FLevelPresentation;
+    friend FLevelPresentation;
   public:
     static constexpr int32 n_custom_ismc_floats{5};
 

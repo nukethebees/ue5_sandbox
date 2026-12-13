@@ -70,11 +70,8 @@ struct Sim {
     /* **************************************** */
     void handle_dead_entities(ResolutionCommitInputs inputs);
 
-    friend class InitialisationInterface;
-    friend class PreparationInterface;
-    friend class ResolutionInterface;
-    friend class ResolutionCommitInterface;
-    friend class SpawnInterface;
+    friend InitialisationInterface, PreparationInterface, ResolutionInterface,
+        ResolutionCommitInterface, SpawnInterface;
 
     settings::PositiveHealth max_health_{Health{5000}};
 

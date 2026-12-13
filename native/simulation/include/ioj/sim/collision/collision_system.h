@@ -30,8 +30,7 @@ class CollisionSystem {
     auto operator=(CollisionSystem&&) -> CollisionSystem& = delete;
 
   private:
-    friend struct ::ioj::sim::SpatialQueryManager;
-    friend struct ::ioj::sim::SpatialQueryManagerTestAccess;
+    friend ::ioj::sim::SpatialQueryManager, ::ioj::sim::SpatialQueryManagerTestAccess;
 
     /* **************************************** */
     // Construction and setup

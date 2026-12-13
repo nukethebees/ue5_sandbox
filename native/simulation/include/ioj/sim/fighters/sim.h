@@ -118,13 +118,8 @@ struct Sim {
     /* **************************************** */
     void refresh_target_data(ThinkingInputs inputs);
 
-    friend class sim::LevelSpawnManager;
-    friend class InitialisationInterface;
-    friend class PreparationInterface;
-    friend class ThinkingInterface;
-    friend class ActionInterface;
-    friend class ResolutionInterface;
-    friend class ResolutionCommitInterface;
+    friend sim::LevelSpawnManager, InitialisationInterface, PreparationInterface, ThinkingInterface,
+        ActionInterface, ResolutionInterface, ResolutionCommitInterface;
 
     RuntimeConfig config_{};
     TeamCounts live_carrier_fighters_{};

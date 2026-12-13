@@ -12,7 +12,7 @@ struct SSectionPanelBuilder;
 }
 
 class SANDBOXUI_API SSectionPanel : public SCompoundWidget {
-    friend struct SlateGenerated::SSectionPanelBuilder;
+    friend SlateGenerated::SSectionPanelBuilder;
   public:
     SLATE_BEGIN_ARGS(SSectionPanel)
         : _Title()

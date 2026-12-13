@@ -13,7 +13,7 @@ UCLASS(Blueprintable)
 class SBXUIEXPERIMENTS_API USlateDslSmokeWidget : public UEditorUtilityWidget {
     GENERATED_BODY()
 
-    friend struct SlateGenerated::USlateDslSmokeWidgetBuilder;
+    friend SlateGenerated::USlateDslSmokeWidgetBuilder;
   public:
     USlateDslSmokeWidget();
   protected:
