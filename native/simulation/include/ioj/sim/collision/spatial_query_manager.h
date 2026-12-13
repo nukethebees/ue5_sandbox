@@ -8,7 +8,6 @@
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
-#include <ioj/sim/entities/entity_type_runs.h>
 
 #include <cstddef>
 #include <cstdint>

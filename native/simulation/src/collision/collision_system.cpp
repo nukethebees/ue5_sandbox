@@ -6,6 +6,7 @@
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/entity_type_runs.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
@@ -73,17 +74,19 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
     FrameArray<WorldAABB> bounds{scratch_resource};
     bounds.set_num(candidate_count);
 
-    FrameArray<std::uint32_t> order{scratch_resource};
-    order.set_num(candidate_count);
     FrameArray<EntityId> sorted{scratch_resource};
     sorted.set_num(candidate_count);
-    auto const batch{group_entity_ids(overlap_candidates, sorted, order)};
+    std::ranges::copy(overlap_candidates, sorted.begin());
+    if (!std::ranges::is_sorted(sorted)) {
+        std::ranges::sort(sorted);
+    }
+    EntityRuns const batch{sorted};
     auto const built{uniform_grid_.entity_world_bounds()};
     auto const built_ids{built.entity_ids()};
     auto const min_points{built.view_min_points().resolve()};
     auto const max_points{built.view_max_points().resolve()};
 
-    // Compact the sorted candidate order in place, keeping one row per live collision bound.
+    // Compact the sorted IDs in place, keeping one row per live collision bound.
     std::uint32_t valid_count{};
     EntityId previous_id{};
     for (auto const& run : batch.populated()) {
@@ -99,8 +102,7 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
         auto const end{run.rows.end()};
         auto const collect{[&](auto local_row) {
             for (auto index{run.rows.offset}; index < end; ++index) {
-                auto const candidate{order[index]};
-                auto const id{overlap_candidates[candidate]};
+                auto const id{sorted[index]};
                 if (id == previous_id) {
                     continue;
                 }
@@ -113,7 +115,7 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
                 if (row == invalid_entity_aabb_row || built_ids[row] != id) {
                     continue;
                 }
-                order[valid_count] = candidate;
+                sorted[valid_count] = id;
                 bounds[valid_count] = {min_points[row], max_points[row]};
                 ++valid_count;
             }
@@ -144,7 +146,7 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
             SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
             auto const end{chunk.end()};
             for (auto index{chunk.begin()}; index < end; ++index) {
-                auto const id{overlap_candidates[order[index]]};
+                auto const id{sorted[index]};
                 counts[index] = uniform_grid_.count_overlaps(bounds[index], id);
             }
         });
@@ -182,7 +184,7 @@ void CollisionSystem::detect_overlaps(EntityTables const& lookups,
                 if (count.entities == 0 && count.static_geometry == 0) {
                     continue;
                 }
-                auto const id{overlap_candidates[order[index]]};
+                auto const id{sorted[index]};
                 auto const offset{offsets[index]};
                 auto const first_entities{
                     first_entity_output.subspan(offset.entities, count.entities)};

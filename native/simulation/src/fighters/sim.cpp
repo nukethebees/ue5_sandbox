@@ -507,6 +507,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
     // Fixed capacity bounds scoring work and keeps neighbour storage off the heap.
     std::array<EntityId, max_separation_neighbours_> nearby_fighters;
     std::array<SeparationNeighbour, max_separation_neighbours_> neighbours;
+    EntityAccess const access{inputs.entity_tables, inputs.player};
     auto const fighter_lookup{inputs.entity_tables.shared.fighter_lookup.const_view().fighters()};
     auto const separation_radius{config_.settings.separation_radius};
     auto const immediate_distance{inputs.collision_radius * 2.f};
@@ -539,13 +540,13 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
 
         auto const fighter_location{vector_at(locations, fighter_index)};
         auto const fighter_id{entity_ids[fighter_index]};
-        auto const n_nearby{inputs.spatial_query_manager.collect_entities_of_type_in_range(
-            {inputs.entity_tables, inputs.player},
-            fighter_location,
-            EntityType::Fighter,
-            separation_radius,
-            fighter_id,
-            nearby_fighters)};
+        auto const n_nearby{
+            inputs.spatial_query_manager.collect_entities_of_type_in_range(access,
+                                                                           fighter_location,
+                                                                           EntityType::Fighter,
+                                                                           separation_radius,
+                                                                           fighter_id,
+                                                                           nearby_fighters)};
         ++scratch.counters.separation_query_count;
         scratch.counters.separation_candidate_count += n_nearby;
 
