@@ -46,6 +46,19 @@
     (value SaveScore)
     (value UnexpectedException)
     (projections (cpp)))
+  (integer-scalar LevelIndex
+    :signed false
+    :minimum 0
+    :maximum 65534
+    :bit-width 16
+    (code invalid :value 65535 :sentinel true)
+    (projections (cpp :storage std::uint16_t)))
+  (record LevelHandle
+    :layout packed
+    :bits 32
+    (member index @LevelIndex)
+    (member generation @native_uint16 :bits 16)
+    (projections (cpp :storage std::uint32_t)))
   (integer-scalar LaunchRequestIndex :signed false :bit-width 29 (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width 29 (projections (cpp)))
   (tagged-union ApplicationWork
