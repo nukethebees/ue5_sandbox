@@ -1,16 +1,10 @@
 if(IOJ_WITH_UNREAL)
-
+  list(TRANSFORM material_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/../../")
   add_library(sandbox-material-gen STATIC)
   target_sources(sandbox-material-gen
     PRIVATE
       src/CompiledMaterial.cpp
-      src/MaterialIR.cpp
-      src/CustomInputs.cpp
-      src/Nodes.cpp
-      src/Parameters.cpp
-      src/NamedNodes.cpp
-      src/ValueType.cpp
-      src/SourceHash.cpp
+      ${material_sources}
   )
   target_include_directories(sandbox-material-gen
     PUBLIC
@@ -36,9 +30,9 @@ if(IOJ_WITH_UNREAL)
     )
     target_compile_definitions(sandbox-material-gen
       PRIVATE
-        NDEBUG _ITERATOR_DEBUG_LEVEL=0
+        NDEBUG
     )
-    if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    if(IOJ_IS_CLANG_CL)
       target_compile_options(sandbox-material-gen
         PRIVATE
           /U_DEBUG

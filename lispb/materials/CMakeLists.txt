@@ -1,88 +1,40 @@
-function(add_material_ir name target source artifact_name artifacts_variable)
-  set(source_path "${IOJ_UNREAL_PROJECT_DIR}/${source}")
-  set(artifact_path
-    "${IOJ_UNREAL_PROJECT_DIR}/Intermediate/MaterialGen/${artifact_name}.smat"
-  )
-  set(depfile_path "${PROJECT_BINARY_DIR}/${artifact_name}.smat.d")
+set(material_directory "${IOJ_UNREAL_PROJECT_DIR}/Intermediate/MaterialGen")
+function(add_material_ir target artifact)
+  set(output "${material_directory}/${artifact}.smat")
+  set(depfile "${PROJECT_BINARY_DIR}/${artifact}.smat.d")
   add_custom_command(
-    OUTPUT "${artifact_path}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory
-      "${IOJ_UNREAL_PROJECT_DIR}/Intermediate/MaterialGen"
-    COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --compile "${target}"
-      --build-root "${CMAKE_BINARY_DIR}"
-      --depfile "${depfile_path}"
-    DEPENDS lispb-executable "${PROJECT_SOURCE_DIR}/lispb/project.lispb" "${source_path}"
-    DEPFILE "${depfile_path}"
+    OUTPUT "${output}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${material_directory}"
+    COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+      --compile "${target}" --build-root "${CMAKE_BINARY_DIR}" --depfile "${depfile}"
+    DEPENDS lispb-executable "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
+    DEPFILE "${depfile}"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    COMMENT "Compiling ${name} material IR"
+    COMMENT "Compiling ${artifact} material IR"
     VERBATIM
   )
-  list(APPEND ${artifacts_variable} "${artifact_path}")
-  set(${artifacts_variable} "${${artifacts_variable}}" PARENT_SCOPE)
+  if(ARGV2 STREQUAL "standalone")
+    add_custom_target(compile-${target} DEPENDS "${output}")
+  else()
+    set(migrated_artifacts ${migrated_artifacts} "${output}" PARENT_SCOPE)
+  endif()
 endfunction()
 
-add_material_ir("UiGlow" ui-glow-material
-  "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
-  UiGlowComposite UI_GLOW_MATERIAL_ARTIFACT)
-add_custom_target(compile-ui-glow-material DEPENDS "${UI_GLOW_MATERIAL_ARTIFACT}")
+add_material_ir(ui-glow-material UiGlowComposite standalone)
+add_material_ir(world-soft-target-material SoftTargetWorld standalone)
+add_material_ir(space-dust-material SpaceDust standalone)
+add_material_ir(radar-display-material RadarDisplay)
+add_material_ir(energy-shield-material EnergyShield)
+add_material_ir(space-energy-field-material SpaceEnergyField)
+add_material_ir(glowing-cross-material GlowingCross)
+add_material_ir(vertex-ripple-material VertexRipple)
+add_material_ir(construction-spawn-material ConstructionSpawn)
+add_material_ir(planet-atmosphere-material PlanetAtmosphere)
+add_material_ir(planet-surface-material PlanetSurface)
+add_material_ir(tactical-scan-material TacticalScan)
+add_material_ir(celestial-analytic-material CelestialAnalytic)
 
-add_material_ir("world soft-target" world-soft-target-material
-  "Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
-  SoftTargetWorld WORLD_SOFT_TARGET_MATERIAL_ARTIFACT)
-add_custom_target(compile-world-soft-target-material
-  DEPENDS "${WORLD_SOFT_TARGET_MATERIAL_ARTIFACT}"
-)
-
-add_material_ir("space dust" space-dust-material
-  "Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
-  SpaceDust SPACE_DUST_MATERIAL_ARTIFACT)
-add_custom_target(compile-space-dust-material DEPENDS "${SPACE_DUST_MATERIAL_ARTIFACT}")
-
-set(MIGRATED_MATERIAL_ARTIFACTS)
-set(SHADER_MATERIAL_SOURCE_ROOT
-  "Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials"
-)
-add_material_ir("radar display" radar-display-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/RadarDisplay.lispb" RadarDisplay MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("energy shield" energy-shield-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/EnergyShield.lispb" EnergyShield MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("space energy field" space-energy-field-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/SpaceEnergyFieldDisplay.lispb" SpaceEnergyField MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("glowing cross" glowing-cross-material
-  "Source/Sandbox/materials/GlowingCross.lispb" GlowingCross MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("vertex ripple" vertex-ripple-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/VertexRipple.lispb" VertexRipple MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("construction spawn" construction-spawn-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/ConstructionSpawn.lispb" ConstructionSpawn MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("planet atmosphere" planet-atmosphere-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/PlanetAtmosphere.lispb" PlanetAtmosphere MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("planet surface" planet-surface-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/PlanetSurface.lispb" PlanetSurface MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("tactical scan" tactical-scan-material
-  "${SHADER_MATERIAL_SOURCE_ROOT}/TacticalScan.lispb" TacticalScan MIGRATED_MATERIAL_ARTIFACTS)
-add_material_ir("celestial analytic" celestial-analytic-material
-  "Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
-  CelestialAnalytic MIGRATED_MATERIAL_ARTIFACTS)
-add_custom_target(compile-migrated-materials DEPENDS ${MIGRATED_MATERIAL_ARTIFACTS})
-
-add_custom_target(validate-ui-glow-material
-  COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --validate ui-glow-material
-    --build-root "${CMAKE_BINARY_DIR}"
-  DEPENDS lispb-executable
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  USES_TERMINAL
-  VERBATIM
-)
-add_custom_target(validate-world-soft-target-material
-  COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --validate world-soft-target-material
-    --build-root "${CMAKE_BINARY_DIR}"
-  DEPENDS lispb-executable
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  USES_TERMINAL
-  VERBATIM
-)
-
-# Unreal commandlets consume these generated artifacts.
-set(UI_GLOW_MATERIAL_ARTIFACT "${UI_GLOW_MATERIAL_ARTIFACT}" PARENT_SCOPE)
-set(WORLD_SOFT_TARGET_MATERIAL_ARTIFACT "${WORLD_SOFT_TARGET_MATERIAL_ARTIFACT}" PARENT_SCOPE)
-set(SPACE_DUST_MATERIAL_ARTIFACT "${SPACE_DUST_MATERIAL_ARTIFACT}" PARENT_SCOPE)
+add_custom_target(compile-migrated-materials DEPENDS ${migrated_artifacts})
+lispb_add_manifest_target(validate-ui-glow-material validate ui-glow-material)
+lispb_add_manifest_target(validate-world-soft-target-material validate world-soft-target-material)
+set(UI_GLOW_MATERIAL_ARTIFACT "${material_directory}/UiGlowComposite.smat" PARENT_SCOPE)
