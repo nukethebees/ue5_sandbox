@@ -155,11 +155,5 @@ void FPlayerModalUi::close_completion(ASpaceGamePlayerController& owner) {
 auto FPlayerModalUi::has_modal() const -> bool {
     return IsValid(pause_menu_) || IsValid(completion_menu_);
 }
-auto FPlayerModalUi::has_completion() const -> bool {
-    return IsValid(completion_menu_);
-}
-auto FPlayerModalUi::is_completion_active() const -> bool {
-    return IsValid(completion_menu_) && completion_menu_->GetParent() != nullptr;
-}
 
 } // namespace ioj

@@ -87,14 +87,6 @@ void USpaceGameUserSettings::set_anti_aliasing_method(GameAntiAliasingMethod con
     anti_aliasing_method_ = value;
 }
 
-auto USpaceGameUserSettings::bloom_enabled() const -> bool {
-    return bloom_enabled_;
-}
-
-auto USpaceGameUserSettings::motion_blur_enabled() const -> bool {
-    return motion_blur_enabled_;
-}
-
 void USpaceGameUserSettings::set_bloom_enabled(bool const value) {
     bloom_enabled_ = value;
 }

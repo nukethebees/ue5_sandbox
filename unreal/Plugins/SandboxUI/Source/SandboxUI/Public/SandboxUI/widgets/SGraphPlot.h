@@ -61,7 +61,6 @@ class SANDBOXUI_API SGraphPlot : public SLeafWidget {
                   bool parent_enabled) const override;
     auto OnMouseMove(FGeometry const& geometry, FPointerEvent const& event) -> FReply override;
     void OnMouseLeave(FPointerEvent const& event) override;
-    [[nodiscard]] auto get_hovered_x() const noexcept -> TOptional<double> { return hovered_x_; }
   private:
     struct FTick {
         FText label;

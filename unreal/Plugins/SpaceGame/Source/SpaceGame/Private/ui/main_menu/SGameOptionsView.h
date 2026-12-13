@@ -43,7 +43,6 @@ class SGameOptionsView final : public SCompoundWidget {
     void Construct(FArguments const& args);
     void show_page(MainMenuItem page);
     void refresh();
-    void refresh_controls();
     void present_binding_prompt();
     void present(MenuUpdate const& update);
     void focus_content();

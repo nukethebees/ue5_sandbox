@@ -29,9 +29,6 @@ class SPACEGAMEPRESENTATION_API FLevelPresentationHost {
 
     auto components() const -> FLevelPresentationComponents const& { return components_; }
     auto get_hud_manager() -> FHUDManager& { return hud_manager_; }
-    auto get_presentation() const -> FLevelPresentation const* {
-        return presentation_.IsSet() ? &presentation_.GetValue() : nullptr;
-    }
 
   private:
     FLevelPresentationComponents components_;

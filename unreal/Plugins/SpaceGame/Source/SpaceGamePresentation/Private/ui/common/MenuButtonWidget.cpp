@@ -37,10 +37,6 @@ void UMenuButtonWidget::set_text(FText const& text) {
     }
 }
 
-auto UMenuButtonWidget::get_text() const -> FText {
-    return text_;
-}
-
 void UMenuButtonWidget::set_audio(FGameAudioFacade audio) {
     audio_ = MoveTemp(audio);
 }

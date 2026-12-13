@@ -20,7 +20,6 @@ struct SPACEGAMEPRESENTATION_API FLaserPresentation {
 
     FLaserPresentation(USandboxISMCComponent& component, FTeamColours const& team_colours);
 
-    auto get_config() const noexcept -> FLaserProjectileConfig const* { return actor_config; }
     void set_actor_config(FLaserProjectileConfig const* new_config) noexcept {
         actor_config = new_config;
     }

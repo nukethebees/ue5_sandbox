@@ -239,11 +239,6 @@ void SGameOptionsView::refresh() {
     }
 }
 
-void SGameOptionsView::refresh_controls() {
-    rebuild_controls_page();
-    refresh();
-}
-
 void SGameOptionsView::focus_content() {
     present({unreal_endpoint().menu().focus, MenuOperation::Focus});
 }
