@@ -73,6 +73,20 @@ concept PackedInteger =
     (std::same_as<typename T::packed_integer_tag, packed::IntegerTag> || packed::ScalarValue<T>);
 
 namespace packed {
+template <std::integral T>
+[[nodiscard]] constexpr auto add(T left, T right) noexcept -> T {
+    assert(right > 0 ? left <= std::numeric_limits<T>::max() - right
+                     : left >= std::numeric_limits<T>::min() - right);
+    return static_cast<T>(left + right);
+}
+
+template <std::integral T>
+[[nodiscard]] constexpr auto subtract(T left, T right) noexcept -> T {
+    assert(right > 0 ? left >= std::numeric_limits<T>::min() + right
+                     : left <= std::numeric_limits<T>::max() + right);
+    return static_cast<T>(left - right);
+}
+
 template <PackedInteger T>
 [[nodiscard]] constexpr auto format_value(T const& value) noexcept {
     if constexpr (ScalarValue<T>) {

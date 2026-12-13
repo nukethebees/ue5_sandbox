@@ -67,6 +67,7 @@ enum class SchemaProperty : SchemaPropertyUnderlying {
     header_include,
     headers,
     helpers,
+    operators,
     initializer,
     inline_,
     inline_members,
@@ -161,8 +162,8 @@ inline constexpr auto enum_strings<lispb::SchemaProperty, Serialized>{
         "name\000finite\000fixed-schema\000form\000format\000fractional-bits\000friend-"
         "kind\000friends\000generate-s7-reader\000generate-s7-writer\000s7-writer-"
         "includes\000generate-member-names\000header\000header-"
-        "include\000headers\000helpers\000initializer\000inline\000inline-members\000invalid-"
-        "value\000kind\000layout\000layout-only\000mask-dimensions\000mask-"
+        "include\000headers\000helpers\000operators\000initializer\000inline\000inline-"
+        "members\000invalid-value\000kind\000layout\000layout-only\000mask-dimensions\000mask-"
         "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
         "api\000nested\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
         "provider\000pass-"
@@ -174,16 +175,16 @@ inline constexpr auto enum_strings<lispb::SchemaProperty, Serialized>{
         "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
         "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
         "dependencies\000value\000pack\000groups\000contiguous-groups\000ordering",
-        std::array<std::uint16_t, 120>{
+        std::array<std::uint16_t, 121>{
             0,    15,   37,   42,   54,   64,   74,   79,   84,   95,   104,  109,  123,  132,
             143,  163,  169,  179,  197,  203,  214,  222,  243,  265,  278,  285,  297,  310,
             319,  330,  350,  373,  391,  407,  421,  438,  454,  470,  477,  490,  495,  502,
-            518,  530,  538,  557,  576,  595,  617,  624,  639,  647,  655,  667,  674,  689,
-            703,  708,  715,  727,  743,  754,  758,  766,  780,  784,  792,  802,  813,  820,
-            830,  839,  848,  860,  868,  885,  893,  902,  910,  919,  928,  937,  952,  961,
-            976,  992,  1003, 1014, 1022, 1036, 1055, 1062, 1071, 1087, 1097, 1104, 1121, 1128,
-            1137, 1144, 1149, 1157, 1164, 1168, 1180, 1195, 1209, 1229, 1237, 1248, 1269, 1274,
-            1293, 1304, 1328, 1334, 1339, 1346, 1364, 1373},
+            518,  530,  538,  557,  576,  595,  617,  624,  639,  647,  655,  665,  677,  684,
+            699,  713,  718,  725,  737,  753,  764,  768,  776,  790,  794,  802,  812,  823,
+            830,  840,  849,  858,  870,  878,  895,  903,  912,  920,  929,  938,  947,  962,
+            971,  986,  1002, 1013, 1024, 1032, 1046, 1065, 1072, 1081, 1097, 1107, 1114, 1131,
+            1138, 1147, 1154, 1159, 1167, 1174, 1178, 1190, 1205, 1219, 1239, 1247, 1258, 1279,
+            1284, 1303, 1314, 1338, 1344, 1349, 1356, 1374, 1383},
     },
 };
 } // namespace ioj

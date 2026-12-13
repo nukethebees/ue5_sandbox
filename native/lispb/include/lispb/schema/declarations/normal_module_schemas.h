@@ -8,11 +8,10 @@
 #include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/schema_range.h>
 
-#include <optional>
-
 namespace lispb {
 
 struct NormalModuleSchemas {
+
     using Indexing = TaggedIndex<ModuleHandle, ModuleKind::normal>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;

@@ -187,6 +187,7 @@
       (header_include "header-include")
       (headers "headers")
       (helpers "helpers")
+      (operators "operators")
       (initializer "initializer")
       (inline_ "inline")
       (inline_members "inline-members")
@@ -263,6 +264,21 @@
     :helpers (to-serialized-string try-parse-serialized)
     (serialized-values (manual "manual") (priority "priority") (auto_ "auto"))
     (projections (cpp))))
+
+(schema integer_scalar_operator
+  :header "integer_scalar_operator.h"
+  :namespace lispb
+  (enum IntegerScalarOperator std::uint8_t
+    (projections (cpp))
+    :native-api true
+    :helpers (try-parse-serialized)
+    (serialized-values
+      (add "+")
+      (subtract "-")
+      (inc_pre "inc-pre")
+      (inc_post "inc-post")
+      (dec_pre "dec-pre")
+      (dec_post "dec-post"))))
 
 (schema native_enum_helper
   :header "native_enum_helper.h"

@@ -6,6 +6,7 @@ enum_ordering.h	compiler-schema compiler_enum_ordering	compiler-schema
 fixed_point_form.h	compiler-schema fixed_point_form	compiler-schema
 fixed_point_rounding.h	compiler-schema fixed_point_rounding	compiler-schema
 floating_point_format.h	compiler-schema compiler_floating_point_format	compiler-schema
+integer_scalar_operator.h	compiler-schema integer_scalar_operator	compiler-schema
 integer_varint_encoding.h	compiler-schema compiler_integer_varint_encoding	compiler-schema
 layout_kind.h	compiler-schema compiler_layout_kind	compiler-schema
 native_enum_helper.h	compiler-schema native_enum_helper	compiler-schema

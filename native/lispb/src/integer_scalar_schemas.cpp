@@ -21,6 +21,7 @@ auto IntegerScalarSchemas::append() -> DeclarationHandle {
     maximum_value.push_back({});
     bit_width.push_back({});
     named_codes.push_back({});
+    operators.push_back({});
     relationship.push_back({});
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::integer_scalar) << 24) |
                              (index + 1)};
@@ -33,6 +34,7 @@ void IntegerScalarSchemas::clear() {
                                  maximum_value,
                                  bit_width,
                                  named_codes,
+                                 operators,
                                  relationship);
 }
 

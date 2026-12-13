@@ -16,6 +16,7 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/integer_scalar_operator.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/enum_storage_requirement.h>
@@ -518,6 +519,46 @@ class PackedEmitter : public CppIRBuilder {
             .flags = FunctionDefinition::constexpr_header_definition};
         return header_function(add_function(fn));
     }
+    void arithmetic_operator(IntegerScalarOperator op) {
+        using enum IntegerScalarOperator;
+        auto const owner{type(name_)};
+        auto const plus{op == add || op == inc_pre || op == inc_post};
+        auto const arithmetic{[&](Expr rhs) {
+            return external_template_call(plus ? "ioj::packed::add" : "ioj::packed::subtract",
+                                          "ioj/packed_value.h",
+                                          {type("value_type")},
+                                          {invoke("value"), rhs});
+        }};
+
+        if (op == add || op == subtract) {
+            auto const result{arithmetic(member_call(named("other"), "value"))};
+            operators_.push_back(emit_function(plus ? "operator+" : "operator-",
+                                               owner,
+                                               FunctionReceiver::const_,
+                                               {parameter(owner, "other")},
+                                               {return_stmt(init_list({result}, owner))}));
+            return;
+        }
+
+        auto const post{op == inc_post || op == dec_post};
+        auto const self{unary(UnaryOperator::dereference, named("this"))};
+        Nodes body;
+        std::vector<FunctionParameterId> parameters;
+        if (post) {
+            parameters.push_back(parameter(std_types().int_, ""));
+            body.push_back(variable("auto const", "previous", self));
+        }
+        body.push_back(expr_stmt(invoke("set_value", {arithmetic(literal(1))})));
+        body.push_back(return_stmt(post ? named("previous") : self));
+        operators_.push_back(header_function(add_function(
+            {.name = this->name(plus ? "operator++" : "operator--"),
+             .return_type = post ? owner : decorate_type(owner, "", "&"),
+             .return_syntax = ReturnSyntax::trailing,
+             .parameters = std::move(parameters),
+             .implementation = {.kind = FunctionImplementationKind::body, .body = body},
+             .exception_specification = {.kind = FunctionExceptionKind::noexcept_},
+             .flags = FunctionDefinition::constexpr_header_definition})));
+    }
     void comparison(bool defaulted) {
         auto const owner{decorate_type(type(name_), "", " const&")};
         for (auto const equality : {false, true}) {
@@ -926,6 +967,14 @@ class PackedEmitter : public CppIRBuilder {
             default_constructor(scalar || layout_.default_raw_value.has_value()));
         comparison(!scalar || !std_types().is_signed_integer(
                                   value_type(context_, type_, *layout_.encoded_bits)));
+        if (graph_.definition(type_).kind() == schema::TypeDefinitionKind::integer_scalar) {
+            auto const& declarations{context_.declarations};
+            auto const source{graph_.source_declaration(type_)};
+            for (auto const op :
+                 declarations.items(declarations.integer_scalars.operators[source])) {
+                arithmetic_operator(op);
+            }
+        }
         std::set<schema::BitAlternativeKey> alternatives;
         for (auto const& placement : layout_.placements) {
             if (placement.flags.alternative() && !within_projected_boundary(placement.parent) &&
