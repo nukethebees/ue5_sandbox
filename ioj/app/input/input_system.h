@@ -1,7 +1,7 @@
 #pragma once
 
-#include "player/input/physical/physical_input_system.h"
-#include "player/native_endpoint.h"
+#include "app/input/physical/physical_input_system.h"
+#include "app/native_endpoint.h"
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
 #include <ioj/input/observer_input.h>

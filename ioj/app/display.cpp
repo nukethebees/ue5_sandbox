@@ -1,5 +1,5 @@
-#include "player/native_endpoint.h"
-#include "player/window.h"
+#include "app/native_endpoint.h"
+#include "app/window.h"
 #include <ioj/files.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings.h>

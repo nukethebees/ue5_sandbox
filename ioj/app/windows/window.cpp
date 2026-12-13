@@ -1,6 +1,6 @@
-#include "player/windows/window.h"
+#include "app/windows/window.h"
 
-#include "player/window.h"
+#include "app/window.h"
 
 #include <commctrl.h>
 #include <SDL3/SDL_properties.h>

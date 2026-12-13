@@ -1,14 +1,14 @@
-#include "player/application.h"
+#include "app/application.h"
 
-#include "player/active_level.h"
-#include "player/application_errors.h"
-#include "player/application_work.h"
-#include "player/cli_args.h"
-#include "player/engine.h"
-#include "player/input/input_system.h"
-#include "player/run_mode.h"
-#include "player/startup_timings.h"
-#include "player/window.h"
+#include "app/active_level.h"
+#include "app/application_errors.h"
+#include "app/application_work.h"
+#include "app/cli_args.h"
+#include "app/engine.h"
+#include "app/input/input_system.h"
+#include "app/run_mode.h"
+#include "app/startup_timings.h"
+#include "app/window.h"
 #include <ioj/expected.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>

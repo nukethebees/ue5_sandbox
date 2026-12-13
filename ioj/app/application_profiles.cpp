@@ -1,7 +1,7 @@
-#include "player/application.h"
-#include "player/application_errors.h"
-#include "player/application_work.h"
-#include "player/native_endpoint.h"
+#include "app/application.h"
+#include "app/application_errors.h"
+#include "app/application_work.h"
+#include "app/native_endpoint.h"
 #include <ioj/menu/player_menu.h>
 #include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/create_profile_result.h>

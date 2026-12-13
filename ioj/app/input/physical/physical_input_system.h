@@ -1,7 +1,7 @@
 #pragma once
 
-#include "player/input/physical/physical_input.h"
-#include "player/input/physical/physical_input_batch.h"
+#include "app/input/physical/physical_input.h"
+#include "app/input/physical/physical_input_batch.h"
 #include <ioj/input/physical/keyboard_layout.h>
 #include <ioj/input/physical/window_input_events.h>
 

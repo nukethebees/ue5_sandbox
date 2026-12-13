@@ -1,7 +1,7 @@
 #pragma once
 
-#include "player/engine.h"
-#include "player/windows/system.h"
+#include "app/engine.h"
+#include "app/windows/system.h"
 
 struct SDL_Window;
 

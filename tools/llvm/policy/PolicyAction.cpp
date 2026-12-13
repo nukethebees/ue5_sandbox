@@ -210,18 +210,6 @@ static bool foreign_opaque_type(TagDecl const& declaration) {
     return name == "SDL_Window" || name == "s7_scheme" || name == "s7_cell";
 }
 
-static bool fixed_player_entry_point(FunctionDecl const& function) {
-    if (!function.isExternC()) {
-        return false;
-    }
-    auto const* scope{dyn_cast<NamespaceDecl>(function.getDeclContext()->getRedeclContext())};
-    if (!scope || scope->getName() != "ioj" || !scope->getDeclContext()->isTranslationUnit()) {
-        return false;
-    }
-    auto const name{function.getName()};
-    return name == "IojPlayer_Start" || name == "IojPlayer_Tick" || name == "IojPlayer_Shutdown";
-}
-
 static bool recursive_visitor_hook(CXXMethodDecl const& method) {
     return llvm::any_of(method.getParent()->bases(), [&](CXXBaseSpecifier const& base) {
         auto const* record{base.getType()->getAsCXXRecordDecl()};
@@ -314,9 +302,8 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
         if (function == function->getCanonicalDecl() && owned_name(*function) &&
             !snake_case(function->getName())) {
             auto const* method{dyn_cast<CXXMethodDecl>(function)};
-            if ((!method ||
-                 (method->size_overridden_methods() == 0 && !recursive_visitor_hook(*method))) &&
-                !fixed_player_entry_point(*function)) {
+            if (!method ||
+                (method->size_overridden_methods() == 0 && !recursive_visitor_hook(*method))) {
                 context_.report(function->getLocation(), diag::warn_ioj_snake_case);
             }
         }

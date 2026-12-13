@@ -244,11 +244,11 @@ void report_engine_status(host::UnrealEndpoint& endpoint) {
     }
 }
 }
-int IojPlayer_Start(void* instance,
-                    void* window,
-                    wchar_t const* arguments,
-                    host::NativeMessages const& native,
-                    host::UnrealMessages& unreal) {
+int IojGame_Start(void* instance,
+                  void* window,
+                  wchar_t const* arguments,
+                  host::NativeMessages const& native,
+                  host::UnrealMessages& unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     endpoint.receive(native);
@@ -258,17 +258,17 @@ int IojPlayer_Start(void* instance,
     unreal = endpoint.messages();
     return status;
 }
-int IojPlayer_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     {
-        SANDBOX_PROFILE_SCOPE("IojPlayer_Tick::receive");
+        SANDBOX_PROFILE_SCOPE("IojGame_Tick::receive");
         endpoint.receive(native);
     }
 
     int status{};
     {
-        SANDBOX_PROFILE_SCOPE("IojPlayer_Tick::engine_tick");
+        SANDBOX_PROFILE_SCOPE("IojGame_Tick::engine_tick");
         status = UELibrary_Tick();
     }
 
@@ -276,7 +276,7 @@ int IojPlayer_Tick(host::NativeMessages const& native, host::UnrealMessages& unr
     unreal = endpoint.messages();
     return status;
 }
-int IojPlayer_Shutdown(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+int IojGame_Shutdown(host::NativeMessages const& native, host::UnrealMessages& unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
     endpoint.receive(native);

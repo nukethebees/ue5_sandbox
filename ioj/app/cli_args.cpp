@@ -1,7 +1,7 @@
-#include "player/cli_args.h"
+#include "app/cli_args.h"
 
-#include "player/cli.h"
-#include "player/run_mode.h"
+#include "app/cli.h"
+#include "app/run_mode.h"
 #include <ioj/build_configuration.h>
 #include <ioj/expected.h>
 #include <ioj/game_version.h>

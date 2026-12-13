@@ -8,8 +8,8 @@ auto project_file(std::filesystem::path const& project_directory) -> std::filesy
     return project_directory / "Sandbox.uproject";
 }
 
-auto staged_player_marker(std::filesystem::path const& saved_directory) -> std::filesystem::path {
-    return saved_directory / "IojPlayer.path";
+auto staged_game_marker(std::filesystem::path const& saved_directory) -> std::filesystem::path {
+    return saved_directory / "IojGame.path";
 }
 
 auto level_scripts(std::filesystem::path const& project_directory) -> std::filesystem::path {

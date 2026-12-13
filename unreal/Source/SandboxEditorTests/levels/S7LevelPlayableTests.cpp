@@ -406,7 +406,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
 
         auto level{ioj::editor::prepare_staged_level(*document)};
         if (!assert_success(
-                *TestRunner, TEXT("Prepare the edited level for the staged player"), level)) {
+                *TestRunner, TEXT("Prepare the edited level for the staged game"), level)) {
             return;
         }
 

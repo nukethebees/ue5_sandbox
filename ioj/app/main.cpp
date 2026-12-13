@@ -1,9 +1,9 @@
-#include "player/application_errors.h"
-#include "player/benchmark.h"
-#include "player/cli.h"
-#include "player/cli_args.h"
-#include "player/startup.h"
-#include "player/startup_timings.h"
+#include "app/application_errors.h"
+#include "app/benchmark.h"
+#include "app/cli.h"
+#include "app/cli_args.h"
+#include "app/startup.h"
+#include "app/startup_timings.h"
 #include <ioj/build_configuration.h>
 
 #include <exception>
@@ -30,13 +30,12 @@ auto main(int argc, char** argv) -> int {
 
         StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};
         timings.mark("Parse command line");
-        auto directory{player_project_directory(errors)};
+        auto directory{game_project_directory(errors)};
         if (!directory) {
             errors.print_fatal(directory.error());
             return 1;
         }
-        auto const run{cli_args->command == CliCommand::Benchmark ? run_player_benchmark
-                                                                  : run_player};
+        auto const run{cli_args->command == CliCommand::Benchmark ? run_game_benchmark : run_game};
         if (auto result{run(std::move(*cli_args), *directory, errors, timings)}; !result) {
             errors.print_fatal(result.error());
             return 1;

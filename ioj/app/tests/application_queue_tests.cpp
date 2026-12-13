@@ -1,5 +1,5 @@
-#include "player/application_errors.h"
-#include "player/application_queue.h"
+#include "app/application_errors.h"
+#include "app/application_queue.h"
 #include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
 

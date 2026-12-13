@@ -1,7 +1,7 @@
 #pragma once
 
-#include "player/application_work.h"
-#include "player/launch_request.h"
+#include "app/application_work.h"
+#include "app/launch_request.h"
 #include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
 #include <ioj/require.h>
