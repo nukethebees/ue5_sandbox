@@ -476,11 +476,11 @@ auto game_setting_descriptors() -> std::span<GameSettingDescriptor const> {
     return descriptors;
 }
 
-auto game_setting_descriptor(GameSetting const id) -> GameSettingDescriptor const& {
+auto game_setting_descriptor(GameSetting id) -> GameSettingDescriptor const& {
     return descriptors[static_cast<std::size_t>(id)];
 }
 
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, ScreenResolution value)
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, ScreenResolution value)
     -> bool {
     switch (id) {
         case GameSetting::Resolution:
@@ -491,7 +491,7 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting const id, Scre
     }
 }
 
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, GameWindowMode value)
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameWindowMode value)
     -> bool {
     switch (id) {
         case GameSetting::WindowMode:
@@ -502,7 +502,7 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting const id, Game
     }
 }
 
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, bool value) -> bool {
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, bool value) -> bool {
     switch (id) {
         case GameSetting::VSync:
             state.video.bit_options.set_vsync(value);
@@ -530,7 +530,7 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting const id, bool
     }
 }
 
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, float value) -> bool {
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, float value) -> bool {
     switch (id) {
         case GameSetting::FrameRateLimit:
             state.video.frame_rate_limit = value;
@@ -564,9 +564,8 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting const id, floa
     }
 }
 
-auto set_game_setting_value(GameSettingsState& state,
-                            GameSetting const id,
-                            GameGraphicsPreset value) -> bool {
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameGraphicsPreset value)
+    -> bool {
     switch (id) {
         case GameSetting::OverallQuality:
             state.video.overall_quality = value;
@@ -576,7 +575,7 @@ auto set_game_setting_value(GameSettingsState& state,
     }
 }
 
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, GameQualityLevel value)
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameQualityLevel value)
     -> bool {
     switch (id) {
         case GameSetting::ViewDistanceQuality:
@@ -611,9 +610,8 @@ auto set_game_setting_value(GameSettingsState& state, GameSetting const id, Game
     }
 }
 
-auto set_game_setting_value(GameSettingsState& state,
-                            GameSetting const id,
-                            GameAntiAliasingMethod value) -> bool {
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameAntiAliasingMethod value)
+    -> bool {
     switch (id) {
         case GameSetting::AAMethod:
             state.video.aa_method = value;

@@ -19,8 +19,8 @@
 namespace ioj {
 auto game_setting_category_descriptors() -> std::span<GameSettingCategoryDescriptor const>;
 auto game_setting_descriptors() -> std::span<GameSettingDescriptor const>;
-auto game_setting_descriptor(GameSetting const id) -> GameSettingDescriptor const&;
-auto visit_game_setting(GameSetting const id,
+auto game_setting_descriptor(GameSetting id) -> GameSettingDescriptor const&;
+auto visit_game_setting(GameSetting id,
                         auto operation,
                         GameSettingsState const& state,
                         auto const&... other_states) {
@@ -102,19 +102,16 @@ auto visit_game_setting(GameSetting const id,
     std::unreachable();
 }
 
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, ScreenResolution value)
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, ScreenResolution value)
     -> bool;
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, GameWindowMode value)
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameWindowMode value) -> bool;
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, bool value) -> bool;
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, float value) -> bool;
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameGraphicsPreset value)
     -> bool;
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, bool value) -> bool;
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, float value) -> bool;
-auto set_game_setting_value(GameSettingsState& state,
-                            GameSetting const id,
-                            GameGraphicsPreset value) -> bool;
-auto set_game_setting_value(GameSettingsState& state, GameSetting const id, GameQualityLevel value)
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameQualityLevel value)
     -> bool;
-auto set_game_setting_value(GameSettingsState& state,
-                            GameSetting const id,
-                            GameAntiAliasingMethod value) -> bool;
+auto set_game_setting_value(GameSettingsState& state, GameSetting id, GameAntiAliasingMethod value)
+    -> bool;
 
 } // namespace ioj
