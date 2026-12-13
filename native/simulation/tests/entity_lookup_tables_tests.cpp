@@ -37,30 +37,20 @@ TEST(EntityTypeRuns, GroupsWithoutChangingIdsAndOmitsEmptyIds) {
                          EntityId{3, EntityType::Fighter}};
     auto const original{ids};
     std::array<std::uint32_t, ids.size()> order;
-    auto const runs{group_entity_ids(ids, order)};
-    EXPECT_EQ(ids, original);
-    ASSERT_EQ(runs.num, 2u);
-    EXPECT_EQ(runs.types[0], EntityType::PlayerShip);
-    EXPECT_EQ(runs.types[1], EntityType::Fighter);
-    EXPECT_EQ(runs.offsets[1], 1u);
-    EXPECT_EQ(runs.counts[1], 2u);
     std::array<EntityId, ids.size()> sorted;
-    auto const count{ids.size()};
-    for (std::size_t row{}; row < count; ++row) {
-        sorted[row] = ids[order[row]];
-    }
-    auto const direct{entity_type_runs(sorted)};
-    ASSERT_EQ(direct.num, runs.num);
-    EXPECT_TRUE(std::ranges::equal(std::span{runs.types}.first(runs.num),
-                                   std::span{direct.types}.first(direct.num)));
-    EXPECT_TRUE(std::ranges::equal(std::span{runs.offsets}.first(runs.num),
-                                   std::span{direct.offsets}.first(direct.num)));
-    EXPECT_TRUE(std::ranges::equal(std::span{runs.counts}.first(runs.num),
-                                   std::span{direct.counts}.first(direct.num)));
-    EXPECT_EQ(group_entity_ids({}, {}).num, 0u);
+    auto const batch{group_entity_ids(ids, sorted, order)};
+    auto const runs{batch.groups.populated()};
+    EXPECT_EQ(ids, original);
+    ASSERT_EQ(runs.size(), 2u);
+    EXPECT_EQ(runs[0].type, EntityType::PlayerShip);
+    EXPECT_EQ(runs[1].type, EntityType::Fighter);
+    EXPECT_EQ(runs[1].rows, (IndexSpan{1, 2}));
+    auto const direct{SortedEntityBatch{sorted}};
+    EXPECT_TRUE(std::ranges::equal(runs, direct.groups.populated()));
+    EXPECT_EQ(group_entity_ids({}, {}, {}).groups.count, 0u);
 #ifndef NDEBUG
     std::array const malformed{EntityId::from_raw(0x06000000)};
-    EXPECT_DEATH(entity_type_runs(malformed), "EntityTypeRuns::capacity");
+    EXPECT_DEATH((void)SortedEntityBatch{malformed}, "EntityTypeRuns::capacity");
 #endif
 }
 
@@ -92,7 +82,8 @@ TEST(EntityLookupTables, ResolvesArbitraryIdsInCallerOrder) {
     std::array const ids{fighters[0], EntityId{}, capitals[0], fighters[0], fighters[1]};
     std::array<std::uint32_t, ids.size()> order;
     std::array<EntityInstanceHandle, ids.size()> handles;
-    lookups.lookup_handles(ids, order, handles);
+    std::array<EntityId, ids.size()> sorted;
+    lookups.lookup_handles(group_entity_ids(ids, sorted, order), handles);
     std::array<Handle, 5> const expected{{Handle{0}, {}, Handle{0}, Handle{0}, {}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, handles);
 }
@@ -105,16 +96,16 @@ TEST(EntityLookupTables, ResolvesTypeRunsAndPreservesDuplicateAndMissingSlots) {
     lookups.for_type(EntityType::CapitalShip).publish_rows(capitals);
 
     std::array const ids{capitals[0],
-                         fighters[1],
                          fighters[0],
+                         fighters[1],
                          fighters[1],
                          EntityId{100, EntityType::Fighter},
                          EntityId{}};
     std::array<EntityInstanceHandle, ids.size()> handles;
-    lookups.lookup_handles(ids, handles);
-    std::array<Handle, 6> const expected{{Handle{0}, Handle{1}, Handle{0}, Handle{1}, {}, {}}};
+    lookups.lookup_handles(SortedEntityBatch{ids}, handles);
+    std::array<Handle, 6> const expected{{Handle{0}, Handle{0}, Handle{1}, Handle{1}, {}, {}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, handles);
-    lookups.lookup_handles({}, {});
+    lookups.lookup_handles(SortedEntityBatch{{}}, {});
 }
 
 TEST(EntityLookupTables, RetirementAndReorderingCannotAliasStableIdentity) {
@@ -152,15 +143,17 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     queries.initialise({{10, 10, 10}, {{100, 100, 100}}}, {});
     owners.refresh(queries);
     FrameMemoryResource scratch{4096};
-    queries.copy_entity_locations(owners.entity_tables, ids, locations.view().resolve(), &scratch);
+    EntityQueryScratch query{&scratch};
+    auto const batch{query.prepare(ids)};
+    queries.copy_entity_locations(
+        owners.entity_tables, batch, locations.view().resolve(), &scratch);
     EXPECT_EQ(ids, original);
     std::array<EntityInstanceHandle, ids.size()> handles;
     queries.copy_entity_motion(owners.entity_tables,
-                               ids,
+                               batch,
                                locations.view().resolve(),
                                velocities.view().resolve(),
-                               handles,
-                               &scratch);
+                               handles);
     std::array expected_validity{true, false, true, true, false, true, false};
     std::vector<Vector3f> expected_locations{
         {10, 20, 30}, {}, {40, 50, 60}, {10, 20, 30}, {}, {70, 80, 90}, {}};
@@ -181,11 +174,10 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     owners.publish();
     owners.refresh(queries);
     queries.copy_entity_motion(owners.entity_tables,
-                               ids,
+                               batch,
                                locations.view().resolve(),
                                velocities.view().resolve(),
-                               handles,
-                               &scratch);
+                               handles);
     expected_validity[0] = false;
     expected_validity[3] = false;
     expected_locations[0] = {};
@@ -211,7 +203,7 @@ TEST(EntityLookupTables, ResolutionHealthChangesBeforeHandlesRetire) {
     owners.remove(id);
     owners.publish();
     std::array<EntityInstanceHandle, 1> handles;
-    owners.entity_tables.lookups.lookup_handles(ids, handles);
+    owners.entity_tables.lookups.lookup_handles(SortedEntityBatch{ids}, handles);
     EXPECT_FALSE(handles[0].is_valid());
     EXPECT_TRUE(owners.ledger.is_valid_unique_id(id));
 }

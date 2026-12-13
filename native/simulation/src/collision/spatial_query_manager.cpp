@@ -365,27 +365,24 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
 }
 
 void SpatialQueryManager::copy_entity_locations(EntityTables const& tables,
-                                                std::span<EntityId const> const ids,
+                                                SortedEntityBatch const& batch,
                                                 vectors3f::View const output,
                                                 FrameMemoryResource* const scratch_resource) const {
     auto const count{output.num()};
-    assert(ids.size() == count);
+    assert(batch.ids.size() == count);
     FrameArray<EntityInstanceHandle> handles{scratch_resource};
     handles.set_num(count);
-    copy_entity_motion(tables, ids, output, {}, handles, scratch_resource);
+    copy_entity_motion(tables, batch, output, {}, handles);
 }
 void SpatialQueryManager::copy_entity_motion(EntityTables const& tables,
-                                             std::span<EntityId const> const ids,
+                                             SortedEntityBatch const& batch,
                                              vectors3f::View const output_locations,
                                              vectors3f::View const output_velocities,
-                                             std::span<EntityInstanceHandle> const handles,
-                                             FrameMemoryResource* const scratch_resource) const {
+                                             std::span<EntityInstanceHandle> const handles) const {
     auto const count{output_locations.num()};
-    assert(ids.size() == count &&
+    assert(batch.ids.size() == count &&
            (output_velocities.is_empty() || output_velocities.num() == count));
-    FrameArray<std::uint32_t> order{scratch_resource};
-    order.set_num(count);
-    auto const runs{tables.lookups.lookup_handles(ids, order, handles)};
+    tables.lookups.lookup_handles(batch, handles);
     auto const& shared{tables.shared};
     auto const motion{shared.motion.const_view()};
     auto const positions{motion.view_locations().resolve()};
@@ -399,13 +396,13 @@ void SpatialQueryManager::copy_entity_motion(EntityTables const& tables,
         }
     }
 
-    for (std::uint32_t run{}; run < runs.num; ++run) {
-        auto const end{runs.end(run)};
+    for (auto const& run : batch.groups.populated()) {
+        auto const end{run.rows.end()};
         auto const gather{[&](auto read) {
-            for (auto index{runs.offsets[run]}; index < end; ++index) {
-                auto const row{order[index]};
+            for (auto index{run.rows.offset}; index < end; ++index) {
+                auto const row{batch.output_row(index)};
                 if (handles[row].is_valid()) {
-                    read(row, ids[row].index());
+                    read(row, batch.ids[index].index());
                 }
             }
         }};
@@ -425,7 +422,7 @@ void SpatialQueryManager::copy_entity_motion(EntityTables const& tables,
                 output_locations.set(row, stationary[lookup[slot].index()]);
             });
         }};
-        switch (runs.types[run]) {
+        switch (run.type) {
             case EntityType::Fighter:
                 moving(shared.fighter_lookup);
                 break;

@@ -947,12 +947,12 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     auto const target_radii{data.target_radii()};
     FrameArray<EntityInstanceHandle> targets{scratch_resource};
     targets.set_num(count);
+    EntityQueryScratch query{scratch_resource};
     inputs.spatial_query_manager.copy_entity_motion(inputs.entity_tables,
-                                                    target_ids,
+                                                    query.prepare(target_ids),
                                                     data.view_target_locations().resolve(),
                                                     data.view_target_velocities().resolve(),
-                                                    targets,
-                                                    scratch_resource);
+                                                    targets);
     for (std::uint32_t index{}; index < count; ++index) {
         if (!targets[index].is_valid()) {
             target_ids[index] = {};

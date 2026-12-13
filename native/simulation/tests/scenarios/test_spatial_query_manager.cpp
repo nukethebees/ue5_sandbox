@@ -149,11 +149,10 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     velocities.set_num(2);
     std::array<EntityInstanceHandle, 2> handles{};
     queries.copy_entity_motion(owners.entity_tables,
-                               std::array{survivor, spawned},
+                               SortedEntityBatch{std::array{survivor, spawned}},
                                locations.view().resolve(),
                                velocities.view().resolve(),
-                               handles,
-                               &scratch);
+                               handles);
     EXPECT_EQ(locations.const_view().resolve()[0], (Vector3f{100, 0, 0}));
     EXPECT_EQ(velocities.const_view().resolve()[0], (Vector3f{1, 2, 3}));
     EXPECT_EQ(locations.const_view().resolve()[1], (Vector3f{200, 0, 0}));

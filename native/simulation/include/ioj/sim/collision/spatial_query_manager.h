@@ -9,6 +9,7 @@
 #include <ioj/sim/entities/entity_instance_handle.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/entity_type_radii.h>
+#include <ioj/sim/entities/entity_type_runs.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -110,15 +111,14 @@ struct SpatialQueryManager {
     auto entity_type_radius(EntityType entity_type) const noexcept -> float;
     auto entity_type_radii() const noexcept -> EntityTypeRadii const&;
     void copy_entity_locations(EntityTables const& tables,
-                               std::span<EntityId const> ids,
+                               SortedEntityBatch const& batch,
                                vectors3f::View output,
                                FrameMemoryResource* scratch_resource) const;
     void copy_entity_motion(EntityTables const& tables,
-                            std::span<EntityId const> ids,
+                            SortedEntityBatch const& batch,
                             vectors3f::View locations,
                             vectors3f::View velocities,
-                            std::span<EntityInstanceHandle> handles,
-                            FrameMemoryResource* scratch_resource) const;
+                            std::span<EntityInstanceHandle> handles) const;
 
     /* **************************************** */
     // Collision and spatial-index lifecycle

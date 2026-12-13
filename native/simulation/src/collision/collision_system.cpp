@@ -80,7 +80,10 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     FrameArray<EntityInstanceHandle> handles{scratch_resource};
     order.set_num(candidate_count);
     handles.set_num(candidate_count);
-    auto const runs{lookups.lookup_handles(overlap_candidates, order, handles)};
+    FrameArray<EntityId> sorted{scratch_resource};
+    sorted.set_num(candidate_count);
+    auto const batch{group_entity_ids(overlap_candidates, sorted, order)};
+    lookups.lookup_handles(batch, handles);
     auto const built{uniform_grid_.entity_world_bounds()};
     auto const built_ids{built.entity_ids()};
     auto const min_points{built.view_min_points().resolve()};
@@ -89,18 +92,18 @@ void CollisionSystem::detect_overlaps(EntityLookupTables const& lookups,
     // Compact the sorted candidate order in place, keeping one row per live collision bound.
     std::uint32_t valid_count{};
     EntityId previous_id{};
-    for (std::uint32_t run{}; run < runs.num; ++run) {
+    for (auto const& run : batch.groups.populated()) {
         // Bind the row mapping once for each populated entity-type run.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-        auto const rows{uniform_grid_.entity_row_to_aabb_row(runs.types[run])};
+        auto const rows{uniform_grid_.entity_row_to_aabb_row(run.type)};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-        auto const end{runs.end(run)};
-        for (auto index{runs.offsets[run]}; index < end; ++index) {
+        auto const end{run.rows.end()};
+        for (auto index{run.rows.offset}; index < end; ++index) {
             auto const candidate{order[index]};
             auto const id{overlap_candidates[candidate]};
             if (id == previous_id) {

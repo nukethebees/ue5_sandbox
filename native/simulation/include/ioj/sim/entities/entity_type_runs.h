@@ -1,6 +1,9 @@
 #pragma once
 
+#include <ioj/frame_array.h>
+#include <ioj/frame_memory_resource.h>
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/index_span.h>
 
 #include <algorithm>
 #include <array>
@@ -11,67 +14,72 @@
 #include <utility>
 
 namespace ioj::sim {
-struct EntityTypeRuns {
-    using Offset = std::uint32_t;
-    using Count = std::uint32_t;
-    static constexpr std::uint32_t capacity{enum_count<EntityType>()};
-    auto end(Count const run) const -> Offset { return offsets[run] + counts[run]; }
-
-    std::array<EntityType, capacity> types{};
-    std::array<Offset, capacity> offsets{};
-    std::array<Count, capacity> counts{};
-    Count num{};
+struct EntityTypeRun {
+    EntityType type;
+    IndexSpan rows;
+    auto operator==(EntityTypeRun const&) const -> bool = default;
 };
 
-namespace entity_type_run_detail {
-inline auto scan(EntityTypeRuns::Count const count, auto id_at) -> EntityTypeRuns {
-    EntityTypeRuns runs;
-    EntityTypeRuns::Offset first{};
-    while (first < count) {
-        auto const id{id_at(first)};
-        if (id == EntityId{}) {
-            break;
+struct EntityTypeRuns {
+    static constexpr auto capacity{enum_count<EntityType>()};
+    auto populated() const { return std::span{runs}.first(count); }
+    std::array<EntityTypeRun, capacity> runs{};
+    std::uint32_t count{};
+};
+
+struct SortedEntityBatch {
+    explicit SortedEntityBatch(std::span<EntityId const> sorted,
+                               std::span<std::uint32_t const> permutation = {})
+        : ids{sorted}
+        , order{permutation} {
+        assert(order.empty() || order.size() == ids.size());
+        assert(std::in_range<std::uint32_t>(ids.size()));
+        assert(std::ranges::is_sorted(ids));
+        auto const count{static_cast<std::uint32_t>(ids.size())};
+        for (std::uint32_t first{}; first < count && ids[first] != EntityId{};) {
+            auto const type{ids[first].entity_type()};
+            assert(std::to_underlying(type) < EntityTypeRuns::capacity);
+            auto end{first + 1};
+            while (end < count && ids[end].entity_type() == type) {
+                ++end;
+            }
+            groups.runs[groups.count++] = {type, {first, end - first}};
+            first = end;
         }
-        auto const type{id.entity_type()};
-        assert(std::to_underlying(type) < EntityTypeRuns::capacity);
-        assert(runs.num == 0 || type > runs.types[runs.num - 1]);
-        auto end{first + 1};
-        while (end < count && id_at(end).entity_type() == type) {
-            ++end;
-        }
-        runs.types[runs.num] = type;
-        runs.offsets[runs.num] = first;
-        runs.counts[runs.num] = end - first;
-        ++runs.num;
-        first = end;
     }
-    return runs;
-}
+
+    auto output_row(std::uint32_t index) const -> std::uint32_t {
+        return order.empty() ? index : order[index];
+    }
+    std::span<EntityId const> ids;
+    std::span<std::uint32_t const> order;
+    EntityTypeRuns groups;
+};
+
+inline auto group_entity_ids(std::span<EntityId const> ids,
+                             std::span<EntityId> sorted,
+                             std::span<std::uint32_t> order) -> SortedEntityBatch {
+    assert(order.size() >= ids.size() && sorted.size() >= ids.size());
+    order = order.first(ids.size());
+    sorted = sorted.first(ids.size());
+    std::iota(order.begin(), order.end(), 0u);
+    std::ranges::sort(order, {}, [ids](auto row) { return ids[row]; });
+    std::ranges::transform(order, sorted.begin(), [ids](auto row) { return ids[row]; });
+    return SortedEntityBatch{sorted, order};
 }
 
-// IDs must be sorted by type, with empty IDs last.
-inline auto entity_type_runs(std::span<EntityId const> const ids) -> EntityTypeRuns {
-    assert(std::in_range<EntityTypeRuns::Count>(ids.size()));
-    return entity_type_run_detail::scan(static_cast<EntityTypeRuns::Count>(ids.size()),
-                                        [ids](EntityTypeRuns::Offset row) { return ids[row]; });
-}
-
-// The permutation must sort IDs by type, with empty IDs last.
-inline auto entity_type_runs(std::span<EntityId const> const ids,
-                             std::span<EntityTypeRuns::Offset const> const order)
-    -> EntityTypeRuns {
-    assert(order.size() == ids.size());
-    assert(std::in_range<EntityTypeRuns::Count>(ids.size()));
-    return entity_type_run_detail::scan(
-        static_cast<EntityTypeRuns::Count>(ids.size()),
-        [ids, order](EntityTypeRuns::Offset row) { return ids[order[row]]; });
-}
-
-inline auto group_entity_ids(std::span<EntityId const> const ids,
-                             std::span<EntityTypeRuns::Offset> const order) -> EntityTypeRuns {
-    assert(order.size() == ids.size());
-    std::iota(order.begin(), order.end(), EntityTypeRuns::Offset{});
-    std::ranges::sort(order, {}, [&](EntityTypeRuns::Offset const row) { return ids[row]; });
-    return entity_type_runs(ids, order);
-}
+struct EntityQueryScratch {
+    explicit EntityQueryScratch(FrameMemoryResource* memory)
+        : sorted{memory}
+        , order{memory} {}
+    auto prepare(std::span<EntityId const> ids) -> SortedEntityBatch {
+        assert(std::in_range<std::uint32_t>(ids.size()));
+        auto const count{static_cast<std::uint32_t>(ids.size())};
+        sorted.set_num(count);
+        order.set_num(count);
+        return group_entity_ids(ids, sorted, order);
+    }
+    FrameArray<EntityId> sorted;
+    FrameArray<std::uint32_t> order;
+};
 }

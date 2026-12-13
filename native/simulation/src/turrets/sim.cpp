@@ -198,12 +198,12 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     auto const target_ids{entities.target_ids()};
     FrameArray<EntityInstanceHandle> targets{scratch_resource};
     targets.set_num(count);
+    EntityQueryScratch query{scratch_resource};
     inputs.spatial_query_manager.copy_entity_motion(inputs.tables,
-                                                    target_ids,
+                                                    query.prepare(target_ids),
                                                     entities.view_target_locations().resolve(),
                                                     entities.view_target_velocities().resolve(),
-                                                    targets,
-                                                    scratch_resource);
+                                                    targets);
     for (std::uint32_t row{}; row < count; ++row) {
         if (!targets[row].is_valid()) {
             target_ids[row] = {};
@@ -281,6 +281,8 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     std::array<float, max_candidates> candidate_zs;
     std::array<LineQueryResult, max_candidates> line_of_sight_storage;
     std::array<EntityId, max_candidates> target_storage;
+    std::array<EntityId, max_candidates> sorted;
+    std::array<std::uint32_t, max_candidates> order;
     auto const target_capacity{std::span{target_storage}};
     auto const line_of_sight_capacity{std::span{line_of_sight_storage}};
     auto const entities{entities_.view()};
@@ -327,7 +329,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #pragma clang diagnostic pop
 #endif
             inputs.spatial_query_manager.copy_entity_locations(
-                inputs.tables, target_ids, candidate_locations_view, scratch_resource);
+                inputs.tables,
+                group_entity_ids(target_ids, sorted, order),
+                candidate_locations_view,
+                scratch_resource);
 
             inputs.spatial_query_manager.has_line_of_sight_to_targets(
                 vector_at(fire_point_locations, i),
