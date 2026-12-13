@@ -15,7 +15,7 @@ import unittest
 PRESET_DIRECTORY = Path(__file__).resolve().parent
 
 
-class NativeWorkflowTests(unittest.TestCase):
+class IojWorkflowTests(unittest.TestCase):
     source_dir: Path
     cmake: str
     llvm_root: str
@@ -31,15 +31,13 @@ class NativeWorkflowTests(unittest.TestCase):
                 'set(IOJ_UPROJECT "${CMAKE_SOURCE_DIR}/Game Root/Game.uproject")\n'
                 'set(UE_PLATFORM Win64)\n'
                 'set(UE_CONFIGURATION DebugGame)\n'
-                'set(IOJ_NATIVE_TOOLCHAIN test-native)\n'
                 'add_unreal_target(editor SandboxEditor)\n', encoding="utf-8",
             )
             build = fixture / "build"
             self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
             commands = self.run_cmake("--build", str(build), "--target", "editor", "--", "-t", "commands")
             self.assertIn("coj unreal-build", commands)
-            for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame",
-                             "--native-toolchain test-native"):
+            for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame"):
                 self.assertIn(argument, commands)
             self.assertRegex(commands, r'--build-script "[^"\n]*Engine Root[/\\]Build.bat"')
             self.assertRegex(commands, r'--project "[^"\n]*Game Root[/\\]Game.uproject"')
@@ -55,7 +53,6 @@ class NativeWorkflowTests(unittest.TestCase):
                 'set(UE_EDITOR_CMD_EXE "UnrealEditor-Cmd.exe")\n'
                 'set(IOJ_UPROJECT "Game Root/Game.uproject")\n'
                 'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
-                'set(IOJ_NATIVE_TOOLCHAIN clang-cl)\n'
                 'set(UE_PLATFORM Win64)\nset(UE_CONFIGURATION Development)\n'
                 'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests LABELS unit)\n'
                 'sandbox_make_unreal_cook_arguments(cook_arguments "UnrealEditor-Cmd.exe" "cook output")\n'
@@ -76,7 +73,6 @@ class NativeWorkflowTests(unittest.TestCase):
             self.assertIn("-unattended", tests)
             self.assertIn("StartsWith:Sandbox.UnitTests", tests)
             self.assertIn("TEST COMPLETE", tests)
-            self.assertIn("IOJ_NATIVE_TOOLCHAIN=clang-cl", commands)
             self.assertIn("BuildCookRun", commands)
             if os.name == "nt":
                 engine = fixture / "Engine Root"
@@ -89,25 +85,25 @@ class NativeWorkflowTests(unittest.TestCase):
                 self.run_cmake("--build", str(build), "--target", "cook")
 
     def test_lean_non_unity_configuration_and_required_generators(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox lean native ") as directory:
+        with tempfile.TemporaryDirectory(prefix="sandbox lean ioj ") as directory:
             build = Path(directory) / "build"
-            self.run_cmake("--preset", "native-lean", "-S", str(self.source_dir), "-B", str(build),
+            self.run_cmake("--preset", "ioj-lean", "-S", str(self.source_dir), "-B", str(build),
                            "-DUE_CONFIGURATION=Shipping", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF",
-                           "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_NATIVE_POLICY=OFF")
+                           "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_POLICY=OFF")
             cache = (build / "CMakeCache.txt").read_text()
             self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
             graph = (build / "build.ninja").read_text()
             self.assertIn("SandboxTracyClient.dll", graph)
             self.assertNotIn("cargo test", graph)
-            commands = self.run_cmake("--build", str(build), "--target", "native-core", "--", "-t", "commands")
+            commands = self.run_cmake("--build", str(build), "--target", "ioj", "--", "-t", "commands")
             self.assertNotIn("clang-scan-deps", commands)
             self.assertNotIn(" /WX", commands)
             self.assertNotIn(" /O2", commands)
             self.assertNotIn("-DNDEBUG", commands)
-            generated = self.run_cmake("--build", str(build), "--target", "check-generated-native-soa-fixture",
+            generated = self.run_cmake("--build", str(build), "--target", "check-generated-ioj-soa-fixture",
                                        "--", "-t", "commands")
             self.assertRegex(generated.replace("\\", "/"),
-                             r'lispb\.exe"?\s+"?[^"\n]*/lispb/project\.lispb"?\s+--check native-soa-fixture\b')
+                             r'lispb\.exe"?\s+"?[^"\n]*/lispb/project\.lispb"?\s+--check ioj-soa-fixture\b')
 
     def test_negative_compile_requires_the_expected_diagnostic(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox compile rejection ") as directory:
@@ -132,7 +128,7 @@ class NativeWorkflowTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode == 0, target == "rejected", result.stdout + result.stderr)
 
-    presets = json.loads((PRESET_DIRECTORY / "native.json").read_text(encoding="utf-8"))
+    presets = json.loads((PRESET_DIRECTORY / "ioj.json").read_text(encoding="utf-8"))
     unreal_presets = json.loads(
         (PRESET_DIRECTORY / "unreal.json").read_text(encoding="utf-8")
     )
@@ -287,11 +283,11 @@ class NativeWorkflowTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     @unittest.skipUnless(shutil.which("pwsh"), "requires PowerShell")
-    def test_each_native_source_directory_has_one_tidy_scope(self) -> None:
+    def test_each_ioj_source_directory_has_one_tidy_scope(self) -> None:
         scopes = json.loads((self.source_dir / ".clang-tidy-scopes.json").read_text())["scopes"]
-        self.assertEqual(scopes.pop("native"), [])
+        self.assertEqual(scopes.pop("ioj"), [])
         directories = (
-            directory.name for directory in (self.source_dir / "native").iterdir()
+            directory.name for directory in (self.source_dir / "ioj").iterdir()
             if directory.is_dir() and directory.name != "third_party"
             and next(directory.rglob("*.cpp"), None) is not None
         )
@@ -299,13 +295,13 @@ class NativeWorkflowTests(unittest.TestCase):
             [directory for group in scopes.values() for directory in group], directories
         )
 
-    def test_native_workflows_build_and_run_native_only_validation(self) -> None:
+    def test_ioj_workflows_build_and_run_ioj_only_validation(self) -> None:
         build_presets = {preset["name"]: preset for preset in self.presets["buildPresets"]}
         test_presets = {preset["name"]: preset for preset in self.presets["testPresets"]}
 
-        self.assertEqual(build_presets["native"]["targets"], ["native-tests"])
+        self.assertEqual(build_presets["ioj"]["targets"], ["ioj-tests"])
         self.assertEqual(
-            test_presets["native-tests"]["filter"]["include"]["label"], "^native$"
+            test_presets["ioj-tests"]["filter"]["include"]["label"], "^ioj$"
         )
 
     def test_tool_workflow_is_explicit_and_normal_workflows_exclude_it(self) -> None:
@@ -337,20 +333,20 @@ class NativeWorkflowTests(unittest.TestCase):
     def test_simulation_workflow_builds_and_runs_the_simulation_suite(self) -> None:
         builds = {preset["name"]: preset for preset in self.presets["buildPresets"]}
         tests = {preset["name"]: preset for preset in self.presets["testPresets"]}
-        name = "native-simulation-tests"
+        name = "ioj-simulation-tests"
         self.assertEqual(builds[name]["targets"], [name])
         self.assertEqual(tests[name]["filter"], {
-            "include": {"label": "^native-simulation$"}, "exclude": {"label": "soak|compile-contract"}})
+            "include": {"label": "^ioj-simulation$"}, "exclude": {"label": "soak|compile-contract"}})
 
-    def test_native_target_dry_run_has_no_unreal_dependency(self) -> None:
+    def test_ioj_target_dry_run_has_no_unreal_dependency(self) -> None:
         with tempfile.TemporaryDirectory(
-            prefix="sandbox native workflow "
+            prefix="sandbox ioj workflow "
         ) as temporary_root:
             build_directory = Path(temporary_root) / "build with spaces"
             policy_check = Path(temporary_root) / "check_simulation_policy.cmake"
             policy_check.write_text('''
 function(check_simulation_policy)
-  foreach(target IN ITEMS native-simulation native-simulation-tests)
+  foreach(target IN ITEMS ioj ioj-simulation-tests)
     get_target_property(runtime ${target} MSVC_RUNTIME_LIBRARY)
     get_target_property(warnings ${target} COMPILE_WARNING_AS_ERROR)
     if(NOT runtime STREQUAL "MultiThreadedDLL" OR
@@ -360,11 +356,11 @@ function(check_simulation_policy)
   endforeach()
   file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.cpp" "void policy_fixture() {}\n")
   add_library(policy-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.cpp")
-  target_link_libraries(policy-consumer PRIVATE native-simulation)
+  target_link_libraries(policy-consumer PRIVATE ioj)
   file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.c" "void policy_fixture(void) {}\n")
   add_library(policy-c-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.c")
-  target_link_libraries(policy-c-consumer PRIVATE ioj::native_policy)
-  file(WRITE "${CMAKE_BINARY_DIR}/policy-available" "${IOJ_NATIVE_POLICY_AVAILABLE}")
+  target_link_libraries(policy-c-consumer PRIVATE ioj::policy)
+  file(WRITE "${CMAKE_BINARY_DIR}/policy-available" "${IOJ_POLICY_AVAILABLE}")
   file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/consumer-policy.txt" CONTENT
     "$<TARGET_PROPERTY:policy-consumer,COMPILE_OPTIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_DEFINITIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_FEATURES>"
     CONDITION "$<COMPILE_LANGUAGE:CXX>")
@@ -372,7 +368,7 @@ endfunction()
 cmake_language(DEFER CALL check_simulation_policy)
 ''', encoding="utf-8")
             self.run_cmake(
-                "--preset", "native",
+                "--preset", "ioj",
                 "-S",
                 str(self.source_dir),
                 "-B",
@@ -415,10 +411,10 @@ cmake_language(DEFER CALL check_simulation_policy)
             policy_available = (build_directory / "policy-available").read_text() == "TRUE"
             entries = json.loads((build_directory / "compile_commands.json").read_text())
             for target, first_party_cpp in (
-                ("native-simulation", True), ("native-player-input-tests", True),
-                ("native-ismc-highway-avx2", True), ("kernel-generated-standard-tests", True),
-                ("sandbox-s7-third-party", True), ("gtest", False), ("sbx-mimalloc-prefix-probe", False),
-                ("sbx-mimalloc-implementation", False),
+                ("ioj", True), ("ioj-app-input-tests", True),
+                ("ioj-ismc-highway-avx2", True), ("kernel-generated-standard-tests", True),
+                ("sandbox-s7-third-party", True), ("gtest", False), ("ioj-mimalloc-prefix-probe", False),
+                ("ioj-mimalloc-implementation", False),
                 ("policy-c-consumer", False), ("policy-consumer", False),
             ):
                 commands = [entry["command"] for entry in entries
@@ -433,29 +429,29 @@ cmake_language(DEFER CALL check_simulation_policy)
                 "--build",
                 str(build_directory),
                 "--target",
-                "native-tests",
+                "ioj-tests",
                 "--",
                 "-t",
                 "commands",
             )
             self.assertNotRegex(dry_run, r"coj unreal-build|UnrealEditor|RunUBT")
             self.assertNotRegex(dry_run, r"(?i)(?:^|[\\/\s])unreal(?:[\\/\s]|$)")
-            self.assertIn("native-simulation-tests", dry_run)
+            self.assertIn("ioj-simulation-tests", dry_run)
             self.check_test_inventory(build_directory)
 
-            test_file = (build_directory / "native/core/CTestTestfile.cmake").read_text(encoding="utf-8")
-            self.assertIn('native-core-tests.exe"', test_file)
+            test_file = (build_directory / "ioj/core/CTestTestfile.cmake").read_text(encoding="utf-8")
+            self.assertIn('ioj-core-tests.exe"', test_file)
 
-            commands = self.run_cmake("--build", str(build_directory), "--target", "native-soa-production-report",
+            commands = self.run_cmake("--build", str(build_directory), "--target", "ioj-soa-production-report",
                                       "--", "-t", "commands").replace("\\", "/")
-            executable = build_directory / "native/lispb/benchmarks/soa/native-soa-benchmarks.exe"
+            executable = build_directory / "ioj/lispb/benchmarks/soa/ioj-soa-benchmarks.exe"
             self.assertIn(f'"{executable.as_posix()}"', commands)
 
             host_tool = (
                 build_directory
                 / "rust-tools"
                 / "release"
-                / "native-binary-tools.exe"
+                / "ioj-binary-tools.exe"
             )
             self.assertIn(host_tool.as_posix(), dry_run.replace("\\", "/"))
 
@@ -469,9 +465,9 @@ cmake_language(DEFER CALL check_simulation_policy)
                 )
                 self.assertTrue(owners)
                 for owner in owners:
-                    self.assertTrue(owner.startswith("native/third_party/"), owner)
+                    self.assertTrue(owner.startswith("ioj/third_party/"), owner)
             normalized_build_ninja = build_ninja.replace("\\", "/").replace("$:", ":")
-            self.assertIn("build --locked --release --package native-binary-tools", normalized_build_ninja)
+            self.assertIn("build --locked --release --package ioj-binary-tools", normalized_build_ninja)
             self.assertIn((self.source_dir / "tools" / "rust").as_posix(), normalized_build_ninja)
 
     def check_test_inventory(self, build: Path) -> None:
@@ -480,31 +476,31 @@ cmake_language(DEFER CALL check_simulation_policy)
                                     check=True, capture_output=True, text=True)
             return {test["name"]: test for test in json.loads(result.stdout)["tests"]}
 
-        native = inventory("-L", "^native$")
+        ioj = inventory("-L", "^ioj$")
         tools = inventory("-L", "^developer-tool$")
-        self.assertTrue({"native-simulation-tests"} <= native.keys())
-        self.assertFalse(native.keys() & tools.keys())
+        self.assertTrue({"ioj-simulation-tests"} <= ioj.keys())
+        self.assertFalse(ioj.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools", "native-binary-tools"})
-        self.assertEqual(inventory("-L", "^native-simulation$", "-LE", "soak|compile-contract").keys(),
-                         {"native-simulation-tests"})
-        self.assertEqual(inventory("-L", "^native-simulation$").keys(),
-                         {"native-simulation-tests"})
+        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools", "ioj-binary-tools"})
+        self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak|compile-contract").keys(),
+                         {"ioj-simulation-tests"})
+        self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),
+                         {"ioj-simulation-tests"})
         self.assertIn("CMake.RustHostTools", inventory("-L", "^cmake$"))
-        workflow = inventory("-R", "^CMake.NativeWorkflow$")["CMake.NativeWorkflow"]
+        workflow = inventory("-R", "^CMake.IojWorkflow$")["CMake.IojWorkflow"]
         root_argument = next(arg for arg in workflow["command"] if arg.startswith("--llvm-root="))
         self.assertEqual(Path(root_argument.removeprefix("--llvm-root=")), Path(self.llvm_root))
         environment = os.environ.copy()
         environment["LLVM_ROOT"] = str(build / "different ambient LLVM")
         result = subprocess.run(
             [*workflow["command"],
-             "NativeWorkflowTests.test_negative_compile_requires_the_expected_diagnostic"],
+             "IojWorkflowTests.test_negative_compile_requires_the_expected_diagnostic"],
             env=environment, capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         contracts = inventory("-L", "compile-contract")
         self.assertTrue(contracts)
-        self.assertTrue(contracts.keys() <= native.keys())
+        self.assertTrue(contracts.keys() <= ioj.keys())
         for test in contracts.values():
             self.assertTrue(any(prop["name"] == "RESOURCE_LOCK" for prop in test["properties"]))
 
@@ -530,7 +526,7 @@ if __name__ == "__main__":
     parser.add_argument("--cmake", required=True)
     parser.add_argument("--llvm-root", required=True)
     arguments, unittest_arguments = parser.parse_known_args()
-    NativeWorkflowTests.source_dir = arguments.source_dir.resolve()
-    NativeWorkflowTests.cmake = arguments.cmake
-    NativeWorkflowTests.llvm_root = arguments.llvm_root
+    IojWorkflowTests.source_dir = arguments.source_dir.resolve()
+    IojWorkflowTests.cmake = arguments.cmake
+    IojWorkflowTests.llvm_root = arguments.llvm_root
     unittest.main(argv=[sys.argv[0], *unittest_arguments])

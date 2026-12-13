@@ -49,8 +49,8 @@ pub fn comparison() -> Comparison {
 }
 
 #[test]
-fn native_charts_have_metric_units_and_direction_labels() {
-    let output = ioj_test_support::temp_dir("native svg");
+fn ioj_charts_have_metric_units_and_direction_labels() {
+    let output = ioj_test_support::temp_dir("ioj svg");
     let fighter_paths = plot_fighters(&fighters(), &output.path().join("fighter")).unwrap();
     assert_eq!(fighter_paths.len(), 2);
     assert_svg(

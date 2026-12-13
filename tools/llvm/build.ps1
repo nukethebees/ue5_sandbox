@@ -239,7 +239,7 @@ if (-not $TidyOnly -and -not $SkipPolicyTests) {
 
 if (-not $CompilerOnly -and -not $PolicyDev) {
     $tidy = Join-Path $BuildDir 'bin/clang-tidy.exe'
-    & $tidy --verify-config "--config-file=$(Join-Path $projectSource 'native/.clang-tidy')"
+    & $tidy --verify-config "--config-file=$(Join-Path $projectSource 'ioj/.clang-tidy')"
     if ($LASTEXITCODE -ne 0) { throw 'Upstream clang-tidy rejected the native audit configuration.' }
 }
 

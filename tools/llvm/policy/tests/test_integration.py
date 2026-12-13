@@ -28,7 +28,7 @@ class CompilerIntegrationTests(PolicyTest):
                                  [(4, "ioj-bool-member", "error")], output)
 
     def test_transitive_external_provenance(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "result.h").write_text(
             dedent("""\
@@ -69,7 +69,7 @@ class CompilerIntegrationTests(PolicyTest):
         )
 
     def test_reassignment_discards_external_provenance(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "result.h").write_text(
             "#include <utility>\nstd::pair<int,int> external();\n", encoding="utf-8")
@@ -86,7 +86,7 @@ class CompilerIntegrationTests(PolicyTest):
         )
 
     def test_external_parameter_conversions(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "parameters.h").write_text(
             dedent("""\
@@ -112,7 +112,7 @@ class CompilerIntegrationTests(PolicyTest):
         )
 
     def test_loop_carried_mutation_and_iteration_local_origin(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "result.h").write_text("#include <utility>\nstd::pair<int,int> external();\n",
                                           encoding="utf-8")
@@ -142,7 +142,7 @@ class CompilerIntegrationTests(PolicyTest):
         )
 
     def test_template_instantiation_ownership(self):
-        vendor = self.native / "third_party"
+        vendor = self.ioj / "third_party"
         vendor.mkdir()
         (vendor / "adapter.h").write_text(
             dedent("""\
@@ -174,7 +174,7 @@ class CompilerIntegrationTests(PolicyTest):
         )
 
     def test_first_party_header_in_nested_vendor_namespace(self):
-        vendor = self.native / "s7" / "third_party" / "s7"
+        vendor = self.ioj / "s7" / "third_party" / "s7"
         vendor.mkdir(parents=True)
         (vendor / "implementation.h").write_text(
             dedent("""\
@@ -183,14 +183,14 @@ class CompilerIntegrationTests(PolicyTest):
                 #include "project_hook.h"
                 }
                 """), encoding="utf-8")
-        (self.player / "project_hook.h").write_text(
+        (self.app / "project_hook.h").write_text(
             "struct Hook { bool published; };\n", encoding="utf-8")
         self.audit('#include "s7/third_party/s7/implementation.h"\n',
                    [("project_hook.h", 1, "ioj-bool-member")],
-                   ["-I", str(self.player), "-I", str(self.native)])
+                   ["-I", str(self.app), "-I", str(self.ioj)])
 
     def test_system_header_pragma_changes_ownership_mid_file(self):
-        (self.player / "mixed.h").write_text(
+        (self.app / "mixed.h").write_text(
             dedent("""\
                 struct A { bool before; };
                 #pragma clang system_header
@@ -203,7 +203,7 @@ class CompilerIntegrationTests(PolicyTest):
         generated.mkdir()
         (generated / "record.h").write_text(
             "struct Record { bool generated_field; };\n", encoding="utf-8")
-        testing = self.native / "player" / "tests"
+        testing = self.ioj / "app" / "tests"
         testing.mkdir()
         (testing / "fixture.h").write_text(
             dedent("""\
@@ -218,7 +218,7 @@ class CompilerIntegrationTests(PolicyTest):
         )
 
     def test_lispb_test_exemptions(self):
-        lispb = self.native / "lispb" / "tests"
+        lispb = self.ioj / "lispb" / "tests"
         lispb.mkdir(parents=True)
         self.source = lispb / "input.cpp"
         self.audit(
@@ -232,7 +232,7 @@ class CompilerIntegrationTests(PolicyTest):
                    [("input.cpp", 1, "ioj-bool-member")])
 
     def test_simulation_warning_under_werror(self):
-        self.source = self.native / "simulation" / "input.cpp"
+        self.source = self.ioj / "simulation" / "input.cpp"
         self.source.parent.mkdir()
         self.audit("int count();\nvoid f() { for (int i=0; i<count(); ++i) {} }\n",
                    [("input.cpp", 2, "ioj-loop-condition-call")], ["-Werror"])
@@ -254,7 +254,7 @@ class CompilerIntegrationTests(PolicyTest):
             [("input.cpp", 6, "ioj-virtual"), ("input.cpp", 10, "ioj-bool-member")])
 
     def test_per_rule_severity_overrides(self):
-        self.source = self.native / "simulation" / "input.cpp"
+        self.source = self.ioj / "simulation" / "input.cpp"
         self.source.parent.mkdir()
         self.source.write_text(dedent("""\
             struct Flags { bool field; };
@@ -268,7 +268,7 @@ class CompilerIntegrationTests(PolicyTest):
                                (3, "ioj-loop-condition-call", "error")], output)
 
     def test_pch_creation_and_consumption(self):
-        header = self.player / "prefix.h"
+        header = self.app / "prefix.h"
         pch = self.root / "prefix.pch"
         header.write_text("struct S { bool field; };\n", encoding="utf-8")
         output, bad = self.compile(header, "-x", "c++-header", "-o", str(pch), syntax_only=False)
@@ -302,8 +302,8 @@ class CompilerIntegrationTests(PolicyTest):
             ["-include-pch", str(pch)])
 
     def test_unity_uses_original_subsystem_and_view_scope(self):
-        sim = self.native / "simulation"
-        bench = self.native / "simulation_benchmark"
+        sim = self.ioj / "simulation"
+        bench = self.ioj / "simulation_benchmark"
         sim.mkdir()
         bench.mkdir()
         (sim / "views.h").write_text(

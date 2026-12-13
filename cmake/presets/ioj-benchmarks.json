@@ -8,28 +8,28 @@
     }
   },
   "include": [
-    "native.json"
+    "ioj.json"
   ],
   "configurePresets": [
     {
-      "name": "native-benchmark",
-      "displayName": "Native benchmarks (clang-cl Release + Unity)",
+      "name": "ioj-benchmark",
+      "displayName": "Ioj benchmarks (clang-cl Release + Unity)",
       "inherits": "win-x64-clangcl-release-unity"
     }
   ],
   "buildPresets": [
     {
-      "name": "native-soa",
-      "configurePreset": "native-benchmark",
+      "name": "ioj-soa",
+      "configurePreset": "ioj-benchmark",
       "targets": [
-        "native-soa-tests",
-        "native-soa-benchmarks",
+        "ioj-soa-tests",
+        "ioj-soa-benchmarks",
         "codegen-tests"
       ]
     },
     {
       "name": "ioj-headless",
-      "configurePreset": "native-benchmark",
+      "configurePreset": "ioj-benchmark",
       "targets": [
         "ioj-headless",
         "benchmark-tools-host"
@@ -37,7 +37,7 @@
     },
     {
       "name": "frame-memory-level-benchmark",
-      "configurePreset": "native-benchmark",
+      "configurePreset": "ioj-benchmark",
       "targets": [
         "ioj-headless",
         "benchmark-tools-host"
@@ -46,19 +46,19 @@
   ],
   "testPresets": [
     {
-      "name": "native-soa",
+      "name": "ioj-soa",
       "inherits": "test-base",
-      "configurePreset": "native-benchmark",
+      "configurePreset": "ioj-benchmark",
       "filter": {
         "include": {
-          "name": "^(native-soa|codegen-tests$|codegen-generated-tests$)"
+          "name": "^(ioj-soa|codegen-tests$|codegen-generated-tests$)"
         }
       }
     },
     {
       "name": "frame-memory-level-benchmark",
       "inherits": "test-base",
-      "configurePreset": "native-benchmark",
+      "configurePreset": "ioj-benchmark",
       "filter": {
         "include": {
           "label": "^frame-memory-level-benchmark$"
@@ -68,19 +68,19 @@
   ],
   "workflowPresets": [
     {
-      "name": "native-soa",
+      "name": "ioj-soa",
       "steps": [
         {
           "type": "configure",
-          "name": "native-benchmark"
+          "name": "ioj-benchmark"
         },
         {
           "type": "build",
-          "name": "native-soa"
+          "name": "ioj-soa"
         },
         {
           "type": "test",
-          "name": "native-soa"
+          "name": "ioj-soa"
         }
       ]
     },
@@ -89,7 +89,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "native-benchmark"
+          "name": "ioj-benchmark"
         },
         {
           "type": "build",
@@ -102,7 +102,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "native-benchmark"
+          "name": "ioj-benchmark"
         },
         {
           "type": "build",

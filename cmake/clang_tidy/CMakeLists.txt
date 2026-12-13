@@ -1,10 +1,10 @@
-if(IOJ_NATIVE_POLICY_AVAILABLE)
+if(IOJ_POLICY_AVAILABLE)
   add_test(
-    NAME NativePolicy.Compiler
+    NAME IojPolicy.Compiler
     COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/llvm/policy/tests/run.py"
       --compiler "${CMAKE_CXX_COMPILER}"
   )
-  set_tests_properties(NativePolicy.Compiler PROPERTIES LABELS "native-policy")
+  set_tests_properties(IojPolicy.Compiler PROPERTIES LABELS "ioj-policy")
 endif()
 
 if(NOT IOJ_ENABLE_CLANG_TIDY)
@@ -19,7 +19,7 @@ ioj_find_llvm_tool(IOJ_CLANG_TIDY_EXECUTABLE clang-tidy)
 add_test(
   NAME ClangTidy.Upstream
   COMMAND "${IOJ_CLANG_TIDY_EXECUTABLE}" --verify-config
-    "--config-file=${PROJECT_SOURCE_DIR}/native/.clang-tidy"
+    "--config-file=${PROJECT_SOURCE_DIR}/ioj/.clang-tidy"
 )
 add_test(
   NAME ClangTidy.AnalysisDatabase

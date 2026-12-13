@@ -13,15 +13,15 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Run an authored native simulation level.
-    NativeSimulation(SimulationOptions),
+    /// Run an authored ioj simulation level.
+    IojSimulation(SimulationOptions),
     /// Measure stable fighter populations and generate charts.
     FighterSimulation(FighterOptions),
     /// Measure frame memory for the batch scenario.
     FrameMemoryLevel(FrameMemoryOptions),
     /// Compare frame memory across revisions.
     FrameMemoryRevisionAb(FrameComparisonOptions),
-    /// Compare native simulation timings across revisions.
+    /// Compare ioj simulation timings across revisions.
     #[command(
         after_help = "Results: raw JSON per process, captures.json, comparison.json/.csv/.md, SVG plots, source.diff."
     )]
@@ -155,9 +155,9 @@ pub struct FrameComparisonOptions {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
-pub enum NativeWorkload {
+pub enum IojWorkload {
     FighterSimulation,
-    NativeSimulation,
+    IojSimulation,
 }
 
 #[derive(Args)]
@@ -168,14 +168,14 @@ pub struct CompareOptions {
     #[arg(long)]
     pub candidate: Option<String>,
     #[arg(long, value_enum, default_value = "fighter-simulation")]
-    pub workload: NativeWorkload,
-    /// Required for native-simulation; relative to each revision's root.
+    pub workload: IojWorkload,
+    /// Required for ioj-simulation; relative to each revision's root.
     #[arg(long)]
     pub level: Option<String>,
     /// Fighter populations (default: 2000,4000).
     #[arg(long)]
     pub fighter_caps: Option<String>,
-    /// Simulated duration per case (default: fighter 10, native 5 seconds).
+    /// Simulated duration per case (default: fighter 10, ioj 5 seconds).
     #[arg(long, value_parser = finite(0.001, 180.0))]
     pub seconds: Option<f64>,
     /// Fighter steady-state warmup (default: 5 seconds).
@@ -184,7 +184,7 @@ pub struct CompareOptions {
     /// Fighter saturation limit (default: 60 seconds).
     #[arg(long, value_parser = finite(0.1, 180.0))]
     pub saturation_timeout_seconds: Option<f64>,
-    /// Native simulation speed (default: 1).
+    /// Ioj simulation speed (default: 1).
     #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
     pub game_speed: Option<u32>,
     /// Complete pairs alternating AB/BA (default: 2).

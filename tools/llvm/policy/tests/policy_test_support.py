@@ -42,15 +42,15 @@ class Finding:
 class PolicyTest(unittest.TestCase):
     compiler: str
     check: str
-    subsystem = "player"
+    subsystem = "app"
 
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory(prefix="ioj policy ")
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.native = self.root / "native"
-        self.player = self.native / "player"
-        self.source = self.native / self.subsystem / "input.cpp"
+        self.ioj = self.root / "ioj"
+        self.app = self.ioj / "app"
+        self.source = self.ioj / self.subsystem / "input.cpp"
         self.source.parent.mkdir(parents=True)
 
     def run_compiler(self, source: Path, *args: str, policy: bool = True, with_root: bool = True,
@@ -74,7 +74,7 @@ class PolicyTest(unittest.TestCase):
         if policy:
             flags.extend(["-Xclang", "-add-plugin", "-Xclang", "ioj-policy"])
             if with_root:
-                flags.extend(["-Xclang", "-plugin-arg-ioj-policy", "-Xclang", f"native-root={self.native}"])
+                flags.extend(["-Xclang", "-plugin-arg-ioj-policy", "-Xclang", f"native-root={self.ioj}"])
 
         return subprocess.run([self.compiler, *flags, *args, str(source)], cwd=self.root,
                               capture_output=True, text=True, encoding="utf-8", errors="replace")

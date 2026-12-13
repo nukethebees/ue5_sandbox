@@ -1,6 +1,6 @@
 use crate::cli::FrameComparisonOptions;
 use crate::{
-    native,
+    ioj,
     results::Summary,
     revision::{self, Revisions, Run},
     support::*,
@@ -70,7 +70,7 @@ pub fn run_frame_memory_comparison(
                 "orchestrator":std::env::current_exe()?,"effectiveArguments":args});
             run.write_manifest()?;
             if !parsed.skip_build {
-                native::prepare_comparison(&revisions, None)?;
+                ioj::prepare_comparison(&revisions, None)?;
             }
             revision::verify_source_unchanged(&revisions.candidate)?;
             revision::verify_source_unchanged(&revisions.baseline)?;
@@ -102,17 +102,17 @@ pub fn run_frame_memory_comparison(
                 } else {
                     &revisions.candidate
                 };
-                let command = native::frame_memory_options(&source.root, 20.0);
-                let output = native::run_revision_workload(&source.root, &command, None)?;
+                let command = ioj::frame_memory_options(&source.root, 20.0);
+                let output = ioj::run_revision_workload(&source.root, &command, None)?;
                 let values = parse_json_lines(&output)?;
                 if values.len() != 1 {
-                    return Err("NativeFrameMemoryLevel must produce one JSON result.".into());
+                    return Err("IojFrameMemoryLevel must produce one JSON result.".into());
                 }
                 let value = &values[0];
                 let mean_tick_us = read_finite_number(value, "/timing/mean_tick_microseconds")?;
                 if mean_tick_us <= 0.0 {
                     return Err(
-                        "NativeFrameMemoryLevel result contained an invalid mean tick time.".into(),
+                        "IojFrameMemoryLevel result contained an invalid mean tick time.".into(),
                     );
                 }
                 let memory = |key: &str| -> Result<u64> {
@@ -161,7 +161,7 @@ pub fn run_frame_memory_comparison(
                     record.sequence.to_string(),
                     record.state.clone(),
                     record.commit.clone(),
-                    "native".into(),
+                    "ioj".into(),
                     record.mean_tick_us.to_string(),
                     record.peak_claimed_bytes.to_string(),
                     record.peak_payload_bytes.to_string(),
@@ -203,7 +203,7 @@ pub fn run_frame_memory_comparison(
                     percentages.push(percent);
                     rows.push(vec![
                         pair.to_string(),
-                        "native".into(),
+                        "ioj".into(),
                         a.to_string(),
                         b.to_string(),
                         (b - a).to_string(),
@@ -213,7 +213,7 @@ pub fn run_frame_memory_comparison(
                 write_csv(&run.path("paired-results.csv"), &rows)?;
                 run.expect_artifact("paired-results.csv")?;
                 println!(
-                    "native: mean delta {:.3}%, median delta {:.3}%",
+                    "ioj: mean delta {:.3}%, median delta {:.3}%",
                     percentages.iter().sum::<f64>() / percentages.len() as f64,
                     Summary::from_samples(percentages)?.median
                 );

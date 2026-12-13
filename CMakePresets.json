@@ -6,8 +6,8 @@
     "patch": 2
   },
   "include": [
-    "cmake/presets/native.json",
+    "cmake/presets/ioj.json",
     "cmake/presets/unreal.json",
-    "cmake/presets/native-benchmarks.json"
+    "cmake/presets/ioj-benchmarks.json"
   ]
 }

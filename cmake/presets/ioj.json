@@ -12,7 +12,7 @@
   ],
   "configurePresets": [
     {
-      "name": "native-common",
+      "name": "ioj-common",
       "hidden": true,
       "cacheVariables": {
         "IOJ_WITH_UNREAL": false,
@@ -22,14 +22,14 @@
       }
     },
     {
-      "name": "native-config-debug",
+      "name": "ioj-config-debug",
       "hidden": true,
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
     },
     {
-      "name": "native-config-release",
+      "name": "ioj-config-release",
       "hidden": true,
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
@@ -37,20 +37,20 @@
     },
     {
       "name": "win-x64-clangcl-debug",
-      "displayName": "Native Windows x64 clang-cl Debug",
+      "displayName": "Ioj Windows x64 clang-cl Debug",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-debug"
+        "ioj-common",
+        "ioj-config-debug"
       ]
     },
     {
       "name": "win-x64-clangcl-debug-unity",
-      "displayName": "Native Windows x64 clang-cl Debug + Unity",
+      "displayName": "Ioj Windows x64 clang-cl Debug + Unity",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-debug"
+        "ioj-common",
+        "ioj-config-debug"
       ],
       "cacheVariables": {
         "CMAKE_UNITY_BUILD": true,
@@ -59,11 +59,11 @@
     },
     {
       "name": "win-x64-clangcl-debug-asan",
-      "displayName": "Native Windows x64 clang-cl Debug + ASan",
+      "displayName": "Ioj Windows x64 clang-cl Debug + ASan",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-debug"
+        "ioj-common",
+        "ioj-config-debug"
       ],
       "cacheVariables": {
         "IOJ_ENABLE_ASAN": true
@@ -71,11 +71,11 @@
     },
     {
       "name": "win-x64-clangcl-debug-asan-unity",
-      "displayName": "Native Windows x64 clang-cl Debug + ASan + Unity",
+      "displayName": "Ioj Windows x64 clang-cl Debug + ASan + Unity",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-debug"
+        "ioj-common",
+        "ioj-config-debug"
       ],
       "cacheVariables": {
         "IOJ_ENABLE_ASAN": true,
@@ -88,20 +88,20 @@
     },
     {
       "name": "win-x64-clangcl-release",
-      "displayName": "Native Windows x64 clang-cl Release",
+      "displayName": "Ioj Windows x64 clang-cl Release",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-release"
+        "ioj-common",
+        "ioj-config-release"
       ]
     },
     {
       "name": "win-x64-clangcl-release-unity",
-      "displayName": "Native Windows x64 clang-cl Release + Unity",
+      "displayName": "Ioj Windows x64 clang-cl Release + Unity",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-release"
+        "ioj-common",
+        "ioj-config-release"
       ],
       "cacheVariables": {
         "CMAKE_UNITY_BUILD": true,
@@ -110,11 +110,11 @@
     },
     {
       "name": "win-x64-clangcl-release-asan",
-      "displayName": "Native Windows x64 clang-cl Release + ASan",
+      "displayName": "Ioj Windows x64 clang-cl Release + ASan",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-release"
+        "ioj-common",
+        "ioj-config-release"
       ],
       "cacheVariables": {
         "IOJ_ENABLE_ASAN": true
@@ -122,11 +122,11 @@
     },
     {
       "name": "win-x64-clangcl-release-asan-unity",
-      "displayName": "Native Windows x64 clang-cl Release + ASan + Unity",
+      "displayName": "Ioj Windows x64 clang-cl Release + ASan + Unity",
       "inherits": [
         "windows-clang-cl",
-        "native-common",
-        "native-config-release"
+        "ioj-common",
+        "ioj-config-release"
       ],
       "cacheVariables": {
         "IOJ_ENABLE_ASAN": true,
@@ -138,14 +138,14 @@
       }
     },
     {
-      "name": "native",
-      "displayName": "Native development (Windows x64 clang-cl Debug + Unity)",
+      "name": "ioj",
+      "displayName": "Ioj development (Windows x64 clang-cl Debug + Unity)",
       "inherits": "win-x64-clangcl-debug-unity"
     },
     {
-      "name": "native-lean",
-      "displayName": "Native libraries without developer applications",
-      "inherits": "native",
+      "name": "ioj-lean",
+      "displayName": "Game library without developer applications",
+      "inherits": "ioj",
       "cacheVariables": {
         "IOJ_BUILD_DEVELOPER_TOOLS": false
       }
@@ -161,12 +161,12 @@
     },
     {
       "name": "win-x64-clangcl-debug-tidy",
-      "displayName": "Native Windows x64 clang-cl Debug + clang-tidy",
+      "displayName": "Ioj Windows x64 clang-cl Debug + clang-tidy",
       "inherits": "win-x64-clangcl-debug",
       "binaryDir": "${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
       "cacheVariables": {
         "IOJ_ENABLE_CLANG_TIDY": true,
-        "IOJ_NATIVE_POLICY": "OFF",
+        "IOJ_POLICY": "OFF",
         "IOJ_WITH_UNREAL": true,
         "UE_ROOT": "$env{UE_ROOT}",
         "CMAKE_DISABLE_PRECOMPILE_HEADERS": true,
@@ -190,16 +190,15 @@
       ]
     },
     {
-      "name": "native-lean",
-      "configurePreset": "native-lean",
+      "name": "ioj-lean",
+      "configurePreset": "ioj-lean",
       "targets": [
-        "native-core",
-        "native-simulation"
+        "ioj"
       ]
     },
     {
       "name": "task-start",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "targets": [
         "task-start-build"
       ]
@@ -212,85 +211,85 @@
       ]
     },
     {
-      "name": "native",
-      "configurePreset": "native",
+      "name": "ioj",
+      "configurePreset": "ioj",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
-      "name": "native-core-tests",
-      "configurePreset": "native",
+      "name": "ioj-core-tests",
+      "configurePreset": "ioj",
       "targets": [
-        "native-core-tests"
+        "ioj-core-tests"
       ]
     },
     {
-      "name": "native-simulation-tests",
-      "configurePreset": "native",
+      "name": "ioj-simulation-tests",
+      "configurePreset": "ioj",
       "targets": [
-        "native-simulation-tests"
+        "ioj-simulation-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-debug",
       "configurePreset": "win-x64-clangcl-debug",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-debug-unity",
       "configurePreset": "win-x64-clangcl-debug-unity",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-debug-asan",
       "configurePreset": "win-x64-clangcl-debug-asan",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-debug-asan-unity",
       "configurePreset": "win-x64-clangcl-debug-asan-unity",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-release",
       "configurePreset": "win-x64-clangcl-release",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-release-unity",
       "configurePreset": "win-x64-clangcl-release-unity",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-release-asan",
       "configurePreset": "win-x64-clangcl-release-asan",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "win-x64-clangcl-release-asan-unity",
       "configurePreset": "win-x64-clangcl-release-asan-unity",
       "targets": [
-        "native-tests"
+        "ioj-tests"
       ]
     },
     {
       "name": "codegen",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "targets": [
         "lispb",
         "codegen-tests",
@@ -301,7 +300,7 @@
     },
     {
       "name": "generate-code",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "targets": [
         "generate-code"
       ]
@@ -319,12 +318,12 @@
       }
     },
     {
-      "name": "native-tests",
+      "name": "ioj-tests",
       "inherits": "test-base",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "filter": {
         "include": {
-          "label": "^native$"
+          "label": "^ioj$"
         }
       }
     },
@@ -339,22 +338,22 @@
       }
     },
     {
-      "name": "native-core-tests",
+      "name": "ioj-core-tests",
       "inherits": "test-base",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "filter": {
         "include": {
-          "label": "^native-core$"
+          "label": "^ioj-core$"
         }
       }
     },
     {
-      "name": "native-simulation-tests",
+      "name": "ioj-simulation-tests",
       "inherits": "test-base",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "filter": {
         "include": {
-          "label": "^native-simulation$"
+          "label": "^ioj-simulation$"
         },
         "exclude": {
           "label": "soak|compile-contract"
@@ -444,7 +443,7 @@
     {
       "name": "codegen-tests",
       "inherits": "test-base",
-      "configurePreset": "native",
+      "configurePreset": "ioj",
       "filter": {
         "include": {
           "label": "codegen"
@@ -480,15 +479,15 @@
       ]
     },
     {
-      "name": "native-lean",
+      "name": "ioj-lean",
       "steps": [
         {
           "type": "configure",
-          "name": "native-lean"
+          "name": "ioj-lean"
         },
         {
           "type": "build",
-          "name": "native-lean"
+          "name": "ioj-lean"
         }
       ]
     },
@@ -497,7 +496,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "build",
@@ -506,20 +505,20 @@
       ]
     },
     {
-      "name": "native-tests",
-      "displayName": "Run the native validation suite",
+      "name": "ioj-tests",
+      "displayName": "Run the ioj validation suite",
       "steps": [
         {
           "type": "configure",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "build",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "test",
-          "name": "native-tests"
+          "name": "ioj-tests"
         }
       ]
     },
@@ -546,36 +545,36 @@
       ]
     },
     {
-      "name": "native-core-tests",
+      "name": "ioj-core-tests",
       "steps": [
         {
           "type": "configure",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "build",
-          "name": "native-core-tests"
+          "name": "ioj-core-tests"
         },
         {
           "type": "test",
-          "name": "native-core-tests"
+          "name": "ioj-core-tests"
         }
       ]
     },
     {
-      "name": "native-simulation-tests",
+      "name": "ioj-simulation-tests",
       "steps": [
         {
           "type": "configure",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "build",
-          "name": "native-simulation-tests"
+          "name": "ioj-simulation-tests"
         },
         {
           "type": "test",
-          "name": "native-simulation-tests"
+          "name": "ioj-simulation-tests"
         }
       ]
     },
@@ -720,7 +719,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "build",
@@ -737,7 +736,7 @@
       "steps": [
         {
           "type": "configure",
-          "name": "native"
+          "name": "ioj"
         },
         {
           "type": "build",

@@ -5,7 +5,7 @@ use clap::{CommandFactory, error::ErrorKind};
 fn command_definitions_are_consistent_and_every_command_has_help() {
     Cli::command().debug_assert();
     for name in [
-        "native-simulation",
+        "ioj-simulation",
         "fighter-simulation",
         "frame-memory-level",
         "frame-memory-revision-ab",
@@ -66,7 +66,7 @@ fn conflicting_and_dependent_options_are_validated_by_clap() {
             "--validate-only",
         ],
         vec![
-            "native-simulation",
+            "ioj-simulation",
             "--level=x",
             "--seconds=1",
             "--fighter-stress-cap=10",
