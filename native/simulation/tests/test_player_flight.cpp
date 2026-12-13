@@ -104,12 +104,12 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     EXPECT_EQ(simulation.missiles().num(), 0U);
     auto const& events{simulation.read_access().frame_events()};
     ASSERT_EQ(events.explosions.size(), 3U);
-    EXPECT_EQ(events.explosions.back().configuration, missile_explosion);
+    EXPECT_EQ(events.explosions.back().configuration, BlastKind::Missile);
     EXPECT_NEAR(events.explosions.back().location.x(), 590.f, 0.01f);
     EXPECT_EQ(simulation.mines().num(), 0U);
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 1U);
-    EXPECT_EQ(events.explosions.front().configuration, mine_explosion);
+    EXPECT_EQ(events.explosions.front().configuration, BlastKind::Mine);
 }
 
 TEST(Mines, LaserShotTriggersNeutralMine) {

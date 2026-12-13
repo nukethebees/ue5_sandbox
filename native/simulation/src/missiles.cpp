@@ -27,7 +27,7 @@ void Missiles::commit_launches() {
 
 void Missiles::simulate(SpatialQueryManager const& spatial,
                         EntityLookupTables const& lookups,
-                        Explosions& explosions,
+                        ExplosionSystem& explosions,
                         std::pmr::vector<MissileIndex>& removals,
                         std::pmr::memory_resource& scratch) {
     auto const count{entities_.num()};
@@ -58,7 +58,7 @@ void Missiles::simulate(SpatialQueryManager const& spatial,
     auto const impacts{results.view_locations().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
         if (flags[i].value() != 0) {
-            explosions.enqueue({impacts[i], missile_explosion, instigators[i]});
+            explosions.enqueue({impacts[i], BlastKind::Missile, instigators[i]});
             distances[i] = 0.f;
         } else {
             locations.set(i, destinations[i]);

@@ -10,7 +10,7 @@
 
 namespace ioj::sim {
 using MissileIndex = std::uint32_t;
-class Explosions;
+class ExplosionSystem;
 class EntityLookupTables;
 struct SpatialQueryManager;
 
@@ -30,7 +30,7 @@ class Missiles {
     }
     void simulate(SpatialQueryManager const& spatial,
                   EntityLookupTables const& lookups,
-                  Explosions& explosions,
+                  ExplosionSystem& explosions,
                   std::pmr::vector<MissileIndex>& removals,
                   std::pmr::memory_resource& scratch);
     void commit_removals(std::span<MissileIndex const> removals);

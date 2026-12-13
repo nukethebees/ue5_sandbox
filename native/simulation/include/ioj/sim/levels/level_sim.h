@@ -152,7 +152,7 @@ struct LevelSim {
     SimulationFrameEvents frame_events_;
     EntityLedger entity_ledger_;
     DamageQueue damage_queue_;
-    Explosions explosions_;
+    ExplosionSystem explosions_;
     Missiles missiles_;
     Mines mines_;
     EntityTables entity_tables_;

@@ -37,7 +37,20 @@
   :header "native/gfx/lib/include/ioj/gfx/explosion_style_index.h"
   :header-include "ioj/gfx/explosion_style_index.h"
   :namespace ioj
-  (packed-index-handle ExplosionStyleIndex))
+  ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
+  (packed-index-handle ExplosionStyleIndex)
+  (enum ExplosionStyle @native_uint8
+    :native-api true
+    :helpers (traits)
+    :enum-array true
+    (value PlayerDeath)
+    (value FighterDeath)
+    (value TurretDeath)
+    (value CapitalBurst)
+    (value CapitalFinale)
+    (value Mine)
+    (value Missile)
+    (projections (cpp))))
 
 (schema presentation_space_dust
   :header "native/levels/lib/include/ioj/settings/space_dust.h"

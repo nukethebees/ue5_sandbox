@@ -1,10 +1,10 @@
 #pragma once
 
+#include <ioj/enum_array.h>
 #include <ioj/settings/ordnance.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/levels/explosion_event.h>
 
-#include <array>
 #include <memory_resource>
 #include <vector>
 
@@ -15,19 +15,19 @@ struct SpatialQueryManager;
 // Preserve attribution after the projectile has been removed.
 struct ExplosionRequest {
     Vector3f location;
-    ExplosionConfigIndex configuration;
+    BlastKind configuration;
     EntityId instigator{};
 };
 
 // Resolves queued blasts against the published collision grid.
-class Explosions {
+class ExplosionSystem {
   public:
-    explicit Explosions(std::pmr::memory_resource& memory)
+    explicit ExplosionSystem(std::pmr::memory_resource& memory)
         : requests_{&memory} {}
 
     void initialise(settings::Explosion mine, settings::Explosion missile) {
-        configurations_[mine_explosion] = mine;
-        configurations_[missile_explosion] = missile;
+        configurations_[BlastKind::Mine] = mine;
+        configurations_[BlastKind::Missile] = missile;
     }
     void enqueue(ExplosionRequest request) { requests_.push_back(request); }
     void resolve(SpatialQueryManager const& spatial,
@@ -35,7 +35,7 @@ class Explosions {
                  std::pmr::vector<ExplosionEvent>& events);
 
   private:
-    std::array<settings::Explosion, explosion_config_count> configurations_{};
+    EnumArray<settings::Explosion, BlastKind> configurations_{};
     std::pmr::vector<ExplosionRequest> requests_;
 };
 }

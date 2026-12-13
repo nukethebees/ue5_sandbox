@@ -4,9 +4,9 @@
 #include <ioj/sim/damage_queue.h>
 
 namespace ioj::sim {
-void Explosions::resolve(SpatialQueryManager const& spatial,
-                         DamageQueue& damage,
-                         std::pmr::vector<ExplosionEvent>& events) {
+void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
+                              DamageQueue& damage,
+                              std::pmr::vector<ExplosionEvent>& events) {
 
     for (auto const& request : requests_) {
         auto const& blast{configurations_[request.configuration]};

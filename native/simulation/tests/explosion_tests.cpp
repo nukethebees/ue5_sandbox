@@ -11,7 +11,7 @@
 #include <vector>
 
 namespace ioj::sim::tests {
-TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
+TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     CollisionQueryFixture fixture;
     fixture.initialise_queries();
     auto const player{fixture.owners.spawn(EntityType::PlayerShip)};
@@ -20,12 +20,12 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
     fixture.rebuild();
 
     auto& memory{*std::pmr::new_delete_resource()};
-    Explosions queue{memory};
+    ExplosionSystem queue{memory};
     DamageQueue damage{memory};
     std::pmr::vector<ExplosionEvent> events;
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
-    queue.enqueue({{}, missile_explosion, player});
-    queue.enqueue({{}, mine_explosion});
+    queue.enqueue({{}, BlastKind::Missile, player});
+    queue.enqueue({{}, BlastKind::Mine});
     queue.resolve(fixture.queries, damage, events);
     ASSERT_EQ(events.size(), 2U);
     auto const hits{damage.all_events().const_view()};
@@ -63,10 +63,10 @@ TEST(Explosions, DamageStacksAndHitsTouchingBoxesOnce) {
 }
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
-    presentation::Explosions effects{*std::pmr::new_delete_resource()};
+    presentation::ExplosionEffects effects{*std::pmr::new_delete_resource()};
     effects.initialize({}, 0.25);
     std::array<ExplosionEvent, 2> const blasts{
-        {{{1, 2, 3}, mine_explosion}, {{4, 5, 6}, missile_explosion}}};
+        {{{1, 2, 3}, BlastKind::Mine}, {{4, 5, 6}, BlastKind::Missile}}};
     std::array<FrameEventCounts, 3> ticks{};
     ticks[1].explosions = 1;
     ticks[2].explosions = 2;
