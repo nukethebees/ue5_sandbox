@@ -1,11 +1,11 @@
-(schema native_rotators_3f
+(schema ioj_rotators_3f
   :header-include "ioj/rotators3f.h"
-  :header "native/core/include/ioj/rotators3f.h"
+  :header "ioj/core/include/ioj/rotators3f.h"
   :namespace ioj
   (struct Rotators3f
-    :equivalent-type @native_rotator_3f
+    :equivalent-type @ioj_rotator_3f
     (member pitches array float :equivalent-member pitch)
     (member yaws array float :equivalent-member yaw)
     (member rolls array float :equivalent-member roll)))
 
-(export native_rotators_3f)
+(export ioj_rotators_3f)

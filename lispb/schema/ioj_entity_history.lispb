@@ -1,0 +1,11 @@
+(schema ioj_entity_history
+  :header "ioj/simulation/include/ioj/sim/entities/entity_history.h"
+  :namespace ioj::sim
+  (struct EntityHistory
+    (member teams array @ioj_team)
+    (member kills array @kill_count)
+    (member life_state array @ioj_life_state)
+    (member death_ticks array @ioj_sim_tick)
+    (member death_locations array @ioj_vector_3f)))
+
+(export ioj_entity_history)

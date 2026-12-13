@@ -1,141 +1,141 @@
 (schema fighters_soa
-  :header "native/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
+  :header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
   :header-include "ioj/sim/fighters/fighter_entity_data.h"
   :namespace ioj::sim
   (struct FighterEntityData
-    (member entity_ids array @native_unique_id)
+    (member entity_ids array @ioj_unique_id)
     (member integral_biases array uint32)
     (member float_biases array float)
-    (member desired_move_locations nested @native_vectors_3f)
-    (member desired_aiming_directions nested @native_vectors_3f)
-    (member movement_directions nested @native_vectors_3f)
+    (member desired_move_locations nested @ioj_vectors_3f)
+    (member desired_aiming_directions nested @ioj_vectors_3f)
+    (member movement_directions nested @ioj_vectors_3f)
     (member move_distances array float)
     (member navigation_update_countdowns_remaining_ticks array int16)
     (member navigation_update_countdowns_periods array int16)
-    (member separation_steering nested @native_vectors_3f)
-    (member navigation_risk_tiers array @native_navigation_risk_code)
-    (member navigation_lower_risk_scan_counts array @native_navigation_scan_count)
-    (member avoidance_choice_indices array @native_avoidance_choice)
-    (member avoidance_clear_scan_counts array @native_navigation_scan_count)
+    (member separation_steering nested @ioj_vectors_3f)
+    (member navigation_risk_tiers array @ioj_navigation_risk_code)
+    (member navigation_lower_risk_scan_counts array @ioj_navigation_scan_count)
+    (member avoidance_choice_indices array @ioj_avoidance_choice)
+    (member avoidance_clear_scan_counts array @ioj_navigation_scan_count)
     (member attack_cooldowns array int16)
-    (member target_ids array @native_unique_id)
-    (member target_locations nested @native_vectors_3f)
-    (member target_velocities nested @native_vectors_3f)
+    (member target_ids array @ioj_unique_id)
+    (member target_locations nested @ioj_vectors_3f)
+    (member target_velocities nested @ioj_vectors_3f)
     (member intercept_times array float)
     (member target_distance_sq array float)
     (member target_radii array float)
     (member carrier_launched array uint8)))
 
 (schema capital_ships_soa
-  :header "native/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
+  :header "ioj/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
   :header-include "ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim
-  (struct CapitalEntityData (member entity_ids array @native_unique_id)))
+  (struct CapitalEntityData (member entity_ids array @ioj_unique_id)))
 
 (schema lasers_soa_spawn_requests
-  :header "native/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
+  :header "ioj/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
   :namespace ioj::sim::lasers
   (struct LaserSpawnRequests
-    (member locations nested @native_vectors_3f)
-    (member rotations nested @native_quaternion_4fs)
-    (member base_velocities nested @native_vectors_3f)
+    (member locations nested @ioj_vectors_3f)
+    (member rotations nested @ioj_quaternion_4fs)
+    (member base_velocities nested @ioj_vectors_3f)
     (member damages array int32)
     (member speeds array float)
     (member max_distances array float)
-    (member instigator_ids array @native_unique_id)
+    (member instigator_ids array @ioj_unique_id)
     (member sources array @laser_source)))
 
 (schema mine_entities
-  :header "native/simulation/include/ioj/sim/mine_entities.h"
+  :header "ioj/simulation/include/ioj/sim/mine_entities.h"
   :header-include "ioj/sim/mine_entities.h"
   :namespace ioj::sim
-  (struct MineEntities (member entity_ids array @native_unique_id)))
+  (struct MineEntities (member entity_ids array @ioj_unique_id)))
 
 (schema missile_launch_requests
-  :header "native/simulation/include/ioj/sim/missile_launch_requests.h"
+  :header "ioj/simulation/include/ioj/sim/missile_launch_requests.h"
   :namespace ioj::sim
   (struct MissileLaunchRequests
-    (member origins nested @native_vectors_3f)
-    (member directions nested @native_vectors_3f)
-    (member instigator_ids array @native_unique_id)))
+    (member origins nested @ioj_vectors_3f)
+    (member directions nested @ioj_vectors_3f)
+    (member instigator_ids array @ioj_unique_id)))
 
 (schema missile_entities
-  :header "native/simulation/include/ioj/sim/missile_entities.h"
+  :header "ioj/simulation/include/ioj/sim/missile_entities.h"
   :header-include "ioj/sim/missile_entities.h"
   :namespace ioj::sim
   (struct MissileEntities
-    (member entity_ids array @native_unique_id)
+    (member entity_ids array @ioj_unique_id)
     (member separated array uint8)
-    (member remaining_ticks array @native_tick_count)
-    (member instigator_ids array @native_unique_id)))
+    (member remaining_ticks array @ioj_tick_count)
+    (member instigator_ids array @ioj_unique_id)))
 
 (schema lasers_soa_entities
-  :header "native/simulation/include/ioj/sim/lasers/laser_entities.h"
+  :header "ioj/simulation/include/ioj/sim/lasers/laser_entities.h"
   :namespace ioj::sim::lasers
   (struct LaserEntities
     (member sources array @laser_source)
-    (member locations nested @native_vectors_3f)
-    (member rotations nested @native_quaternion_4fs)
-    (member velocities nested @native_vectors_3f)
+    (member locations nested @ioj_vectors_3f)
+    (member rotations nested @ioj_quaternion_4fs)
+    (member velocities nested @ioj_vectors_3f)
     (member damages array int32)
     (member lifetimes_remaining array float)
-    (member instigator_ids array @native_unique_id)
+    (member instigator_ids array @ioj_unique_id)
     (member initial_lifetimes array float)
     (member spawn_times array float)))
 
 (schema fighter_spawn_queue_soa
-  :header "native/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
+  :header "ioj/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
   :namespace ioj::sim
   (struct FighterSpawnQueue
     (member entity_indices array ioj::sim::LevelEntityRef)
-    (member locations nested @native_vectors_3f)
-    (member directions nested @native_vectors_3f)
-    (member teams array @native_team)))
+    (member locations nested @ioj_vectors_3f)
+    (member directions nested @ioj_vectors_3f)
+    (member teams array @ioj_team)))
 
 (schema turrets_soa
-  :header "native/simulation/include/ioj/sim/turrets/turret_entity_data.h"
+  :header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
   :header-include "ioj/sim/turrets/turret_entity_data.h"
   :namespace ioj::sim
   (struct TurretEntityData
-    (member entity_ids array @native_unique_id)
+    (member entity_ids array @ioj_unique_id)
     (member integral_biases array uint32)
-    (member fire_point_locations nested @native_vectors_3f)
+    (member fire_point_locations nested @ioj_vectors_3f)
     (member laser_cooldowns array int16)
     (member laser_damages array int32)
     (member target_refresh_countdowns_periods array int16)
     (member target_refresh_countdowns_remaining_ticks array int16)
-    (member target_ids array @native_unique_id)
-    (member target_locations nested @native_vectors_3f)
-    (member target_velocities nested @native_vectors_3f)))
+    (member target_ids array @ioj_unique_id)
+    (member target_locations nested @ioj_vectors_3f)
+    (member target_velocities nested @ioj_vectors_3f)))
 
 (schema laser_hit_details
-  :header "native/levels/lib/include/ioj/sim/lasers/laser_hit_details.h"
+  :header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
   :namespace ioj::sim
   (struct LaserHitDetails
-    (member locations nested @native_vectors_3f)
-    (member emission_directions nested @native_vectors_3f)
+    (member locations nested @ioj_vectors_3f)
+    (member emission_directions nested @ioj_vectors_3f)
     (member sources array @laser_source)))
 
 (schema health_table
-  :header "native/simulation/include/ioj/sim/entities/health_table.h"
+  :header "ioj/simulation/include/ioj/sim/entities/health_table.h"
   :namespace ioj::sim
-  (struct HealthTable (member values array @native_health)))
+  (struct HealthTable (member values array @ioj_health)))
 
 (schema spatial_columns
-  :header "native/simulation/include/ioj/sim/entities/spatial_columns.h"
+  :header "ioj/simulation/include/ioj/sim/entities/spatial_columns.h"
   :namespace ioj::sim
   (struct Motion
-    (member locations nested @native_vectors_3f)
-    (member velocities nested @native_vectors_3f))
+    (member locations nested @ioj_vectors_3f)
+    (member velocities nested @ioj_vectors_3f))
   (struct TurningOrientations
-    (member current nested @native_quaternion_4fs)
-    (member desired nested @native_quaternion_4fs)
+    (member current nested @ioj_quaternion_4fs)
+    (member desired nested @ioj_quaternion_4fs)
     (member fractions array float)))
 
 (schema display_rows
-  :header "native/presentation/bridge/include/ioj/bridge/display_rows.h"
+  :header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
   :namespace ioj::bridge
-  (struct HullDisplayRows (member healths array @native_health) (member teams array @native_team)))
+  (struct HullDisplayRows (member healths array @ioj_health) (member teams array @ioj_team)))
 
 (export health_table display_rows spatial_columns fighters_soa capital_ships_soa
   lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities

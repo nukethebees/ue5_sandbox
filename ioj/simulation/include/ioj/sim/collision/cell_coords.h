@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/collision/cell_coord.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cassert>
 #include <cstddef>
@@ -98,7 +98,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct CellCoords
     : soa_storage_detail::OwnerRowOperations<
           CellCoords,
-          native_soa::Owner<cell_coords::CompactView, cell_coords::CompactConstView>> {
+          soa::Owner<cell_coords::CompactView, cell_coords::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim::collision

@@ -4,12 +4,12 @@
 #pragma once
 
 #include "compile_fixture/restricted_leaf.hpp"
-#include "ioj/native_soa/storage.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 
@@ -82,8 +82,8 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 struct SingleRestrictionRows
     : ioj::soa_storage_detail::OwnerRowOperations<
           SingleRestrictionRows,
-          ioj::native_soa::Owner<single_restriction_rows::CompactView,
-                                 single_restriction_rows::CompactConstView>> {
+          ioj::soa::Owner<single_restriction_rows::CompactView,
+                          single_restriction_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace codegen_compile_fixture

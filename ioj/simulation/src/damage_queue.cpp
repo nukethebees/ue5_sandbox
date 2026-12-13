@@ -1,9 +1,9 @@
 #include <ioj/sim/damage_queue.h>
 
 #include <ioj/frame_array.h>
-#include <ioj/native_soa/storage.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
+#include <ioj/soa/storage.h>
 
 #include <algorithm>
 #include <cassert>
@@ -18,8 +18,8 @@ void DamageQueue::reserve_additional(std::size_t const count) {
     auto const required{size + static_cast<std::uint32_t>(count)};
     auto const capacity{events_.capacity()};
     if (required > capacity) {
-        events_.reserve(native_soa::growth_capacity(
-            required, capacity, DirectDamageEvents::capacity_block_bound));
+        events_.reserve(
+            soa::growth_capacity(required, capacity, DirectDamageEvents::capacity_block_bound));
     }
 }
 

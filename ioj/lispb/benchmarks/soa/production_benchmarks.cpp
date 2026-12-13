@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace ioj::native_soa_benchmarks {
+namespace ioj::soa_benchmarks {
 inline constexpr std::uint32_t row_count{4096};
 
 namespace {
@@ -41,8 +41,8 @@ void laser_hit_accumulation(benchmark::State& state) {
 }
 
 __declspec(noinline) void fighter_narrow_kernel(sim::FighterEntityData::CompactView const view) {
-    auto const locations{view.view_locations().xs()};
-    auto const velocities{view.view_velocities().xs()};
+    auto const locations{view.view_target_locations().xs()};
+    auto const velocities{view.view_target_velocities().xs()};
     auto const count{view.num()};
     for (std::uint32_t index{}; index < count; ++index) {
         locations[index] += velocities[index] + 1.f;
@@ -130,4 +130,4 @@ BENCHMARK(laser_hit_accumulation)
     ->Args({row_count, 256})
     ->Args({row_count, 4096});
 } // namespace
-} // namespace ioj::native_soa_benchmarks
+} // namespace ioj::soa_benchmarks

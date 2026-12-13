@@ -1,7 +1,7 @@
 #include "../pmr_test_support.h"
 
 #include <gtest/gtest.h>
-#include <native_soa/types.hpp>
+#include <soa/types.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,10 +22,10 @@
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #endif
 
-namespace ioj::native_soa_tests {
-using namespace native_soa_fixture;
+namespace ioj::soa_tests {
+using namespace soa_fixture;
 
-TEST(NativeSoa, CountColumnDoesNotCollideWithViewRowCount) {
+TEST(Soa, CountColumnDoesNotCollideWithViewRowCount) {
     Counts owner;
     owner.add(17U);
     owner.add(29U);
@@ -47,7 +47,7 @@ TEST(NativeSoa, CountColumnDoesNotCollideWithViewRowCount) {
 template <typename T>
 concept CanSetCount = requires(T&& value) { std::forward<T>(value).set(0U, 1U); };
 
-TEST(NativeSoa, FlatRowsPreserveTypedMemberFunctionsAndReceiverQualifiers) {
+TEST(Soa, FlatRowsPreserveTypedMemberFunctionsAndReceiverQualifiers) {
     static_assert(CanSetCount<Counts&> && CanSetCount<Counts>);
     static_assert(!CanSetCount<Counts const&>);
     static_assert(CanSetCount<counts::CompactView const&>);
@@ -77,7 +77,7 @@ TEST(NativeSoa, FlatRowsPreserveTypedMemberFunctionsAndReceiverQualifiers) {
     EXPECT_EQ(pairs.pointers()[0], nullptr);
 }
 
-TEST(NativeSoa, FlatInsertionFailurePreservesStorageAndLiveRows) {
+TEST(Soa, FlatInsertionFailurePreservesStorageAndLiveRows) {
     pmr_test_support::AllocationState state;
     pmr_test_support::CountingResource resource{state};
     Counts owner{resource};
@@ -103,7 +103,7 @@ TEST(NativeSoa, FlatInsertionFailurePreservesStorageAndLiveRows) {
     EXPECT_EQ(state.allocations, allocations + 1);
 }
 
-TEST(NativeSoa, PmrResourcesAndMoves) {
+TEST(Soa, PmrResourcesAndMoves) {
     static_assert(sizeof(SingleRows) == 24);
     static_assert(sizeof(SingleRows::CompactView) == 16);
     static_assert(std::is_nothrow_move_constructible_v<SingleRows>);
@@ -232,7 +232,7 @@ TEST(NativeSoa, PmrResourcesAndMoves) {
     EXPECT_EQ(second_state.allocations, second_state.frees);
 }
 
-TEST(NativeSoa, ResourceAlignmentAndFailurePreserveAllColumns) {
+TEST(Soa, ResourceAlignmentAndFailurePreserveAllColumns) {
     pmr_test_support::AllocationState state;
     pmr_test_support::CountingResource resource{state};
     {
@@ -258,7 +258,7 @@ TEST(NativeSoa, ResourceAlignmentAndFailurePreserveAllColumns) {
     EXPECT_EQ(state.allocations, state.frees);
 }
 
-TEST(NativeSoa, ResourceMovesPreserveLogicalApiOwners) {
+TEST(Soa, ResourceMovesPreserveLogicalApiOwners) {
     pmr_test_support::AllocationState first_state;
     pmr_test_support::AllocationState second_state;
     pmr_test_support::CountingResource first{first_state};
@@ -286,14 +286,14 @@ struct NontrivialDestructor {
     ~NontrivialDestructor() {}
 };
 
-static_assert(!native_soa::supported_leaf<NontrivialCopy>);
-static_assert(!native_soa::supported_leaf<NontrivialDestructor>);
-static_assert(!native_soa::supported_leaf<std::string>);
-static_assert(!native_soa::supported_leaf<float const>);
-static_assert(!native_soa::supported_leaf<float volatile>);
-static_assert(!native_soa::supported_leaf<float&>);
-static_assert(!native_soa::supported_leaf<float[3]>);
-static_assert(!native_soa::supported_leaf<void>);
+static_assert(!soa::supported_leaf<NontrivialCopy>);
+static_assert(!soa::supported_leaf<NontrivialDestructor>);
+static_assert(!soa::supported_leaf<std::string>);
+static_assert(!soa::supported_leaf<float const>);
+static_assert(!soa::supported_leaf<float volatile>);
+static_assert(!soa::supported_leaf<float&>);
+static_assert(!soa::supported_leaf<float[3]>);
+static_assert(!soa::supported_leaf<void>);
 static_assert(!std::is_copy_constructible_v<SingleRows>);
 template <typename T>
 concept CanReset = requires(T& value) { value.reset(); };
@@ -316,7 +316,7 @@ template <typename T>
 concept CanReleaseStorage = requires(T& value) { value.release_storage(value); };
 template <typename T>
 concept CanBorrow = requires(T&& value) { std::forward<T>(value).view(); };
-struct MissingStorage : native_soa::StorageOperations {};
+struct MissingStorage : soa::StorageOperations {};
 
 static_assert(CanReset<ApiOwner>);
 static_assert(CanAddUninitialised<ApiOwner>);
@@ -356,7 +356,7 @@ static_assert(std::is_same_v<decltype(ApiReference::owner), ApiOwner*>);
 static_assert(std::is_same_v<decltype(std::declval<SingleRows const&>().view().values()),
                              std::span<std::int32_t const>>);
 
-TEST(NativeSoa, MutuallyReferencingPointersCompileInBothOrdersAndAcrossDeclarationKinds) {
+TEST(Soa, MutuallyReferencingPointersCompileInBothOrdersAndAcrossDeclarationKinds) {
     PointerA first;
     PointerB second;
     first.add(&second);
@@ -369,7 +369,7 @@ TEST(NativeSoa, MutuallyReferencingPointersCompileInBothOrdersAndAcrossDeclarati
     EXPECT_EQ(record.rows->view().records()[0], &record);
 }
 
-TEST(NativeSoa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
+TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
     static_assert(ApiOwner::schema_version() == 7);
     static_assert(ApiOwner::identity(9) == 9);
     static_assert(api_owner::CompactConstView{}.schema_version() == 7);
@@ -412,7 +412,7 @@ TEST(NativeSoa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
     EXPECT_EQ(equivalent.const_view()[0].y, 8.0f);
 }
 
-TEST(NativeSoa, PartialAppendDefaultsUnspecifiedColumnsAcrossGrowthAndReuse) {
+TEST(Soa, PartialAppendDefaultsUnspecifiedColumnsAcrossGrowthAndReuse) {
     ApiOwner owner;
     EXPECT_EQ(owner.append_value(17.0f), 0U);
     owner.set_num(owner.capacity());
@@ -432,7 +432,7 @@ TEST(NativeSoa, PartialAppendDefaultsUnspecifiedColumnsAcrossGrowthAndReuse) {
     EXPECT_EQ(owner.view_positions()[0], (ApiPair{0.0f, 0.0f}));
 }
 
-TEST(NativeSoa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
+TEST(Soa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
     ApiOwner owner;
     EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
     EXPECT_EQ(owner.add(4.0f, ApiMask{}, ApiPair{5.0f, 6.0f}), 1U);
@@ -459,7 +459,7 @@ TEST(NativeSoa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
     EXPECT_EQ(view.view_positions()[1], (ApiPair{14.0f, 15.0f}));
 }
 
-TEST(NativeSoa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
+TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
     static_assert(std::is_trivially_copyable_v<api_owner::View>);
     static_assert(std::is_trivially_copyable_v<api_owner::ConstView>);
     static_assert(std::is_standard_layout_v<api_owner::View>);
@@ -505,7 +505,7 @@ TEST(NativeSoa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
     EXPECT_EQ(owner.const_view().resolve().values().data(), resolved.values().data());
 }
 
-TEST(NativeSoa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
+TEST(Soa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
     std::array values{3.0f, 5.0f};
     std::array<ApiMask, 2> masks{};
     std::array xs{7.0f, 11.0f};
@@ -530,7 +530,7 @@ TEST(NativeSoa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
                  "");
 }
 
-TEST(NativeSoa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
+TEST(Soa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
     ApiOwner owner;
     EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
     EXPECT_EQ(owner.values()[0], 1.0f);
@@ -554,7 +554,7 @@ TEST(NativeSoa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) 
     static_assert(std::is_same_v<decltype(std::as_const(owner).values()), std::span<float const>>);
 }
 
-TEST(NativeSoa, OrdinaryColumnsMapEquivalentValuesForOwnersAndBothViews) {
+TEST(Soa, OrdinaryColumnsMapEquivalentValuesForOwnersAndBothViews) {
     EquivalentOwner owner;
     EXPECT_EQ(owner.add(ApiPair{3.0f, 7.0f}), 0U);
     EXPECT_EQ(owner[0], (ApiPair{3.0f, 7.0f}));
@@ -575,7 +575,7 @@ TEST(NativeSoa, OrdinaryColumnsMapEquivalentValuesForOwnersAndBothViews) {
     EXPECT_EQ(mapped[0], (Vector3f{43.0f, 47.0f, 53.0f}));
 }
 
-TEST(NativeSoa, EmptyResolvedViewsCanBeSlicedAndConverted) {
+TEST(Soa, EmptyResolvedViewsCanBeSlicedAndConverted) {
     ApiOwner owner;
     auto const resolved{owner.view().resolve()};
     EXPECT_TRUE(resolved.is_empty());
@@ -588,7 +588,7 @@ TEST(NativeSoa, EmptyResolvedViewsCanBeSlicedAndConverted) {
     EXPECT_EQ(owner.const_view().resolve().values().data(), owner.values().data());
 }
 
-TEST(NativeSoa, ResolvedSelfAppendPreservesAliasedColumnsAcrossGrowthAndAllocationFailure) {
+TEST(Soa, ResolvedSelfAppendPreservesAliasedColumnsAcrossGrowthAndAllocationFailure) {
     pmr_test_support::AllocationState state;
     pmr_test_support::CountingResource resource{state};
     ApiOwner owner{resource};
@@ -671,9 +671,9 @@ TEST_P(IndexedSelfAppend, PreservesEveryColumnWithAndWithoutGrowth) {
     EXPECT_EQ(column_index, 7U);
 }
 
-INSTANTIATE_TEST_SUITE_P(NativeSoa, IndexedSelfAppend, testing::Bool());
+INSTANTIATE_TEST_SUITE_P(Soa, IndexedSelfAppend, testing::Bool());
 
-TEST(NativeSoa, PermutationAndSortingKeepNestedRowsAlignedAndRestoreScratch) {
+TEST(Soa, PermutationAndSortingKeepNestedRowsAlignedAndRestoreScratch) {
     SingleRows owner;
     owner.set_num(4);
     std::uint32_t column_index{};
@@ -750,7 +750,7 @@ struct ApiSource {
     auto view_positions() const -> Positions const& { return positions; }
 };
 
-TEST(NativeSoa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
+TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
     ApiSource source;
     source.mask_columns[1].set(ApiField::Values);
     ApiOwner owner{};
@@ -835,7 +835,7 @@ TEST_P(CompactSelfCopy, PreservesEveryColumn) {
     EXPECT_EQ(column_index, 7);
 }
 
-INSTANTIATE_TEST_SUITE_P(NativeSoa,
+INSTANTIATE_TEST_SUITE_P(Soa,
                          CompactSelfCopy,
                          ::testing::ValuesIn(copy_cases()),
                          ([](auto const& info) {
@@ -843,7 +843,7 @@ INSTANTIATE_TEST_SUITE_P(NativeSoa,
                              return std::string{range.name} + (sliced ? "Sliced" : "Whole");
                          }));
 
-TEST(NativeSoa, LayoutGrowthAndMoves) {
+TEST(Soa, LayoutGrowthAndMoves) {
     SingleAlignmentRows owner{};
     EXPECT_EQ(owner.num(), 0);
     EXPECT_EQ(owner.capacity(), 0);
@@ -904,7 +904,7 @@ TEST(NativeSoa, LayoutGrowthAndMoves) {
     EXPECT_EQ(std::as_const(owner).view().bytes()[0], 42);
 }
 
-TEST(NativeSoa, PhysicalColumnsStaySynchronizedAcrossGrowthAndReset) {
+TEST(Soa, PhysicalColumnsStaySynchronizedAcrossGrowthAndReset) {
     SingleRows owner;
     for (std::uint32_t pass{}; pass < 20; ++pass) {
         owner.add_defaulted(129);
@@ -927,7 +927,7 @@ TEST(NativeSoa, PhysicalColumnsStaySynchronizedAcrossGrowthAndReset) {
     EXPECT_EQ(owner.values()[0], 0);
 }
 
-TEST(NativeSoa, SwapRemovalHandlesEveryBoundaryCase) {
+TEST(Soa, SwapRemovalHandlesEveryBoundaryCase) {
     auto const check = [](std::uint32_t const index,
                           std::uint32_t const count,
                           std::span<std::int32_t const> const expected) {
@@ -959,18 +959,18 @@ TEST(NativeSoa, SwapRemovalHandlesEveryBoundaryCase) {
     check(0, 6, all_removed);
 }
 
-TEST(NativeSoa, CheckedCapacityArithmetic) {
+TEST(Soa, CheckedCapacityArithmetic) {
     using Storage = SingleRows;
     std::uint32_t result{};
-    EXPECT_FALSE(native_soa::try_round_capacity(-1, Storage::max_capacity, result));
-    EXPECT_FALSE(native_soa::try_round_capacity(
+    EXPECT_FALSE(soa::try_round_capacity(-1, Storage::max_capacity, result));
+    EXPECT_FALSE(soa::try_round_capacity(
         std::int64_t{Storage::max_capacity} + 1, Storage::max_capacity, result));
-    EXPECT_TRUE(native_soa::try_round_capacity(65, Storage::max_capacity, result));
+    EXPECT_TRUE(soa::try_round_capacity(65, Storage::max_capacity, result));
     EXPECT_EQ(result, 128);
     EXPECT_LE(Storage::layout_bytes(2), 2 * Storage::capacity_block_bound);
 }
 
-TEST(NativeSoa, ColumnOffsetsMatchSequentialLayoutAcrossAlignments) {
+TEST(Soa, ColumnOffsetsMatchSequentialLayoutAcrossAlignments) {
     using namespace single_allocation_layout;
     struct alignas(256) Overaligned {
         std::byte bytes[256];
@@ -1040,7 +1040,7 @@ void check_layout_limits() {
     }
 }
 
-TEST(NativeSoa, IndexedLayoutsPreserveEveryNestedPhysicalColumn) {
+TEST(Soa, IndexedLayoutsPreserveEveryNestedPhysicalColumn) {
     using namespace single_allocation_layout;
     using Layout = SingleAlignmentRows::Layout;
     static_assert(std::is_trivially_copyable_v<Layout>);
@@ -1080,17 +1080,16 @@ TEST(NativeSoa, IndexedLayoutsPreserveEveryNestedPhysicalColumn) {
     }
 }
 
-TEST(NativeSoa, GeneratedLayoutLimits) {
+TEST(Soa, GeneratedLayoutLimits) {
     check_layout_limits<SingleRows>();
     check_layout_limits<SingleAlignmentRows>();
     std::size_t bytes{17};
-    EXPECT_FALSE(
-        native_soa::try_allocation_bytes(64, std::numeric_limits<std::size_t>::max(), bytes));
+    EXPECT_FALSE(soa::try_allocation_bytes(64, std::numeric_limits<std::size_t>::max(), bytes));
     EXPECT_EQ(bytes, 17);
-    EXPECT_FALSE(native_soa::try_allocation_bytes(65, 256, bytes));
+    EXPECT_FALSE(soa::try_allocation_bytes(65, 256, bytes));
 }
 
-TEST(NativeSoa, ColumnViewContracts) {
+TEST(Soa, ColumnViewContracts) {
     using View = Vectors::CompactView;
     using ConstView = Vectors::CompactConstView;
     static_assert(std::is_convertible_v<View, ConstView>);
@@ -1124,7 +1123,7 @@ TEST(NativeSoa, ColumnViewContracts) {
     EXPECT_EQ(empty.resolve().slice(0, 0).zs().data(), nullptr);
 }
 
-TEST(NativeSoa, OddSizedGroupsPreservePaddedStridesAcrossGrowth) {
+TEST(Soa, OddSizedGroupsPreservePaddedStridesAcrossGrowth) {
     static_assert(sizeof(odd_pairs::CompactView) == 24);
     static_assert(std::is_trivially_copyable_v<odd_pairs::CompactView>);
     SingleAlignmentRows owner;
@@ -1158,7 +1157,7 @@ TEST(NativeSoa, OddSizedGroupsPreservePaddedStridesAcrossGrowth) {
     }
 }
 
-TEST(NativeSoa, HomogeneousNestedGroupsReuseViewsAndPhysicalColumnOrder) {
+TEST(Soa, HomogeneousNestedGroupsReuseViewsAndPhysicalColumnOrder) {
     SingleAlignmentRows owner;
     owner.set_num(3);
     auto const view{owner.view_nested()};
@@ -1185,7 +1184,7 @@ TEST(NativeSoa, HomogeneousNestedGroupsReuseViewsAndPhysicalColumnOrder) {
     EXPECT_EQ(slice.view_ends().zs()[0], 6.0f);
 }
 
-TEST(NativeSoa, CompactViewsAndBulkAppend) {
+TEST(Soa, CompactViewsAndBulkAppend) {
     using Owner = SingleRows;
     using Positions = decltype(std::declval<Owner::CompactView>().view_positions());
     using ConstPositions = decltype(std::declval<Owner::CompactConstView>().view_positions());
@@ -1248,7 +1247,7 @@ TEST(NativeSoa, CompactViewsAndBulkAppend) {
     EXPECT_EQ(destination.view().values()[0], 0);
 }
 
-TEST(NativeSoa, BulkAppendPreservesEveryAlignedLeaf) {
+TEST(Soa, BulkAppendPreservesEveryAlignedLeaf) {
     SingleAlignmentRows source{};
     source.set_num(129);
     source.view().each_column([](auto column) {
@@ -1286,7 +1285,7 @@ struct IndependentRows {
     auto view_velocities() const -> IndependentRows const& { return *this; }
 };
 
-TEST(NativeSoa, IndependentColumnsAppendDirectly) {
+TEST(Soa, IndependentColumnsAppendDirectly) {
     IndependentRows source;
     std::iota(source.values_.begin(), source.values_.end(), 100);
     std::iota(source.xs_.begin(), source.xs_.end(), 0.0f);
@@ -1317,7 +1316,7 @@ TEST(NativeSoa, IndependentColumnsAppendDirectly) {
     EXPECT_EQ(destination.view_positions().xs()[34], 32.f);
 }
 
-TEST(NativeSoa, DescendingRemovalExhaustiveSubsets) {
+TEST(Soa, DescendingRemovalExhaustiveSubsets) {
     for (std::uint32_t count{}; count <= 10; ++count) {
         for (unsigned mask{}; mask < (1u << count); ++mask) {
             SingleRows owner{};

@@ -1,5 +1,5 @@
 (schema sim_tick
-  :header "native/levels/lib/include/ioj/sim/sim_tick.h"
+  :header "ioj/levels/include/ioj/sim/sim_tick.h"
   :namespace ioj::sim
   (integer-scalar SimTick
     :signed false
@@ -9,7 +9,7 @@
     (projections (cpp :storage std::uint64_t))))
 
 (schema tick_count
-  :header "native/levels/lib/include/ioj/sim/tick_count.h"
+  :header "ioj/levels/include/ioj/sim/tick_count.h"
   :namespace ioj::sim
   (integer-scalar TickCount
     :signed false

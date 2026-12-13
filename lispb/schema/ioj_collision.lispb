@@ -1,0 +1,11 @@
+(schema ioj_entity_overlaps
+  :header "ioj/simulation/include/ioj/sim/collision/entity_overlaps.h"
+  :namespace ioj::sim::collision
+  (struct EntityEntityOverlaps
+    (member first_entities array @ioj_unique_id)
+    (member second_entities array @ioj_unique_id))
+  (struct EntityStaticOverlaps
+    (member entities array @ioj_unique_id)
+    (member static_geometry_indices array @ioj_static_geometry_index)))
+
+(export ioj_entity_overlaps)

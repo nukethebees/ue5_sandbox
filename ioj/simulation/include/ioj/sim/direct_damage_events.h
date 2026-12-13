@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -87,8 +87,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct DirectDamageEvents
     : soa_storage_detail::OwnerRowOperations<
           DirectDamageEvents,
-          native_soa::Owner<direct_damage_events::CompactView,
-                            direct_damage_events::CompactConstView>> {
+          soa::Owner<direct_damage_events::CompactView, direct_damage_events::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

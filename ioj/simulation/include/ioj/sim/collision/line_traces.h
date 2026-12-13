@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -96,7 +96,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct LineTraces
     : soa_storage_detail::OwnerRowOperations<
           LineTraces,
-          native_soa::Owner<line_traces::CompactView, line_traces::CompactConstView>> {
+          soa::Owner<line_traces::CompactView, line_traces::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

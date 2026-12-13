@@ -1,13 +1,13 @@
 (import packed-index-handle packed-index-handle)
 
 (schema level_entity_ref
-  :header "native/simulation/include/ioj/sim/levels/level_entity_ref.h"
+  :header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
   :header-include "ioj/sim/levels/level_entity_ref.h"
   :namespace ioj::sim
   (packed-index-handle LevelEntityRef))
 
 (schema level_events_level_event_count
-  :header "native/simulation/include/ioj/sim/levels/level_event_count.h"
+  :header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
   :namespace ioj::sim
   (integer-scalar LevelEventCount
     :signed false
@@ -16,7 +16,7 @@
     :bit-width 8
     (projections (cpp :storage std::uint8_t))))
 (schema level_event_kind
-  :header "native/simulation/include/ioj/sim/levels/event_kind.h"
+  :header "ioj/simulation/include/ioj/sim/levels/event_kind.h"
   :namespace ioj::sim
   (enum EventKind std::uint8_t
     :bit-width 3
@@ -33,7 +33,7 @@
     (projections (cpp))))
 
 (schema level_event_handle
-  :header "native/simulation/include/ioj/sim/levels/event_handle.h"
+  :header "ioj/simulation/include/ioj/sim/levels/event_handle.h"
   :namespace ioj::sim
   (integer-scalar EventIndex :signed false :bit-width 29)
   (record EventHandle

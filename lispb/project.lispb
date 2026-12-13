@@ -23,58 +23,58 @@
 
   (module common-scalars "lispb/schema/common_scalars.lispb")
 
-  (module compiler-types "native/lispb/schema/compiler_types.lispb")
+  (module compiler-types "ioj/lispb/schema/compiler_types.lispb")
 
-  (module soa-types "native/lispb/tests/native_soa/schema/types.lispb")
+  (module soa-types "ioj/lispb/tests/soa/schema/types.lispb")
 
-  (module fixture-types "native/lispb/tests/compile_fixture/types.lispb")
+  (module fixture-types "ioj/lispb/tests/compile_fixture/types.lispb")
 
   (module sandbox-types "lispb/schema/types.lispb" :imports (common-scalars))
 
   (module widget-patterns
     "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/Experiments/Patterns.lispb")
 
-  (module compiler-ir-schema "native/lispb/schema/compiler_ir.lispb"
+  (module compiler-ir-schema "ioj/lispb/schema/compiler_ir.lispb"
     :imports (serialized-values packed-flags))
 
-  (module cpp-ir-builder "native/lispb/schema/cpp_ir_builder.lispb")
+  (module cpp-ir-builder "ioj/lispb/schema/cpp_ir_builder.lispb")
 
   (module compiler-ir "lispb/entries/compiler-ir.lispb"
     :imports (compiler-ir-schema cpp-ir-builder)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/lispb/cpp"))
+    :output-root (project-path "ioj/lispb/include/lispb/cpp"))
 
-  (module compiler-schema "native/lispb/schema/compiler_schema.lispb"
+  (module compiler-schema "ioj/lispb/schema/compiler_schema.lispb"
     :imports (serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/lispb/schema/declarations"))
+    :output-root (project-path "ioj/lispb/include/lispb/schema/declarations"))
 
-  (module slate-schema "native/lispb/slate/schema/model.lispb"
+  (module slate-schema "ioj/lispb/slate/schema/model.lispb"
     :imports (serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/lispb/slate"))
+    :output-root (project-path "ioj/lispb/include/lispb/slate"))
 
-  (module project-schema "native/lispb/schema/project.lispb"
+  (module project-schema "ioj/lispb/schema/project.lispb"
     :imports (packed-flags serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/lispb"))
+    :output-root (project-path "ioj/lispb/include/lispb"))
 
-  (module kernel-schema "native/lispb/kernel/schema/model.lispb"
+  (module kernel-schema "ioj/lispb/kernel/schema/model.lispb"
     :imports (serialized-values)
     :types compiler-types
-    :output-root (project-path "native/lispb/include/lispb/kernel"))
+    :output-root (project-path "ioj/lispb/include/lispb/kernel"))
 
-  (module material-schema "native/lispb/material/schema/model.lispb"
+  (module material-schema "ioj/lispb/material/schema/model.lispb"
     :imports (serialized-values packed-flags)
     :types compiler-types
-    :output-root (project-path "native/lispb/material/lib/include/material_gen"))
+    :output-root (project-path "ioj/lispb/material/include/material_gen"))
 
   (module s7-settings-records "lispb/schema/s7_settings_records.lispb")
 
-  (module native-simulation-model "lispb/schema/native_simulation_model.lispb"
+  (module ioj-simulation-model "lispb/schema/ioj_simulation_model.lispb"
     :imports (s7-settings-records))
 
-  (module native-levels "lispb/schema/native_levels.lispb" :imports (serialized-values))
+  (module ioj-levels "lispb/schema/ioj_levels.lispb" :imports (serialized-values))
 
   (module level-inputs "lispb/schema/level_inputs.lispb")
 
@@ -105,27 +105,27 @@
   (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb"
     :imports (s7-settings-records packed-flags packed-index-handle))
 
-  (module native-traces "lispb/schema/native_traces.lispb")
+  (module ioj-traces "lispb/schema/ioj_traces.lispb")
 
-  (module native-collision "lispb/schema/native_collision.lispb")
+  (module ioj-collision "lispb/schema/ioj_collision.lispb")
 
-  (module native-entity-cell-data "lispb/schema/native_entity_cell_data.lispb")
+  (module ioj-entity-cell-data "lispb/schema/ioj_entity_cell_data.lispb")
 
-  (module native-world-aabbs "lispb/schema/native_world_aabbs.lispb")
+  (module ioj-world-aabbs "lispb/schema/ioj_world_aabbs.lispb")
 
-  (module native-entity-life-state "lispb/schema/native_entity_life_state.lispb")
+  (module ioj-entity-life-state "lispb/schema/ioj_entity_life_state.lispb")
 
-  (module native-direct-damage-events "lispb/schema/native_direct_damage_events.lispb")
+  (module ioj-direct-damage-events "lispb/schema/ioj_direct_damage_events.lispb")
 
-  (module native-entity-death-info "lispb/schema/native_entity_death_info.lispb")
+  (module ioj-entity-death-info "lispb/schema/ioj_entity_death_info.lispb")
 
-  (module native-entity-history "lispb/schema/native_entity_history.lispb")
+  (module ioj-entity-history "lispb/schema/ioj_entity_history.lispb")
 
-  (module native-entity-type "lispb/schema/native_entity_type.lispb")
+  (module ioj-entity-type "lispb/schema/ioj_entity_type.lispb")
 
-  (module native-simulation-enums "lispb/schema/native_simulation_enums.lispb")
+  (module ioj-simulation-enums "lispb/schema/ioj_simulation_enums.lispb")
 
-  (module native-entity-id "lispb/schema/native_entity_id.lispb")
+  (module ioj-entity-id "lispb/schema/ioj_entity_id.lispb")
 
   (module task-instruction "lispb/schema/task_instruction.lispb")
 
@@ -143,9 +143,9 @@
 
   (module fighter-navigation-types "lispb/schema/fighter_navigation_types.lispb")
 
-  (module native-vectors "lispb/schema/native_vectors.lispb")
+  (module ioj-vectors "lispb/schema/ioj_vectors.lispb")
 
-  (module native-rotators "lispb/schema/native_rotators.lispb")
+  (module ioj-rotators "lispb/schema/ioj_rotators.lispb")
 
   (module level-definition "lispb/schema/level_definition.lispb")
 
@@ -160,27 +160,26 @@
   (module settings "lispb/schema/settings.lispb" :imports (s7-settings-records serialized-values))
 
   (module sandbox-code "lispb/entries/sandbox-code.lispb"
-    :imports (native-simulation-model native-levels level-inputs profile-saves expression-types
+    :imports (ioj-simulation-model ioj-levels level-inputs profile-saves expression-types
       expression-handles latch-types timer-types level-logic-handles application-work
       cpu-simd-capabilities simulation-settings s7-starfield-settings s7-presentation-settings
-      native-traces native-collision native-entity-cell-data native-world-aabbs
-      native-entity-life-state native-direct-damage-events native-entity-death-info
-      native-entity-history native-entity-type native-simulation-enums native-entity-id
-      task-instruction task-handles health sim-tick level-events collision-scalars query-results
-      fighter-navigation-types native-vectors native-rotators level-definition batch-game
-      sandbox-ismc facades player-input settings)
+      ioj-traces ioj-collision ioj-entity-cell-data ioj-world-aabbs ioj-entity-life-state
+      ioj-direct-damage-events ioj-entity-death-info ioj-entity-history ioj-entity-type
+      ioj-simulation-enums ioj-entity-id task-instruction task-handles health sim-tick level-events
+      collision-scalars query-results fighter-navigation-types ioj-vectors ioj-rotators
+      level-definition batch-game sandbox-ismc facades player-input settings)
     :artifact ("LevelScripts/Settings/REFERENCE.md"
       (settings application user-settings spark-range))
     :types sandbox-types
     :output-root (project-path "."))
 
-  (module cpp-compile-fixture "native/lispb/tests/compile_fixture/modules.lispb"
+  (module cpp-compile-fixture "ioj/lispb/tests/compile_fixture/modules.lispb"
     :types fixture-types
-    :output-root (project-path "native/lispb/tests/compile_fixture/generated"))
+    :output-root (project-path "ioj/lispb/tests/compile_fixture/generated"))
 
-  (module native-soa-fixture "native/lispb/tests/native_soa/schema/fixture.lispb"
+  (module ioj-soa-fixture "ioj/lispb/tests/soa/schema/fixture.lispb"
     :types soa-types
-    :output-root (project-path "native/lispb/tests/native_soa"))
+    :output-root (project-path "ioj/lispb/tests/soa"))
 
   (module slate-core-widgets
     "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb"
@@ -234,11 +233,11 @@
     "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb"
     :output-root (project-path "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
 
-  (module slate-compile-fixture "native/lispb/slate/tests/compile/widgets.lispb"
-    :output-root (build-path "native/lispb/slate/compile-generated"))
+  (module slate-compile-fixture "ioj/lispb/slate/tests/compile/widgets.lispb"
+    :output-root (build-path "ioj/lispb/slate/compile-generated"))
 
-  (module kernel-standard "native/lispb/kernel/tests/kernels.lispb"
-    :output-root (build-path "native/lispb/kernel/standard-generated"))
+  (module kernel-standard "ioj/lispb/kernel/tests/kernels.lispb"
+    :output-root (build-path "ioj/lispb/kernel/standard-generated"))
 
   (material-modules
     ()

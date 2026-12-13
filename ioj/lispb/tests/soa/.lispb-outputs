@@ -1,0 +1,3 @@
+lispb-outputs-v2
+include/soa/types.hpp	ioj-soa-fixture soa_fixture	ioj-soa-fixture
+src/types.cpp	ioj-soa-fixture soa_fixture	ioj-soa-fixture

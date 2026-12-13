@@ -13,98 +13,92 @@
   :pass-by value
   (integer :signed false :bit-width 24))
 
-(type native_level_event_count
+(type ioj_level_event_count
   :spelling "LevelEventCount"
   :header "ioj/sim/levels/level_event_count.h"
   :pass-by value)
 
-(type native_tick_count :spelling "TickCount" :header "ioj/sim/tick_count.h" :pass-by value)
+(type ioj_tick_count :spelling "TickCount" :header "ioj/sim/tick_count.h" :pass-by value)
 
-(type native_sim_tick :spelling "SimTick" :header "ioj/sim/sim_tick.h" :pass-by value)
+(type ioj_sim_tick :spelling "SimTick" :header "ioj/sim/sim_tick.h" :pass-by value)
 
-(type native_uint8
+(type ioj_uint8
   :spelling "std::uint8_t"
   :header "cstdint"
   :pass-by value
   (integer :signed false :bit-width 8))
 
-(type native_uint16
+(type ioj_uint16
   :spelling "std::uint16_t"
   :header "cstdint"
   :pass-by value
   (integer :signed false :bit-width 16))
 
-(type native_int32
+(type ioj_int32
   :spelling "std::int32_t"
   :header "cstdint"
   :pass-by value
   (integer :signed true :bit-width 32))
 
-(type native_uint32
+(type ioj_uint32
   :spelling "std::uint32_t"
   :header "cstdint"
   :pass-by value
   (integer :signed false :bit-width 32))
 
-(type native_uint64
+(type ioj_uint64
   :spelling "std::uint64_t"
   :header "cstdint"
   :pass-by value
   (integer :signed false :bit-width 64))
 
-(type native_frame_change_kind
+(type ioj_frame_change_kind
   :spelling "EntityFrameChangeKind"
   :header "ioj/sim/entities/entity_frame_change.h"
   :pass-by value)
 
 (types-from-header "ioj/sim/entities/entity_life_state.h"
   (:pass-by value)
-  (native_death_reason "DeathReason")
-  (native_life_state "LifeState"))
+  (ioj_death_reason "DeathReason")
+  (ioj_life_state "LifeState"))
 
-(type native_entity_type
+(type ioj_entity_type
   :spelling "ioj::sim::EntityType"
   :header "ioj/sim/entities/entity_type.h"
   :pass-by value)
 
-(type native_team :spelling "::ioj::Team" :header "ioj/levels/team.h" :pass-by value)
+(type ioj_team :spelling "::ioj::Team" :header "ioj/levels/team.h" :pass-by value)
 
-(type native_health
-  :spelling "::ioj::sim::Health"
-  :header "ioj/sim/entities/health.h"
-  :pass-by value)
+(type ioj_health :spelling "::ioj::sim::Health" :header "ioj/sim/entities/health.h" :pass-by value)
 
 ; The explicit constructor and private representation remain owned by C++.
 
-(type native_unique_id :spelling "EntityId" :header "ioj/sim/entities/entity_id.h" :pass-by value)
+(type ioj_unique_id :spelling "EntityId" :header "ioj/sim/entities/entity_id.h" :pass-by value)
 
 (type task_instruction_handle
   :spelling "ioj::sim::tasks::InstructionHandle"
   :header "ioj/sim/tasks/instruction_handle.h"
   :pass-by value)
 
-(type native_vector_3f :spelling "Vector3f" :header "ioj/math_types.h" :pass-by value)
+(type ioj_vector_3f :spelling "Vector3f" :header "ioj/math_types.h" :pass-by value)
 
-(type native_index_span
-  :spelling "ioj::sim::IndexSpan"
-  :header "ioj/sim/index_span.h"
-  :pass-by value)
+(type ioj_index_span :spelling "ioj::sim::IndexSpan" :header "ioj/sim/index_span.h" :pass-by value)
 
-(type native_static_geometry_index
+(type ioj_static_geometry_index
   :spelling "ioj::sim::collision::StaticGeometryIndex"
   :header "ioj/sim/collision/collision_types.h"
   :pass-by value)
 
-(type native_quaternion_4f :spelling "ioj::Quaternion4f" :header "ioj/quaternion.h" :pass-by value)
-(type native_quaternion_4fs :spelling "ioj::Quaternion4fs" :header "ioj/quaternion4fs.h")
+(type ioj_quaternion_4f :spelling "ioj::Quaternion4f" :header "ioj/quaternion.h" :pass-by value)
+(type ioj_quaternion_4fs :spelling "ioj::Quaternion4fs" :header "ioj/quaternion4fs.h")
 
-(type native_vectors_3f :spelling "Vectors3f" :header "ioj/vectors3f.h")
+(type ioj_vectors_3f :spelling "Vectors3f" :header "ioj/vectors3f.h")
 
-(type native_rotators_3f :spelling "Rotators3f" :header "ioj/rotators3f.h")
+(type ioj_rotators_3f :spelling "Rotators3f" :header "ioj/rotators3f.h")
 
-(type native_rotator_3d :spelling "ioj::Rotator3d" :header "ioj/rotator_types.h")
+(type ioj_rotator_3d :spelling "ioj::Rotator3d" :header "ioj/rotator_types.h")
 
-(type native_rotator_3f :spelling "Rotator3f" :header "ioj/rotator_types.h" :pass-by value)
+(type ioj_rotator_3f :spelling "Rotator3f" :header "ioj/rotator_types.h" :pass-by value)
 
 (type int_point
   :spelling "ioj::ScreenResolution"
@@ -150,27 +144,27 @@
   :header "ioj/sim/lasers/laser_source.h"
   :pass-by value)
 
-(type native_flight_response
+(type ioj_flight_response
   :spelling "ioj::sim::FlightResponse"
   :header "ioj/sim/player/flight_response.h")
-(type native_trace_hit
+(type ioj_trace_hit
   :spelling "ioj::sim::TraceHit"
   :header "ioj/sim/collision/query_result_types.h"
   :pass-by value)
 (types-from-header "ioj/sim/fighters/fighter_navigation_types.h"
   (:pass-by value)
-  (native_navigation_risk_code "ioj::sim::fighters::NavigationRiskCode")
-  (native_navigation_scan_count "ioj::sim::fighters::NavigationScanCount")
-  (native_avoidance_choice "ioj::sim::fighters::AvoidanceChoice"))
-(type native_transform3f :spelling "ioj::Transform3f" :header "ioj/transform3f.h")
+  (ioj_navigation_risk_code "ioj::sim::fighters::NavigationRiskCode")
+  (ioj_navigation_scan_count "ioj::sim::fighters::NavigationScanCount")
+  (ioj_avoidance_choice "ioj::sim::fighters::AvoidanceChoice"))
+(type ioj_transform3f :spelling "ioj::Transform3f" :header "ioj/transform3f.h")
 (types-from-header "ioj/levels/identifiers.h"
   ()
-  (native_campaign_id "ioj::levels::CampaignId")
-  (native_entity_ids "std::vector<ioj::levels::EntityId>")
-  (native_level_ids "std::vector<ioj::levels::LevelId>"))
+  (ioj_campaign_id "ioj::levels::CampaignId")
+  (ioj_entity_ids "std::vector<ioj::levels::EntityId>")
+  (ioj_level_ids "std::vector<ioj::levels::LevelId>"))
 (type flight_mapping :spelling "ioj::FlightMapping" :header "ioj/input/logical/flight_mapping.h")
 (type flight_bindings :spelling "ioj::FlightBindings" :header "ioj/input/logical/flight_bindings.h")
-(type native_string :spelling "std::string" :header "string")
+(type ioj_string :spelling "std::string" :header "string")
 (type spark_scalar_range
   :spelling "ioj::presentation::SparkScalarRange"
   :header "ioj/settings/spark_scalar_range.h"
@@ -178,10 +172,10 @@
 (type srgb_colour :spelling "ioj::SrgbColour" :header "ioj/srgb_colour.h" :pass-by value)
 (type nonempty_string :spelling "ioj::NonEmptyString" :header "ioj/constrained_strings.h")
 
-(type native_cell_coord
+(type ioj_cell_coord
   :spelling "ioj::sim::collision::CellCoord"
   :header "ioj/sim/collision/cell_coord.h")
-(type native_cell_coords
+(type ioj_cell_coords
   :spelling "ioj::sim::collision::CellCoords"
   :header "ioj/sim/collision/cell_coords.h")
 

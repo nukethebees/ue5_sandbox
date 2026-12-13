@@ -1,5 +1,5 @@
 (schema collision_scalars
-  :header "native/simulation/include/ioj/sim/collision/collision_scalar_types.h"
+  :header "ioj/simulation/include/ioj/sim/collision/collision_scalar_types.h"
   :namespace ioj::sim::collision
   (integer-scalar StaticGeometryIndex
     :signed false

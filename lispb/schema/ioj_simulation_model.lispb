@@ -1,7 +1,7 @@
 (import s7-settings-records s7-settings-record)
 
-(schema native_level_state
-  :header "native/levels/lib/include/ioj/sim/levels/level_state.h"
+(schema ioj_level_state
+  :header "ioj/levels/include/ioj/sim/levels/level_state.h"
   :header-include "ioj/sim/levels/level_state.h"
   :namespace ioj::sim
   (enum LevelState std::uint8_t
@@ -11,11 +11,11 @@
     (value Stopped)
     (projections (cpp))))
 
-(schema native_simulation_phase
-  :header "native/simulation/include/ioj/sim/simulation_phase.h"
+(schema ioj_simulation_phase
+  :header "ioj/simulation/include/ioj/sim/simulation_phase.h"
   :header-include "ioj/sim/simulation_phase.h"
   :namespace ioj::sim
-  (enum SimulationPhase @native_uint8
+  (enum SimulationPhase @ioj_uint8
     :native-api true
     :helpers (cycle-next)
     (value Preparation)
@@ -26,8 +26,8 @@
     (value BetweenTicks)
     (projections (cpp))))
 
-(schema native_tick_player_ship_state
-  :header "native/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
+(schema ioj_tick_player_ship_state
+  :header "ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
   :header-include "ioj/sim/levels/tick_player_ship_state.h"
   :namespace ioj::sim
   (enum TickPlayerShipState std::uint8_t
@@ -36,20 +36,20 @@
     (value PresentDead)
     (projections (cpp))))
 
-(schema native_collision_trace_entity_filter
-  :header "native/simulation/include/ioj/sim/collision/trace_entity_filter.h"
+(schema ioj_collision_trace_entity_filter
+  :header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
   :header-include "ioj/sim/collision/trace_entity_filter.h"
   :namespace ioj::sim::collision
   (enum TraceEntityFilter std::uint8_t (value None) (value ExcludeFighters) (projections (cpp))))
 
-(schema native_fighters_navigation_records
-  :header "native/simulation/include/ioj/sim/fighters/navigation_records.h"
+(schema ioj_fighters_navigation_records
+  :header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
   :header-include "ioj/sim/fighters/navigation_records.h"
   :namespace ioj::sim::fighters
   (record AvoidanceFrame
-    (member preferred_direction @native_vector_3f)
-    (member first_lateral @native_vector_3f)
-    (member second_lateral @native_vector_3f)
+    (member preferred_direction @ioj_vector_3f)
+    (member first_lateral @ioj_vector_3f)
+    (member second_lateral @ioj_vector_3f)
     (member roll_sin float)
     (member roll_cos float)
     (projections (cpp)))
@@ -67,42 +67,42 @@
     (member float_bias float)
     (projections (cpp)))
   (record SeparationObservation
-    (member steering_memory @native_vector_3f)
+    (member steering_memory @ioj_vector_3f)
     (member risk_tier ioj::sim::fighters::NavigationRiskTier)
     (projections (cpp)))
   (record SeparationNeighbour
-    (member id @native_unique_id)
-    (member location @native_vector_3f)
+    (member id @ioj_unique_id)
+    (member location @ioj_vector_3f)
     (projections (cpp))))
 
-(schema native_collision_cell_coord_bounds
-  :header "native/simulation/include/ioj/sim/collision/cell_coord_bounds.h"
+(schema ioj_collision_cell_coord_bounds
+  :header "ioj/simulation/include/ioj/sim/collision/cell_coord_bounds.h"
   :header-include "ioj/sim/collision/cell_coord_bounds.h"
   :namespace ioj::sim::collision
   (record CellCoordBounds
-    (member min @native_cell_coord)
-    (member max @native_cell_coord)
+    (member min @ioj_cell_coord)
+    (member max @ioj_cell_coord)
     (projections (cpp))))
 
-(schema native_collision_grid_spec
-  :header "native/levels/lib/include/ioj/sim/collision/collision_grid_spec.h"
+(schema ioj_collision_grid_spec
+  :header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
   :header-include "ioj/sim/collision/collision_grid_spec.h"
   :namespace ioj::sim::collision
   (record CollisionGridSpec
-    (member dimensions @native_cell_coord)
-    (member cell_dimensions @native_vector_3f)
+    (member dimensions @ioj_cell_coord)
+    (member cell_dimensions @ioj_vector_3f)
     (projections (cpp))))
 
-(schema native_collision_world_aabb
-  :header "native/levels/lib/include/ioj/world_aabb.h"
+(schema ioj_collision_world_aabb
+  :header "ioj/levels/include/ioj/world_aabb.h"
   :header-include "ioj/world_aabb.h"
   :namespace ioj
   (s7-settings-record WorldAABB "world-aabb"
-    (member min @native_vector_3f :initializer #cpp{}cpp# :required true)
-    (member max @native_vector_3f :initializer #cpp{}cpp# :required true)))
+    (member min @ioj_vector_3f :initializer #cpp{}cpp# :required true)
+    (member max @ioj_vector_3f :initializer #cpp{}cpp# :required true)))
 
 (schema attack_distance_band
-  :header "native/levels/lib/include/ioj/settings/attack_distance_band.h"
+  :header "ioj/levels/include/ioj/settings/attack_distance_band.h"
   :header-include "ioj/settings/attack_distance_band.h"
   :namespace ioj::settings
   :prelude ("#include <ioj/settings/attack_distance_band_policy.h>")
@@ -118,8 +118,8 @@
     (member maximum float :initializer 0.6f32 :s7-name "maximum-ratio" :required true)
     (projections (cpp))))
 
-(schema native_base_sim_config_laser_weapon_sim_config
-  :header "native/levels/lib/include/ioj/sim/lasers/laser_weapon_sim_config.h"
+(schema ioj_base_sim_config_laser_weapon_sim_config
+  :header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
   :header-include "ioj/sim/lasers/laser_weapon_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record LaserWeaponSimConfig "laser"
@@ -128,28 +128,26 @@
     (member max_distance @settings_positive_float :initializer 10000f32)
     (member fire_cooldown @settings_nonnegative_float :initializer 0.33f32)))
 
-(schema native_base_sim_config_laser_sim_config
-  :header "native/levels/lib/include/ioj/sim/lasers/laser_sim_config.h"
+(schema ioj_base_sim_config_laser_sim_config
+  :header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
   :header-include "ioj/sim/lasers/laser_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record LaserSimConfig "laser-projectiles"
     (member n_preallocated_instances @settings_nonnegative_int :initializer 5000)))
 
-(schema native_base_sim_config_overlap_response_config
-  :header "native/levels/lib/include/ioj/sim/collision/overlap_response_config.h"
+(schema ioj_base_sim_config_overlap_response_config
+  :header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
   :header-include "ioj/sim/collision/overlap_response_config.h"
   :namespace ioj::sim
   (s7-settings-record OverlapResponseConfig "collision-grid"
     (member damage_per_overlap_detection @settings_positive_int :initializer 50)
-    (member level_size @native_vector_3f
+    (member level_size @ioj_vector_3f
       :initializer #cpp{2000000.f, 2000000.f, 100000.f}cpp#
       :finite true)
-    (member cell_size @native_vector_3f
-      :initializer #cpp{5000.f, 5000.f, 20000.f}cpp#
-      :finite true)))
+    (member cell_size @ioj_vector_3f :initializer #cpp{5000.f, 5000.f, 20000.f}cpp# :finite true)))
 
-(schema native_base_sim_config_fighter_sim_config
-  :header "native/levels/lib/include/ioj/sim/fighters/fighter_sim_config.h"
+(schema ioj_base_sim_config_fighter_sim_config
+  :header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
   :header-include "ioj/sim/fighters/fighter_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record FighterSimConfig "fighters"
@@ -174,18 +172,18 @@
     (member attack_retry_cooldown @settings_nonnegative_float :initializer 0.15f32)
     (member los_check_buffer float :initializer 100f32 :finite true)))
 
-(schema native_player_physical_movement_state
-  :header "native/simulation/include/ioj/sim/player/physical_movement_state.h"
+(schema ioj_player_physical_movement_state
+  :header "ioj/simulation/include/ioj/sim/player/physical_movement_state.h"
   :header-include "ioj/sim/player/physical_movement_state.h"
   :namespace ioj::sim::player
   (record PhysicalMovementState
     :generate-member-names true
-    (member transform @native_transform3f :initializer #cpp{}cpp#)
-    (member velocity @native_vector_3f :initializer #cpp{}cpp#)
+    (member transform @ioj_transform3f :initializer #cpp{}cpp#)
+    (member velocity @ioj_vector_3f :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_player_held_controls
-  :header "native/simulation/include/ioj/sim/player/player_held_controls.h"
+(schema ioj_player_held_controls
+  :header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
   :header-include "ioj/sim/player/player_held_controls.h"
   :namespace ioj::sim::player
   (record PlayerHeldControls
@@ -195,8 +193,8 @@
     (member emergency_brake bool :bits 1)
     (projections (cpp :storage std::uint8_t))))
 
-(schema native_player_player_flight_intent
-  :header "native/simulation/include/ioj/sim/player/player_flight_intent.h"
+(schema ioj_player_player_flight_intent
+  :header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
   :header-include "ioj/sim/player/player_flight_intent.h"
   :namespace ioj::sim::player
   (record PlayerFlightIntent
@@ -204,23 +202,23 @@
     (member pitch float :initializer #cpp{}cpp#)
     (member yaw float :initializer #cpp{}cpp#)
     (member accelerator float :initializer #cpp{}cpp#)
-    (member held @native_player_held_controls/PlayerHeldControls :initializer #cpp{}cpp#)
+    (member held @ioj_player_held_controls/PlayerHeldControls :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_player_flight_controller_state
-  :header "native/simulation/include/ioj/sim/player/flight_controller_state.h"
+(schema ioj_player_flight_controller_state
+  :header "ioj/simulation/include/ioj/sim/player/flight_controller_state.h"
   :header-include "ioj/sim/player/flight_controller_state.h"
   :namespace ioj::sim::player
   (record FlightControllerState
-    (member speed_response @native_flight_response :initializer #cpp{}cpp#)
-    (member brake_response @native_flight_response :initializer #cpp{}cpp#)
+    (member speed_response @ioj_flight_response :initializer #cpp{}cpp#)
+    (member brake_response @ioj_flight_response :initializer #cpp{}cpp#)
     (member roll_angle float :initializer #cpp{}cpp#)
     (member elapsed_since_spawn double :initializer #cpp{}cpp#)
     (member effective_action ioj::sim::player::BoostBrakeState :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_player_player_resource_state
-  :header "native/simulation/include/ioj/sim/player/player_resource_state.h"
+(schema ioj_player_player_resource_state
+  :header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
   :header-include "ioj/sim/player/player_resource_state.h"
   :namespace ioj::sim::player
   (record PlayerResourceState
@@ -229,17 +227,17 @@
     (member thrust_change_rate float :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_player_player_presentation_state
-  :header "native/simulation/include/ioj/sim/player/player_presentation_state.h"
+(schema ioj_player_player_presentation_state
+  :header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
   :header-include "ioj/sim/player/player_presentation_state.h"
   :namespace ioj::sim::player
   (record PlayerPresentationState
     :generate-member-names true
-    (member body_transform @native_transform3f :initializer #cpp{}cpp#)
+    (member body_transform @ioj_transform3f :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_player_player_simulation_state
-  :header "native/simulation/include/ioj/sim/player/player_simulation_state.h"
+(schema ioj_player_player_simulation_state
+  :header "ioj/simulation/include/ioj/sim/player/player_simulation_state.h"
   :header-include "ioj/sim/player/player_simulation_state.h"
   :namespace ioj::sim::player
   (record PlayerSimulationState
@@ -249,8 +247,8 @@
     (member presentation ioj::sim::player::PlayerPresentationState :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_laser_source
-  :header "native/levels/lib/include/ioj/sim/lasers/laser_source.h"
+(schema ioj_laser_source
+  :header "ioj/levels/include/ioj/sim/lasers/laser_source.h"
   :header-include "ioj/sim/lasers/laser_source.h"
   :namespace ioj::sim
   (record LaserSource
@@ -260,8 +258,8 @@
     (member type ioj::sim::EntityType :initializer #cpp{EntityType::Turret}cpp#)
     (projections (cpp))))
 
-(schema native_index_span
-  :header "native/simulation/include/ioj/sim/index_span.h"
+(schema ioj_index_span
+  :header "ioj/simulation/include/ioj/sim/index_span.h"
   :header-include "ioj/sim/index_span.h"
   :namespace ioj::sim
   (record IndexSpan
@@ -289,8 +287,8 @@
       :body ("return offset + count;"))
     (projections (cpp))))
 
-(schema native_fighter_navigation_counters
-  :header "native/simulation/include/ioj/sim/fighters/navigation_counters.h"
+(schema ioj_fighter_navigation_counters
+  :header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
   :header-include "ioj/sim/fighters/navigation_counters.h"
   :namespace ioj::sim::fighters
   (record NavigationCounters
@@ -306,8 +304,8 @@
     (member hard_trace_count std::int32_t :initializer #cpp{}cpp#)
     (projections (cpp))))
 
-(schema native_player_input_kind
-  :header "native/levels/lib/include/ioj/sim/player/player_input_kind.h"
+(schema ioj_player_input_kind
+  :header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
   :header-include "ioj/sim/player/player_input_kind.h"
   :namespace ioj::sim::player
   (enum PlayerInputKind std::uint8_t
@@ -322,8 +320,8 @@
     (value FireSecondaryPressed)
     (projections (cpp))))
 
-(schema native_player_event_kind
-  :header "native/levels/lib/include/ioj/sim/player/player_event_kind.h"
+(schema ioj_player_event_kind
+  :header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
   :header-include "ioj/sim/player/player_event_kind.h"
   :namespace ioj::sim::player
   (enum PlayerEventKind std::uint8_t
@@ -332,14 +330,12 @@
     (value ShotFired)
     (projections (cpp))))
 
-(export native_level_state native_simulation_phase native_tick_player_ship_state
-  native_collision_trace_entity_filter native_fighters_navigation_records
-  native_collision_cell_coord_bounds native_collision_grid_spec native_collision_world_aabb
-  attack_distance_band native_base_sim_config_laser_weapon_sim_config
-  native_base_sim_config_laser_sim_config native_base_sim_config_overlap_response_config
-  native_base_sim_config_fighter_sim_config native_player_physical_movement_state
-  native_player_held_controls native_player_player_flight_intent
-  native_player_flight_controller_state native_player_player_resource_state
-  native_player_player_presentation_state native_player_player_simulation_state native_laser_source
-  native_index_span native_fighter_navigation_counters native_player_input_kind
-  native_player_event_kind)
+(export ioj_level_state ioj_simulation_phase ioj_tick_player_ship_state
+  ioj_collision_trace_entity_filter ioj_fighters_navigation_records ioj_collision_cell_coord_bounds
+  ioj_collision_grid_spec ioj_collision_world_aabb attack_distance_band
+  ioj_base_sim_config_laser_weapon_sim_config ioj_base_sim_config_laser_sim_config
+  ioj_base_sim_config_overlap_response_config ioj_base_sim_config_fighter_sim_config
+  ioj_player_physical_movement_state ioj_player_held_controls ioj_player_player_flight_intent
+  ioj_player_flight_controller_state ioj_player_player_resource_state
+  ioj_player_player_presentation_state ioj_player_player_simulation_state ioj_laser_source
+  ioj_index_span ioj_fighter_navigation_counters ioj_player_input_kind ioj_player_event_kind)

@@ -1,7 +1,7 @@
 (import packed-flags packed-flags)
 
 (schema cpu_simd_capabilities
-  :header "native/core/include/ioj/cpu_simd_capabilities.h"
+  :header "ioj/core/include/ioj/cpu_simd_capabilities.h"
   :header-include "ioj/cpu_simd_capabilities.h"
   :namespace ioj
   (record CpuSimdCapabilities

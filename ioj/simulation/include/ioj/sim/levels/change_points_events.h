@@ -4,13 +4,13 @@
 #pragma once
 
 #include "ioj/levels/team.h"
-#include "ioj/native_soa/storage.h"
 #include "ioj/points.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 
@@ -84,8 +84,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct ChangePointsEvents
     : soa_storage_detail::OwnerRowOperations<
           ChangePointsEvents,
-          native_soa::Owner<change_points_events::CompactView,
-                            change_points_events::CompactConstView>> {
+          soa::Owner<change_points_events::CompactView, change_points_events::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

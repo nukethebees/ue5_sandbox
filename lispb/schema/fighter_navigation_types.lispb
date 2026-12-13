@@ -1,8 +1,8 @@
 (schema fighter_navigation_types
-  :header "native/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
+  :header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
   :header-include "ioj/sim/fighters/fighter_navigation_types.h"
   :namespace ioj::sim::fighters
-  (enum NavigationRiskTier @native_uint8
+  (enum NavigationRiskTier @ioj_uint8
     :native-api true
     :helpers (traits)
     :enum-array true

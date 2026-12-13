@@ -1137,7 +1137,7 @@ TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
     files_.write_root(R"((schema native_data :header "NativeData.h"
         (struct Data (member values array std::int32_t))))");
     auto const output{files_.render(files_.load()).front().content};
-    expect_contains_all(output, {"struct Data", "native_soa::Owner<"});
+    expect_contains_all(output, {"struct Data", "soa::Owner<"});
 }
 
 TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
@@ -2151,7 +2151,7 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     ASSERT_EQ(soas.mutable_view_functions[schema_row].size(), 1U);
     auto const generated{files_.render(manifest)};
     auto const& output{generated.front().content};
-    expect_contains_all(output, {"struct API Rows", "native_soa::Owner<"});
+    expect_contains_all(output, {"struct API Rows", "soa::Owner<"});
     EXPECT_TRUE(output.contains("return this->values()[0];"));
     EXPECT_FALSE(output.contains("struct Rows {"));
     EXPECT_TRUE(output.contains("void noop() {"));

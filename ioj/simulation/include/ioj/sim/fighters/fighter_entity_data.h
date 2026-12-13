@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/fighters/fighter_navigation_types.h"
 #include "ioj/single_allocation/column_types.h"
@@ -11,6 +10,7 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -243,8 +243,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct FighterEntityData
     : soa_storage_detail::OwnerRowOperations<
           FighterEntityData,
-          native_soa::Owner<fighter_entity_data::CompactView,
-                            fighter_entity_data::CompactConstView>> {
+          soa::Owner<fighter_entity_data::CompactView, fighter_entity_data::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

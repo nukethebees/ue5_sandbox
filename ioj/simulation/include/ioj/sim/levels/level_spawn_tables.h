@@ -5,7 +5,6 @@
 
 #include "ioj/constrained_numbers.h"
 #include "ioj/levels/team.h"
-#include "ioj/native_soa/storage.h"
 #include "ioj/quaternion4fs.h"
 #include "ioj/sim/entities/entity_type.h"
 #include "ioj/sim/entities/health.h"
@@ -16,6 +15,7 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -94,8 +94,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct LevelSpawnGroups
     : soa_storage_detail::OwnerRowOperations<
           LevelSpawnGroups,
-          native_soa::Owner<level_spawn_groups::CompactView,
-                            level_spawn_groups::CompactConstView>> {
+          soa::Owner<level_spawn_groups::CompactView, level_spawn_groups::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -212,8 +211,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct LevelCapitalSpawnEvents
     : soa_storage_detail::OwnerRowOperations<
           LevelCapitalSpawnEvents,
-          native_soa::Owner<level_capital_spawn_events::CompactView,
-                            level_capital_spawn_events::CompactConstView>> {
+          soa::Owner<level_capital_spawn_events::CompactView,
+                     level_capital_spawn_events::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 
@@ -321,8 +320,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct LevelTurretSpawnEvents
     : soa_storage_detail::OwnerRowOperations<
           LevelTurretSpawnEvents,
-          native_soa::Owner<level_turret_spawn_events::CompactView,
-                            level_turret_spawn_events::CompactConstView>> {
+          soa::Owner<level_turret_spawn_events::CompactView,
+                     level_turret_spawn_events::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

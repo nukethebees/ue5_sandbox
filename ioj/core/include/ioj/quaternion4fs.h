@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/quaternion.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cassert>
 #include <cstddef>
@@ -106,7 +106,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct Quaternion4fs
     : soa_storage_detail::OwnerRowOperations<
           Quaternion4fs,
-          native_soa::Owner<quaternion4fs::CompactView, quaternion4fs::CompactConstView>> {
+          soa::Owner<quaternion4fs::CompactView, quaternion4fs::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj

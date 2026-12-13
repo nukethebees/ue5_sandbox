@@ -1,9 +1,9 @@
 (import serialized-values serialized-values)
 
 (schema level_logic_handles
-  :header "native/levels/lib/include/ioj/levels/logic_handles.h"
+  :header "ioj/levels/include/ioj/levels/logic_handles.h"
   :namespace ioj::levels
-  (enum EffectKind @native_uint8
+  (enum EffectKind @ioj_uint8
     :bit-width 3
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)

@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/lasers/laser_source.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -104,7 +104,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct LaserHitDetails
     : soa_storage_detail::OwnerRowOperations<
           LaserHitDetails,
-          native_soa::Owner<laser_hit_details::CompactView, laser_hit_details::CompactConstView>> {
+          soa::Owner<laser_hit_details::CompactView, laser_hit_details::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

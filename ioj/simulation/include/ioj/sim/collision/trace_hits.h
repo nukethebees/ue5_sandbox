@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/native_soa/storage.h"
 #include "ioj/sim/collision/collision_types.h"
 #include "ioj/sim/collision/query_result_types.h"
 #include "ioj/sim/entities/entity_id.h"
@@ -12,6 +11,7 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 #include "ioj/vectors3f.h"
 
 #include <cstddef>
@@ -106,7 +106,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct TraceHits
     : soa_storage_detail::OwnerRowOperations<
           TraceHits,
-          native_soa::Owner<trace_hits::CompactView, trace_hits::CompactConstView>> {
+          soa::Owner<trace_hits::CompactView, trace_hits::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

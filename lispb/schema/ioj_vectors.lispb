@@ -1,22 +1,22 @@
-(schema native_vectors_3f
-  :header "native/core/include/ioj/vectors3f.h"
+(schema ioj_vectors_3f
+  :header "ioj/core/include/ioj/vectors3f.h"
   :header-include "ioj/vectors3f.h"
   :namespace ioj
   (struct Vectors3f
-    :equivalent-type @native_vector_3f
+    :equivalent-type @ioj_vector_3f
     (member xs array float :equivalent-member x :equivalent-accessor true)
     (member ys array float :equivalent-member y :equivalent-accessor true)
     (member zs array float :equivalent-member z :equivalent-accessor true)))
 
-(schema native_quaternion_4fs
-  :header "native/core/include/ioj/quaternion4fs.h"
+(schema ioj_quaternion_4fs
+  :header "ioj/core/include/ioj/quaternion4fs.h"
   :header-include "ioj/quaternion4fs.h"
   :namespace ioj
   (struct Quaternion4fs
-    :equivalent-type @native_quaternion_4f
+    :equivalent-type @ioj_quaternion_4f
     (member xs array float :equivalent-member x :equivalent-accessor true)
     (member ys array float :equivalent-member y :equivalent-accessor true)
     (member zs array float :equivalent-member z :equivalent-accessor true)
     (member ws array float :equivalent-member w :equivalent-accessor true)))
 
-(export native_vectors_3f native_quaternion_4fs)
+(export ioj_vectors_3f ioj_quaternion_4fs)

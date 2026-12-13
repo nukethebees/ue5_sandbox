@@ -5,7 +5,6 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/math_types.h"
-#include "ioj/native_soa/storage.h"
 #include "ioj/quaternion.h"
 #include "ioj/sim/entities/entity_frame_change.h"
 #include "ioj/sim/entities/entity_id.h"
@@ -14,6 +13,7 @@
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 
@@ -98,8 +98,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 struct EntityFrameChanges
     : soa_storage_detail::OwnerRowOperations<
           EntityFrameChanges,
-          native_soa::Owner<entity_frame_changes::CompactView,
-                            entity_frame_changes::CompactConstView>> {
+          soa::Owner<entity_frame_changes::CompactView, entity_frame_changes::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

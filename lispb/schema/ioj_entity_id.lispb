@@ -1,5 +1,5 @@
-(schema native_entity_id
-  :header "native/levels/lib/include/ioj/sim/entities/entity_id.h"
+(schema ioj_entity_id
+  :header "ioj/levels/include/ioj/sim/entities/entity_id.h"
   :namespace ioj::sim
   (integer-scalar EntityIndex :bit-width 24)
   (record EntityId
@@ -7,7 +7,7 @@
     :bits 32
     :invalid-value 0xffffffff
     (member index @EntityIndex)
-    (member entity_type @native_entity_type :bits 8)
+    (member entity_type @ioj_entity_type :bits 8)
     (projections (cpp :storage std::uint32_t))))
 
-(export native_entity_id)
+(export ioj_entity_id)
