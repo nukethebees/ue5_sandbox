@@ -15,7 +15,7 @@ class InitialisationInterface {
 
     void initialise(LaserSimConfig const& config) { simulation_.initialise(config); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -26,7 +26,7 @@ class PreparationInterface {
 
     void commit_spawns(PreparationInputs const inputs) { simulation_.commit_spawns(inputs); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -37,7 +37,7 @@ class ActionInterface {
 
     void simulate(ActionInputs const inputs) { simulation_.simulate(inputs); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -52,7 +52,7 @@ class ResolutionCommitInterface {
 
     void finish_action() { simulation_.finish_action(); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 } // namespace ioj::sim::lasers

@@ -267,10 +267,10 @@ class CppIRBuilder {
         return ir_.forward_declaration(name, kind, declaration, export_specifier);
     }
 
-    NodeId friend_declaration(StringId name,
+    NodeId friend_declaration(std::span<StringId const> names,
                               RecordKind kind = RecordKind::class_,
                               TemplateId declaration = {}) {
-        return ir_.friend_declaration(name, kind, declaration);
+        return ir_.friend_declaration(names, kind, declaration);
     }
 
     NodeId using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) {

@@ -1972,14 +1972,26 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             text(ir_.forward_declaration_nodes_.name[i]);
             output += ';';
             break;
-        case NodeKind::friend_declaration:
+        case NodeKind::friend_declaration: {
             template_prefix(ir_.friend_declaration_nodes_.template_declaration[i]);
             write_prefix("friend ");
-            output += to_serialized_string(ir_.friend_declaration_nodes_.kind[i]);
-            output += ' ';
-            text(ir_.friend_declaration_nodes_.name[i]);
+            auto const& declarations{ir_.friend_declaration_nodes_};
+            auto const range{declarations.names[i]};
+            auto const end{range.begin + range.count};
+            for (auto index{range.begin}; index < end; ++index) {
+                if (index != range.begin) {
+                    output += ", ";
+                }
+                auto const name{declarations.members[index]};
+                if (!ir_.strings.view(name).contains("::")) {
+                    output += to_serialized_string(declarations.kind[i]);
+                    output += ' ';
+                }
+                text(name);
+            }
             output += ';';
             break;
+        }
         case NodeKind::using_declaration:
             if (ir_.using_declaration_nodes_.name[i].value == 0) {
                 auto const imported{ir_.using_declaration_nodes_.type[i]};

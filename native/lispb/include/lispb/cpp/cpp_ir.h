@@ -199,7 +199,7 @@ class CppIR {
                              RecordKind kind = RecordKind::struct_,
                              TemplateId declaration = {},
                              StringId export_specifier = {}) -> NodeId;
-    auto friend_declaration(StringId name,
+    auto friend_declaration(std::span<StringId const> names,
                             RecordKind kind = RecordKind::class_,
                             TemplateId declaration = {}) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
