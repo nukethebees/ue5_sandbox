@@ -109,7 +109,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
         changes.add(EntityFrameChangeKind::Spawn,
                     index,
                     vector_at(locations, index),
-                    rotation_at(rotations, index),
+                    rotations[index],
                     teams[index],
                     entity_ids[index]);
     }
@@ -132,7 +132,7 @@ void Sim::spawn_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_data
 
     for (std::uint32_t index{}; index < n_to_add; ++index) {
         set_vector(appended_locations, index, vector_at(spawn_data_locations, index));
-        set_rotation(appended_rotations, index, rotation_at(spawn_data_rotations, index));
+        appended_rotations.set(index, spawn_data_rotations[index]);
         appended_teams[index] = spawn_data_teams[index];
     }
 }
@@ -153,7 +153,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
         inputs.changes.add(EntityFrameChangeKind::RemoveSwap,
                            index,
                            Vector3f{},
-                           Rotator3f{},
+                           Quaternion4f{},
                            Team{},
                            entity_ids[index]);
     }

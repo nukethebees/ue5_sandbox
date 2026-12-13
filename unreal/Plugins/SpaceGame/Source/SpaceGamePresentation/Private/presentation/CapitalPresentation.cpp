@@ -29,8 +29,9 @@ void FCapitalPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
 }
 
-void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                   presentation::rotators3f::ConstView rotations) {
+void FCapitalPresentation::begin_play_presentation(
+    presentation::AgentDisplayBatch const& entities,
+    presentation::quaternion4fs::ConstView rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FCapitalPresentation::begin_play_presentation);
 
     auto* const world{instances->GetWorld()};
@@ -58,7 +59,7 @@ void FCapitalPresentation::update_visual_data(presentation::InstanceChanges cons
         if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
             instances->RemoveInstance(changes.indices[row]);
         } else {
-            FTransform const transform{FRotator{to_unreal(changes.rotations[row])},
+            FTransform const transform{FQuat{to_unreal(changes.rotations[row])},
                                        FVector{to_unreal(changes.locations[row])}};
             auto const index{instances->AddInstance(transform, is_world_space)};
             check(index == static_cast<int32>(changes.indices[row]));
@@ -81,7 +82,7 @@ void FCapitalPresentation::configure_ismc() {
 
 void FCapitalPresentation::add_initial_visual_instances(
     presentation::AgentDisplayBatch const& entities,
-    presentation::rotators3f::ConstView rotations) {
+    presentation::quaternion4fs::ConstView rotations) {
     auto const n_to_add{static_cast<int32>(entities.num())};
 
     if (n_to_add == 0) {
@@ -103,13 +104,9 @@ void FCapitalPresentation::add_initial_visual_instances(
     auto const locations{entities.locations};
     TArray<FTransform> transforms;
     transforms.Reserve(n_to_add);
-    auto const pitches{rotations.pitches};
-    auto const yaws{rotations.yaws};
-    auto const rolls{rotations.rolls};
     for (int32 index{}; index < n_to_add; ++index) {
-        transforms.Emplace(
-            FRotator{to_unreal(Rotator3f{pitches[index], yaws[index], rolls[index]})},
-            FVector{to_unreal(locations[index])});
+        transforms.Emplace(FQuat{to_unreal(rotations[index])},
+                           FVector{to_unreal(locations[index])});
     }
     constexpr bool return_indices{false};
     constexpr bool update_navigation{false};

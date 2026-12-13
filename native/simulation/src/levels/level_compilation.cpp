@@ -109,7 +109,8 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             auto const row{capital_end++};
             capital_events.entity_indices()[row] = entity_index_value;
             set_vector(capital_events.view_locations(), row, Vector3f{entity.position});
-            set_rotation(capital_events.view_rotations(), row, Rotator3f{entity.rotation});
+            capital_events.view_rotations().resolve().set(
+                row, to_quaternion(Rotator3f{entity.rotation}));
             capital_events.teams()[row] = entity.team;
             capital_events.healths()[row] = entity.health.value_or(capital_config.max_health).get();
             capital_events.initial_fighter_spawn_delays()[row] =
@@ -120,7 +121,8 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
             auto const row{turret_end++};
             turret_events.entity_indices()[row] = entity_index_value;
             set_vector(turret_events.view_locations(), row, Vector3f{entity.position});
-            set_rotation(turret_events.view_rotations(), row, Rotator3f{entity.rotation});
+            turret_events.view_rotations().resolve().set(row,
+                                                         to_quaternion(Rotator3f{entity.rotation}));
             turret_events.teams()[row] = entity.team;
             turret_events.healths()[row] = entity.health.value_or(turret_config.max_health).get();
             turret_events.laser_damages()[row] = entity.laser_damage.value_or(

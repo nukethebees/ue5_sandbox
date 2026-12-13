@@ -455,7 +455,7 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
 
     for (std::uint32_t i{}; i < laser_count; ++i) {
         set_vector(locations, i, Vector3f{fire_points[i].location});
-        set_rotation(rotations, i, Rotator3f{fire_points[i].rotator()});
+        rotations.set(i, fire_points[i].rotation);
         set_vector(base_velocities, i, Vector3f{state_.physical.velocity});
     }
 

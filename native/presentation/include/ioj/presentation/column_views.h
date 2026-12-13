@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/math_types.h>
+#include <ioj/quaternion.h>
 #include <ioj/sim/lasers/laser_source.h>
 
 #include <cstddef>
@@ -20,11 +21,16 @@ struct ConstView {
     std::span<float const> zs;
 };
 }
-namespace rotators3f {
+namespace quaternion4fs {
 struct ConstView {
-    std::span<float const> pitches;
-    std::span<float const> yaws;
-    std::span<float const> rolls;
+    auto operator[](std::size_t index) const -> Quaternion4f {
+        return {xs[index], ys[index], zs[index], ws[index]};
+    }
+
+    std::span<float const> xs;
+    std::span<float const> ys;
+    std::span<float const> zs;
+    std::span<float const> ws;
 };
 }
 namespace world_aabbs {

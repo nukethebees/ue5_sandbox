@@ -226,15 +226,16 @@ TEST(NativeSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
                        .max.z()};
     auto const clearance{collision::get_entity_radius(bounds, EntityType::Fighter) +
                          data.fighters.avoidance_clearance_buffer};
-    auto const column{
-        fighter_launch_column(bounds, pivot, rotation, data.fighters.avoidance_clearance_buffer)};
+    auto const column{fighter_launch_column(
+        bounds, pivot, to_quaternion(rotation), data.fighters.avoidance_clearance_buffer)};
     EXPECT_EQ(column.first.x(), pivot.x());
     EXPECT_EQ(column.first.y(), pivot.y());
     EXPECT_GT(column.first.z() - clearance, top);
     EXPECT_GT(column.position(1).z() - column.first.z(), 2.f * clearance);
-    EXPECT_EQ(column.heading.yaw, 131.f);
-    EXPECT_EQ(column.heading.pitch, 0.f);
-    EXPECT_EQ(column.heading.roll, 0.f);
+    auto const expected{forward_direction(Rotator3f{0.f, 131.f, 0.f})};
+    EXPECT_NEAR(column.heading.x(), expected.x(), 1.e-6f);
+    EXPECT_NEAR(column.heading.y(), expected.y(), 1.e-6f);
+    EXPECT_EQ(column.heading.z(), 0.f);
 }
 
 TEST(NativeSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
@@ -825,7 +826,7 @@ TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
         auto const rotated{turret_teams[i] == Team::Green};
         EXPECT_EQ(turret_healths.health(turret_ids[i]).value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
-        EXPECT_EQ(turrets.view_rotations().yaws()[i], rotated ? 90.f : 0.f)
+        EXPECT_NEAR(turrets.view_rotations().zs()[i], rotated ? 0.70710678f : 0.f, 1.e-6f)
             << "Compiled turret rotation is retained";
     }
 

@@ -5,7 +5,7 @@
 
 #include "ioj/levels/team.h"
 #include "ioj/native_soa/storage.h"
-#include "ioj/rotators3f.h"
+#include "ioj/quaternion4fs.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
@@ -32,7 +32,7 @@ using soa_storage_detail::ColumnReceiver;
 using Columns =
     soa_storage_detail::SchemaColumns<EntityId,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<rotators3f::Schema>,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
                                       ::ioj::Team>;
 using Pointers = Columns::pointers;
 
@@ -63,10 +63,11 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_xs_column{1ULL};
     static constexpr std::size_t locations_ys_column{2ULL};
     static constexpr std::size_t locations_zs_column{3ULL};
-    static constexpr std::size_t rotations_pitches_column{4ULL};
-    static constexpr std::size_t rotations_yaws_column{5ULL};
-    static constexpr std::size_t rotations_rolls_column{6ULL};
-    static constexpr std::size_t teams_column{7ULL};
+    static constexpr std::size_t rotations_xs_column{4ULL};
+    static constexpr std::size_t rotations_ys_column{5ULL};
+    static constexpr std::size_t rotations_zs_column{6ULL};
+    static constexpr std::size_t rotations_ws_column{7ULL};
+    static constexpr std::size_t teams_column{8ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
@@ -75,9 +76,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
+                    rotations_view.xs(),
+                    rotations_view.ys(),
+                    rotations_view.zs(),
+                    rotations_view.ws(),
                     source.teams());
     }
 };
@@ -101,10 +103,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 8 physical):
+// Columns (4 logical, 9 physical):
 // entity_ids: EntityId
 // locations: Vector3f (3 x float)
-// rotations: Rotator3f (3 x float)
+// rotations: ioj::Quaternion4f (4 x float)
 // teams: ::ioj::Team
 struct CapitalEntityData
     : soa_storage_detail::OwnerRowOperations<

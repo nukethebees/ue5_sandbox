@@ -6,7 +6,7 @@
 #include "ioj/constrained_numbers.h"
 #include "ioj/levels/team.h"
 #include "ioj/native_soa/storage.h"
-#include "ioj/rotators3f.h"
+#include "ioj/quaternion4fs.h"
 #include "ioj/sim/entities/entity_type.h"
 #include "ioj/sim/entities/health.h"
 #include "ioj/sim/levels/level_entity_ref.h"
@@ -114,7 +114,7 @@ using soa_storage_detail::ColumnReceiver;
 using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<rotators3f::Schema>,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
                                       ::ioj::Team,
                                       Health,
                                       ioj::NonNegativeFinite<float>,
@@ -155,13 +155,14 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_xs_column{1ULL};
     static constexpr std::size_t locations_ys_column{2ULL};
     static constexpr std::size_t locations_zs_column{3ULL};
-    static constexpr std::size_t rotations_pitches_column{4ULL};
-    static constexpr std::size_t rotations_yaws_column{5ULL};
-    static constexpr std::size_t rotations_rolls_column{6ULL};
-    static constexpr std::size_t teams_column{7ULL};
-    static constexpr std::size_t healths_column{8ULL};
-    static constexpr std::size_t initial_fighter_spawn_delays_column{9ULL};
-    static constexpr std::size_t fighter_spawn_cooldowns_column{10ULL};
+    static constexpr std::size_t rotations_xs_column{4ULL};
+    static constexpr std::size_t rotations_ys_column{5ULL};
+    static constexpr std::size_t rotations_zs_column{6ULL};
+    static constexpr std::size_t rotations_ws_column{7ULL};
+    static constexpr std::size_t teams_column{8ULL};
+    static constexpr std::size_t healths_column{9ULL};
+    static constexpr std::size_t initial_fighter_spawn_delays_column{10ULL};
+    static constexpr std::size_t fighter_spawn_cooldowns_column{11ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
@@ -170,9 +171,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
+                    rotations_view.xs(),
+                    rotations_view.ys(),
+                    rotations_view.zs(),
+                    rotations_view.ws(),
                     source.teams(),
                     source.healths(),
                     source.initial_fighter_spawn_delays(),
@@ -199,10 +201,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (7 logical, 11 physical):
+// Columns (7 logical, 12 physical):
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)
-// rotations: Rotator3f (3 x float)
+// rotations: ioj::Quaternion4f (4 x float)
 // teams: ::ioj::Team
 // healths: Health
 // initial_fighter_spawn_delays: ioj::NonNegativeFinite<float>
@@ -230,7 +232,7 @@ using soa_storage_detail::ColumnReceiver;
 using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<rotators3f::Schema>,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
                                       ::ioj::Team,
                                       Health,
                                       ioj::NonNegative<std::int32_t>>;
@@ -265,12 +267,13 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_xs_column{1ULL};
     static constexpr std::size_t locations_ys_column{2ULL};
     static constexpr std::size_t locations_zs_column{3ULL};
-    static constexpr std::size_t rotations_pitches_column{4ULL};
-    static constexpr std::size_t rotations_yaws_column{5ULL};
-    static constexpr std::size_t rotations_rolls_column{6ULL};
-    static constexpr std::size_t teams_column{7ULL};
-    static constexpr std::size_t healths_column{8ULL};
-    static constexpr std::size_t laser_damages_column{9ULL};
+    static constexpr std::size_t rotations_xs_column{4ULL};
+    static constexpr std::size_t rotations_ys_column{5ULL};
+    static constexpr std::size_t rotations_zs_column{6ULL};
+    static constexpr std::size_t rotations_ws_column{7ULL};
+    static constexpr std::size_t teams_column{8ULL};
+    static constexpr std::size_t healths_column{9ULL};
+    static constexpr std::size_t laser_damages_column{10ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
@@ -279,9 +282,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
                     locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
+                    rotations_view.xs(),
+                    rotations_view.ys(),
+                    rotations_view.zs(),
+                    rotations_view.ws(),
                     source.teams(),
                     source.healths(),
                     source.laser_damages());
@@ -307,10 +311,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (6 logical, 10 physical):
+// Columns (6 logical, 11 physical):
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)
-// rotations: Rotator3f (3 x float)
+// rotations: ioj::Quaternion4f (4 x float)
 // teams: ::ioj::Team
 // healths: Health
 // laser_damages: ioj::NonNegative<std::int32_t>

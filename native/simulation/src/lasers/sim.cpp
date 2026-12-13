@@ -117,18 +117,14 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     for (std::uint32_t spawn_index{}; spawn_index < n_to_add; ++spawn_index) {
         auto const speed{requests_speeds[spawn_index]};
         auto const lifetime{requests_max_distances[spawn_index] / speed};
-        auto const rotation{rotation_at(requests_rotations, spawn_index)};
-        auto const pitch{rotation.pitch * (std::numbers::pi_v<float> / 180.f)};
-        auto const yaw{rotation.yaw * (std::numbers::pi_v<float> / 180.f)};
-        auto const cos_pitch{std::cos(pitch)};
-        auto const direction{
-            Vector3f{cos_pitch * std::cos(yaw), cos_pitch * std::sin(yaw), std::sin(pitch)}};
+        auto const rotation{requests_rotations[spawn_index]};
+        auto const direction{rotate_vector(rotation, Vector3f{1.f, 0.f, 0.f})};
         auto const forward_velocity{direction * speed};
 
         set_vector(output_locations,
                    spawn_index,
                    vector_at(requests_locations, spawn_index) + direction * fixed_spawn_offset);
-        set_rotation(output_rotations, spawn_index, rotation);
+        output_rotations.set(spawn_index, rotation);
         set_vector(output_velocities,
                    spawn_index,
                    vector_at(requests_base_velocities, spawn_index) + forward_velocity);

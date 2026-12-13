@@ -31,8 +31,9 @@ void FTurretPresentation::clear_runtime_state_presentation() {
     instances->ClearInstances();
 }
 
-void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                  presentation::rotators3f::ConstView rotations) {
+void
+    FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
+                                                 presentation::quaternion4fs::ConstView rotations) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::begin_play_presentation);
     if (!actor_config) {
         UE_LOG(LogSandbox, Fatal, TEXT("FTurretPresentation actor_config is nullptr."));
@@ -60,7 +61,7 @@ void FTurretPresentation::update_visual_data(presentation::InstanceChanges const
         if (changes.kinds[row] == sim::EntityFrameChangeKind::RemoveSwap) {
             instances->RemoveInstance(changes.indices[row]);
         } else {
-            FTransform const transform{FRotator{to_unreal(changes.rotations[row])},
+            FTransform const transform{FQuat{to_unreal(changes.rotations[row])},
                                        FVector{to_unreal(changes.locations[row])}};
             auto const index{instances->AddInstance(transform, is_world_space)};
             check(index == static_cast<int32>(changes.indices[row]));
@@ -83,7 +84,7 @@ void FTurretPresentation::configure_ismc() {
 
 void FTurretPresentation::add_initial_visual_instances(
     presentation::AgentDisplayBatch const& entities,
-    presentation::rotators3f::ConstView rotations) {
+    presentation::quaternion4fs::ConstView rotations) {
     auto const n_to_add{static_cast<int32>(entities.num())};
     if (n_to_add == 0) {
         return;
@@ -92,12 +93,8 @@ void FTurretPresentation::add_initial_visual_instances(
     TArray<FTransform> ismc_transforms;
     ismc_transforms.Reserve(n_to_add);
     auto const locations{entities.locations};
-    auto const pitches{rotations.pitches};
-    auto const yaws{rotations.yaws};
-    auto const rolls{rotations.rolls};
     for (int32 i{}; i < n_to_add; ++i) {
-        ismc_transforms.Emplace(FRotator{to_unreal(Rotator3f{pitches[i], yaws[i], rolls[i]})},
-                                FVector{to_unreal(locations[i])});
+        ismc_transforms.Emplace(FQuat{to_unreal(rotations[i])}, FVector{to_unreal(locations[i])});
     }
 
     TArray<float> custom_data;

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "ioj/native_soa/storage.h"
-#include "ioj/rotators3f.h"
+#include "ioj/quaternion4fs.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/lasers/laser_source.h"
 #include "ioj/single_allocation/column_types.h"
@@ -32,7 +32,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 using Columns =
     soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<rotators3f::Schema>,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       std::int32_t,
                                       float,
@@ -71,17 +71,18 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_xs_column{0ULL};
     static constexpr std::size_t locations_ys_column{1ULL};
     static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t rotations_pitches_column{3ULL};
-    static constexpr std::size_t rotations_yaws_column{4ULL};
-    static constexpr std::size_t rotations_rolls_column{5ULL};
-    static constexpr std::size_t base_velocities_xs_column{6ULL};
-    static constexpr std::size_t base_velocities_ys_column{7ULL};
-    static constexpr std::size_t base_velocities_zs_column{8ULL};
-    static constexpr std::size_t damages_column{9ULL};
-    static constexpr std::size_t speeds_column{10ULL};
-    static constexpr std::size_t max_distances_column{11ULL};
-    static constexpr std::size_t instigator_ids_column{12ULL};
-    static constexpr std::size_t sources_column{13ULL};
+    static constexpr std::size_t rotations_xs_column{3ULL};
+    static constexpr std::size_t rotations_ys_column{4ULL};
+    static constexpr std::size_t rotations_zs_column{5ULL};
+    static constexpr std::size_t rotations_ws_column{6ULL};
+    static constexpr std::size_t base_velocities_xs_column{7ULL};
+    static constexpr std::size_t base_velocities_ys_column{8ULL};
+    static constexpr std::size_t base_velocities_zs_column{9ULL};
+    static constexpr std::size_t damages_column{10ULL};
+    static constexpr std::size_t speeds_column{11ULL};
+    static constexpr std::size_t max_distances_column{12ULL};
+    static constexpr std::size_t instigator_ids_column{13ULL};
+    static constexpr std::size_t sources_column{14ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         auto const& locations_view{source.view_locations()};
@@ -90,9 +91,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
         return func(locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),
-                    rotations_view.pitches(),
-                    rotations_view.yaws(),
-                    rotations_view.rolls(),
+                    rotations_view.xs(),
+                    rotations_view.ys(),
+                    rotations_view.zs(),
+                    rotations_view.ws(),
                     base_velocities_view.xs(),
                     base_velocities_view.ys(),
                     base_velocities_view.zs(),
@@ -123,9 +125,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (8 logical, 14 physical):
+// Columns (8 logical, 15 physical):
 // locations: Vector3f (3 x float)
-// rotations: Rotator3f (3 x float)
+// rotations: ioj::Quaternion4f (4 x float)
 // base_velocities: Vector3f (3 x float)
 // damages: std::int32_t
 // speeds: float

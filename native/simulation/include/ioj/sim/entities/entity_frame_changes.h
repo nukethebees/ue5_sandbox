@@ -6,7 +6,7 @@
 #include "ioj/levels/team.h"
 #include "ioj/math_types.h"
 #include "ioj/native_soa/storage.h"
-#include "ioj/rotator_types.h"
+#include "ioj/quaternion.h"
 #include "ioj/sim/entities/entity_frame_change.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/single_allocation/column_types.h"
@@ -31,8 +31,12 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::
-    SchemaColumns<EntityFrameChangeKind, std::uint32_t, Vector3f, Rotator3f, ::ioj::Team, EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityFrameChangeKind,
+                                                  std::uint32_t,
+                                                  Vector3f,
+                                                  Quaternion4f,
+                                                  ::ioj::Team,
+                                                  EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -100,7 +104,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // kinds: EntityFrameChangeKind
 // indices: std::uint32_t
 // locations: Vector3f
-// rotations: Rotator3f
+// rotations: ioj::Quaternion4f
 // teams: ::ioj::Team
 // ids: EntityId
 struct EntityFrameChanges

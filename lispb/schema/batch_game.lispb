@@ -36,7 +36,7 @@
   (struct CapitalEntityData
     (member entity_ids array @native_unique_id)
     (member locations nested @native_vectors_3f)
-    (member rotations nested @native_rotators_3f)
+    (member rotations nested @native_quaternion_4fs)
     (member teams array @native_team)))
 
 (schema lasers_soa_spawn_requests
@@ -44,7 +44,7 @@
   :namespace ioj::sim::lasers
   (struct LaserSpawnRequests
     (member locations nested @native_vectors_3f)
-    (member rotations nested @native_rotators_3f)
+    (member rotations nested @native_quaternion_4fs)
     (member base_velocities nested @native_vectors_3f)
     (member damages array int32)
     (member speeds array float)
@@ -82,7 +82,7 @@
   (struct LaserEntities
     (member sources array @laser_source)
     (member locations nested @native_vectors_3f)
-    (member rotations nested @native_rotators_3f)
+    (member rotations nested @native_quaternion_4fs)
     (member velocities nested @native_vectors_3f)
     (member damages array int32)
     (member lifetimes_remaining array float)
@@ -107,7 +107,7 @@
     (member integral_biases array uint32)
     (member locations nested @native_vectors_3f)
     (member fire_point_locations nested @native_vectors_3f)
-    (member rotations nested @native_rotators_3f)
+    (member rotations nested @native_quaternion_4fs)
     (member teams array @native_team)
     (member laser_cooldowns array int16)
     (member laser_damages array int32)

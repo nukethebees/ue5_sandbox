@@ -14,8 +14,8 @@ auto vectors(auto const& view) -> presentation::vectors3f::ConstView {
     return {view.xs(), view.ys(), view.zs()};
 }
 
-auto rotations(auto const& view) -> presentation::rotators3f::ConstView {
-    return {view.pitches(), view.yaws(), view.rolls()};
+auto rotations(auto const& view) -> presentation::quaternion4fs::ConstView {
+    return {view.xs(), view.ys(), view.zs(), view.ws()};
 }
 
 auto bounds_view(auto const& view) -> presentation::world_aabbs::ConstView {

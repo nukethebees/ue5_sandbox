@@ -154,7 +154,7 @@ void LevelSpawnManager::queue_fighter_spawns(
 
         auto const index{handle.index()};
         auto const location{vector_at(locations, index)};
-        auto const rotation{rotation_at(rotations, index)};
+        auto const rotation{rotations[index]};
         carrier_launches_.push_back(
             {team,
              fighter_launch_frame(

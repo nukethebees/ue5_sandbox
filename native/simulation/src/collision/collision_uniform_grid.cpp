@@ -170,17 +170,13 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
                  capitals.entity_ids(),
                  capitals.view_locations().resolve(),
                  health.const_view<EntityType::CapitalShip>(),
-                 [capital_rotations](std::uint32_t row) {
-                     return to_quaternion(rotation_at(capital_rotations, row));
-                 });
+                 [capital_rotations](std::uint32_t row) { return capital_rotations[row]; });
     auto const turret_rotations{turrets.view_rotations().resolve()};
     append_batch(EntityType::Turret,
                  turrets.entity_ids(),
                  turrets.view_locations().resolve(),
                  health.const_view<EntityType::Turret>(),
-                 [turret_rotations](std::uint32_t row) {
-                     return to_quaternion(rotation_at(turret_rotations, row));
-                 });
+                 [turret_rotations](std::uint32_t row) { return turret_rotations[row]; });
     auto const fighter_directions{fighters.view_aim_directions().resolve()};
     append_batch(EntityType::Fighter,
                  fighters.entity_ids(),
