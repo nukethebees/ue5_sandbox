@@ -86,9 +86,6 @@ auto HudModel::force_sample(sim::EntityCounts const& counts,
     }
     return changes;
 }
-auto HudModel::seconds_per_tick() const -> float {
-    return static_cast<float>(tick_loop_.get_tick_period());
-}
 
 void LevelPresentationSystems::initialize_hud(sim::HudSettings const settings, LevelFrame& frame) {
     hud_.configure(settings);
