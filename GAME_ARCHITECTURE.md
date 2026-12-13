@@ -225,14 +225,17 @@ flowchart TD
     Contact --> Queue[Damage queue]
     Laser[Laser hit] --> Queue
     Expiry[120 seconds in simulation ticks] --> Queue
-    Queue --> Death[First lethal event per entity wins in queue order]
-    Death -->|missile impact or mine triggered| Pending[Queue blast with instigator]
-    Death -->|missile shot down or expired, capital destroyed| Effect[Visual effect only]
+    Queue --> Gather[Count and gather simultaneous hits by victim ID]
+    Gather --> Death[Resolve once per victim]
+    Death -->|missile or mine destroyed| Pending[Queue blast with instigator]
+    Death -->|capital destroyed| Effect[Visual effect only]
     Death --> Commit[Remove at resolution commit]
     Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
     Blast --> Queue
     Blast --> Effect
 ```
+
+The hit that depletes health receives kill credit. Same-tick hit order is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
 
 Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target and ignore launch contact with their source until separated. A missile can pass through an object between successive overlap checks.
 

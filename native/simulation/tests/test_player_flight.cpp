@@ -185,7 +185,7 @@ TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
     EXPECT_NEAR(events.explosions[0].location.x(), origin + 50000.f / 60.f, 0.01f);
 }
 
-TEST(PlayerFlight, MissileExpiresBeforeScenery) {
+TEST(PlayerFlight, MissileExpirySchedulesBlastBeforeScenery) {
     auto data{make_data().compile()};
     data.missiles.lifetime = PositiveFinite<float>{0.01f};
     data.collision.static_bounds.add({1600, -100, -100}, {1700, 100, 100});
@@ -195,10 +195,16 @@ TEST(PlayerFlight, MissileExpiresBeforeScenery) {
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
-    advance_ticks(simulation, 2);
-    EXPECT_EQ(simulation.missiles().num(), 0U);
     advance_ticks(simulation, 1);
+    auto const origin{player_sim(simulation).physical_state().transform.location.x()};
+    advance_ticks(simulation, 1);
+    EXPECT_EQ(simulation.missiles().num(), 0U);
     EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
+    advance_ticks(simulation, 1);
+    auto const& blasts{simulation.read_access().frame_events().explosions};
+    ASSERT_EQ(blasts.size(), 1U);
+    EXPECT_EQ(blasts.front().configuration, BlastKind::Missile);
+    EXPECT_NEAR(blasts.front().location.x(), origin + 50000.f / 60.f, 0.01f);
 }
 
 TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {

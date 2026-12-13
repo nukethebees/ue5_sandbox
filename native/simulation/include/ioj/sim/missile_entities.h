@@ -5,7 +5,7 @@
 
 #include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_id.h"
-#include "ioj/sim/sim_tick.h"
+#include "ioj/sim/tick_count.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
@@ -28,17 +28,15 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::
-    SchemaColumns<EntityId, std::uint8_t, std::uint8_t, SimTick::value_type, EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId, std::uint8_t, TickCount, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto separated(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto resolved_deaths(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
-    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
+    auto remaining_ticks(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
 /* **************************************** */
@@ -58,14 +56,12 @@ struct View
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{0ULL};
     static constexpr std::size_t separated_column{1ULL};
-    static constexpr std::size_t resolved_deaths_column{2ULL};
-    static constexpr std::size_t remaining_ticks_column{3ULL};
-    static constexpr std::size_t instigator_ids_column{4ULL};
+    static constexpr std::size_t remaining_ticks_column{2ULL};
+    static constexpr std::size_t instigator_ids_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
         return func(source.entity_ids(),
                     source.separated(),
-                    source.resolved_deaths(),
                     source.remaining_ticks(),
                     source.instigator_ids());
     }
@@ -90,11 +86,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (5 logical, 5 physical):
+// Columns (4 logical, 4 physical):
 // entity_ids: EntityId
 // separated: std::uint8_t
-// resolved_deaths: std::uint8_t
-// remaining_ticks: SimTick::value_type
+// remaining_ticks: TickCount
 // instigator_ids: EntityId
 struct MissileEntities
     : soa_storage_detail::OwnerRowOperations<

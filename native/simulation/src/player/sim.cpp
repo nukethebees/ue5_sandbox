@@ -4,8 +4,8 @@
 #include <ioj/diagnostics.h>
 #include <ioj/frame_array.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
-#include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -196,7 +196,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
-    auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip)};
+    auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip).events};
     auto const original_health{tables.health(unique_entity_id)};
     auto health{original_health};
     for (auto const delta : health_changes_) {
@@ -208,23 +208,11 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tab
 
     health_changes_.clear();
     EntityId killer{};
-    auto const damage_count{damage_events.num()};
-    auto const damage_amounts{damage_events.damage_amounts()};
-    auto const instigators{damage_events.instigators()};
-    for (std::uint32_t event_index{}; event_index < damage_count; ++event_index) {
-        auto const element{static_cast<std::size_t>(event_index)};
-        if (is_dead(health)) {
-            continue;
-        }
-
-        auto const requested_damage{damage_amounts[element]};
-        if (requested_damage == 0) {
-            continue;
-        }
-
-        health.set_value(health.value() - requested_damage);
-        if (is_dead(health)) {
-            killer = instigators[element];
+    if (sim::is_alive(health)) {
+        auto const amounts{damage_events.damage_amounts()};
+        auto const lethal{apply_damage(health, amounts, {0, damage_events.num()})};
+        if (lethal != amounts.size()) {
+            killer = damage_events.instigators()[lethal];
         }
     }
 

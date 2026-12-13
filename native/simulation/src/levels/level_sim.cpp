@@ -36,7 +36,7 @@ LevelSim::LevelSim(LevelSimInitData data, std::pmr::memory_resource& memory,
     , entity_ledger_{memory_manager_.level_memory()}
     , damage_queue_{memory_manager_.level_memory()}
     , explosions_{memory_manager_.level_memory()}
-    , missiles_{memory_manager_.level_memory()}
+    , missiles_{memory_manager_.level_memory(), data.missiles, clock_}
     , mines_{memory_manager_.level_memory()}
     , entity_tables_{memory_manager_.level_memory()}
     , spatial_queries_{memory_manager_.level_memory()}
@@ -149,7 +149,6 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     fighters::InitialisationInterface{fighters_simulation_}.initialise(data.fighters, clock_);
     turrets::InitialisationInterface{turrets_simulation_}.initialise(data.turrets, clock_);
     lasers::InitialisationInterface{lasers_simulation_}.initialise(data.lasers);
-    missiles_.initialise(data.missiles, clock_);
     explosions_.initialise(data.mines.explosion, data.missiles.explosion);
     mines_.initialise(data.mine_positions, entity_ledger_, entity_tables_);
 }
@@ -407,12 +406,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_phase.resolve_damage_events(fighter_inputs);
                 auto const fighter_count{deaths.num() - first_fighter};
                 turrets_phase.resolve_damage_events(turret_inputs);
-                missiles_.resolve(entity_tables_,
-                                  damage_queue_,
-                                  explosions_,
-                                  deaths,
-                                  frame_events_.explosions,
-                                  missile_removals);
+                missiles_.resolve(
+                    entity_tables_, damage_queue_, explosions_, deaths, missile_removals);
                 mines_.resolve(entity_tables_, damage_queue_, explosions_, deaths, mine_removals);
 
                 {

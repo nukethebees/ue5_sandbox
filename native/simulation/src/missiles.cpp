@@ -1,9 +1,9 @@
 #include <ioj/sim/missiles.h>
 
+#include <ioj/duration.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/collision/entity_overlaps.h>
-#include <ioj/sim/damage_kind.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -14,10 +14,13 @@
 #include <ioj/sim/sim_clock.h>
 
 namespace ioj::sim {
-void Missiles::initialise(settings::Missiles config, SimClock const& clock) {
-    speed_ = config.projectile_speed;
-    lifetime_ = clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get();
-}
+Missiles::Missiles(std::pmr::memory_resource& memory,
+                   settings::Missiles config,
+                   SimClock const& clock)
+    : speed_{config.projectile_speed}
+    , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()}
+    , entities_{memory}
+    , launches_{memory} {}
 
 void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const count{launches_.num()};
@@ -41,7 +44,7 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const locations{motion_rows.view_locations().resolve()};
     auto const speeds{motion_rows.view_velocities().resolve()};
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const velocity{headings[i] * speed_};
+        auto const velocity{headings[i] * speed_.get()};
         locations.set(i, origins[i]);
         speeds.set(i, velocity);
         orientations.set(i, quaternion_from_forward(headings[i]));
@@ -90,8 +93,8 @@ void Missiles::expire(DamageQueue& damage) {
     auto const ticks{rows.remaining_ticks()};
     auto const count{rows.num()};
     for (std::uint32_t i{}; i < count; ++i) {
-        if (--ticks[i] == 0) {
-            damage.terminate(ids[i], DamageKind::Expiry);
+        if (--ticks[i] == TickCount{}) {
+            damage.add(ids[i], 1, {});
         }
     }
 }
@@ -100,34 +103,13 @@ void Missiles::resolve(EntityTables& tables,
                        DamageQueue const& damage,
                        ExplosionSystem& blasts,
                        EntityDeathInfo& deaths,
-                       std::pmr::vector<ExplosionEvent>& effects,
                        std::pmr::vector<EntityId>& removals) {
-    auto const events{damage.events_for(EntityType::Missile)};
+    auto const first{removals.size()};
+    resolve_damage_events(damage.events_for(EntityType::Missile), tables, removals, deaths);
+
     auto const source_for{tables.bind_missile_column(entities_.const_view().instigator_ids())};
-    auto const resolved_for{tables.bind_missile_column(entities_.view().resolved_deaths())};
-    auto const victims{events.damaged_entities()};
-    auto const kinds{events.kinds()};
-    auto const amounts{events.damage_amounts()};
-    auto const killers{events.instigators()};
-    auto const count{events.num()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        auto const id{victims[i]};
-        auto& already_resolved{resolved_for(id)};
-        if (already_resolved || (kinds[i] == DamageKind::Damage && !amounts[i])) {
-            continue;
-        }
-        already_resolved = 1;
-        removals.push_back(id);
-        auto const position{tables.location(id)};
-        deaths.add(killers[i].is_valid() ? DeathReason::Combat : DeathReason::Unknown,
-                   id,
-                   killers[i],
-                   position);
-        if (kinds[i] == DamageKind::Impact) {
-            blasts.enqueue({position, BlastKind::Missile, source_for(id)});
-        } else {
-            effects.push_back({position, BlastKind::Missile});
-        }
+    for (auto const id : std::span{removals}.subspan(first)) {
+        blasts.enqueue({tables.location(id), BlastKind::Missile, source_for(id)});
     }
 }
 

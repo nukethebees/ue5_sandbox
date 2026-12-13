@@ -33,19 +33,11 @@ void Mines::resolve(EntityTables& tables,
                     ExplosionSystem& blasts,
                     EntityDeathInfo& deaths,
                     std::pmr::vector<EntityId>& removals) {
-    auto const events{damage.events_for(EntityType::Mine)};
+    auto const first{removals.size()};
+    resolve_damage_events(damage.events_for(EntityType::Mine), tables, removals, deaths);
 
-    auto const triggered_for{tables.bind_mine_triggers(entities_.view().triggered())};
-    for (auto const id : events.damaged_entities()) {
-        auto& triggered{triggered_for(id)};
-        if (triggered) {
-            continue;
-        }
-        triggered = 1;
-        auto const location{tables.location(id)};
-        removals.push_back(id);
-        deaths.add(DeathReason::Unknown, id, EntityId{}, location);
-        blasts.enqueue({location, BlastKind::Mine});
+    for (auto const id : std::span{removals}.subspan(first)) {
+        blasts.enqueue({tables.location(id), BlastKind::Mine});
     }
 }
 

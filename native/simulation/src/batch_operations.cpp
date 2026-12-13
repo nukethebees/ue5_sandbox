@@ -314,45 +314,35 @@ void gather_motion(EntityTables const& tables,
     }
 }
 
-void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
+void resolve_damage_events(DamageBatch damage,
                            EntityTables& tables,
                            std::pmr::vector<EntityId>& removals,
-                           EntityDeathInfo& entity_death_info) {
+                           EntityDeathInfo& deaths) {
     SANDBOX_PROFILE_SCOPE("resolve_damage_events");
-
-    auto const n_direct_events{damage_events.num()};
-    auto const removal_count{removals.size()};
-    auto const death_count{entity_death_info.num()};
-    removals.resize(removal_count + static_cast<std::size_t>(n_direct_events));
-    entity_death_info.add_uninitialised(n_direct_events);
-
-    auto current_removal_count{static_cast<std::uint32_t>(removal_count)};
-    auto current_death_count{death_count};
-    auto const damaged_entities{damage_events.damaged_entities()};
-    auto const damage_amounts{damage_events.damage_amounts()};
-    auto const instigators{damage_events.instigators()};
-    auto const deaths{entity_death_info.view()};
-    auto const death_reasons{deaths.reasons()};
-    auto const victims{deaths.victims()};
-    auto const killers{deaths.killers()};
-    auto const death_locations{deaths.locations()};
-    if (!n_direct_events) {
+    if (damage.recipients.empty()) {
         return;
     }
-    EntityTypeRun const run{damaged_entities.front().entity_type(), damaged_entities};
-    auto const healths{tables.healths(run.type)};
-    apply_hull_damage(healths, run, damage_amounts, [&](std::size_t element, EntityId id) {
-        removals[static_cast<std::size_t>(current_removal_count++)] = id;
-        auto const instigator{instigators[element]};
-        auto const reason{instigator.is_valid() ? DeathReason::Combat : DeathReason::Unknown};
-        death_reasons[current_death_count] = reason;
-        victims[current_death_count] = id;
-        killers[current_death_count] = instigator;
-        death_locations[current_death_count] = tables.location(id);
-        ++current_death_count;
-    });
-    removals.resize(static_cast<std::size_t>(current_removal_count));
-    entity_death_info.set_num(current_death_count);
-}
 
+    auto const events{damage.events.resolve()};
+    auto const ids{events.damaged_entities()};
+    auto const amounts{events.damage_amounts()};
+    auto const instigators{events.instigators()};
+    auto const type{ids.front().entity_type()};
+    auto const healths{tables.healths(type)};
+    for (auto const range : damage.recipients) {
+        auto const id{ids[range.offset]};
+        auto lethal{range.offset};
+        if (!healths.empty()) {
+            lethal = apply_damage(healths[id.index()], amounts, range);
+            if (lethal == range.end()) {
+                continue;
+            }
+        }
+
+        auto const killer{type == EntityType::Mine ? EntityId{} : instigators[lethal]};
+        auto const reason{killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown};
+        deaths.add(reason, id, killer, tables.location(id));
+        removals.push_back(id);
+    }
+}
 }

@@ -1,8 +1,9 @@
 #pragma once
+#include <ioj/constrained_numbers.h>
 #include <ioj/settings/ordnance.h>
 #include <ioj/sim/missile_entities.h>
 #include <ioj/sim/missile_launch_requests.h>
-#include <ioj/sim/sim_tick.h>
+#include <ioj/sim/tick_count.h>
 
 #include <memory_resource>
 #include <span>
@@ -17,16 +18,12 @@ struct EntityTables;
 class EntityLedger;
 class DamageQueue;
 struct EntityDeathInfo;
-struct ExplosionEvent;
 struct SimClock;
 
 // Advances unguided projectiles independently of their launchers.
 class Missiles {
   public:
-    explicit Missiles(std::pmr::memory_resource& memory)
-        : entities_{memory}
-        , launches_{memory} {}
-    void initialise(settings::Missiles config, SimClock const& clock);
+    Missiles(std::pmr::memory_resource& memory, settings::Missiles config, SimClock const& clock);
     void commit_launches(EntityLedger& ledger, EntityTables& tables);
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.add(origin, direction, instigator);
@@ -37,7 +34,6 @@ class Missiles {
                  DamageQueue const& damage,
                  ExplosionSystem& blasts,
                  EntityDeathInfo& deaths,
-                 std::pmr::vector<ExplosionEvent>& effects,
                  std::pmr::vector<EntityId>& removals);
     void commit_removals(EntityTables& tables,
                          std::span<EntityId const> removals,
@@ -45,10 +41,9 @@ class Missiles {
     auto entities() const { return entities_.const_view(); }
 
   private:
-    float speed_{};
+    PositiveFinite<float> speed_;
+    TickCount lifetime_;
     MissileEntities entities_;
-
     MissileLaunchRequests launches_;
-    SimTick::value_type lifetime_{};
 };
 }

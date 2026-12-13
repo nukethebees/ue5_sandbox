@@ -21,7 +21,7 @@ TEST(HealthTable, SeparatesFixedTypeRangesAndCopiesBulkValues) {
     EXPECT_EQ(std::as_const(health).health(capital).value(), 900);
 }
 
-TEST(HealthTable, DamageResolutionPreservesEventOrderWithPermutedStorage) {
+TEST(HealthTable, DamageStopsAtLethalHitWithPermutedStorage) {
     constexpr auto type{EntityType::Fighter};
     std::array const ids{EntityId{0, type}, EntityId{1, type}};
     EntityTables direct;
@@ -32,17 +32,10 @@ TEST(HealthTable, DamageResolutionPreservesEventOrderWithPermutedStorage) {
         auto operator[](std::size_t index) -> Health& { return values[1 - index]; }
     } permuted;
 
-    std::array const recipients{ids[1], ids[0], ids[1], ids[1]};
-    std::array const amounts{7, 4, 5, 12};
+    std::array const amounts{4, 7, 5, 12};
     auto const resolve{[&](auto& values) {
-        std::uint32_t deaths{};
-        apply_hull_damage(
-            values, {type, recipients}, amounts, [&](std::size_t event, EntityId victim) {
-                ++deaths;
-                EXPECT_EQ(event, 2u);
-                EXPECT_EQ(victim, ids[1]);
-            });
-        EXPECT_EQ(deaths, 1u);
+        EXPECT_EQ(apply_damage(values[ids[1].index()], amounts, {1, 3}), 2U);
+        EXPECT_EQ(apply_damage(values[ids[0].index()], amounts, {0, 1}), 1U);
     }};
     auto const healths{direct.healths(type)};
     resolve(healths);

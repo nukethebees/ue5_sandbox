@@ -49,7 +49,7 @@
   :header "native/simulation/include/ioj/sim/mine_entities.h"
   :header-include "ioj/sim/mine_entities.h"
   :namespace ioj::sim
-  (struct MineEntities (member triggered array uint8) (member entity_ids array @native_unique_id)))
+  (struct MineEntities (member entity_ids array @native_unique_id)))
 
 (schema missile_launch_requests
   :header "native/simulation/include/ioj/sim/missile_launch_requests.h"
@@ -66,7 +66,6 @@
   (struct MissileEntities
     (member entity_ids array @native_unique_id)
     (member separated array uint8)
-    (member resolved_deaths array uint8)
     (member remaining_ticks array @native_tick_count)
     (member instigator_ids array @native_unique_id)))
 

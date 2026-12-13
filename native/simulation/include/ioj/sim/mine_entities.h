@@ -12,7 +12,6 @@
 #include "ioj/single_allocation/view.h"
 
 #include <cstddef>
-#include <cstdint>
 
 namespace ioj::sim {
 namespace mine_entities {
@@ -27,13 +26,12 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<std::uint8_t, EntityId>;
+using Columns = soa_storage_detail::SchemaColumns<EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto triggered(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
 };
 
 /* **************************************** */
@@ -51,11 +49,10 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t triggered_column{0ULL};
-    static constexpr std::size_t entity_ids_column{1ULL};
+    static constexpr std::size_t entity_ids_column{0ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.triggered(), source.entity_ids());
+        return func(source.entity_ids());
     }
 };
 
@@ -78,8 +75,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (2 logical, 2 physical):
-// triggered: std::uint8_t
+// Columns (1 logical, 1 physical):
 // entity_ids: EntityId
 struct MineEntities
     : soa_storage_detail::OwnerRowOperations<

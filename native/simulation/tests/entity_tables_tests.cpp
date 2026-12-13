@@ -171,7 +171,7 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     auto& tables{owners.entity_tables};
     auto const first{owners.spawn(EntityType::Fighter)};
     auto& memory{*std::pmr::get_default_resource()};
-    Missiles missiles{memory};
+    Missiles missiles{memory, {}, owners.clock};
     missiles.request_launch({}, {1, 0, 0}, first);
     missiles.commit_launches(owners.ledger, tables);
     auto const missile{missiles.entities().entity_ids().front()};

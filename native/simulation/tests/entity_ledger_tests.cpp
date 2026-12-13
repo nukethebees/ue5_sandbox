@@ -42,26 +42,26 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
         queue.prepare(indexes, {}, &frame_memory);
     }
 
-    auto const turret_events{queue.events_for(EntityType::Turret)};
+    auto const turret_events{queue.events_for(EntityType::Turret).events};
     ASSERT_EQ(turret_events.num(), 1);
     EXPECT_EQ(turret_events.damaged_entities()[0], turret);
     EXPECT_EQ(turret_events.damage_amounts()[0], 8);
     EXPECT_FALSE(turret_events.instigators()[0].is_valid());
 
-    auto const capital_events{queue.events_for(EntityType::CapitalShip)};
+    auto const capital_events{queue.events_for(EntityType::CapitalShip).events};
     ASSERT_EQ(capital_events.num(), 2);
     EXPECT_EQ(capital_events.damaged_entities()[0], capital);
-    EXPECT_EQ(capital_events.damage_amounts()[0], 5);
-    EXPECT_EQ(capital_events.damage_amounts()[1], 13);
+    EXPECT_EQ(capital_events.damage_amounts()[0] + capital_events.damage_amounts()[1], 18);
+    EXPECT_EQ(queue.events_for(EntityType::CapitalShip).recipients.size(), 1U);
     EXPECT_EQ(capital_events.instigators()[0], turret);
     EXPECT_EQ(capital_events.instigators()[1], turret);
 
-    EXPECT_TRUE(queue.events_for(EntityType::Fighter).is_empty());
+    EXPECT_TRUE(queue.events_for(EntityType::Fighter).events.is_empty());
     EXPECT_EQ(queue.all_events().num(), 3);
 
     queue.reset();
     EXPECT_TRUE(queue.all_events().is_empty());
-    EXPECT_TRUE(queue.events_for(EntityType::CapitalShip).is_empty());
+    EXPECT_TRUE(queue.events_for(EntityType::CapitalShip).events.is_empty());
 }
 
 TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
@@ -100,7 +100,14 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
         resolve_damage_events(events.events_for(EntityType::Fighter), indexes, removals, deaths);
     }
 
-    EXPECT_EQ(indexes.health(victim).value(), -6);
+    auto remaining{10};
+    for (auto const amount : events.events_for(EntityType::Fighter).events.damage_amounts()) {
+        remaining -= amount;
+        if (remaining <= 0) {
+            break;
+        }
+    }
+    EXPECT_EQ(indexes.health(victim).value(), remaining);
     EXPECT_EQ(removals, std::pmr::vector<EntityId>{victim});
     ASSERT_EQ(deaths.num(), 1);
     EXPECT_EQ(deaths.view().victims()[0], victim);

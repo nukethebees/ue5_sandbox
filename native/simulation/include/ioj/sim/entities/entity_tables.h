@@ -135,10 +135,6 @@ struct EntityTables {
         return dense_[EntityType::Missile].bind(column);
     }
 
-    auto bind_mine_triggers(std::span<std::uint8_t> flags) const {
-        return dense_[EntityType::Mine].bind(flags);
-    }
-
     void for_each_removed_fighter(std::span<EntityId const> ids,
                                   std::span<std::uint8_t const> launched,
                                   auto visit) const {

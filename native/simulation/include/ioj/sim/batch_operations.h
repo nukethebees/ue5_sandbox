@@ -1,10 +1,9 @@
 #pragma once
-#include <ioj/sim/direct_damage_events.h>
+#include <ioj/sim/damage_batch.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/entity_type_run.h>
 #include <ioj/sim/entities/health.h>
+#include <ioj/sim/index_span.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <memory_resource>
 #include <span>
@@ -13,27 +12,21 @@
 namespace ioj::sim {
 struct EntityDeathInfo;
 
-// Events for the same recipient must see the health left by the preceding event.
-inline void apply_hull_damage(auto& healths,
-                              EntityTypeRun const& run,
-                              std::span<std::int32_t const> amounts,
-                              auto on_death) {
-    auto const count{run.ids.size()};
-    for (std::size_t i{}; i < count; ++i) {
-        auto const id{run.ids[i]};
-        auto& health{healths[id.index()]};
-        if (is_dead(health) || amounts[i] == 0) {
-            continue;
-        }
+// Return the first lethal hit's index, or the end of the range for a survivor.
+inline auto apply_damage(Health& health, std::span<std::int32_t const> amounts, IndexSpan range)
+    -> std::uint32_t {
+    auto const end{range.end()};
+    for (auto i{range.offset}; i < end; ++i) {
         health.set_value(health.value() - amounts[i]);
         if (is_dead(health)) {
-            on_death(i, id);
+            return i;
         }
     }
+    return end;
 }
 
 // Recipients are validated by DamageQueue::prepare before resolution.
-void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
+void resolve_damage_events(DamageBatch damage,
                            EntityTables& tables,
                            std::pmr::vector<EntityId>& removals,
                            EntityDeathInfo& entity_death_info);

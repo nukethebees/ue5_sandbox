@@ -1,6 +1,5 @@
 #include "ioj/sim/overlap_handler.h"
 
-#include <ioj/sim/damage_kind.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_type.h>
 
@@ -30,9 +29,7 @@ void OverlapHandler::handle(collision::DetectedOverlapsView const overlaps,
     }
 
     auto const append_damage = [&](EntityId id) {
-        if (id.entity_type() == EntityType::Missile) {
-            events.terminate(id, DamageKind::Impact);
-        } else if (damageable(id)) {
+        if (damageable(id)) {
             events.add(id, damage_per_overlap_detection_, {});
         }
     };

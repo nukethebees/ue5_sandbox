@@ -84,7 +84,6 @@
 (import native-entity-history native_entity_history)
 (import native-entity-type native_entity_type)
 (import native-simulation-enums
-  native_damage_kind_enum
   native_blast_kind
   native_boost_brake_state
   native_ship_laser_mode
@@ -95,7 +94,7 @@
 (import task-instruction task_instruction)
 (import task-handles task_instruction_handle task_id)
 (import health health)
-(import sim-tick sim_tick)
+(import sim-tick sim_tick tick_count)
 (import level-events
   level_entity_ref
   level_events_level_event_count
