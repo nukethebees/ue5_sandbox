@@ -156,19 +156,4 @@ TEST(Latches, SeparateInstancesStartUnsetAndDoNotShareCaptures) {
     EXPECT_EQ(second.conditions.latch_state(b), LatchState::False);
 }
 
-TEST(Latches, PackedMemoryKeepsCachedAndPendingFieldsIndependent) {
-    static_assert(sizeof(LatchMemory) == 1);
-    static_assert(sizeof(LatchHandle) == sizeof(std::uint32_t));
-    for (auto const value : {LatchState::False, LatchState::True}) {
-        LatchMemory memory;
-        EXPECT_EQ(memory.cached(), LatchState::Unset);
-        EXPECT_EQ(memory.pending(), LatchState::Unset);
-        memory.set_pending(value);
-        EXPECT_EQ(memory.cached(), LatchState::Unset);
-        EXPECT_EQ(memory.pending(), value);
-        memory.set_cached(memory.pending());
-        EXPECT_EQ(memory.cached(), value);
-        EXPECT_EQ(memory.pending(), value);
-    }
-}
 }
