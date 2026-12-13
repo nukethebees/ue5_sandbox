@@ -18,6 +18,8 @@
   :header "ioj/sim/levels/level_event_count.h"
   :pass-by value)
 
+(type native_tick_count :spelling "TickCount" :header "ioj/sim/tick_count.h" :pass-by value)
+
 (type native_sim_tick :spelling "SimTick" :header "ioj/sim/sim_tick.h" :pass-by value)
 
 (type native_uint8

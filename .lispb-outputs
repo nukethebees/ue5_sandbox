@@ -171,6 +171,7 @@ native/levels/lib/include/ioj/sim/player/ship_laser_mode.h	native-simulation-enu
 native/levels/lib/include/ioj/sim/player/space_ship_common.h	native-simulation-enums native_boost_brake_state	sandbox-code
 native/levels/lib/include/ioj/sim/player/trigger_mode.h	native-simulation-enums native_ship_trigger_mode	sandbox-code
 native/levels/lib/include/ioj/sim/sim_tick.h	sim-tick sim_tick	sandbox-code
+native/levels/lib/include/ioj/sim/tick_count.h	sim-tick tick_count	sandbox-code
 native/levels/lib/include/ioj/sim/turrets/turret_sim_config.h	simulation-settings turret_sim_config	sandbox-code
 native/levels/lib/include/ioj/sim/turrets/turret_sim_config_reader.h	simulation-settings turret_sim_config	sandbox-code
 native/levels/lib/include/ioj/sim/turrets/turret_sim_config_writer.h	simulation-settings turret_sim_config	sandbox-code

@@ -94,7 +94,7 @@
 (import task-handles task_instruction_handle task_id)
 (import entity-instance-handle entity_instance_handle)
 (import health health)
-(import sim-tick sim_tick)
+(import sim-tick sim_tick tick_count)
 (import level-events
   level_entity_ref
   level_events_level_event_count

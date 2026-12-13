@@ -8,4 +8,13 @@
     :bit-width 64
     (projections (cpp :storage std::uint64_t))))
 
-(export sim_tick)
+(schema tick_count
+  :header "native/levels/lib/include/ioj/sim/tick_count.h"
+  :namespace ioj::sim
+  (integer-scalar TickCount
+    :signed false
+    :bit-width 64
+    :operators (+ - inc-pre inc-post dec-pre dec-post)
+    (projections (cpp :storage std::uint64_t))))
+
+(export sim_tick tick_count)
