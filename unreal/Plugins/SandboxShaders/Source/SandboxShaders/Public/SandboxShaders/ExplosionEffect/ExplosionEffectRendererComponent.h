@@ -1,9 +1,12 @@
 #pragma once
 
-#include <ioj/gfx/explosion_packets.h>
+#include <ioj/gfx/explosion_configuration.h>
+#include <ioj/gfx/explosion_frame_view.h>
 
 #include "Components/SceneComponent.h"
 #include "CoreMinimal.h"
+
+#include <span>
 
 #include "ExplosionEffectRendererComponent.generated.h"
 

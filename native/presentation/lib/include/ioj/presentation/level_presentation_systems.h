@@ -1,10 +1,9 @@
 #pragma once
 
-#include <ioj/presentation/explosions.h>
+#include <ioj/presentation/explosion_effects.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/presentation/spark_queue.h>
-#include <ioj/sim/sim_tick.h>
 #include <ioj/team_array.h>
 
 #include <cstdint>
@@ -26,11 +25,11 @@ class LevelPresentationSystems {
 
     void initialize(levels::LevelDefinition const& definition,
                     levels::LaunchOptions const& options,
-                    double tick_period,
+                    sim::SimClock const& clock,
                     float observer_speed,
                     LevelInit& init,
                     LevelFrame& frame);
-    void update(sim::SimTick completed_ticks, double seconds, LevelFrame& frame);
+    void update(sim::SimClock const& clock, double seconds, LevelFrame& frame);
     void advance_camera(ObserverInput const& input, double seconds);
 
   private:

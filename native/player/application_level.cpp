@@ -256,7 +256,7 @@ void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
         auto frame{bridge::level_frame(simulation, level.frame_storage)};
         level.presentation.initialize(definition,
                                       level.options,
-                                      simulation.clock().tick_period(),
+                                      simulation.clock(),
                                       initial_observer_speed(settings_.application().observer),
                                       init,
                                       frame);
@@ -277,7 +277,7 @@ void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
         auto const visual_seconds{
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};
-        level.presentation.update(simulation.clock().get_completed_ticks(), visual_seconds, frame);
+        level.presentation.update(simulation.clock(), visual_seconds, frame);
         endpoint_.present_frame({visual_seconds, frame});
     }
 }

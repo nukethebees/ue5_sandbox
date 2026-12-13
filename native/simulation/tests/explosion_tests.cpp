@@ -1,5 +1,6 @@
 #include "support/collision_agent_storage.h"
-#include <ioj/presentation/explosions.h>
+#include "support/simulation_clock.h"
+#include <ioj/presentation/explosion_effects.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -83,7 +84,14 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
     presentation::ExplosionEffects effects{*std::pmr::new_delete_resource()};
-    effects.initialize({}, 0.25);
+    SimClock clock{{.tick_rate = Frequency{4.0}}};
+    clock.reset();
+    effects.initialize({}, clock);
+    clock.add_time(0.75);
+    while (clock.try_tick()) {
+        advance_to(clock, SimulationPhase::ResolutionCommit);
+        clock.complete_tick();
+    }
     std::array<ExplosionEvent, 2> const blasts{
         {{{1, 2, 3}, BlastKind::Mine}, {{4, 5, 6}, BlastKind::Missile}}};
     std::array<FrameEventCounts, 3> ticks{};
@@ -92,14 +100,14 @@ TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
     presentation::FrameEvents events{};
     events.ticks = ticks;
     events.explosions = blasts;
-    auto const frame{effects.update(SimTick{3}, events)};
+    auto const frame{effects.update(clock, events)};
     ASSERT_EQ(frame.spawns.size(), 2U);
     EXPECT_EQ(frame.spawns[0].centre, blasts[0].location);
     EXPECT_NE(frame.spawns[0].configuration, frame.spawns[1].configuration);
     ASSERT_EQ(frame.ranges.size(), 2U);
     EXPECT_FLOAT_EQ(frame.ranges[0].spawn_time, 0.5f);
     EXPECT_FLOAT_EQ(frame.ranges[1].spawn_time, 0.75f);
-    auto const paused{effects.update(SimTick{3}, {})};
+    auto const paused{effects.update(clock, {})};
     EXPECT_TRUE(paused.spawns.empty());
     EXPECT_EQ(paused.simulation_time, frame.simulation_time);
 }

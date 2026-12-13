@@ -20,6 +20,8 @@ target_link_libraries(native-presentation
     native-core
     native-levels
     native-ui
+  PRIVATE
+    native-simulation
 )
 ioj_enable_warnings(native-presentation)
 ioj_apply_native_abi(native-presentation)
