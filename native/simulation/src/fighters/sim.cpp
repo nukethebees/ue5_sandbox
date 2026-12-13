@@ -39,7 +39,8 @@
 namespace ioj::sim::fighters {
 
 static auto is_instruction_complete(tasks::Instruction const instruction,
-                                    EntityAccess const& lookups) -> bool {
+                                    EntityTables const& tables,
+                                    EntityId player_id) -> bool {
     switch (instruction.kind()) {
         case tasks::InstructionKind::Idle:
         case tasks::InstructionKind::MoveTo:
@@ -47,7 +48,7 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
             // TODO: Check MoveTo arrival; keep Idle incomplete.
             return false;
         case tasks::InstructionKind::Kill:
-            return !lookups.contains(instruction.kill());
+            return !contains_entity(tables, player_id, instruction.kill());
         default:
             assert(false && "Invalid instruction kind");
             break;
@@ -124,8 +125,10 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
     inputs.ledger.record_spawns(EntityType::Fighter, teams, config_.settings.health, entity_ids);
     EntityRuns const batch{entity_ids};
     inputs.entity_tables.add_defaulted(batch);
-    inputs.entity_tables.teams().scatter(batch, teams);
-    inputs.entity_tables.healths().fill(EntityType::Fighter, entity_ids, config_.settings.health);
+    auto const healths{inputs.entity_tables.healths(EntityType::Fighter)};
+    for (auto const id : entity_ids) {
+        healths[id.index()] = config_.settings.health;
+    }
     auto const locations{inputs.entity_tables.locations(EntityType::Fighter).slice(n_cur, n_new)};
     auto const rotations{inputs.entity_tables.turning().right(n_new)};
     auto const current{rotations.view_current().resolve()};
@@ -194,12 +197,12 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto const data{entities_.view()};
     auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
     auto const entity_ids{data.entity_ids()};
-    EntityAccess const access{inputs.entity_tables, inputs.player};
     auto const target_ids{data.target_ids()};
 
     auto const count{data.num()};
     for (std::uint32_t row{}; row < count; ++row) {
-        if (target_ids[row].is_valid() && !access.contains(target_ids[row])) {
+        if (target_ids[row].is_valid() &&
+            !contains_entity(inputs.entity_tables, inputs.player.id, target_ids[row])) {
             target_ids[row] = {};
         }
 
@@ -213,7 +216,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
 
         auto& current_instruction{executors.current_instructions[index]};
         auto const instruction{manager.instruction(current_instruction)};
-        if (is_instruction_complete(instruction, access)) {
+        if (is_instruction_complete(instruction, inputs.entity_tables, inputs.player.id)) {
             clear_task_intent(row, inputs.locations);
             advance_instruction(current_instruction);
             continue;
@@ -232,7 +235,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
                 clear_task_intent(row, inputs.locations);
                 current_instruction = instruction.jump();
                 if (current_instruction == tasks::TaskManager::idle_instruction) {
-                    manager.finish_task(access.team(entity_ids[row]), entity_ids[row]);
+                    manager.finish_task(inputs.teams[index], entity_ids[row]);
                 }
                 break;
             default:
@@ -391,7 +394,7 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
         laser_rotations.set(row, orientation);
         set_vector(laser_velocities, row, inputs.entity_tables.velocity(id));
         laser_ids[row] = id;
-        laser_sources[row] = {inputs.entity_tables.team(id), EntityType::Fighter};
+        laser_sources[row] = {inputs.teams[id.index()], EntityType::Fighter};
     }
 }
 
@@ -481,7 +484,6 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
     // Fixed capacity bounds scoring work and keeps neighbour storage off the heap.
     std::array<EntityId, max_separation_neighbours_> nearby_fighters;
     std::array<SeparationNeighbour, max_separation_neighbours_> neighbours;
-    EntityAccess const access{inputs.entity_tables, inputs.player};
     auto const separation_radius{config_.settings.separation_radius};
     auto const immediate_distance{inputs.collision_radius * 2.f};
     auto const close_distance{std::max(separation_radius * 0.5f, immediate_distance)};
@@ -514,7 +516,8 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
         auto const fighter_location{vector_at(locations, fighter_index)};
         auto const fighter_id{entity_ids[fighter_index]};
         auto const n_nearby{
-            inputs.spatial_query_manager.collect_entities_of_type_in_range(access,
+            inputs.spatial_query_manager.collect_entities_of_type_in_range(inputs.entity_tables,
+                                                                           inputs.player,
                                                                            fighter_location,
                                                                            EntityType::Fighter,
                                                                            separation_radius,
@@ -525,7 +528,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
 
         for (std::uint32_t index{}; index < n_nearby; ++index) {
             auto const id{nearby_fighters[index]};
-            neighbours[index] = {id, access.location(id)};
+            neighbours[index] = {id, inputs.entity_tables.location(id)};
         }
 
         auto const previous_memory{vector_at(separation_steering, fighter_index)};
@@ -875,11 +878,12 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     FrameArray<std::uint8_t> targets{scratch_resource};
     targets.set_num(count);
     EntityQueryScratch query{scratch_resource};
-    EntityAccess{inputs.entity_tables, inputs.player}.gather_motion(
-        query.prepare(target_ids),
-        data.view_target_locations().resolve(),
-        data.view_target_velocities().resolve(),
-        targets);
+    gather_motion(inputs.entity_tables,
+                  inputs.player,
+                  query.prepare(target_ids),
+                  data.view_target_locations().resolve(),
+                  data.view_target_velocities().resolve(),
+                  targets);
     for (std::uint32_t index{}; index < count; ++index) {
         if (!targets[index]) {
             target_ids[index] = {};
@@ -898,8 +902,8 @@ void Sim::remove_dead_entities(ResolutionCommitInputs inputs) {
     SANDBOX_PROFILE_SCOPE("fighters::Sim::remove_dead_entities");
     auto const launched{entities_.const_view().carrier_launched()};
     inputs.entity_tables.for_each_removed_fighter(
-        removals, launched, [&](Team team, auto from_carrier) {
-            live_carrier_fighters_[team] -= from_carrier;
+        removals, launched, [&](EntityId id, auto from_carrier) {
+            live_carrier_fighters_[inputs.teams[id.index()]] -= from_carrier;
         });
     inputs.entity_tables.remove_fighters(entities_, removals, inputs.scratch);
 }

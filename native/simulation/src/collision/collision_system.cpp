@@ -50,7 +50,8 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
         collision_batch(tables, Turret, level.turrets().get_entities().entity_ids()),
         collision_batch(tables, Fighter, level.fighters().entities().entity_ids()),
     };
-    uniform_grid_.rebuild_entity_grid(entity_aabbs_, {level.entities(), batches});
+    uniform_grid_.rebuild_entity_grid(entity_aabbs_,
+                                      {tables, level.player_spatial_data(), batches});
 }
 
 /* **************************************** */

@@ -8,6 +8,7 @@
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
@@ -120,7 +121,8 @@ namespace ioj::sim {
 namespace {
 template <typename IncludeEntity>
 auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
-                               EntityAccess const& access,
+                               EntityTables const& tables,
+                               PlayerSpatialData const& player,
                                Vector3f const origin,
                                float const radius,
                                std::span<EntityId> const out_entities,
@@ -162,7 +164,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                    if (!access.contains(id) || !include_entity(id)) {
+                    if (!contains_entity(tables, player.id, id) || !include_entity(id)) {
                         continue;
                     }
 
@@ -171,7 +173,7 @@ auto collect_entities_in_range(collision::CollisionUniformGrid const& grid,
                         continue;
                     }
 
-                    auto const position{access.location(id)};
+                    auto const position{entity_location(tables, player, id)};
                     if (size_squared(position - origin) <= radius_squared) {
                         out_entities[count++] = id;
                         if (count == out_entities.size()) {
@@ -245,7 +247,8 @@ void SpatialQueryManager::have_clear_lines(vectors3f::ConstView const start_loca
 }
 
 void SpatialQueryManager::trace_closest_lines(
-    EntityAccess const* const lookups,
+    EntityTables const* const tables,
+    EntityId player_id,
     vectors3f::ConstView const start_locations,
     vectors3f::ConstView const end_locations,
     TraceHits::CompactView const out_hits,
@@ -253,7 +256,8 @@ void SpatialQueryManager::trace_closest_lines(
     SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     LineTraceBatch const traces{start_locations, end_locations};
-    collision_system_.uniform_grid_.trace_aabbs(traces, out_hits, ignored_entities, lookups);
+    collision_system_.uniform_grid_.trace_aabbs(
+        traces, out_hits, ignored_entities, tables, player_id);
 }
 
 void SpatialQueryManager::sweep_closest_aabbs(
@@ -276,7 +280,9 @@ void SpatialQueryManager::sweep_closest_aabbs(
 // Scalar and entity queries
 /* **************************************** */
 auto SpatialQueryManager::collect_non_team_entities_in_range(
-    EntityAccess const& access,
+    EntityTables const& tables,
+    PlayerSpatialData const& player,
+    EntityLedger const& ledger,
     Vector3f const& origin,
     Team const team,
     float const radius,
@@ -293,14 +299,15 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(
-            grid, access, origin, radius, out_entities, [&](EntityId id) {
-                return !is_hull(id.entity_type()) || access.team(id) != team;
+            grid, tables, player, origin, radius, out_entities, [&](EntityId id) {
+                return !is_hull(id.entity_type()) || ledger.team(id) != team;
             });
     }
 }
 
 auto SpatialQueryManager::collect_entities_of_type_in_range(
-    EntityAccess const& access,
+    EntityTables const& tables,
+    PlayerSpatialData const& player,
     Vector3f const& origin,
     EntityType const entity_type,
     float const radius,
@@ -315,7 +322,8 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     auto const& grid{collision_system_.uniform_grid_};
     validate_grid_for_range_query(grid, origin, radius);
     return collect_entities_in_range(grid,
-                                     access,
+                                     tables,
+                                     player,
                                      origin,
                                      radius,
                                      out_entities,

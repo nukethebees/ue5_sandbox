@@ -35,9 +35,8 @@ static_assert(requires(LevelSim& simulation) {
 static_assert(
     std::is_const_v<std::remove_reference_t<
         decltype(std::declval<EntityTables const&>().locations(EntityType::Turret).xs()[0])>>);
-static_assert(
-    std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<EntityTables const&>().teams().columns(EntityType::Fighter)[0])>>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<EntityLedger const&>().teams(EntityType::Fighter)[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<SimulationFrameEvents const&>().turret_changes.ids()[0])>>);
 static_assert(
@@ -366,7 +365,7 @@ TEST(NativeSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumed
     simulation.advance(period);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     auto const& ledger{simulation.entity_ledger()};
-    auto const teams{simulation.entity_tables().teams().columns(EntityType::CapitalShip)};
+    auto const teams{simulation.entity_ledger().teams(EntityType::CapitalShip)};
     EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(), events));
     EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
@@ -516,7 +515,7 @@ TEST(NativeSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTer
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
-    auto const teams{simulation.entity_tables().teams().columns(EntityType::CapitalShip)};
+    auto const teams{simulation.entity_ledger().teams(EntityType::CapitalShip)};
     EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(),
                                    std::array{second_spawn, first_spawn}));
@@ -783,14 +782,14 @@ TEST(NativeSimulation, LevelSimCompiledInitialisationTest) {
         << "Every compiled initial entity is registered";
     auto const& health_table{simulation.entity_tables()};
     ASSERT_NE(player, nullptr);
-    EXPECT_TRUE(player->is_alive());
+    EXPECT_TRUE(player->is_alive(simulation.entity_tables()));
     auto const& turret_view{simulation.turrets()};
     auto const turrets{turret_view.get_entities()};
     auto const turret_count{turrets.num()};
     auto const rotations{health_table.orientations(EntityType::Turret).zs()};
     auto const turret_ids{turrets.entity_ids()};
     for (std::uint32_t i{}; i < turret_count; ++i) {
-        auto const rotated{health_table.team(turret_ids[i]) == Team::Green};
+        auto const rotated{simulation.entity_ledger().team(turret_ids[i]) == Team::Green};
         EXPECT_EQ(health_table.health(turret_ids[i]).value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
         EXPECT_NEAR(rotations[i], rotated ? 0.70710678f : 0.f, 1.e-6f)
@@ -811,8 +810,8 @@ TEST(NativeSimulation, PlayerPreservesPartialSpawnHealth) {
 
     auto const* const player{simulation.player_ship_simulation()};
     ASSERT_NE(player, nullptr);
-    EXPECT_EQ(player->health().health.value(), 50);
-    EXPECT_EQ(player->health().max_health.value(), 100);
+    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 50);
+    EXPECT_EQ(player->health(simulation.entity_tables()).max_health.value(), 100);
 }
 
 TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings) {
@@ -898,7 +897,7 @@ TEST(NativeSimulation, MixedWorldRemovalAndSubsequentSpawnPreserveHealthMappings
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.fighters().num_instances(), fighter_count_before - 2);
     EXPECT_EQ(simulation.turrets().num_instances(), 1);
-    EXPECT_TRUE(is_dead(player->health().health));
+    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
     expect_entity_unregistered(simulation, player->unique_entity_id);
 
     simulation.advance(tick_period);

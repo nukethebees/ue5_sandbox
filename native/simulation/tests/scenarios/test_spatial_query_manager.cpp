@@ -105,7 +105,7 @@ TEST(SpatialQueries, RetiredBoundsBlockTracesUntilNextRebuild) {
     TraceHits hits;
     hits.set_num(1);
     auto const expect_hit{[&](EntityId expected) {
-        queries.trace_closest_lines(nullptr, start, end, hits.view());
+        queries.trace_closest_lines(nullptr, {}, start, end, hits.view());
         EXPECT_EQ(hits.entities()[0], expected);
         queries.sweep_closest_aabbs(start, end, {5, 5, 5}, hits.view());
         EXPECT_EQ(hits.entities()[0], expected);
@@ -129,14 +129,19 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     owners.publish();
 
     auto const& queries{fixture.queries};
-    auto const lookups{owners.access()};
+    auto const player{owners.player_spatial()};
     std::array<EntityId, 3> results{};
-    ASSERT_EQ(
-        queries.collect_non_team_entities_in_range(owners.access(), {}, Team::Red, 300, results),
-        1u);
+    ASSERT_EQ(queries.collect_non_team_entities_in_range(owners.entity_tables,
+                                                         owners.player_spatial(),
+                                                         owners.ledger,
+                                                         {},
+                                                         Team::Red,
+                                                         300,
+                                                         results),
+              1u);
     EXPECT_EQ(results[0], survivor);
     ASSERT_EQ(queries.collect_entities_of_type_in_range(
-                  lookups, {}, EntityType::Fighter, 300, {}, results),
+                  owners.entity_tables, player, {}, EntityType::Fighter, 300, {}, results),
               1u);
     EXPECT_EQ(results[0], survivor);
 
@@ -146,16 +151,18 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     Vectors3f velocities;
     locations.set_num(2);
     velocities.set_num(2);
-    lookups.gather_motion(EntityRuns{std::array{survivor, spawned}},
-                          locations.view().resolve(),
-                          velocities.view().resolve());
+    gather_motion(owners.entity_tables,
+                  player,
+                  EntityRuns{std::array{survivor, spawned}},
+                  locations.view().resolve(),
+                  velocities.view().resolve());
     EXPECT_EQ(locations.const_view().resolve()[0], (Vector3f{100, 0, 0}));
     EXPECT_EQ(velocities.const_view().resolve()[0], (Vector3f{1, 2, 3}));
     EXPECT_EQ(locations.const_view().resolve()[1], (Vector3f{200, 0, 0}));
 
     fixture.rebuild();
     ASSERT_EQ(queries.collect_entities_of_type_in_range(
-                  lookups, {}, EntityType::Fighter, 300, survivor, results),
+                  owners.entity_tables, player, {}, EntityType::Fighter, 300, survivor, results),
               1u);
     EXPECT_EQ(results[0], spawned);
 }

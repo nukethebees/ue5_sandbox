@@ -5,6 +5,7 @@
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
@@ -41,24 +42,29 @@ void EntityTables::add_defaulted(EntityRuns const& batch) {
     }
 }
 
-void EntityTables::add_hulls(EntityType type, std::span<EntityId const> ids) {
-    health_.add_defaulted(type, ids);
-    teams_.add_defaulted(type, ids);
+void EntityTables::scatter_health(EntityRuns const& batch, std::span<Health const> input) {
+    assert(input.size() == batch.ids.size());
+    auto const values{health_.values()};
+    for (auto const& run : batch.populated()) {
+        assert(is_hull(run.type));
+        auto const offset{health_layout.offsets[run.type]};
+        auto const count{static_cast<std::uint32_t>(run.ids.size())};
+        for (std::uint32_t i{}; i < count; ++i) {
+            values[offset + run.ids[i].index()] = input[run.caller_index(i)];
+        }
+    }
 }
 
 void EntityTables::add_fighters(std::span<EntityId const> ids) {
-    add_hulls(EntityType::Fighter, ids);
     dense_[EntityType::Fighter].add_defaulted(ids, motion_[EntityType::Fighter], turning_);
 }
 
 void EntityTables::add_capitals(std::span<EntityId const> ids) {
-    add_hulls(EntityType::CapitalShip, ids);
     dense_[EntityType::CapitalShip].add_defaulted(
         ids, stationary_[EntityType::CapitalShip], fixed_[EntityType::CapitalShip]);
 }
 
 void EntityTables::add_turrets(std::span<EntityId const> ids) {
-    add_hulls(EntityType::Turret, ids);
     dense_[EntityType::Turret].add_defaulted(
         ids, stationary_[EntityType::Turret], fixed_[EntityType::Turret]);
 }
@@ -217,7 +223,42 @@ void EntityTables::scatter_orientations(EntityRuns const& batch, quaternion4fs::
     }
 }
 
-void EntityAccess::gather_orientations(EntityRuns const& batch, quaternion4fs::View output) const {
+namespace {
+template <typename Value>
+void gather_hulls(EntityRuns const& batch, std::span<Value> output, auto columns) {
+    assert(output.size() == batch.ids.size());
+    auto const gather_run{[&](EntityTypeRun const& run) {
+        auto const source{columns(run.type)};
+        auto const count{static_cast<std::uint32_t>(run.ids.size())};
+        for (std::uint32_t i{}; i < count; ++i) {
+            auto const slot{run.ids[i].index()};
+            output[run.caller_index(i)] = slot < source.size() ? source[slot] : Value{};
+        }
+    }};
+    std::uint32_t processed{};
+    for (auto const& run : batch.populated()) {
+        gather_run(run);
+        processed += static_cast<std::uint32_t>(run.ids.size());
+    }
+    auto const count{output.size()};
+    for (auto i{processed}; i < count; ++i) {
+        output[batch.output_row(i)] = {};
+    }
+}
+}
+
+void gather_health(EntityTables const& tables, EntityRuns const& batch, std::span<Health> output) {
+    gather_hulls(batch, output, [&](EntityType type) { return tables.healths(type); });
+}
+
+void gather_teams(EntityLedger const& ledger, EntityRuns const& batch, std::span<Team> output) {
+    gather_hulls(batch, output, [&](EntityType type) { return ledger.teams(type); });
+}
+
+void gather_orientations(EntityTables const& tables,
+                         PlayerSpatialData const& player,
+                         EntityRuns const& batch,
+                         quaternion4fs::View output) {
     assert(batch.ids.size() == output.num());
     std::uint32_t processed{};
     for (auto const& run : batch.populated()) {
@@ -238,10 +279,12 @@ void EntityAccess::gather_orientations(EntityRuns const& batch, quaternion4fs::V
     }
 }
 
-void EntityAccess::gather_motion(EntityRuns const& batch,
-                                 vectors3f::View positions,
-                                 vectors3f::View velocities,
-                                 std::span<std::uint8_t> found) const {
+void gather_motion(EntityTables const& tables,
+                   PlayerSpatialData const& player,
+                   EntityRuns const& batch,
+                   vectors3f::View positions,
+                   vectors3f::View velocities,
+                   std::span<std::uint8_t> found) {
     auto const count{positions.num()};
     assert(count == batch.ids.size() && (velocities.is_empty() || velocities.num() == count));
     assert(found.empty() || found.size() == count);
@@ -297,7 +340,8 @@ void resolve_damage_events(DirectDamageEvents::CompactConstView damage_events,
         return;
     }
     EntityTypeRun const run{damaged_entities.front().entity_type(), damaged_entities};
-    apply_hull_damage(tables.healths(), run, damage_amounts, [&](std::size_t element, EntityId id) {
+    auto const healths{tables.healths(run.type)};
+    apply_hull_damage(healths, run, damage_amounts, [&](std::size_t element, EntityId id) {
         removals[static_cast<std::size_t>(current_removal_count++)] = id;
         auto const instigator{instigators[element]};
         auto const reason{instigator.is_valid() ? DeathReason::Combat : DeathReason::Unknown};

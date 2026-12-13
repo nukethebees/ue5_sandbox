@@ -117,6 +117,11 @@
     (member emission_directions nested @native_vectors_3f)
     (member sources array @laser_source)))
 
+(schema health_table
+  :header "native/simulation/include/ioj/sim/entities/health_table.h"
+  :namespace ioj::sim
+  (struct HealthTable (member values array @native_health)))
+
 (schema spatial_columns
   :header "native/simulation/include/ioj/sim/entities/spatial_columns.h"
   :namespace ioj::sim
@@ -133,6 +138,6 @@
   :namespace ioj::bridge
   (struct HullDisplayRows (member healths array @native_health) (member teams array @native_team)))
 
-(export display_rows spatial_columns fighters_soa capital_ships_soa lasers_soa_spawn_requests
-  lasers_soa_entities missile_launch_requests missile_entities mine_entities fighter_spawn_queue_soa
-  turrets_soa laser_hit_details)
+(export health_table display_rows spatial_columns fighters_soa capital_ships_soa
+  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
+  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

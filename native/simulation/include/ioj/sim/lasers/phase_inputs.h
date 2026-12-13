@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/sim_tick.h>
 
@@ -33,7 +33,8 @@ struct ActionInputs {
     float dt;
     DamageQueue& damage_queue;
     SpatialQueryManager const& spatial_query_manager;
-    EntityAccess lookups;
+    EntityTables const& tables;
+    EntityId player_id;
     FrameMemoryResource& scratch_resource;
     std::pmr::vector<LaserIndex>& pending_removals;
 };

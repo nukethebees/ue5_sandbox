@@ -109,6 +109,7 @@
 (import level-definition level_runtime_events_change_points_events level_spawn_tables)
 (import batch-game
   display_rows
+  health_table
   spatial_columns
   fighters_soa
   capital_ships_soa

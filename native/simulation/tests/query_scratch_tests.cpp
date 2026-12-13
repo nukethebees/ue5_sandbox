@@ -52,7 +52,7 @@ auto trace_capital(SpatialQueryManager const& queries, FrameMemoryResource& memo
     TraceHits hits{memory};
     hits.set_num(1);
     queries.trace_closest_lines(
-        nullptr, starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
+        nullptr, {}, starts.const_view().resolve(), ends.const_view().resolve(), hits.view());
     return hits.entities()[0];
 }
 
@@ -140,8 +140,13 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
                 start.arrive_and_wait();
                 EXPECT_EQ(query_scratch_detail::trace_capital(manager, frame.resource), id);
                 std::array<EntityId, 4> nearby;
-                EXPECT_EQ(manager.collect_non_team_entities_in_range(
-                              owners.access(), {}, Team::Green, 20.f, nearby),
+                EXPECT_EQ(manager.collect_non_team_entities_in_range(owners.entity_tables,
+                                                                     owners.player_spatial(),
+                                                                     owners.ledger,
+                                                                     {},
+                                                                     Team::Green,
+                                                                     20.f,
+                                                                     nearby),
                           1u);
                 EXPECT_EQ(nearby[0], id);
             }};
@@ -168,9 +173,14 @@ TEST(QueryScratch, RangeQueryDeduplicatesUsingOnlyTheWrittenOutput) {
 
     std::array<EntityId, 4> nearby;
     nearby.fill(id);
-    ASSERT_EQ(
-        manager.collect_non_team_entities_in_range(owners.access(), {}, Team::Green, 20.f, nearby),
-        1u);
+    ASSERT_EQ(manager.collect_non_team_entities_in_range(owners.entity_tables,
+                                                         owners.player_spatial(),
+                                                         owners.ledger,
+                                                         {},
+                                                         Team::Green,
+                                                         20.f,
+                                                         nearby),
+              1u);
     EXPECT_EQ(nearby[0], id);
 }
 

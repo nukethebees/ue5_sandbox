@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/levels/team.h>
 #include <ioj/sim/player/player_events.h>
 
 namespace ioj {
@@ -20,6 +21,7 @@ struct ActionInputs {
     lasers::Sim& laser_simulation;
     PlayerEvents& events;
     Missiles& missiles;
+    Team team;
 };
 
 struct ResolutionInputs {

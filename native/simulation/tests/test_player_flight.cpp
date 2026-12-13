@@ -94,7 +94,13 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::array<EntityId, 4> targets{};
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
-        simulation.read_access().entities(), {}, Team::Red, 5000.f, targets)};
+        simulation.entity_tables(),
+        simulation.read_access().player_spatial_data(),
+        simulation.entity_ledger(),
+        {},
+        Team::Red,
+        5000.f,
+        targets)};
     EXPECT_GE(count, 3U);
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
@@ -285,19 +291,19 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
         make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const& ship{player_sim(simulation)};
     auto const id{ship.unique_entity_id};
-    simulation.add_player_health(Health{-ship.health().health.value()});
+    simulation.add_player_health(Health{-ship.health(simulation.entity_tables()).health.value()});
     simulation.add_player_health(Health{10});
 
     auto const& events{simulation.read_access().frame_events()};
     simulation.advance(simulation.clock().tick_period());
-    EXPECT_TRUE(ship.is_alive());
+    EXPECT_TRUE(ship.is_alive(simulation.entity_tables()));
     EXPECT_EQ(events.deaths.num(), 0u);
 
     simulation.start();
     simulation.advance(0.0);
-    EXPECT_TRUE(ship.is_alive());
+    EXPECT_TRUE(ship.is_alive(simulation.entity_tables()));
     advance_ticks(simulation, 1);
-    EXPECT_FALSE(ship.is_alive());
+    EXPECT_FALSE(ship.is_alive(simulation.entity_tables()));
     ASSERT_EQ(events.deaths.num(), 1u);
     EXPECT_EQ(events.deaths.victims()[0], id);
     auto const& ledger{simulation.entity_ledger()};

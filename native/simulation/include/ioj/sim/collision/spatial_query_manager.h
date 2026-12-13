@@ -18,7 +18,8 @@
 
 namespace ioj::sim {
 struct EntityTables;
-struct EntityAccess;
+struct PlayerSpatialData;
+class EntityLedger;
 class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
@@ -69,7 +70,8 @@ struct SpatialQueryManager {
                           std::span<LineQueryResult> clear_lines,
                           FrameMemoryResource* scratch_resource,
                           std::span<EntityId const> ignored_entities = {}) const;
-    void trace_closest_lines(EntityAccess const* lookups,
+    void trace_closest_lines(EntityTables const* tables,
+                             EntityId player_id,
                              vectors3f::ConstView start_locations,
                              vectors3f::ConstView end_locations,
                              TraceHits::CompactView out_hits,
@@ -85,13 +87,16 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Scalar and entity queries
     /* **************************************** */
-    auto collect_non_team_entities_in_range(EntityAccess const& access,
+    auto collect_non_team_entities_in_range(EntityTables const& tables,
+                                            PlayerSpatialData const& player,
+                                            EntityLedger const& ledger,
                                             Vector3f const& origin,
                                             Team team,
                                             float radius,
                                             std::span<EntityId> out_entities) const
         -> std::uint32_t;
-    auto collect_entities_of_type_in_range(EntityAccess const& access,
+    auto collect_entities_of_type_in_range(EntityTables const& tables,
+                                           PlayerSpatialData const& player,
                                            Vector3f const& origin,
                                            EntityType entity_type,
                                            float radius,

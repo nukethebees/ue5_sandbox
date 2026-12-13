@@ -13,6 +13,7 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/deterministic_bias.h>
+#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
@@ -106,8 +107,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
         EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
     EntityRuns const batch{new_entity_ids};
     context.tables.add_defaulted(batch);
-    context.tables.teams().scatter(batch, spawn_data_teams);
-    context.tables.healths().scatter(batch, spawn_data_healths);
+    context.tables.scatter_health(batch, spawn_data_healths);
     auto const fixed{
         context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -173,10 +173,12 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     FrameArray<std::uint8_t> targets{scratch_resource};
     targets.set_num(count);
     EntityQueryScratch query{scratch_resource};
-    inputs.access.gather_motion(query.prepare(target_ids),
-                                entities.view_target_locations().resolve(),
-                                entities.view_target_velocities().resolve(),
-                                targets);
+    gather_motion(inputs.tables,
+                  inputs.player,
+                  query.prepare(target_ids),
+                  entities.view_target_locations().resolve(),
+                  entities.view_target_velocities().resolve(),
+                  targets);
     for (std::uint32_t row{}; row < count; ++row) {
         if (!targets[row]) {
             target_ids[row] = {};
@@ -258,7 +260,8 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         entities.target_refresh_countdowns_remaining_ticks(),
         entities.target_refresh_countdowns_periods()};
     auto const current_targets{entities.target_ids()};
-    auto const locations{inputs.access.tables.locations(EntityType::Turret)};
+    auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const teams{inputs.ledger.teams(EntityType::Turret)};
     auto const ids{entities.entity_ids()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
@@ -269,16 +272,23 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         }
 
         auto& current_target{current_targets[i]};
-        if (current_target.is_valid() && !inputs.access.contains(current_target)) {
+        if (current_target.is_valid() &&
+            !contains_entity(inputs.tables, inputs.player.id, current_target)) {
             current_target = {};
         }
 
         if (!current_target.is_valid()) {
             auto const turret_location{locations[i]};
-            auto const this_team{inputs.access.team(ids[i])};
+            auto const this_team{teams[ids[i].index()]};
 
-            auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
-                inputs.access, turret_location, this_team, radius, target_capacity)};
+            auto const target_count{
+                inputs.spatial_query_manager.collect_non_team_entities_in_range(inputs.tables,
+                                                                                inputs.player,
+                                                                                inputs.ledger,
+                                                                                turret_location,
+                                                                                this_team,
+                                                                                radius,
+                                                                                target_capacity)};
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -295,8 +305,10 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-            inputs.access.gather_motion(group_entity_ids(target_ids, sorted, order),
-                                        candidate_locations_view);
+            gather_motion(inputs.tables,
+                          inputs.player,
+                          group_entity_ids(target_ids, sorted, order),
+                          candidate_locations_view);
 
             inputs.spatial_query_manager.has_line_of_sight_to_targets(
                 vector_at(fire_point_locations, i),
@@ -353,7 +365,8 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     auto cooldowns{
         TickCountdownView<std::int16_t>{entities.laser_cooldowns(), cooldown_restart_ticks_}};
     auto const target_ids{entities.target_ids()};
-    auto const locations{inputs.access.tables.locations(EntityType::Turret)};
+    auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const teams{inputs.ledger.teams(EntityType::Turret)};
     auto const ids{entities.entity_ids()};
     auto const target_locations{entities.view_target_locations().resolve()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
@@ -429,7 +442,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         set_vector(laser_velocities, candidate, Vector3f{0.f, 0.f, 0.f});
         damages[candidate] = laser_damages[element];
         laser_ids[candidate] = ids[element];
-        laser_sources[candidate] = {inputs.access.team(ids[element]), EntityType::Turret};
+        laser_sources[candidate] = {teams[ids[element].index()], EntityType::Turret};
     }
 }
 auto Sim::disengage_radius() const -> float {

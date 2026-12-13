@@ -86,7 +86,8 @@ struct TraceFixture {
         }
         collision::CollisionBatch const batch{
             reversed, positions.const_view().resolve(), orientations.const_view().resolve()};
-        grid.rebuild_entity_grid(aabbs, {owners.access(), {&batch, 1}});
+        grid.rebuild_entity_grid(aabbs,
+                                 {owners.entity_tables, owners.player_spatial(), {&batch, 1}});
     }
     auto add_entity(Vector3f const location) -> EntityId {
         auto const id{owners.spawn(EntityType::CapitalShip, location, {}, 1, Team::Blue)};

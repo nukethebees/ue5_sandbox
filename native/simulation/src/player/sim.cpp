@@ -8,6 +8,7 @@
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
+#include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/missiles.h>
@@ -48,13 +49,13 @@ namespace ioj::sim::player {
 // Level initialisation
 void Sim::initialise(PlayerSpawnData const& spawn,
                      EntityLedger& ledger,
+                     EntityTables& tables,
                      SimClock const& clock,
                      float missile_cooldown) {
     config_ = spawn.config;
     laser_cooldown_period_ =
         clock.duration_to_tick_period(Duration::make(config_.laser.fire_cooldown));
     missile_cooldown_period_ = clock.duration_to_tick_period(Duration::make(missile_cooldown));
-    team = spawn.team;
 
     state_.physical.transform = spawn.transform;
     state_.presentation.body_transform = spawn.body_transform;
@@ -62,8 +63,10 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     right_socket = spawn.right_socket;
     middle_socket = spawn.middle_socket;
     laser_mode = spawn.laser_mode;
-    health_ = spawn.health;
-    ledger.record_spawns(EntityType::PlayerShip, team, spawn.health.health, {&unique_entity_id, 1});
+    max_health_ = spawn.health.max_health;
+    ledger.record_spawns(
+        EntityType::PlayerShip, spawn.team, spawn.health.health, {&unique_entity_id, 1});
+    tables.health(unique_entity_id) = spawn.health.health;
     state_.physical.velocity = Vector3f{};
     state_.resources.thrust_energy = config_.thrust_energy_max;
     state_.controller = {};
@@ -189,18 +192,18 @@ void Sim::apply_movement(ActionInputs const inputs) {
 }
 
 // Resolution
-void Sim::resolve_damage_events(ResolutionInputs const inputs) {
+void Sim::resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
 
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::resolve_damage_events");
 
     auto const damage_events{inputs.damage_queue.events_for(EntityType::PlayerShip)};
-    auto const original_health{health_.health};
+    auto const original_health{tables.health(unique_entity_id)};
     auto health{original_health};
     for (auto const delta : health_changes_) {
         if (is_dead(health)) {
             break;
         }
-        health = std::min(Health{health.value() + delta.value()}, health_.max_health);
+        health = std::min(Health{health.value() + delta.value()}, max_health_);
     }
 
     health_changes_.clear();
@@ -225,7 +228,7 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
         }
     }
 
-    health_.health = health;
+    tables.health(unique_entity_id) = health;
 
     if (sim::is_alive(original_health) && is_dead(health)) {
         inputs.deaths.add(killer.is_valid() ? DeathReason::Combat : DeathReason::Unknown,
@@ -446,7 +449,7 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
     std::ranges::fill(laser_columns.damages(), config_.laser.damage);
     std::ranges::fill(laser_columns.speeds(), config_.laser.projectile_speed);
     std::ranges::fill(laser_columns.max_distances(), config_.laser.max_distance);
-    std::ranges::fill(laser_columns.sources(), LaserSource{team, EntityType::PlayerShip});
+    std::ranges::fill(laser_columns.sources(), LaserSource{inputs.team, EntityType::PlayerShip});
     std::ranges::fill(laser_columns.instigator_ids(), unique_entity_id);
 }
 
@@ -457,12 +460,12 @@ void Sim::add_health(Health const delta) {
     health_changes_.push_back(delta);
 }
 
-auto Sim::health() const -> ShipHealth {
-    return health_;
+auto Sim::health(EntityTables const& tables) const -> ShipHealth {
+    return {tables.health(unique_entity_id), max_health_};
 }
 
-auto Sim::is_alive() const -> bool {
-    return unique_entity_id.is_valid() && sim::is_alive(health_.health);
+auto Sim::is_alive(EntityTables const& tables) const -> bool {
+    return unique_entity_id.is_valid() && sim::is_alive(tables.health(unique_entity_id));
 }
 
 auto Sim::speed() const noexcept -> float {

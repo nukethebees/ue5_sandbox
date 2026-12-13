@@ -77,7 +77,7 @@ struct LevelSim {
     /* **************************************** */
     void add_player_health(Health delta) {
         auto& player{player_ship_simulation_.value()};
-        if (player.is_alive()) {
+        if (player.is_alive(entity_tables_)) {
             player.add_health(delta);
         }
     }

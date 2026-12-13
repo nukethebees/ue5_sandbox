@@ -27,8 +27,7 @@ struct CollisionAgentStorage {
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
                 player_ids.push_back(id);
-                player_team = team;
-                player_health = health;
+                entity_tables.health(id) = health;
                 break;
             case EntityType::Fighter:
                 fighters.add_defaulted(1);
@@ -47,7 +46,6 @@ struct CollisionAgentStorage {
         if (type != EntityType::PlayerShip) {
             EntityRuns const batch{{&id, 1}};
             entity_tables.add_defaulted(batch);
-            entity_tables.teams().scatter(batch, {&team, 1});
             entity_tables.health(id) = health;
         }
         set_location(id, location);
@@ -74,11 +72,7 @@ struct CollisionAgentStorage {
     void set(EntityId id, Vector3f location, Rotator3f rotation, Health::value_type health_value) {
         set_location(id, location);
         orient(id, rotation);
-        if (id.entity_type() == EntityType::PlayerShip) {
-            player_health = Health{health_value};
-        } else {
-            entity_tables.health(id) = Health{health_value};
-        }
+        entity_tables.health(id) = Health{health_value};
     }
 
     void remove(EntityId id) {
@@ -105,19 +99,12 @@ struct CollisionAgentStorage {
 
     void publish() { advance_to(clock, SimulationPhase::Thinking); }
 
-    auto player_spatial() const -> std::optional<PlayerSpatialData> {
-        if (player_ids.empty() || is_dead(player_health)) {
+    auto player_spatial() const -> PlayerSpatialData {
+        if (player_ids.empty() || is_dead(entity_tables.health(player_ids.front()))) {
             return {};
         }
-        return PlayerSpatialData{player_ids[0],
-                                 player_transform.location,
-                                 player_transform.rotation,
-                                 player_velocity,
-                                 player_team,
-                                 player_health};
-    }
-    auto access() const -> EntityAccess {
-        return {entity_tables, player_spatial().value_or(PlayerSpatialData{})};
+        return PlayerSpatialData{
+            player_ids[0], player_transform.location, player_transform.rotation, player_velocity};
     }
     void refresh(SpatialQueryManager& queries) const {
         rebuild(SpatialQueryManagerTestAccess::uniform_grid(queries),
@@ -132,7 +119,7 @@ struct CollisionAgentStorage {
             collision::collision_batch(entity_tables, Turret, turrets.const_view().entity_ids()),
             collision::collision_batch(entity_tables, Fighter, fighters.const_view().entity_ids()),
         };
-        grid.rebuild_entity_grid(bounds, {access(), batches});
+        grid.rebuild_entity_grid(bounds, {entity_tables, player_spatial(), batches});
     }
 
     SimClock clock;
@@ -145,8 +132,6 @@ struct CollisionAgentStorage {
     std::vector<EntityId> player_ids;
     Transform3f player_transform;
     Vector3f player_velocity{};
-    Team player_team{};
-    Health player_health{};
 };
 
 struct CollisionQueryFixture {
@@ -176,10 +161,10 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
 
         return EntityObservation{Vector3f{owners.player_transform.location},
                                  Vector3f{owners.player_velocity},
-                                 owners.player_team,
-                                 owners.player_health};
+                                 owners.ledger.team(id),
+                                 owners.entity_tables.health(id)};
     }
-    return sim::observe_entity(owners.entity_tables, id);
+    return sim::observe_entity(owners.entity_tables, owners.ledger, id);
 }
 
 inline auto observe_live_entity(CollisionAgentStorage const& source, EntityId const id)

@@ -4,7 +4,6 @@
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/damage_kind.h>
 #include <ioj/sim/direct_damage_events.h>
-#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/index_span.h>
@@ -34,7 +33,9 @@ class DamageQueue {
         events_.reset();
         spans_ = {};
     }
-    void prepare(EntityAccess const& access, FrameMemoryResource* scratch_resource);
+    void prepare(EntityTables const& tables,
+                 EntityId player_id,
+                 FrameMemoryResource* scratch_resource);
     auto events_for(EntityType type) const -> DirectDamageEvents::CompactConstView {
         auto const span{spans_[type]};
         return events_.const_view(span.offset, span.count);
@@ -44,7 +45,8 @@ class DamageQueue {
     auto filter_recipients(EntityType type,
                            IndexSpan source,
                            std::uint32_t destination,
-                           EntityAccess const& access) -> std::uint32_t;
+                           EntityTables const& tables,
+                           EntityId player_id) -> std::uint32_t;
 
     DirectDamageEvents events_;
     EnumArray<IndexSpan, EntityType> spans_{};

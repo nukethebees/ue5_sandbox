@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ioj/kill_count.h"
+#include "ioj/levels/team.h"
 #include "ioj/math_types.h"
 #include "ioj/native_soa/storage.h"
 #include "ioj/sim/entities/entity_life_state.h"
@@ -29,15 +30,17 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<KillCount, LifeState, SimTick, Vector3f>;
+using Columns =
+    soa_storage_detail::SchemaColumns<::ioj::Team, KillCount, LifeState, SimTick, Vector3f>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto kills(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto life_state(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto death_ticks(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto death_locations(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto teams(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto kills(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto life_state(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto death_ticks(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto death_locations(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
 };
 
 /* **************************************** */
@@ -55,14 +58,18 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t kills_column{0ULL};
-    static constexpr std::size_t life_state_column{1ULL};
-    static constexpr std::size_t death_ticks_column{2ULL};
-    static constexpr std::size_t death_locations_column{3ULL};
+    static constexpr std::size_t teams_column{0ULL};
+    static constexpr std::size_t kills_column{1ULL};
+    static constexpr std::size_t life_state_column{2ULL};
+    static constexpr std::size_t death_ticks_column{3ULL};
+    static constexpr std::size_t death_locations_column{4ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(
-            source.kills(), source.life_state(), source.death_ticks(), source.death_locations());
+        return func(source.teams(),
+                    source.kills(),
+                    source.life_state(),
+                    source.death_ticks(),
+                    source.death_locations());
     }
 };
 
@@ -85,7 +92,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 4 physical):
+// Columns (5 logical, 5 physical):
+// teams: ::ioj::Team
 // kills: ioj::KillCount
 // life_state: LifeState
 // death_ticks: SimTick

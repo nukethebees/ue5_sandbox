@@ -2,7 +2,6 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/native_soa/storage.h>
-#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/soa_permutation.h>
 
@@ -22,7 +21,9 @@ void DamageQueue::reserve_additional(std::size_t const count) {
     }
 }
 
-void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const scratch_resource) {
+void DamageQueue::prepare(EntityTables const& tables,
+                          EntityId player_id,
+                          FrameMemoryResource* const scratch_resource) {
     SANDBOX_PROFILE_SCOPE("DamageQueue::prepare");
     spans_ = {};
     auto const count{events_.num()};
@@ -74,7 +75,7 @@ void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const
         auto const source{spans_[type]};
         auto const first{destination};
         if (source.count != 0) {
-            destination = filter_recipients(type, source, destination, access);
+            destination = filter_recipients(type, source, destination, tables, player_id);
         }
         spans_[type] = {first, destination - first};
     }
@@ -84,7 +85,8 @@ void DamageQueue::prepare(EntityAccess const& access, FrameMemoryResource* const
 auto DamageQueue::filter_recipients(EntityType type,
                                     IndexSpan source,
                                     std::uint32_t destination,
-                                    EntityAccess const& access) -> std::uint32_t {
+                                    EntityTables const& tables,
+                                    EntityId player_id) -> std::uint32_t {
     auto const sorted_events{events_.const_view()};
     auto const sorted_entities{sorted_events.damaged_entities()};
     EntityTypeRun const run{type, sorted_entities.subspan(source.offset, source.count)};
@@ -97,19 +99,19 @@ auto DamageQueue::filter_recipients(EntityType type,
     }};
     if (type == EntityType::PlayerShip) {
         for (std::uint32_t i{}; i < source.count; ++i) {
-            if (run.ids[i] == access.player.id && is_alive(access.player.health)) {
+            if (run.ids[i] == player_id && is_alive(tables.health(player_id))) {
                 keep(i, run.ids[i]);
             }
         }
     } else if (is_hull(type)) {
-        auto const health{access.tables.healths().bind(type)};
-        access.tables.for_each_present(run, [&](std::uint32_t i, EntityId id) {
-            if (is_alive(health(id))) {
+        auto const health{tables.healths(type)};
+        tables.for_each_present(run, [&](std::uint32_t i, EntityId id) {
+            if (is_alive(health[id.index()])) {
                 keep(i, id);
             }
         });
     } else {
-        access.tables.for_each_present(run, keep);
+        tables.for_each_present(run, keep);
     }
     return destination;
 }

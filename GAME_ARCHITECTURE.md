@@ -160,14 +160,14 @@ flowchart TD
 ## Simulation property tables
 
 [Entity type groups](lispb/schema/native_entity_type.lispb) define membership at compile time.
-[Table schemas](lispb/schema/batch_game.lispb) describe columns and select the C++ storage types.
+[Table schemas](lispb/schema/batch_game.lispb) define spatial and health columns.
 
 ```mermaid
 flowchart LR
     ID[Entity ID] --> Access[Property access]
-    Access --> Player[Player simulation]
-    Access --> Health[Health by ID]
-    Access --> Team[Team by ID]
+    Access --> Player[Player transform and velocity]
+    Access --> Health[HealthTable]
+    Access --> Team[EntityHistory teams]
     Access --> Motion[Motion]
     Access --> Stationary[Stationary locations]
     Access --> Turning[Turning orientations]
@@ -180,12 +180,15 @@ flowchart LR
 * Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
   permutation. Gathers preserve caller order and the last write wins for repeated scatter IDs.
   Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
-* Health and team use stable per-type slots. Retirement leaves both in place so combat accounting
-  can still read a dead entity's team. Spatial membership determines whether an entity is present.
-* Each type's addition handler default constructs the supported properties before spawn fills them.
+* All hulls, including the player, share one health allocation with fixed per-type ranges sized
+  by lifetime capacity. Bind the type's span once per run and index it with the ID's ordinal.
+* [Entity history](lispb/schema/native_entity_history.lispb) records team membership at spawn.
+  Retirement preserves final health and team until the level ends. Spatial membership determines
+  presence independently of those values.
+* Each type's addition handler extends its spatial columns before spawn fills them.
   The type's removal handler compacts only columns sharing the simulation owner's dense order and
   updates their private ID index once. Presentation receives additions and removals by ID.
-* The player simulation owns the player's transform, velocity, health and team. Lasers have no entity ID.
+* The player simulation owns the player's transform and velocity. Lasers have no entity ID.
 
 ## Fixed tick
 

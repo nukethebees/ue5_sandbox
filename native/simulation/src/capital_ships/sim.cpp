@@ -84,8 +84,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const spawn_d
         EntityType::CapitalShip, spawn_teams, spawn_healths, new_entity_ids);
     EntityRuns const batch{new_entity_ids};
     context.tables.add_defaulted(batch);
-    context.tables.teams().scatter(batch, spawn_teams);
-    context.tables.healths().scatter(batch, spawn_healths);
+    context.tables.scatter_health(batch, spawn_healths);
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{

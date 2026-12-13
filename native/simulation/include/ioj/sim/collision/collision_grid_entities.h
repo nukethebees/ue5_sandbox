@@ -1,6 +1,6 @@
 #pragma once
-#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/player/player_spatial_data.h>
 
 namespace ioj::sim::collision {
 struct CollisionBatch {
@@ -17,7 +17,8 @@ inline auto collision_batch(EntityTables const& tables,
                                                            : quaternion4fs::ConstView{}};
 }
 struct CollisionGridEntities {
-    EntityAccess access;
+    EntityTables const& tables;
+    PlayerSpatialData player;
     std::span<CollisionBatch const> batches;
 };
 }

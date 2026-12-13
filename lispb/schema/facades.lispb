@@ -17,6 +17,7 @@
     (method initialise void
       (parameter spawn (type-ref @player_spawn_data :suffix " const&"))
       (parameter ledger "EntityLedger&")
+      (parameter tables "EntityTables&")
       (parameter clock "SimClock const&")
       (parameter missile_cooldown float)))
 
@@ -33,7 +34,8 @@
 
   (phase-interface ResolutionInterface @player_sim
     (method resolve_damage_events void
-      (parameter inputs (type-ref @player_resolution_inputs :suffix " const")))))
+      (parameter inputs (type-ref @player_resolution_inputs :suffix " const"))
+      (parameter tables "EntityTables&"))))
 
 (schema lasers_phase_interface
   :header "native/simulation/include/ioj/sim/lasers/phase_interface.h"

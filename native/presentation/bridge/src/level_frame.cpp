@@ -44,14 +44,15 @@ auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::Fra
             events.explosions};
 }
 
-auto player_frame(sim::player::Sim const& player) -> presentation::PlayerFrame {
+auto player_frame(sim::player::Sim const& player, sim::EntityTables const& tables, Team team)
+    -> presentation::PlayerFrame {
     auto const& physical{player.physical_state()};
-    return {.team = player.team,
+    return {.team = team,
             .transform = physical.transform,
             .body_transform = player.presentation_state().body_transform,
             .middle_socket = player.get_middle_socket(),
             .weapon_range = player.laser_effective_range(),
-            .health = player.health(),
+            .health = player.health(tables),
             .velocity = physical.velocity,
             .boost_brake_state = player.controller_state().effective_action};
 }
@@ -97,8 +98,16 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     auto const gather_hull{
         [&](sim::EntityType type, std::span<sim::EntityId const> ids, HullDisplayRows& rows) {
             rows.set_num(static_cast<std::uint32_t>(ids.size()));
-            tables.healths().gather({type, ids}, rows.view().healths());
-            tables.teams().gather({type, ids}, rows.view().teams());
+            auto const healths{tables.healths(type)};
+            auto const teams{view.entity_ledger().teams(type)};
+            auto const output_healths{rows.healths()};
+            auto const output_teams{rows.teams()};
+            auto const count{ids.size()};
+            for (std::size_t i{}; i < count; ++i) {
+                auto const index{ids[i].index()};
+                output_healths[i] = healths[index];
+                output_teams[i] = teams[index];
+            }
         }};
     gather_hull(CapitalShip, capitals.entity_ids(), storage.capitals);
     gather_hull(Fighter, fighters.entity_ids(), storage.fighters);
@@ -152,7 +161,8 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
         .events = frame_events(view.frame_events())};
     if (auto const* player{view.player()}) {
-        frame.player = player_frame(*player);
+        frame.player =
+            player_frame(*player, tables, view.entity_ledger().team(player->unique_entity_id));
     }
     return frame;
 }

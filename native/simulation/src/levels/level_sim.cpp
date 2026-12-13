@@ -1,7 +1,6 @@
 #include <ioj/sim/levels/level_sim.h>
 
 #include <ioj/sim/capital_ships/phase_interface.h>
-#include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/motion.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -9,6 +8,7 @@
 #include <ioj/sim/lasers/phase_interface.h>
 #include <ioj/sim/phase_checks.h>
 #include <ioj/sim/player/phase_interface.h>
+#include <ioj/sim/player/player_spatial_data.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/sim/turrets/phase_interface.h>
@@ -141,7 +141,7 @@ void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
         auto& simulation{player_ship_simulation_.emplace(memory_manager_.level_memory())};
         player::InitialisationInterface{simulation}.initialise(
-            *data.player, entity_ledger_, clock_, data.missiles.fire_cooldown);
+            *data.player, entity_ledger_, entity_tables_, clock_, data.missiles.fire_cooldown);
     }
 
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(
@@ -187,7 +187,7 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
         auto const tick_period{static_cast<float>(clock_.tick_period())};
         if (!player_ship_simulation_) {
             advance_tick<TickPlayerShipState::NotPresent>(tick_period);
-        } else if (player_ship_simulation_->is_alive()) {
+        } else if (player_ship_simulation_->is_alive(entity_tables_)) {
             advance_tick<TickPlayerShipState::PresentAlive>(tick_period);
         } else {
             advance_tick<TickPlayerShipState::PresentDead>(tick_period);
@@ -269,17 +269,22 @@ void LevelSim::advance_tick(float const tick_period) {
                     .scratch_resource = phase_memory,
                 });
 
-                spawn_manager_.queue_fighter_spawns(
-                    tick_period, entity_tables_, spatial_queries_.local_entity_bounds());
+                spawn_manager_.queue_fighter_spawns(tick_period,
+                                                    entity_tables_,
+                                                    entity_ledger_,
+                                                    spatial_queries_.local_entity_bounds());
 
-                turrets::ThinkingInputs const turret_inputs{read_access().entities(),
+                turrets::ThinkingInputs const turret_inputs{entity_tables_,
+                                                            read_access().player_spatial_data(),
+                                                            entity_ledger_,
                                                             clock_,
                                                             spatial_queries_,
                                                             lasers_simulation_,
                                                             phase_memory};
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
-                    .player = read_access().entities().player,
+                    .player = read_access().player_spatial_data(),
+                    .teams = entity_ledger_.teams(EntityType::Fighter),
                     .locations = entity_tables_.locations(EntityType::Fighter),
                     .clock = clock_,
                     .task_manager = task_manager_,
@@ -319,7 +324,8 @@ void LevelSim::advance_tick(float const tick_period) {
                         tick_period,
                         damage_queue_,
                         spatial_queries_,
-                        read_access().entities(),
+                        entity_tables_,
+                        read_access().player_spatial_data().id,
                         phase_memory,
                         laser_removals,
                     };
@@ -330,7 +336,10 @@ void LevelSim::advance_tick(float const tick_period) {
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     auto const before{player_ship_simulation_->physical_state().transform};
                     player::ActionInputs const inputs{
-                        lasers_simulation_, frame_events_.player, missiles_};
+                        lasers_simulation_,
+                        frame_events_.player,
+                        missiles_,
+                        entity_ledger_.team(player_ship_simulation_->unique_entity_id)};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
                     track_player_movement(player_ship_simulation_->unique_entity_id,
                                           before,
@@ -342,6 +351,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         fighter_fire_ids,
                         entity_tables_,
+                        entity_ledger_.teams(EntityType::Fighter),
                     };
                     entity_tables_.for_each_motion(
                         [tick_period](auto block) { integrate_motion(block, tick_period); });
@@ -375,7 +385,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 auto& deaths{frame_events_.deaths};
                 auto const first_death{deaths.num()};
 
-                damage_queue_.prepare(read_access().entities(), &phase_memory);
+                damage_queue_.prepare(
+                    entity_tables_, read_access().player_spatial_data().id, &phase_memory);
                 assert(std::ranges::all_of(damage_queue_.all_events().const_view().damage_amounts(),
                                            [](auto amount) { return amount >= 0; }));
 
@@ -389,7 +400,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ResolutionInputs const inputs{damage_queue_, deaths};
                     player::ResolutionInterface{*player_ship_simulation_}.resolve_damage_events(
-                        inputs);
+                        inputs, entity_tables_);
                 }
                 capital_ships_phase.resolve_damage_events(capital_inputs);
                 auto const first_fighter{deaths.num()};
@@ -408,8 +419,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
                     auto const count{deaths.num() - first_death};
                     auto const tick{clock_.get_completed_ticks()};
-                    entity_ledger_.record_deaths(
-                        deaths.const_view(first_death, count), tick, read_access().entities());
+                    entity_ledger_.record_deaths(deaths.const_view(first_death, count), tick);
                     if (fighter_count != 0) {
                         task_manager_.unregister_dead_fighters(entity_ledger_);
                     }
@@ -422,7 +432,8 @@ void LevelSim::advance_tick(float const tick_period) {
                 conditions_.evaluate({entity_ledger_,
                                       timers_,
                                       spawn_manager_.entity_ids(),
-                                      read_access().entities(),
+                                      entity_tables_,
+                                      read_access().player_spatial_data(),
                                       phase_memory});
                 event_manager_.collect_ready(conditions_);
             }
@@ -439,7 +450,11 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, clock_, fighter_removals, phase_memory};
+                    entity_tables_,
+                    entity_ledger_.teams(EntityType::Fighter),
+                    clock_,
+                    fighter_removals,
+                    phase_memory};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
                     entity_tables_,
                     frame_events_.capital_changes,

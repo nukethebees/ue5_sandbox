@@ -18,11 +18,10 @@ inline void apply_hull_damage(auto& healths,
                               EntityTypeRun const& run,
                               std::span<std::int32_t const> amounts,
                               auto on_death) {
-    auto const health_for{healths.bind(run.type)};
     auto const count{run.ids.size()};
     for (std::size_t i{}; i < count; ++i) {
         auto const id{run.ids[i]};
-        auto& health{health_for(id)};
+        auto& health{healths[id.index()]};
         if (is_dead(health) || amounts[i] == 0) {
             continue;
         }

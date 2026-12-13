@@ -3,6 +3,7 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_entity_ref.h>
@@ -127,6 +128,7 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents::CompactConstView
 
 void LevelSpawnManager::queue_fighter_spawns(float const dt,
                                              EntityTables const& tables,
+                                             EntityLedger const& ledger,
                                              collision::EntityAABBs const& bounds) {
     SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
     std::erase_if(fighter_spawn_sources_, [&tables](FighterSpawnSource const& source) {
@@ -140,7 +142,7 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
         }
 
         source.remaining_delay = source.cooldown;
-        auto const team{tables.team(source.capital_id)};
+        auto const team{ledger.team(source.capital_id)};
         if (fighters_per_carrier_launch_ == 0) {
             continue;
         }

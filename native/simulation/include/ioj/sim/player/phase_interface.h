@@ -14,9 +14,10 @@ class InitialisationInterface {
 
     void initialise(PlayerSpawnData const& spawn,
                     EntityLedger& ledger,
+                    EntityTables& tables,
                     SimClock const& clock,
                     float missile_cooldown) {
-        simulation_.initialise(spawn, ledger, clock, missile_cooldown);
+        simulation_.initialise(spawn, ledger, tables, clock, missile_cooldown);
     }
 
     friend sim::LevelSim;
@@ -63,8 +64,8 @@ class ResolutionInterface {
     ResolutionInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void resolve_damage_events(ResolutionInputs const inputs) {
-        simulation_.resolve_damage_events(inputs);
+    void resolve_damage_events(ResolutionInputs const inputs, EntityTables& tables) {
+        simulation_.resolve_damage_events(inputs, tables);
     }
 
     friend sim::LevelSim;

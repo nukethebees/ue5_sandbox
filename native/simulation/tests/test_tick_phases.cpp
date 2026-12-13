@@ -283,7 +283,7 @@ TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
 
     auto const* const player{simulation.player_ship_simulation()};
     EXPECT_NEAR(player->physical_state().transform.location.y(), 100.0, 0.001);
-    EXPECT_EQ(player->health().health.value(), 75);
+    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 75);
 }
 
 TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
@@ -401,12 +401,12 @@ TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterwa
     simulation.advance(period);
 
     auto const* player{simulation.player_ship_simulation()};
-    EXPECT_EQ(player->health().health.value(), 100);
+    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 100);
     EXPECT_EQ(laser_sim.num_instances(), 1);
 
     simulation.advance(period);
 
-    EXPECT_EQ(player->health().health.value(), 75);
+    EXPECT_EQ(player->health(simulation.entity_tables()).health.value(), 75);
     EXPECT_EQ(laser_sim.num_instances(), 0);
     EXPECT_NEAR(player->physical_state().transform.location.y(), 200.0, 0.001);
 
@@ -436,10 +436,10 @@ TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {
     damage.add(player->unique_entity_id, 100, {});
     simulation.start();
     simulation.advance(clk_period);
-    EXPECT_TRUE(is_dead(player->health().health));
+    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 0);
     simulation.add_player_health(Health{100});
-    EXPECT_TRUE(is_dead(player->health().health));
+    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
     simulation.advance(clk_period);
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 1);
     EXPECT_EQ(simulation.lasers().num_instances(), 1);

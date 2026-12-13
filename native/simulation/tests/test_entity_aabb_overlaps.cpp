@@ -178,12 +178,18 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     check_single_pair(fixture.entity_overlaps.const_view(), moved, stationary);
     auto const& queries{fixture.query_manager};
     std::array<EntityId, 2> nearby{};
-    EXPECT_EQ(queries.collect_non_team_entities_in_range(
-                  fixture.owners.access(), {{300.f, 0.f, 0.f}}, Team::Blue, 10.f, nearby),
+    EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,
+                                                         fixture.owners.player_spatial(),
+                                                         fixture.owners.ledger,
+                                                         {{300.f, 0.f, 0.f}},
+                                                         Team::Blue,
+                                                         10.f,
+                                                         nearby),
               1);
     EXPECT_EQ(nearby[0], stationary);
     std::array<EntityId, 2> nearby_ids{};
-    EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.access(),
+    EXPECT_EQ(queries.collect_entities_of_type_in_range(fixture.owners.entity_tables,
+                                                        fixture.owners.player_spatial(),
                                                         {{300.f, 0.f, 0.f}},
                                                         EntityType::CapitalShip,
                                                         20.f,
@@ -194,8 +200,13 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     fixture.owners.entity_tables.health(owner.entity_ids()[0]) = Health{0};
     fixture.owners.publish();
     fixture.owners.refresh(fixture.query_manager);
-    EXPECT_EQ(queries.collect_non_team_entities_in_range(
-                  fixture.owners.access(), {{300.f, 0.f, 0.f}}, Team::Blue, 20.f, nearby),
+    EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,
+                                                         fixture.owners.player_spatial(),
+                                                         fixture.owners.ledger,
+                                                         {{300.f, 0.f, 0.f}},
+                                                         Team::Blue,
+                                                         20.f,
+                                                         nearby),
               0);
     fixture.refresh_and_detect_overlaps(handles);
     EXPECT_EQ(fixture.entity_overlaps.num(), 0)
