@@ -27,6 +27,7 @@ impl Fixture {
         for path in [
             "Sandbox/LevelScripts/Nested/Scenario.scm",
             "Sandbox/Binaries/Win64/ioj.exe",
+            "Sandbox/Binaries/Win64/ioj-mimalloc.dll",
             "Sandbox/Binaries/Win64/Sandbox.dll",
             "Sandbox/Binaries/Win64/Sandbox-Win64-DebugGame.dll",
             "Sandbox/Binaries/Win64/Sandbox-Win64-Shipping.dll",
@@ -143,7 +144,7 @@ fn complete_packages_and_inventory_artifacts() {
 fn archive_rejects_a_leftover_stock_launcher() {
     let fixture = Fixture::new();
     write(&fixture.request.package_root.join("Sandbox.exe"));
-    assert!(fixture.verify().unwrap_err().to_string().contains("Obsolete player launcher"));
+    assert!(fixture.verify().unwrap_err().to_string().contains("Obsolete app launcher"));
 }
 
 #[test]

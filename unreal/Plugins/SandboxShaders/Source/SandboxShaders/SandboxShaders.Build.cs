@@ -1,13 +1,10 @@
 using UnrealBuildTool;
-using System.IO;
 
 public class SandboxShaders : ModuleRules
 {
     public SandboxShaders(ReadOnlyTargetRules Target) : base(Target)
     {
-        string repositoryRoot = Target.ProjectFile!.Directory.ParentDirectory!.FullName;
-        ExtraRootPath = ("IojRepository", repositoryRoot);
-        PublicSystemIncludePaths.Add(Path.Combine(repositoryRoot, "native", "gfx", "lib", "include"));
+        ExtraRootPath = ("IojRepository", Target.ProjectFile!.Directory.ParentDirectory!.FullName);
         bAllowUETypesInNamespaces = true;
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivatePCHHeaderFile = "Private/SandboxShadersPCH.h";
@@ -20,13 +17,8 @@ public class SandboxShaders : ModuleRules
             "CoreUObject",
             "Engine",
             "SandboxCore",
-            "NativeLevels",
+            "Ioj",
         });
-
-        if (Target.bBuildEditor)
-        {
-            PrivateDependencyModuleNames.Add("NativeLevelAuthoring");
-        }
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {

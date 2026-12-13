@@ -40,13 +40,11 @@ function(add_unreal_target target_name unreal_target)
       --platform ${UE_PLATFORM}
       --configuration ${UE_CONFIGURATION}
       --project "${IOJ_UPROJECT}"
-      --native-toolchain "${IOJ_NATIVE_TOOLCHAIN}"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     COMMENT "Building ${unreal_target} ${UE_PLATFORM} ${UE_CONFIGURATION} through UnrealBuildTool"
     USES_TERMINAL
     VERBATIM
   )
-
 endfunction()
 
 function(add_unreal_editor_test test_name)

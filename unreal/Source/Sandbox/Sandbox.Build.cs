@@ -23,7 +23,7 @@ public class Sandbox : ModuleRules
             "SpaceGame", "SpaceGameSimulation", "SpaceGamePresentation",
             "SandboxGameShared",
             "SandboxCore",
-            "NativePresentation",
+            "Ioj",
             "SandboxCoreEngine",
             "Core",
             "CoreUObject",

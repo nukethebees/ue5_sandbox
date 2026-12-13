@@ -244,7 +244,7 @@ fn verify(
     };
     for legacy in [package.join("Sandbox.exe"), binaries.join(binary).with_extension("exe")] {
         if legacy.exists() {
-            return Err(format!("Obsolete player launcher in archive: {}", legacy.display()).into());
+            return Err(format!("Obsolete app launcher in archive: {}", legacy.display()).into());
         }
     }
     let debug = matches!(request.configuration, Configuration::Debug | Configuration::DebugGame);
@@ -253,6 +253,7 @@ fn verify(
     }
     for path in [
         binaries.join("ioj.exe"),
+        binaries.join("ioj-mimalloc.dll"),
         binaries.join(binary),
         binaries.join(if debug { "SandboxTBB12_debug.dll" } else { "SandboxTBB12.dll" }),
         package.join("Engine/Extras/Redist/en-us/vc_redist.x64.exe"),

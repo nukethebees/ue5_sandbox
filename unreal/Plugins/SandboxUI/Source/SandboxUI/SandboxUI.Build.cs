@@ -18,7 +18,7 @@ public class SandboxUI : ModuleRules
             "CoreUObject",
             "InputCore",
             "SandboxCore",
-            "NativeUI",
+            "Ioj",
             "Slate",
             "SlateCore",
         });

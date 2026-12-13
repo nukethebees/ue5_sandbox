@@ -27,7 +27,7 @@ public class SbxUIExperiments : ModuleRules
             "RenderCore",
             "RHI",
             "SandboxUI",
-            "NativeUI",
+            "Ioj",
             "Slate",
             "UMGEditor",
             "UnrealEd",

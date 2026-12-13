@@ -1,13 +1,13 @@
 # Package the identity in the archive, including when packaging an earlier build.
-set(player "@IOJ_GAME_ARCHIVE_DIRECTORY@/Sandbox/Binaries/Win64/ioj.exe")
+set(app "@IOJ_GAME_ARCHIVE_DIRECTORY@/Sandbox/Binaries/Win64/ioj.exe")
 execute_process(
-  COMMAND "${player}" --version
+  COMMAND "${app}" --version
   OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE
   COMMAND_ERROR_IS_FATAL ANY
 )
 execute_process(
   COMMAND pwsh -NoLogo -NoProfile -NonInteractive -CommandWithArgs
-    "[Diagnostics.FileVersionInfo]::GetVersionInfo($args[0]).ProductVersion" "${player}"
+    "[Diagnostics.FileVersionInfo]::GetVersionInfo($args[0]).ProductVersion" "${app}"
   OUTPUT_VARIABLE resource_version OUTPUT_STRIP_TRAILING_WHITESPACE
   COMMAND_ERROR_IS_FATAL ANY
 )

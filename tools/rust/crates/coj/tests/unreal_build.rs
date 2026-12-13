@@ -22,8 +22,6 @@ fn requires_all_arguments_and_existing_files() {
             "DebugGame",
             "--project",
             "missing.uproject",
-            "--native-toolchain",
-            "native",
         ])
         .output()
         .unwrap();
@@ -40,7 +38,7 @@ fn batch_launch_preserves_arguments_environment_and_full_exit_code() {
         let script = root.join(format!("build & script.{extension}"));
         let project = root.join("game & project.uproject");
         fs::write(&project, "{}").unwrap();
-        fs::write(&script, "@echo off\r\n>arguments.txt echo %1\r\n>>arguments.txt echo %2\r\n>>arguments.txt echo %3\r\n>>arguments.txt echo %4\r\n>>arguments.txt echo %5\r\n>>arguments.txt echo %IOJ_NATIVE_TOOLCHAIN%\r\n>>arguments.txt echo %MSBUILDDISABLENODEREUSE%\r\nexit /b 259\r\n").unwrap();
+        fs::write(&script, "@echo off\r\n>arguments.txt echo %1\r\n>>arguments.txt echo %2\r\n>>arguments.txt echo %3\r\n>>arguments.txt echo %4\r\n>>arguments.txt echo %5\r\n>>arguments.txt echo %MSBUILDDISABLENODEREUSE%\r\nexit /b 259\r\n").unwrap();
         let mut command = coj(root);
         command
             .args(["unreal-build", "--build-script"])
@@ -54,8 +52,7 @@ fn batch_launch_preserves_arguments_environment_and_full_exit_code() {
                 "DebugGame",
                 "--project",
             ])
-            .arg(&project)
-            .args(["--native-toolchain", "test-native"]);
+            .arg(&project);
         let output = command.output().unwrap();
         assert_eq!(output.status.code(), Some(259), "{output:?}");
         let text = fs::read_to_string(root.join("arguments.txt")).unwrap();
@@ -71,7 +68,6 @@ fn batch_launch_preserves_arguments_environment_and_full_exit_code() {
                 "DebugGame",
                 &format!("-Project={}", project.display()),
                 "-WaitMutex",
-                "test-native",
                 "1"
             ]
         );
@@ -102,8 +98,6 @@ fn launch_failure_is_diagnostic() {
             "Development",
             "--project",
             "game.uproject",
-            "--native-toolchain",
-            "native",
         ])
         .output()
         .unwrap();

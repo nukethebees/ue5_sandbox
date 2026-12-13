@@ -1,20 +1,20 @@
-set(player "$<TARGET_FILE:IojPlayer>")
+set(app "$<TARGET_FILE:ioj-game>")
 set(game "$<TARGET_FILE:ioj::unreal_game>")
-set(runtime_dlls "$<TARGET_RUNTIME_DLLS:IojPlayer>")
+set(runtime_dlls "$<TARGET_RUNTIME_DLLS:ioj-game>")
 set(destination "@staged_host_directory@")
 
 if(check_inputs)
-  foreach(input IN ITEMS "${player}" "@game_binary_directory@/@game_binary_name@.target" "${game}" ${runtime_dlls})
+  foreach(input IN ITEMS "${app}" "@game_binary_directory@/@game_binary_name@.target" "${game}" ${runtime_dlls})
     if(NOT EXISTS "${input}")
       message(FATAL_ERROR
-        "Missing Development player input '${input}'. Close the editor and run "
+        "Missing Development app input '${input}'. Close the editor and run "
         "'cmake --workflow --preset development-staged-game' before using Refresh & Play.")
     endif()
   endforeach()
   return()
 endif()
 
-file(COPY_FILE "${player}" "@IOJ_GAME_STAGE_EXECUTABLE@" ONLY_IF_DIFFERENT)
+file(COPY_FILE "${app}" "@IOJ_GAME_STAGE_EXECUTABLE@" ONLY_IF_DIFFERENT)
 execute_process(
   COMMAND "${CMAKE_COMMAND}" -E compare_files "${game}" "${destination}/@IOJ_GAME_DLL_NAME@"
   COMMAND_ERROR_IS_FATAL ANY
@@ -23,6 +23,6 @@ include("@PROJECT_SOURCE_DIR@/cmake/stage_runtime_dependencies.cmake")
 
 if("@UE_CONFIGURATION@" STREQUAL "Development")
   file(MAKE_DIRECTORY "@IOJ_UNREAL_PROJECT_DIR@/Saved")
-  file(COPY_FILE "@CMAKE_CURRENT_BINARY_DIR@/IojPlayer.path" "@IOJ_UNREAL_PROJECT_DIR@/Saved/IojPlayer.path"
+  file(COPY_FILE "@CMAKE_CURRENT_BINARY_DIR@/IojGame.path" "@IOJ_UNREAL_PROJECT_DIR@/Saved/IojGame.path"
     ONLY_IF_DIFFERENT)
 endif()

@@ -5,6 +5,7 @@ public class SpaceGame : ModuleRules
 {
     public SpaceGame(ReadOnlyTargetRules Target) : base(Target)
     {
+        ExtraRootPath = ("IojRepository", Target.ProjectFile!.Directory.ParentDirectory!.FullName);
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivatePCHHeaderFile = "Private/SpaceGamePCH.h";
         CppStandard = CppStandardVersion.Latest;
@@ -20,9 +21,7 @@ public class SpaceGame : ModuleRules
             "SandboxGameShared",
             "SandboxISMC",
             "SandboxShaders",
-            "NativeLevels",
-            "NativeProfiles",
-            "NativePresentation",
+            "Ioj",
             "SandboxUI",
             "Core",
             "CoreUObject",
@@ -51,19 +50,15 @@ public class SpaceGame : ModuleRules
             RuntimeDependencies.Add(hiveIcon);
         }
 
-        string repositoryRoot = Target.ProjectFile!.Directory.ParentDirectory!.FullName;
-        ExtraRootPath = ("IojRepository", repositoryRoot);
-        PublicIncludePaths.Add(Path.Combine(repositoryRoot, "native", "player", "include"));
-
         if (Target.Type == TargetType.Game)
         {
-            PrivateDefinitions.Add("IOJ_PLAYER_EXPORTS");
+            PrivateDefinitions.Add("IOJ_GAME_EXPORTS");
             PrivateDependencyModuleNames.Add("UELibrary");
         }
 
         if (Target.bBuildEditor)
         {
-            PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NativeSimulation" });
+            PrivateDependencyModuleNames.Add("UnrealEd");
         }
     }
 }
