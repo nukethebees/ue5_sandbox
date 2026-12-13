@@ -6,9 +6,5 @@ target_sources(native-gfx-tests
 target_link_libraries(native-gfx-tests
   PRIVATE
     ioj::gfx
-    GTest::gtest_main
 )
-ioj_enable_warnings(native-gfx-tests)
-ioj_apply_native_abi(native-gfx-tests)
-add_test(NAME native-gfx-tests COMMAND native-gfx-tests)
-set_tests_properties(native-gfx-tests PROPERTIES LABELS "unit;all;native;native-gfx")
+ioj_native_test(native-gfx-tests native-gfx)

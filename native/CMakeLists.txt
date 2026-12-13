@@ -71,6 +71,26 @@ if(IOJ_WITH_TRACY)
   ioj_unreal_output(Tracy TracyClient)
 endif()
 
+add_custom_target(native-tests
+  DEPENDS
+    codegen-tests
+    kernel-codegen-tests
+    native-soa-tests
+    sbx-mimalloc-tests
+    slate-codegen-tests
+    check-generated-code
+)
+set_property(TARGET native-tests PROPERTY FOLDER "Sandbox/Native/Tests")
+
+function(ioj_native_test target label)
+  target_link_libraries(${target} PRIVATE GTest::gtest_main)
+  ioj_enable_warnings(${target})
+  ioj_apply_native_abi(${target})
+  add_test(NAME ${target} COMMAND ${target})
+  set_tests_properties(${target} PROPERTIES LABELS "unit;all;native;${label}")
+  add_dependencies(native-tests ${target})
+endfunction()
+
 add_subdirectory(profiling)
 add_subdirectory(sbx_mimalloc)
 add_subdirectory(lispb)
@@ -88,33 +108,9 @@ add_subdirectory(simulation_benchmark)
 add_subdirectory(shaders)
 add_subdirectory(player)
 
-add_custom_target(native-tests
-  DEPENDS
-    codegen-tests
-    kernel-codegen-tests
-    native-core-tests
-    native-ismc-tests
-    native-gfx-tests
-    native-ui-tests
-    native-presentation-tests
-    native-profiles-tests
-    native-levels-tests
-    native-soa-tests
-    native-level-authoring-tests
-    native-level-parser-tests
-    native-simulation-tests
-    native-simulation-benchmark-tests
-    sandbox-s7-tests
-    native-s7-ast-tests
-    sbx-mimalloc-tests
-    slate-codegen-tests
-    check-generated-code
-)
 if(WIN32 AND TARGET SDL3::SDL3-static)
   add_subdirectory(player/tests)
-  add_dependencies(native-tests native-player-input-tests)
 endif()
-set_property(TARGET native-tests PROPERTY FOLDER "Sandbox/Native/Tests")
 
 # Apply privately after all native targets exist. The S7 wrapper is first-party, while
 # the two mimalloc objects compile the vendored allocator directly as C++.

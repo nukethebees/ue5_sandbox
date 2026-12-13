@@ -13,10 +13,7 @@ target_link_libraries(native-profiles-tests
     native-profiles
     native-presentation-bridge
     native-simulation
-    GTest::gtest_main
     sandbox::native_defaults
     ioj::test_pch
 )
-ioj_enable_warnings(native-profiles-tests)
-add_test(NAME native-profiles-tests COMMAND native-profiles-tests)
-set_tests_properties(native-profiles-tests PROPERTIES LABELS "unit;all;native;native-profiles")
+ioj_native_test(native-profiles-tests native-profiles)

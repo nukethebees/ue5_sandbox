@@ -1,5 +1,3 @@
-include(target_policy.cmake)
-
 add_library(native-simulation STATIC)
 
 target_sources(native-simulation

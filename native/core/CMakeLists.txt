@@ -82,10 +82,8 @@ target_sources(native-core-tests
     tests/vector_math_tests.cpp
     tests/vector3d_tests.cpp
 )
-ioj_enable_warnings(native-core-tests)
 
-add_test(NAME native-core-tests COMMAND native-core-tests)
-set_tests_properties(native-core-tests PROPERTIES LABELS "unit;all;native;native-core")
+ioj_native_test(native-core-tests native-core)
 
 target_link_libraries(native-core-tests
   PRIVATE
@@ -93,12 +91,9 @@ target_link_libraries(native-core-tests
     native-test-support
     sandbox::native_defaults
     ioj::test_pch
-    GTest::gtest_main
 )
 
 add_subdirectory(benchmarks)
-
-ioj_apply_native_abi(native-core-tests)
 
 add_library(structural-diff-reject-unsupported OBJECT EXCLUDE_FROM_ALL)
 target_sources(structural-diff-reject-unsupported

@@ -1,6 +1,10 @@
-add_native_simulation_test(native-simulation-tests)
+add_executable(native-simulation-tests)
+ioj_stage_runtime_dependencies(native-simulation-tests)
 target_link_libraries(native-simulation-tests
   PRIVATE
+    native-simulation
+    ioj::test_pch
+    native-level-authoring-s7
     native-test-support
     native-presentation
     native-presentation-bridge
@@ -47,12 +51,8 @@ target_sources(native-simulation-tests PRIVATE
   query_scratch_tests.cpp
   step_response_tests.cpp
 )
-set_tests_properties(native-simulation-tests PROPERTIES LABELS "unit;all;native;native-simulation")
+ioj_native_test(native-simulation-tests native-simulation)
 
-target_link_libraries(native-simulation-tests
-  PRIVATE
-    native-level-authoring-s7
-)
 target_compile_definitions(native-simulation-tests
   PRIVATE
     IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"

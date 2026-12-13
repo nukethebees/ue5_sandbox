@@ -12,11 +12,7 @@ target_link_libraries(native-levels-tests
   PRIVATE
     native-levels
     native-test-support
-    GTest::gtest_main
     ioj::test_pch
 )
-ioj_enable_warnings(native-levels-tests)
-ioj_apply_native_abi(native-levels-tests)
 
-add_test(NAME native-levels-tests COMMAND native-levels-tests)
-set_tests_properties(native-levels-tests PROPERTIES LABELS "unit;all;native;native-levels")
+ioj_native_test(native-levels-tests native-levels)
