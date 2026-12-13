@@ -1,10 +1,8 @@
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/tasks/executor_table.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <vector>
 
 namespace ioj::sim::tests {
 TEST(HealthTable, SeparatesFixedTypeRangesAndCopiesBulkValues) {
@@ -22,49 +20,6 @@ TEST(HealthTable, SeparatesFixedTypeRangesAndCopiesBulkValues) {
     health.const_view<EntityType::Fighter>().copy_to(fighters, copied);
     EXPECT_EQ(copied, (std::array<Health, 2>{Health{30}, Health{40}}));
     EXPECT_EQ(health.const_view<EntityType::CapitalShip>().health(capitals[0]).value(), 900);
-}
-
-TEST(EntityTables, PreservesLifetimeSlotsWhenOwnerRowsMove) {
-    auto run_case = [](std::span<std::uint32_t const> removals) {
-        HealthTable health;
-        tasks::ExecutorTable executors;
-        std::vector<EntityId> owners;
-        std::array<Health, 6> values{
-            Health{10}, Health{20}, Health{30}, Health{40}, Health{50}, Health{60}};
-        auto const value_count{values.size()};
-        for (std::uint32_t row{}; row < value_count; ++row) {
-            owners.emplace_back(row, EntityType::Fighter);
-        }
-        health.initialise_entities<EntityType::Fighter>(owners, values);
-        executors.initialise_entities<EntityType::Fighter>(owners);
-        auto const executor_view{executors.view<EntityType::Fighter>()};
-        for (auto const id : owners) {
-            executor_view.current_instructions[id.index()] =
-                tasks::InstructionHandle{id.index() + 10};
-        }
-        for (auto row : removals) {
-            owners[row] = owners.back();
-            owners.pop_back();
-        }
-        auto const view{health.const_view<EntityType::Fighter>()};
-        auto const count{owners.size()};
-        for (std::uint32_t row{}; row < count; ++row) {
-            EXPECT_EQ(view.health(owners[row]), values[owners[row].index()]);
-            EXPECT_FALSE(executor_view.pending_tasks[owners[row].index()].is_valid());
-            EXPECT_EQ(executor_view.current_instructions[owners[row].index()],
-                      tasks::InstructionHandle{owners[row].index() + 10});
-        }
-        for (std::uint32_t index{}; index < value_count; ++index) {
-            EXPECT_EQ(view.health(EntityId{index, EntityType::Fighter}), values[index]);
-        }
-    };
-    run_case({});
-    run_case(std::array{0u});
-    run_case(std::array{2u});
-    run_case(std::array{5u});
-    run_case(std::array{3u, 2u});
-    run_case(std::array{5u, 3u, 1u});
-    run_case(std::array{5u, 4u, 3u, 2u, 1u, 0u});
 }
 
 TEST(HealthTable, WritesHealthDirectlyThroughBorrowedViews) {

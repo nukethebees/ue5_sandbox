@@ -10,7 +10,6 @@ struct SPACEGAMEPRESENTATION_API FShipHealth {
     GENERATED_BODY()
 
     static constexpr int32 default_max_health{100};
-    static constexpr int32 upgraded_max_health{150};
 
     FShipHealth() = default;
     FShipHealth(int32 const health, int32 const max_health)
@@ -22,7 +21,6 @@ struct SPACEGAMEPRESENTATION_API FShipHealth {
 
     bool operator==(FShipHealth const& other) const noexcept = default;
 
-    void upgrade_max_health() { max_health = upgraded_max_health; }
     bool is_alive() const noexcept { return health > 0; }
 
     UPROPERTY(EditAnywhere, Category = "Health")

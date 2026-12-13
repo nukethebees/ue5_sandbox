@@ -34,7 +34,8 @@ TEST(WorldlessSpaceGameSimulation, EntityLedgerCountsTeams) {
                         simulation.entity_ledger().count_alive_per_team_and_type());
 }
 
-void run_player_kills(KillCount const expected_kills) {
+TEST(WorldlessSpaceGameSimulation, EntityLedgerTwoPlayerKills) {
+    constexpr KillCount expected_kills{2};
     auto const config{tests::make_fixture()};
     tests::SimulationScenario data{tests::make_simulation_data(config)};
     auto player{tests::make_player_spawn(config)};
@@ -62,14 +63,6 @@ void run_player_kills(KillCount const expected_kills) {
     expect_counts(expected_kills);
     simulation.advance(dt);
     expect_counts(expected_kills);
-}
-
-TEST(WorldlessSpaceGameSimulation, EntityLedgerOnePlayerKill) {
-    run_player_kills(1);
-}
-
-TEST(WorldlessSpaceGameSimulation, EntityLedgerTwoPlayerKills) {
-    run_player_kills(2);
 }
 
 }

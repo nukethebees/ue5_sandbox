@@ -2,12 +2,9 @@
 
 #include <ioj/sim/entities/health.h>
 
-#include <algorithm>
-
 namespace ioj::sim {
 struct ShipHealth {
     static constexpr Health default_max_health{100};
-    static constexpr Health upgraded_max_health{150};
 
     ShipHealth() = default;
     ShipHealth(Health const health_value, Health const maximum)
@@ -18,9 +15,7 @@ struct ShipHealth {
         , max_health{maximum} {}
 
     auto operator==(ShipHealth const&) const noexcept -> bool = default;
-    void upgrade_max_health() { max_health = upgraded_max_health; }
     auto is_alive() const noexcept -> bool { return sim::is_alive(health); }
-    void clamp_to_max() noexcept { health = std::min(health, max_health); }
 
     Health health{default_max_health};
     Health max_health{default_max_health};

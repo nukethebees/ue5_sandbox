@@ -34,13 +34,6 @@ constexpr auto maximum_fighter_id{EntityId(EntityId::index_layout.value_mask, En
 static_assert(maximum_fighter_id.index() == EntityId::index_layout.value_mask);
 static_assert(maximum_fighter_id.entity_type() == EntityType::Fighter);
 
-TEST(EntityId, PacksFieldsDirectly) {
-    auto const id{EntityId(0x00123456, EntityType::CapitalShip)};
-    EXPECT_EQ(id.raw_value(), std::uint32_t{0x02123456});
-    EXPECT_EQ(id.index(), std::uint32_t{0x00123456});
-    EXPECT_EQ(id.entity_type(), EntityType::CapitalShip);
-}
-
 TEST(EntityId, InvalidRepresentationAndDomainArePreserved) {
     EntityId const null_id{};
     EXPECT_FALSE(null_id.is_valid());

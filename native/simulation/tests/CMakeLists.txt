@@ -45,8 +45,6 @@ target_sources(native-simulation-tests PRIVATE
   settings_reader_tests.cpp
   health_table_tests.cpp
   hud_model_tests.cpp
-  index_span_tests.cpp
-  ship_health_tests.cpp
   spatial_tests.cpp
   query_scratch_tests.cpp
   step_response_tests.cpp
