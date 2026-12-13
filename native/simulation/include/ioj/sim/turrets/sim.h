@@ -53,39 +53,39 @@ struct Sim {
     void initialise(TurretSimConfig const& new_config, SimClock const& clock);
     void update_entity_lookup_table(EntityTables& tables, SimClock const& clock);
     void prepare_tick(EntityTables& tables, SimClock const& clock);
-    void think(ThinkingInputs const inputs);
-    void generate_fire_commands(ThinkingInputs const inputs);
-    void resolve_damage_events(ResolutionInputs const inputs);
-    void remove_entities(ResolutionCommitInputs const inputs);
+    void think(ThinkingInputs inputs);
+    void generate_fire_commands(ThinkingInputs inputs);
+    void resolve_damage_events(ResolutionInputs inputs);
+    void remove_entities(ResolutionCommitInputs inputs);
     void finish_action();
 
     /* **************************************** */
     // Spawning
     /* **************************************** */
-    auto register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_data,
+    auto register_turrets(LevelTurretSpawnEvents::CompactConstView spawn_data,
                           SpawnContext context,
                           EntityFrameChanges& changes) -> std::span<EntityId const>;
 
     /* **************************************** */
     // Searching
     /* **************************************** */
-    void perform_search(ThinkingInputs const inputs);
-    void refresh_target_data(ThinkingInputs const inputs);
+    void perform_search(ThinkingInputs inputs);
+    void refresh_target_data(ThinkingInputs inputs);
     void perform_search_on_slice(std::uint32_t begin,
                                  std::uint32_t end,
                                  float radius,
-                                 ThinkingInputs const inputs);
+                                 ThinkingInputs inputs);
 
     /* **************************************** */
     // Attacking
     /* **************************************** */
-    void fire_at_enemies(ThinkingInputs const inputs);
+    void fire_at_enemies(ThinkingInputs inputs);
     auto disengage_radius() const -> float;
 
     /* **************************************** */
     // Death handling
     /* **************************************** */
-    void handle_dead_entities(ResolutionCommitInputs const inputs);
+    void handle_dead_entities(ResolutionCommitInputs inputs);
 
     friend class InitialisationInterface;
     friend class PreparationInterface;

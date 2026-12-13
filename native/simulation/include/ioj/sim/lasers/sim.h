@@ -54,22 +54,22 @@ struct Sim {
     // Tick phases
     /* **************************************** */
     void initialise(LaserSimConfig const& new_config);
-    void commit_spawns(PreparationInputs const inputs);
-    void cleanup_entities(ResolutionCommitInputs const inputs);
-    void simulate(ActionInputs const inputs);
+    void commit_spawns(PreparationInputs inputs);
+    void cleanup_entities(ResolutionCommitInputs inputs);
+    void simulate(ActionInputs inputs);
     void finish_action();
 
     /* **************************************** */
     // Spawn preparation
     /* **************************************** */
     void preallocate_instances();
-    void process_pending_spawns(PreparationInputs const inputs);
+    void process_pending_spawns(PreparationInputs inputs);
 
     /* **************************************** */
     // Movement and collision
     /* **************************************** */
     void expire_instances(float dt, std::pmr::vector<LaserIndex>& pending_removals);
-    void handle_collisions(ActionInputs const inputs);
+    void handle_collisions(ActionInputs inputs);
     void remove_instances(std::span<LaserIndex const> indices);
 
     /* **************************************** */

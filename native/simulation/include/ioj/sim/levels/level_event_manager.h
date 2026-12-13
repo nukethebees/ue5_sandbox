@@ -50,9 +50,6 @@ class LevelEventManager {
         , preparation_events_{&memory}
         , tick_end_events_{&memory} {}
 
-    LevelEventManager(LevelEventManager&&) = default;
-    auto operator=(LevelEventManager&&) -> LevelEventManager& = default;
-
     /* **************************************** */
     // Definitions
     /* **************************************** */
