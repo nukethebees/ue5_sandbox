@@ -9,6 +9,8 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/soa_member_kind.h>
+#include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
 
@@ -52,14 +54,63 @@ class SingleAllocationLowering : public CppIRBuilder {
             .new_lines(1)
             .add(block_comment("****************************************"))
             .new_lines(1);
-        result.add(line_comment("Columns:")).new_lines(1);
-        for (auto const& column : model.columns) {
-            result.add(line_comment(std::format("{}: {}", column.name, type_spelling(column.type))))
-                .new_lines(1);
-        }
+        auto const count{ctx.declarations.items(soas.members[row]).size()};
+        result
+            .add(line_comment(
+                std::format("Columns ({} logical, {} physical):", count, model.columns.size())))
+            .new_lines(1);
+        describe_columns(ctx, schema, result, "");
         result.add(emit_single_allocation_container(ctx, model, source));
 
         return {result.build(), source.build()};
+    }
+
+  private:
+    void describe_columns(LoweringContext& ctx,
+                          DeclarationHandle schema,
+                          NodeListBuilder& result,
+                          std::string const& indent) {
+        auto const local{ctx.for_declaration(schema)};
+        auto const& soas{ctx.declarations.soas};
+        auto const& members{ctx.declarations.soa_members};
+        for (auto member : ctx.declarations.items(soas.members[schema])) {
+            auto label{indent + ctx.text(members.name[member]) + ":"};
+            if (members.kind[member] != SoaMemberKind::nested) {
+                result
+                    .add(line_comment(std::format(
+                        "{} {}", label, type_spelling(local.resolve(members.type[member])))))
+                    .new_lines(1);
+                continue;
+            }
+            auto const child{local.nested_declaration(member)};
+            if (auto const equivalent{soas.equivalent_type[child]}) {
+                auto const nested{ctx.for_declaration(child)};
+                label += std::format(" {}", type_spelling(nested.resolve(*equivalent)));
+                auto const fields{ctx.declarations.items(soas.members[child])};
+                std::string scalar;
+                for (auto field : fields) {
+                    if (members.kind[field] == SoaMemberKind::nested) {
+                        scalar.clear();
+                        break;
+                    }
+                    auto const type{type_spelling(nested.resolve(members.type[field]))};
+                    if (!scalar.empty() && scalar != type) {
+                        scalar.clear();
+                        break;
+                    }
+                    scalar = type;
+                }
+                if (!scalar.empty()) {
+                    result
+                        .add(
+                            line_comment(std::format("{} ({} x {})", label, fields.size(), scalar)))
+                        .new_lines(1);
+                    continue;
+                }
+            }
+            result.add(line_comment(label)).new_lines(1);
+            describe_columns(ctx, child, result, indent + "  ");
+        }
     }
 };
 

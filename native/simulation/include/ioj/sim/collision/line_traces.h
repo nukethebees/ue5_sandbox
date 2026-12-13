@@ -91,13 +91,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// starts_xs: float
-// starts_ys: float
-// starts_zs: float
-// ends_xs: float
-// ends_ys: float
-// ends_zs: float
+// Columns (2 logical, 6 physical):
+// starts: Vector3f (3 x float)
+// ends: Vector3f (3 x float)
 struct LineTraces
     : soa_storage_detail::OwnerRowOperations<
           LineTraces,

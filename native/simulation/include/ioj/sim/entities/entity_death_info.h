@@ -84,7 +84,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (4 logical, 4 physical):
 // reasons: DeathReason
 // victims: EntityId
 // killers: EntityId

@@ -81,7 +81,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // damaged_entities: EntityId
 // damage_amounts: std::int32_t
 // instigators: EntityId

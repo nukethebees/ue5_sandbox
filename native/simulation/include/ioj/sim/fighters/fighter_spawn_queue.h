@@ -101,14 +101,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (4 logical, 8 physical):
 // entity_indices: ioj::sim::LevelEntityRef
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// directions_xs: float
-// directions_ys: float
-// directions_zs: float
+// locations: Vector3f (3 x float)
+// directions: Vector3f (3 x float)
 // teams: ::ioj::Team
 struct FighterSpawnQueue
     : soa_storage_detail::OwnerRowOperations<

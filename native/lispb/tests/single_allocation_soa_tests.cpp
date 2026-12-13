@@ -246,6 +246,11 @@ TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
           (member first nested Rows)
           (member second nested Rows)))")};
     expect_contains_all(output, {"first_nested_wide_column{", "second_nested_wide_column{"});
+    expect_contains_all(output,
+                        {"// Columns (2 logical, 6 physical):",
+                         "// first:",
+                         "//   nested:",
+                         "//     wide: Aligned256"});
     expect_contains_none(
         output, {"last_column()", "GrandparentView_first", "GrandparentView_second_nested"});
     expect_contains_all(output, {"rows::Schema", "child::Schema", "second_nested_view.wide()"});

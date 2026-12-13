@@ -102,14 +102,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (4 logical, 8 physical):
 // entity_ids: EntityId
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// rotations_pitches: float
-// rotations_yaws: float
-// rotations_rolls: float
+// locations: Vector3f (3 x float)
+// rotations: Rotator3f (3 x float)
 // teams: ::ioj::Team
 struct CapitalEntityData
     : soa_storage_detail::OwnerRowOperations<

@@ -128,17 +128,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (9 logical, 15 physical):
 // sources: ioj::sim::LaserSource
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
-// rotations_pitches: float
-// rotations_yaws: float
-// rotations_rolls: float
-// velocities_xs: float
-// velocities_ys: float
-// velocities_zs: float
+// locations: Vector3f (3 x float)
+// rotations: Rotator3f (3 x float)
+// velocities: Vector3f (3 x float)
 // damages: std::int32_t
 // lifetimes_remaining: float
 // instigator_ids: EntityId

@@ -79,7 +79,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // deltas: ioj::PointsChange
 // teams: ::ioj::Team
 struct ChangePointsEvents

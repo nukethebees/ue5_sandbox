@@ -95,7 +95,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (5 logical, 5 physical):
 // names: lispb::StringId
 // registries: lispb::StringId
 // imports: lispb::HandleRange
@@ -176,7 +176,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // targets: lispb::ProjectModuleId
 // names: lispb::StringId
 // paths: lispb::StringId
@@ -256,7 +256,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // targets: lispb::ProjectModuleId
 // paths: lispb::StringId
 // roots: lispb::HandleRange

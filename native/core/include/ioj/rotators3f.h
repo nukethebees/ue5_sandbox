@@ -96,7 +96,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (3 logical, 3 physical):
 // pitches: float
 // yaws: float
 // rolls: float

@@ -85,10 +85,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// locations_xs: float
-// locations_ys: float
-// locations_zs: float
+// Columns (2 logical, 4 physical):
+// locations: Vector3f (3 x float)
 // entity_ids: EntityId
 struct MineEntities
     : soa_storage_detail::OwnerRowOperations<

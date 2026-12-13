@@ -91,13 +91,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
-// min_points_xs: float
-// min_points_ys: float
-// min_points_zs: float
-// max_points_xs: float
-// max_points_ys: float
-// max_points_zs: float
+// Columns (2 logical, 6 physical):
+// min_points: Vector3f (3 x float)
+// max_points: Vector3f (3 x float)
 struct WorldAABBs
     : soa_storage_detail::OwnerRowOperations<
           WorldAABBs,

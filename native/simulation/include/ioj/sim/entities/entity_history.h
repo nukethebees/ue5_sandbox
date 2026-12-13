@@ -93,7 +93,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (5 logical, 5 physical):
 // teams: ::ioj::Team
 // kills: ioj::KillCount
 // life_state: LifeState

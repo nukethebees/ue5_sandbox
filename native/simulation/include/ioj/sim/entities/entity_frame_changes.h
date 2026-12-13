@@ -97,7 +97,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (6 logical, 6 physical):
 // kinds: EntityFrameChangeKind
 // indices: std::uint32_t
 // locations: Vector3f

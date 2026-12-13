@@ -79,7 +79,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // first_entities: EntityId
 // second_entities: EntityId
 struct EntityEntityOverlaps
@@ -154,7 +154,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns:
+// Columns (2 logical, 2 physical):
 // entities: EntityId
 // static_geometry_indices: ioj::sim::collision::StaticGeometryIndex
 struct EntityStaticOverlaps
