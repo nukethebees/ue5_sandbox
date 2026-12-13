@@ -14,7 +14,11 @@ class InitialisationInterface {
     InitialisationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void initialise(PlayerSpawnData const& spawn, EntityTables& tables, EntityLedger& ledger, SimClock const& clock, float missile_cooldown) {
+    void initialise(PlayerSpawnData const& spawn,
+                    EntityTables& tables,
+                    EntityLedger& ledger,
+                    SimClock const& clock,
+                    float missile_cooldown) {
         simulation_.initialise(spawn, tables, ledger, clock, missile_cooldown);
     }
 

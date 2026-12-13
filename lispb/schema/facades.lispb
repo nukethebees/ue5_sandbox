@@ -17,7 +17,9 @@
     (method initialise void
       (parameter spawn (type-ref @player_spawn_data :suffix " const&"))
       (parameter tables (type-ref @entity_tables :suffix "&"))
-      (parameter ledger "EntityLedger&")))
+      (parameter ledger "EntityLedger&")
+      (parameter clock "SimClock const&")
+      (parameter missile_cooldown float)))
 
   (phase-interface PreparationInterface @player_sim
     (method prepare_tick void
