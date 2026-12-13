@@ -50,6 +50,90 @@ inline constexpr MinMax<ApplicationError> enum_range<ApplicationError>{
     ApplicationError::UnexpectedException,
 };
 
+struct LevelIndex;
+
+namespace detail {
+using LevelIndexBase = PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>{0}>;
+} // namespace detail
+
+struct LevelIndex : detail::LevelIndexBase {
+  public:
+    // Storage
+    using Base = detail::LevelIndexBase;
+    using packed_integer_tag = packed::ScalarTag;
+
+    // value
+    using value_type = std::uint16_t;
+    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{
+        {value_type{0}, value_type{65534}}};
+    static constexpr value_type invalid{value_type{65535}};
+
+    constexpr LevelIndex() noexcept = default;
+    constexpr explicit LevelIndex(value_type const value) noexcept
+        : Base{value} {}
+
+    [[nodiscard]] constexpr auto operator<=>(LevelIndex const&) const noexcept = default;
+
+    [[nodiscard]] static constexpr auto is_valid_value(value_type const) noexcept -> bool {
+        return true;
+    }
+
+    [[nodiscard]] constexpr auto value() const noexcept -> value_type {
+        return extract<decltype(value_layout)>();
+    }
+    constexpr void set_value(value_type const value) noexcept {
+        insert<decltype(value_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<LevelIndex>());
+
+struct LevelHandle;
+
+namespace detail {
+using LevelHandleBase = PackedValueBase<LevelHandle, PackedStorage<std::uint32_t, 32>{0}>;
+} // namespace detail
+
+struct LevelHandle : detail::LevelHandleBase {
+  public:
+    // Storage
+    using Base = detail::LevelHandleBase;
+    using packed_integer_tag = packed::IntegerTag;
+
+    // index
+    static constexpr PackedField<storage_type, std::uint16_t, 0, 16> index_layout{
+        {std::uint16_t{0}, std::uint16_t{65534}}};
+    static constexpr std::uint16_t index_invalid{std::uint16_t{65535}};
+
+    // generation
+    static constexpr PackedField<storage_type, std::uint16_t, 16, 16> generation_layout{};
+
+    constexpr LevelHandle() noexcept = default;
+    constexpr explicit LevelHandle(std::uint16_t const index_value,
+                                   std::uint16_t const generation_value) noexcept
+        : Base{static_cast<storage_type>(
+              packed_pack<decltype(index_layout)>(index_value) |
+              packed_pack<decltype(generation_layout)>(generation_value))} {}
+
+    [[nodiscard]] constexpr auto operator<=>(LevelHandle const&) const noexcept = default;
+
+    [[nodiscard]] constexpr auto index() const noexcept -> std::uint16_t {
+        return extract<decltype(index_layout)>();
+    }
+    constexpr void set_index(std::uint16_t const value) noexcept {
+        insert<decltype(index_layout)>(value);
+    }
+
+    [[nodiscard]] constexpr auto generation() const noexcept -> std::uint16_t {
+        return extract<decltype(generation_layout)>();
+    }
+    constexpr void set_generation(std::uint16_t const value) noexcept {
+        insert<decltype(generation_layout)>(value);
+    }
+};
+
+static_assert(valid_packed_value_layout<LevelHandle>());
+
 struct LaunchRequestIndex;
 
 namespace detail {
