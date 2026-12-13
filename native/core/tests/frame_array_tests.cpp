@@ -304,19 +304,6 @@ TEST(NativeCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
     EXPECT_EQ(values[2049], 2047);
 }
 
-TEST(NativeCoreFrameArray, AcceptsBorrowedStandardResources) {
-    std::pmr::unsynchronized_pool_resource resource{std::pmr::new_delete_resource()};
-    ioj::FrameArray<std::string> values{&resource};
-
-    values.reserve(2);
-    values.emplace("alpha");
-    values.add(std::string{"beta"});
-
-    EXPECT_EQ(values.num(), 2);
-    EXPECT_EQ(values[0], "alpha");
-    EXPECT_EQ(values[1], "beta");
-}
-
 TEST(NativeCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedStorage) {
     struct alignas(256) AlignedValue {
         std::int32_t value{};

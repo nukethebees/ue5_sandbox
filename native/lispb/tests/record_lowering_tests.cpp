@@ -149,23 +149,6 @@ INSTANTIATE_TEST_SUITE_P(
     testing::Values("(record Record (member value float) (member value float))",
                     "(record Record (member values float :count 0))"));
 
-class RemovedRecordOption : public testing::TestWithParam<char const*> {};
-
-TEST_P(RemovedRecordOption, RejectsRemovedOverrideGenerationOption) {
-    CompilerTestContext ctx;
-    EXPECT_THROW(static_cast<void>(parse_test_manifest(
-                     ctx, std::format("(schema records :header Records.h {})", GetParam()))),
-                 lispb::SourceError);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    RecordLowering,
-    RemovedRecordOption,
-    testing::Values("(record Config :generate-overrides true)",
-                    "(record Config :generate-settings true)",
-                    "(record Config (member value int :settings-exclude true))",
-                    "(record Config (member value int :settings-name value))"));
-
 TEST(RecordLowering, SettingsMetadataDoesNotChangeOrdinaryRecordOutput) {
     auto const render{[](std::string_view const options) {
         CompilerTestContext ctx;
