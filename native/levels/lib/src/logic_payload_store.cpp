@@ -9,13 +9,13 @@
 namespace ioj::levels {
 namespace {
 template <typename Ref, typename Payload, typename Kind>
-auto append(std::vector<Payload>& rows, Payload&& value, Kind kind) -> Ref {
+auto append(std::vector<Payload>& rows, auto&& value, Kind kind) -> Ref {
     auto const index{rows.size()};
     require(index <= Ref::index_layout.value_mask,
             "Level logic payload index exceeds its packed field");
 
     Ref const ref{static_cast<std::uint32_t>(index), kind};
-    rows.push_back(std::move(value));
+    rows.push_back(std::forward<decltype(value)>(value));
     return ref;
 }
 }
@@ -40,31 +40,31 @@ auto LogicPayloadStore::add(EntityReachedPositionExpr value) -> ExpressionRef {
         reached_position, std::move(value), EntityReachedPositionExpr::type());
 }
 auto LogicPayloadStore::add(TimerElapsedExpr value) -> ExpressionRef {
-    return append<ExpressionRef>(elapsed, std::move(value), TimerElapsedExpr::type());
+    return append<ExpressionRef>(elapsed, value, TimerElapsedExpr::type());
 }
 auto LogicPayloadStore::add(LatchedTrueExpr value) -> ExpressionRef {
-    return append<ExpressionRef>(latched_true, std::move(value), LatchedTrueExpr::type());
+    return append<ExpressionRef>(latched_true, value, LatchedTrueExpr::type());
 }
 auto LogicPayloadStore::add(LatchedFalseExpr value) -> ExpressionRef {
-    return append<ExpressionRef>(latched_false, std::move(value), LatchedFalseExpr::type());
+    return append<ExpressionRef>(latched_false, value, LatchedFalseExpr::type());
 }
 auto LogicPayloadStore::add(EntityKillsReachedExpr value) -> ExpressionRef {
     return append<ExpressionRef>(kills_reached, std::move(value), EntityKillsReachedExpr::type());
 }
 auto LogicPayloadStore::add(WinEffect value) -> EffectRef {
-    return append<EffectRef>(wins, std::move(value), EffectKind::Win);
+    return append<EffectRef>(wins, value, EffectKind::Win);
 }
 auto LogicPayloadStore::add(ChangePointsEffect value) -> EffectRef {
-    return append<EffectRef>(points_changes, std::move(value), EffectKind::ChangePoints);
+    return append<EffectRef>(points_changes, value, EffectKind::ChangePoints);
 }
 auto LogicPayloadStore::add(StopEffect) -> EffectRef {
     return EffectRef{0, EffectKind::Stop};
 }
 auto LogicPayloadStore::add(SpawnEffect value) -> EffectRef {
-    return append<EffectRef>(spawns, std::move(value), EffectKind::Spawn);
+    return append<EffectRef>(spawns, value, EffectKind::Spawn);
 }
 auto LogicPayloadStore::add(StartTimerEffect value) -> EffectRef {
-    return append<EffectRef>(timer_starts, std::move(value), EffectKind::StartTimer);
+    return append<EffectRef>(timer_starts, value, EffectKind::StartTimer);
 }
 
 auto LogicPayloadStore::contains(ExpressionRef ref) const -> bool {

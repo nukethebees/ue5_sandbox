@@ -29,13 +29,13 @@ struct NativeEndpoint {
         outgoing_.with_columns([](auto&... columns) { (columns.clear(), ...); });
     }
     void send_key(MenuKey value) { append(NativeMessageKind::Key, outgoing_.keys, value); }
-    void send_text(MenuText value) {
+    void send_text(MenuText&& value) {
         append(NativeMessageKind::Text, outgoing_.texts, std::move(value));
     }
     void send_pointer(MenuPointer value) {
         append(NativeMessageKind::Pointer, outgoing_.pointers, value);
     }
-    void present_menu(MenuPresentation const& state, std::optional<MenuUpdate> update = {}) {
+    void present_menu(MenuPresentation const& state, std::optional<MenuUpdate>&& update = {}) {
         append(NativeMessageKind::Menu, outgoing_.menus, state, std::move(update));
     }
     void close_pause(levels::ControlContext context) {
@@ -47,16 +47,16 @@ struct NativeEndpoint {
     void present_steering(std::optional<Vector2f> value) {
         append(NativeMessageKind::Steering, outgoing_.steering, value);
     }
-    void present_settings(SettingsPresentation value) {
+    void present_settings(SettingsPresentation&& value) {
         append(NativeMessageKind::Settings, outgoing_.settings, std::move(value));
     }
-    void present_catalog(presentation::LevelCatalog value) {
+    void present_catalog(presentation::LevelCatalog&& value) {
         append(NativeMessageKind::Catalog, outgoing_.catalogs, std::move(value));
     }
-    void present_profiles(presentation::ProfilePresentation value) {
+    void present_profiles(presentation::ProfilePresentation&& value) {
         append(NativeMessageKind::Profiles, outgoing_.profiles, std::move(value));
     }
-    void open_menu(std::string error) {
+    void open_menu(std::string&& error) {
         append(NativeMessageKind::OpenMenu, outgoing_.errors, std::move(error));
     }
     void initialize_level(LevelInitialization value) {
@@ -65,7 +65,7 @@ struct NativeEndpoint {
     void present_frame(LevelPresentation value) {
         append(NativeMessageKind::Frame, outgoing_.frames, value);
     }
-    void finish_level(LevelCompletion value) {
+    void finish_level(LevelCompletion&& value) {
         append(NativeMessageKind::Finish, outgoing_.completions, std::move(value));
     }
     void profile_result(profiles::CreateProfileResult value) {
@@ -74,8 +74,8 @@ struct NativeEndpoint {
     void apply_settings(ApplySettings value) {
         append(NativeMessageKind::ApplySettings, outgoing_.preferences, value);
     }
-    void show_error(std::string value) {
-        append(NativeMessageKind::Error, outgoing_.errors, std::move(value));
+    void show_error(std::string const& value) {
+        append(NativeMessageKind::Error, outgoing_.errors, value);
     }
     void present_keyboard(KeyboardLayout const& value) {
         append(NativeMessageKind::Keyboard, outgoing_.keyboards, value);
