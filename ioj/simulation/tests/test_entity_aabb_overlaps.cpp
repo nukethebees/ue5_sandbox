@@ -180,7 +180,6 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     std::array<EntityId, 2> nearby{};
     EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,
                                                          fixture.owners.player_spatial(),
-                                                         fixture.owners.ledger,
                                                          {{300.f, 0.f, 0.f}},
                                                          Team::Blue,
                                                          10.f,
@@ -202,7 +201,6 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
     fixture.owners.refresh(fixture.query_manager);
     EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,
                                                          fixture.owners.player_spatial(),
-                                                         fixture.owners.ledger,
                                                          {{300.f, 0.f, 0.f}},
                                                          Team::Blue,
                                                          20.f,

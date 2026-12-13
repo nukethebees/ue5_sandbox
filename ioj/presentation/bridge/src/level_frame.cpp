@@ -99,7 +99,7 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         [&](sim::EntityType type, std::span<sim::EntityId const> ids, HullDisplayRows& rows) {
             rows.set_num(static_cast<std::uint32_t>(ids.size()));
             auto const healths{tables.healths(type)};
-            auto const teams{view.entity_ledger().teams(type)};
+            auto const teams{tables.teams(type)};
             auto const output_healths{rows.healths()};
             auto const output_teams{rows.teams()};
             auto const count{ids.size()};
@@ -161,8 +161,7 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
         .events = frame_events(view.frame_events())};
     if (auto const* player{view.player()}) {
-        frame.player =
-            player_frame(*player, tables, view.entity_ledger().team(player->unique_entity_id));
+        frame.player = player_frame(*player, tables, tables.teams(PlayerShip).front());
     }
     return frame;
 }

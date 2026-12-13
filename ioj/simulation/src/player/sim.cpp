@@ -64,8 +64,11 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     middle_socket = spawn.middle_socket;
     laser_mode = spawn.laser_mode;
     max_health_ = spawn.health.max_health;
-    ledger.record_spawns(
-        EntityType::PlayerShip, spawn.team, spawn.health.health, {&unique_entity_id, 1});
+    ledger.record_spawns(tables.teams(),
+                         EntityType::PlayerShip,
+                         spawn.team,
+                         spawn.health.health,
+                         {&unique_entity_id, 1});
     tables.health(unique_entity_id) = spawn.health.health;
     state_.physical.velocity = Vector3f{};
     state_.resources.thrust_energy = config_.thrust_energy_max;

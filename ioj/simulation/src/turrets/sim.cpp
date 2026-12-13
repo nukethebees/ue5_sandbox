@@ -103,8 +103,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const spawn_
     }
 
     auto const new_entity_ids{entities_entity_ids.subspan(first_new_index, n_to_add)};
-    context.ledger.record_spawns(
-        EntityType::Turret, spawn_data_teams, spawn_data_healths, new_entity_ids);
+    context.ledger.record_spawns(context.tables.teams(),
+                                 EntityType::Turret,
+                                 spawn_data_teams,
+                                 spawn_data_healths,
+                                 new_entity_ids);
     EntityRuns const batch{new_entity_ids};
     context.tables.add_defaulted(batch);
     context.tables.scatter_health(batch, spawn_data_healths);
@@ -261,7 +264,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         entities.target_refresh_countdowns_periods()};
     auto const current_targets{entities.target_ids()};
     auto const locations{inputs.tables.locations(EntityType::Turret)};
-    auto const teams{inputs.ledger.teams(EntityType::Turret)};
+    auto const teams{inputs.tables.teams(EntityType::Turret)};
     auto const ids{entities.entity_ids()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
@@ -281,14 +284,8 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
             auto const turret_location{locations[i]};
             auto const this_team{teams[ids[i].index()]};
 
-            auto const target_count{
-                inputs.spatial_query_manager.collect_non_team_entities_in_range(inputs.tables,
-                                                                                inputs.player,
-                                                                                inputs.ledger,
-                                                                                turret_location,
-                                                                                this_team,
-                                                                                radius,
-                                                                                target_capacity)};
+            auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
+                inputs.tables, inputs.player, turret_location, this_team, radius, target_capacity)};
 
             // Each turret produces a differently sized candidate batch.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -366,7 +363,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         TickCountdownView<std::int16_t>{entities.laser_cooldowns(), cooldown_restart_ticks_}};
     auto const target_ids{entities.target_ids()};
     auto const locations{inputs.tables.locations(EntityType::Turret)};
-    auto const teams{inputs.ledger.teams(EntityType::Turret)};
+    auto const teams{inputs.tables.teams(EntityType::Turret)};
     auto const ids{entities.entity_ids()};
     auto const target_locations{entities.view_target_locations().resolve()};
     auto const fire_point_locations{entities.view_fire_point_locations().resolve()};

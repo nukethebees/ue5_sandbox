@@ -14,7 +14,6 @@ class FrameMemoryResource;
 
 namespace ioj::sim {
 class DamageQueue;
-class EntityLedger;
 struct EntityTables;
 struct EntityDeathInfo;
 struct EntityFrameChanges;
@@ -30,7 +29,6 @@ namespace ioj::sim::turrets {
 struct ThinkingInputs {
     EntityTables const& tables;
     PlayerSpatialData player;
-    EntityLedger const& ledger;
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;

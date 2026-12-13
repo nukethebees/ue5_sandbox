@@ -268,14 +268,11 @@ void LevelSim::advance_tick(float const tick_period) {
                     .scratch_resource = phase_memory,
                 });
 
-                spawn_manager_.queue_fighter_spawns(tick_period,
-                                                    entity_tables_,
-                                                    entity_ledger_,
-                                                    spatial_queries_.local_entity_bounds());
+                spawn_manager_.queue_fighter_spawns(
+                    tick_period, entity_tables_, spatial_queries_.local_entity_bounds());
 
                 turrets::ThinkingInputs const turret_inputs{entity_tables_,
                                                             read_access().player_spatial_data(),
-                                                            entity_ledger_,
                                                             clock_,
                                                             spatial_queries_,
                                                             lasers_simulation_,
@@ -283,7 +280,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .player = read_access().player_spatial_data(),
-                    .teams = entity_ledger_.teams(EntityType::Fighter),
+                    .teams = entity_tables_.teams(EntityType::Fighter),
                     .locations = entity_tables_.locations(EntityType::Fighter),
                     .clock = clock_,
                     .task_manager = task_manager_,
@@ -338,7 +335,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         frame_events_.player,
                         missiles_,
-                        entity_ledger_.team(player_ship_simulation_->unique_entity_id)};
+                        entity_tables_.teams(EntityType::PlayerShip).front()};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
                     track_player_movement(player_ship_simulation_->unique_entity_id,
                                           before,
@@ -350,7 +347,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         fighter_fire_ids,
                         entity_tables_,
-                        entity_ledger_.teams(EntityType::Fighter),
+                        entity_tables_.teams(EntityType::Fighter),
                     };
                     entity_tables_.for_each_motion(
                         [tick_period](auto block) { integrate_motion(block, tick_period); });
@@ -414,7 +411,8 @@ void LevelSim::advance_tick(float const tick_period) {
                     SANDBOX_PROFILE_SCOPE("LevelSim::advance::publish_entity_deaths");
                     auto const count{deaths.num() - first_death};
                     auto const tick{clock_.get_completed_ticks()};
-                    entity_ledger_.record_deaths(deaths.const_view(first_death, count), tick);
+                    entity_ledger_.record_deaths(
+                        entity_tables_.teams(), deaths.const_view(first_death, count), tick);
                     if (fighter_count != 0) {
                         task_manager_.unregister_dead_fighters(entity_ledger_);
                     }
@@ -446,7 +444,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
                     entity_tables_,
-                    entity_ledger_.teams(EntityType::Fighter),
+                    entity_tables_.teams(EntityType::Fighter),
                     clock_,
                     fighter_removals,
                     phase_memory};

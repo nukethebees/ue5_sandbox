@@ -36,7 +36,7 @@ static_assert(
     std::is_const_v<std::remove_reference_t<
         decltype(std::declval<EntityTables const&>().locations(EntityType::Turret).xs()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
-                  decltype(std::declval<EntityLedger const&>().teams(EntityType::Fighter)[0])>>);
+                  decltype(std::declval<EntityTables const&>().teams(EntityType::Fighter)[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<SimulationFrameEvents const&>().turret_changes.ids()[0])>>);
 static_assert(
@@ -365,7 +365,10 @@ TEST(IojSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumedEve
     simulation.advance(period);
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     auto const& ledger{simulation.entity_ledger()};
-    auto const teams{simulation.entity_ledger().teams(EntityType::CapitalShip)};
+    auto const teams{
+        simulation.entity_tables()
+            .teams(EntityType::CapitalShip)
+            .first(simulation.entity_ledger().issued_counts()[EntityType::CapitalShip])};
     EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(), events));
     EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
@@ -515,7 +518,10 @@ TEST(IojSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTermin
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
-    auto const teams{simulation.entity_ledger().teams(EntityType::CapitalShip)};
+    auto const teams{
+        simulation.entity_tables()
+            .teams(EntityType::CapitalShip)
+            .first(simulation.entity_ledger().issued_counts()[EntityType::CapitalShip])};
     EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(),
                                    std::array{second_spawn, first_spawn}));
@@ -789,7 +795,8 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     auto const rotations{health_table.orientations(EntityType::Turret).zs()};
     auto const turret_ids{turrets.entity_ids()};
     for (std::uint32_t i{}; i < turret_count; ++i) {
-        auto const rotated{simulation.entity_ledger().team(turret_ids[i]) == Team::Green};
+        auto const rotated{simulation.entity_tables().teams(
+                               EntityType::Turret)[turret_ids[i].index()] == Team::Green};
         EXPECT_EQ(health_table.health(turret_ids[i]).value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";
         EXPECT_NEAR(rotations[i], rotated ? 0.70710678f : 0.f, 1.e-6f)

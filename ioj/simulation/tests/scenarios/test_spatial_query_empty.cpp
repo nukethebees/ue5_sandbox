@@ -28,7 +28,6 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryEmptyBatchesAndWorld) {
     std::vector<EntityId> results{};
     auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables,
                                                                 owners.player_spatial(),
-                                                                owners.ledger,
                                                                 Vector3f{0.f, 0.f, 0.f},
                                                                 Team::Blue,
                                                                 1000.f,
@@ -54,7 +53,6 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryTeamAndInclusiveRadiusFiltering) 
     std::array<EntityId, 4> results;
     auto const count{queries.collect_non_team_entities_in_range(owners.entity_tables,
                                                                 owners.player_spatial(),
-                                                                owners.ledger,
                                                                 Vector3f{0.f, 0.f, 0.f},
                                                                 Team::Blue,
                                                                 1000.f,

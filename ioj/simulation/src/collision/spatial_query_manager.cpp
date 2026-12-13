@@ -8,7 +8,6 @@
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/entities/entity_access.h>
-#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
@@ -282,7 +281,6 @@ void SpatialQueryManager::sweep_closest_aabbs(
 auto SpatialQueryManager::collect_non_team_entities_in_range(
     EntityTables const& tables,
     PlayerSpatialData const& player,
-    EntityLedger const& ledger,
     Vector3f const& origin,
     Team const team,
     float const radius,
@@ -295,12 +293,14 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
 
     auto const& grid{collision_system_.uniform_grid_};
     validate_grid_for_range_query(grid, origin, radius);
+    auto const teams{tables.teams()};
     {
         SANDBOX_PROFILE_SCOPE(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(
             grid, tables, player, origin, radius, out_entities, [&](EntityId id) {
-                return !is_hull(id.entity_type()) || ledger.team(id) != team;
+                return !is_hull(id.entity_type()) ||
+                       teams[hull_layout.offsets[id.entity_type()] + id.index()] != team;
             });
     }
 }

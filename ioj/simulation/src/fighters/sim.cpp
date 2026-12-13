@@ -122,7 +122,11 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const spawns, PreparationInp
     }
 
     auto const entity_ids{new_data.entity_ids()};
-    inputs.ledger.record_spawns(EntityType::Fighter, teams, config_.settings.health, entity_ids);
+    inputs.ledger.record_spawns(inputs.entity_tables.teams(),
+                                EntityType::Fighter,
+                                teams,
+                                config_.settings.health,
+                                entity_ids);
     EntityRuns const batch{entity_ids};
     inputs.entity_tables.add_defaulted(batch);
     auto const healths{inputs.entity_tables.healths(EntityType::Fighter)};

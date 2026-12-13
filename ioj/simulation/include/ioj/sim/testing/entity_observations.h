@@ -15,14 +15,14 @@ struct EntityObservation {
     Health health{};
 };
 
-inline auto observe_entity(EntityTables const& tables, EntityLedger const& ledger, EntityId id)
+inline auto observe_entity(EntityTables const& tables, EntityId id)
     -> std::optional<EntityObservation> {
     if (!id.is_valid() || !tables.contains(id)) {
         return {};
     }
     auto const type{id.entity_type()};
     EntityObservation result{.location = tables.location(id),
-                             .team = is_hull(type) ? ledger.team(id) : Team::White,
+                             .team = is_hull(type) ? tables.teams(type)[id.index()] : Team::White,
                              .health = is_hull(type) ? tables.health(id) : Health{1}};
     if (is_moving(type)) {
         result.velocity = tables.velocity(id);
@@ -42,12 +42,13 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
             return {};
         }
         auto const& state{player->physical_state()};
-        return EntityObservation{Vector3f{state.transform.location},
-                                 Vector3f{state.velocity},
-                                 simulation.entity_ledger().team(id),
-                                 simulation.entity_tables().health(id)};
+        return EntityObservation{
+            Vector3f{state.transform.location},
+            Vector3f{state.velocity},
+            simulation.entity_tables().teams(EntityType::PlayerShip)[id.index()],
+            simulation.entity_tables().health(id)};
     }
-    return observe_entity(simulation.entity_tables(), simulation.entity_ledger(), id);
+    return observe_entity(simulation.entity_tables(), id);
 }
 
 inline auto observe_live_entity(LevelSim const& source, EntityId const id)

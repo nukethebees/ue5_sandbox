@@ -47,7 +47,7 @@ void EntityTables::scatter_health(EntityRuns const& batch, std::span<Health cons
     auto const values{health_.values()};
     for (auto const& run : batch.populated()) {
         assert(is_hull(run.type));
-        auto const offset{health_layout.offsets[run.type]};
+        auto const offset{hull_layout.offsets[run.type]};
         auto const count{static_cast<std::uint32_t>(run.ids.size())};
         for (std::uint32_t i{}; i < count; ++i) {
             values[offset + run.ids[i].index()] = input[run.caller_index(i)];
@@ -249,10 +249,6 @@ void gather_hulls(EntityRuns const& batch, std::span<Value> output, auto columns
 
 void gather_health(EntityTables const& tables, EntityRuns const& batch, std::span<Health> output) {
     gather_hulls(batch, output, [&](EntityType type) { return tables.healths(type); });
-}
-
-void gather_teams(EntityLedger const& ledger, EntityRuns const& batch, std::span<Team> output) {
-    gather_hulls(batch, output, [&](EntityType type) { return ledger.teams(type); });
 }
 
 void gather_orientations(EntityTables const& tables,

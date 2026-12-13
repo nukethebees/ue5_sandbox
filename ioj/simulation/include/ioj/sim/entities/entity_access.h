@@ -9,7 +9,6 @@
 #include <span>
 
 namespace ioj::sim {
-class EntityLedger;
 
 inline auto contains_entity(EntityTables const& tables, EntityId player_id, EntityId id) -> bool {
     return id.is_valid() &&
@@ -23,7 +22,7 @@ inline auto entity_location(EntityTables const& tables,
 }
 
 void gather_health(EntityTables const& tables, EntityRuns const& batch, std::span<Health> output);
-void gather_teams(EntityLedger const& ledger, EntityRuns const& batch, std::span<Team> output);
+
 void gather_orientations(EntityTables const& tables,
                          PlayerSpatialData const& player,
                          EntityRuns const& batch,

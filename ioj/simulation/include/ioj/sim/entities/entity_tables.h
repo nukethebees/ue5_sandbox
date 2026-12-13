@@ -5,6 +5,7 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/motion.h>
+#include <ioj/sim/entities/team_table.h>
 #include <ioj/sim/entities/turning_orientations.h>
 #include <ioj/sim/tasks/executor_table.h>
 
@@ -28,17 +29,25 @@ struct EntityTables {
         , turning_{memory}
         , fixed_{make_enum_array<EntityType>([&memory] { return Quaternion4fs{memory}; })}
         , health_{memory}
+        , teams_{memory}
         , dense_{make_enum_array<EntityType>([&memory] { return DenseOrder{memory}; })} {
-        health_.set_num(health_layout.capacity);
+        health_.set_num(hull_layout.capacity);
+        teams_.set_num(hull_layout.capacity);
+    }
+
+    auto teams(this auto& self) { return self.teams_.values(); }
+    auto teams(this auto& self, EntityType type) {
+        auto const count{is_hull(type) ? entity_lifetime_capacities[type] : 0u};
+        return self.teams().subspan(hull_layout.offsets[type], count);
     }
 
     auto health(this auto& self, EntityId id) -> decltype(auto) {
         assert(is_entity_identity_offset(id) && is_hull(id.entity_type()));
-        return self.health_.values()[health_layout.offsets[id.entity_type()] + id.index()];
+        return self.health_.values()[hull_layout.offsets[id.entity_type()] + id.index()];
     }
     auto healths(this auto& self, EntityType type) {
         auto const count{is_hull(type) ? entity_lifetime_capacities[type] : 0u};
-        return self.health_.values().subspan(health_layout.offsets[type], count);
+        return self.health_.values().subspan(hull_layout.offsets[type], count);
     }
     void scatter_health(EntityRuns const& batch, std::span<Health const> input);
 
@@ -158,19 +167,6 @@ struct EntityTables {
 
     tasks::ExecutorTable executors;
   private:
-    static constexpr auto health_layout{[] {
-        struct HealthLayout {
-            EntityTypeSizes offsets{};
-            std::uint32_t capacity{};
-        };
-        HealthLayout layout;
-        for (auto const type : entity_type_hull_values) {
-            layout.offsets[type] = layout.capacity;
-            layout.capacity += entity_lifetime_capacities[type];
-        }
-        return layout;
-    }()};
-
     void add_fighters(std::span<EntityId const> ids);
     void add_capitals(std::span<EntityId const> ids);
     void add_turrets(std::span<EntityId const> ids);
@@ -182,6 +178,7 @@ struct EntityTables {
     TurningOrientations turning_;
     EnumArray<Quaternion4fs, EntityType> fixed_;
     HealthTable health_;
+    TeamTable teams_;
     // Each type's add/remove functions select which columns share its simulation owner's order.
     EnumArray<DenseOrder, EntityType> dense_;
 };

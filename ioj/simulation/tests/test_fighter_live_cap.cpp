@@ -61,9 +61,9 @@ auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
 
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
     std::int32_t count{};
-    auto const& ledger{simulation.entity_ledger()};
+    auto const teams{simulation.entity_tables().teams(EntityType::Fighter)};
     for (auto const id : simulation.fighters().entities().entity_ids()) {
-        count += ledger.team(id) == team ? 1 : 0;
+        count += teams[id.index()] == team ? 1 : 0;
     }
 
     return count;

@@ -97,7 +97,9 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 
     auto const survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.num(), 1);
-    EXPECT_EQ(simulation.entity_ledger().team(survivors.entity_ids()[0]), Team::Blue);
+    EXPECT_EQ(
+        simulation.entity_tables().teams(EntityType::Turret)[survivors.entity_ids()[0].index()],
+        Team::Blue);
     EXPECT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);
     EXPECT_FALSE(survivors.target_ids()[0].is_valid());
 }

@@ -152,7 +152,7 @@ TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
     EXPECT_EQ(expressions.result(handles[2]), true);
     EXPECT_EQ(expressions.result(handles[3]), false);
 
-    ledger.record_spawns(EntityType::Fighter, Team::Red, Health{1}, entities);
+    ledger.record_spawns(tables.teams(), EntityType::Fighter, Team::Red, Health{1}, entities);
     EntityRuns const batch{entities};
     tables.add_defaulted(batch);
     for (auto const id : entities) {
@@ -165,7 +165,7 @@ TEST(Expressions, MixedPayloadIndicesWaitForFutureEntityDestruction) {
     deaths.add_defaulted(1);
     deaths.view().victims()[0] = entities[0];
     deaths.view().reasons()[0] = DeathReason::Combat;
-    ledger.record_deaths(deaths.const_view(), SimTick{22});
+    ledger.record_deaths(tables.teams(), deaths.const_view(), SimTick{22});
     timers.tick(1);
     expressions.evaluate({ledger, timers, entities, tables, {}, scratch});
     EXPECT_EQ(expressions.result(handles[3]), true);

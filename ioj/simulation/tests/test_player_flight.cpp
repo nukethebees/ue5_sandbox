@@ -96,7 +96,6 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     auto const count{simulation.spatial_query_manager().collect_non_team_entities_in_range(
         simulation.entity_tables(),
         simulation.read_access().player_spatial_data(),
-        simulation.entity_ledger(),
         {},
         Team::Red,
         5000.f,

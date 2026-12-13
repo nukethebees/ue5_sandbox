@@ -65,15 +65,16 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
 }
 
 TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
+    EntityTables indexes;
     EntityLedger ledger;
     EntityId attacker;
-    ledger.record_spawns(EntityType::Turret, Team::Red, Health{1}, {&attacker, 1});
+    ledger.record_spawns(indexes.teams(), EntityType::Turret, Team::Red, Health{1}, {&attacker, 1});
     EntityId victim;
-    ledger.record_spawns(EntityType::Fighter, Team::Blue, Health{1}, {&victim, 1});
+    ledger.record_spawns(indexes.teams(), EntityType::Fighter, Team::Blue, Health{1}, {&victim, 1});
     EntityId retired;
-    ledger.record_spawns(EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
+    ledger.record_spawns(
+        indexes.teams(), EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
 
-    EntityTables indexes{};
     std::array const fighters{victim};
     EntityRuns const batch{fighters};
     indexes.add_defaulted(batch);
@@ -116,6 +117,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
 
 TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     GameMemory memory{*std::pmr::get_default_resource()};
+    EntityTables indexes;
     EntityLedger ledger{memory};
     EXPECT_EQ(ledger.history().num(), entity_identity_capacity);
     EXPECT_EQ(memory.stats().live_allocation_count, 1);
@@ -125,7 +127,7 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     }
 
     EntityId killer;
-    ledger.record_spawns(EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
+    ledger.record_spawns(indexes.teams(), EntityType::Turret, Team::Green, Health{1}, {&killer, 1});
     EXPECT_EQ(killer, (EntityId{0, EntityType::Turret}));
     EXPECT_EQ(ledger.history_index(killer), entity_identity_offsets[EntityType::Turret]);
     EXPECT_EQ(ledger.kills(killer), 0);
@@ -133,7 +135,8 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     EXPECT_EQ(ledger.history_index(EntityId{1, EntityType::Turret}),
               EntityLedger::invalid_history_index);
     EntityId first_victim;
-    ledger.record_spawns(EntityType::CapitalShip, Team::Yellow, Health{1}, {&first_victim, 1});
+    ledger.record_spawns(
+        indexes.teams(), EntityType::CapitalShip, Team::Yellow, Health{1}, {&first_victim, 1});
 
     EntityDeathInfo deaths;
     deaths.add_defaulted(2);
@@ -144,14 +147,15 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
     rows.locations()[0] = {1.f, 2.f, 3.f};
     rows.victims()[1] = killer;
     rows.reasons()[1] = DeathReason::Unknown;
-    ledger.record_deaths(deaths.const_view(), SimTick{4});
+    ledger.record_deaths(indexes.teams(), deaths.const_view(), SimTick{4});
 
     EntityId second_victim;
-    ledger.record_spawns(EntityType::Fighter, Team::Blue, Health{1}, {&second_victim, 1});
+    ledger.record_spawns(
+        indexes.teams(), EntityType::Fighter, Team::Blue, Health{1}, {&second_victim, 1});
     deaths.set_num(1);
     rows = deaths.view();
     rows.victims()[0] = second_victim;
-    ledger.record_deaths(deaths.const_view(), SimTick{6});
+    ledger.record_deaths(indexes.teams(), deaths.const_view(), SimTick{6});
 
     EXPECT_EQ(ledger.kills(killer), 2u);
     EXPECT_EQ(ledger.count_alive(), 0);

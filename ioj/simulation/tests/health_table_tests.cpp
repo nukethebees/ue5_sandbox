@@ -75,7 +75,7 @@ TEST(EntityTables, PreservesDirectSlotsAcrossCompaction) {
     EXPECT_EQ(tables.healths(EntityType::Fighter).size(),
               entity_lifetime_capacities[EntityType::Fighter]);
     EXPECT_EQ(tables.health(second), Health{25});
-    EXPECT_EQ(owners.ledger.team(first), Team::Red);
+    EXPECT_EQ(tables.teams(EntityType::Fighter)[first.index()], Team::Red);
 }
 
 TEST(EntityTables, KeepsRetiredIdsInvalidAndOtherTypeHealthUnchanged) {

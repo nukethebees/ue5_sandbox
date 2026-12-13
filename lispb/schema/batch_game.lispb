@@ -116,6 +116,11 @@
     (member emission_directions nested @ioj_vectors_3f)
     (member sources array @laser_source)))
 
+(schema team_table
+  :header "ioj/simulation/include/ioj/sim/entities/team_table.h"
+  :namespace ioj::sim
+  (struct TeamTable (member values array @ioj_team)))
+
 (schema health_table
   :header "ioj/simulation/include/ioj/sim/entities/health_table.h"
   :namespace ioj::sim
@@ -141,6 +146,6 @@
   :namespace ioj::bridge
   (struct HullDisplayRows (member healths array @ioj_health) (member teams array @ioj_team)))
 
-(export health_table display_rows motion turning_orientations fighters_soa capital_ships_soa
-  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
-  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)
+(export team_table health_table display_rows motion turning_orientations fighters_soa
+  capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests
+  missile_entities mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

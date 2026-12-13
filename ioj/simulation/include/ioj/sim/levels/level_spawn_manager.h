@@ -30,7 +30,6 @@ struct Sim;
 namespace ioj::sim {
 class LevelEventManager;
 struct EntityTables;
-class EntityLedger;
 struct SpawnContext;
 
 struct EntityFrameChanges;
@@ -77,7 +76,6 @@ class LevelSpawnManager {
                        LevelSpawnContext const& level);
     void queue_fighter_spawns(float dt,
                               EntityTables const& tables,
-                              EntityLedger const& ledger,
                               collision::EntityAABBs const& bounds);
     void commit_carrier_launches(LevelSpawnContext const& level);
     auto entity_ids() const noexcept -> std::span<EntityId const> { return entity_ids_; }

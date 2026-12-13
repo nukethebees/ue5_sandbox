@@ -28,13 +28,14 @@ auto capital_id(LevelSim const& simulation, levels::LevelDefinition const& level
 auto first_wave_history(LevelSim const& simulation, std::uint32_t count, Team team) -> std::string {
     auto const& ledger{simulation.entity_ledger()};
     auto const history{ledger.history()};
+    auto const teams{simulation.entity_tables().teams(EntityType::Fighter)};
     auto const states{history.life_state()};
     auto const death_ticks{history.death_ticks()};
     std::string report;
     for (std::uint32_t i{}; i < count; ++i) {
         EntityId const id{i, EntityType::Fighter};
         auto const row{ledger.history_index(id)};
-        if (ledger.team(id) != team) {
+        if (teams[i] != team) {
             continue;
         }
 
@@ -95,8 +96,9 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         if (first_wave_issued == 0) {
             first_wave_issued = issued;
             if (issued != 0) {
-                EXPECT_EQ(std::ranges::count(simulation.entity_ledger().teams(EntityType::Fighter),
-                                             Team::Blue),
+                EXPECT_EQ(std::ranges::count(
+                              simulation.entity_tables().teams(EntityType::Fighter).first(issued),
+                              Team::Blue),
                           6);
                 EXPECT_EQ(count, issued);
             }
@@ -113,7 +115,7 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
             auto const launch{std::ranges::find(first_wave, ids[row], &Launch::id)};
             ASSERT_NE(launch, first_wave.end());
             if (size(tables.location(ids[row]) - launch->position) > clearance) {
-                auto const team{simulation.entity_ledger().team(ids[row])};
+                auto const team{tables.teams(EntityType::Fighter)[ids[row].index()]};
                 if (team == Team::Blue && !launch->departed) {
                     launch->departed = true;
                     ++blue_departures;

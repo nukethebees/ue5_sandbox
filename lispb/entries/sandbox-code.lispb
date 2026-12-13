@@ -109,6 +109,7 @@
 (import level-definition level_runtime_events_change_points_events level_spawn_tables)
 (import batch-game
   display_rows
+  team_table
   health_table
   motion
   turning_orientations

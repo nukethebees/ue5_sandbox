@@ -208,9 +208,9 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     EXPECT_EQ(tables.location(second).x(), 4.f);
     EXPECT_EQ(tables.location(fifth).x(), 5.f);
     EXPECT_TRUE(tables.healths(EntityType::Missile).empty());
-    EXPECT_TRUE(owners.ledger.teams(EntityType::Missile).empty());
+    EXPECT_TRUE(tables.teams(EntityType::Missile).empty());
     EXPECT_TRUE(tables.healths(EntityType::Mine).empty());
-    EXPECT_TRUE(owners.ledger.teams(EntityType::Mine).empty());
+    EXPECT_TRUE(tables.teams(EntityType::Mine).empty());
 }
 
 TEST(EntityTables, MixedRunsConstructSupportedPropertiesAndRemoveById) {
@@ -221,9 +221,13 @@ TEST(EntityTables, MixedRunsConstructSupportedPropertiesAndRemoveById) {
     MissileEntities missiles{memory};
     std::array<EntityId, 2> fighters;
     EntityId turret;
+    owners.ledger.record_spawns(tables.teams(),
+                                EntityType::Fighter,
+                                std::array{Team::Green, Team::Blue},
+                                Health{1},
+                                fighters);
     owners.ledger.record_spawns(
-        EntityType::Fighter, std::array{Team::Green, Team::Blue}, Health{1}, fighters);
-    owners.ledger.record_spawns(EntityType::Turret, Team::Red, Health{1}, {&turret, 1});
+        tables.teams(), EntityType::Turret, Team::Red, Health{1}, {&turret, 1});
     owners.turrets.add_defaulted(1);
     owners.turrets.view().entity_ids()[0] = turret;
     owners.fighters.add_defaulted(2);
@@ -241,9 +245,10 @@ TEST(EntityTables, MixedRunsConstructSupportedPropertiesAndRemoveById) {
     rotations.add({0, 0, 1, 0});
     tables.scatter_orientations(batch, rotations.const_view().resolve());
     std::array<Health, 3> health;
-    std::array<Team, 3> teams;
+    std::array const teams{tables.teams(EntityType::Fighter)[1],
+                           tables.teams(EntityType::Turret)[0],
+                           tables.teams(EntityType::Fighter)[0]};
     gather_health(owners.entity_tables, batch, health);
-    gather_teams(owners.ledger, batch, teams);
     EXPECT_EQ(health, (std::array{Health{20}, Health{30}, Health{40}}));
     EXPECT_EQ(teams, (std::array{Team::Blue, Team::Red, Team::Green}));
 

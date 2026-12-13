@@ -34,7 +34,8 @@ void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
 }
 
 template <typename Teams, typename Healths>
-void EntityLedger::record_spawns_impl(EntityType const type,
+void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
+                                      EntityType const type,
                                       Teams const& teams,
                                       Healths const& healths,
                                       std::span<EntityId> const ids) {
@@ -53,38 +54,45 @@ void EntityLedger::record_spawns_impl(EntityType const type,
 
     auto const history{
         history_.view(entity_identity_offsets[type] + issued, static_cast<HistoryIndex>(count))};
-    auto const history_teams{history.teams()};
+    auto const assigned{team_slots.subspan(hull_layout.offsets[type] + issued, count)};
     auto const life_states{history.life_state()};
 
     for (std::size_t index{}; index < count; ++index) {
         auto const alive{is_alive(healths[index])};
         auto const id{EntityId{issued++, type}};
         ids[index] = id;
-        history_teams[index] = teams[index];
+        assigned[index] = teams[index];
         life_states[index] = alive ? LifeState::Alive : LifeState::Unknown;
         statistics_.record_spawn(teams[index], type, alive);
     }
 }
-void EntityLedger::record_spawns(EntityType const type,
+void EntityLedger::record_spawns(std::span<Team> team_slots,
+                                 EntityType const type,
                                  std::span<Team const> const teams,
                                  std::span<Health const> const healths,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(type, teams, healths, ids);
+    record_spawns_impl(team_slots, type, teams, healths, ids);
 }
-void EntityLedger::record_spawns(EntityType const type,
+void EntityLedger::record_spawns(std::span<Team> team_slots,
+                                 EntityType const type,
                                  std::span<Team const> const teams,
                                  Health const health,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(type, teams, std::views::repeat(health, ids.size()), ids);
+    record_spawns_impl(team_slots, type, teams, std::views::repeat(health, ids.size()), ids);
 }
-void EntityLedger::record_spawns(EntityType const type,
+void EntityLedger::record_spawns(std::span<Team> team_slots,
+                                 EntityType const type,
                                  Team const team,
                                  Health const health,
                                  std::span<EntityId> const ids) {
-    record_spawns_impl(
-        type, std::views::repeat(team, ids.size()), std::views::repeat(health, ids.size()), ids);
+    record_spawns_impl(team_slots,
+                       type,
+                       std::views::repeat(team, ids.size()),
+                       std::views::repeat(health, ids.size()),
+                       ids);
 }
-void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
+void EntityLedger::record_deaths(std::span<Team const> teams,
+                                 EntityDeathInfo::CompactConstView const deaths,
                                  SimTick const tick) {
     auto const count{deaths.num()};
     auto const victims{deaths.victims()};
@@ -96,7 +104,6 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
     auto const death_ticks{history.death_ticks()};
     auto const death_locations{history.death_locations()};
     auto const kills{history.kills()};
-    auto const teams{history.teams()};
 
     for (std::uint32_t index{}; index < count; ++index) {
         auto const victim{victims[index]};
@@ -104,7 +111,10 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
 
         auto const alive{life_states[row] == LifeState::Alive};
         if (is_hull(victim.entity_type())) {
-            statistics_.record_death(teams[row], victim.entity_type(), alive);
+            statistics_.record_death(
+                teams[hull_layout.offsets[victim.entity_type()] + victim.index()],
+                victim.entity_type(),
+                alive);
         }
         life_states[row] = static_cast<LifeState>(reasons[index]);
         death_ticks[row] = tick;
@@ -116,7 +126,8 @@ void EntityLedger::record_deaths(EntityDeathInfo::CompactConstView const deaths,
         auto const killer_row{require_history_index(killer)};
         ++kills[killer_row];
         if (is_hull(killer.entity_type())) {
-            statistics_.record_kill(teams[killer_row]);
+            statistics_.record_kill(
+                teams[hull_layout.offsets[killer.entity_type()] + killer.index()]);
         }
     }
 }

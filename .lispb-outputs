@@ -223,6 +223,7 @@ ioj/simulation/include/ioj/sim/entities/entity_history.h	ioj-entity-history ioj_
 ioj/simulation/include/ioj/sim/entities/entity_life_state.h	ioj-entity-life-state ioj_entity_life_state	sandbox-code
 ioj/simulation/include/ioj/sim/entities/health_table.h	batch-game health_table	sandbox-code
 ioj/simulation/include/ioj/sim/entities/motion.h	batch-game motion	sandbox-code
+ioj/simulation/include/ioj/sim/entities/team_table.h	batch-game team_table	sandbox-code
 ioj/simulation/include/ioj/sim/entities/turning_orientations.h	batch-game turning_orientations	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h	timer-types timer_state	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/expr_handle.h	expression-handles expression_expr_handle	sandbox-code

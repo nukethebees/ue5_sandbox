@@ -19,7 +19,6 @@
 namespace ioj::sim {
 struct EntityTables;
 struct PlayerSpatialData;
-class EntityLedger;
 class LevelReadAccess;
 struct SpatialQueryManager;
 struct SpatialQueryManagerTestAccess;
@@ -89,7 +88,6 @@ struct SpatialQueryManager {
     /* **************************************** */
     auto collect_non_team_entities_in_range(EntityTables const& tables,
                                             PlayerSpatialData const& player,
-                                            EntityLedger const& ledger,
                                             Vector3f const& origin,
                                             Team team,
                                             float radius,

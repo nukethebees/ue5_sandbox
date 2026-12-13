@@ -27,6 +27,19 @@ inline auto concurrent_capacities(settings::EntityLimits const& limits) -> Entit
     return result;
 }
 
+inline constexpr auto hull_layout{[] {
+    struct HullLayout {
+        EntityTypeSizes offsets{};
+        std::uint32_t capacity{};
+    };
+    HullLayout layout;
+    for (auto const type : entity_type_hull_values) {
+        layout.offsets[type] = layout.capacity;
+        layout.capacity += entity_lifetime_capacities[type];
+    }
+    return layout;
+}()};
+
 inline constexpr EntityTypeSizes entity_identity_offsets{[] {
     EntityTypeSizes offsets;
     std::uint32_t offset{};

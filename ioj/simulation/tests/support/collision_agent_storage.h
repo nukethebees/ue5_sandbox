@@ -22,7 +22,7 @@ struct CollisionAgentStorage {
         advance_to(clock, SimulationPhase::Preparation);
         Health const health{health_value};
         EntityId id;
-        ledger.record_spawns(type, team, health, {&id, 1});
+        ledger.record_spawns(entity_tables.teams(), type, team, health, {&id, 1});
         switch (type) {
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
@@ -161,10 +161,10 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
 
         return EntityObservation{Vector3f{owners.player_transform.location},
                                  Vector3f{owners.player_velocity},
-                                 owners.ledger.team(id),
+                                 owners.entity_tables.teams(EntityType::PlayerShip)[id.index()],
                                  owners.entity_tables.health(id)};
     }
-    return sim::observe_entity(owners.entity_tables, owners.ledger, id);
+    return sim::observe_entity(owners.entity_tables, id);
 }
 
 inline auto observe_live_entity(CollisionAgentStorage const& source, EntityId const id)
