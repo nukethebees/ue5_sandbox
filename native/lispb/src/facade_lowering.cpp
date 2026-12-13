@@ -164,9 +164,12 @@ class FacadeLowering : public CppIRBuilder {
             add_method(method_schemas.access[schemas[i]].value_or(facades.method_access[row]),
                        methods[i]);
         }
+        std::vector<StringId> friend_names;
         for (auto const friend_name : decls.items(facades.friends[row])) {
-            private_nodes.add(
-                friend_declaration(store_text(ctx.text(friend_name)), facades.friend_kind[row]), 1);
+            friend_names.push_back(store_text(ctx.text(friend_name)));
+        }
+        if (!friend_names.empty()) {
+            private_nodes.add(friend_declaration(friend_names, facades.friend_kind[row]), 1);
         }
         auto class_nodes{node_list()};
         std::optional<Access> last_access;

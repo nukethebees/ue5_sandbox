@@ -192,7 +192,7 @@
         (parameter declaration "TemplateId" :default #cpp{{}}cpp#)
         (parameter export_specifier "StringId" :default #cpp{{}}cpp#))
       (method friend_declaration "NodeId"
-        (parameter name "StringId")
+        (parameter names "std::span<StringId const>")
         (parameter kind "RecordKind" :default #cpp{RecordKind::class_}cpp#)
         (parameter declaration "TemplateId" :default #cpp{{}}cpp#))
       (method using_declaration "NodeId"

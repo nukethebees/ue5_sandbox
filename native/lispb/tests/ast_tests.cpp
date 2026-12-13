@@ -69,9 +69,12 @@ TEST_F(AstTest, NodeListBuilderComposesSectionsAndSpacing) {
 }
 
 TEST_F(AstTest, RendersFriendDeclarations) {
-    expect_rendered(ir_.friend_declaration(ir_.strings.intern("FOwner")), "friend class FOwner;");
-    expect_rendered(ir_.friend_declaration(ir_.strings.intern("FValue"), RecordKind::struct_),
-                    "friend struct FValue;");
+    expect_rendered(ir_.friend_declaration(std::vector{ir_.strings.intern("FOwner"),
+                                                       ir_.strings.intern("sim::LevelSim")}),
+                    "friend class FOwner, sim::LevelSim;");
+    expect_rendered(
+        ir_.friend_declaration(std::vector{ir_.strings.intern("FValue")}, RecordKind::struct_),
+        "friend struct FValue;");
 }
 
 TEST_F(AstTest, RendersComments) {

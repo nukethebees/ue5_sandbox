@@ -22,7 +22,7 @@ class SpawnInterface {
         return simulation_.register_turrets(spawns, context, changes);
     }
 
-    friend class sim::LevelSpawnManager;
+    friend sim::LevelSpawnManager;
     Sim& simulation_;
 };
 } // namespace ioj::sim::turrets

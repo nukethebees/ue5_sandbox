@@ -23,7 +23,7 @@ class InitialisationInterface {
         simulation_.update_entity_lookup_table(entity_tables, clock);
     }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -34,7 +34,7 @@ class PreparationInterface {
 
     void prepare_tick(PreparationInputs const inputs) { simulation_.prepare_tick(inputs); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -49,7 +49,7 @@ class ThinkingInterface {
         simulation_.generate_fire_commands(inputs);
     }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -60,7 +60,7 @@ class ActionInterface {
 
     void apply_movement(ActionInputs const inputs) { simulation_.apply_movement(inputs); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -73,7 +73,7 @@ class ResolutionInterface {
         simulation_.resolve_damage_events(inputs);
     }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -88,7 +88,7 @@ class ResolutionCommitInterface {
 
     void finish_action() { simulation_.finish_action(); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 } // namespace ioj::sim::fighters

@@ -22,7 +22,7 @@ class InitialisationInterface {
         simulation_.initialise(spawn, tables, ledger, clock, missile_cooldown);
     }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -35,7 +35,7 @@ class PreparationInterface {
         simulation_.prepare_tick(dt, tables, clock);
     }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -48,7 +48,7 @@ class ThinkingInterface {
 
     void generate_fire_commands() { simulation_.generate_fire_commands(); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -59,7 +59,7 @@ class ActionInterface {
 
     void apply_movement(ActionInputs const inputs) { simulation_.apply_movement(inputs); }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 
@@ -72,7 +72,7 @@ class ResolutionInterface {
         simulation_.resolve_damage_events(inputs);
     }
 
-    friend struct sim::LevelSim;
+    friend sim::LevelSim;
     Sim& simulation_;
 };
 } // namespace ioj::sim::player

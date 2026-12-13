@@ -285,9 +285,12 @@ auto CppIR::forward_declaration(StringId name,
     return ir_detail::node(NodeKind::forward_declaration, index);
 }
 
-auto CppIR::friend_declaration(StringId name, RecordKind kind, TemplateId declaration) -> NodeId {
-    auto const index{friend_declaration_nodes_.name.size()};
-    friend_declaration_nodes_.name.push_back(name);
+auto CppIR::friend_declaration(std::span<StringId const> names,
+                               RecordKind kind,
+                               TemplateId declaration) -> NodeId {
+    auto const index{friend_declaration_nodes_.names.size()};
+    friend_declaration_nodes_.names.push_back(
+        ir::save_range(friend_declaration_nodes_.members, names));
     friend_declaration_nodes_.kind.push_back(kind);
     friend_declaration_nodes_.template_declaration.push_back(declaration);
     return ir_detail::node(NodeKind::friend_declaration, index);
@@ -602,7 +605,8 @@ void CppIR::clear() {
           forward_declaration_nodes_.kind,
           forward_declaration_nodes_.template_declaration,
           forward_declaration_nodes_.export_specifier);
-    clear(friend_declaration_nodes_.name,
+    clear(friend_declaration_nodes_.names,
+          friend_declaration_nodes_.members,
           friend_declaration_nodes_.kind,
           friend_declaration_nodes_.template_declaration);
     clear(using_declaration_nodes_.name,
