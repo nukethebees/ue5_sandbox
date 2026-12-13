@@ -75,29 +75,6 @@ Execution currently uses a tree walk. Template macros receive unevaluated forms.
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 
-## Linked SoA tables
-
-A schema can link local SoA owners using a stable key. See the [simulation tables](../../lispb/schema/batch_game.lispb).
-
-```lisp
-(linked-tables Catalog ItemId kind index
-  (table positions Positions dense PositionRow ids)
-  (table labels Labels indexed)
-  (key Station positions labels)
-  (key Marker positions))
-```
-
-Include the key definition and `ioj/linked_rows.h` in the schema prelude. The key exposes a category enum through `kind()` and a category-local slot through `index()`. Insert consecutive slots starting at zero per category. Retire each live key once. Slots are never reused.
-
-| Layout | Storage and lifetime |
-| --- | --- |
-| `dense` | One packed table across categories. Each moved key's lookup entry is repaired independently on retirement. |
-| `external` | The caller appends the primary rows and passes the owner to insertion and retirement. The generated code links the rows and compacts the owner on retirement. |
-| `blocked` | One allocation with a size and capacity per category. Retirement compacts only that category's block. |
-| `indexed` | One allocation with permanent category-local slots. |
-
-Supply a row type and reverse key column for each compacting table. List the primary table first in each key declaration. Borrow views only between structural changes.
-
 ## S7 records and settings
 
 ```lisp

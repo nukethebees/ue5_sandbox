@@ -8,33 +8,7 @@
 #include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/schema_range.h>
 
-#include <optional>
-#include <string>
-#include <vector>
-
 namespace lispb {
-
-struct LinkedTable {
-    std::string name;
-    TypeRefId type;
-    TypeRefId row;
-    std::string reverse;
-    enum class Layout { Dense, External, Blocked, Indexed } layout;
-};
-
-struct LinkedCategory {
-    std::string name;
-    std::vector<std::size_t> tables;
-};
-
-struct LinkedTables {
-    std::string name;
-    TypeRefId key;
-    std::string category;
-    std::string index;
-    std::vector<LinkedTable> tables;
-    std::vector<LinkedCategory> categories;
-};
 
 struct NormalModuleSchemas {
 
@@ -46,7 +20,6 @@ struct NormalModuleSchemas {
     [[nodiscard]] auto index(ModuleHandle id) const -> std::uint32_t;
     void clear();
 
-    Column<LinkedTables> links;
     Column<ModuleSettingsId> settings;
     Column<SchemaRange<DeclarationHandle>> declarations;
     Column<std::uint8_t> s7_constructors;

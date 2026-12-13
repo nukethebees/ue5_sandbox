@@ -1675,114 +1675,6 @@ auto SchemaAnalyzer::analyze_normal_declaration(Declarations& declarations,
     syntax_.fail(form, std::format("unknown normal module declaration '{}'", head));
 }
 
-void SchemaAnalyzer::analyze_links(Declarations& declarations,
-                                   FormId form,
-                                   LinkedTables& links,
-                                   std::vector<DeclarationHandle>& output) {
-    auto const& syntax{syntax_};
-    auto const args{syntax.children(form)};
-    if (args.size() < 7) {
-        syntax.fail(
-            form, "expected linked-tables name, key, category field, index field, tables and keys");
-    }
-    auto const name{[&](FormId id) {
-        static_cast<void>(syntax.identifier(id, "linked table identifier"));
-        return std::string{syntax.text(id)};
-    }};
-    links.name = name(args[1]);
-    links.key = analyze_type_ref(declarations, args[2]);
-    links.category = name(args[3]);
-    links.index = name(args[4]);
-    for (auto clause : args.subspan(5)) {
-        auto const parts{syntax.children(clause)};
-        auto const head{syntax.head(clause)};
-        if (head == "table" && (parts.size() == 4 || parts.size() == 6)) {
-            auto const field{name(parts[1])};
-            if (std::ranges::find(links.tables, field, &LinkedTable::name) != links.tables.end()) {
-                syntax.fail(clause, "duplicate table");
-            }
-            auto const layout{syntax.text(parts[3])};
-            if ((layout == "dense" || layout == "external" || layout == "blocked") &&
-                parts.size() == 6) {
-                auto policy{LinkedTable::Layout::Dense};
-                if (layout == "external") {
-                    policy = LinkedTable::Layout::External;
-                } else if (layout == "blocked") {
-                    policy = LinkedTable::Layout::Blocked;
-                }
-                links.tables.push_back({field,
-                                        analyze_type_ref(declarations, parts[2]),
-                                        analyze_type_ref(declarations, parts[4]),
-                                        name(parts[5]),
-                                        policy});
-            } else if (layout == "indexed" && parts.size() == 4) {
-                links.tables.push_back({field,
-                                        analyze_type_ref(declarations, parts[2]),
-                                        {},
-                                        {},
-                                        LinkedTable::Layout::Indexed});
-            } else {
-                syntax.fail(clause,
-                            "expected dense, external or blocked with row type and reverse column, "
-                            "or indexed");
-            }
-        } else if (head == "key" && parts.size() >= 3) {
-            LinkedCategory category{name(parts[1]), {}};
-            if (std::ranges::find(links.categories, category.name, &LinkedCategory::name) !=
-                links.categories.end()) {
-                syntax.fail(clause, "duplicate key category");
-            }
-            for (auto member : parts.subspan(2)) {
-                auto const it{std::ranges::find(links.tables, name(member), &LinkedTable::name)};
-                if (it == links.tables.end()) {
-                    syntax.fail(member, "unknown linked table");
-                }
-                auto const index{static_cast<std::size_t>(it - links.tables.begin())};
-                if (std::ranges::find(category.tables, index) != category.tables.end()) {
-                    syntax.fail(member, "duplicate table membership");
-                }
-                category.tables.push_back(index);
-            }
-            auto& members{declarations.soa_members};
-            std::vector<SoaMemberId> columns;
-            auto column = [&](std::string const& field, TypeRefId type) {
-                auto const id{members.append()};
-                members.name[id] = declarations.strings().intern(field);
-                members.kind[id] = SoaMemberKind::array;
-                members.type[id] = type;
-                columns.push_back(id);
-            };
-            for (auto index : category.tables) {
-                auto const& table{links.tables[index]};
-                if (table.layout == LinkedTable::Layout::External && !columns.empty()) {
-                    syntax.fail(clause, "external storage must be the primary table");
-                }
-                if (table.layout == LinkedTable::Layout::Blocked && columns.empty()) {
-                    syntax.fail(clause,
-                                "blocked storage requires a primary dense or external table");
-                }
-                if (table.layout != LinkedTable::Layout::Indexed) {
-                    column(table.name, table.row);
-                }
-            }
-            if (columns.empty()) {
-                column("keys", links.key);
-            }
-            auto& soas{declarations.soas};
-            auto const lookup{soas.append()};
-            soas.name[lookup] = declarations.strings().intern(category.name + "Lookup");
-            soas.members[lookup] = declarations.range(columns);
-            output.push_back(lookup);
-            links.categories.push_back(std::move(category));
-        } else {
-            syntax.fail(clause, "expected (table name type layout) or (key category tables...)");
-        }
-    }
-    if (links.categories.empty()) {
-        syntax.fail(form, "missing key categories");
-    }
-}
-
 auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId const form)
     -> ModuleHandle {
     auto const head{syntax_.head(form)};
@@ -1808,7 +1700,6 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
                          "tagged-union",
                          "struct",
                          "layout",
-                         "linked-tables",
                          "facade"});
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};
@@ -1820,14 +1711,6 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
         for (auto const declaration_id : fields.declarations()) {
             try {
                 auto const declaration{declaration_id};
-                if (syntax_.head(declaration) == "linked-tables") {
-                    auto& links{modules.links[module_index]};
-                    if (!links.name.empty()) {
-                        syntax_.fail(declaration, "duplicate linked-tables declaration");
-                    }
-                    analyze_links(declarations, declaration, links, module_declarations);
-                    continue;
-                }
                 module_declarations.push_back(
                     analyze_normal_declaration(declarations, declaration));
             } catch (lispb::SourceError const& error) {
