@@ -1,11 +1,13 @@
-#include <ioj/presentation/explosions.h>
-
+#include <ioj/duration.h>
+#include <ioj/presentation/explosion_effects.h>
 #include <ioj/sim/levels/blast_kind.h>
+#include <ioj/sim/sim_clock.h>
+#include <ioj/sim/sim_time.h>
+#include <ioj/sim/tick_count.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
 #include <cassert>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -18,8 +20,8 @@ ExplosionEffects::ExplosionEffects(std::pmr::memory_resource& memory)
     , spawns_{&memory}
     , ranges_{&memory} {}
 
-void ExplosionEffects::initialize(settings::Presentation const& styles, double tick_period) {
-    tick_period_ = tick_period;
+void ExplosionEffects::initialize(settings::Presentation const& styles,
+                                  sim::SimClock const& clock) {
     configuration_count_ = 0;
     pattern_.clear();
     pending_.clear();
@@ -32,7 +34,7 @@ void ExplosionEffects::initialize(settings::Presentation const& styles, double t
         add_configuration(styles.capital_ships.main_death_explosion);
     styles_[ExplosionStyle::Mine] = add_configuration(styles.mine_explosion);
     styles_[ExplosionStyle::Missile] = add_configuration(styles.missile_explosion);
-    prepare_capital(styles.capital_ships);
+    prepare_capital(clock, styles.capital_ships);
 }
 
 auto ExplosionEffects::configurations() const -> std::span<ExplosionConfiguration const> {
@@ -56,13 +58,15 @@ auto ExplosionEffects::add_configuration(settings::ExplosionEffect const& style)
     return ExplosionStyleIndex{static_cast<std::uint32_t>(configuration_count_++)};
 }
 
-void ExplosionEffects::append(sim::SimTick spawn_tick, ExplosionSpawn spawn) {
+void ExplosionEffects::append(sim::SimClock const& clock,
+                              sim::SimTick spawn_tick,
+                              ExplosionSpawn spawn) {
     if (!spawn.configuration.is_valid()) {
         return;
     }
 
     auto const spawn_time{
-        static_cast<float>(static_cast<double>(spawn_tick.value()) * tick_period_)};
+        static_cast<float>(sim::simulation_time(spawn_tick, clock.tick_period()))};
     spawns_.push_back(spawn);
     if (ranges_.empty() || ranges_.back().spawn_time != spawn_time) {
         ranges_.push_back({spawns_.size(), spawn_time});
@@ -71,12 +75,12 @@ void ExplosionEffects::append(sim::SimTick spawn_tick, ExplosionSpawn spawn) {
     }
 }
 
-void ExplosionEffects::flush_through(sim::SimTick tick) {
+void ExplosionEffects::flush_through(sim::SimClock const& clock, sim::SimTick tick) {
     while (!pending_.empty() && pending_.front().spawn_tick <= tick) {
         std::pop_heap(pending_.begin(), pending_.end(), Pending::later);
         auto const entry{pending_.back()};
         pending_.pop_back();
-        append(entry.spawn_tick, entry.spawn);
+        append(clock, entry.spawn_tick, entry.spawn);
     }
 }
 
@@ -92,12 +96,13 @@ void ExplosionEffects::schedule_capital(sim::SimTick death_tick, Vector3f locati
     }
 }
 
-void ExplosionEffects::prepare_capital(settings::CapitalPresentation const& capital) {
-    auto const add_burst{[this](double delay, Vector3f offset, ExplosionStyleIndex style) {
-        auto const rounded{std::ceil(delay / tick_period_)};
-        using Tick = sim::SimTick::value_type;
-        if (rounded < std::ldexp(1.0, std::numeric_limits<Tick>::digits)) {
-            pattern_.push_back({sim::SimTick{static_cast<Tick>(rounded)}, offset, style});
+void ExplosionEffects::prepare_capital(sim::SimClock const& clock,
+                                       settings::CapitalPresentation const& capital) {
+    auto const add_burst{[this, &clock](double delay, Vector3f offset, ExplosionStyleIndex style) {
+        auto const ticks{
+            sim::try_duration_to_tick_period(clock.tick_rate(), Duration::make(delay))};
+        if (ticks) {
+            pattern_.push_back({sim::TickCount{ticks->get()}, offset, style});
         }
     }};
     std::minstd_rand random;
@@ -126,12 +131,12 @@ void ExplosionEffects::prepare_capital(settings::CapitalPresentation const& capi
     }
 }
 
-auto ExplosionEffects::update(sim::SimTick completed_tick, FrameEvents const& events)
+auto ExplosionEffects::update(sim::SimClock const& clock, FrameEvents const& events)
     -> ExplosionFrameView {
     spawns_.clear();
     ranges_.clear();
 
-    flush_through(events.base_tick);
+    flush_through(clock, events.base_tick);
     auto tick{events.base_tick.value()};
     std::size_t death_index{};
     std::size_t explosion_index{};
@@ -145,13 +150,13 @@ auto ExplosionEffects::update(sim::SimTick completed_tick, FrameEvents const& ev
                 case Mine:
                     break;
                 case PlayerShip:
-                    append(death_tick, {location, styles_[ExplosionStyle::PlayerDeath]});
+                    append(clock, death_tick, {location, styles_[ExplosionStyle::PlayerDeath]});
                     break;
                 case Fighter:
-                    append(death_tick, {location, styles_[ExplosionStyle::FighterDeath]});
+                    append(clock, death_tick, {location, styles_[ExplosionStyle::FighterDeath]});
                     break;
                 case Turret:
-                    append(death_tick, {location, styles_[ExplosionStyle::TurretDeath]});
+                    append(clock, death_tick, {location, styles_[ExplosionStyle::TurretDeath]});
                     break;
                 case CapitalShip:
                     schedule_capital(death_tick, location);
@@ -163,14 +168,12 @@ auto ExplosionEffects::update(sim::SimTick completed_tick, FrameEvents const& ev
             auto const style{
                 styles_[event.configuration == sim::BlastKind::Mine ? ExplosionStyle::Mine
                                                                     : ExplosionStyle::Missile]};
-            append(death_tick, {event.location, style});
+            append(clock, death_tick, {event.location, style});
         }
-        flush_through(death_tick);
+        flush_through(clock, death_tick);
     }
-    flush_through(completed_tick);
+    flush_through(clock, clock.get_completed_ticks());
 
-    return {static_cast<float>(static_cast<double>(completed_tick.value()) * tick_period_),
-            spawns_,
-            ranges_};
+    return {static_cast<float>(clock.simulation_time()), spawns_, ranges_};
 }
 }

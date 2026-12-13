@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/gfx/explosion_packets.h>
+#include <ioj/gfx/explosion_frame_view.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
 #include <ioj/presentation/hud_changes.h>

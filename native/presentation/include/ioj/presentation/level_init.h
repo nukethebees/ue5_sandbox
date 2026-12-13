@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/gfx/explosion_packets.h>
+#include <ioj/gfx/explosion_configuration.h>
 #include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/presentation_mode.h>

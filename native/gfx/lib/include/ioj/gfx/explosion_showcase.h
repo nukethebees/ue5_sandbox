@@ -1,6 +1,11 @@
 #pragma once
 
-#include <ioj/gfx/explosion_packets.h>
+#include <ioj/gfx/explosion_configuration.h>
+#include <ioj/gfx/explosion_frame_view.h>
+#include <ioj/gfx/explosion_spawn.h>
+#include <ioj/gfx/explosion_spawn_range.h>
+#include <ioj/gfx/explosion_style_index.h>
+#include <ioj/settings/explosion_effect.h>
 
 #include <array>
 #include <cstddef>

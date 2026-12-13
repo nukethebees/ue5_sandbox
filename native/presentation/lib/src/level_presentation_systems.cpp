@@ -9,7 +9,7 @@
 namespace ioj::presentation {
 void LevelPresentationSystems::initialize(levels::LevelDefinition const& definition,
                                           levels::LaunchOptions const& options,
-                                          double const tick_period,
+                                          sim::SimClock const& clock,
                                           float const observer_speed,
                                           LevelInit& init,
                                           LevelFrame& frame) {
@@ -19,7 +19,7 @@ void LevelPresentationSystems::initialize(levels::LevelDefinition const& definit
 
     mode_ = Mode::Visual;
     auto const& settings{definition.settings()};
-    explosions_.initialize(settings.presentation, tick_period);
+    explosions_.initialize(settings.presentation, clock);
     init.explosion_configurations = explosions_.configurations();
     initialize_sparks(settings.presentation);
     initialize_hud(settings.hud, frame);
@@ -31,14 +31,14 @@ void LevelPresentationSystems::initialize(levels::LevelDefinition const& definit
     }
 }
 
-void LevelPresentationSystems::update(sim::SimTick const completed_ticks,
+void LevelPresentationSystems::update(sim::SimClock const& clock,
                                       double const seconds,
                                       LevelFrame& frame) {
     if (mode_ == Mode::SimulationOnly) {
         return;
     }
 
-    frame.explosions = explosions_.update(completed_ticks, frame.events);
+    frame.explosions = explosions_.update(clock, frame.events);
     frame.sparks = update_sparks(static_cast<float>(seconds), frame.events);
     update_hud(seconds, frame);
     if (mode_ == Mode::VisualWithCamera) {
