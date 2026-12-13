@@ -237,12 +237,6 @@ template <typename T, std::size_t N>
     }
     return a;
 }
-template <typename T, std::size_t N>
-[[nodiscard]] constexpr auto clamped(Vector<T, N> const value,
-                                     Vector<T, N> const minimum,
-                                     Vector<T, N> const maximum) noexcept -> Vector<T, N> {
-    return component_min(component_max(value, minimum), maximum);
-}
 template <std::floating_point T, std::size_t N>
 [[nodiscard]] auto move_towards(Vector<T, N> const current,
                                 Vector<T, N> const target,

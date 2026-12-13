@@ -27,23 +27,6 @@ namespace ioj::sim::collision {
 /* **************************************** */
 // Construction and lifecycle
 /* **************************************** */
-void CollisionUniformGrid::reset() {
-    spec_ = {};
-
-    auto& storage{entity_storage_};
-    storage.cell_offsets.clear();
-    storage.cell_counts.clear();
-    storage.non_empty_cell_indices.clear();
-    storage.entities.clear();
-    storage.aabbs.reset();
-    storage.cell_write_indices.clear();
-    storage.rebuild_entity_data.reset();
-    for (auto& rows : storage.entity_row_to_aabb_row) {
-        rows.clear();
-    }
-
-    static_storage_.reset();
-}
 
 /* **************************************** */
 // Grid spec

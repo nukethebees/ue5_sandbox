@@ -87,20 +87,13 @@ void normalize(Quaternion<T>& value) noexcept {
     }
     value = value * (T{1} / std::sqrt(squared));
 }
-// Require a unit quaternion for rotation and inverse rotation.
+// Require a unit quaternion for rotation.
 template <std::floating_point T>
 [[nodiscard]] constexpr auto rotate_vector(Quaternion<T> const orientation,
                                            Vector<T, 3> const value) noexcept -> Vector<T, 3> {
     Vector<T, 3> const axis{orientation.x(), orientation.y(), orientation.z()};
     auto const twice_cross{cross(axis, value) * T{2}};
     return value + twice_cross * orientation.w() + cross(axis, twice_cross);
-}
-template <std::floating_point T>
-[[nodiscard]] constexpr auto unrotate_vector(Quaternion<T> const orientation,
-                                             Vector<T, 3> const value) noexcept -> Vector<T, 3> {
-    return rotate_vector(
-        Quaternion<T>{-orientation.x(), -orientation.y(), -orientation.z(), orientation.w()},
-        value);
 }
 
 using Quaternion4f = Quaternion<float>;

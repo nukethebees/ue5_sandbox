@@ -88,9 +88,6 @@ auto to_cell_min(int const coordinate,
 auto to_cell_min(CollisionGridSpec const spec, CellCoord const coordinate) noexcept -> Vector3f {
     return Vector3f{coordinate} * spec.cell_dimensions - grid_half_size(spec);
 }
-auto to_cell_centre(CollisionGridSpec const spec, CellCoord const coordinate) noexcept -> Vector3f {
-    return to_cell_min(spec, coordinate) + spec.cell_dimensions * 0.5f;
-}
 
 /* **************************************** */
 // Bounds queries

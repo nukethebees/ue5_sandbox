@@ -39,7 +39,6 @@ struct CollisionUniformGrid {
     CollisionUniformGrid(CollisionUniformGrid&&) = delete;
     auto operator=(CollisionUniformGrid const&) -> CollisionUniformGrid& = delete;
     auto operator=(CollisionUniformGrid&&) -> CollisionUniformGrid& = delete;
-    void reset();
 
     /* **************************************** */
     // Grid spec

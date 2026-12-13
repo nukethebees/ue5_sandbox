@@ -14,13 +14,6 @@ namespace ioj::sim::collision {
 /* **************************************** */
 // Storage lifecycle and building
 /* **************************************** */
-void CollisionGridStaticStorage::reset() noexcept {
-    aabbs_.reset();
-    cell_range_indices_.clear();
-    range_offsets_.clear();
-    range_counts_.clear();
-    aabb_indices_.clear();
-}
 void CollisionGridStaticStorage::set_aabbs(WorldAABBs aabbs) {
     aabbs_ = std::move(aabbs);
 }

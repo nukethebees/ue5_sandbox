@@ -22,7 +22,6 @@
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/tick_countdown.h>
 #include <ioj/vector_math.h>
-#include <ioj/vector_normalization.h>
 #include <ioj/vector_operations.h>
 #include <ioj/vectors3f.h>
 
@@ -275,7 +274,7 @@ void Sim::plan_attack_positions() {
             continue;
         }
 
-        auto const direction{native_math::safe_normal(target_location - vector_at(locations, row))};
+        auto const direction{safe_normal(target_location - vector_at(locations, row))};
         set_vector(destinations, row, target_location - direction * desired_distance);
     }
 }
@@ -330,7 +329,7 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
         if (target_ids[index].is_valid()) {
             auto const intercept{vector_at(target_locations, index) +
                                  vector_at(target_velocities, index) * intercept_times[index]};
-            desired_direction = native_math::safe_normal(intercept - vector_at(locations, index));
+            desired_direction = safe_normal(intercept - vector_at(locations, index));
         } else if (move_distances[index] > 0.f) {
             desired_direction = vector_at(movement_directions, index);
         }
