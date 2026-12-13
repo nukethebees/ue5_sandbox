@@ -103,7 +103,7 @@
 (import collision-scalars collision_scalars)
 (import query-results query_results)
 (import fighter-navigation-types fighter_navigation_types)
-(import native-vectors native_vectors_3f)
+(import native-vectors native_vectors_3f native_quaternion_4fs)
 (import native-rotators native_rotators_3f)
 (import level-definition level_runtime_events_change_points_events level_spawn_tables)
 (import batch-game

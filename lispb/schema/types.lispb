@@ -90,6 +90,9 @@
   :header "ioj/sim/collision/collision_types.h"
   :pass-by value)
 
+(type native_quaternion_4f :spelling "ioj::Quaternion4f" :header "ioj/quaternion.h" :pass-by value)
+(type native_quaternion_4fs :spelling "ioj::Quaternion4fs" :header "ioj/quaternion4fs.h")
+
 (type native_vectors_3f :spelling "Vectors3f" :header "ioj/vectors3f.h")
 
 (type native_rotators_3f :spelling "Rotators3f" :header "ioj/rotators3f.h")
