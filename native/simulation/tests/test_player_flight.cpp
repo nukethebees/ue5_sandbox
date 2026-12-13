@@ -54,21 +54,6 @@ auto velocity(LevelSim& simulation) -> Vector3f {
 
 using namespace player_flight_tests;
 
-TEST(PlayerFlight, WeaponModeCommandsAreConsumedInOrderByTheNextFixedTick) {
-    LevelSim simulation{make_data().compile(), *std::pmr::new_delete_resource()};
-    simulation.start();
-    auto const& ship{player_sim(simulation)};
-    auto const original{ship.laser_trigger_mode};
-    constexpr std::array commands{player::PlayerInputKind::PreviousTriggerMode,
-                                  player::PlayerInputKind::SelectBurst3,
-                                  player::PlayerInputKind::NextTriggerMode};
-    simulation.append_player_input({.events = commands});
-    simulation.advance(0.0);
-    EXPECT_EQ(ship.laser_trigger_mode, original);
-    advance_ticks(simulation, 1);
-    EXPECT_EQ(ship.laser_trigger_mode, ShipTriggerMode::FullAuto);
-}
-
 TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
     auto data{make_data().compile()};
     data.mine_positions = {{10000, 0, 0}, {10005, 0, 0}, {14000, 0, 0}, {18000, 0, 0}};

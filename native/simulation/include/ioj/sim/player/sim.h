@@ -81,17 +81,6 @@ struct Sim {
         return state_.presentation;
     }
 
-    auto flight_intent() const noexcept -> PlayerFlightIntent const& { return flight_intent_; }
-    auto target_speed() const noexcept -> float;
-
-    /* **************************************** */
-    // Weapons
-    /* **************************************** */
-    void upgrade_laser() noexcept;
-    void select_next_laser_trigger_mode() noexcept;
-    void select_previous_laser_trigger_mode() noexcept;
-    void set_laser_trigger_mode(ShipTriggerMode value) noexcept;
-
     /* **************************************** */
     // Health and status
     /* **************************************** */
@@ -122,8 +111,6 @@ struct Sim {
     std::int32_t lasers_fired_this_burst{0};
     std::int32_t lasers_per_burst{3};
     LaserFiringState laser_firing_mode{LaserFiringState::idle};
-    ShipTriggerMode laser_trigger_mode{ShipTriggerMode::Burst3};
-
   private:
     /* **************************************** */
     // Tick phases

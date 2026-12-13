@@ -320,12 +320,6 @@
     (value FirePressed)
     (value FireReleased)
     (value FireSecondaryPressed)
-    (value UpgradeLaser)
-    (value NextTriggerMode)
-    (value PreviousTriggerMode)
-    (value SelectSingle)
-    (value SelectBurst3)
-    (value SelectFullAuto)
     (projections (cpp))))
 
 (schema native_player_event_kind

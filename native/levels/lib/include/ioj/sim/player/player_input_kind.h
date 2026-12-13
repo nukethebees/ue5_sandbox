@@ -21,12 +21,6 @@ enum class PlayerInputKind : PlayerInputKindUnderlying {
     FirePressed,
     FireReleased,
     FireSecondaryPressed,
-    UpgradeLaser,
-    NextTriggerMode,
-    PreviousTriggerMode,
-    SelectSingle,
-    SelectBurst3,
-    SelectFullAuto,
 };
 
 } // namespace ioj::sim::player
@@ -35,6 +29,6 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::player::PlayerInputKind> enum_range<sim::player::PlayerInputKind>{
     sim::player::PlayerInputKind::BoostPressed,
-    sim::player::PlayerInputKind::SelectFullAuto,
+    sim::player::PlayerInputKind::FireSecondaryPressed,
 };
 } // namespace ioj

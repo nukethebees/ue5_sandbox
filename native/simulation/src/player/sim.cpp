@@ -63,7 +63,6 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     right_socket = spawn.right_socket;
     middle_socket = spawn.middle_socket;
     laser_mode = spawn.laser_mode;
-    laser_trigger_mode = spawn.laser_trigger_mode;
     max_health_ = spawn.health.max_health;
     ledger.record_spawns(EntityType::PlayerShip, team, spawn.health.health, {&unique_entity_id, 1});
     auto const initial_health{spawn.health.health};
@@ -79,7 +78,23 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     reset_speed_responses(state_);
 
     set_laser_mode(LaserFiringState::idle);
-    set_laser_trigger_mode(laser_trigger_mode);
+    switch (spawn.laser_trigger_mode) {
+        default: {
+            fatal_error("Invalid player laser trigger mode.");
+        }
+        case ShipTriggerMode::Single: {
+            lasers_per_burst = 1;
+            break;
+        }
+        case ShipTriggerMode::Burst3: {
+            lasers_per_burst = 3;
+            break;
+        }
+        case ShipTriggerMode::FullAuto: {
+            lasers_per_burst = std::numeric_limits<decltype(lasers_per_burst)>::max();
+            break;
+        }
+    }
 
     planned_state_ = state_;
 }
@@ -129,24 +144,6 @@ void Sim::apply_inputs(PlayerSimulationState& state, PlayerEvents& events) {
 
     for (auto const event : input.events) {
         switch (event) {
-            case PlayerInputKind::UpgradeLaser:
-                upgrade_laser();
-                continue;
-            case PlayerInputKind::NextTriggerMode:
-                select_next_laser_trigger_mode();
-                continue;
-            case PlayerInputKind::PreviousTriggerMode:
-                select_previous_laser_trigger_mode();
-                continue;
-            case PlayerInputKind::SelectSingle:
-                set_laser_trigger_mode(ShipTriggerMode::Single);
-                continue;
-            case PlayerInputKind::SelectBurst3:
-                set_laser_trigger_mode(ShipTriggerMode::Burst3);
-                continue;
-            case PlayerInputKind::SelectFullAuto:
-                set_laser_trigger_mode(ShipTriggerMode::FullAuto);
-                continue;
             case PlayerInputKind::BoostPressed:
                 flight_intent_.held.set_boost(true);
                 break;
@@ -257,17 +254,6 @@ void Sim::resolve_damage_events(ResolutionInputs const inputs) {
 /* **************************************** */
 // Movement
 /* **************************************** */
-auto Sim::target_speed() const noexcept -> float {
-    switch (state_.controller.effective_action) {
-        case BoostBrakeState::Boost:
-            return config_.boost_speed;
-        case BoostBrakeState::Brake:
-        case BoostBrakeState::EmergencyBrake:
-            return config_.brake_speed;
-        default:
-            return config_.cruise_speed;
-    }
-}
 
 void Sim::reset_speed_responses(PlayerSimulationState& state) const noexcept {
     auto& controller{state.controller};
@@ -478,46 +464,6 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
     std::ranges::fill(laser_columns.max_distances(), config_.laser.max_distance);
     std::ranges::fill(laser_columns.sources(), LaserSource{team, EntityType::PlayerShip});
     std::ranges::fill(laser_columns.instigator_ids(), unique_entity_id);
-}
-
-void Sim::upgrade_laser() noexcept {
-    if (laser_mode == ShipLaserMode::Single) {
-        laser_mode = ShipLaserMode::Double;
-    } else if (laser_mode == ShipLaserMode::Double) {
-        laser_mode = ShipLaserMode::Hyper;
-    }
-}
-
-void Sim::select_next_laser_trigger_mode() noexcept {
-    set_laser_trigger_mode(static_cast<ShipTriggerMode>(
-        (static_cast<unsigned>(laser_trigger_mode) + 1) % enum_count<ShipTriggerMode>()));
-}
-
-void Sim::select_previous_laser_trigger_mode() noexcept {
-    set_laser_trigger_mode(static_cast<ShipTriggerMode>(
-        (static_cast<unsigned>(laser_trigger_mode) + enum_count<ShipTriggerMode>() - 1) %
-        enum_count<ShipTriggerMode>()));
-}
-
-void Sim::set_laser_trigger_mode(ShipTriggerMode const value) noexcept {
-    laser_trigger_mode = value;
-    switch (laser_trigger_mode) {
-        default: {
-            fatal_error("Invalid player laser trigger mode.");
-        }
-        case ShipTriggerMode::Single: {
-            lasers_per_burst = 1;
-            break;
-        }
-        case ShipTriggerMode::Burst3: {
-            lasers_per_burst = 3;
-            break;
-        }
-        case ShipTriggerMode::FullAuto: {
-            lasers_per_burst = std::numeric_limits<decltype(lasers_per_burst)>::max();
-            break;
-        }
-    }
 }
 
 /* **************************************** */
