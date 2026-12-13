@@ -20,6 +20,8 @@ changes. Persistent non-owning dependencies require explicit approval.
 
 # Repository workflow
 
+* Build formatting tools once during worktree preparation. Reuse the prepared binaries for
+  every edit. Never configure or build tools as part of formatting.
 * For each small, reviewable change, edit, format, commit and move on. Report commit hashes.
 * Finish and commit all planned edits before running builds or tests. Run generation and
   validation once for the whole task, never per commit. Format and commit generated changes
@@ -55,7 +57,9 @@ changes. Persistent non-owning dependencies require explicit approval.
 * Drive all builds, including UBT, through CMake. Before changing CMake, read [its style](cmake/STYLE.md).
 * Run the smallest existing checks covering affected behavior; prefer native checks.
   Reserve full editor builds/cooks for changes requiring them; run needed Unreal tests last.
-* Format changed C++ with `coj format --changed`
+* Format changed C++ and LispB with the prepared `coj format-files <path-to-lispb> --changed`.
+  Use the worktree's built `coj` and the LispB executable selected by CMake for that worktree.
+  Avoid `coj format --changed` while it invokes the CMake build workflow.
 * Create tests only when explicitly asked. Keep automated tests/fixtures separate from production.
 * Do not add low-value tests.
 * Make test suites concise and focus on high-value checks
