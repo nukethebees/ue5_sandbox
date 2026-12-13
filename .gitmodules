@@ -1,35 +1,35 @@
-[submodule "native/third_party/googletest"]
-	path = native/third_party/googletest
+[submodule "ioj/third_party/googletest"]
+	path = ioj/third_party/googletest
 	url = https://github.com/google/googletest.git
 	shallow = true
-[submodule "native/third_party/cpu_features"]
-	path = native/third_party/cpu_features
+[submodule "ioj/third_party/cpu_features"]
+	path = ioj/third_party/cpu_features
 	url = https://github.com/google/cpu_features.git
-[submodule "native/third_party/benchmark"]
-	path = native/third_party/benchmark
+[submodule "ioj/third_party/benchmark"]
+	path = ioj/third_party/benchmark
 	url = https://github.com/google/benchmark.git
 	shallow = true
-[submodule "native/third_party/tracy"]
-	path = native/third_party/tracy
+[submodule "ioj/third_party/tracy"]
+	path = ioj/third_party/tracy
 	url = https://github.com/wolfpld/tracy.git
 	shallow = true
-[submodule "native/third_party/cli11"]
-	path = native/third_party/cli11
+[submodule "ioj/third_party/cli11"]
+	path = ioj/third_party/cli11
 	url = https://github.com/CLIUtils/CLI11.git
 	shallow = true
-[submodule "native/third_party/nlohmann_json"]
-	path = native/third_party/nlohmann_json
+[submodule "ioj/third_party/nlohmann_json"]
+	path = ioj/third_party/nlohmann_json
 	url = https://github.com/nlohmann/json.git
 	shallow = true
-[submodule "native/third_party/sdl"]
-	path = native/third_party/sdl
+[submodule "ioj/third_party/sdl"]
+	path = ioj/third_party/sdl
 	url = https://github.com/libsdl-org/SDL.git
 	shallow = true
-[submodule "native/third_party/highway"]
-	path = native/third_party/highway
+[submodule "ioj/third_party/highway"]
+	path = ioj/third_party/highway
 	url = https://github.com/google/highway.git
 	shallow = true
-[submodule "native/third_party/oneTBB"]
-	path = native/third_party/oneTBB
+[submodule "ioj/third_party/oneTBB"]
+	path = ioj/third_party/oneTBB
 	url = https://github.com/uxlfoundation/oneTBB.git
 	shallow = true
