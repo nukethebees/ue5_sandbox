@@ -2,6 +2,7 @@
 
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/motion.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
@@ -311,6 +312,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands();
                 }
+                update_orientations(entity_tables_.shared.turning.values);
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
             }
@@ -359,11 +361,14 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         phase_memory,
                         fighter_fire_indices,
-                        overlap_candidates_,
+                        entity_tables_,
                     };
+                    integrate_motion(entity_tables_.shared.motion.values, tick_period);
                     fighters_phase.apply_movement(fighter_inputs);
                 }
 
+                auto const& movers{entity_tables_.shared.motion.keys};
+                overlap_candidates_.insert(overlap_candidates_.end(), movers.begin(), movers.end());
                 detect_and_handle_overlaps(phase_memory);
             }
         }
@@ -481,7 +486,7 @@ void LevelSim::refresh_spatial_index() {
 void LevelSim::collect_spawn_candidates(EntityTypeSizes const& previous_issued_counts) {
     auto const& issued_counts{entity_ledger_.issued_counts()};
     overlap_candidates_.clear();
-    for (auto const type : {EntityType::CapitalShip, EntityType::Fighter, EntityType::Turret}) {
+    for (auto const type : {EntityType::CapitalShip, EntityType::Turret}) {
         auto const end{issued_counts[type]};
         for (auto index{previous_issued_counts[type]}; index < end; ++index) {
             overlap_candidates_.emplace_back(index, type);

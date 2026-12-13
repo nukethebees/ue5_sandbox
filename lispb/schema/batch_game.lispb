@@ -8,7 +8,6 @@
     (member locations nested @native_vectors_3f)
     (member desired_move_locations nested @native_vectors_3f)
     (member aim_directions nested @native_vectors_3f)
-    (member planned_aim_directions nested @native_vectors_3f)
     (member desired_aiming_directions nested @native_vectors_3f)
     (member movement_directions nested @native_vectors_3f)
     (member velocities nested @native_vectors_3f)

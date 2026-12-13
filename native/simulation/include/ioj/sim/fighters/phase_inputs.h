@@ -53,7 +53,7 @@ struct ActionInputs {
     lasers::Sim& laser_simulation;
     FrameMemoryResource& scratch_resource;
     std::span<std::uint32_t const> pending_fire_indices;
-    std::pmr::vector<EntityId>& overlap_candidates;
+    EntityTables& entity_tables;
 };
 
 struct ResolutionInputs {
