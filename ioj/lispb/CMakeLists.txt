@@ -82,6 +82,8 @@ target_sources(lispb-compiler
     src/soa_schemas.cpp
     src/soa_types.cpp
     src/string_enum_parser.cpp
+    src/tagged_union_schemas.cpp
+    src/tagged_union_types.cpp
     src/type_graph.cpp
     src/type_reference_role.cpp
     src/type_refs.cpp
