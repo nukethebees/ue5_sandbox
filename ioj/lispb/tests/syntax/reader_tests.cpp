@@ -44,10 +44,10 @@ struct Fixture {
 TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     Fixture fixture;
     auto& syntax{fixture.syntax};
-    auto const forms{fixture.read("tokens", "import texture :output -0xFF 5f32 1.5 true")};
+    auto const forms{fixture.read("tokens", "import scalar :output -0xFF 5f32 1.5 true")};
     EXPECT_EQ(syntax.keyword(forms[0]), LanguageKeyword::import_names);
     EXPECT_EQ(syntax.kind(forms[1]), TokenKind::symbol);
-    EXPECT_EQ(syntax.keyword(forms[1]), LanguageKeyword::texture);
+    EXPECT_EQ(syntax.keyword(forms[1]), LanguageKeyword::scalar);
     EXPECT_EQ(syntax.kind(forms[2]), TokenKind::attribute);
     ASSERT_EQ(syntax.kind(forms[3]), TokenKind::integer);
     EXPECT_EQ(syntax.literal_integer(forms[3]), SignedMagnitude::from_parts(true, 255));

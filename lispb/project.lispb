@@ -40,11 +40,6 @@
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb"))
 
-  (module material-schema "ioj/lispb/material/schema/model.lispb"
-    :imports (serialized-values packed-flags)
-    :types compiler-types
-    :output-root (project-path "ioj/lispb/material/include/material_gen"))
-
   (module s7-settings-records "lispb/schema/s7_settings_records.lispb")
 
   (module ioj-simulation-model "lispb/schema/ioj_simulation_model.lispb"
