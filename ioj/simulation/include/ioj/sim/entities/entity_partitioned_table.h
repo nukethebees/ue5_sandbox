@@ -17,11 +17,11 @@
 
 namespace ioj::sim {
 template <typename Columns, auto const& Types>
-class SpatialTable {
+class EntityPartitionedTable {
   public:
     using CompactView = typename Columns::CompactView;
 
-    SpatialTable(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
+    EntityPartitionedTable(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
         : columns_{memory} {
         auto const capacities{concurrent_capacities(limits)};
         std::uint32_t total{};
@@ -71,11 +71,11 @@ class SpatialTable {
     Columns columns_;
 };
 
-using MotionTable = SpatialTable<MotionColumns, entity_type_moving_values>;
+using MotionTable = EntityPartitionedTable<MotionColumns, entity_type_moving_values>;
 using StationaryLocationsTable =
-    SpatialTable<StationaryLocationsColumns, entity_type_stationary_values>;
+    EntityPartitionedTable<StationaryLocationsColumns, entity_type_stationary_values>;
 using TurningOrientationsTable =
-    SpatialTable<TurningOrientationsColumns, entity_type_turning_values>;
+    EntityPartitionedTable<TurningOrientationsColumns, entity_type_turning_values>;
 using FixedOrientationsTable =
-    SpatialTable<FixedOrientationsColumns, entity_type_fixed_orientation_values>;
+    EntityPartitionedTable<FixedOrientationsColumns, entity_type_fixed_orientation_values>;
 } // namespace ioj::sim

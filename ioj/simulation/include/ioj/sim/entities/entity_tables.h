@@ -1,9 +1,9 @@
 #pragma once
 #include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
+#include <ioj/sim/entities/entity_partitioned_table.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health_table.h>
-#include <ioj/sim/entities/spatial_table.h>
 #include <ioj/sim/entities/team_table.h>
 #include <ioj/sim/tasks/executor_table.h>
 
