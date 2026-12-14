@@ -11,6 +11,7 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 * Removal means removing the old path, not renaming it. Replace experimental workflows without obsolete
   wrappers, fallback execution or duplicate configuration unless compatibility is requested.
 * Do not make workarounds for issues such as failing builds. Issues must have proper fixes, not hacky workarounds.
+* When planning work, every single proposed edit must be described
 
 ### Explicit dependencies
 
