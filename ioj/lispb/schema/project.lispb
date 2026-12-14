@@ -8,7 +8,6 @@
     (value enumeration)
     (value integer_scalar)
     (value record :groups (aggregate))
-    (value union_type :groups (aggregate))
     (value soa :groups (aggregate))
     (value facade)
     (value tagged_union :groups (aggregate))
@@ -106,7 +105,6 @@
       (enum_ "enum" (schema_declaration schema_schema_module_declarations))
       (integer_scalar "integer-scalar" (schema_declaration schema_schema_module_declarations))
       (record "record" (schema_declaration schema_schema_module_declarations))
-      (union_ "union" (schema_declaration cpp_record_kind schema_schema_module_declarations))
       (struct_ "struct" (schema_declaration cpp_record_kind schema_schema_module_declarations))
       (facade "facade" (schema_declaration schema_schema_module_declarations))
       (tagged_union "tagged-union" (schema_declaration schema_schema_module_declarations))
@@ -148,20 +146,18 @@
         (schema_enum_properties schema_integer_scalar_properties schema_external_integer_properties))
       (bits "bits"
         (schema_reserved_properties schema_record_member_properties schema_record_properties
-          schema_union_properties schema_union_case_properties))
+          schema_tagged_union_properties))
       (body "body" (schema_function_properties))
       (byte_order "byte-order" (schema_record_properties))
       (category "category" (schema_setting_properties schema_settings_module_declarations))
-      (case_ "case"
-        (schema_record_member_properties schema_union_declarations schema_tagged_union_declarations))
+      (case_ "case" (schema_tagged_union_declarations))
       (enum_accessor "enum-accessor" (schema_record_member_properties))
       (comparison "comparison" (schema_record_properties))
       (comparison_noexcept "comparison-noexcept" (schema_record_properties))
       (const_ "const" (schema_function_properties schema_facade_method_properties))
       (constexpr_ "constexpr" (schema_function_properties))
       (constraint_policy "constraint-policy" (schema_record_properties))
-      (count "count"
-        (schema_enum_properties schema_record_member_properties schema_union_case_properties))
+      (count "count" (schema_enum_properties schema_record_member_properties))
       (custom_row "custom-row" (schema_control_properties))
       (default_ "default" (schema_parameter_properties schema_record_member_properties))
       (definition_in_source "definition-in-source" (schema_function_properties))
@@ -177,7 +173,7 @@
       (equivalent_type "equivalent-type" (schema_soa_properties))
       (export_specifier "export-specifier"
         (schema_soa_properties schema_facade_properties schema_record_properties
-          schema_union_properties schema_settings_module_properties))
+          schema_tagged_union_properties schema_settings_module_properties))
       (field_enum_name "field-enum-name" (schema_soa_properties))
       (field_mask_name "field-mask-name" (schema_soa_properties))
       (finite "finite" (schema_record_member_properties))
@@ -201,7 +197,7 @@
       (inline_members "inline-members" (schema_record_member_properties))
       (invalid_value "invalid-value" (schema_record_properties))
       (layout "layout"
-        (schema_record_properties schema_union_properties schema_schema_module_declarations))
+        (schema_record_properties schema_tagged_union_properties schema_schema_module_declarations))
       (layout_only "layout-only" (schema_soa_properties))
       (mask_dimensions "mask-dimensions" (schema_soa_member_properties))
       (mask_field "mask-field" (schema_soa_member_properties))
@@ -247,7 +243,7 @@
       (step "step" (schema_control_properties))
       (storage "storage" (schema_cpp_projection_properties schema_settings_module_properties))
       (suffix "suffix" (schema_type_ref_properties))
-      (tag "tag" (schema_record_member_properties schema_tagged_union_declarations))
+      (tag "tag" (schema_tagged_union_declarations))
       (target_name "target-name" (schema_facade_method_properties))
       (target_storage "target-storage" (schema_facade_properties))
       (target_access "target-access" (schema_facade_properties))
@@ -310,13 +306,12 @@
       (private_ "private" (cpp_access schema_facade_declarations))
       (type "type" (declaration_form))
       (type_ref "type-ref" ())
-      (member "member"
-        (schema_soa_declarations schema_record_declarations schema_union_declarations))
+      (member "member" (schema_soa_declarations schema_record_declarations))
       (view_function "view-function" (schema_soa_declarations))
       (mutable_view_function "mutable-view-function" (schema_soa_declarations))
       (projections "projections"
-        (schema_enum_declarations schema_record_declarations schema_union_declarations
-          schema_tagged_union_declarations schema_integer_scalar_declarations))
+        (schema_enum_declarations schema_record_declarations schema_tagged_union_declarations
+          schema_integer_scalar_declarations))
       (cpp "cpp" (schema_projections_declarations))
       (s7 "s7" ())
       (relation "relation" (schema_member_declarations schema_integer_scalar_declarations))

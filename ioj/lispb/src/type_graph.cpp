@@ -48,7 +48,6 @@
 #include <lispb/schema/declarations/type_reference_traversal.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/declarations/type_registry.h>
-#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/enum_types.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/facade_types.h>
@@ -64,7 +63,6 @@
 #include <lispb/schema/type_definitions.h>
 #include <lispb/schema/type_identity.h>
 #include <lispb/schema/type_origin.h>
-#include <lispb/schema/union_types.h>
 #include <lispb/strings.h>
 #include <lispb/type_dependency_edge.h>
 
@@ -103,11 +101,6 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         return std::nullopt;
     }
     switch (graph.definition(node).kind()) {
-        case TypeDefinitionKind::union_type:
-            return graph.declarations().unions.layout[graph.source_declaration(node)] ==
-                           lispb::LanguageKeyword::packed
-                     ? lispb::LanguageKeyword::struct_
-                     : lispb::LanguageKeyword::union_;
         case TypeDefinitionKind::facade:
             return lispb::LanguageKeyword::class_;
         case TypeDefinitionKind::soa:
@@ -172,7 +165,6 @@ class TypeGraphBuilder {
         lispb::detail::validate_manifest(manifest_, graph_);
         resolve_definitions(false);
         validate_aggregate_cycles();
-        validate_discriminators();
         graph_.bit_layouts_ = resolve_bit_layouts(graph_);
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
@@ -272,8 +264,6 @@ class TypeGraphBuilder {
                             return TypeDefinitionKind::integer_scalar;
                         case lispb::LanguageKeyword::record:
                             return TypeDefinitionKind::record;
-                        case lispb::LanguageKeyword::union_:
-                            return TypeDefinitionKind::union_type;
                         case lispb::LanguageKeyword::tagged_union:
                             return TypeDefinitionKind::tagged_union;
                         case lispb::LanguageKeyword::facade:
@@ -291,8 +281,6 @@ class TypeGraphBuilder {
                     switch (source.kind()) {
                         case lispb::LanguageKeyword::record:
                             return store_.records.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::union_:
-                            return store_.unions.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::tagged_union:
                             return store_.tagged_unions.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::enum_:
@@ -564,11 +552,6 @@ class TypeGraphBuilder {
                                 auto const dependency{graph_.occurrences().type[target]};
                                 emitted =
                                     !graph_.strings().view(graph_.cpp_spelling(dependency)).empty();
-                            } else if (declaration.kind() == lispb::LanguageKeyword::union_) {
-                                emitted = emitted &&
-                                          store_.unions.cpp_projection[declaration].has_value() &&
-                                          store_.unions.layout[declaration] !=
-                                              lispb::LanguageKeyword::packed;
                             } else if (declaration.kind() ==
                                        lispb::LanguageKeyword::integer_scalar) {
                                 emitted = false;
@@ -739,13 +722,11 @@ class TypeGraphBuilder {
             }
 
             case lispb::LanguageKeyword::record:
-            case lispb::LanguageKeyword::tagged_union:
-            case lispb::LanguageKeyword::union_: {
+            case lispb::LanguageKeyword::tagged_union: {
                 auto const record{source.kind() == lispb::LanguageKeyword::record};
                 auto const tagged{source.kind() == lispb::LanguageKeyword::tagged_union};
-                auto const children{record   ? store_.records.members[source]
-                                    : tagged ? store_.tagged_unions.cases[source]
-                                             : store_.unions.alternatives[source]};
+                auto const children{record ? store_.records.members[source]
+                                           : store_.tagged_unions.cases[source]};
                 std::vector<ChildOccurrenceId> resolved_children;
                 auto& values{definitions.children};
                 auto const& authored{store_.child_occurrences};
@@ -766,8 +747,6 @@ class TypeGraphBuilder {
                     values.relationship[row] =
                         relationship(authored.relationship[child], module_id, "Child occurrence");
                     values.bits[row] = authored.bits[child];
-                    values.case_label[row] = authored.case_label[child];
-                    values.tag[row] = authored.tag[child];
                     values.default_value[row] = authored.default_value[child];
                     resolved_children.push_back(id);
                 }
@@ -807,20 +786,13 @@ class TypeGraphBuilder {
                     }
                     return id;
                 }
-                if (record) {
-                    auto const id{definitions.records.append()};
-                    definitions.records.set_members(id, resolved_children);
-                    set_layout(definitions.records, store_.records, id);
-                    auto const row{definitions.records.index(id)};
-                    definitions.records.invalid_raw_value[row] =
-                        store_.records.invalid_value[source];
-                    definitions.records.bit_order[row] = store_.records.bit_order[source].value_or(
-                        lispb::LanguageKeyword::lsb_first);
-                    return id;
-                }
-                auto const id{definitions.unions.append()};
-                definitions.unions.set_alternatives(id, resolved_children);
-                set_layout(definitions.unions, store_.unions, id);
+                auto const id{definitions.records.append()};
+                definitions.records.set_members(id, resolved_children);
+                set_layout(definitions.records, store_.records, id);
+                auto const row{definitions.records.index(id)};
+                definitions.records.invalid_raw_value[row] = store_.records.invalid_value[source];
+                definitions.records.bit_order[row] =
+                    store_.records.bit_order[source].value_or(lispb::LanguageKeyword::lsb_first);
                 return id;
             }
             case lispb::LanguageKeyword::struct_: {
@@ -952,12 +924,6 @@ class TypeGraphBuilder {
                 }
                 break;
             }
-            case lispb::schema::TypeDefinitionKind::union_type: {
-                for (auto const id : definitions.unions.alternatives_of(definition)) {
-                    follow(definitions.children.semantic_type[definitions.children.index(id)]);
-                }
-                break;
-            }
             case TypeDefinitionKind::tagged_union:
                 for (auto const id : definitions.tagged_unions.cases_of(definition)) {
                     follow(definitions.children.semantic_type[id]);
@@ -977,71 +943,6 @@ class TypeGraphBuilder {
         std::vector<TypeId> path;
         for (std::uint32_t index{}; index < count; ++index) {
             validate_aggregate_cycle(TypeId{index}, states, path);
-        }
-    }
-
-    void validate_discriminators() const {
-        auto const& definitions{graph_.definitions()};
-        auto const& children{definitions.children};
-        auto type_of = [&](ChildOccurrenceId const child) {
-            auto const occurrence{children.semantic_type[children.index(child)]};
-            return graph_.occurrences().type[graph_.occurrences().index(occurrence)];
-        };
-        for (auto const owner : graph_.types()) {
-            auto const definition{graph_.definition(owner)};
-            if (definition.kind() != TypeDefinitionKind::record) {
-                continue;
-            }
-            auto const members{definitions.records.members_of(definition)};
-            for (auto const member : members) {
-                auto const row{children.index(member)};
-                if (!children.tag[row]) {
-                    continue;
-                }
-                if (children.reserved[row] || children.count[row]) {
-                    throw std::invalid_argument{
-                        std::format("A discriminator requires a scalar union occurrence: {}",
-                                    str(children.name[row]))};
-                }
-                auto const union_type{type_of(member)};
-                if (graph_.definition(union_type).kind() != TypeDefinitionKind::union_type) {
-                    throw std::invalid_argument{
-                        std::format("Only a union member can bind a discriminator: {}",
-                                    str(children.name[row]))};
-                }
-                auto const tag{std::ranges::find_if(members, [&](auto const sibling) {
-                    return children.name[children.index(sibling)] == *children.tag[row];
-                })};
-                if (tag == members.end() || children.reserved[children.index(*tag)] ||
-                    children.count[children.index(*tag)] ||
-                    graph_.definition(type_of(*tag)).kind() != TypeDefinitionKind::enumeration) {
-                    throw std::invalid_argument{
-                        std::format("Union discriminator must name a scalar enum sibling: {}",
-                                    str(*children.tag[row]))};
-                }
-                auto const domain{
-                    definitions.enums
-                        .domain[definitions.enums.index(graph_.definition(type_of(*tag)))]};
-                auto const enumerators{graph_.enum_domains().values(domain)};
-                std::set<StringId> mappings;
-                for (auto const alternative :
-                     definitions.unions.alternatives_of(graph_.definition(union_type))) {
-                    auto const alternative_row{children.index(alternative)};
-                    auto const label{children.case_label[alternative_row].value_or(
-                        graph_.name(type_of(alternative)))};
-                    auto const value{std::ranges::find_if(enumerators, [&](auto const enumerator) {
-                        return store_.enumerators.name[enumerator] == label;
-                    })};
-                    if (value == enumerators.end() || store_.enumerators.sentinel[*value] ||
-                        *value == graph_.enum_domains()
-                                      .count_value[graph_.enum_domains().index(domain)] ||
-                        !mappings.insert(label).second) {
-                        throw std::invalid_argument{std::format(
-                            "Union case must uniquely map a live discriminator enumerator: {}",
-                            str(label))};
-                    }
-                }
-            }
         }
     }
 
@@ -1111,11 +1012,6 @@ class TypeGraphBuilder {
                     }
                     break;
                 }
-                case TypeDefinitionKind::union_type:
-                    for (auto const member : definitions.unions.alternatives_of(definition)) {
-                        add_occurrence(definitions.children.semantic_type[member]);
-                    }
-                    break;
                 case TypeDefinitionKind::tagged_union:
                     add_occurrence(definitions.children
                                        .semantic_type[definitions.tagged_unions.tag[definition]]);

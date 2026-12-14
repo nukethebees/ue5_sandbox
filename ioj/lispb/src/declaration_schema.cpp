@@ -118,8 +118,6 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
             return name(declarations.records);
         case LanguageKeyword::struct_:
             return name(declarations.soas);
-        case LanguageKeyword::union_:
-            return name(declarations.unions);
         case LanguageKeyword::tagged_union:
             return name(declarations.tagged_unions);
         default:
@@ -155,13 +153,6 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
                 return packed_names();
             }
             return {id};
-        case LanguageKeyword::union_:
-            if (!declarations.unions.cpp_projection[declaration]) {
-                return {};
-            }
-            return declarations.unions.layout[declaration] == lispb::LanguageKeyword::packed
-                     ? packed_names()
-                     : std::vector<StringId>{id};
         case LanguageKeyword::tagged_union:
             return declarations.tagged_unions.cpp_projection[declaration] ? packed_names()
                                                                           : std::vector<StringId>{};

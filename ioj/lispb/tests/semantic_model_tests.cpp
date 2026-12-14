@@ -422,95 +422,6 @@ TEST(SemanticTypeGraph, ClassifiesBoundedUsesWithoutDiscardingSpelling) {
     EXPECT_FALSE(nested.physical.contains_value());
 }
 
-TEST(SemanticTypeGraph, ResolvesRawUnionAlternativesAndDependencies) {
-    lispb::cpp::CompilerTestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
-        (schema payloads :header "Payloads.h"
-          (union Payload
-            (member identifier std::uint32_t)
-            (member bytes std::uint8_t :count 12)
-            (projections (cpp))))
-    )")};
-
-    auto const graph{resolve_type_graph(manifest)};
-    auto const& unions{graph.definitions().unions};
-    auto const& union_alternatives{graph.definitions().children};
-    auto const& occurrences{graph.occurrences()};
-    auto const payload{lispb::cpp::find_test_type(graph, "payloads", "Payload")};
-    ASSERT_TRUE(payload.has_value());
-    auto const& union_type{graph.definition(*payload)};
-    ASSERT_EQ(unions.alternatives_of(union_type).size(), 2U);
-    EXPECT_EQ(text(ctx.storage,
-                   union_alternatives
-                       .name[union_alternatives.index(unions.alternatives_of(union_type)[0])]),
-              "identifier");
-    EXPECT_EQ(text(ctx.storage,
-                   graph.cpp_spelling(occurrences.type[occurrences.index(
-                       union_alternatives.semantic_type[union_alternatives.index(
-                           unions.alternatives_of(union_type)[0])])])),
-              "std::uint32_t");
-    EXPECT_EQ(
-        union_alternatives.count[union_alternatives.index(unions.alternatives_of(union_type)[1])],
-        12);
-    EXPECT_EQ(graph.dependencies_of(*payload).size(), 2U);
-}
-
-TEST(SemanticTypeGraph, RejectsUnionAndMixedAggregateCycles) {
-    for (auto const source : {
-             R"((schema payloads :header "Payloads.h" :namespace payloads
-              (union Payload (member self Payload))))",
-             R"((schema records :header "Records.h" :namespace records
-              (record Record (member payload payloads::Payload) (projections (cpp))))
-            (schema payloads :header "Payloads.h" :namespace payloads
-              (union Payload (member record records::Record) (projections (cpp)))))",
-         }) {
-        SCOPED_TRACE(source);
-        lispb::cpp::CompilerTestContext ctx;
-        auto const manifest{lispb::cpp::parse_test_manifest(ctx, source)};
-        EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
-    }
-}
-
-TEST(SemanticTypeGraph, ResolvesTaggedUnionDiscriminantMappingsAndDependencies) {
-    lispb::cpp::CompilerTestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
-      (schema payloads :header "Payloads.h"
-        (enum Kind :bit-width 2 (value Point) (value Samples))
-        (integer-scalar Coordinate :bit-width 8)
-        (record Point (member x @Coordinate) (member y @Coordinate))
-        (record Samples (member values @Coordinate :count 4))
-        (union Payload (case Point @Point) (case Samples @Samples))
-        (record Event :layout packed :bits 64
-          (member tag @Kind)
-          (member payload @Payload :bits 62 :tag tag)
-          (projections (cpp)))))")};
-    auto const graph{resolve_type_graph(manifest)};
-    auto const event{*lispb::cpp::find_test_type(graph, "payloads", "Event")};
-    auto const payload{*lispb::cpp::find_test_type(graph, "payloads", "Payload")};
-    auto const kind{*lispb::cpp::find_test_type(graph, "payloads", "Kind")};
-    auto const& children{graph.definitions().children};
-    auto const members{graph.definitions().records.members_of(graph.definition(event))};
-    ASSERT_EQ(members.size(), 2U);
-    EXPECT_EQ(text(ctx.storage, children.tag[children.index(members[1])]), "tag");
-    auto const alternatives{graph.definitions().unions.alternatives_of(graph.definition(payload))};
-    ASSERT_EQ(alternatives.size(), 2U);
-    EXPECT_EQ(text(ctx.storage, children.case_label[children.index(alternatives[0])]), "Point");
-    auto const& layout{graph.bit_layout(event)};
-    EXPECT_EQ(layout.encoded_bits, 64U);
-    auto const leaf{std::ranges::find(layout.placements, "payload_point_x", &BitPlacement::path)};
-    ASSERT_NE(leaf, layout.placements.end());
-    EXPECT_EQ(leaf->offset, 2U);
-    EXPECT_EQ(leaf->bits, 8U);
-    ASSERT_EQ(leaf->guards.size(), 1U);
-    EXPECT_EQ(leaf->guards[0].enumeration, kind);
-    EXPECT_EQ(leaf->guards[0].offset, 0U);
-    EXPECT_EQ(leaf->guards[0].value, 0U);
-    EXPECT_NE(std::ranges::find(graph.dependencies_of(event), payload),
-              graph.dependencies_of(event).end());
-    EXPECT_NE(std::ranges::find(graph.dependencies_of(event), kind),
-              graph.dependencies_of(event).end());
-}
-
 TEST(SemanticTypeGraph, RejectsPackedAccessorMatchingOwningTypeName) {
     for (auto const kind : {"record", "union"}) {
         SCOPED_TRACE(kind);
@@ -652,9 +563,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
                             "(member value @Signed :default 255)",
                             "(member value @Unsigned :default -1)",
                             "(member value @Child :default 1)",
-                            "(member value @Choices :default 1)",
-                            ("(member kind @Kind) (member payload @Choices :tag kind) "
-                             "(member value @Health :default 999)")}) {
+                            "(member value @Health :default 999)"}) {
         SCOPED_TRACE(body);
         lispb::cpp::CompilerTestContext ctx;
         auto const source{std::string{R"((schema values :header "Values.h"
@@ -665,8 +574,6 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
           (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
             (code Absent :value -127 :sentinel true))
           (record Child (member value @Health))
-          (enum Kind :bit-width 1 (value Child))
-          (union Choices (member child @Child :case Child))
           (record Value :layout packed )"} +
                           body + " (projections (cpp))))"};
         auto const manifest{lispb::cpp::parse_test_manifest(ctx, source)};
@@ -709,49 +616,6 @@ TEST(SemanticTypeGraph, PackedEnumProjectionOverridesAuthoredUnderlyingStorage) 
           (projections (cpp :storage std::uint16_t)))
         (record Value :layout packed (member kind @Kind) (projections (cpp)))))")};
     EXPECT_NO_THROW(resolve_type_graph(manifest));
-}
-
-TEST(SemanticTypeGraph, TaggedPackedDefaultsRemainDisabledAfterValidation) {
-    lispb::cpp::CompilerTestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
-      (schema values :header "Values.h"
-        (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
-        (enum Kind :bit-width 1 (value Health))
-        (union Choices (member health @Health :default 42))
-        (record Value :layout packed
-          (member kind @Kind :default 0)
-          (member payload @Choices :tag kind)
-          (member other @Health :default 100)
-          (projections (cpp)))))")};
-    auto const graph{resolve_type_graph(manifest)};
-    auto const type{*lispb::cpp::find_test_type(graph, "values", "Value")};
-    EXPECT_FALSE(graph.bit_layout(type).default_raw_value.has_value());
-}
-
-TEST(SemanticTypeGraph, UnionDefaultsSelectOneCompleteAlternative) {
-    lispb::cpp::CompilerTestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
-      (schema values :header "Values.h"
-        (integer-scalar Code :bit-width 2 :minimum 1 :maximum 2)
-        (union Choice :layout packed
-          (member first @Code :default 1)
-          (member second @Code :default 2)
-          (projections (cpp)))
-        (union Partial :layout packed
-          (member first @Code)
-          (member second @Code :default 2)
-          (projections (cpp)))
-        (record Nested :layout packed
-          (member choice @Choice)
-          (member suffix @Code :default 2)
-          (projections (cpp)))))")};
-    auto const graph{resolve_type_graph(manifest)};
-    auto const choice{*lispb::cpp::find_test_type(graph, "values", "Choice")};
-    auto const partial{*lispb::cpp::find_test_type(graph, "values", "Partial")};
-    auto const nested{*lispb::cpp::find_test_type(graph, "values", "Nested")};
-    EXPECT_EQ(graph.bit_layout(choice).default_raw_value, 1U);
-    EXPECT_EQ(graph.bit_layout(partial).default_raw_value, 2U);
-    EXPECT_EQ(graph.bit_layout(nested).default_raw_value, 9U);
 }
 
 TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {

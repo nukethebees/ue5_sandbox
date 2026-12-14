@@ -662,9 +662,9 @@
       :body ("return offset + count;"))
     (projections (cpp)))
   (record Packet (member payload Payload) (projections (cpp)))
-  (union EventPayload (member data Packet :case Data) (projections (cpp)))
-  (record Event (member tag Kind) (member payload EventPayload :tag tag) (projections (cpp)))
-  (union Payload (member position Position) (projections (cpp)))
+  (record EventPayload (member data Packet) (projections (cpp)))
+  (record Event (member tag Kind) (member payload EventPayload) (projections (cpp)))
+  (record Payload (member position Position) (projections (cpp)))
   (record Position (member x float) (member y float) (projections (cpp)))
   (record NamespaceLookup
     (member local codegen_compile_fixture::mixed::Position :count 2)
@@ -714,7 +714,7 @@
       :trailing-return-type (type-ref codegen_compile_fixture::first::A :suffix " const&")
       (parameter value (type-ref codegen_compile_fixture::first::A :suffix " const&")))
     (projections (cpp)))
-  (union Payload (member value int) (projections (cpp))))
+  (record Payload (member value int) (projections (cpp))))
 
 (schema signature_definitions
   :header "SignatureDefinitions.h"
@@ -776,40 +776,7 @@
     (projections (cpp :storage std::uint16_t)))
   (record EmbeddedPaddedInvalid :layout packed (member nested @PaddedInvalid) (projections (cpp)))
 
-  (record KillEntity (member target @EntityId))
-  (record MoveTo (member destination @LocationIndex))
-  (record Jump (member destination @InstructionOffset))
-  (union InstructionPayload @KillEntity @MoveTo @Jump)
-  (union Target :layout packed @EntityIndex @LocationIndex @InstructionOffset (projections (cpp)))
-  (record Instruction
-    :layout packed
-    :bits 64
-    (member opcode @Opcode)
-    (member payload @InstructionPayload :bits 58 :tag opcode)
-    (projections (cpp)))
-  (union SmallPayload (case KillEntity @EntityKind) (case MoveTo @EntityKind))
-  (record IndependentUnions
-    :layout packed
-    :bits 32
-    (member opcode_a @Opcode)
-    (member payload_a @SmallPayload :tag opcode_a)
-    (member opcode_b @Opcode)
-    (member payload_b @SmallPayload :tag opcode_b)
-    (projections (cpp)))
   (integer-scalar BoundedKind :bit-width 8 :minimum 0 :maximum 10)
-  (record PayloadPointer (member value (type-ref @CheckedPayload :suffix "*")) (projections (cpp)))
-  (union CheckedPayload
-    :layout packed
-    (case KillEntity @BoundedKind)
-    (case MoveTo @EntityKind)
-    (projections (cpp)))
-  (record TaggedProjected
-    :layout packed
-    :bits 32
-    (member opcode @Opcode)
-    (member payload @CheckedPayload :tag opcode)
-    (member unrelated @BoundedKind)
-    (projections (cpp)))
   (record Sample (member value @EntityKind))
   (record TaggedEnvelope
     :layout packed

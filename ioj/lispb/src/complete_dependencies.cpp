@@ -6,7 +6,6 @@
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_definition_kind.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/schema/union_types.h>
 #include <lispb/strings.h>
 #include <lispb/type_dependency_edge.h>
 
@@ -62,7 +61,6 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
                                               TypeDefinitionKind::tagged_union};
                 if (kind == TypeDefinitionKind::enumeration ||
                     ((kind == TypeDefinitionKind::record ||
-                      kind == TypeDefinitionKind::union_type ||
                       kind == TypeDefinitionKind::tagged_union || tagged_payload) &&
                      is_packed_projection(graph, placement.type))) {
                     dependency(definitions.children
@@ -85,13 +83,6 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
                 }
                 break;
             }
-            case TypeDefinitionKind::union_type: {
-                for (auto const id : definitions.unions.alternatives_of(graph.definition(owner))) {
-                    dependency(definitions.children.semantic_type[definitions.children.index(id)]);
-                }
-                break;
-            }
-
             default:
                 break;
         }

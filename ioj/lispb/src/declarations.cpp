@@ -55,7 +55,6 @@ void Declarations::clear() {
     soa_members.clear();
     soas.clear();
     type_refs.clear();
-    unions.clear();
     tagged_unions.clear();
     type_ref_items_.clear();
     declaration_handle_items_.clear();

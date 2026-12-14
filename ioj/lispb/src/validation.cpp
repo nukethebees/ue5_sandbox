@@ -45,7 +45,6 @@
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/declarations/type_registry.h>
-#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_storage_requirement.h>
@@ -987,10 +986,6 @@ class Validator {
                         "{} duplicate enum-accessor key {}", ctx, text(key->enumerator))};
                 }
             }
-            if (members.case_label[member]) {
-                throw std::invalid_argument{
-                    std::format("{} :case is only valid on union alternatives", ctx)};
-            }
             if (records.layout[record] == lispb::LanguageKeyword::packed &&
                 (members.s7[member].minimum.kind != BoundKind::absent ||
                  members.s7[member].maximum.kind != BoundKind::absent)) {
@@ -1055,52 +1050,6 @@ class Validator {
                     "{} requires an ordinary header method or bodyless declaration", ctx)};
             }
         }
-    }
-
-    void validate_union(lispb::DeclarationHandle const& schema) {
-        require_identifier(text(declarations_.unions.name[schema]), "Union name");
-        auto const& unions{declarations_.unions};
-        if (unions.layout[schema] == lispb::LanguageKeyword::native &&
-            unions.cpp_projection[schema] && unions.cpp_projection[schema]->storage.value != 0) {
-            throw std::invalid_argument{
-                "Native union C++ projection cannot specify integer storage"};
-        }
-        validate_export_specifier(
-            declarations_.unions.export_specifier[schema],
-            std::format("Union '{}' export specifier", text(declarations_.unions.name[schema])));
-        if (declarations_.unions.alternatives[schema].empty()) {
-            throw std::invalid_argument{std::format("Union '{}' must have alternatives",
-                                                    text(declarations_.unions.name[schema]))};
-        }
-        std::vector<std::string> alternative_names;
-        alternative_names.reserve(declarations_.unions.alternatives[schema].size());
-        for (auto const alternative_id :
-             declarations_.items(declarations_.unions.alternatives[schema])) {
-            auto const alternative{alternative_id};
-            auto const ctx{std::format("Union '{}' alternative '{}'",
-                                       text(declarations_.unions.name[schema]),
-                                       text(declarations_.child_occurrences.name[alternative]))};
-            require_identifier(text(declarations_.child_occurrences.name[alternative]),
-                               std::format("Union '{}' alternative name",
-                                           text(declarations_.unions.name[schema])));
-            validate_type(declarations_.child_occurrences.type[alternative], ctx);
-            auto const& s7{declarations_.child_occurrences.s7[alternative]};
-            if (s7.minimum.kind != BoundKind::absent || s7.maximum.kind != BoundKind::absent) {
-                throw std::invalid_argument{std::format(
-                    "{} union alternative bounds belong to its scalar definition", ctx)};
-            }
-            if (declarations_.child_occurrences.count[alternative] == 0) {
-                throw std::invalid_argument{std::format("{} count must be greater than zero", ctx)};
-            }
-            if (declarations_.child_occurrences.enum_accessor[alternative]) {
-                throw std::invalid_argument{
-                    std::format("{} enum-accessor is only valid on record members", ctx)};
-            }
-            alternative_names.push_back(text(declarations_.child_occurrences.name[alternative]));
-        }
-        require_unique_names(
-            alternative_names,
-            std::format("Union '{}' alternatives", text(declarations_.unions.name[schema])));
     }
 
     void validate_tagged_union(DeclarationHandle const owner) {
@@ -1759,11 +1708,6 @@ class Validator {
                     case LanguageKeyword::record: {
 
                         validate_record(value, manifest.types);
-                        break;
-                    }
-                    case LanguageKeyword::union_: {
-
-                        validate_union(value);
                         break;
                     }
                     case LanguageKeyword::tagged_union:

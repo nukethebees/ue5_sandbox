@@ -680,12 +680,7 @@ auto SchemaAnalyzer::analyze_facade_friend_kind(lispb::Fields const& fields)
         return lispb::LanguageKeyword::class_;
     }
 
-    auto const kind{syntax_.keyword(*form, "friend kind", is_cpp_record_kind)};
-    if (kind == lispb::LanguageKeyword::union_) {
-        syntax_.fail(*form, "facade friend_kind must be class or struct");
-    }
-
-    return kind;
+    return syntax_.keyword(*form, "friend kind", is_cpp_record_kind);
 }
 
 auto SchemaAnalyzer::analyze_facade(Declarations& declarations, lispb::FormId const form)
@@ -910,8 +905,6 @@ auto SchemaAnalyzer::analyze_record_member(Declarations& declarations, lispb::Fo
             : std::optional<std::uint64_t>{unsigned_integer(*count, "record member count")};
     records.relationship[record_index] = relationship;
     records.initializer[record_index] = analyze_initializer(declarations, fields, P::initializer);
-    records.tag[record_index] = optional_identifier(fields, P::tag);
-    records.case_label[record_index] = optional_identifier(fields, P::case_);
     if (auto const key{fields.optional(P::enum_accessor)}) {
         if (!syntax_.is_list(*key) || syntax_.children(*key).size() != 2) {
             syntax_.fail(*key, "expected :enum-accessor (@Enum Enumerator)");
@@ -1073,70 +1066,10 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_union(Declarations& declarations, lispb::FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::union_, 1, true};
-    fields.validate(is_schema_union_properties, is_schema_union_declarations);
-    std::vector<ChildOccurrenceId> alternatives;
-    for (auto const declaration : fields.declarations()) {
-        if (syntax_.is_list(declaration) &&
-            syntax_.head_keyword(declaration) == LanguageKeyword::projections) {
-            continue;
-        }
-
-        if (syntax_.is_list(declaration) &&
-            syntax_.head_keyword(declaration) == LanguageKeyword::member) {
-            alternatives.push_back(analyze_record_member(declarations, declaration));
-            continue;
-        }
-
-        auto& children{declarations.child_occurrences};
-        auto const child{children.append()};
-        if (syntax_.is_list(declaration)) {
-            Fields const alternative{syntax_, declaration, LanguageKeyword::case_, 2};
-            alternative.validate(is_schema_union_case_properties);
-            children.case_label[child] =
-                syntax_.identifier(alternative.positional(0), "case label");
-            children.name[child] = *children.case_label[child];
-            children.type[child] = analyze_type_ref(declarations, alternative.positional(1));
-            if (auto const bits{alternative.optional(P::bits)}) {
-                children.bits[child] =
-                    static_cast<std::uint32_t>(bounded_integer(syntax_, *bits, "case bits", 1, 64));
-            }
-
-            if (auto const count{alternative.optional(P::count)}) {
-                children.count[child] = unsigned_integer(*count, "case count");
-            }
-        } else {
-            children.type[child] = analyze_type_ref(declarations, declaration);
-            children.name[child] = syntax_.reference_name(declaration)->name;
-        }
-
-        alternatives.push_back(child);
-    }
-
-    auto& records{declarations.unions};
-    auto const record_id{records.append()};
-    records.name[record_id] = syntax_.identifier(fields.positional(0), "union name");
-    records.alternatives[record_id] = declarations.range(alternatives);
-    records.export_specifier[record_id] = analyze_export_specifier(fields);
-    records.cpp_projection[record_id] = analyze_projections(declarations, fields);
-    if (auto const layout{fields.optional(P::layout)}) {
-        records.layout[record_id] = syntax_.keyword(*layout, "layout", is_schema_layout);
-    }
-
-    if (auto const bits{fields.optional(P::bits)}) {
-        records.bits[record_id] =
-            static_cast<std::uint32_t>(bounded_integer(syntax_, *bits, "union bits", 1, 64));
-    }
-
-    return record_id;
-}
-
 auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId const form)
     -> DeclarationHandle {
     Fields const fields{syntax_, form, LanguageKeyword::tagged_union, 1};
-    fields.validate(is_schema_union_properties, is_schema_tagged_union_declarations);
+    fields.validate(is_schema_tagged_union_properties, is_schema_tagged_union_declarations);
     if (auto const layout{fields.optional(P::layout)};
         layout && syntax_.keyword(*layout, "tagged union layout", is_schema_layout) !=
                       LanguageKeyword::packed) {
@@ -1179,7 +1112,6 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
         auto& children{declarations.child_occurrences};
         auto const child{children.append()};
         children.name[child] = declarations.enumerators.name[value];
-        children.case_label[child] = children.name[child];
         if (has_payload) {
             children.type[child] = analyze_type_ref(declarations, alternative.positional(1));
         }
@@ -1319,8 +1251,6 @@ auto SchemaAnalyzer::analyze_normal_declaration(Declarations& declarations,
                 return analyze_integer_scalar(declarations, form);
             case LanguageKeyword::record:
                 return analyze_record(declarations, form);
-            case LanguageKeyword::union_:
-                return analyze_union(declarations, form);
             case LanguageKeyword::tagged_union:
                 return analyze_tagged_union(declarations, form);
             case LanguageKeyword::struct_:

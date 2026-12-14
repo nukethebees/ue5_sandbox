@@ -12,8 +12,6 @@ auto ChildOccurrences::append() -> ChildOccurrenceId {
     count.emplace_back();
     relationship.emplace_back();
     bits.emplace_back();
-    case_label.emplace_back();
-    tag.emplace_back();
     default_value.emplace_back();
     reserved.emplace_back();
     return id;

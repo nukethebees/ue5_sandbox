@@ -86,9 +86,6 @@ target_sources(lispb-compiler
     src/type_reference_role.cpp
     src/type_refs.cpp
     src/type_registry.cpp
-    src/union_lowering.cpp
-    src/union_schemas.cpp
-    src/union_types.cpp
     src/validation.cpp
 )
 if(WIN32)
@@ -309,7 +306,6 @@ add_executable(codegen-tests
   tests/packed_value_tests.cpp
   tests/project_tests.cpp
   tests/record_lowering_tests.cpp
-  tests/union_lowering_tests.cpp
   tests/semantic_model_tests.cpp
   tests/validation_tests.cpp
 )

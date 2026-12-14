@@ -28,7 +28,6 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/declarations/union_schemas.h>
 
 #include <cassert>
 #include <concepts>
@@ -102,7 +101,6 @@ class Declarations {
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
     TypeRefs type_refs;
-    UnionSchemas unions;
   private:
     template <typename Id>
     auto item_storage() const -> std::vector<Id> const& {

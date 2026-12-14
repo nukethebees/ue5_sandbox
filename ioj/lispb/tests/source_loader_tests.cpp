@@ -42,7 +42,6 @@
 #include <lispb/schema/declarations/type_reference_traversal.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/declarations/type_registry.h>
-#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/integer_scalar_types.h>
@@ -1022,7 +1021,7 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
   (record Outer (member payload Payload)
     (projections (cpp)))
   (integer-scalar Index :signed false :minimum 0 :maximum 255)
-  (union Payload (member inner Inner)
+  (record Payload (member inner Inner)
     (projections (cpp)))
   (record Inner (member value float (relation references Outer))
     (projections (cpp))))
@@ -1032,8 +1031,8 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
     ASSERT_TRUE(find_test_type(graph, "mixed", "Inner").has_value());
     auto const files_out{files_.render(manifest)};
     auto const& header{files_out.front().content};
-    EXPECT_LT(header.find("struct Inner"), header.find("union Payload"));
-    EXPECT_LT(header.find("union Payload"), header.find("struct Outer"));
+    EXPECT_LT(header.find("struct Inner"), header.find("struct Payload"));
+    EXPECT_LT(header.find("struct Payload"), header.find("struct Outer"));
     auto const& declarations{store.normal_modules.declarations[manifest.modules.front()]};
     EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[0])), "Outer");
     EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[1])), "Index");
@@ -1543,99 +1542,6 @@ TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {
                   type_refs.name[semantic_relations.target[*record_members.relationship[store.items(
                       records.members[trail_row])[0]]]]),
               "Position");
-}
-
-TEST_F(SourceLoaderTest, ReadsRawUnionModuleAndFixedArrayAlternatives) {
-    auto& store{files_.store()};
-    auto& union_alternatives{store.child_occurrences};
-    auto& unions{store.unions};
-    files_.write_root(R"(
-(schema payloads
-  :header "Payloads.h"
-  :namespace project
-  (union Payload
-    :export-specifier PROJECT_API
-    (member identifier std::uint32_t)
-    (member bytes std::uint8_t :count 12)
-    (projections (cpp))))
-)");
-
-    auto manifest{files_.load()};
-    auto const& module{manifest.modules.front()};
-    ASSERT_EQ(store.normal_modules.declarations[module].size(), 1U);
-    auto const& payload{schema_at(manifest, 0)};
-    auto const payload_row{unions.index(payload)};
-    EXPECT_EQ(files_.text(unions.name[payload_row]), "Payload");
-    EXPECT_EQ(files_.text(unions.export_specifier[payload_row]), "PROJECT_API");
-    ASSERT_EQ(unions.alternatives[payload_row].size(), 2U);
-    EXPECT_EQ(
-        files_.text(union_alternatives.name[store.items(unions.alternatives[payload_row])[0]]),
-        "identifier");
-    EXPECT_FALSE(
-        union_alternatives.count[store.items(unions.alternatives[payload_row])[0]].has_value());
-    EXPECT_EQ(
-        files_.text(
-            store.type_refs
-                .name[union_alternatives.type[store.items(unions.alternatives[payload_row])[1]]]),
-        "std::uint8_t");
-    EXPECT_EQ(union_alternatives.count[store.items(unions.alternatives[payload_row])[1]], 12);
-}
-
-class SourceLoaderInvalidUnion : public testing::TestWithParam<InvalidSourceCase> {};
-
-TEST_P(SourceLoaderInvalidUnion, RejectsInvalidAlternatives) {
-    CompilerTestContext ctx;
-    auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
-    EXPECT_THROW(lispb::schema::resolve_type_graph(parse_test_manifest(ctx, source)),
-                 std::invalid_argument);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    SourceLoader,
-    SourceLoaderInvalidUnion,
-    testing::Values(
-        InvalidSourceCase{"ZeroCount", "(union Payload (member value std::uint32_t :count 0))"},
-        InvalidSourceCase{
-            "DuplicateName",
-            "(union Payload (member value std::uint32_t) (member value std::uint16_t))"},
-        InvalidSourceCase{"DuplicateCase",
-                          "(union Event (case Value std::uint32_t) (case Value std::uint16_t))"},
-        InvalidSourceCase{"UnknownTag",
-                          "(enum Kind :bit-width 1 (value Value)) "
-                          "(union Payload (case Other std::uint8_t)) "
-                          "(record Event :layout packed (member kind @Kind) "
-                          "(member payload @Payload :tag kind) (projections (cpp)))"}),
-    [](auto const& info) { return info.param.name; });
-
-TEST_F(SourceLoaderTest, ReadsUnionDiscriminatorOnMemberOccurrence) {
-    files_.write_root(R"((schema events :header "Events.h"
-      (enum Kind :bit-width 2 (value Empty) (value Data))
-      (record Empty)
-      (integer-scalar Payload :bit-width 24)
-      (union Content (case Empty @Empty) (case Data @Payload))
-      (record Event :layout packed :bits 32
-        (member kind @Kind)
-        (member payload @Content :bits 30 :tag kind)
-        (projections (cpp)))))");
-    auto const manifest{files_.load()};
-    auto const& store{files_.store()};
-    auto const union_id{schema_at(manifest, 0, 3)};
-    auto const alternatives{store.items(store.unions.alternatives[store.unions.index(union_id)])};
-    ASSERT_EQ(alternatives.size(), 2U);
-    EXPECT_EQ(
-        files_.text(
-            store.child_occurrences.case_label[store.child_occurrences.index(alternatives[0])]),
-        "Empty");
-    EXPECT_EQ(
-        files_.text(
-            store.child_occurrences.case_label[store.child_occurrences.index(alternatives[1])]),
-        "Data");
-    auto const event{schema_at(manifest, 0, 4)};
-    auto const members{store.items(store.records.members[store.records.index(event)])};
-    ASSERT_EQ(members.size(), 2U);
-    EXPECT_EQ(files_.text(store.child_occurrences.tag[store.child_occurrences.index(members[1])]),
-              "kind");
-    EXPECT_EQ(store.child_occurrences.bits[store.child_occurrences.index(members[1])], 30U);
 }
 
 TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {

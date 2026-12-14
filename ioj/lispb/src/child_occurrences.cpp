@@ -17,9 +17,7 @@ auto ChildOccurrences::append() -> ChildOccurrenceId {
     type.push_back({});
     count.push_back({});
     bits.push_back({});
-    case_label.push_back({});
     enum_accessor.emplace_back();
-    tag.push_back({});
     relationship.push_back({});
     initializer.push_back({});
     s7.push_back({});
@@ -33,9 +31,7 @@ void ChildOccurrences::clear() {
     type.clear();
     count.clear();
     bits.clear();
-    case_label.clear();
     enum_accessor.clear();
-    tag.clear();
     relationship.clear();
     initializer.clear();
     s7.clear();

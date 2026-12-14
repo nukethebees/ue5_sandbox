@@ -163,66 +163,6 @@ TEST(PackedRecord, ReservedAndMostSignificantFirstUseLogicalExtent) {
     EXPECT_TRUE(placement(layout, "future").flags.reserved());
 }
 
-TEST(PackedRecord, UnionAlternativesOverlapAndExplicitExtentPads) {
-    CompilerTestContext ctx;
-    auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
-      (schema values :header "Values.h"
-        (integer-scalar Small :bit-width 8)
-        (integer-scalar Large :bit-width 24)
-        (union Target @Small @Large)
-        (record Value :layout packed :bits 64
-          (member prefix @Small) (member target @Target :bits 40) (member tail @Small)
-          (projections (cpp))))
-    )"))};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Value"))};
-    EXPECT_EQ(placement(layout, "target_small").offset, 8U);
-    EXPECT_EQ(placement(layout, "target_large").offset, 8U);
-    EXPECT_EQ(placement(layout, "target").bits, 24U);
-    EXPECT_EQ(placement(layout, "tail").offset, 48U);
-}
-
-TEST(PackedRecord, TaggedAlternativesResolveGuardsAndDirectNestedAccessors) {
-    CompilerTestContext ctx;
-    auto manifest{parse_test_manifest(ctx, R"(
-      (schema values :header "Values.h"
-        (integer-scalar Index :bit-width 24)
-        (enum Opcode :bit-width 6 (value KillEntity) (value MoveTo) (projections (cpp)))
-        (record EntityId :layout packed (member index @Index) (projections (cpp)))
-        (record KillEntity (member target @EntityId))
-        (record Movement (member destination @Index))
-        (union Payload (case KillEntity @KillEntity) (case MoveTo @Movement))
-        (record Instruction :layout packed :bits 64
-          (member opcode @Opcode) (member payload @Payload :bits 58 :tag opcode)
-          (projections (cpp))))
-    )")};
-    auto const graph{schema::resolve_type_graph(manifest)};
-    auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Instruction"))};
-    EXPECT_TRUE(placement(layout, "opcode").flags.discriminator());
-    auto const& target{placement(layout, "payload_kill_entity_target_index")};
-    ASSERT_EQ(target.guards.size(), 1U);
-    EXPECT_EQ(target.offset, 6U);
-    EXPECT_EQ(target.guards.front().offset, 0U);
-    EXPECT_EQ(target.guards.front().bits, 6U);
-    EXPECT_EQ(target.guards.front().value, 0U);
-    EXPECT_EQ(placement(layout, "payload_move_to_destination").guards.front().value, 1U);
-    auto const files{render_test_manifest(ctx, manifest)};
-    ASSERT_EQ(files.size(), 1U);
-    auto const& output{files.front().content};
-    expect_contains_all(output,
-                        {"payload_kill_entity_target_index()",
-                         "set_payload_kill_entity_target_index(",
-                         "make_payload_kill_entity(",
-                         "payload_kill_entity_target()",
-                         "switch (opcode())",
-                         "case Opcode::KillEntity:",
-                         "case Opcode::MoveTo:",
-                         "assert((opcode() == Opcode::KillEntity));"});
-    expect_contains_none(output,
-                         {"set_opcode(",
-                          "payload_kill_entity_target().index()",
-                          "is_valid_opcode(extract<decltype(opcode_layout)>())"});
-}
-
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     CompilerTestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
@@ -293,7 +233,7 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndReservedBits) {
         (record DistinctInvalid :layout packed :invalid-value 254
           (member data std::uint8_t :default 7) (projections (cpp)))
         (enum Kind :bit-width 1 (value First) (value Second) (projections (cpp)))
-        (union Payload (case First @Low) (case Second @Delta))
+        (record Payload (case First @Low) (case Second @Delta))
         (record TaggedInvalid :layout packed :bits 8 :invalid-value 255
           (member kind @Kind) (member data @Payload :tag kind) (projections (cpp))))
     )")};
@@ -375,17 +315,6 @@ INSTANTIATE_TEST_SUITE_P(
       (record R :layout packed (member value @Byte :default 256) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
       (record R :layout packed (member value @Health :default 101) (projections (cpp)))))",
-        R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8) (union Payload @Byte)
-      (record R :layout packed (member payload @Payload :tag missing) (projections (cpp)))))",
-        R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8) (union Payload @Byte)
-      (record R :layout packed (member tag @Byte) (member payload @Payload :tag tag) (projections (cpp)))))",
-        R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (enum Tag :bit-width 2 (value First) (projections (cpp))) (union Payload (case Missing @Byte))
-      (record R :layout packed (member tag @Tag) (member payload @Payload :tag tag) (projections (cpp)))))",
-        R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (enum Tag :bit-width 2 (value First :value 0) (value Alias :value 0) (projections (cpp)))
-      (union Payload (case First @Byte) (case Alias @Byte))
-      (record R :layout packed (member tag @Tag) (member payload @Payload :tag tag) (projections (cpp)))))",
         R"((schema m :header "M.h" (record R :layout packed (member self @R) (projections (cpp)))))"));
 
 } // namespace

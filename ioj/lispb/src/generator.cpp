@@ -41,7 +41,6 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
-#include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/enum_types.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/facade_types.h>
@@ -52,7 +51,6 @@
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/schema/union_types.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -340,18 +338,6 @@ auto lower_schema_module(CppIR& ir,
                         }
                         case LanguageKeyword::tagged_union:
                             return lower_projected_packed(store.tagged_unions);
-                        case LanguageKeyword::union_: {
-                            if (!store.unions.cpp_projection[value]) {
-                                return {};
-                            }
-                            if (store.unions.layout[value] == lispb::LanguageKeyword::packed) {
-                                return detail::lower_packed_value(
-                                    ctx,
-                                    value,
-                                    *graph.find_declared(module_id, store.unions.name[value]));
-                            }
-                            return detail::lower_union(ctx, value);
-                        }
                         case lispb::LanguageKeyword::struct_: {
 
                             return detail::lower_soa_declaration(ctx, value);

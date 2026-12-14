@@ -99,7 +99,7 @@ A packed `tagged-union` owns its discriminator. Declare each case once, with an 
   (projections (cpp)))
 ```
 
-`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The encoding uses the discriminator width plus the largest payload width. Enclosing packed records use this logical width. Use a separate `union` and a record member's `:tag` when the discriminator has an independent position.
+`Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The encoding uses the discriminator width plus the largest payload width. Enclosing packed records use this logical width.
 
 ## Enum-keyed record members
 

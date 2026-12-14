@@ -75,7 +75,7 @@ void visit_type_references(Declarations const& store,
         std::uint32_t index{};
         for (auto const child : store.items(items)) {
             auto location{role(category, columns.name[child], index++)};
-            if constexpr (requires { columns.case_label; }) {
+            if constexpr (requires { columns.enum_accessor; }) {
                 if (columns.kind[child] == lispb::LanguageKeyword::reserved) {
                     continue;
                 }
@@ -127,12 +127,6 @@ void visit_type_references(Declarations const& store,
             functions(store.functions,
                       Category::view_function,
                       store.soas.mutable_view_functions[declaration]);
-            break;
-        case LanguageKeyword::union_:
-            projection(store.unions);
-            children(store.child_occurrences,
-                     store.unions.alternatives[declaration],
-                     Category::alternative);
             break;
         case LanguageKeyword::tagged_union: {
             projection(store.tagged_unions);

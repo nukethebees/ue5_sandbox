@@ -98,7 +98,6 @@ class SchemaAnalyzer {
                          std::optional<StringId> scope) -> SettingId;
     auto analyze_record_member(Declarations& declarations, lispb::FormId form) -> ChildOccurrenceId;
     auto analyze_record(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
-    auto analyze_union(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_tagged_union(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_integer_scalar(Declarations& declarations, lispb::FormId form)
         -> DeclarationHandle;

@@ -34,9 +34,7 @@ struct ChildOccurrences {
     Column<TypeRefId> type;
     Column<std::optional<std::uint64_t>> count;
     Column<std::optional<std::uint32_t>> bits;
-    Column<std::optional<StringId>> case_label;
     Column<std::optional<EnumAccessorKey>> enum_accessor;
-    Column<std::optional<StringId>> tag;
     Column<std::optional<SemanticRelationId>> relationship;
     Column<std::optional<SchemaInitializer>> initializer;
     Column<S7FieldOptions> s7;

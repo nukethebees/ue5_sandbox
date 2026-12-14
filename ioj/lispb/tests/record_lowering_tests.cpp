@@ -322,29 +322,16 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
     std::string source{
         R"((schema kinds :header "Kinds.h" :source "Kinds.cpp" :header-include "Kinds.h"
         (record Uses (projections (cpp)) )"};
-    for (auto const name : {"Record",
-                            "Raw",
-                            "Tagged",
-                            "Packed",
-                            "Table",
-                            "Facade",
-                            "Values",
-                            "Alias",
-                            "Tag",
-                            "External"}) {
+    for (auto const name :
+         {"Record", "Packed", "Table", "Facade", "Values", "Alias", "Tag", "External"}) {
         source += "(member p" + std::string{name} + " (type-ref " + name + R"( :suffix "*")))";
     }
     source += R"((member facade_reference (type-ref Facade :suffix "&")))
         (struct LayoutOnly :layout-only true (member values array float))
         (record Record
     (projections (cpp)))
-        (union Raw (member value float)
-    (projections (cpp)))
         (enum Tag std::uint8_t (value Value)
     (projections (cpp)))
-        (union TaggedPayload (member value float :case Value) (projections (cpp)))
-        (record Tagged (member tag Tag) (member payload TaggedPayload :tag tag)
-          (projections (cpp)))
         (record Packed :layout packed :bits 8 (member value std::uint8_t :bits 8)
     (projections (cpp :storage std::uint8_t)))
         (facade Facade External target (method reset void))
@@ -354,10 +341,10 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
     auto manifest{parse_test_manifest(ctx, source)};
     auto const files{render_test_manifest(ctx, manifest)};
     auto const& output{files.front().content};
-    for (auto const name : {"Record", "Tagged", "Packed", "Values"}) {
+    for (auto const name : {"Record", "Packed", "Values"}) {
         EXPECT_NE(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
     }
-    expect_contains_all(output, {"union Raw;", "class Facade;"});
+    expect_contains_all(output, {"class Facade;"});
     EXPECT_FALSE(output.contains("struct Facade;"));
     for (auto const name : {"Tag", "External", "LayoutOnly"}) {
         EXPECT_EQ(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;

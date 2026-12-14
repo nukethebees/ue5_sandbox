@@ -811,16 +811,6 @@ TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
     static_assert(unified::NestedId::target_index_layout.range.min == 0);
     static_assert(unified::NestedId::target_index_layout.range.max == 0xffffff);
     static_assert(unified::NestedId::target_index_layout.offset == 8);
-    static_assert(unified::Instruction::storage.encoded_bits == 64);
-    static_assert(unified::Instruction::storage.storage_bits == 64);
-    static_assert(unified::Instruction::opcode_layout.bits == 6);
-    static_assert(unified::Instruction::payload_kill_entity_target_index_layout.offset == 6);
-    static_assert(unified::Instruction::payload_kill_entity_target_index_layout.bits == 24);
-    static_assert(unified::Instruction::payload_kill_entity_target_index_layout.mask ==
-                  (0xffffffULL << 6));
-    static_assert(unified::Target::storage.encoded_bits == 32);
-    static_assert(unified::Target::entity_index_layout.offset == 0);
-    static_assert(unified::Target::entity_index_layout.bits == 24);
     static_assert(Defaults::storage.default_raw_value == (5U | (29U << 5)));
     static_assert(DefaultsMsb::storage.default_raw_value == ((5U << 13) | (29U << 6)));
     static_assert(CheckedValue::storage.default_raw_value == CheckedValue::invalid_value);
@@ -830,14 +820,11 @@ TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
                   CheckedValue::invalid_value);
 }
 
-TEST(UnifiedPacked, FormatsRecordAndUnionRawStorageIncludingUnusedBits) {
+TEST(UnifiedPacked, FormatsRecordRawStorageIncludingUnusedBits) {
     constexpr auto value{unified::WideEntityId::from_raw(0xabcd000007123456ULL)};
     EXPECT_EQ(std::format("{:016x}", value), "abcd000007123456");
     EXPECT_EQ(std::format(L"{:#018X}", value), L"0XABCD000007123456");
     EXPECT_EQ(std::format("{}", unified::EntityId{42, 0}), "42");
-    EXPECT_EQ(std::format("{:08X}", unified::Target::from_raw(0xabcdef01)), "ABCDEF01");
-    EXPECT_EQ(std::format("{:016x}", unified::Instruction::from_raw(0xffffffffffffffffULL)),
-              "ffffffffffffffff");
 }
 
 TEST(UnifiedPacked, HashesEveryStorageBitConsistentlyWithRawEquality) {
@@ -858,9 +845,6 @@ TEST(UnifiedPacked, HashesEveryStorageBitConsistentlyWithRawEquality) {
     std::unordered_set<WideEntityId> values{canonical, padded, WideEntityId::from_raw(42)};
     EXPECT_EQ(values.size(), 2U);
     EXPECT_TRUE(values.contains(padded));
-    constexpr auto alternative{unified::Target::from_raw(0xabcdef01)};
-    EXPECT_EQ(std::hash<unified::Target>{}(alternative),
-              std::hash<unified::Target::storage_type>{}(alternative.raw_value()));
 }
 
 TEST(UnifiedPacked, ScalarWidthsDomainsAndSignedValuesAreIndependentOfStorage) {
@@ -929,48 +913,6 @@ TEST(UnifiedPacked, NestedAccessorsUseLogicalWidthAndPreserveOutsideBits) {
     EXPECT_TRUE(nested_invalid.is_valid());
 }
 
-TEST(UnifiedPacked, InstructionFactoriesSetTagAndClearInactivePayload) {
-    using unified::EntityId;
-    using unified::Instruction;
-    using unified::Opcode;
-    static_assert(sizeof(Instruction) == 8);
-    static_assert(alignof(Instruction) == alignof(std::uint64_t));
-    static_assert(std::is_trivially_copyable_v<Instruction>);
-    static_assert(std::is_standard_layout_v<Instruction>);
-    static_assert(!std::is_default_constructible_v<Instruction>);
-    constexpr auto invalid{Instruction::from_raw(0xffffffffffffffffULL)};
-    static_assert(invalid.raw_value() == 0xffffffffffffffffULL);
-    static_assert(!invalid.is_valid());
-    static_assert(noexcept(Instruction::from_raw(0)));
-    constexpr auto kill{Instruction::make_payload_kill_entity(EntityId{0x123456, 7})};
-    static_assert(kill.opcode() == Opcode::KillEntity);
-    static_assert(kill.payload_kill_entity_target_index() == 0x123456);
-    static_assert(kill.payload_kill_entity_target_entity_type() == 7);
-    static_assert(kill.payload_kill_entity_target().raw_value() == 0x07123456);
-    static_assert(kill.raw_value() == (0x07123456ULL << 6));
-    constexpr auto move{Instruction::make_payload_move_to(0xabcdef12)};
-    static_assert(move.opcode() == Opcode::MoveTo);
-    static_assert(move.payload_move_to_destination() == 0xabcdef12);
-    static_assert(move.raw_value() == (0xabcdef12ULL << 6) + 1);
-    constexpr auto jump{Instruction::make_payload_jump(0x654321)};
-    static_assert(jump.opcode() == Opcode::Jump);
-    static_assert(jump.payload_jump_destination() == 0x654321);
-    static_assert(jump.raw_value() == (0x654321ULL << 6) + 2);
-    EXPECT_TRUE(kill.is_valid());
-    EXPECT_TRUE(move.is_valid());
-    EXPECT_TRUE(jump.is_valid());
-    EXPECT_FALSE(Instruction::from_raw(63).is_valid());
-}
-
-template <typename T>
-concept HasKindSetter = requires(T value) { value.set_kind(value.kind()); };
-
-template <typename T>
-concept HasFirstSetter = requires(T value) { value.set_first(value.first()); };
-
-template <typename T>
-concept HasEmptyAccessor = requires(T value) { value.none(); };
-
 TEST(UnifiedPacked, NamedCasesSelectTypedPayloadsAndValidateOnlyTheActiveCase) {
     using unified::EntityId;
     using unified::Selection;
@@ -1031,40 +973,7 @@ TEST(UnifiedPacked, NestedTaggedValuesKeepTheirOwnCaseApiAndLogicalWidth) {
     EXPECT_EQ(changed.selection(), Selection::make_none());
 }
 
-TEST(UnifiedPacked, AlternativeMutationPreservesTagOtherFieldsAndUnusedBits) {
-    using unified::EntityId;
-    using unified::Instruction;
-    using unified::Opcode;
-    auto value{Instruction::from_raw(0xffffffc000000000ULL | (0x07123456ULL << 6))};
-    value.set_payload_kill_entity_target_index(42);
-    EXPECT_EQ(value.opcode(), Opcode::KillEntity);
-    EXPECT_EQ(value.payload_kill_entity_target_entity_type(), 7);
-    EXPECT_EQ(value.raw_value(), 0xffffffc000000000ULL | (0x0700002aULL << 6));
-    value.set_payload_kill_entity_target(EntityId{19, 3});
-    EXPECT_EQ(value.raw_value(), 0xffffffc000000000ULL | (0x03000013ULL << 6));
-#ifndef NDEBUG
-    auto jump{Instruction::make_payload_jump(1)};
-    EXPECT_DEATH(jump.set_payload_kill_entity_target_index(2), "");
-    EXPECT_DEATH(static_cast<void>(jump.payload_kill_entity_target()), "");
-#endif
-}
-
-TEST(UnifiedPacked, FactoriesPreserveAnIndependentUnionWithoutCartesianOverloads) {
-    using unified::IndependentUnions;
-    using unified::Opcode;
-    constexpr auto value{IndependentUnions::make_payload_a_kill_entity(17, Opcode::MoveTo, 42)};
-    static_assert(value.opcode_a() == Opcode::KillEntity);
-    static_assert(value.payload_a_kill_entity() == 17);
-    static_assert(value.opcode_b() == Opcode::MoveTo);
-    static_assert(value.payload_b_move_to() == 42);
-    static_assert(value.raw_value() == (17U << 6) + (1U << 14) + (42U << 20));
-    EXPECT_TRUE(value.is_valid());
-    EXPECT_FALSE(IndependentUnions::from_raw(value.raw_value() | 63U).is_valid());
-    EXPECT_FALSE(IndependentUnions::from_raw(value.raw_value() | (63U << 14)).is_valid());
-    EXPECT_FALSE(IndependentUnions::from_raw(2U << 14).is_valid());
-}
-
-TEST(UnifiedPacked, UntaggedAlternativesShareStorageAndArraysUseFlatAccessors) {
+TEST(UnifiedPacked, ArraysUseFlatAccessors) {
     using ioj::packed_lookup_fixture::LookupByte;
     using ioj::packed_lookup_fixture::PackedLookup;
     constexpr PackedLookup lookup{0x12, 0x34};
@@ -1087,39 +996,11 @@ TEST(UnifiedPacked, UntaggedAlternativesShareStorageAndArraysUseFlatAccessors) {
     EXPECT_EQ(std::format("{:04}", custom), "0107");
     EXPECT_EQ(std::hash<ioj::packed_lookup_fixture::CustomByte>{}(custom), 207U);
 
-    auto target{unified::Target::from_raw(0xabcdef12)};
-    EXPECT_EQ(target.location_index(), 0xabcdef12U);
-    EXPECT_EQ(target.entity_index(), 0xcdef12U);
-    target.set_entity_index(0x123456);
-    EXPECT_EQ(target.raw_value(), 0xab123456U);
     auto samples{unified::Samples::from_raw(0x04030201)};
     EXPECT_EQ(samples.samples_0_value(), 1);
     EXPECT_EQ(samples.samples_3_value(), 4);
     samples.set_samples_2_value(0xff);
     EXPECT_EQ(samples.raw_value(), 0x04ff0201U);
-}
-
-TEST(UnifiedPacked, WholeUnionSetterValidatesTheActiveCaseIndependently) {
-    using unified::CheckedPayload;
-    using unified::Opcode;
-    using unified::TaggedProjected;
-    static_assert(std::is_same_v<decltype(unified::PayloadPointer::value), CheckedPayload*>);
-    EXPECT_FALSE(TaggedProjected::from_raw(200U << 6).is_valid());
-    EXPECT_TRUE(TaggedProjected::from_raw((200U << 6) | 1U).is_valid());
-    auto value{TaggedProjected::from_raw(255U << 14)};
-    value.set_payload(CheckedPayload::make_kill_entity(7));
-    EXPECT_EQ(value.opcode(), Opcode::KillEntity);
-    EXPECT_EQ(value.payload_kill_entity(), 7);
-    EXPECT_EQ(value.unrelated(), 255);
-    EXPECT_FALSE(value.is_valid());
-#ifndef NDEBUG
-    EXPECT_DEATH(value.set_payload(CheckedPayload::make_move_to(200)), "");
-#endif
-    auto move{TaggedProjected::from_raw(1U | (255U << 14))};
-    move.set_payload(CheckedPayload::make_move_to(200));
-    EXPECT_EQ(move.opcode(), Opcode::MoveTo);
-    EXPECT_EQ(move.payload_move_to(), 200);
-    EXPECT_EQ(move.unrelated(), 255);
 }
 
 } // namespace

@@ -46,7 +46,6 @@ auto mask(std::uint32_t bits) -> std::uint64_t {
 
 auto composite(schema::TypeDefinitionKind kind) -> bool {
     return kind == schema::TypeDefinitionKind::record ||
-           kind == schema::TypeDefinitionKind::union_type ||
            kind == schema::TypeDefinitionKind::tagged_union;
 }
 
@@ -193,8 +192,6 @@ class PackedEmitter : public CppIRBuilder {
         StringId export_specifier{};
         if (kind == schema::TypeDefinitionKind::record) {
             export_specifier = context_.declarations.records.export_specifier[declaration_id];
-        } else if (kind == schema::TypeDefinitionKind::union_type) {
-            export_specifier = context_.declarations.unions.export_specifier[declaration_id];
         } else if (kind == schema::TypeDefinitionKind::tagged_union) {
             export_specifier = context_.declarations.tagged_unions.export_specifier[declaration_id];
         }
@@ -1009,8 +1006,6 @@ class PackedEmitter : public CppIRBuilder {
                         std::optional<Expr> source,
                         schema::BitGuard const* selected_guard = nullptr) -> Predicate {
         auto const tagged_union{tagged(child_type)};
-        auto const union_{tagged_union || graph_.definition(child_type).kind() ==
-                                              schema::TypeDefinitionKind::union_type};
         std::vector<Predicate> checks;
         std::map<schema::ChildOccurrenceId, std::vector<Predicate>> alternatives;
         auto const count{layout_.placements.size()};
@@ -1018,7 +1013,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const& placement{layout_.placements[index]};
             // Tagged union cases already restrict their discriminator to live enum values.
             if (placement.parent != parent || placement.flags.reserved() ||
-                (placement.flags.discriminator() && (!union_ || tagged_union))) {
+                placement.flags.discriminator()) {
                 continue;
             }
             if (selected_guard && std::ranges::any_of(placement.guards, [&](auto const& guard) {
@@ -1053,7 +1048,7 @@ class PackedEmitter : public CppIRBuilder {
                 }
                 check = all({guard_check(guard, extract(guard.path + "_layout", source)), check});
             }
-            if (union_) {
+            if (tagged_union) {
                 alternatives[placement.child].push_back(check);
             } else {
                 checks.push_back(check);
@@ -1078,7 +1073,7 @@ class PackedEmitter : public CppIRBuilder {
         for (auto const& [child, elements] : alternatives) {
             checks.push_back(all(elements));
         }
-        auto result{union_ ? any(checks) : all(checks)};
+        auto result{tagged_union ? any(checks) : all(checks)};
         if (schema::is_valid(parent)) {
             auto const& placement{layout_.placements[parent.value]};
             if (auto const invalid{record_invalid(child_type)};
@@ -1172,11 +1167,9 @@ class PackedEmitter : public CppIRBuilder {
                 })) {
                 continue;
             }
-            auto const union_region{graph_.definition(placement.type).kind() ==
-                                        schema::TypeDefinitionKind::union_type ||
-                                    tagged(placement.type)};
             if ((addressable(placement) && (!contains || choice == &placement)) ||
-                (union_region && !contains) || (addressable(placement) && !aggregate(placement))) {
+                (tagged(placement.type) && !contains) ||
+                (addressable(placement) && !aggregate(placement))) {
                 result.push_back(static_cast<std::uint32_t>(index));
             } else {
                 parameters(
