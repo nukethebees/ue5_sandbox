@@ -2,7 +2,7 @@
   :header "ioj/ismc/include/ioj/ismc/quat32.h"
   :header-include "ioj/ismc/quat32.h"
   :namespace ioj::ismc
-  (record Quat32 (member bits std::uint32_t :initializer #cpp{}cpp#) (projections (cpp))))
+  (record Quat32 (member bits std::uint32_t :initializer 0) (projections (cpp))))
 
 (schema sandbox_ismc_render
   :header "ioj/ismc/include/ioj/ismc/render.h"

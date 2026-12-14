@@ -32,6 +32,7 @@
     :output-root (project-path "ioj/lispb/include/lispb/cpp"))
 
   (module compiler-schema "ioj/lispb/schema/compiler_schema.lispb"
+    :imports (packed-flags)
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb/schema/declarations"))
 
@@ -43,7 +44,7 @@
   (module s7-settings-records "lispb/schema/s7_settings_records.lispb")
 
   (module ioj-simulation-model "lispb/schema/ioj_simulation_model.lispb"
-    :imports (s7-settings-records))
+    :imports (s7-settings-records packed-flags))
 
   (module ioj-levels "lispb/schema/ioj_levels.lispb" :imports (serialized-values))
 
@@ -55,9 +56,9 @@
 
   (module expression-handles "lispb/schema/expression_handles.lispb" :imports (expression-types))
 
-  (module latch-types "lispb/schema/latch_types.lispb")
+  (module latch-types "lispb/schema/latch_types.lispb" :imports (packed-index-handle))
 
-  (module timer-types "lispb/schema/timer_types.lispb")
+  (module timer-types "lispb/schema/timer_types.lispb" :imports (packed-index-handle))
 
   (module level-logic-handles "lispb/schema/level_logic_handles.lispb"
     :imports (serialized-values expression-types))

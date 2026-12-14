@@ -160,8 +160,7 @@
   (record VariableFlags
     :layout packed
     :bits 8
-    (member is_inline bool :bits 1)
-    (member is_constexpr bool :bits 1)
+    (packed-flags is_inline is_constexpr)
     (projections (cpp :storage std::uint8_t))))
 
 (schema compiler_symbol_binding_flags
@@ -170,8 +169,7 @@
   (record SymbolBindingFlags
     :layout packed
     :bits 8
-    (member ambiguous bool :bits 1)
-    (member overloaded bool :bits 1)
+    (packed-flags ambiguous overloaded)
     (projections (cpp :storage std::uint8_t))))
 
 (export compiler_expr_kind compiler_binary_operator compiler_unary_operator compiler_node_kind

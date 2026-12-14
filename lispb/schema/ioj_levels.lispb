@@ -17,7 +17,7 @@
       :required true
       :s7-name "look-at")
     (member offset_direction @ioj_vector_3f :initializer #cpp{}cpp# :required true)
-    (member distance double :initializer #cpp{}cpp# :required true)
+    (member distance double :initializer 0.0 :required true)
     (projections (cpp))))
 
 (schema ioj_campaign

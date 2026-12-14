@@ -1,4 +1,5 @@
-(import s7-settings-records s7-settings-record)
+(import s7-settings-records s7-settings-record finite-float)
+(import packed-flags packed-flags)
 
 (schema ioj_level_state
   :header "ioj/levels/include/ioj/sim/levels/level_state.h"
@@ -152,11 +153,11 @@
   :namespace ioj::sim
   (s7-settings-record FighterSimConfig "fighters"
     (member max_live_auto_spawned_fighters @settings_nonnegative_int :initializer 2000)
-    (member fire_point_distance float :initializer #cpp{}cpp# :s7-exclude true)
+    (member fire_point_distance float :initializer 0f32 :s7-exclude true)
     (member fire_dot_product_threshold @settings_dot_product :initializer 0.95f32)
     (member attack_distance_band ioj::settings::AttackDistanceBand :initializer #cpp{}cpp#)
-    (member speed float :initializer 2000f32 :finite true)
-    (member turn_speed_unitless float :initializer 1f32 :finite true)
+    (finite-float speed 2000f32)
+    (finite-float turn_speed_unitless 1f32)
     (member avoidance_clear_update_frequency @settings_positive_float :initializer 2f32)
     (member avoidance_update_frequency @settings_positive_float :initializer 5f32)
     (member avoidance_active_update_frequency @settings_positive_float :initializer 12f32)
@@ -170,7 +171,7 @@
     (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
     (member health @settings_positive_health :initializer #cpp{Health{50}}cpp#)
     (member attack_retry_cooldown @settings_nonnegative_float :initializer 0.15f32)
-    (member los_check_buffer float :initializer 100f32 :finite true)))
+    (finite-float los_check_buffer 100f32)))
 
 (schema ioj_player_physical_movement_state
   :header "ioj/simulation/include/ioj/sim/player/physical_movement_state.h"
@@ -188,9 +189,7 @@
   :namespace ioj::sim::player
   (record PlayerHeldControls
     :layout packed
-    (member boost bool :bits 1)
-    (member brake bool :bits 1)
-    (member emergency_brake bool :bits 1)
+    (packed-flags boost brake emergency_brake)
     (projections (cpp :storage std::uint8_t))))
 
 (schema ioj_player_player_flight_intent
@@ -199,9 +198,9 @@
   :namespace ioj::sim::player
   (record PlayerFlightIntent
     :generate-member-names true
-    (member pitch float :initializer #cpp{}cpp#)
-    (member yaw float :initializer #cpp{}cpp#)
-    (member accelerator float :initializer #cpp{}cpp#)
+    (member pitch float :initializer 0f32)
+    (member yaw float :initializer 0f32)
+    (member accelerator float :initializer 0f32)
     (member held @ioj_player_held_controls/PlayerHeldControls :initializer #cpp{}cpp#)
     (projections (cpp))))
 
@@ -212,8 +211,8 @@
   (record FlightControllerState
     (member speed_response @ioj_flight_response :initializer #cpp{}cpp#)
     (member brake_response @ioj_flight_response :initializer #cpp{}cpp#)
-    (member roll_angle float :initializer #cpp{}cpp#)
-    (member elapsed_since_spawn double :initializer #cpp{}cpp#)
+    (member roll_angle float :initializer 0f32)
+    (member elapsed_since_spawn double :initializer 0.0)
     (member effective_action ioj::sim::player::BoostBrakeState :initializer #cpp{}cpp#)
     (projections (cpp))))
 
@@ -224,7 +223,7 @@
   (record PlayerResourceState
     :generate-member-names true
     (member thrust_energy float :initializer 1f32)
-    (member thrust_change_rate float :initializer #cpp{}cpp#)
+    (member thrust_change_rate float :initializer 0f32)
     (projections (cpp))))
 
 (schema ioj_player_player_presentation_state
@@ -292,16 +291,16 @@
   :header-include "ioj/sim/fighters/navigation_counters.h"
   :namespace ioj::sim::fighters
   (record NavigationCounters
-    (member separating_fighter_count std::int32_t :initializer #cpp{}cpp#)
-    (member avoiding_fighter_count std::int32_t :initializer #cpp{}cpp#)
-    (member clear_risk_count std::int32_t :initializer #cpp{}cpp#)
-    (member nearby_risk_count std::int32_t :initializer #cpp{}cpp#)
-    (member active_risk_count std::int32_t :initializer #cpp{}cpp#)
-    (member immediate_risk_count std::int32_t :initializer #cpp{}cpp#)
-    (member separation_query_count std::int32_t :initializer #cpp{}cpp#)
-    (member separation_candidate_count std::int32_t :initializer #cpp{}cpp#)
-    (member dense_direction_selection_count std::int32_t :initializer #cpp{}cpp#)
-    (member hard_trace_count std::int32_t :initializer #cpp{}cpp#)
+    (member separating_fighter_count std::int32_t :initializer 0)
+    (member avoiding_fighter_count std::int32_t :initializer 0)
+    (member clear_risk_count std::int32_t :initializer 0)
+    (member nearby_risk_count std::int32_t :initializer 0)
+    (member active_risk_count std::int32_t :initializer 0)
+    (member immediate_risk_count std::int32_t :initializer 0)
+    (member separation_query_count std::int32_t :initializer 0)
+    (member separation_candidate_count std::int32_t :initializer 0)
+    (member dense_direction_selection_count std::int32_t :initializer 0)
+    (member hard_trace_count std::int32_t :initializer 0)
     (projections (cpp))))
 
 (schema ioj_player_input_kind

@@ -140,8 +140,8 @@
     (member position @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (member shape ioj::levels::MinefieldShape :initializer #cpp{}cpp# :required true)
     (member half_extents @ioj_vector_3f :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
-    (member radius float :initializer #cpp{}cpp# :finite true :s7-default 0)
-    (member count std::uint32_t :initializer #cpp{}cpp# :required true)
+    (member radius float :initializer 0f32 :finite true :s7-default 0)
+    (member count std::uint32_t :initializer 0 :required true)
     (projections (cpp))))
 
 (schema level_inputs
