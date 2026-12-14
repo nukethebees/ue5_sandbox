@@ -65,10 +65,12 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
-  and metadata-owned property names remain strings. Compact declaration and operation handle tags
-  remain separate from lexical classification.
-* Material artifact version 7 stores keywords as little-endian 16-bit values. Keyword values are
-  append-only; incompatible vocabulary or encoding changes require a new artifact version.
+  and metadata-owned property names remain strings. Packed declaration, module and operation handles
+  store keyword tags with compile-time checks that their allowed values fit eight bits.
+* Material analysis returns the first error through explicit results. Binding names belong to the
+  analyzer's symbol table; material IR retains nodes, parameters and outputs.
+* Material artifact version 8 stores keywords as little-endian 16-bit values and only active node
+  and parameter payloads. Keyword assignments remain stable; removed values leave holes.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
   with qualified names in text or local namespace stripping. Opaque text is for authored C++ or syntax
   the IR cannot express.

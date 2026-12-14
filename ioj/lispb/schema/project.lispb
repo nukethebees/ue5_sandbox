@@ -66,6 +66,13 @@
     (packed-flags macro_name identifier qualified_identifier generated_name)
     (projections (cpp :storage std::uint8_t))))
 
+(defmacro keyword-values
+  (&rest entries)
+  `(splice
+    ,@(for/list
+      ((name spelling groups) entries)
+      `(value ,name :serialized-name ,spelling :groups ,groups))))
+
 (schema language_keyword
   :header "language_keyword.h"
   :namespace lispb
@@ -73,610 +80,410 @@
   (enum LanguageKeyword std::uint16_t
     :native-api true
     :helpers (try-parse-serialized to-serialized-string)
-    (value add
-      :serialized-name "+"
-      :groups (reserved_macro_name evaluation_form schema_scalar_operator kernel_binary_operator
-        material_operator))
-    (value subtract
-      :serialized-name "-"
-      :groups (reserved_macro_name evaluation_form schema_scalar_operator kernel_binary_operator
-        material_operator))
-    (value multiply
-      :serialized-name "*"
-      :groups (reserved_macro_name evaluation_form kernel_binary_operator material_operator))
-    (value divide
-      :serialized-name "/"
-      :groups (reserved_macro_name evaluation_form kernel_binary_operator material_operator))
-    (value quote :serialized-name "quote" :groups (reserved_macro_name evaluation_form))
-    (value quasiquote :serialized-name "quasiquote" :groups (reserved_macro_name evaluation_form))
-    (value unquote :serialized-name "unquote" :groups (reserved_macro_name evaluation_form))
-    (value unquote_splicing
-      :serialized-name "unquote-splicing"
-      :groups (reserved_macro_name evaluation_form))
-    (value let_binding
-      :serialized-name "let"
-      :groups (reserved_macro_name evaluation_form slate_structural_form material_clause))
-    (value for_list :serialized-name "for/list" :groups (reserved_macro_name evaluation_form))
-    (value splice :serialized-name "splice" :groups (reserved_macro_name evaluation_form))
-    (value gensym :serialized-name "gensym" :groups (reserved_macro_name evaluation_form))
-    (value definition :serialized-name "define" :groups (reserved_macro_name file_form))
-    (value macro :serialized-name "defmacro" :groups (reserved_macro_name file_form))
-    (value import_names :serialized-name "import" :groups (reserved_macro_name file_form))
-    (value export_names :serialized-name "export" :groups (reserved_macro_name file_form))
-    (value schema_module :serialized-name "schema" :groups (reserved_macro_name declaration_form))
-    (value settings_module
-      :serialized-name "settings-module"
-      :groups (reserved_macro_name declaration_form))
-    (value umbrella_module
-      :serialized-name "umbrella-module"
-      :groups (reserved_macro_name declaration_form))
-    (value kernel_module
-      :serialized-name "kernel-module"
-      :groups (reserved_macro_name declaration_form))
-    (value widget_class
-      :serialized-name "widget-class"
-      :groups (reserved_macro_name declaration_form slate_structural_form))
-    (value widget_library
-      :serialized-name "widget-library"
-      :groups (reserved_macro_name declaration_form slate_structural_form))
-    (value material :serialized-name "material" :groups (reserved_macro_name declaration_form))
-    (value include :serialized-name "include" :groups (reserved_macro_name))
-    (value project :serialized-name "lispb-project" :groups (reserved_macro_name))
-    (value rest :serialized-name "&rest" :groups (reserved_macro_name))
-    (value project_path :serialized-name "project-path" :groups (project_path_base))
-    (value build_path :serialized-name "build-path" :groups (project_path_base))
-    (value language_version :serialized-name "language-version" :groups (project_properties))
-    (value project_root :serialized-name "project-root" :groups (project_properties))
-    (value unreal_project_root :serialized-name "unreal-project-root" :groups (project_properties))
-    (value types
-      :serialized-name "types"
-      :groups (kernel_operation_field project_module_properties))
-    (value imports :serialized-name "imports" :groups (project_module_properties))
-    (value output_root :serialized-name "output-root" :groups (project_module_properties))
-    (value artifact :serialized-name "artifact" :groups (project_module_properties))
-    (value material_artifacts
-      :serialized-name "material-artifacts"
-      :groups (project_module_properties))
-    (value enum_
-      :serialized-name "enum"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value integer_scalar
-      :serialized-name "integer-scalar"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value linear_quantized
-      :serialized-name "linear-quantized"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value integer_varint
-      :serialized-name "integer-varint"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value fixed_point
-      :serialized-name "fixed-point"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value mini_float
-      :serialized-name "mini-float"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value optional_sentinel
-      :serialized-name "optional-sentinel"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value optional_presence_bit
-      :serialized-name "optional-presence-bit"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value record
-      :serialized-name "record"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value union_
-      :serialized-name "union"
-      :groups (schema_declaration cpp_record_kind schema_schema_module_declarations))
-    (value struct_
-      :serialized-name "struct"
-      :groups (schema_declaration cpp_record_kind schema_schema_module_declarations))
-    (value facade
-      :serialized-name "facade"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value tagged_union
-      :serialized-name "tagged-union"
-      :groups (schema_declaration schema_schema_module_declarations))
-    (value native :serialized-name "native" :groups (schema_layout))
-    (value packed :serialized-name "packed" :groups (schema_layout))
-    (value value
-      :serialized-name "value"
-      :groups (slate_parameter_role cpp_parameter_passing schema_enumerator_properties
-        schema_enum_declarations schema_integer_scalar_code_properties
-        schema_external_integer_code_properties))
-    (value reserved :serialized-name "reserved" :groups (schema_record_declarations))
-    (value array :serialized-name "array" :groups (schema_soa_member_kind kernel_storage))
-    (value nested
-      :serialized-name "nested"
-      :groups (schema_soa_member_kind schema_type_ref_properties))
-    (value ieee754_binary16 :serialized-name "ieee754-binary16" :groups (schema_float_format))
-    (value ieee754_binary32 :serialized-name "ieee754-binary32" :groups (schema_float_format))
-    (value ieee754_binary64 :serialized-name "ieee754-binary64" :groups (schema_float_format))
-    (value unsigned_ :serialized-name "unsigned" :groups (schema_varint_encoding))
-    (value signed_
-      :serialized-name "signed"
-      :groups (schema_varint_encoding schema_enum_properties schema_integer_scalar_properties
-        schema_binary_point_properties schema_external_integer_properties))
-    (value zigzag :serialized-name "zigzag" :groups (schema_varint_encoding))
-    (value none :serialized-name "none" :groups (schema_comparison))
-    (value equality :serialized-name "equality" :groups (schema_comparison))
-    (value three_way :serialized-name "three-way" :groups (schema_comparison))
-    (value toggle :serialized-name "toggle" :groups (schema_setting_control))
-    (value choice :serialized-name "choice" :groups (schema_setting_control))
-    (value float_range
-      :serialized-name "float-range"
-      :groups (schema_setting_control schema_setting_control_range))
-    (value integer_range
-      :serialized-name "integer-range"
-      :groups (schema_setting_control schema_setting_control_range))
-    (value custom :serialized-name "custom" :groups (schema_setting_control material_operator))
-    (value index_into
-      :serialized-name "index_into"
-      :groups (schema_relation schema_relation_unsigned_index_relation))
-    (value count_of
-      :serialized-name "count_of"
-      :groups (schema_relation schema_relation_unsigned_index_relation))
-    (value offset_into
-      :serialized-name "offset_into"
-      :groups (schema_relation schema_relation_unsigned_index_relation))
-    (value discriminates :serialized-name "discriminates" :groups (schema_relation))
-    (value contains :serialized-name "contains" :groups (schema_relation))
-    (value member_of :serialized-name "member_of" :groups (schema_relation))
-    (value quantises :serialized-name "quantises" :groups (schema_relation))
-    (value encoded_as :serialized-name "encoded_as" :groups (schema_relation))
-    (value references :serialized-name "references" :groups (schema_relation))
-    (value append_columns :serialized-name "append-columns" :groups (schema_function_properties))
-    (value availability_provider
-      :serialized-name "availability-provider"
-      :groups (schema_control_properties))
-    (value bias :serialized-name "bias" :groups (schema_mini_float_properties))
-    (value bind_access :serialized-name "bind-access" :groups (schema_facade_properties))
-    (value bit_order :serialized-name "bit-order" :groups (schema_record_properties))
-    (value bit_width
-      :serialized-name "bit-width"
-      :groups (schema_enum_properties schema_integer_scalar_properties
-        schema_external_integer_properties))
-    (value bits
-      :serialized-name "bits"
-      :groups (schema_reserved_properties schema_record_member_properties schema_record_properties
-        schema_union_properties schema_union_case_properties schema_tagged_union_properties
-        schema_linear_quantized_properties))
-    (value body :serialized-name "body" :groups (schema_function_properties))
-    (value byte_order :serialized-name "byte-order" :groups (schema_record_properties))
-    (value category
-      :serialized-name "category"
-      :groups (schema_setting_properties schema_settings_module_declarations))
-    (value case_
-      :serialized-name "case"
-      :groups (schema_record_member_properties schema_union_declarations
-        schema_tagged_union_declarations))
-    (value enum_accessor :serialized-name "enum-accessor" :groups (schema_record_member_properties))
-    (value clipping :serialized-name "clipping" :groups (schema_linear_quantized_properties))
-    (value comparison :serialized-name "comparison" :groups (schema_record_properties))
-    (value comparison_noexcept
-      :serialized-name "comparison-noexcept"
-      :groups (schema_record_properties))
-    (value const_
-      :serialized-name "const"
-      :groups (schema_function_properties schema_facade_method_properties))
-    (value constexpr_ :serialized-name "constexpr" :groups (schema_function_properties))
-    (value constraint_policy
-      :serialized-name "constraint-policy"
-      :groups (schema_record_properties))
-    (value count
-      :serialized-name "count"
-      :groups (schema_enum_properties schema_record_member_properties schema_union_case_properties))
-    (value custom_row :serialized-name "custom-row" :groups (schema_control_properties))
-    (value default_
-      :serialized-name "default"
-      :groups (schema_parameter_properties schema_record_member_properties))
-    (value definition_in_source
-      :serialized-name "definition-in-source"
-      :groups (schema_function_properties))
-    (value definitions_in_source
-      :serialized-name "definitions-in-source"
-      :groups (schema_facade_properties))
-    (value dependencies :serialized-name "dependencies" :groups (schema_function_properties))
-    (value device :serialized-name "device" :groups (schema_setting_properties))
-    (value description :serialized-name "description" :groups (schema_enum_properties))
-    (value display_name :serialized-name "display-name" :groups (schema_enumerator_properties))
-    (value encoding :serialized-name "encoding" :groups (schema_integer_varint_properties))
-    (value enum_array :serialized-name "enum-array" :groups (schema_enum_properties))
-    (value equivalent_accessor
-      :serialized-name "equivalent-accessor"
-      :groups (schema_soa_member_properties))
-    (value equivalent_constructor
-      :serialized-name "equivalent-constructor"
-      :groups (schema_soa_properties))
-    (value equivalent_member
-      :serialized-name "equivalent-member"
-      :groups (schema_soa_member_properties))
-    (value equivalent_type :serialized-name "equivalent-type" :groups (schema_soa_properties))
-    (value exponent_bits :serialized-name "exponent-bits" :groups (schema_mini_float_properties))
-    (value export_specifier
-      :serialized-name "export-specifier"
-      :groups (schema_soa_properties schema_facade_properties schema_record_properties
-        schema_union_properties schema_tagged_union_properties schema_settings_module_properties))
-    (value field_enum_name :serialized-name "field-enum-name" :groups (schema_soa_properties))
-    (value field_mask_name :serialized-name "field-mask-name" :groups (schema_soa_properties))
-    (value finite :serialized-name "finite" :groups (schema_record_member_properties))
-    (value fixed_schema :serialized-name "fixed-schema" :groups (schema_soa_member_properties))
-    (value form :serialized-name "form" :groups (schema_fixed_point_properties))
-    (value format :serialized-name "format" :groups (schema_external_float_properties))
-    (value fractional_bits
-      :serialized-name "fractional-bits"
-      :groups (schema_binary_point_properties))
-    (value friend_kind :serialized-name "friend-kind" :groups (schema_facade_properties))
-    (value friends :serialized-name "friends" :groups (schema_facade_properties))
-    (value generate_s7_reader
-      :serialized-name "generate-s7-reader"
-      :groups (schema_record_properties))
-    (value generate_s7_writer
-      :serialized-name "generate-s7-writer"
-      :groups (schema_record_properties))
-    (value s7_writer_includes
-      :serialized-name "s7-writer-includes"
-      :groups (schema_record_properties))
-    (value generate_member_names
-      :serialized-name "generate-member-names"
-      :groups (schema_record_properties))
-    (value header
-      :serialized-name "header"
-      :groups (kernel_emission_field schema_schema_module_properties
-        schema_settings_module_properties schema_umbrella_module_properties
-        schema_type_definition_properties))
-    (value header_include
-      :serialized-name "header-include"
-      :groups (kernel_emission_field schema_schema_module_properties
-        schema_settings_module_properties schema_umbrella_module_properties))
-    (value headers :serialized-name "headers" :groups (schema_umbrella_module_properties))
-    (value helpers :serialized-name "helpers" :groups (schema_enum_properties))
-    (value operators :serialized-name "operators" :groups (schema_integer_scalar_properties))
-    (value initializer :serialized-name "initializer" :groups (schema_record_member_properties))
-    (value inline_ :serialized-name "inline" :groups (schema_function_properties))
-    (value inline_members
-      :serialized-name "inline-members"
-      :groups (schema_record_member_properties))
-    (value invalid_value :serialized-name "invalid-value" :groups (schema_record_properties))
-    (value layout
-      :serialized-name "layout"
-      :groups (schema_record_properties schema_union_properties schema_tagged_union_properties
-        schema_schema_module_declarations))
-    (value layout_only :serialized-name "layout-only" :groups (schema_soa_properties))
-    (value mask_dimensions
-      :serialized-name "mask-dimensions"
-      :groups (schema_soa_member_properties))
-    (value mask_field :serialized-name "mask-field" :groups (schema_soa_member_properties))
-    (value max :serialized-name "max" :groups (schema_control_properties))
-    (value maximum
-      :serialized-name "maximum"
-      :groups (schema_record_member_properties schema_integer_scalar_properties
-        schema_fixed_point_range_properties schema_external_integer_properties))
-    (value method_access :serialized-name "method-access" :groups (schema_facade_properties))
-    (value min :serialized-name "min" :groups (schema_control_properties))
-    (value minimum
-      :serialized-name "minimum"
-      :groups (schema_record_member_properties schema_integer_scalar_properties
-        schema_fixed_point_range_properties schema_external_integer_properties))
-    (value namespace_
-      :serialized-name "namespace"
-      :groups (kernel_emission_field schema_schema_module_properties
-        schema_settings_module_properties schema_umbrella_module_properties))
-    (value native_api :serialized-name "native-api" :groups (schema_enum_properties))
-    (value nodiscard :serialized-name "nodiscard" :groups (schema_function_properties))
-    (value noexcept_
-      :serialized-name "noexcept"
-      :groups (schema_function_properties schema_facade_method_properties))
-    (value nonempty :serialized-name "nonempty" :groups (schema_record_member_properties))
-    (value nonnegative :serialized-name "nonnegative" :groups (schema_record_member_properties))
-    (value nonzero :serialized-name "nonzero" :groups (schema_record_member_properties))
-    (value options_provider :serialized-name "options-provider" :groups (schema_control_properties))
-    (value pass_by :serialized-name "pass-by" :groups (schema_type_definition_properties))
-    (value positive :serialized-name "positive" :groups (schema_record_member_properties))
-    (value prelude
-      :serialized-name "prelude"
-      :groups (schema_schema_module_properties schema_settings_module_properties
-        schema_umbrella_module_properties))
-    (value epilogue :serialized-name "epilogue" :groups (schema_schema_module_properties))
-    (value required :serialized-name "required" :groups (schema_record_member_properties))
-    (value requires_ :serialized-name "requires" :groups (schema_function_properties))
-    (value reserved_codes
-      :serialized-name "reserved-codes"
-      :groups (schema_linear_quantized_properties))
-    (value rounding :serialized-name "rounding" :groups (schema_fixed_point_properties))
-    (value s7_constructor :serialized-name "s7-constructor" :groups (schema_record_properties))
-    (value s7_constructors
-      :serialized-name "s7-constructors"
-      :groups (schema_schema_module_properties))
-    (value s7_default :serialized-name "s7-default" :groups (schema_record_member_properties))
-    (value s7_exclude :serialized-name "s7-exclude" :groups (schema_record_member_properties))
-    (value s7_name :serialized-name "s7-name" :groups (schema_record_member_properties))
-    (value s7_positional :serialized-name "s7-positional" :groups (schema_record_properties))
-    (value s7_reader_includes
-      :serialized-name "s7-reader-includes"
-      :groups (schema_record_properties))
-    (value s7_tag :serialized-name "s7-tag" :groups (schema_record_properties))
-    (value sentinel
-      :serialized-name "sentinel"
-      :groups (schema_enumerator_properties schema_integer_scalar_code_properties
-        schema_optional_sentinel_properties schema_external_integer_code_properties))
-    (value serialized_name
-      :serialized-name "serialized-name"
-      :groups (schema_enumerator_properties))
-    (value sign_bits :serialized-name "sign-bits" :groups (schema_mini_float_properties))
-    (value significand_bits
-      :serialized-name "significand-bits"
-      :groups (schema_mini_float_properties))
-    (value source
-      :serialized-name "source"
-      :groups (kernel_emission_field schema_linear_quantized_properties
-        schema_integer_varint_properties schema_optional_sentinel_properties
-        schema_optional_presence_bit_properties schema_schema_module_properties
-        schema_settings_module_properties schema_umbrella_module_properties))
-    (value spelling :serialized-name "spelling" :groups (schema_type_definition_properties))
-    (value static_ :serialized-name "static" :groups (schema_function_properties))
-    (value step :serialized-name "step" :groups (material_operator schema_control_properties))
-    (value storage
-      :serialized-name "storage"
-      :groups (schema_cpp_projection_properties schema_settings_module_properties))
-    (value suffix :serialized-name "suffix" :groups (schema_type_ref_properties))
-    (value tag
-      :serialized-name "tag"
-      :groups (schema_record_member_properties schema_tagged_union_declarations))
-    (value target_name :serialized-name "target-name" :groups (schema_facade_method_properties))
-    (value target_storage :serialized-name "target-storage" :groups (schema_facade_properties))
-    (value target_access :serialized-name "target-access" :groups (schema_facade_properties))
-    (value template_parameters
-      :serialized-name "template-parameters"
-      :groups (schema_function_properties))
-    (value tooltip :serialized-name "tooltip" :groups (schema_setting_properties))
-    (value total_bits :serialized-name "total-bits" :groups (schema_fixed_point_properties))
-    (value trailing_return_type
-      :serialized-name "trailing-return-type"
-      :groups (schema_function_properties))
-    (value unit :serialized-name "unit" :groups (schema_relation_properties))
-    (value using_declarations :serialized-name "using-declarations" :groups (schema_soa_properties))
-    (value validation :serialized-name "validation" :groups (schema_facade_properties))
-    (value validation_dependencies
-      :serialized-name "validation-dependencies"
-      :groups (schema_facade_properties))
-    (value pack :serialized-name "pack" :groups (schema_parameter_properties))
-    (value groups :serialized-name "groups" :groups (schema_enumerator_properties))
-    (value contiguous_groups :serialized-name "contiguous-groups" :groups (schema_enum_properties))
-    (value ordering :serialized-name "ordering" :groups (schema_enum_properties))
-    (value manual :serialized-name "manual" :groups (schema_enum_ordering))
-    (value priority :serialized-name "priority" :groups (schema_enum_ordering))
-    (value auto_ :serialized-name "auto" :groups (schema_enum_ordering slate_structural_form))
-    (value inc_pre :serialized-name "inc-pre" :groups (schema_scalar_operator))
-    (value inc_post :serialized-name "inc-post" :groups (schema_scalar_operator))
-    (value dec_pre :serialized-name "dec-pre" :groups (schema_scalar_operator))
-    (value dec_post :serialized-name "dec-post" :groups (schema_scalar_operator))
-    (value to_string
-      :serialized-name "to-string"
-      :groups (schema_enum_helper schema_enum_helper_string_conversion))
-    (value try_parse
-      :serialized-name "try-parse"
-      :groups (schema_enum_helper schema_enum_helper_parser))
-    (value to_display_string
-      :serialized-name "to-display-string"
-      :groups (schema_enum_helper schema_enum_helper_string_conversion))
-    (value to_serialized_string
-      :serialized-name "to-serialized-string"
-      :groups (schema_enum_helper schema_enum_helper_string_conversion))
-    (value try_parse_serialized
-      :serialized-name "try-parse-serialized"
-      :groups (schema_enum_helper schema_enum_helper_parser))
-    (value traits :serialized-name "traits" :groups (schema_enum_helper))
-    (value formatter :serialized-name "formatter" :groups (schema_enum_helper))
-    (value cycle_next :serialized-name "cycle-next" :groups (schema_enum_helper))
-    (value cycle_previous :serialized-name "cycle-previous" :groups (schema_enum_helper))
-    (value elements :serialized-name "elements" :groups (schema_relation_unit))
-    (value bytes :serialized-name "bytes" :groups (schema_relation_unit))
-    (value little :serialized-name "little" :groups (schema_byte_order))
-    (value big :serialized-name "big" :groups (schema_byte_order))
-    (value lsb_first :serialized-name "lsb-first" :groups (schema_bit_order))
-    (value msb_first :serialized-name "msb-first" :groups (schema_bit_order))
-    (value shared :serialized-name "shared" :groups (schema_setting_device))
-    (value keyboard_mouse :serialized-name "keyboard-mouse" :groups (schema_setting_device))
-    (value controller :serialized-name "controller" :groups (schema_setting_device))
-    (value reject :serialized-name "reject" :groups (schema_clipping))
-    (value clamp :serialized-name "clamp" :groups (schema_clipping))
-    (value binary_point :serialized-name "binary-point" :groups (schema_fixed_point_form))
-    (value range :serialized-name "range" :groups (schema_fixed_point_form))
-    (value nearest_even :serialized-name "nearest-even" :groups (schema_rounding))
-    (value toward_zero :serialized-name "toward-zero" :groups (schema_rounding))
-    (value nan :serialized-name "nan" :groups (kernel_constant))
-    (value infinity :serialized-name "infinity" :groups (kernel_constant))
-    (value negative_infinity :serialized-name "negative-infinity" :groups (kernel_constant))
-    (value scalar :serialized-name "scalar" :groups (kernel_storage material_parameter_kind))
-    (value out_of_place :serialized-name "out-of-place" :groups (kernel_variant))
-    (value in_place :serialized-name "in-place" :groups (kernel_variant))
-    (value map :serialized-name "map" :groups (kernel_operation))
-    (value component_map :serialized-name "component-map" :groups (kernel_operation))
-    (value output_disjoint :serialized-name "output-disjoint" :groups (kernel_aliasing))
-    (value pairwise_disjoint :serialized-name "pairwise-disjoint" :groups (kernel_aliasing))
-    (value int32 :serialized-name "int32" :groups (kernel_scalar_type))
-    (value uint32 :serialized-name "uint32" :groups (kernel_scalar_type))
-    (value float_
-      :serialized-name "float"
-      :groups (kernel_scalar_type material_value_type material_numeric_type))
-    (value double_ :serialized-name "double" :groups (kernel_scalar_type))
-    (value operand :serialized-name "operand" :groups (kernel_operation_field))
-    (value component_operand :serialized-name "component-operand" :groups (kernel_operation_field))
-    (value components :serialized-name "components" :groups (kernel_operation_field))
-    (value output :serialized-name "output" :groups (kernel_operation_field))
-    (value expression :serialized-name "expression" :groups (kernel_operation_field))
-    (value variants :serialized-name "variants" :groups (kernel_operation_field))
-    (value aliasing :serialized-name "aliasing" :groups (kernel_operation_field))
-    (value tests :serialized-name "tests" :groups (kernel_emission_field))
-    (value callback :serialized-name "callback" :groups (slate_parameter_role slate_value_form))
-    (value factory :serialized-name "factory" :groups (slate_parameter_role))
-    (value existing
-      :serialized-name "existing"
-      :groups (slate_parameter_role slate_structural_form))
-    (value function
-      :serialized-name "function"
-      :groups (slate_structural_form schema_soa_declarations schema_record_declarations))
-    (value vbox :serialized-name "vbox" :groups (slate_structural_form))
-    (value hbox :serialized-name "hbox" :groups (slate_structural_form))
-    (value slot :serialized-name "slot" :groups (slate_structural_form))
-    (value fill
-      :serialized-name "fill"
-      :groups (slate_structural_form slate_horizontal_alignment slate_vertical_alignment))
-    (value assign :serialized-name "assign" :groups (slate_structural_form))
-    (value call :serialized-name "call" :groups (slate_structural_form))
-    (value params :serialized-name "params" :groups (slate_structural_form))
-    (value weight :serialized-name "weight" :groups (slate_slot_option))
-    (value padding :serialized-name "padding" :groups (slate_slot_option))
-    (value halign :serialized-name "halign" :groups (slate_slot_option))
-    (value valign :serialized-name "valign" :groups (slate_slot_option))
-    (value ui :serialized-name "ui" :groups (material_domain))
-    (value surface :serialized-name "surface" :groups (material_domain))
-    (value post_process :serialized-name "post-process" :groups (material_domain))
-    (value additive :serialized-name "additive" :groups (material_blend))
-    (value translucent :serialized-name "translucent" :groups (material_blend))
-    (value opaque :serialized-name "opaque" :groups (material_blend))
-    (value masked :serialized-name "masked" :groups (material_blend))
-    (value alpha_composite :serialized-name "alpha-composite" :groups (material_blend))
-    (value default_lit :serialized-name "default-lit" :groups (material_shading))
-    (value unlit :serialized-name "unlit" :groups (material_shading))
-    (value linear_color :serialized-name "linear-color" :groups (material_sampler))
-    (value linear_grayscale :serialized-name "linear-grayscale" :groups (material_sampler))
-    (value world :serialized-name "world" :groups (material_position_space))
-    (value local :serialized-name "local" :groups (material_position_space))
-    (value post_process_input0
-      :serialized-name "post-process-input0"
-      :groups (material_scene_texture))
-    (value scene_depth :serialized-name "scene-depth" :groups (material_scene_texture))
-    (value asset
-      :serialized-name "asset"
-      :groups (material_clause material_required material_singleton))
-    (value domain
-      :serialized-name "domain"
-      :groups (material_clause material_required material_singleton))
-    (value blend
-      :serialized-name "blend"
-      :groups (material_clause material_required material_singleton))
-    (value shading :serialized-name "shading" :groups (material_clause material_singleton))
-    (value two_sided :serialized-name "two-sided" :groups (material_clause material_singleton))
-    (value disable_depth_test
-      :serialized-name "disable-depth-test"
-      :groups (material_clause material_singleton))
-    (value usage :serialized-name "usage" :groups (material_clause material_singleton))
-    (value adopt_existing
-      :serialized-name "adopt-existing"
-      :groups (material_clause material_singleton))
-    (value opacity_mask_clip
-      :serialized-name "opacity-mask-clip"
-      :groups (material_clause material_singleton))
-    (value parameter
-      :serialized-name "parameter"
-      :groups (material_clause schema_function_declarations schema_facade_method_declarations))
-    (value emissive :serialized-name "emissive" :groups (material_clause material_output))
-    (value opacity :serialized-name "opacity" :groups (material_clause material_output))
-    (value base_color :serialized-name "base-color" :groups (material_clause material_output))
-    (value opacity_mask :serialized-name "opacity-mask" :groups (material_clause material_output))
-    (value world_position_offset
-      :serialized-name "world-position-offset"
-      :groups (material_clause material_output))
-    (value float2
-      :serialized-name "float2"
-      :groups (material_operator material_value_type material_numeric_type))
-    (value float3
-      :serialized-name "float3"
-      :groups (material_operator material_value_type material_numeric_type))
-    (value float4
-      :serialized-name "float4"
-      :groups (material_operator material_value_type material_numeric_type))
-    (value lerp :serialized-name "lerp" :groups (material_operator))
-    (value saturate :serialized-name "saturate" :groups (material_operator))
-    (value time :serialized-name "time" :groups (material_operator))
-    (value sin :serialized-name "sin" :groups (material_operator))
-    (value cos :serialized-name "cos" :groups (material_operator))
-    (value texcoord :serialized-name "texcoord" :groups (material_operator))
-    (value per_instance_custom_data
-      :serialized-name "per-instance-custom-data"
-      :groups (material_operator))
-    (value sample :serialized-name "sample" :groups (material_operator))
-    (value texture
-      :serialized-name "texture"
-      :groups (material_operator material_parameter_kind material_value_type))
-    (value swizzle :serialized-name "swizzle" :groups (material_operator))
-    (value world_position :serialized-name "world-position" :groups (material_operator))
-    (value object_position :serialized-name "object-position" :groups (material_operator))
-    (value pixel_normal :serialized-name "pixel-normal" :groups (material_operator))
-    (value vertex_normal :serialized-name "vertex-normal" :groups (material_operator))
-    (value camera_vector :serialized-name "camera-vector" :groups (material_operator))
-    (value camera_position :serialized-name "camera-position" :groups (material_operator))
-    (value vertex_color :serialized-name "vertex-color" :groups (material_operator))
-    (value transform_position :serialized-name "transform-position" :groups (material_operator))
-    (value scene_texture :serialized-name "scene-texture" :groups (material_operator))
-    (value shader_call :serialized-name "shader-call" :groups (material_operator))
-    (value instanced_static_meshes
-      :serialized-name "instanced-static-meshes"
-      :groups (material_usage))
-    (value particle_sprites :serialized-name "particle-sprites" :groups (material_usage))
-    (value color :serialized-name "color" :groups (material_parameter_kind))
-    (value invalid :serialized-name "invalid")
-    (value class_ :serialized-name "class" :groups (cpp_record_kind))
-    (value const_ref :serialized-name "const-ref" :groups (cpp_parameter_passing))
-    (value public_ :serialized-name "public" :groups (cpp_access schema_facade_declarations))
-    (value protected_ :serialized-name "protected" :groups (cpp_access schema_facade_declarations))
-    (value private_ :serialized-name "private" :groups (cpp_access schema_facade_declarations))
-    (value type :serialized-name "type" :groups (declaration_form))
-    (value type_ref :serialized-name "type-ref")
-    (value member
-      :serialized-name "member"
-      :groups (schema_soa_declarations schema_record_declarations schema_union_declarations))
-    (value view_function :serialized-name "view-function" :groups (schema_soa_declarations))
-    (value mutable_view_function
-      :serialized-name "mutable-view-function"
-      :groups (schema_soa_declarations))
-    (value projections
-      :serialized-name "projections"
-      :groups (schema_enum_declarations schema_record_declarations schema_union_declarations
-        schema_tagged_union_declarations schema_integer_scalar_declarations
-        schema_linear_quantized_declarations schema_integer_varint_declarations
-        schema_fixed_point_declarations schema_mini_float_declarations
-        schema_optional_sentinel_declarations schema_optional_presence_bit_declarations))
-    (value cpp :serialized-name "cpp" :groups (schema_projections_declarations))
-    (value s7 :serialized-name "s7")
-    (value relation
-      :serialized-name "relation"
-      :groups (schema_soa_member_declarations schema_record_member_declarations
-        schema_integer_scalar_declarations))
-    (value control :serialized-name "control" :groups (schema_setting_declarations))
-    (value setting :serialized-name "setting" :groups (schema_settings_module_declarations))
-    (value group :serialized-name "group" :groups (schema_record_declarations))
-    (value code
-      :serialized-name "code"
-      :groups (schema_integer_scalar_declarations schema_external_integer_declarations))
-    (value integer :serialized-name "integer" :groups (schema_type_definition_declarations))
-    (value floating_point
-      :serialized-name "floating-point"
-      :groups (schema_type_definition_declarations))
-    (value pointer :serialized-name "pointer")
-    (value reference :serialized-name "reference")
-    (value module_ :serialized-name "module" :groups (project_declarations))
-    (value constant :serialized-name "constant")
-    (value type_set :serialized-name "type-set")
-    (value emit :serialized-name "emit")
-    (value loc :serialized-name "loc" :groups (slate_value_form))
-    (value method
-      :serialized-name "method"
-      :groups (slate_value_form schema_facade_declarations schema_facade_access_section_declarations))
-    (value uobject :serialized-name "uobject" :groups (slate_value_form))
-    (value left :serialized-name "left" :groups (slate_horizontal_alignment))
-    (value right :serialized-name "right" :groups (slate_horizontal_alignment))
-    (value top :serialized-name "top" :groups (slate_vertical_alignment))
-    (value bottom :serialized-name "bottom" :groups (slate_vertical_alignment))
-    (value center
-      :serialized-name "center"
-      :groups (slate_horizontal_alignment slate_vertical_alignment))
-    (value sampler :serialized-name "sampler")
-    (value line_length :serialized-name "line-length" :groups (formatter_properties))
-    (value indent_width :serialized-name "indent-width" :groups (formatter_properties))
-    (value true_ :serialized-name "true")
-    (value false_ :serialized-name "false")
+    (keyword-values
+      (add "+"
+        (reserved_macro_name evaluation_form schema_scalar_operator kernel_binary_operator
+          material_operator))
+      (subtract "-"
+        (reserved_macro_name evaluation_form schema_scalar_operator kernel_binary_operator
+          material_operator))
+      (multiply "*" (reserved_macro_name evaluation_form kernel_binary_operator material_operator))
+      (divide "/" (reserved_macro_name evaluation_form kernel_binary_operator material_operator))
+      (quote "quote" (reserved_macro_name evaluation_form))
+      (quasiquote "quasiquote" (reserved_macro_name evaluation_form))
+      (unquote "unquote" (reserved_macro_name evaluation_form))
+      (unquote_splicing "unquote-splicing" (reserved_macro_name evaluation_form))
+      (let_binding "let"
+        (reserved_macro_name evaluation_form slate_structural_form material_clause))
+      (for_list "for/list" (reserved_macro_name evaluation_form))
+      (splice "splice" (reserved_macro_name evaluation_form))
+      (gensym "gensym" (reserved_macro_name evaluation_form))
+      (definition "define" (reserved_macro_name file_form))
+      (macro "defmacro" (reserved_macro_name file_form))
+      (import_names "import" (reserved_macro_name file_form))
+      (export_names "export" (reserved_macro_name file_form))
+      (schema_module "schema" (reserved_macro_name declaration_form))
+      (settings_module "settings-module" (reserved_macro_name declaration_form))
+      (umbrella_module "umbrella-module" (reserved_macro_name declaration_form))
+      (kernel_module "kernel-module" (reserved_macro_name declaration_form))
+      (widget_class "widget-class" (reserved_macro_name declaration_form slate_structural_form))
+      (widget_library "widget-library" (reserved_macro_name declaration_form slate_structural_form))
+      (material "material" (reserved_macro_name declaration_form))
+      (include "include" (reserved_macro_name))
+      (project "lispb-project" (reserved_macro_name))
+      (rest "&rest" (reserved_macro_name))
+      (project_path "project-path" ())
+      (build_path "build-path" ())
+      (language_version "language-version" (project_properties))
+      (project_root "project-root" (project_properties))
+      (unreal_project_root "unreal-project-root" (project_properties))
+      (types "types" (kernel_operation_field project_module_properties))
+      (imports "imports" (project_module_properties))
+      (output_root "output-root" (project_module_properties))
+      (artifact "artifact" (project_module_properties))
+      (material_artifacts "material-artifacts" (project_module_properties))
+      (enum_ "enum" (schema_declaration schema_schema_module_declarations))
+      (integer_scalar "integer-scalar" (schema_declaration schema_schema_module_declarations))
+      (linear_quantized "linear-quantized" (schema_declaration schema_schema_module_declarations))
+      (integer_varint "integer-varint" (schema_declaration schema_schema_module_declarations))
+      (fixed_point "fixed-point" (schema_declaration schema_schema_module_declarations))
+      (mini_float "mini-float" (schema_declaration schema_schema_module_declarations))
+      (optional_sentinel "optional-sentinel" (schema_declaration schema_schema_module_declarations))
+      (optional_presence_bit "optional-presence-bit"
+        (schema_declaration schema_schema_module_declarations))
+      (record "record" (schema_declaration schema_schema_module_declarations))
+      (union_ "union" (schema_declaration cpp_record_kind schema_schema_module_declarations))
+      (struct_ "struct" (schema_declaration cpp_record_kind schema_schema_module_declarations))
+      (facade "facade" (schema_declaration schema_schema_module_declarations))
+      (tagged_union "tagged-union" (schema_declaration schema_schema_module_declarations))
+      (native "native" (schema_layout))
+      (packed "packed" (schema_layout))
+      (value "value"
+        (slate_parameter_role cpp_parameter_passing schema_enumerator_properties
+          schema_enum_declarations schema_integer_code_properties))
+      (reserved "reserved" (schema_record_declarations))
+      (array "array" (schema_soa_member_kind kernel_storage))
+      (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
+      (ieee754_binary16 "ieee754-binary16" (schema_float_format))
+      (ieee754_binary32 "ieee754-binary32" (schema_float_format))
+      (ieee754_binary64 "ieee754-binary64" (schema_float_format))
+      (unsigned_ "unsigned" (schema_varint_encoding))
+      (signed_ "signed"
+        (schema_varint_encoding schema_enum_properties schema_integer_scalar_properties
+          schema_binary_point_properties schema_external_integer_properties))
+      (zigzag "zigzag" (schema_varint_encoding))
+      (none "none" (schema_comparison))
+      (equality "equality" (schema_comparison))
+      (three_way "three-way" (schema_comparison))
+      (toggle "toggle" (schema_setting_control))
+      (choice "choice" (schema_setting_control))
+      (float_range "float-range" (schema_setting_control schema_setting_control_range))
+      (integer_range "integer-range" (schema_setting_control schema_setting_control_range))
+      (custom "custom" (schema_setting_control material_operator))
+      (index_into "index_into" (schema_relation schema_relation_unsigned_index_relation))
+      (count_of "count_of" (schema_relation schema_relation_unsigned_index_relation))
+      (offset_into "offset_into" (schema_relation schema_relation_unsigned_index_relation))
+      (discriminates "discriminates" (schema_relation))
+      (contains "contains" (schema_relation))
+      (member_of "member_of" (schema_relation))
+      (quantises "quantises" (schema_relation))
+      (encoded_as "encoded_as" (schema_relation))
+      (references "references" (schema_relation))
+      (append_columns "append-columns" (schema_function_properties))
+      (availability_provider "availability-provider" (schema_control_properties))
+      (bias "bias" (schema_mini_float_properties))
+      (bind_access "bind-access" (schema_facade_properties))
+      (bit_order "bit-order" (schema_record_properties))
+      (bit_width "bit-width"
+        (schema_enum_properties schema_integer_scalar_properties schema_external_integer_properties))
+      (bits "bits"
+        (schema_reserved_properties schema_record_member_properties schema_record_properties
+          schema_union_properties schema_union_case_properties schema_linear_quantized_properties))
+      (body "body" (schema_function_properties))
+      (byte_order "byte-order" (schema_record_properties))
+      (category "category" (schema_setting_properties schema_settings_module_declarations))
+      (case_ "case"
+        (schema_record_member_properties schema_union_declarations schema_tagged_union_declarations))
+      (enum_accessor "enum-accessor" (schema_record_member_properties))
+      (clipping "clipping" (schema_linear_quantized_properties))
+      (comparison "comparison" (schema_record_properties))
+      (comparison_noexcept "comparison-noexcept" (schema_record_properties))
+      (const_ "const" (schema_function_properties schema_facade_method_properties))
+      (constexpr_ "constexpr" (schema_function_properties))
+      (constraint_policy "constraint-policy" (schema_record_properties))
+      (count "count"
+        (schema_enum_properties schema_record_member_properties schema_union_case_properties))
+      (custom_row "custom-row" (schema_control_properties))
+      (default_ "default" (schema_parameter_properties schema_record_member_properties))
+      (definition_in_source "definition-in-source" (schema_function_properties))
+      (definitions_in_source "definitions-in-source" (schema_facade_properties))
+      (dependencies "dependencies" (schema_function_properties))
+      (device "device" (schema_setting_properties))
+      (description "description" (schema_enum_properties))
+      (display_name "display-name" (schema_enumerator_properties))
+      (encoding "encoding" (schema_integer_varint_properties))
+      (enum_array "enum-array" (schema_enum_properties))
+      (equivalent_accessor "equivalent-accessor" (schema_soa_member_properties))
+      (equivalent_constructor "equivalent-constructor" (schema_soa_properties))
+      (equivalent_member "equivalent-member" (schema_soa_member_properties))
+      (equivalent_type "equivalent-type" (schema_soa_properties))
+      (exponent_bits "exponent-bits" (schema_mini_float_properties))
+      (export_specifier "export-specifier"
+        (schema_soa_properties schema_facade_properties schema_record_properties
+          schema_union_properties schema_settings_module_properties))
+      (field_enum_name "field-enum-name" (schema_soa_properties))
+      (field_mask_name "field-mask-name" (schema_soa_properties))
+      (finite "finite" (schema_record_member_properties))
+      (fixed_schema "fixed-schema" (schema_soa_member_properties))
+      (form "form" (schema_fixed_point_properties))
+      (format "format" (schema_external_float_properties))
+      (fractional_bits "fractional-bits" (schema_binary_point_properties))
+      (friend_kind "friend-kind" (schema_facade_properties))
+      (friends "friends" (schema_facade_properties))
+      (generate_s7_reader "generate-s7-reader" (schema_record_properties))
+      (generate_s7_writer "generate-s7-writer" (schema_record_properties))
+      (s7_writer_includes "s7-writer-includes" (schema_record_properties))
+      (generate_member_names "generate-member-names" (schema_record_properties))
+      (header "header"
+        (kernel_emission_field schema_schema_module_properties schema_settings_module_properties
+          schema_umbrella_module_properties schema_type_definition_properties))
+      (header_include "header-include"
+        (kernel_emission_field schema_schema_module_properties schema_settings_module_properties
+          schema_umbrella_module_properties))
+      (headers "headers" (schema_umbrella_module_properties))
+      (helpers "helpers" (schema_enum_properties))
+      (operators "operators" (schema_integer_scalar_properties))
+      (initializer "initializer" (schema_record_member_properties))
+      (inline_ "inline" (schema_function_properties))
+      (inline_members "inline-members" (schema_record_member_properties))
+      (invalid_value "invalid-value" (schema_record_properties))
+      (layout "layout"
+        (schema_record_properties schema_union_properties schema_schema_module_declarations))
+      (layout_only "layout-only" (schema_soa_properties))
+      (mask_dimensions "mask-dimensions" (schema_soa_member_properties))
+      (mask_field "mask-field" (schema_soa_member_properties))
+      (max "max" (schema_control_properties))
+      (maximum "maximum"
+        (schema_record_member_properties schema_integer_scalar_properties
+          schema_fixed_point_range_properties schema_external_integer_properties))
+      (method_access "method-access" (schema_facade_properties))
+      (min "min" (schema_control_properties))
+      (minimum "minimum"
+        (schema_record_member_properties schema_integer_scalar_properties
+          schema_fixed_point_range_properties schema_external_integer_properties))
+      (namespace_ "namespace"
+        (kernel_emission_field schema_schema_module_properties schema_settings_module_properties
+          schema_umbrella_module_properties))
+      (native_api "native-api" (schema_enum_properties))
+      (nodiscard "nodiscard" (schema_function_properties))
+      (noexcept_ "noexcept" (schema_function_properties schema_facade_method_properties))
+      (nonempty "nonempty" (schema_record_member_properties))
+      (nonnegative "nonnegative" (schema_record_member_properties))
+      (nonzero "nonzero" (schema_record_member_properties))
+      (options_provider "options-provider" (schema_control_properties))
+      (pass_by "pass-by" (schema_type_definition_properties))
+      (positive "positive" (schema_record_member_properties))
+      (prelude "prelude"
+        (schema_schema_module_properties schema_settings_module_properties
+          schema_umbrella_module_properties))
+      (epilogue "epilogue" (schema_schema_module_properties))
+      (required "required" (schema_record_member_properties))
+      (requires_ "requires" (schema_function_properties))
+      (reserved_codes "reserved-codes" (schema_linear_quantized_properties))
+      (rounding "rounding" (schema_fixed_point_properties))
+      (s7_constructor "s7-constructor" (schema_record_properties))
+      (s7_constructors "s7-constructors" (schema_schema_module_properties))
+      (s7_default "s7-default" (schema_record_member_properties))
+      (s7_exclude "s7-exclude" (schema_record_member_properties))
+      (s7_name "s7-name" (schema_record_member_properties))
+      (s7_positional "s7-positional" (schema_record_properties))
+      (s7_reader_includes "s7-reader-includes" (schema_record_properties))
+      (s7_tag "s7-tag" (schema_record_properties))
+      (sentinel "sentinel"
+        (schema_enumerator_properties schema_integer_code_properties
+          schema_optional_sentinel_properties))
+      (serialized_name "serialized-name" (schema_enumerator_properties))
+      (sign_bits "sign-bits" (schema_mini_float_properties))
+      (significand_bits "significand-bits" (schema_mini_float_properties))
+      (source "source"
+        (kernel_emission_field schema_linear_quantized_properties schema_integer_varint_properties
+          schema_optional_sentinel_properties schema_optional_presence_bit_properties
+          schema_schema_module_properties schema_settings_module_properties
+          schema_umbrella_module_properties))
+      (spelling "spelling" (schema_type_definition_properties))
+      (static_ "static" (schema_function_properties))
+      (step "step" (material_operator schema_control_properties))
+      (storage "storage" (schema_cpp_projection_properties schema_settings_module_properties))
+      (suffix "suffix" (schema_type_ref_properties))
+      (tag "tag" (schema_record_member_properties schema_tagged_union_declarations))
+      (target_name "target-name" (schema_facade_method_properties))
+      (target_storage "target-storage" (schema_facade_properties))
+      (target_access "target-access" (schema_facade_properties))
+      (template_parameters "template-parameters" (schema_function_properties))
+      (tooltip "tooltip" (schema_setting_properties))
+      (total_bits "total-bits" (schema_fixed_point_properties))
+      (trailing_return_type "trailing-return-type" (schema_function_properties))
+      (unit "unit" (schema_relation_properties))
+      (using_declarations "using-declarations" (schema_soa_properties))
+      (validation "validation" (schema_facade_properties))
+      (validation_dependencies "validation-dependencies" (schema_facade_properties))
+      (pack "pack" (schema_parameter_properties))
+      (groups "groups" (schema_enumerator_properties))
+      (contiguous_groups "contiguous-groups" (schema_enum_properties))
+      (ordering "ordering" (schema_enum_properties))
+      (manual "manual" (schema_enum_ordering))
+      (priority "priority" (schema_enum_ordering))
+      (auto_ "auto" (schema_enum_ordering slate_structural_form))
+      (inc_pre "inc-pre" (schema_scalar_operator))
+      (inc_post "inc-post" (schema_scalar_operator))
+      (dec_pre "dec-pre" (schema_scalar_operator))
+      (dec_post "dec-post" (schema_scalar_operator))
+      (to_string "to-string" (schema_enum_helper schema_enum_helper_string_conversion))
+      (try_parse "try-parse" (schema_enum_helper schema_enum_helper_parser))
+      (to_display_string "to-display-string"
+        (schema_enum_helper schema_enum_helper_string_conversion))
+      (to_serialized_string "to-serialized-string"
+        (schema_enum_helper schema_enum_helper_string_conversion))
+      (try_parse_serialized "try-parse-serialized" (schema_enum_helper schema_enum_helper_parser))
+      (traits "traits" (schema_enum_helper))
+      (formatter "formatter" (schema_enum_helper))
+      (cycle_next "cycle-next" (schema_enum_helper))
+      (cycle_previous "cycle-previous" (schema_enum_helper))
+      (elements "elements" (schema_relation_unit))
+      (bytes "bytes" (schema_relation_unit))
+      (little "little" (schema_byte_order))
+      (big "big" (schema_byte_order))
+      (lsb_first "lsb-first" (schema_bit_order))
+      (msb_first "msb-first" (schema_bit_order))
+      (shared "shared" (schema_setting_device))
+      (keyboard_mouse "keyboard-mouse" (schema_setting_device))
+      (controller "controller" (schema_setting_device))
+      (reject "reject" (schema_clipping))
+      (clamp "clamp" (schema_clipping))
+      (binary_point "binary-point" (schema_fixed_point_form))
+      (range "range" (schema_fixed_point_form))
+      (nearest_even "nearest-even" (schema_rounding))
+      (toward_zero "toward-zero" (schema_rounding))
+      (nan "nan" (kernel_constant))
+      (infinity "infinity" (kernel_constant))
+      (negative_infinity "negative-infinity" (kernel_constant))
+      (scalar "scalar" (kernel_storage material_parameter_kind))
+      (out_of_place "out-of-place" (kernel_variant))
+      (in_place "in-place" (kernel_variant))
+      (map "map" (kernel_operation))
+      (component_map "component-map" (kernel_operation))
+      (output_disjoint "output-disjoint" (kernel_aliasing))
+      (pairwise_disjoint "pairwise-disjoint" (kernel_aliasing))
+      (int32 "int32" (kernel_scalar_type))
+      (uint32 "uint32" (kernel_scalar_type))
+      (float_ "float" (kernel_scalar_type material_value_type material_numeric_type))
+      (double_ "double" (kernel_scalar_type))
+      (operand "operand" (kernel_operation_field))
+      (component_operand "component-operand" (kernel_operation_field))
+      (components "components" (kernel_operation_field))
+      (output "output" (kernel_operation_field))
+      (expression "expression" (kernel_operation_field))
+      (variants "variants" (kernel_operation_field))
+      (aliasing "aliasing" (kernel_operation_field))
+      (tests "tests" (kernel_emission_field))
+      (callback "callback" (slate_parameter_role slate_value_form))
+      (factory "factory" (slate_parameter_role))
+      (existing "existing" (slate_parameter_role slate_structural_form))
+      (function "function"
+        (slate_structural_form schema_soa_declarations schema_record_declarations))
+      (vbox "vbox" (slate_structural_form))
+      (hbox "hbox" (slate_structural_form))
+      (slot "slot" (slate_structural_form))
+      (fill "fill" (slate_structural_form slate_horizontal_alignment slate_vertical_alignment))
+      (assign "assign" (slate_structural_form))
+      (call "call" (slate_structural_form))
+      (params "params" (slate_structural_form))
+      (weight "weight" (slate_slot_option))
+      (padding "padding" (slate_slot_option))
+      (halign "halign" (slate_slot_option))
+      (valign "valign" (slate_slot_option))
+      (ui "ui" (material_domain))
+      (surface "surface" (material_domain))
+      (post_process "post-process" (material_domain))
+      (additive "additive" (material_blend))
+      (translucent "translucent" (material_blend))
+      (opaque "opaque" (material_blend))
+      (masked "masked" (material_blend))
+      (alpha_composite "alpha-composite" (material_blend))
+      (default_lit "default-lit" (material_shading))
+      (unlit "unlit" (material_shading))
+      (linear_color "linear-color" (material_sampler))
+      (linear_grayscale "linear-grayscale" (material_sampler))
+      (world "world" (material_position_space))
+      (local "local" (material_position_space))
+      (post_process_input0 "post-process-input0" (material_scene_texture))
+      (scene_depth "scene-depth" (material_scene_texture))
+      (asset "asset" (material_clause material_required material_singleton))
+      (domain "domain" (material_clause material_required material_singleton))
+      (blend "blend" (material_clause material_required material_singleton))
+      (shading "shading" (material_clause material_singleton))
+      (two_sided "two-sided" (material_clause material_singleton))
+      (disable_depth_test "disable-depth-test" (material_clause material_singleton))
+      (usage "usage" (material_clause material_singleton))
+      (adopt_existing "adopt-existing" (material_clause material_singleton))
+      (opacity_mask_clip "opacity-mask-clip" (material_clause material_singleton))
+      (parameter "parameter" (material_clause schema_callable_declarations))
+      (emissive "emissive" (material_clause material_output))
+      (opacity "opacity" (material_clause material_output))
+      (base_color "base-color" (material_clause material_output))
+      (opacity_mask "opacity-mask" (material_clause material_output))
+      (world_position_offset "world-position-offset" (material_clause material_output))
+      (float2 "float2" (material_operator material_value_type material_numeric_type))
+      (float3 "float3" (material_operator material_value_type material_numeric_type))
+      (float4 "float4" (material_operator material_value_type material_numeric_type))
+      (lerp "lerp" (material_operator))
+      (saturate "saturate" (material_operator))
+      (time "time" (material_operator))
+      (sin "sin" (material_operator))
+      (cos "cos" (material_operator))
+      (texcoord "texcoord" (material_operator))
+      (per_instance_custom_data "per-instance-custom-data" (material_operator))
+      (sample "sample" (material_operator))
+      (texture "texture" (material_operator material_parameter_kind material_value_type))
+      (swizzle "swizzle" (material_operator))
+      (world_position "world-position" (material_operator))
+      (object_position "object-position" (material_operator))
+      (pixel_normal "pixel-normal" (material_operator))
+      (vertex_normal "vertex-normal" (material_operator))
+      (camera_vector "camera-vector" (material_operator))
+      (camera_position "camera-position" (material_operator))
+      (vertex_color "vertex-color" (material_operator))
+      (transform_position "transform-position" (material_operator))
+      (scene_texture "scene-texture" (material_operator))
+      (shader_call "shader-call" (material_operator))
+      (instanced_static_meshes "instanced-static-meshes" (material_usage))
+      (particle_sprites "particle-sprites" (material_usage))
+      (color "color" (material_parameter_kind)))
+    (value class_ :value 320 :serialized-name "class" :groups (cpp_record_kind))
+    (keyword-values
+      (const_ref "const-ref" (cpp_parameter_passing))
+      (public_ "public" (cpp_access schema_facade_declarations))
+      (protected_ "protected" (cpp_access schema_facade_declarations))
+      (private_ "private" (cpp_access schema_facade_declarations))
+      (type "type" (declaration_form))
+      (type_ref "type-ref" ())
+      (member "member"
+        (schema_soa_declarations schema_record_declarations schema_union_declarations))
+      (view_function "view-function" (schema_soa_declarations))
+      (mutable_view_function "mutable-view-function" (schema_soa_declarations))
+      (projections "projections"
+        (schema_enum_declarations schema_record_declarations schema_union_declarations
+          schema_tagged_union_declarations schema_integer_scalar_declarations
+          schema_projected_declarations))
+      (cpp "cpp" (schema_projections_declarations))
+      (s7 "s7" ())
+      (relation "relation" (schema_member_declarations schema_integer_scalar_declarations))
+      (control "control" (schema_setting_declarations))
+      (setting "setting" (schema_settings_module_declarations))
+      (group "group" (schema_record_declarations))
+      (code "code" (schema_integer_scalar_declarations schema_external_integer_declarations))
+      (integer "integer" (schema_type_definition_declarations))
+      (floating_point "floating-point" (schema_type_definition_declarations))
+      (pointer "pointer" ())
+      (reference "reference" ())
+      (module_ "module" (project_declarations))
+      (constant "constant" ())
+      (type_set "type-set" ())
+      (emit "emit" ())
+      (loc "loc" (slate_value_form))
+      (method "method"
+        (slate_value_form schema_facade_declarations schema_facade_access_section_declarations))
+      (uobject "uobject" (slate_value_form))
+      (left "left" (slate_horizontal_alignment))
+      (right "right" (slate_horizontal_alignment))
+      (top "top" (slate_vertical_alignment))
+      (bottom "bottom" (slate_vertical_alignment))
+      (center "center" (slate_horizontal_alignment slate_vertical_alignment))
+      (sampler "sampler" ())
+      (line_length "line-length" (formatter_properties))
+      (indent_width "indent-width" (formatter_properties))
+      (true_ "true" ())
+      (false_ "false" ()))
     (projections (cpp))))
 
 (schema project_tables
