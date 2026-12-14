@@ -4,6 +4,7 @@ target_include_directories(ioj
 )
 set(simulation_sources
   src/entities/entity_ledger.cpp
+  src/entities/entity_tables.cpp
   src/damage_queue.cpp
   src/batch_operations.cpp
   src/collision/collision_grid_static_storage.cpp
