@@ -21,6 +21,9 @@ changes. Persistent non-owning dependencies require explicit approval.
 
 # Repository workflow
 
+* Always create and switch to a new, descriptively named branch before starting a new task.
+  Branch from the current HEAD of whichever branch the task started on.
+  Continue existing tasks on their existing branch.
 * Build formatting tools once during worktree preparation. Reuse the prepared binaries for
   every edit. Never configure or build tools as part of formatting.
 * For each small, reviewable change, edit, format, commit and move on. Report commit hashes.
