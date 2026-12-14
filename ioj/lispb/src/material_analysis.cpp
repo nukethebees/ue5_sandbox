@@ -14,28 +14,17 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <lispb/token_kind.h>
-#include <material_gen/BlendMode.h>
 #include <material_gen/CustomInputs.h>
 #include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
 #include <material_gen/material_type_rules.h>
-#include <material_gen/MaterialClause.h>
-#include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
-#include <material_gen/MaterialOperator.h>
-#include <material_gen/MaterialUsage.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
-#include <material_gen/ParameterKind.h>
 #include <material_gen/Parameters.h>
-#include <material_gen/PositionSpace.h>
-#include <material_gen/SceneTexture.h>
-#include <material_gen/ShadingModel.h>
 #include <material_gen/SourceSpan.h>
 #include <material_gen/TextureResolver.h>
-#include <material_gen/TextureSamplerType.h>
-#include <material_gen/ValueType.h>
 
 #include <algorithm>
 #include <array>
@@ -193,8 +182,8 @@ class Analyzer {
         }
         material_.settings.name = syntax_.identifier(syntax_.children(form)[1]);
 
-        std::vector<MaterialClause> clauses;
-        clauses.reserve(material_clause_singleton_values.size());
+        std::vector<lispb::LanguageKeyword> clauses;
+        clauses.reserve(lispb::language_keyword_material_singleton_values.size());
         auto const count{syntax_.children(form).size()};
         for (std::size_t index{2}; index < count; ++index) {
             auto const clause{syntax_.children(form)[index]};
@@ -204,12 +193,12 @@ class Analyzer {
                      "material clause must be a list beginning with a symbol");
                 continue;
             }
-            auto const kind{try_parse_serialized_material_clause(head)};
-            if (!kind) {
+            auto const kind{syntax_.head_keyword(clause)};
+            if (!kind || !lispb::is_material_clause(*kind)) {
                 fail(syntax_.token_span(clause), std::format("unknown material clause '{}'", head));
                 continue;
             }
-            if (is_singleton(*kind)) {
+            if (lispb::is_material_singleton(*kind)) {
                 if (std::ranges::contains(clauses, *kind)) {
                     fail(syntax_.token_span(clause),
                          std::format("duplicate material setting '{}'", head));
@@ -218,48 +207,48 @@ class Analyzer {
                 clauses.push_back(*kind);
             }
             switch (*kind) {
-                case MaterialClause::asset:
+                case lispb::LanguageKeyword::asset:
                     parse_asset(clause);
                     break;
-                case MaterialClause::domain:
+                case lispb::LanguageKeyword::domain:
                     parse_domain(clause);
                     break;
-                case MaterialClause::blend:
+                case lispb::LanguageKeyword::blend:
                     parse_blend_mode(clause);
                     break;
-                case MaterialClause::shading:
+                case lispb::LanguageKeyword::shading:
                     parse_shading_model(clause);
                     break;
-                case MaterialClause::two_sided:
+                case lispb::LanguageKeyword::two_sided:
                     material_.settings.flags.set_two_sided(parse_boolean_setting(clause, head));
                     break;
-                case MaterialClause::disable_depth_test:
+                case lispb::LanguageKeyword::disable_depth_test:
                     material_.settings.flags.set_disable_depth_test(
                         parse_boolean_setting(clause, head));
                     break;
-                case MaterialClause::usage:
+                case lispb::LanguageKeyword::usage:
                     parse_usage(clause);
                     break;
-                case MaterialClause::adopt_existing:
+                case lispb::LanguageKeyword::adopt_existing:
                     material_.settings.flags.set_adopt_existing(
                         parse_boolean_setting(clause, head));
                     break;
-                case MaterialClause::opacity_mask_clip:
+                case lispb::LanguageKeyword::opacity_mask_clip:
                     parse_opacity_mask_clip(clause);
                     break;
-                case MaterialClause::parameter:
+                case lispb::LanguageKeyword::parameter:
                     parse_parameter(clause);
                     break;
-                case MaterialClause::let_:
+                case lispb::LanguageKeyword::let_binding:
                     parse_binding(clause);
                     break;
                 default:
-                    assert(is_output(*kind));
-                    parse_output(clause, head);
+                    assert(lispb::is_material_output(*kind));
+                    parse_output(clause, *kind);
                     break;
             }
         }
-        for (auto const required : material_clause_required_values) {
+        for (auto const required : lispb::language_keyword_material_required_values) {
             if (!std::ranges::contains(clauses, required)) {
                 fail(syntax_.token_span(form),
                      std::format("missing material setting '{}'", to_serialized_string(required)));
@@ -300,7 +289,8 @@ class Analyzer {
         if (!value) {
             return;
         }
-        if (auto const parsed{try_parse_serialized_material_domain(*value)}) {
+        if (auto const parsed{syntax_.keyword(syntax_.child(form, 1))};
+            parsed && lispb::is_material_domain(*parsed)) {
             material_.settings.domain = *parsed;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
@@ -313,7 +303,8 @@ class Analyzer {
         if (!value) {
             return;
         }
-        if (auto const parsed{try_parse_serialized_blend_mode(*value)}) {
+        if (auto const parsed{syntax_.keyword(syntax_.child(form, 1))};
+            parsed && lispb::is_material_blend(*parsed)) {
             material_.settings.blend_mode = *parsed;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
@@ -326,7 +317,8 @@ class Analyzer {
         if (!value) {
             return;
         }
-        if (auto const parsed{try_parse_serialized_shading_model(*value)}) {
+        if (auto const parsed{syntax_.keyword(syntax_.child(form, 1))};
+            parsed && lispb::is_material_shading(*parsed)) {
             material_.settings.shading_model = *parsed;
         } else {
             fail(syntax_.token_span(syntax_.children(form)[1]),
@@ -353,17 +345,17 @@ class Analyzer {
         if (!value) {
             return;
         }
-        auto const usage{try_parse_serialized_material_usage(*value)};
-        if (!usage) {
+        auto const usage{syntax_.keyword(syntax_.child(form, 1))};
+        if (!usage || !lispb::is_material_usage(*usage)) {
             fail(syntax_.token_span(syntax_.child(form, 1)),
                  std::format("unknown material usage '{}'", *value));
             return;
         }
         switch (*usage) {
-            case MaterialUsage::instanced_static_meshes:
+            case lispb::LanguageKeyword::instanced_static_meshes:
                 material_.settings.flags.set_used_with_instanced_static_meshes(true);
                 break;
-            case MaterialUsage::particle_sprites:
+            case lispb::LanguageKeyword::particle_sprites:
                 material_.settings.flags.set_used_with_particle_sprites(true);
                 break;
         }
@@ -396,24 +388,25 @@ class Analyzer {
             }
             return;
         }
-        auto const kind{try_parse_serialized_parameter_kind(*type_name)};
-        if (!kind) {
+        auto const kind{syntax_.keyword(syntax_.child(form, 1))};
+        if (!kind || !lispb::is_material_parameter_kind(*kind)) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  std::format("unknown parameter type '{}'", *type_name));
             return;
         }
-        static constexpr std::array parameter_types{
-            ValueType::float1, ValueType::float4, ValueType::texture};
-        auto const type{parameter_types[static_cast<std::size_t>(*kind)]};
+        auto const type{*kind == lispb::LanguageKeyword::scalar  ? lispb::LanguageKeyword::float_
+                        : *kind == lispb::LanguageKeyword::color ? lispb::LanguageKeyword::float4
+                                                                 : lispb::LanguageKeyword::texture};
         if (symbols_.contains(syntax_.identifier(syntax_.children(form)[2]))) {
             fail(syntax_.token_span(syntax_.children(form)[2]),
                  std::format("duplicate parameter or binding '{}'", *name));
             return;
         }
-        auto const valid_size{type == ValueType::float4    ? syntax_.children(form).size() == 7
-                              : type == ValueType::texture ? syntax_.children(form).size() == 4 ||
-                                                                 syntax_.children(form).size() == 6
-                                                           : syntax_.children(form).size() == 4};
+        auto const valid_size{
+            type == lispb::LanguageKeyword::float4 ? syntax_.children(form).size() == 7
+            : type == lispb::LanguageKeyword::texture
+                ? syntax_.children(form).size() == 4 || syntax_.children(form).size() == 6
+                : syntax_.children(form).size() == 4};
         if (!valid_size) {
             fail(syntax_.token_span(form), "parameter default has the wrong arity");
             return;
@@ -421,8 +414,8 @@ class Analyzer {
 
         std::array<double, 4> parameter_defaults{};
         lispb::StringId parameter_texture;
-        auto parameter_sampler{TextureSamplerType::linear_color};
-        if (type == ValueType::texture) {
+        auto parameter_sampler{lispb::LanguageKeyword::linear_color};
+        if (type == lispb::LanguageKeyword::texture) {
             if (syntax_.kind(syntax_.children(form)[3]) != TokenKind::string) {
                 fail(syntax_.token_span(syntax_.children(form)[3]),
                      "texture default must be a quoted asset path");
@@ -435,7 +428,7 @@ class Analyzer {
             parameter_texture = *resolved;
             if (syntax_.children(form).size() == 6) {
                 if (syntax_.kind(syntax_.children(form)[4]) != TokenKind::attribute ||
-                    syntax_.text(syntax_.children(form)[4]) != "sampler") {
+                    syntax_.keyword(syntax_.children(form)[4]) != lispb::LanguageKeyword::sampler) {
                     fail(syntax_.token_span(syntax_.children(form)[4]),
                          "texture parameter supports only the :sampler option");
                     return;
@@ -444,8 +437,8 @@ class Analyzer {
                 if (!sampler) {
                     return;
                 }
-                auto const parsed{try_parse_serialized_texture_sampler_type(*sampler)};
-                if (!parsed) {
+                auto const parsed{syntax_.keyword(syntax_.child(form, 5))};
+                if (!parsed || !lispb::is_material_sampler(*parsed)) {
                     fail(syntax_.token_span(syntax_.children(form)[5]),
                          std::format("unknown texture sampler '{}'", *sampler));
                     return;
@@ -506,28 +499,29 @@ class Analyzer {
                                   material_span(syntax_.token_span(form)));
     }
 
-    void parse_output(FormId const form, std::string_view const name) {
+    void parse_output(FormId const form, lispb::LanguageKeyword const kind) {
+        auto const name{to_serialized_string(kind)};
         if (syntax_.children(form).size() != 2) {
             fail(syntax_.token_span(form), std::format("{} requires one expression", name));
             return;
         }
         if (std::ranges::any_of(material_.outputs.handles(), [&](NamedNodeId output) {
-                return material_.text(material_.outputs.name[output.value]) == name;
+                return material_.outputs.kind[output.value] == kind;
             })) {
             fail(syntax_.token_span(form), std::format("duplicate {} output", name));
             return;
         }
         auto const node{evaluated_expression(syntax_.child(form, 1))};
         if (node) {
-            material_.outputs.append(syntax_.identifier(syntax_.child(form, 0)),
-                                     *node,
-                                     material_span(syntax_.token_span(form)));
+            material_.outputs.append(kind, *node, material_span(syntax_.token_span(form)));
         }
     }
 
     auto scalar_constant(FormId form, double value) -> NodeHandle {
-        return material_.nodes.add_constant(
-            ValueType::float1, material_span(syntax_.span(form)), {}, std::array{value});
+        return material_.nodes.add_constant(lispb::LanguageKeyword::float_,
+                                            material_span(syntax_.span(form)),
+                                            {},
+                                            std::array{value});
     }
 
     auto evaluated_expression(FormId form) -> std::optional<NodeHandle> {
@@ -570,75 +564,80 @@ class Analyzer {
             fail(syntax_.token_span(form), "expression must begin with an operation name");
             return std::nullopt;
         }
-        auto const operation{try_parse_serialized_material_operator(head)};
-        if (!operation) {
+        auto const operation{syntax_.head_keyword(form)};
+        if (!operation || !lispb::is_material_operator(*operation)) {
             fail(syntax_.token_span(form), std::format("unknown expression form '{}'", head));
             return std::nullopt;
         }
         switch (*operation) {
-            case MaterialOperator::float2:
-                return vector(form, ValueType::float2);
-            case MaterialOperator::float3:
-                return vector(form, ValueType::float3);
-            case MaterialOperator::float4:
-                return vector(form, ValueType::float4);
-            case MaterialOperator::add:
+            case lispb::LanguageKeyword::float2:
+                return vector(form, lispb::LanguageKeyword::float2);
+            case lispb::LanguageKeyword::float3:
+                return vector(form, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::float4:
+                return vector(form, lispb::LanguageKeyword::float4);
+            case lispb::LanguageKeyword::add:
                 return arithmetic(form, NodeKind::add);
-            case MaterialOperator::subtract:
+            case lispb::LanguageKeyword::subtract:
                 return arithmetic(form, NodeKind::subtract);
-            case MaterialOperator::multiply:
+            case lispb::LanguageKeyword::multiply:
                 return arithmetic(form, NodeKind::multiply);
-            case MaterialOperator::divide:
+            case lispb::LanguageKeyword::divide:
                 return arithmetic(form, NodeKind::divide);
-            case MaterialOperator::lerp:
+            case lispb::LanguageKeyword::lerp:
                 return lerp(form);
-            case MaterialOperator::saturate:
+            case lispb::LanguageKeyword::saturate:
                 return saturate(form);
-            case MaterialOperator::step:
+            case lispb::LanguageKeyword::step:
                 return step(form);
-            case MaterialOperator::time:
+            case lispb::LanguageKeyword::time:
                 return time(form);
-            case MaterialOperator::texcoord:
+            case lispb::LanguageKeyword::texcoord:
                 return texcoord(form);
-            case MaterialOperator::per_instance_custom_data:
+            case lispb::LanguageKeyword::per_instance_custom_data:
                 return per_instance_custom_data(form);
-            case MaterialOperator::sample:
+            case lispb::LanguageKeyword::sample:
                 return sample(form);
-            case MaterialOperator::texture:
+            case lispb::LanguageKeyword::texture:
                 return texture(form);
-            case MaterialOperator::swizzle:
+            case lispb::LanguageKeyword::swizzle:
                 return swizzle(form);
-            case MaterialOperator::transform_position:
+            case lispb::LanguageKeyword::transform_position:
                 return transform_position(form);
-            case MaterialOperator::scene_texture:
+            case lispb::LanguageKeyword::scene_texture:
                 return scene_texture(form);
-            case MaterialOperator::shader_call:
+            case lispb::LanguageKeyword::shader_call:
                 return shader_call(form);
-            case MaterialOperator::custom:
+            case lispb::LanguageKeyword::custom:
                 return custom(form);
-            case MaterialOperator::sin:
+            case lispb::LanguageKeyword::sin:
                 return trigonometric(form, NodeKind::sine);
-            case MaterialOperator::cos:
+            case lispb::LanguageKeyword::cos:
                 return trigonometric(form, NodeKind::cosine);
-            case MaterialOperator::world_position:
-                return standard_value(form, NodeKind::world_position, ValueType::float3);
-            case MaterialOperator::object_position:
-                return standard_value(form, NodeKind::object_position, ValueType::float3);
-            case MaterialOperator::pixel_normal:
-                return standard_value(form, NodeKind::pixel_normal, ValueType::float3);
-            case MaterialOperator::vertex_normal:
-                return standard_value(form, NodeKind::vertex_normal, ValueType::float3);
-            case MaterialOperator::camera_vector:
-                return standard_value(form, NodeKind::camera_vector, ValueType::float3);
-            case MaterialOperator::camera_position:
-                return standard_value(form, NodeKind::camera_position, ValueType::float3);
-            case MaterialOperator::vertex_color:
-                return standard_value(form, NodeKind::vertex_color, ValueType::float4);
+            case lispb::LanguageKeyword::world_position:
+                return standard_value(
+                    form, NodeKind::world_position, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::object_position:
+                return standard_value(
+                    form, NodeKind::object_position, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::pixel_normal:
+                return standard_value(form, NodeKind::pixel_normal, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::vertex_normal:
+                return standard_value(
+                    form, NodeKind::vertex_normal, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::camera_vector:
+                return standard_value(
+                    form, NodeKind::camera_vector, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::camera_position:
+                return standard_value(
+                    form, NodeKind::camera_position, lispb::LanguageKeyword::float3);
+            case lispb::LanguageKeyword::vertex_color:
+                return standard_value(form, NodeKind::vertex_color, lispb::LanguageKeyword::float4);
         }
         std::unreachable();
     }
 
-    auto vector(FormId const form, ValueType const type) -> std::optional<NodeHandle> {
+    auto vector(FormId const form, lispb::LanguageKeyword const type) -> std::optional<NodeHandle> {
         auto const components{component_count(type)};
         if (syntax_.children(form).size() != components + 1) {
             fail(syntax_.token_span(form), "vector constructor has the wrong arity");
@@ -669,7 +668,7 @@ class Analyzer {
             if (!component) {
                 continue;
             }
-            if (material_.nodes.type(*component) != ValueType::float1) {
+            if (material_.nodes.type(*component) != lispb::LanguageKeyword::float_) {
                 fail(syntax_.token_span(syntax_.children(form)[index + 1]),
                      "vector constructor components must be scalar values");
                 continue;
@@ -710,7 +709,7 @@ class Analyzer {
         for (std::size_t index{1}; index < inputs.size(); ++index) {
             type = promote_value_types(type, material_.nodes.type(inputs[index]));
         }
-        if (type == ValueType::invalid) {
+        if (!lispb::is_material_value_type(type)) {
             fail(syntax_.token_span(form),
                  "arithmetic operands must be compatible scalar/vector values");
             return std::nullopt;
@@ -723,8 +722,10 @@ class Analyzer {
             fail(syntax_.token_span(form), "time requires no operands");
             return std::nullopt;
         }
-        return material_.nodes.add(
-            NodeKind::time, ValueType::float1, material_span(syntax_.token_span(form)), {});
+        return material_.nodes.add(NodeKind::time,
+                                   lispb::LanguageKeyword::float_,
+                                   material_span(syntax_.token_span(form)),
+                                   {});
     }
 
     auto trigonometric(FormId const form, NodeKind const kind) -> std::optional<NodeHandle> {
@@ -737,13 +738,15 @@ class Analyzer {
         if (!input) {
             return std::nullopt;
         }
-        if (material_.nodes.type(*input) != ValueType::float1) {
+        if (material_.nodes.type(*input) != lispb::LanguageKeyword::float_) {
             fail(syntax_.token_span(form),
                  std::format("{} requires a scalar operand", syntax_.head(form)));
             return std::nullopt;
         }
-        return material_.nodes.add(
-            kind, ValueType::float1, material_span(syntax_.token_span(form)), std::array{*input});
+        return material_.nodes.add(kind,
+                                   lispb::LanguageKeyword::float_,
+                                   material_span(syntax_.token_span(form)),
+                                   std::array{*input});
     }
 
     auto lerp(FormId const form) -> std::optional<NodeHandle> {
@@ -760,7 +763,8 @@ class Analyzer {
         auto const type{
             promote_value_types(material_.nodes.type(*first), material_.nodes.type(*second))};
         auto const alpha_type{material_.nodes.type(*alpha)};
-        if (type == ValueType::invalid || (alpha_type != ValueType::float1 && alpha_type != type)) {
+        if (type == lispb::LanguageKeyword::invalid ||
+            (alpha_type != lispb::LanguageKeyword::float_ && alpha_type != type)) {
             fail(syntax_.token_span(form), "lerp operands are not compatible");
             return std::nullopt;
         }
@@ -780,7 +784,7 @@ class Analyzer {
             return std::nullopt;
         }
         auto const type{material_.nodes.type(*input)};
-        if (!is_numeric(type)) {
+        if (!lispb::is_material_numeric_type(type)) {
             fail(syntax_.token_span(form), "saturate requires a numeric operand");
             return std::nullopt;
         }
@@ -798,13 +802,13 @@ class Analyzer {
         if (!edge || !value) {
             return std::nullopt;
         }
-        if (material_.nodes.type(*edge) != ValueType::float1 ||
-            material_.nodes.type(*value) != ValueType::float1) {
+        if (material_.nodes.type(*edge) != lispb::LanguageKeyword::float_ ||
+            material_.nodes.type(*value) != lispb::LanguageKeyword::float_) {
             fail(syntax_.token_span(form), "step requires scalar operands");
             return std::nullopt;
         }
         return material_.nodes.add(NodeKind::step,
-                                   ValueType::float1,
+                                   lispb::LanguageKeyword::float_,
                                    material_span(syntax_.token_span(form)),
                                    std::array{*edge, *value});
     }
@@ -820,7 +824,7 @@ class Analyzer {
                  "texture-coordinate index must be an integer from 0 to 7");
             return std::nullopt;
         }
-        return material_.nodes.add_texture_coordinate(ValueType::float2,
+        return material_.nodes.add_texture_coordinate(lispb::LanguageKeyword::float2,
                                                       material_span(syntax_.token_span(form)),
                                                       {},
                                                       static_cast<unsigned>(*value));
@@ -836,12 +840,12 @@ class Analyzer {
         if (!texture || !coordinates) {
             return std::nullopt;
         }
-        if (material_.nodes.type(*texture) != ValueType::texture ||
-            material_.nodes.type(*coordinates) != ValueType::float2) {
+        if (material_.nodes.type(*texture) != lispb::LanguageKeyword::texture ||
+            material_.nodes.type(*coordinates) != lispb::LanguageKeyword::float2) {
             fail(syntax_.token_span(form), "sample requires arguments (texture, float2)");
             return std::nullopt;
         }
-        return material_.nodes.add_sample(ValueType::float4,
+        return material_.nodes.add_sample(lispb::LanguageKeyword::float4,
                                           material_span(syntax_.token_span(form)),
                                           std::array{*texture, *coordinates},
                                           material_.nodes.texture_sampler_type(*texture));
@@ -877,11 +881,11 @@ class Analyzer {
         if (!texture_path) {
             return std::nullopt;
         }
-        return material_.nodes.add_texture_object(ValueType::texture,
+        return material_.nodes.add_texture_object(lispb::LanguageKeyword::texture,
                                                   material_span(syntax_.token_span(form)),
                                                   {},
                                                   *texture_path,
-                                                  TextureSamplerType::linear_color);
+                                                  lispb::LanguageKeyword::linear_color);
     }
 
     auto swizzle(FormId const form) -> std::optional<NodeHandle> {
@@ -915,15 +919,18 @@ class Analyzer {
                  "component mask must select ordered, unique components present in the input");
             return std::nullopt;
         }
-        auto const result_type{static_cast<ValueType>(static_cast<unsigned>(ValueType::float1) +
-                                                      static_cast<unsigned>(mask->size() - 1))};
+        static constexpr std::array result_types{lispb::LanguageKeyword::float_,
+                                                 lispb::LanguageKeyword::float2,
+                                                 lispb::LanguageKeyword::float3,
+                                                 lispb::LanguageKeyword::float4};
+        auto const result_type{result_types[mask->size() - 1]};
         return material_.nodes.add_component_mask(result_type,
                                                   material_span(syntax_.token_span(form)),
                                                   std::array{*input},
                                                   syntax_.identifier(syntax_.children(form)[2]));
     }
 
-    auto standard_value(FormId const form, NodeKind const kind, ValueType const type)
+    auto standard_value(FormId const form, NodeKind const kind, lispb::LanguageKeyword const type)
         -> std::optional<NodeHandle> {
         if (syntax_.children(form).size() != 1) {
             fail(syntax_.token_span(form), "standard material value requires no operands");
@@ -943,9 +950,12 @@ class Analyzer {
         if (!source || !destination) {
             return std::nullopt;
         }
-        auto const source_space{try_parse_serialized_position_space(*source)};
-        auto const destination_space{try_parse_serialized_position_space(*destination)};
-        if (!source_space || !destination_space || *source_space == *destination_space) {
+        auto const source_space{syntax_.keyword(syntax_.child(form, 1))};
+        auto const destination_space{syntax_.keyword(syntax_.child(form, 2))};
+        if (!source_space || !destination_space ||
+            !lispb::is_material_position_space(*source_space) ||
+            !lispb::is_material_position_space(*destination_space) ||
+            *source_space == *destination_space) {
             fail(syntax_.token_span(form),
                  "transform-position requires two distinct supported spaces");
             return std::nullopt;
@@ -954,12 +964,12 @@ class Analyzer {
         if (!input) {
             return std::nullopt;
         }
-        if (material_.nodes.type(*input) != ValueType::float3) {
+        if (material_.nodes.type(*input) != lispb::LanguageKeyword::float3) {
             fail(syntax_.token_span(syntax_.children(form)[3]),
                  "transform-position value must be float3");
             return std::nullopt;
         }
-        return material_.nodes.add_transform_position(ValueType::float3,
+        return material_.nodes.add_transform_position(lispb::LanguageKeyword::float3,
                                                       material_span(syntax_.token_span(form)),
                                                       std::array{*input},
                                                       *source_space,
@@ -971,18 +981,18 @@ class Analyzer {
         if (!name) {
             return std::nullopt;
         }
-        auto const texture{try_parse_serialized_scene_texture(*name)};
-        if (texture == SceneTexture::post_process_input0) {
-            return material_.nodes.add_scene_texture(ValueType::float4,
+        auto const texture{syntax_.keyword(syntax_.child(form, 1))};
+        if (texture == lispb::LanguageKeyword::post_process_input0) {
+            return material_.nodes.add_scene_texture(lispb::LanguageKeyword::float4,
                                                      material_span(syntax_.token_span(form)),
                                                      {},
-                                                     SceneTexture::post_process_input0);
+                                                     lispb::LanguageKeyword::post_process_input0);
         }
-        if (texture == SceneTexture::scene_depth) {
-            return material_.nodes.add_scene_texture(ValueType::float1,
+        if (texture == lispb::LanguageKeyword::scene_depth) {
+            return material_.nodes.add_scene_texture(lispb::LanguageKeyword::float_,
                                                      material_span(syntax_.token_span(form)),
                                                      {},
-                                                     SceneTexture::scene_depth);
+                                                     lispb::LanguageKeyword::scene_depth);
         }
         fail(syntax_.token_span(syntax_.children(form)[1]),
              std::format("unsupported scene texture '{}'", *name));
@@ -1016,9 +1026,10 @@ class Analyzer {
             auto const type_name{
                 atom(fields[1], shader ? "shader-call input type" : "custom input type")};
             auto const type{
-                type_name ? try_parse_serialized_value_type(*type_name).value_or(ValueType::invalid)
-                          : ValueType::invalid};
-            if (!name || !syntax_.spelling(fields[0]).identifier() || type == ValueType::invalid) {
+                type_name ? syntax_.keyword(fields[1]).value_or(lispb::LanguageKeyword::invalid)
+                          : lispb::LanguageKeyword::invalid};
+            if (!name || !syntax_.spelling(fields[0]).identifier() ||
+                !lispb::is_material_value_type(type)) {
                 fail(syntax_.token_span(declaration),
                      shader ? "invalid or duplicate shader-call input declaration"
                             : "invalid custom input declaration");
@@ -1061,12 +1072,13 @@ class Analyzer {
         }
         auto const result_name{atom(syntax_.children(form)[1], "shader-call result type")};
         auto const result_type{
-            result_name ? try_parse_serialized_value_type(*result_name).value_or(ValueType::invalid)
-                        : ValueType::invalid};
+            result_name
+                ? syntax_.keyword(syntax_.child(form, 1)).value_or(lispb::LanguageKeyword::invalid)
+                : lispb::LanguageKeyword::invalid};
         auto const function{atom(syntax_.children(form)[3], "shader function")};
         auto const path_form{syntax_.children(form)[2]};
         auto const decls{syntax_.children(form)[4]};
-        if (!is_numeric(result_type)) {
+        if (!lispb::is_material_numeric_type(result_type)) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "shader-call result type must be float, float2, float3, or float4");
             return std::nullopt;
@@ -1111,7 +1123,7 @@ class Analyzer {
                  "per-instance custom-data index must be a non-negative integer");
             return std::nullopt;
         }
-        return material_.nodes.add_per_instance_custom_data(ValueType::float1,
+        return material_.nodes.add_per_instance_custom_data(lispb::LanguageKeyword::float_,
                                                             material_span(syntax_.token_span(form)),
                                                             {},
                                                             static_cast<unsigned>(*value));
@@ -1124,9 +1136,10 @@ class Analyzer {
         }
         auto const result_name{atom(syntax_.children(form)[1], "custom result type")};
         auto const result_type{
-            result_name ? try_parse_serialized_value_type(*result_name).value_or(ValueType::invalid)
-                        : ValueType::invalid};
-        if (!is_numeric(result_type)) {
+            result_name
+                ? syntax_.keyword(syntax_.child(form, 1)).value_or(lispb::LanguageKeyword::invalid)
+                : lispb::LanguageKeyword::invalid};
+        if (!lispb::is_material_numeric_type(result_type)) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "custom result type must be float, float2, float3, or float4");
             return std::nullopt;
@@ -1142,7 +1155,8 @@ class Analyzer {
         std::size_t index{3};
         if (index < syntax_.children(form).size() &&
             syntax_.kind(syntax_.children(form)[index]) == TokenKind::attribute) {
-            if (syntax_.text(syntax_.children(form)[index]) != "description" ||
+            if (syntax_.keyword(syntax_.children(form)[index]) !=
+                    lispb::LanguageKeyword::description ||
                 index + 1 >= syntax_.children(form).size() ||
                 syntax_.kind(syntax_.children(form)[index + 1]) != TokenKind::string) {
                 fail(syntax_.token_span(syntax_.children(form)[index]),

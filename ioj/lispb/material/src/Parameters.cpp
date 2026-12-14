@@ -2,9 +2,9 @@
 
 namespace material_synth {
 auto Parameters::append(lispb::StringId name,
-                        ValueType type,
+                        lispb::LanguageKeyword type,
                         lispb::StringId texture_path,
-                        TextureSamplerType texture_sampler_type,
+                        lispb::LanguageKeyword texture_sampler_type,
                         NodeHandle node,
                         SourceSpan span,
                         std::array<double, 4> const& values) -> ParameterId {

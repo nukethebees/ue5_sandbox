@@ -3,9 +3,8 @@
 #include <ioj/expected.h>
 
 #include <lispb/indices.h>
-#include <material_gen/BlendMode.h>
+#include <lispb/language_keyword.h>
 #include <material_gen/CompiledMaterial.h>
-#include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/SourceHash.h>
 #include <SandboxCoreEngine/strings.h>

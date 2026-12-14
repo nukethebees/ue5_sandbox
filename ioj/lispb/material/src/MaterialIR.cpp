@@ -1,22 +1,15 @@
 #include <material_gen/MaterialIR.h>
 
-#include <material_gen/material_type_rules.h>
-
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
-#include <material_gen/BlendMode.h>
 #include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
-#include <material_gen/MaterialDomain.h>
+#include <material_gen/material_type_rules.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
-#include <material_gen/PositionSpace.h>
-#include <material_gen/SceneTexture.h>
-#include <material_gen/ShadingModel.h>
 #include <material_gen/SourceSpan.h>
-#include <material_gen/TextureSamplerType.h>
-#include <material_gen/ValueType.h>
 
 #include <algorithm>
 #include <cassert>
@@ -68,9 +61,9 @@ void validate_typed_inputs(MaterialIR const& material,
         auto const declaration{declarations[index]};
         auto const name{material.text(nodes.input_declarations.name[declaration.value])};
         auto const type{nodes.input_declarations.type[declaration.value]};
-        if (!valid_identifier(name) || !names.insert(name).second || type == ValueType::invalid ||
-            index >= inputs.size() || !valid_handle(material, inputs[index]) ||
-            nodes.type(inputs[index]) != type) {
+        if (!valid_identifier(name) || !names.insert(name).second ||
+            !lispb::is_material_value_type(type) || index >= inputs.size() ||
+            !valid_handle(material, inputs[index]) || nodes.type(inputs[index]) != type) {
             auto const label{nodes.kind(node) == NodeKind::custom ? "custom" : "shader-call"};
             report(material,
                    diagnostics,
@@ -116,23 +109,23 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                                   flags.used_with_particle_sprites()};
 
     if (!valid_identifier(material.text(material.settings.name)) || !valid_asset_path(material) ||
-        material.settings.domain < MaterialDomain::ui ||
-        material.settings.domain > MaterialDomain::post_process ||
-        material.settings.blend_mode < BlendMode::additive ||
-        material.settings.blend_mode > BlendMode::alpha_composite ||
-        material.settings.shading_model < ShadingModel::default_lit ||
-        material.settings.shading_model > ShadingModel::unlit ||
+        !lispb::is_material_domain(material.settings.domain) ||
+        !lispb::is_material_blend(material.settings.blend_mode) ||
+        !lispb::is_material_shading(material.settings.shading_model) ||
         !std::isfinite(material.settings.opacity_mask_clip_value) ||
         material.settings.opacity_mask_clip_value < 0.0 ||
         material.settings.opacity_mask_clip_value > 1.0 ||
-        (material.settings.domain == MaterialDomain::ui &&
-         (material.settings.blend_mode != BlendMode::additive ||
-          material.settings.shading_model != ShadingModel::default_lit || uses_surface_flags)) ||
-        (material.settings.domain == MaterialDomain::post_process &&
-         (material.settings.blend_mode != BlendMode::opaque ||
-          material.settings.shading_model != ShadingModel::unlit || uses_surface_flags)) ||
-        (flags.disable_depth_test() && material.settings.blend_mode != BlendMode::translucent &&
-         material.settings.blend_mode != BlendMode::alpha_composite)) {
+        (material.settings.domain == lispb::LanguageKeyword::ui &&
+         (material.settings.blend_mode != lispb::LanguageKeyword::additive ||
+          material.settings.shading_model != lispb::LanguageKeyword::default_lit ||
+          uses_surface_flags)) ||
+        (material.settings.domain == lispb::LanguageKeyword::post_process &&
+         (material.settings.blend_mode != lispb::LanguageKeyword::opaque ||
+          material.settings.shading_model != lispb::LanguageKeyword::unlit ||
+          uses_surface_flags)) ||
+        (flags.disable_depth_test() &&
+         material.settings.blend_mode != lispb::LanguageKeyword::translucent &&
+         material.settings.blend_mode != lispb::LanguageKeyword::alpha_composite)) {
         diagnostics.push_back({{}, 1, 1, "invalid or unsafe material settings"});
     }
 
@@ -173,10 +166,10 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                    std::format("duplicate parameter name '{}'",
                                material.text(material.parameters.name[parameter.value])));
         }
-        if (material.parameters.type[parameter.value] == ValueType::invalid ||
-            (material.parameters.type[parameter.value] == ValueType::texture &&
+        if (!lispb::is_material_value_type(material.parameters.type[parameter.value]) ||
+            (material.parameters.type[parameter.value] == lispb::LanguageKeyword::texture &&
              material.text(material.parameters.texture_path[parameter.value]).empty()) ||
-            (is_numeric(material.parameters.type[parameter.value]) &&
+            (lispb::is_material_numeric_type(material.parameters.type[parameter.value]) &&
              !std::ranges::all_of(
                  std::views::iota(std::size_t{},
                                   component_count(material.parameters.type[parameter.value])),
@@ -189,10 +182,8 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
             material.nodes.parameter(material.parameters.node[parameter.value]) != parameter ||
             material.nodes.type(material.parameters.node[parameter.value]) !=
                 material.parameters.type[parameter.value] ||
-            material.parameters.texture_sampler_type[parameter.value] <
-                TextureSamplerType::linear_color ||
-            material.parameters.texture_sampler_type[parameter.value] >
-                TextureSamplerType::linear_grayscale ||
+            !lispb::is_material_sampler(
+                material.parameters.texture_sampler_type[parameter.value]) ||
             material.nodes.texture_sampler_type(material.parameters.node[parameter.value]) !=
                 material.parameters.texture_sampler_type[parameter.value]) {
             report(material,
@@ -208,12 +199,17 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
 
     names.clear();
     for (auto const output : material.outputs.handles()) {
-        if (!valid_handle(material, material.outputs.node[output.value])) {
+        if (!lispb::is_material_output(material.outputs.kind[output.value])) {
+            report(material,
+                   diagnostics,
+                   material.outputs.span[output.value],
+                   "invalid material output kind");
+        } else if (!valid_handle(material, material.outputs.node[output.value])) {
             report(material,
                    diagnostics,
                    material.outputs.span[output.value],
                    std::format("invalid node handle for output '{}'",
-                               material.text(material.outputs.name[output.value])));
+                               to_serialized_string(material.outputs.kind[output.value])));
         }
     }
 
@@ -222,7 +218,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
         auto const node{NodeHandle{static_cast<std::uint32_t>(index)}};
         if (material.nodes.kind(node) < NodeKind::constant ||
             material.nodes.kind(node) > NodeKind::vertex_color ||
-            material.nodes.type(node) == ValueType::invalid) {
+            !lispb::is_material_value_type(material.nodes.type(node))) {
             report(material,
                    diagnostics,
                    material.nodes.span(node),
@@ -238,7 +234,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
             }
         }
         if (material.nodes.kind(node) == NodeKind::constant) {
-            if (!is_numeric(material.nodes.type(node)) ||
+            if (!lispb::is_material_numeric_type(material.nodes.type(node)) ||
                 material.nodes.component_count(node) !=
                     component_count(material.nodes.type(node)) ||
                 !material.nodes.inputs(node).empty() ||
@@ -261,7 +257,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                     material, diagnostics, material.nodes.span(node), "malformed parameter node");
             }
         } else if (material.nodes.kind(node) == NodeKind::texture_coordinate) {
-            if (material.nodes.type(node) != ValueType::float2 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float2 ||
                 material.nodes.coordinate_index(node) > 7 || !material.nodes.inputs(node).empty()) {
                 report(material,
                        diagnostics,
@@ -269,8 +265,8 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed texture-coordinate node");
             }
         } else if (material.nodes.kind(node) == NodeKind::per_instance_custom_data) {
-            if (material.settings.domain != MaterialDomain::surface ||
-                material.nodes.type(node) != ValueType::float1 ||
+            if (material.settings.domain != lispb::LanguageKeyword::surface ||
+                material.nodes.type(node) != lispb::LanguageKeyword::float_ ||
                 !material.nodes.inputs(node).empty()) {
                 report(material,
                        diagnostics,
@@ -279,14 +275,14 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
             }
         } else if (material.nodes.kind(node) == NodeKind::add ||
                    material.nodes.kind(node) == NodeKind::multiply) {
-            auto type{ValueType::invalid};
+            auto type{lispb::LanguageKeyword::invalid};
             if (material.nodes.inputs(node).size() >= 2 &&
                 valid_handle(material, material.nodes.inputs(node)[0])) {
                 type = material.nodes.type(material.nodes.inputs(node)[0]);
                 for (std::size_t input_index{1}; input_index < material.nodes.inputs(node).size();
                      ++input_index) {
                     if (!valid_handle(material, material.nodes.inputs(node)[input_index])) {
-                        type = ValueType::invalid;
+                        type = lispb::LanguageKeyword::invalid;
                         break;
                     }
                     type = promote_value_types(
@@ -321,7 +317,8 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                                      material.nodes.type(material.nodes.inputs(node)[1])) !=
                      material.nodes.type(node)) ||
                 (valid_handle(material, material.nodes.inputs(node)[2]) &&
-                 material.nodes.type(material.nodes.inputs(node)[2]) != ValueType::float1 &&
+                 material.nodes.type(material.nodes.inputs(node)[2]) !=
+                     lispb::LanguageKeyword::float_ &&
                  material.nodes.type(material.nodes.inputs(node)[2]) !=
                      material.nodes.type(node))) {
                 report(material, diagnostics, material.nodes.span(node), "malformed lerp node");
@@ -332,27 +329,31 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                 (valid_handle(material, material.nodes.inputs(node)[0]) &&
                  material.nodes.type(material.nodes.inputs(node)[0]) !=
                      material.nodes.type(node)) ||
-                !is_numeric(material.nodes.type(node))) {
+                !lispb::is_material_numeric_type(material.nodes.type(node))) {
                 report(material, diagnostics, material.nodes.span(node), "malformed saturate node");
             }
         } else if (material.nodes.kind(node) == NodeKind::step) {
-            if (material.nodes.type(node) != ValueType::float1 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float_ ||
                 material.nodes.inputs(node).size() != 2 ||
                 !valid_handle(material, material.nodes.inputs(node)[0]) ||
                 !valid_handle(material, material.nodes.inputs(node)[1]) ||
                 (valid_handle(material, material.nodes.inputs(node)[0]) &&
-                 material.nodes.type(material.nodes.inputs(node)[0]) != ValueType::float1) ||
+                 material.nodes.type(material.nodes.inputs(node)[0]) !=
+                     lispb::LanguageKeyword::float_) ||
                 (valid_handle(material, material.nodes.inputs(node)[1]) &&
-                 material.nodes.type(material.nodes.inputs(node)[1]) != ValueType::float1)) {
+                 material.nodes.type(material.nodes.inputs(node)[1]) !=
+                     lispb::LanguageKeyword::float_)) {
                 report(material, diagnostics, material.nodes.span(node), "malformed step node");
             }
         } else if (material.nodes.kind(node) == NodeKind::sample) {
             if (material.nodes.inputs(node).size() != 2 ||
                 !valid_handle(material, material.nodes.inputs(node)[0]) ||
                 !valid_handle(material, material.nodes.inputs(node)[1]) ||
-                material.nodes.type(material.nodes.inputs(node)[0]) != ValueType::texture ||
-                material.nodes.type(material.nodes.inputs(node)[1]) != ValueType::float2 ||
-                material.nodes.type(node) != ValueType::float4 ||
+                material.nodes.type(material.nodes.inputs(node)[0]) !=
+                    lispb::LanguageKeyword::texture ||
+                material.nodes.type(material.nodes.inputs(node)[1]) !=
+                    lispb::LanguageKeyword::float2 ||
+                material.nodes.type(node) != lispb::LanguageKeyword::float4 ||
                 material.nodes.texture_sampler_type(node) !=
                     material.nodes.texture_sampler_type(material.nodes.inputs(node)[0])) {
                 report(material,
@@ -361,19 +362,19 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed texture sample node");
             }
         } else if (material.nodes.kind(node) == NodeKind::custom) {
-            if (!is_numeric(material.nodes.type(node)) ||
+            if (!lispb::is_material_numeric_type(material.nodes.type(node)) ||
                 material.text(material.nodes.code(node)).empty() ||
                 material.nodes.custom_inputs(node).size() != material.nodes.inputs(node).size()) {
                 report(material, diagnostics, material.nodes.span(node), "malformed custom node");
             }
             validate_typed_inputs(material, node, diagnostics);
         } else if (material.nodes.kind(node) == NodeKind::vector_constructor) {
-            if (material.nodes.type(node) == ValueType::float1 ||
-                !is_numeric(material.nodes.type(node)) ||
+            if (material.nodes.type(node) == lispb::LanguageKeyword::float_ ||
+                !lispb::is_material_numeric_type(material.nodes.type(node)) ||
                 material.nodes.inputs(node).size() != component_count(material.nodes.type(node)) ||
                 std::ranges::any_of(material.nodes.inputs(node), [&](NodeHandle const input) {
                     return !valid_handle(material, input) ||
-                           material.nodes.type(input) != ValueType::float1;
+                           material.nodes.type(input) != lispb::LanguageKeyword::float_;
                 })) {
                 report(material,
                        diagnostics,
@@ -381,24 +382,25 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed vector-constructor node");
             }
         } else if (material.nodes.kind(node) == NodeKind::time) {
-            if (material.nodes.type(node) != ValueType::float1 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float_ ||
                 !material.nodes.inputs(node).empty()) {
                 report(material, diagnostics, material.nodes.span(node), "malformed time node");
             }
         } else if (material.nodes.kind(node) == NodeKind::sine ||
                    material.nodes.kind(node) == NodeKind::cosine) {
-            if (material.nodes.type(node) != ValueType::float1 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float_ ||
                 material.nodes.inputs(node).size() != 1 ||
                 !valid_handle(material, material.nodes.inputs(node)[0]) ||
                 (valid_handle(material, material.nodes.inputs(node)[0]) &&
-                 material.nodes.type(material.nodes.inputs(node)[0]) != ValueType::float1)) {
+                 material.nodes.type(material.nodes.inputs(node)[0]) !=
+                     lispb::LanguageKeyword::float_)) {
                 report(material,
                        diagnostics,
                        material.nodes.span(node),
                        "malformed trigonometric node");
             }
         } else if (material.nodes.kind(node) == NodeKind::texture_object) {
-            if (material.nodes.type(node) != ValueType::texture ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::texture ||
                 material.text(material.nodes.texture_path(node)).empty() ||
                 !material.nodes.inputs(node).empty()) {
                 report(material,
@@ -439,7 +441,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                    material.nodes.kind(node) == NodeKind::vertex_normal ||
                    material.nodes.kind(node) == NodeKind::camera_vector ||
                    material.nodes.kind(node) == NodeKind::camera_position) {
-            if (material.nodes.type(node) != ValueType::float3 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float3 ||
                 !material.nodes.inputs(node).empty()) {
                 report(material,
                        diagnostics,
@@ -447,7 +449,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed standard material-value node");
             }
         } else if (material.nodes.kind(node) == NodeKind::vertex_color) {
-            if (material.nodes.type(node) != ValueType::float4 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float4 ||
                 !material.nodes.inputs(node).empty()) {
                 report(material,
                        diagnostics,
@@ -455,13 +457,14 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed vertex-color material-value node");
             }
         } else if (material.nodes.kind(node) == NodeKind::transform_position) {
-            if (material.nodes.type(node) != ValueType::float3 ||
+            if (material.nodes.type(node) != lispb::LanguageKeyword::float3 ||
                 material.nodes.inputs(node).size() != 1 ||
                 !valid_handle(material, material.nodes.inputs(node)[0]) ||
                 (valid_handle(material, material.nodes.inputs(node)[0]) &&
-                 material.nodes.type(material.nodes.inputs(node)[0]) != ValueType::float3) ||
-                material.nodes.source_space(node) > PositionSpace::local ||
-                material.nodes.destination_space(node) > PositionSpace::local ||
+                 material.nodes.type(material.nodes.inputs(node)[0]) !=
+                     lispb::LanguageKeyword::float3) ||
+                !lispb::is_material_position_space(material.nodes.source_space(node)) ||
+                !lispb::is_material_position_space(material.nodes.destination_space(node)) ||
                 material.nodes.source_space(node) == material.nodes.destination_space(node)) {
                 report(material,
                        diagnostics,
@@ -469,11 +472,12 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                        "malformed position-transform node");
             }
         } else if (material.nodes.kind(node) == NodeKind::scene_texture) {
-            auto const expected_type{material.nodes.scene_texture(node) == SceneTexture::scene_depth
-                                         ? ValueType::float1
-                                         : ValueType::float4};
-            if (material.settings.domain != MaterialDomain::post_process ||
-                material.nodes.scene_texture(node) > SceneTexture::scene_depth ||
+            auto const expected_type{material.nodes.scene_texture(node) ==
+                                             lispb::LanguageKeyword::scene_depth
+                                         ? lispb::LanguageKeyword::float_
+                                         : lispb::LanguageKeyword::float4};
+            if (material.settings.domain != lispb::LanguageKeyword::post_process ||
+                !lispb::is_material_scene_texture(material.nodes.scene_texture(node)) ||
                 material.nodes.type(node) != expected_type ||
                 !material.nodes.inputs(node).empty()) {
                 report(material,
@@ -487,7 +491,7 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                 material.text(material.nodes.shader_path(node)).front() == '/' &&
                 (material.text(material.nodes.shader_path(node)).ends_with(".ush") ||
                  material.text(material.nodes.shader_path(node)).ends_with(".usf"))};
-            if (!is_numeric(material.nodes.type(node)) || !valid_path ||
+            if (!lispb::is_material_numeric_type(material.nodes.type(node)) || !valid_path ||
                 !valid_identifier(material.text(material.nodes.shader_function(node))) ||
                 material.nodes.custom_inputs(node).size() != material.nodes.inputs(node).size()) {
                 report(
@@ -506,50 +510,51 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
     }
 
     std::size_t emissive_count{};
-    std::set<std::string_view> output_names;
+    std::set<lispb::LanguageKeyword> output_names;
     for (auto const output : material.outputs.handles()) {
         auto const type{valid_handle(material, material.outputs.node[output.value])
                             ? material.nodes.type(material.outputs.node[output.value])
-                            : ValueType::invalid};
-        if (material.text(material.outputs.name[output.value]) == "emissive") {
+                            : lispb::LanguageKeyword::invalid};
+        if (material.outputs.kind[output.value] == lispb::LanguageKeyword::emissive) {
             ++emissive_count;
-            if (type != ValueType::float3 && type != ValueType::float4) {
+            if (type != lispb::LanguageKeyword::float3 && type != lispb::LanguageKeyword::float4) {
                 report(material,
                        diagnostics,
                        material.outputs.span[output.value],
                        "emissive output requires float3 or float4");
             }
-        } else if (material.text(material.outputs.name[output.value]) == "opacity" &&
-                   material.settings.domain == MaterialDomain::surface &&
-                   (material.settings.blend_mode == BlendMode::translucent ||
-                    material.settings.blend_mode == BlendMode::additive ||
-                    material.settings.blend_mode == BlendMode::alpha_composite)) {
-            if (type != ValueType::float1) {
+        } else if (material.outputs.kind[output.value] == lispb::LanguageKeyword::opacity &&
+                   material.settings.domain == lispb::LanguageKeyword::surface &&
+                   (material.settings.blend_mode == lispb::LanguageKeyword::translucent ||
+                    material.settings.blend_mode == lispb::LanguageKeyword::additive ||
+                    material.settings.blend_mode == lispb::LanguageKeyword::alpha_composite)) {
+            if (type != lispb::LanguageKeyword::float_) {
                 report(material,
                        diagnostics,
                        material.outputs.span[output.value],
                        "opacity output requires float");
             }
-        } else if (material.text(material.outputs.name[output.value]) == "base-color" &&
-                   material.settings.domain == MaterialDomain::surface) {
-            if (type != ValueType::float3 && type != ValueType::float4) {
+        } else if (material.outputs.kind[output.value] == lispb::LanguageKeyword::base_color &&
+                   material.settings.domain == lispb::LanguageKeyword::surface) {
+            if (type != lispb::LanguageKeyword::float3 && type != lispb::LanguageKeyword::float4) {
                 report(material,
                        diagnostics,
                        material.outputs.span[output.value],
                        "base-color output requires float3 or float4");
             }
-        } else if (material.text(material.outputs.name[output.value]) == "opacity-mask" &&
-                   material.settings.domain == MaterialDomain::surface &&
-                   material.settings.blend_mode == BlendMode::masked) {
-            if (type != ValueType::float1) {
+        } else if (material.outputs.kind[output.value] == lispb::LanguageKeyword::opacity_mask &&
+                   material.settings.domain == lispb::LanguageKeyword::surface &&
+                   material.settings.blend_mode == lispb::LanguageKeyword::masked) {
+            if (type != lispb::LanguageKeyword::float_) {
                 report(material,
                        diagnostics,
                        material.outputs.span[output.value],
                        "opacity-mask output requires float");
             }
-        } else if (material.text(material.outputs.name[output.value]) == "world-position-offset" &&
-                   material.settings.domain == MaterialDomain::surface) {
-            if (type != ValueType::float3) {
+        } else if (material.outputs.kind[output.value] ==
+                       lispb::LanguageKeyword::world_position_offset &&
+                   material.settings.domain == lispb::LanguageKeyword::surface) {
+            if (type != lispb::LanguageKeyword::float3) {
                 report(material,
                        diagnostics,
                        material.outputs.span[output.value],
@@ -561,16 +566,17 @@ auto validate(MaterialIR const& material) -> std::vector<Diagnostic> {
                    material.outputs.span[output.value],
                    "output is not supported by the material domain");
         }
-        if (!output_names.insert(material.text(material.outputs.name[output.value])).second) {
+        if (!output_names.insert(material.outputs.kind[output.value]).second) {
             report(material,
                    diagnostics,
                    material.outputs.span[output.value],
                    "duplicate material output");
         }
     }
-    if (emissive_count != 1 || ((material.settings.domain == MaterialDomain::ui ||
-                                 material.settings.domain == MaterialDomain::post_process) &&
-                                material.outputs.size() != 1)) {
+    if (emissive_count != 1 ||
+        ((material.settings.domain == lispb::LanguageKeyword::ui ||
+          material.settings.domain == lispb::LanguageKeyword::post_process) &&
+         material.outputs.size() != 1)) {
         diagnostics.push_back({{}, 1, 1, "material outputs do not match the material domain"});
     }
     return diagnostics;

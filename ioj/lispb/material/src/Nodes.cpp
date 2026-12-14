@@ -6,7 +6,7 @@
 namespace material_synth {
 
 auto Nodes::append(NodeKind kind,
-                   ValueType type,
+                   lispb::LanguageKeyword type,
                    SourceSpan span,
                    std::span<NodeHandle const> inputs,
                    std::uint32_t payload) -> NodeHandle {
@@ -21,8 +21,10 @@ auto Nodes::append(NodeKind kind,
     return handle;
 }
 
-auto Nodes::add(NodeKind kind, ValueType type, SourceSpan span, std::span<NodeHandle const> inputs)
-    -> NodeHandle {
+auto Nodes::add(NodeKind kind,
+                lispb::LanguageKeyword type,
+                SourceSpan span,
+                std::span<NodeHandle const> inputs) -> NodeHandle {
     switch (kind) {
         case NodeKind::constant:
         case NodeKind::parameter:
@@ -59,7 +61,7 @@ auto Nodes::constant(NodeHandle node, std::size_t component) const -> double {
     return constants_.components[component][payloads_[node.value]];
 }
 
-auto Nodes::texture_sampler_type(NodeHandle node) const -> TextureSamplerType {
+auto Nodes::texture_sampler_type(NodeHandle node) const -> lispb::LanguageKeyword {
     auto const payload{payloads_[node.value]};
     switch (kind(node)) {
         case NodeKind::parameter:
@@ -122,17 +124,17 @@ auto Nodes::component_mask(NodeHandle node) const -> lispb::StringId {
     return component_masks_[payloads_[node.value]];
 }
 
-auto Nodes::source_space(NodeHandle node) const -> PositionSpace {
+auto Nodes::source_space(NodeHandle node) const -> lispb::LanguageKeyword {
     assert(kind(node) == NodeKind::transform_position);
     return transforms_.sources[payloads_[node.value]];
 }
 
-auto Nodes::destination_space(NodeHandle node) const -> PositionSpace {
+auto Nodes::destination_space(NodeHandle node) const -> lispb::LanguageKeyword {
     assert(kind(node) == NodeKind::transform_position);
     return transforms_.destinations[payloads_[node.value]];
 }
 
-auto Nodes::scene_texture(NodeHandle node) const -> SceneTexture {
+auto Nodes::scene_texture(NodeHandle node) const -> lispb::LanguageKeyword {
     assert(kind(node) == NodeKind::scene_texture);
     return scene_textures_[payloads_[node.value]];
 }
@@ -147,7 +149,7 @@ auto Nodes::shader_function(NodeHandle node) const -> lispb::StringId {
     return shader_calls_.functions[payloads_[node.value]];
 }
 
-auto Nodes::add_constant(ValueType type,
+auto Nodes::add_constant(lispb::LanguageKeyword type,
                          SourceSpan span,
                          std::span<NodeHandle const> inputs,
                          std::span<double const> values) -> NodeHandle {
@@ -161,18 +163,18 @@ auto Nodes::add_constant(ValueType type,
     return append(NodeKind::constant, type, span, inputs, payload);
 }
 
-auto Nodes::add_parameter(ValueType type,
+auto Nodes::add_parameter(lispb::LanguageKeyword type,
                           SourceSpan span,
                           std::span<NodeHandle const> inputs,
                           ParameterId index,
-                          TextureSamplerType sampler) -> NodeHandle {
+                          lispb::LanguageKeyword sampler) -> NodeHandle {
     auto const payload{static_cast<std::uint32_t>(parameters_.indices.size())};
     parameters_.indices.push_back(index);
     parameters_.samplers.push_back(sampler);
     return append(NodeKind::parameter, type, span, inputs, payload);
 }
 
-auto Nodes::add_texture_coordinate(ValueType type,
+auto Nodes::add_texture_coordinate(lispb::LanguageKeyword type,
                                    SourceSpan span,
                                    std::span<NodeHandle const> inputs,
                                    unsigned index) -> NodeHandle {
@@ -181,7 +183,7 @@ auto Nodes::add_texture_coordinate(ValueType type,
     return append(NodeKind::texture_coordinate, type, span, inputs, payload);
 }
 
-auto Nodes::add_per_instance_custom_data(ValueType type,
+auto Nodes::add_per_instance_custom_data(lispb::LanguageKeyword type,
                                          SourceSpan span,
                                          std::span<NodeHandle const> inputs,
                                          unsigned index) -> NodeHandle {
@@ -190,16 +192,16 @@ auto Nodes::add_per_instance_custom_data(ValueType type,
     return append(NodeKind::per_instance_custom_data, type, span, inputs, payload);
 }
 
-auto Nodes::add_sample(ValueType type,
+auto Nodes::add_sample(lispb::LanguageKeyword type,
                        SourceSpan span,
                        std::span<NodeHandle const> inputs,
-                       TextureSamplerType sampler) -> NodeHandle {
+                       lispb::LanguageKeyword sampler) -> NodeHandle {
     auto const payload{static_cast<std::uint32_t>(sample_samplers_.size())};
     sample_samplers_.push_back(sampler);
     return append(NodeKind::sample, type, span, inputs, payload);
 }
 
-auto Nodes::add_custom(ValueType type,
+auto Nodes::add_custom(lispb::LanguageKeyword type,
                        SourceSpan span,
                        std::span<NodeHandle const> inputs,
                        lispb::StringId description,
@@ -212,18 +214,18 @@ auto Nodes::add_custom(ValueType type,
     return append(NodeKind::custom, type, span, inputs, payload);
 }
 
-auto Nodes::add_texture_object(ValueType type,
+auto Nodes::add_texture_object(lispb::LanguageKeyword type,
                                SourceSpan span,
                                std::span<NodeHandle const> inputs,
                                lispb::StringId path,
-                               TextureSamplerType sampler) -> NodeHandle {
+                               lispb::LanguageKeyword sampler) -> NodeHandle {
     auto const payload{static_cast<std::uint32_t>(textures_.paths.size())};
     textures_.paths.push_back(path);
     textures_.samplers.push_back(sampler);
     return append(NodeKind::texture_object, type, span, inputs, payload);
 }
 
-auto Nodes::add_component_mask(ValueType type,
+auto Nodes::add_component_mask(lispb::LanguageKeyword type,
                                SourceSpan span,
                                std::span<NodeHandle const> inputs,
                                lispb::StringId mask) -> NodeHandle {
@@ -232,27 +234,27 @@ auto Nodes::add_component_mask(ValueType type,
     return append(NodeKind::component_mask, type, span, inputs, payload);
 }
 
-auto Nodes::add_transform_position(ValueType type,
+auto Nodes::add_transform_position(lispb::LanguageKeyword type,
                                    SourceSpan span,
                                    std::span<NodeHandle const> inputs,
-                                   PositionSpace source,
-                                   PositionSpace destination) -> NodeHandle {
+                                   lispb::LanguageKeyword source,
+                                   lispb::LanguageKeyword destination) -> NodeHandle {
     auto const payload{static_cast<std::uint32_t>(transforms_.sources.size())};
     transforms_.sources.push_back(source);
     transforms_.destinations.push_back(destination);
     return append(NodeKind::transform_position, type, span, inputs, payload);
 }
 
-auto Nodes::add_scene_texture(ValueType type,
+auto Nodes::add_scene_texture(lispb::LanguageKeyword type,
                               SourceSpan span,
                               std::span<NodeHandle const> inputs,
-                              SceneTexture texture) -> NodeHandle {
+                              lispb::LanguageKeyword texture) -> NodeHandle {
     auto const payload{static_cast<std::uint32_t>(scene_textures_.size())};
     scene_textures_.push_back(texture);
     return append(NodeKind::scene_texture, type, span, inputs, payload);
 }
 
-auto Nodes::add_shader_call(ValueType type,
+auto Nodes::add_shader_call(lispb::LanguageKeyword type,
                             SourceSpan span,
                             std::span<NodeHandle const> inputs,
                             lispb::StringId path,

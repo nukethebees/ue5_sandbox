@@ -1,17 +1,11 @@
 #include "SandboxEditor/material/MaterialEmitter.h"
 
 #include <lispb/indices.h>
-#include <material_gen/BlendMode.h>
+#include <lispb/language_keyword.h>
 #include <material_gen/Indices.h>
-#include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
-#include <material_gen/PositionSpace.h>
-#include <material_gen/SceneTexture.h>
-#include <material_gen/ShadingModel.h>
-#include <material_gen/TextureSamplerType.h>
-#include <material_gen/ValueType.h>
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Texture.h"
@@ -83,32 +77,33 @@ auto make_expression(UMaterial& material, UClass* const type, std::size_t const 
     return UMaterialEditingLibrary::CreateMaterialExpression(&material, type, x, y);
 }
 
-auto custom_output_type(ValueType const type) -> ECustomMaterialOutputType {
+auto custom_output_type(lispb::LanguageKeyword const type) -> ECustomMaterialOutputType {
     switch (type) {
-        case ValueType::float1:
+        case lispb::LanguageKeyword::float_:
             return CMOT_Float1;
-        case ValueType::float2:
+        case lispb::LanguageKeyword::float2:
             return CMOT_Float2;
-        case ValueType::float3:
+        case lispb::LanguageKeyword::float3:
             return CMOT_Float3;
-        case ValueType::float4:
+        case lispb::LanguageKeyword::float4:
             return CMOT_Float4;
         default:
             return CMOT_MAX;
     }
 }
 
-auto position_space(PositionSpace const space) -> EMaterialPositionTransformSource {
-    return space == PositionSpace::world ? TRANSFORMPOSSOURCE_World : TRANSFORMPOSSOURCE_Local;
+auto position_space(lispb::LanguageKeyword const space) -> EMaterialPositionTransformSource {
+    return space == lispb::LanguageKeyword::world ? TRANSFORMPOSSOURCE_World
+                                                  : TRANSFORMPOSSOURCE_Local;
 }
 
 auto sampler_type(UTexture const* const texture) -> EMaterialSamplerType {
     return texture != nullptr && texture->SRGB ? SAMPLERTYPE_Color : SAMPLERTYPE_LinearColor;
 }
 
-auto sampler_type(TextureSamplerType const type) -> EMaterialSamplerType {
-    return type == TextureSamplerType::linear_grayscale ? SAMPLERTYPE_LinearGrayscale
-                                                        : SAMPLERTYPE_LinearColor;
+auto sampler_type(lispb::LanguageKeyword const type) -> EMaterialSamplerType {
+    return type == lispb::LanguageKeyword::linear_grayscale ? SAMPLERTYPE_LinearGrayscale
+                                                            : SAMPLERTYPE_LinearColor;
 }
 
 struct ExpressionValue {
@@ -118,7 +113,7 @@ struct ExpressionValue {
 
 auto output_name(Nodes const& nodes, NodeHandle node) -> FString {
     if ((nodes.kind(node) == NodeKind::parameter || nodes.kind(node) == NodeKind::sample) &&
-        nodes.type(node) == ValueType::float4) {
+        nodes.type(node) == lispb::LanguageKeyword::float4) {
         return TEXT("RGBA");
     }
     return {};
@@ -214,17 +209,19 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
         }
         UMaterialEditingLibrary::DeleteMaterialExpression(material, expression);
     }
-    material->MaterialDomain = ir.settings.domain == MaterialDomain::ui      ? MD_UI
-                             : ir.settings.domain == MaterialDomain::surface ? MD_Surface
-                                                                             : MD_PostProcess;
-    material->BlendMode = ir.settings.blend_mode == BlendMode::additive    ? BLEND_Additive
-                        : ir.settings.blend_mode == BlendMode::translucent ? BLEND_Translucent
-                        : ir.settings.blend_mode == BlendMode::opaque      ? BLEND_Opaque
-                        : ir.settings.blend_mode == BlendMode::masked      ? BLEND_Masked
-                                                                           : BLEND_AlphaComposite;
+    material->MaterialDomain = ir.settings.domain == lispb::LanguageKeyword::ui ? MD_UI
+                             : ir.settings.domain == lispb::LanguageKeyword::surface
+                                 ? MD_Surface
+                                 : MD_PostProcess;
+    material->BlendMode =
+        ir.settings.blend_mode == lispb::LanguageKeyword::additive      ? BLEND_Additive
+        : ir.settings.blend_mode == lispb::LanguageKeyword::translucent ? BLEND_Translucent
+        : ir.settings.blend_mode == lispb::LanguageKeyword::opaque      ? BLEND_Opaque
+        : ir.settings.blend_mode == lispb::LanguageKeyword::masked      ? BLEND_Masked
+                                                                        : BLEND_AlphaComposite;
     material->OpacityMaskClipValue = static_cast<float>(ir.settings.opacity_mask_clip_value);
-    material->SetShadingModel(ir.settings.shading_model == ShadingModel::unlit ? MSM_Unlit
-                                                                               : MSM_DefaultLit);
+    material->SetShadingModel(
+        ir.settings.shading_model == lispb::LanguageKeyword::unlit ? MSM_Unlit : MSM_DefaultLit);
     material->TwoSided = ir.settings.flags.two_sided();
     material->bDisableDepthTest = ir.settings.flags.disable_depth_test();
     material->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes,
@@ -255,18 +252,18 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
         UMaterialExpression* expression{};
         switch (ir.nodes.kind(node)) {
             case NodeKind::constant:
-                if (ir.nodes.type(node) == ValueType::float1) {
+                if (ir.nodes.type(node) == lispb::LanguageKeyword::float_) {
                     auto* const constant{CastChecked<UMaterialExpressionConstant>(
                         create_expression(UMaterialExpressionConstant::StaticClass()))};
                     constant->R = static_cast<float>(ir.nodes.constant(node, 0));
                     expression = constant;
-                } else if (ir.nodes.type(node) == ValueType::float2) {
+                } else if (ir.nodes.type(node) == lispb::LanguageKeyword::float2) {
                     auto* const constant{CastChecked<UMaterialExpressionConstant2Vector>(
                         create_expression(UMaterialExpressionConstant2Vector::StaticClass()))};
                     constant->R = static_cast<float>(ir.nodes.constant(node, 0));
                     constant->G = static_cast<float>(ir.nodes.constant(node, 1));
                     expression = constant;
-                } else if (ir.nodes.type(node) == ValueType::float3) {
+                } else if (ir.nodes.type(node) == lispb::LanguageKeyword::float3) {
                     auto* const constant{CastChecked<UMaterialExpressionConstant3Vector>(
                         create_expression(UMaterialExpressionConstant3Vector::StaticClass()))};
                     constant->Constant =
@@ -289,7 +286,7 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
             case NodeKind::parameter: {
                 auto const parameter{ir.nodes.parameter(node)};
                 auto const name{FName{*text(ir, ir.parameters.name[parameter.value])}};
-                if (ir.parameters.type[parameter.value] == ValueType::texture) {
+                if (ir.parameters.type[parameter.value] == lispb::LanguageKeyword::texture) {
                     auto* const value{
                         CastChecked<UMaterialExpressionTextureObjectParameter>(create_expression(
                             UMaterialExpressionTextureObjectParameter::StaticClass()))};
@@ -302,7 +299,7 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                     value->SamplerType =
                         sampler_type(ir.parameters.texture_sampler_type[parameter.value]);
                     expression = value;
-                } else if (ir.parameters.type[parameter.value] == ValueType::float1) {
+                } else if (ir.parameters.type[parameter.value] == lispb::LanguageKeyword::float_) {
                     auto* const value{CastChecked<UMaterialExpressionScalarParameter>(
                         create_expression(UMaterialExpressionScalarParameter::StaticClass()))};
                     value->ParameterName = name;
@@ -458,7 +455,7 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                 auto* const scene_texture{CastChecked<UMaterialExpressionSceneTexture>(
                     create_expression(UMaterialExpressionSceneTexture::StaticClass()))};
                 scene_texture->SceneTextureId =
-                    ir.nodes.scene_texture(node) == SceneTexture::scene_depth
+                    ir.nodes.scene_texture(node) == lispb::LanguageKeyword::scene_depth
                         ? PPI_SceneDepth
                         : PPI_PostProcessInput0;
                 expression = scene_texture;
@@ -593,35 +590,36 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
 
     for (auto const output : ir.outputs.handles()) {
         bool connected{};
-        if (ir.text(ir.outputs.name[output.value]) == "emissive") {
+        if (ir.outputs.kind[output.value] == lispb::LanguageKeyword::emissive) {
             connected = UMaterialEditingLibrary::ConnectMaterialProperty(
                 expressions[ir.outputs.node[output.value].value].expression,
                 expressions[ir.outputs.node[output.value].value].output_name,
                 MP_EmissiveColor);
-        } else if (ir.text(ir.outputs.name[output.value]) == "opacity") {
+        } else if (ir.outputs.kind[output.value] == lispb::LanguageKeyword::opacity) {
             connected = UMaterialEditingLibrary::ConnectMaterialProperty(
                 expressions[ir.outputs.node[output.value].value].expression,
                 expressions[ir.outputs.node[output.value].value].output_name,
                 MP_Opacity);
-        } else if (ir.text(ir.outputs.name[output.value]) == "base-color") {
+        } else if (ir.outputs.kind[output.value] == lispb::LanguageKeyword::base_color) {
             connected = UMaterialEditingLibrary::ConnectMaterialProperty(
                 expressions[ir.outputs.node[output.value].value].expression,
                 expressions[ir.outputs.node[output.value].value].output_name,
                 MP_BaseColor);
-        } else if (ir.text(ir.outputs.name[output.value]) == "opacity-mask") {
+        } else if (ir.outputs.kind[output.value] == lispb::LanguageKeyword::opacity_mask) {
             connected = UMaterialEditingLibrary::ConnectMaterialProperty(
                 expressions[ir.outputs.node[output.value].value].expression,
                 expressions[ir.outputs.node[output.value].value].output_name,
                 MP_OpacityMask);
-        } else if (ir.text(ir.outputs.name[output.value]) == "world-position-offset") {
+        } else if (ir.outputs.kind[output.value] == lispb::LanguageKeyword::world_position_offset) {
             connected = UMaterialEditingLibrary::ConnectMaterialProperty(
                 expressions[ir.outputs.node[output.value].value].expression,
                 expressions[ir.outputs.node[output.value].value].output_name,
                 MP_WorldPositionOffset);
         }
         if (!connected) {
-            result.errors.Add(FString::Printf(TEXT("Failed to connect material output %s."),
-                                              *text(ir, ir.outputs.name[output.value])));
+            result.errors.Add(FString::Printf(
+                TEXT("Failed to connect material output %s."),
+                UTF8_TO_TCHAR(to_serialized_string(ir.outputs.kind[output.value]).data())));
         }
     }
     if (!result.errors.IsEmpty()) {

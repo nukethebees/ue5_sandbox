@@ -1,5 +1,6 @@
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
+#include <lispb/language_keyword.h>
 #include <lispb/material_analysis.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
@@ -8,21 +9,16 @@
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
-#include <material_gen/BlendMode.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
-#include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
 #include <material_gen/Parameters.h>
-#include <material_gen/ShadingModel.h>
 #include <material_gen/SourceHash.h>
 #include <material_gen/TextureResolver.h>
-#include <material_gen/TextureSamplerType.h>
-#include <material_gen/ValueType.h>
 
 #include <gtest/gtest.h>
 
@@ -108,7 +104,7 @@ TEST(MaterialFrontend, LowersUiGlowGoldenSourceWithStableHandles) {
         return material.nodes.kind(node) == NodeKind::custom;
     })};
     ASSERT_NE(custom, node_handles.end());
-    EXPECT_EQ(material.nodes.type(*custom), ValueType::float1);
+    EXPECT_EQ(material.nodes.type(*custom), lispb::LanguageKeyword::float_);
     ASSERT_EQ(material.nodes.custom_inputs(*custom).size(), 2);
     EXPECT_EQ(
         material.text(
@@ -132,7 +128,7 @@ TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
         return material.nodes.kind(node) == NodeKind::vertex_color;
     })};
     ASSERT_NE(vertex_colour, node_handles.end());
-    EXPECT_EQ(material.nodes.type(*vertex_colour), ValueType::float4);
+    EXPECT_EQ(material.nodes.type(*vertex_colour), lispb::LanguageKeyword::float4);
     EXPECT_TRUE(material.settings.flags.used_with_particle_sprites());
 }
 
@@ -177,7 +173,7 @@ TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
                             "0000000000000000000000000000000000000000000000000000000000000000")};
     ASSERT_TRUE(artifact.has_value());
     auto wrong_version{*artifact};
-    ++wrong_version[8];
+    wrong_version[8] = 6;
     auto const rejected{deserialize(wrong_version)};
     ASSERT_FALSE(rejected);
     EXPECT_EQ(rejected.error(), "unsupported MaterialGen artifact version");
@@ -197,9 +193,9 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
     auto const& material{result.material};
     auto const node_handles{material.nodes.handles()};
-    EXPECT_EQ(material.settings.domain, MaterialDomain::surface);
-    EXPECT_EQ(material.settings.blend_mode, BlendMode::translucent);
-    EXPECT_EQ(material.settings.shading_model, ShadingModel::unlit);
+    EXPECT_EQ(material.settings.domain, lispb::LanguageKeyword::surface);
+    EXPECT_EQ(material.settings.blend_mode, lispb::LanguageKeyword::translucent);
+    EXPECT_EQ(material.settings.shading_model, lispb::LanguageKeyword::unlit);
     EXPECT_TRUE(material.settings.flags.two_sided());
     EXPECT_TRUE(material.settings.flags.disable_depth_test());
     EXPECT_TRUE(material.settings.flags.used_with_instanced_static_meshes());
@@ -210,13 +206,13 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     })};
     ASSERT_NE(filaments, parameter_ids.end());
     EXPECT_EQ(material.parameters.texture_sampler_type[(*filaments).value],
-              TextureSamplerType::linear_grayscale);
+              lispb::LanguageKeyword::linear_grayscale);
     auto const flow{std::ranges::find_if(parameter_ids, [&](ParameterId parameter) {
         return material.text(material.parameters.name[parameter.value]) == "EnergyFlow";
     })};
     ASSERT_NE(flow, parameter_ids.end());
     EXPECT_EQ(material.parameters.texture_sampler_type[(*flow).value],
-              TextureSamplerType::linear_color);
+              lispb::LanguageKeyword::linear_color);
     for (unsigned instance_data_index{}; instance_data_index < 6; ++instance_data_index) {
         EXPECT_TRUE(std::ranges::any_of(node_handles, [&](NodeHandle node) {
             return material.nodes.kind(node) == NodeKind::per_instance_custom_data &&
@@ -228,7 +224,7 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     EXPECT_GT(node_count(material, NodeKind::lerp), 0);
     EXPECT_EQ(node_count(material, NodeKind::custom), 2);
     ASSERT_EQ(material.outputs.size(), 2);
-    EXPECT_EQ(material.text(material.outputs.name[1]), "opacity");
+    EXPECT_EQ(material.outputs.kind[1], lispb::LanguageKeyword::opacity);
 
     auto const bytes{serialize(material,
                                source_path.generic_string(),
@@ -237,10 +233,14 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     auto const package{std::ranges::search(*bytes, material.text(material.settings.package_path))};
     ASSERT_FALSE(package.empty());
     auto const settings_bytes{std::span{package.end(), bytes->end()}};
-    constexpr std::array<std::uint8_t, 8> expected_settings{
-        static_cast<std::uint8_t>(MaterialDomain::surface),
-        static_cast<std::uint8_t>(BlendMode::translucent),
-        static_cast<std::uint8_t>(ShadingModel::unlit),
+    constexpr std::array<std::uint8_t, 11> expected_settings{
+        static_cast<std::uint8_t>(lispb::LanguageKeyword::surface),
+        static_cast<std::uint8_t>(static_cast<std::uint16_t>(lispb::LanguageKeyword::surface) >> 8),
+        static_cast<std::uint8_t>(lispb::LanguageKeyword::translucent),
+        static_cast<std::uint8_t>(static_cast<std::uint16_t>(lispb::LanguageKeyword::translucent) >>
+                                  8),
+        static_cast<std::uint8_t>(lispb::LanguageKeyword::unlit),
+        static_cast<std::uint8_t>(static_cast<std::uint16_t>(lispb::LanguageKeyword::unlit) >> 8),
         1,
         1,
         1,
@@ -253,8 +253,8 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
 
     auto const decoded{deserialize(*bytes)};
     ASSERT_TRUE(decoded.has_value()) << decoded.error();
-    EXPECT_EQ(decoded->material.settings.domain, MaterialDomain::surface);
-    EXPECT_EQ(decoded->material.settings.shading_model, ShadingModel::unlit);
+    EXPECT_EQ(decoded->material.settings.domain, lispb::LanguageKeyword::surface);
+    EXPECT_EQ(decoded->material.settings.shading_model, lispb::LanguageKeyword::unlit);
     EXPECT_TRUE(decoded->material.settings.flags.used_with_instanced_static_meshes());
     EXPECT_EQ(decoded->material.parameters.size(), 16);
     EXPECT_GT(node_count(decoded->material, NodeKind::time), 0);
@@ -317,16 +317,17 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
     AnalyzedMaterial const result{"forms.scm", source};
     ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
     auto const& material{result.material};
-    EXPECT_EQ(material.nodes.type(NodeHandle{2}), ValueType::float2);
-    EXPECT_EQ(material.nodes.type(NodeHandle{3}), ValueType::float3);
-    EXPECT_EQ(material.nodes.type(NodeHandle{4}), ValueType::float4);
+    EXPECT_EQ(material.nodes.type(NodeHandle{2}), lispb::LanguageKeyword::float2);
+    EXPECT_EQ(material.nodes.type(NodeHandle{3}), lispb::LanguageKeyword::float3);
+    EXPECT_EQ(material.nodes.type(NodeHandle{4}), lispb::LanguageKeyword::float4);
     auto const binding_ids{material.bindings.handles()};
     auto const sampled{std::ranges::find_if(binding_ids, [&](NamedNodeId binding) {
         return material.text(material.bindings.name[binding.value]) == "sampled";
     })};
     ASSERT_NE(sampled, binding_ids.end());
     EXPECT_EQ(material.nodes.kind(material.bindings.node[(*sampled).value]), NodeKind::sample);
-    EXPECT_EQ(material.nodes.type(material.bindings.node[(*sampled).value]), ValueType::float4);
+    EXPECT_EQ(material.nodes.type(material.bindings.node[(*sampled).value]),
+              lispb::LanguageKeyword::float4);
 }
 
 TEST(MaterialFrontend, DirectEvaluatedAndMacroNumericConstantsAgree) {
@@ -352,7 +353,7 @@ TEST(MaterialFrontend, DirectEvaluatedAndMacroNumericConstantsAgree) {
 
     auto const vector{material.bindings.node.back()};
     ASSERT_EQ(material.nodes.kind(vector), NodeKind::constant);
-    EXPECT_EQ(material.nodes.type(vector), ValueType::float4);
+    EXPECT_EQ(material.nodes.type(vector), lispb::LanguageKeyword::float4);
     EXPECT_EQ(material.nodes.constant(vector, 0), 10.);
     EXPECT_EQ(material.nodes.constant(vector, 1), -2.);
     EXPECT_EQ(material.nodes.constant(vector, 2), 100.);
@@ -400,13 +401,13 @@ TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderL
             EXPECT_EQ(node_count(material, NodeKind::shader_call), 0);
             EXPECT_GT(node_count(material, NodeKind::texture_object), 0);
         } else if (name == "ConstructionSpawn.lispb") {
-            EXPECT_EQ(material.settings.blend_mode, BlendMode::masked);
+            EXPECT_EQ(material.settings.blend_mode, lispb::LanguageKeyword::masked);
             EXPECT_GT(node_count(material, NodeKind::transform_position), 0);
             EXPECT_TRUE(std::ranges::any_of(material.outputs.handles(), [&](NamedNodeId output) {
-                return material.text(material.outputs.name[output.value]) == "opacity-mask";
+                return material.outputs.kind[output.value] == lispb::LanguageKeyword::opacity_mask;
             }));
         } else if (name == "TacticalScan.lispb") {
-            EXPECT_EQ(material.settings.domain, MaterialDomain::post_process);
+            EXPECT_EQ(material.settings.domain, lispb::LanguageKeyword::post_process);
             EXPECT_EQ(node_count(material, NodeKind::scene_texture), 2);
         }
     }
@@ -417,9 +418,11 @@ TEST(MaterialIR, RejectsForgedForwardHandlesAndMalformedNodes) {
     MaterialIR material{strings};
     material.settings.name = material.intern("M_Invalid");
     material.settings.package_path = material.intern("/Game/Generated/Materials/M_Invalid");
-    material.nodes.add(
-        NodeKind::add, ValueType::float1, {}, std::array{NodeHandle{1}, NodeHandle{1}});
-    material.outputs.append(material.intern("emissive"), {0}, {});
+    material.nodes.add(NodeKind::add,
+                       lispb::LanguageKeyword::float_,
+                       {},
+                       std::array{NodeHandle{1}, NodeHandle{1}});
+    material.outputs.append(lispb::LanguageKeyword::emissive, {0}, {});
     EXPECT_FALSE(validate(material).empty());
 }
 

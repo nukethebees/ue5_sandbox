@@ -5,6 +5,7 @@
 #include <material_gen/MaterialSettings.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/Nodes.h>
+#include <material_gen/OutputNodes.h>
 #include <material_gen/Parameters.h>
 
 #include <string_view>
@@ -25,7 +26,7 @@ struct MaterialIR {
     Parameters parameters;
     Nodes nodes;
     NamedNodes bindings;
-    NamedNodes outputs;
+    OutputNodes outputs;
     std::vector<lispb::StringId> texture_dependencies;
 
     auto text(lispb::StringId id) const -> std::string_view;

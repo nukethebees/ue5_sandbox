@@ -1,19 +1,17 @@
 #pragma once
 
 #include <lispb/indices.h>
-#include <material_gen/BlendMode.h>
-#include <material_gen/MaterialDomain.h>
+#include <lispb/language_keyword.h>
 #include <material_gen/MaterialFlags.h>
-#include <material_gen/ShadingModel.h>
 
 namespace material_synth {
 
 struct MaterialSettings {
     lispb::StringId name;
     lispb::StringId package_path;
-    MaterialDomain domain{MaterialDomain::ui};
-    BlendMode blend_mode{BlendMode::additive};
-    ShadingModel shading_model{ShadingModel::default_lit};
+    lispb::LanguageKeyword domain{lispb::LanguageKeyword::ui};
+    lispb::LanguageKeyword blend_mode{lispb::LanguageKeyword::additive};
+    lispb::LanguageKeyword shading_model{lispb::LanguageKeyword::default_lit};
     MaterialFlags flags{};
     double opacity_mask_clip_value{0.3333};
 };

@@ -3,22 +3,18 @@
 #include <ioj/format_writer.h>
 
 #include <lispb/compilation.h>
+#include <lispb/language_keyword.h>
 #include <lispb/material_analysis.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
-#include <material_gen/BlendMode.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/Diagnostic.h>
 #include <material_gen/material_type_rules.h>
-#include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NodeKind.h>
-#include <material_gen/ShadingModel.h>
 #include <material_gen/SourceHash.h>
 #include <material_gen/TextureResolver.h>
-#include <material_gen/TextureSamplerType.h>
-#include <material_gen/ValueType.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -164,9 +160,9 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
           "used-with-particle-sprites {:d}\nadopt-existing {:d}\nopacity-mask-clip {:.6g}\n",
           material.text(settings.name),
           material.text(settings.package_path),
-          material_synth::to_serialized_string(settings.domain),
-          material_synth::to_serialized_string(settings.blend_mode),
-          material_synth::to_serialized_string(settings.shading_model),
+          to_serialized_string(settings.domain),
+          to_serialized_string(settings.blend_mode),
+          to_serialized_string(settings.shading_model),
           settings.flags.two_sided(),
           settings.flags.disable_depth_test(),
           settings.flags.used_with_instanced_static_meshes(),
@@ -181,12 +177,12 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
         write("  [{}] {} {} node={}",
               index,
               material.text(parameters.name[index]),
-              material_synth::to_serialized_string(type),
+              to_serialized_string(type),
               parameters.node[index].value);
-        if (type == material_synth::ValueType::texture) {
+        if (type == lispb::LanguageKeyword::texture) {
             write(" default={} sampler={}",
                   material.text(parameters.texture_path[index]),
-                  material_synth::to_serialized_string(parameters.texture_sampler_type[index]));
+                  to_serialized_string(parameters.texture_sampler_type[index]));
         } else {
             result += " default=[";
             auto const components{material_synth::component_count(type)};
@@ -208,8 +204,8 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
         auto const input_count{inputs.size()};
         write("  [{}] {} {} inputs=",
               index,
-              material_synth::to_serialized_string(kind),
-              material_synth::to_serialized_string(nodes.type(node)));
+              to_serialized_string(kind),
+              to_serialized_string(nodes.type(node)));
         for (std::size_t input{}; input < input_count; ++input) {
             write("{}{}", input == 0 ? "[" : ",", inputs[input].value);
         }
@@ -252,8 +248,7 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
                 auto const custom_input{custom_inputs[input]};
                 write("    custom-input {} {} node={}\n",
                       material.text(nodes.input_declarations.name[custom_input.value]),
-                      material_synth::to_serialized_string(
-                          nodes.input_declarations.type[custom_input.value]),
+                      to_serialized_string(nodes.input_declarations.type[custom_input.value]),
                       inputs[input].value);
             }
         }
@@ -266,7 +261,7 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
     }
     for (auto const output : outputs.handles()) {
         write("output {} node={}\n",
-              material.text(outputs.name[output.value]),
+              to_serialized_string(outputs.kind[output.value]),
               outputs.node[output.value].value);
     }
     for (auto const& dependency : material.texture_dependencies) {

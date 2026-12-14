@@ -1,13 +1,13 @@
 #pragma once
 
-#include <material_gen/PositionSpace.h>
+#include <lispb/language_keyword.h>
 
 #include <vector>
 namespace material_synth {
 
 struct Transforms {
-    std::vector<PositionSpace> sources;
-    std::vector<PositionSpace> destinations;
+    std::vector<lispb::LanguageKeyword> sources;
+    std::vector<lispb::LanguageKeyword> destinations;
 };
 
 }

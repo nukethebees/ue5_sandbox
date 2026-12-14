@@ -3,23 +3,17 @@
 #include <ioj/expected.h>
 
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
-#include <material_gen/BlendMode.h>
 #include <material_gen/CustomInputs.h>
 #include <material_gen/Indices.h>
-#include <material_gen/MaterialDomain.h>
 #include <material_gen/MaterialFlags.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
 #include <material_gen/Parameters.h>
-#include <material_gen/PositionSpace.h>
-#include <material_gen/SceneTexture.h>
-#include <material_gen/ShadingModel.h>
 #include <material_gen/SourceSpan.h>
-#include <material_gen/TextureSamplerType.h>
-#include <material_gen/ValueType.h>
 
 #include <algorithm>
 #include <array>
@@ -69,6 +63,10 @@ class Writer {
     explicit Writer(lispb::Strings const& strings)
         : strings_{strings} {}
     void write_u8(std::uint8_t const value) { bytes_.push_back(value); }
+    void write_u16(std::uint16_t const value) {
+        write_u8(static_cast<std::uint8_t>(value));
+        write_u8(static_cast<std::uint8_t>(value >> 8));
+    }
     void write_u32(std::uint32_t const value) {
         for (unsigned shift{}; shift < 32; shift += 8) {
             write_u8(static_cast<std::uint8_t>(value >> shift));
@@ -110,6 +108,14 @@ class Reader {
             return ioj::err<MaterialResult<std::uint8_t>>("unexpected end of artifact");
         }
         return bytes_[offset_++];
+    }
+    auto read_u16() -> MaterialResult<std::uint16_t> {
+        auto const low{read_u8()};
+        auto const high{read_u8()};
+        if (!low || !high) {
+            return ioj::err<MaterialResult<std::uint16_t>>("unexpected end of artifact");
+        }
+        return static_cast<std::uint16_t>(*low | (static_cast<std::uint16_t>(*high) << 8));
     }
     auto read_u32() -> MaterialResult<std::uint32_t> {
         std::uint32_t value{};
@@ -204,7 +210,7 @@ void write_node(Writer& writer, Nodes const& nodes, NodeHandle node) {
                                  ? nodes.custom_inputs(node)
                                  : std::span<CustomInputId const>{}};
     writer.write_u8(static_cast<std::uint8_t>(kind));
-    writer.write_u8(static_cast<std::uint8_t>(nodes.type(node)));
+    writer.write_u16(static_cast<std::uint16_t>(nodes.type(node)));
     writer.write_size(nodes.inputs(node).size());
     for (auto const input : nodes.inputs(node)) {
         writer.write_handle(input);
@@ -218,52 +224,52 @@ void write_node(Writer& writer, Nodes const& nodes, NodeHandle node) {
     writer.write_u32((kind == NodeKind::texture_coordinate ? nodes.coordinate_index(node) : 0));
     writer.write_u32(
         (kind == NodeKind::per_instance_custom_data ? nodes.instance_data_index(node) : 0));
-    writer.write_u8(static_cast<std::uint8_t>(
+    writer.write_u16(static_cast<std::uint16_t>(
         (kind == NodeKind::parameter || kind == NodeKind::sample || kind == NodeKind::texture_object
              ? nodes.texture_sampler_type(node)
-             : TextureSamplerType::linear_color)));
+             : lispb::LanguageKeyword::linear_color)));
     writer.write_string((kind == NodeKind::custom ? nodes.description(node) : lispb::StringId{}));
     writer.write_string((kind == NodeKind::custom ? nodes.code(node) : lispb::StringId{}));
     writer.write_size(custom_inputs.size());
     for (std::size_t index{}; index < custom_inputs.size(); ++index) {
         auto const& input{custom_inputs[index]};
         writer.write_string(nodes.input_declarations.name[input.value]);
-        writer.write_u8(static_cast<std::uint8_t>(nodes.input_declarations.type[input.value]));
+        writer.write_u16(static_cast<std::uint16_t>(nodes.input_declarations.type[input.value]));
         writer.write_handle(nodes.inputs(node)[index]);
     }
     writer.write_string(
         (kind == NodeKind::texture_object ? nodes.texture_path(node) : lispb::StringId{}));
     writer.write_string(
         (kind == NodeKind::component_mask ? nodes.component_mask(node) : lispb::StringId{}));
-    writer.write_u8(static_cast<std::uint8_t>(
-        (kind == NodeKind::transform_position ? nodes.source_space(node) : PositionSpace::world)));
-    writer.write_u8(static_cast<std::uint8_t>((kind == NodeKind::transform_position
-                                                   ? nodes.destination_space(node)
-                                                   : PositionSpace::local)));
-    writer.write_u8(static_cast<std::uint8_t>((kind == NodeKind::scene_texture
-                                                   ? nodes.scene_texture(node)
-                                                   : SceneTexture::post_process_input0)));
+    writer.write_u16(static_cast<std::uint16_t>((kind == NodeKind::transform_position
+                                                     ? nodes.source_space(node)
+                                                     : lispb::LanguageKeyword::world)));
+    writer.write_u16(static_cast<std::uint16_t>((kind == NodeKind::transform_position
+                                                     ? nodes.destination_space(node)
+                                                     : lispb::LanguageKeyword::local)));
+    writer.write_u16(static_cast<std::uint16_t>(
+        (kind == NodeKind::scene_texture ? nodes.scene_texture(node)
+                                         : lispb::LanguageKeyword::post_process_input0)));
     writer.write_string(
         (kind == NodeKind::shader_call ? nodes.shader_path(node) : lispb::StringId{}));
     writer.write_string(
         (kind == NodeKind::shader_call ? nodes.shader_function(node) : lispb::StringId{}));
 }
 
-auto read_value_type(Reader& reader) -> MaterialResult<ValueType> {
-    auto const value{reader.read_u8()};
-    if (!value || *value == static_cast<std::uint8_t>(ValueType::invalid) ||
-        *value > static_cast<std::uint8_t>(ValueType::texture)) {
-        return ioj::err<MaterialResult<ValueType>>("invalid material value type");
+auto read_value_type(Reader& reader) -> MaterialResult<lispb::LanguageKeyword> {
+    auto const value{reader.read_u16()};
+    if (!value || !lispb::is_material_value_type(static_cast<lispb::LanguageKeyword>(*value))) {
+        return ioj::err<MaterialResult<lispb::LanguageKeyword>>("invalid material value type");
     }
-    return static_cast<ValueType>(*value);
+    return static_cast<lispb::LanguageKeyword>(*value);
 }
 
-auto read_texture_sampler_type(Reader& reader) -> MaterialResult<TextureSamplerType> {
-    auto const value{reader.read_u8()};
-    if (!value || *value > static_cast<std::uint8_t>(TextureSamplerType::linear_grayscale)) {
-        return ioj::err<MaterialResult<TextureSamplerType>>("invalid texture sampler type");
+auto read_texture_sampler_type(Reader& reader) -> MaterialResult<lispb::LanguageKeyword> {
+    auto const value{reader.read_u16()};
+    if (!value || !lispb::is_material_sampler(static_cast<lispb::LanguageKeyword>(*value))) {
+        return ioj::err<MaterialResult<lispb::LanguageKeyword>>("invalid texture sampler type");
     }
-    return static_cast<TextureSamplerType>(*value);
+    return static_cast<lispb::LanguageKeyword>(*value);
 }
 
 auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
@@ -324,16 +330,17 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
     }
     auto texture_path{reader.read_string()};
     auto component_mask{reader.read_string()};
-    auto const source_space{reader.read_u8()};
-    auto const destination_space{reader.read_u8()};
-    auto const scene_texture{reader.read_u8()};
+    auto const source_space{reader.read_u16()};
+    auto const destination_space{reader.read_u16()};
+    auto const scene_texture{reader.read_u16()};
     auto shader_path{reader.read_string()};
     auto shader_function{reader.read_string()};
     if (!texture_path || !component_mask || !source_space || !destination_space || !scene_texture ||
         !shader_path || !shader_function ||
-        *source_space > static_cast<std::uint8_t>(PositionSpace::local) ||
-        *destination_space > static_cast<std::uint8_t>(PositionSpace::local) ||
-        *scene_texture > static_cast<std::uint8_t>(SceneTexture::scene_depth)) {
+        !lispb::is_material_position_space(static_cast<lispb::LanguageKeyword>(*source_space)) ||
+        !lispb::is_material_position_space(
+            static_cast<lispb::LanguageKeyword>(*destination_space)) ||
+        !lispb::is_material_scene_texture(static_cast<lispb::LanguageKeyword>(*scene_texture))) {
         return ioj::err<Result>("malformed extended material node payload");
     }
     // Consume the fixed wire payload, then retain only the active kind's columns.
@@ -370,12 +377,12 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
             nodes.add_transform_position(*type,
                                          *span,
                                          inputs,
-                                         static_cast<PositionSpace>(*source_space),
-                                         static_cast<PositionSpace>(*destination_space));
+                                         static_cast<lispb::LanguageKeyword>(*source_space),
+                                         static_cast<lispb::LanguageKeyword>(*destination_space));
             break;
         case NodeKind::scene_texture:
             nodes.add_scene_texture(
-                *type, *span, inputs, static_cast<SceneTexture>(*scene_texture));
+                *type, *span, inputs, static_cast<lispb::LanguageKeyword>(*scene_texture));
             break;
         case NodeKind::shader_call:
             nodes.add_shader_call(
@@ -427,9 +434,9 @@ auto serialize(MaterialIR const& material,
     writer.write_string(source_hash);
     writer.write_string(material.settings.name);
     writer.write_string(material.settings.package_path);
-    writer.write_u8(static_cast<std::uint8_t>(material.settings.domain));
-    writer.write_u8(static_cast<std::uint8_t>(material.settings.blend_mode));
-    writer.write_u8(static_cast<std::uint8_t>(material.settings.shading_model));
+    writer.write_u16(static_cast<std::uint16_t>(material.settings.domain));
+    writer.write_u16(static_cast<std::uint16_t>(material.settings.blend_mode));
+    writer.write_u16(static_cast<std::uint16_t>(material.settings.shading_model));
     writer.write_u8(material.settings.flags.two_sided() ? 1 : 0);
     writer.write_u8(material.settings.flags.disable_depth_test() ? 1 : 0);
     writer.write_u8(material.settings.flags.used_with_instanced_static_meshes() ? 1 : 0);
@@ -440,9 +447,9 @@ auto serialize(MaterialIR const& material,
     writer.write_size(material.parameters.size());
     for (auto const parameter : material.parameters.handles()) {
         writer.write_string(material.parameters.name[parameter.value]);
-        writer.write_u8(static_cast<std::uint8_t>(material.parameters.type[parameter.value]));
-        writer.write_u8(
-            static_cast<std::uint8_t>(material.parameters.texture_sampler_type[parameter.value]));
+        writer.write_u16(static_cast<std::uint16_t>(material.parameters.type[parameter.value]));
+        writer.write_u16(
+            static_cast<std::uint16_t>(material.parameters.texture_sampler_type[parameter.value]));
         for (std::size_t component{}; component < 4; ++component) {
             writer.write_double(material.parameters.default_values[component][parameter.value]);
         }
@@ -460,7 +467,9 @@ auto serialize(MaterialIR const& material,
     }
     writer.write_size(material.outputs.size());
     for (auto const output : material.outputs.handles()) {
-        write_named_node(writer, material.outputs, output);
+        writer.write_u16(static_cast<std::uint16_t>(material.outputs.kind[output.value]));
+        writer.write_handle(material.outputs.node[output.value]);
+        writer.write_span(material.outputs.span[output.value]);
     }
     writer.write_size(material.texture_dependencies.size());
     for (auto const& dependency : material.texture_dependencies) {
@@ -489,9 +498,9 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     auto source_hash{reader.read_string()};
     auto name{reader.read_string()};
     auto package_path{reader.read_string()};
-    auto const domain{reader.read_u8()};
-    auto const blend_mode{reader.read_u8()};
-    auto const shading_model{reader.read_u8()};
+    auto const domain{reader.read_u16()};
+    auto const blend_mode{reader.read_u16()};
+    auto const shading_model{reader.read_u16()};
     auto const two_sided{reader.read_u8()};
     auto const disable_depth_test{reader.read_u8()};
     auto const used_with_instances{reader.read_u8()};
@@ -501,20 +510,21 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     if (!source_path || !source_hash || !name || !package_path || !domain || !blend_mode ||
         !shading_model || !two_sided || !disable_depth_test || !used_with_instances ||
         !used_with_particle_sprites || !adopt_existing || !opacity_mask_clip_value ||
-        *domain > static_cast<std::uint8_t>(MaterialDomain::post_process) ||
-        *blend_mode > static_cast<std::uint8_t>(BlendMode::alpha_composite) ||
-        *shading_model > static_cast<std::uint8_t>(ShadingModel::unlit) || *two_sided > 1 ||
-        *disable_depth_test > 1 || *used_with_instances > 1 || *used_with_particle_sprites > 1 ||
-        *adopt_existing > 1) {
+        !lispb::is_material_domain(static_cast<lispb::LanguageKeyword>(*domain)) ||
+        !lispb::is_material_blend(static_cast<lispb::LanguageKeyword>(*blend_mode)) ||
+        !lispb::is_material_shading(static_cast<lispb::LanguageKeyword>(*shading_model)) ||
+        *two_sided > 1 || *disable_depth_test > 1 || *used_with_instances > 1 ||
+        *used_with_particle_sprites > 1 || *adopt_existing > 1) {
         return ioj::err<Result>("malformed compiled material settings");
     }
     compiled.source_path = *source_path;
     compiled.source_hash = *source_hash;
     compiled.material.settings = {.name = *name,
                                   .package_path = *package_path,
-                                  .domain = static_cast<MaterialDomain>(*domain),
-                                  .blend_mode = static_cast<BlendMode>(*blend_mode),
-                                  .shading_model = static_cast<ShadingModel>(*shading_model),
+                                  .domain = static_cast<lispb::LanguageKeyword>(*domain),
+                                  .blend_mode = static_cast<lispb::LanguageKeyword>(*blend_mode),
+                                  .shading_model =
+                                      static_cast<lispb::LanguageKeyword>(*shading_model),
                                   .flags = MaterialFlags{*two_sided != 0,
                                                          *disable_depth_test != 0,
                                                          *used_with_instances != 0,
@@ -587,8 +597,19 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     if (auto result{read_named_nodes(compiled.material.bindings)}; !result) {
         return ioj::err<Result>(std::move(result.error()));
     }
-    if (auto result{read_named_nodes(compiled.material.outputs)}; !result) {
-        return ioj::err<Result>(std::move(result.error()));
+    auto const output_count{reader.read_size(maximum_collection_size)};
+    if (!output_count) {
+        return ioj::err<Result>(std::move(output_count.error()));
+    }
+    for (std::size_t index{}; index < *output_count; ++index) {
+        auto const kind{reader.read_u16()};
+        auto const node{reader.read_handle()};
+        auto const span{reader.read_span()};
+        if (!kind || !node || !span ||
+            !lispb::is_material_output(static_cast<lispb::LanguageKeyword>(*kind))) {
+            return ioj::err<Result>("malformed material output");
+        }
+        compiled.material.outputs.append(static_cast<lispb::LanguageKeyword>(*kind), *node, *span);
     }
 
     auto dependency_count{reader.read_size(maximum_collection_size)};
