@@ -22,6 +22,7 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
     , hull_health_{memory}
     , hull_teams_{memory}
     , rows_by_id_(entity_identity_capacity, missing_row, &memory) {
+
     auto const allocate{[&](auto& table, auto& offsets, auto const& types) {
         std::uint32_t capacity{};
         for (auto const type : types) {
@@ -30,6 +31,7 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
         }
         table.set_num(capacity);
     }};
+
     allocate(motion_, location_offsets_, entity_type_moving_values);
     allocate(stationary_locations_, location_offsets_, entity_type_stationary_values);
     allocate(turning_orientations_, orientation_offsets_, entity_type_turning_values);
@@ -41,6 +43,7 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
 void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
     auto& size{live_counts_[type]};
     assert(type != EntityType::PlayerShip && ids.size() <= concurrent_capacities_[type] - size);
+
     auto const offset{entity_identity_offsets[type]};
     for (auto const id : ids) {
         assert(id.entity_type() == type && is_entity_identity_offset(id));
@@ -53,6 +56,7 @@ void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
 void EntityTables::scatter_health(EntityRuns const& batch, std::span<Health const> input) {
     assert(input.size() == batch.ids.size());
     auto const values{hull_health_.values()};
+
     for (auto const& run : batch.populated()) {
         assert(is_hull(run.type));
         auto const offset{hull_layout.offsets[run.type]};
@@ -72,6 +76,7 @@ auto EntityTables::retire(EntityType type,
     auto const offset{entity_identity_offsets[type]};
     std::pmr::vector<std::uint32_t> removed{&scratch};
     removed.reserve(victims.size());
+
     for (auto const id : victims) {
         assert(id.entity_type() == type);
         auto& row{rows_by_id_[offset + id.index()]};
