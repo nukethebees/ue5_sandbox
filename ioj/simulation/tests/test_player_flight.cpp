@@ -129,10 +129,10 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     simulation.append_player_input({.events = press});
     auto const& events{simulation.read_access().frame_events()};
     for (int i{}; i < 20; ++i) {
-        if (simulation.mine_ids().empty()) {
+        advance_ticks(simulation, 1);
+        if (!events.laser_impacts.is_empty()) {
             break;
         }
-        advance_ticks(simulation, 1);
     }
     ASSERT_TRUE(simulation.mine_ids().empty());
     EXPECT_GT(events.laser_impacts.num(), 0U);
