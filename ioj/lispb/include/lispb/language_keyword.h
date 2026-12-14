@@ -336,8 +336,7 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     instanced_static_meshes,
     particle_sprites,
     color,
-    invalid,
-    class_,
+    class_ = 320,
     const_ref,
     public_,
     protected_,
@@ -1055,32 +1054,19 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'i': {
-                    switch (static_cast<unsigned char>(value[1ULL])) {
-                        case 'm': {
-                            if (value == "imports") {
-                                return LanguageKeyword::imports;
-                            }
-                            return std::nullopt;
-                        }
-                        case 'n': {
-                            if (value == "include") {
-                                return LanguageKeyword::include;
-                            }
-                            if (value == "inc-pre") {
-                                return LanguageKeyword::inc_pre;
-                            }
-                            if (value == "invalid") {
-                                return LanguageKeyword::invalid;
-                            }
-                            if (value == "integer") {
-                                return LanguageKeyword::integer;
-                            }
-                            return std::nullopt;
-                        }
-                        default: {
-                            return std::nullopt;
-                        }
+                    if (value == "include") {
+                        return LanguageKeyword::include;
                     }
+                    if (value == "imports") {
+                        return LanguageKeyword::imports;
+                    }
+                    if (value == "inc-pre") {
+                        return LanguageKeyword::inc_pre;
+                    }
+                    if (value == "integer") {
+                        return LanguageKeyword::integer;
+                    }
+                    return std::nullopt;
                 }
                 case 'm': {
                     if (value == "maximum") {
@@ -2534,15 +2520,6 @@ inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_declaration_
            value == LanguageKeyword::type;
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_project_path_base_values{
-    LanguageKeyword::project_path,
-    LanguageKeyword::build_path,
-};
-
-[[nodiscard]] constexpr auto is_project_path_base(LanguageKeyword const value) noexcept -> bool {
-    return value >= LanguageKeyword::project_path && value <= LanguageKeyword::build_path;
-}
-
 inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_project_properties_values{
     LanguageKeyword::language_version,
     LanguageKeyword::project_root,
@@ -2698,24 +2675,13 @@ inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_enum_
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_integer_scalar_code_properties_values{
+    language_keyword_schema_integer_code_properties_values{
         LanguageKeyword::value,
         LanguageKeyword::sentinel,
 };
 
-[[nodiscard]] constexpr auto
-    is_schema_integer_scalar_code_properties(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::value || value == LanguageKeyword::sentinel;
-}
-
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_external_integer_code_properties_values{
-        LanguageKeyword::value,
-        LanguageKeyword::sentinel,
-};
-
-[[nodiscard]] constexpr auto
-    is_schema_external_integer_code_properties(LanguageKeyword const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_schema_integer_code_properties(LanguageKeyword const value) noexcept
+    -> bool {
     return value == LanguageKeyword::value || value == LanguageKeyword::sentinel;
 }
 
@@ -3238,19 +3204,6 @@ inline constexpr std::array<LanguageKeyword, 2ULL>
 [[nodiscard]] constexpr auto is_schema_union_case_properties(LanguageKeyword const value) noexcept
     -> bool {
     return value == LanguageKeyword::bits || value == LanguageKeyword::count;
-}
-
-inline constexpr std::array<LanguageKeyword, 3ULL>
-    language_keyword_schema_tagged_union_properties_values{
-        LanguageKeyword::bits,
-        LanguageKeyword::export_specifier,
-        LanguageKeyword::layout,
-};
-
-[[nodiscard]] constexpr auto is_schema_tagged_union_properties(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::bits || value == LanguageKeyword::export_specifier ||
-           value == LanguageKeyword::layout;
 }
 
 inline constexpr std::array<LanguageKeyword, 4ULL>
@@ -3932,18 +3885,10 @@ inline constexpr std::array<LanguageKeyword, 9ULL> language_keyword_material_sin
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_function_declarations_values{LanguageKeyword::parameter};
+    language_keyword_schema_callable_declarations_values{LanguageKeyword::parameter};
 
-[[nodiscard]] constexpr auto is_schema_function_declarations(LanguageKeyword const value) noexcept
+[[nodiscard]] constexpr auto is_schema_callable_declarations(LanguageKeyword const value) noexcept
     -> bool {
-    return value == LanguageKeyword::parameter;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_facade_method_declarations_values{LanguageKeyword::parameter};
-
-[[nodiscard]] constexpr auto
-    is_schema_facade_method_declarations(LanguageKeyword const value) noexcept -> bool {
     return value == LanguageKeyword::parameter;
 }
 
@@ -4007,50 +3952,10 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_linear_quantized_declarations_values{LanguageKeyword::projections};
+    language_keyword_schema_projected_declarations_values{LanguageKeyword::projections};
 
-[[nodiscard]] constexpr auto
-    is_schema_linear_quantized_declarations(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::projections;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_integer_varint_declarations_values{LanguageKeyword::projections};
-
-[[nodiscard]] constexpr auto
-    is_schema_integer_varint_declarations(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::projections;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_fixed_point_declarations_values{LanguageKeyword::projections};
-
-[[nodiscard]] constexpr auto
-    is_schema_fixed_point_declarations(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::projections;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_mini_float_declarations_values{LanguageKeyword::projections};
-
-[[nodiscard]] constexpr auto is_schema_mini_float_declarations(LanguageKeyword const value) noexcept
+[[nodiscard]] constexpr auto is_schema_projected_declarations(LanguageKeyword const value) noexcept
     -> bool {
-    return value == LanguageKeyword::projections;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_optional_sentinel_declarations_values{LanguageKeyword::projections};
-
-[[nodiscard]] constexpr auto
-    is_schema_optional_sentinel_declarations(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::projections;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_optional_presence_bit_declarations_values{LanguageKeyword::projections};
-
-[[nodiscard]] constexpr auto
-    is_schema_optional_presence_bit_declarations(LanguageKeyword const value) noexcept -> bool {
     return value == LanguageKeyword::projections;
 }
 
@@ -4063,18 +3968,10 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_soa_member_declarations_values{LanguageKeyword::relation};
+    language_keyword_schema_member_declarations_values{LanguageKeyword::relation};
 
-[[nodiscard]] constexpr auto is_schema_soa_member_declarations(LanguageKeyword const value) noexcept
+[[nodiscard]] constexpr auto is_schema_member_declarations(LanguageKeyword const value) noexcept
     -> bool {
-    return value == LanguageKeyword::relation;
-}
-
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_record_member_declarations_values{LanguageKeyword::relation};
-
-[[nodiscard]] constexpr auto
-    is_schema_record_member_declarations(LanguageKeyword const value) noexcept -> bool {
     return value == LanguageKeyword::relation;
 }
 
@@ -4140,100 +4037,464 @@ inline constexpr MinMax<lispb::LanguageKeyword> enum_range<lispb::LanguageKeywor
 
 template <>
 inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
-    PackedStrings{
-        "+\000-\000*\000/\000quote\000quasiquote\000unquote\000unquote-splicing\000let\000for/"
-        "list\000splice\000gensym\000define\000defmacro\000import\000export\000schema\000settings-"
-        "module\000umbrella-module\000kernel-module\000widget-class\000widget-"
-        "library\000material\000include\000lispb-project\000&rest\000project-path\000build-"
-        "path\000language-version\000project-root\000unreal-project-"
-        "root\000types\000imports\000output-root\000artifact\000material-"
-        "artifacts\000enum\000integer-scalar\000linear-quantized\000integer-varint\000fixed-"
-        "point\000mini-float\000optional-sentinel\000optional-presence-"
-        "bit\000record\000union\000struct\000facade\000tagged-"
-        "union\000native\000packed\000value\000reserved\000array\000nested\000ieee754-"
-        "binary16\000ieee754-binary32\000ieee754-"
-        "binary64\000unsigned\000signed\000zigzag\000none\000equality\000three-"
-        "way\000toggle\000choice\000float-range\000integer-range\000custom\000index_into\000count_"
-        "of\000offset_into\000discriminates\000contains\000member_of\000quantises\000encoded_"
-        "as\000references\000append-columns\000availability-provider\000bias\000bind-access\000bit-"
-        "order\000bit-width\000bits\000body\000byte-order\000category\000case\000enum-"
-        "accessor\000clipping\000comparison\000comparison-"
-        "noexcept\000const\000constexpr\000constraint-policy\000count\000custom-"
-        "row\000default\000definition-in-source\000definitions-in-"
-        "source\000dependencies\000device\000description\000display-name\000encoding\000enum-"
-        "array\000equivalent-accessor\000equivalent-constructor\000equivalent-member\000equivalent-"
-        "type\000exponent-bits\000export-specifier\000field-enum-name\000field-mask-"
-        "name\000finite\000fixed-schema\000form\000format\000fractional-bits\000friend-"
-        "kind\000friends\000generate-s7-reader\000generate-s7-writer\000s7-writer-"
-        "includes\000generate-member-names\000header\000header-"
-        "include\000headers\000helpers\000operators\000initializer\000inline\000inline-"
-        "members\000invalid-value\000layout\000layout-only\000mask-dimensions\000mask-"
-        "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
-        "api\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
-        "provider\000pass-"
-        "by\000positive\000prelude\000epilogue\000required\000requires\000reserved-"
-        "codes\000rounding\000s7-constructor\000s7-constructors\000s7-default\000s7-exclude\000s7-"
-        "name\000s7-positional\000s7-reader-includes\000s7-tag\000sentinel\000serialized-"
-        "name\000sign-bits\000significand-"
-        "bits\000source\000spelling\000static\000step\000storage\000suffix\000tag\000target-"
-        "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
-        "bits\000trailing-return-type\000unit\000using-declarations\000validation\000validation-"
-        "dependencies\000pack\000groups\000contiguous-"
-        "groups\000ordering\000manual\000priority\000auto\000inc-pre\000inc-post\000dec-pre\000dec-"
-        "post\000to-string\000try-parse\000to-display-string\000to-serialized-string\000try-parse-"
-        "serialized\000traits\000formatter\000cycle-next\000cycle-"
-        "previous\000elements\000bytes\000little\000big\000lsb-first\000msb-"
-        "first\000shared\000keyboard-mouse\000controller\000reject\000clamp\000binary-"
-        "point\000range\000nearest-even\000toward-zero\000nan\000infinity\000negative-"
-        "infinity\000scalar\000out-of-place\000in-place\000map\000component-map\000output-"
-        "disjoint\000pairwise-"
-        "disjoint\000int32\000uint32\000float\000double\000operand\000component-"
-        "operand\000components\000output\000expression\000variants\000aliasing\000tests\000callback"
-        "\000factory\000existing\000function\000vbox\000hbox\000slot\000fill\000assign\000call\000p"
-        "arams\000weight\000padding\000halign\000valign\000ui\000surface\000post-"
-        "process\000additive\000translucent\000opaque\000masked\000alpha-composite\000default-"
-        "lit\000unlit\000linear-color\000linear-grayscale\000world\000local\000post-process-"
-        "input0\000scene-depth\000asset\000domain\000blend\000shading\000two-sided\000disable-"
-        "depth-test\000usage\000adopt-existing\000opacity-mask-"
-        "clip\000parameter\000emissive\000opacity\000base-color\000opacity-mask\000world-position-"
-        "offset\000float2\000float3\000float4\000lerp\000saturate\000time\000sin\000cos\000texcoord"
-        "\000per-instance-custom-data\000sample\000texture\000swizzle\000world-position\000object-"
-        "position\000pixel-normal\000vertex-normal\000camera-vector\000camera-position\000vertex-"
-        "color\000transform-position\000scene-texture\000shader-call\000instanced-static-"
-        "meshes\000particle-sprites\000color\000invalid\000class\000const-"
-        "ref\000public\000protected\000private\000type\000type-ref\000member\000view-"
-        "function\000mutable-view-"
-        "function\000projections\000cpp\000s7\000relation\000control\000setting\000group\000code"
-        "\000integer\000floating-point\000pointer\000reference\000module\000constant\000type-"
-        "set\000emit\000loc\000method\000uobject\000left\000right\000top\000bottom\000center\000sam"
-        "pler\000line-length\000indent-width\000true\000false",
-        std::array<std::uint16_t, 360>{
-            0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
-            93,   100,  107,  114,  130,  146,  160,  173,  188,  197,  205,  219,  225,  238,
-            249,  266,  279,  299,  305,  313,  325,  334,  353,  358,  373,  390,  405,  417,
-            428,  446,  468,  475,  481,  488,  495,  508,  515,  522,  528,  537,  543,  550,
-            567,  584,  601,  610,  617,  624,  629,  638,  648,  655,  662,  674,  688,  695,
-            706,  715,  727,  741,  750,  760,  770,  781,  792,  807,  829,  834,  846,  856,
-            866,  871,  876,  887,  896,  901,  915,  924,  935,  955,  961,  971,  989,  995,
-            1006, 1014, 1035, 1057, 1070, 1077, 1089, 1102, 1111, 1122, 1142, 1165, 1183, 1199,
-            1213, 1230, 1246, 1262, 1269, 1282, 1287, 1294, 1310, 1322, 1330, 1349, 1368, 1387,
-            1409, 1416, 1431, 1439, 1447, 1457, 1469, 1476, 1491, 1505, 1512, 1524, 1540, 1551,
-            1555, 1563, 1577, 1581, 1589, 1599, 1610, 1620, 1629, 1638, 1650, 1658, 1675, 1683,
-            1692, 1700, 1709, 1718, 1727, 1742, 1751, 1766, 1782, 1793, 1804, 1812, 1826, 1845,
-            1852, 1861, 1877, 1887, 1904, 1911, 1920, 1927, 1932, 1940, 1947, 1951, 1963, 1978,
-            1992, 2012, 2020, 2031, 2052, 2057, 2076, 2087, 2111, 2116, 2123, 2141, 2150, 2157,
-            2166, 2171, 2179, 2188, 2196, 2205, 2215, 2225, 2243, 2264, 2285, 2292, 2302, 2313,
-            2328, 2337, 2343, 2350, 2354, 2364, 2374, 2381, 2396, 2407, 2414, 2420, 2433, 2439,
-            2452, 2464, 2468, 2477, 2495, 2502, 2515, 2524, 2528, 2542, 2558, 2576, 2582, 2589,
-            2595, 2602, 2610, 2628, 2639, 2646, 2657, 2666, 2675, 2681, 2690, 2698, 2707, 2716,
-            2721, 2726, 2731, 2736, 2743, 2748, 2755, 2762, 2770, 2777, 2784, 2787, 2795, 2808,
-            2817, 2829, 2836, 2843, 2859, 2871, 2877, 2890, 2907, 2913, 2919, 2939, 2951, 2957,
-            2964, 2970, 2978, 2988, 3007, 3013, 3028, 3046, 3056, 3065, 3073, 3084, 3097, 3119,
-            3126, 3133, 3140, 3145, 3154, 3159, 3163, 3167, 3176, 3201, 3208, 3216, 3224, 3239,
-            3255, 3268, 3282, 3296, 3312, 3325, 3344, 3358, 3370, 3394, 3411, 3417, 3425, 3431,
-            3441, 3448, 3458, 3466, 3471, 3480, 3487, 3501, 3523, 3535, 3539, 3542, 3551, 3559,
-            3567, 3573, 3578, 3586, 3601, 3609, 3619, 3626, 3635, 3644, 3649, 3653, 3660, 3668,
-            3673, 3679, 3683, 3690, 3697, 3705, 3717, 3730, 3735, 3741},
+    SparseEnumStrings{
+        std::array{
+            lispb::LanguageKeyword::add,
+            lispb::LanguageKeyword::subtract,
+            lispb::LanguageKeyword::multiply,
+            lispb::LanguageKeyword::divide,
+            lispb::LanguageKeyword::quote,
+            lispb::LanguageKeyword::quasiquote,
+            lispb::LanguageKeyword::unquote,
+            lispb::LanguageKeyword::unquote_splicing,
+            lispb::LanguageKeyword::let_binding,
+            lispb::LanguageKeyword::for_list,
+            lispb::LanguageKeyword::splice,
+            lispb::LanguageKeyword::gensym,
+            lispb::LanguageKeyword::definition,
+            lispb::LanguageKeyword::macro,
+            lispb::LanguageKeyword::import_names,
+            lispb::LanguageKeyword::export_names,
+            lispb::LanguageKeyword::schema_module,
+            lispb::LanguageKeyword::settings_module,
+            lispb::LanguageKeyword::umbrella_module,
+            lispb::LanguageKeyword::kernel_module,
+            lispb::LanguageKeyword::widget_class,
+            lispb::LanguageKeyword::widget_library,
+            lispb::LanguageKeyword::material,
+            lispb::LanguageKeyword::include,
+            lispb::LanguageKeyword::project,
+            lispb::LanguageKeyword::rest,
+            lispb::LanguageKeyword::project_path,
+            lispb::LanguageKeyword::build_path,
+            lispb::LanguageKeyword::language_version,
+            lispb::LanguageKeyword::project_root,
+            lispb::LanguageKeyword::unreal_project_root,
+            lispb::LanguageKeyword::types,
+            lispb::LanguageKeyword::imports,
+            lispb::LanguageKeyword::output_root,
+            lispb::LanguageKeyword::artifact,
+            lispb::LanguageKeyword::material_artifacts,
+            lispb::LanguageKeyword::enum_,
+            lispb::LanguageKeyword::integer_scalar,
+            lispb::LanguageKeyword::linear_quantized,
+            lispb::LanguageKeyword::integer_varint,
+            lispb::LanguageKeyword::fixed_point,
+            lispb::LanguageKeyword::mini_float,
+            lispb::LanguageKeyword::optional_sentinel,
+            lispb::LanguageKeyword::optional_presence_bit,
+            lispb::LanguageKeyword::record,
+            lispb::LanguageKeyword::union_,
+            lispb::LanguageKeyword::struct_,
+            lispb::LanguageKeyword::facade,
+            lispb::LanguageKeyword::tagged_union,
+            lispb::LanguageKeyword::native,
+            lispb::LanguageKeyword::packed,
+            lispb::LanguageKeyword::value,
+            lispb::LanguageKeyword::reserved,
+            lispb::LanguageKeyword::array,
+            lispb::LanguageKeyword::nested,
+            lispb::LanguageKeyword::ieee754_binary16,
+            lispb::LanguageKeyword::ieee754_binary32,
+            lispb::LanguageKeyword::ieee754_binary64,
+            lispb::LanguageKeyword::unsigned_,
+            lispb::LanguageKeyword::signed_,
+            lispb::LanguageKeyword::zigzag,
+            lispb::LanguageKeyword::none,
+            lispb::LanguageKeyword::equality,
+            lispb::LanguageKeyword::three_way,
+            lispb::LanguageKeyword::toggle,
+            lispb::LanguageKeyword::choice,
+            lispb::LanguageKeyword::float_range,
+            lispb::LanguageKeyword::integer_range,
+            lispb::LanguageKeyword::custom,
+            lispb::LanguageKeyword::index_into,
+            lispb::LanguageKeyword::count_of,
+            lispb::LanguageKeyword::offset_into,
+            lispb::LanguageKeyword::discriminates,
+            lispb::LanguageKeyword::contains,
+            lispb::LanguageKeyword::member_of,
+            lispb::LanguageKeyword::quantises,
+            lispb::LanguageKeyword::encoded_as,
+            lispb::LanguageKeyword::references,
+            lispb::LanguageKeyword::append_columns,
+            lispb::LanguageKeyword::availability_provider,
+            lispb::LanguageKeyword::bias,
+            lispb::LanguageKeyword::bind_access,
+            lispb::LanguageKeyword::bit_order,
+            lispb::LanguageKeyword::bit_width,
+            lispb::LanguageKeyword::bits,
+            lispb::LanguageKeyword::body,
+            lispb::LanguageKeyword::byte_order,
+            lispb::LanguageKeyword::category,
+            lispb::LanguageKeyword::case_,
+            lispb::LanguageKeyword::enum_accessor,
+            lispb::LanguageKeyword::clipping,
+            lispb::LanguageKeyword::comparison,
+            lispb::LanguageKeyword::comparison_noexcept,
+            lispb::LanguageKeyword::const_,
+            lispb::LanguageKeyword::constexpr_,
+            lispb::LanguageKeyword::constraint_policy,
+            lispb::LanguageKeyword::count,
+            lispb::LanguageKeyword::custom_row,
+            lispb::LanguageKeyword::default_,
+            lispb::LanguageKeyword::definition_in_source,
+            lispb::LanguageKeyword::definitions_in_source,
+            lispb::LanguageKeyword::dependencies,
+            lispb::LanguageKeyword::device,
+            lispb::LanguageKeyword::description,
+            lispb::LanguageKeyword::display_name,
+            lispb::LanguageKeyword::encoding,
+            lispb::LanguageKeyword::enum_array,
+            lispb::LanguageKeyword::equivalent_accessor,
+            lispb::LanguageKeyword::equivalent_constructor,
+            lispb::LanguageKeyword::equivalent_member,
+            lispb::LanguageKeyword::equivalent_type,
+            lispb::LanguageKeyword::exponent_bits,
+            lispb::LanguageKeyword::export_specifier,
+            lispb::LanguageKeyword::field_enum_name,
+            lispb::LanguageKeyword::field_mask_name,
+            lispb::LanguageKeyword::finite,
+            lispb::LanguageKeyword::fixed_schema,
+            lispb::LanguageKeyword::form,
+            lispb::LanguageKeyword::format,
+            lispb::LanguageKeyword::fractional_bits,
+            lispb::LanguageKeyword::friend_kind,
+            lispb::LanguageKeyword::friends,
+            lispb::LanguageKeyword::generate_s7_reader,
+            lispb::LanguageKeyword::generate_s7_writer,
+            lispb::LanguageKeyword::s7_writer_includes,
+            lispb::LanguageKeyword::generate_member_names,
+            lispb::LanguageKeyword::header,
+            lispb::LanguageKeyword::header_include,
+            lispb::LanguageKeyword::headers,
+            lispb::LanguageKeyword::helpers,
+            lispb::LanguageKeyword::operators,
+            lispb::LanguageKeyword::initializer,
+            lispb::LanguageKeyword::inline_,
+            lispb::LanguageKeyword::inline_members,
+            lispb::LanguageKeyword::invalid_value,
+            lispb::LanguageKeyword::layout,
+            lispb::LanguageKeyword::layout_only,
+            lispb::LanguageKeyword::mask_dimensions,
+            lispb::LanguageKeyword::mask_field,
+            lispb::LanguageKeyword::max,
+            lispb::LanguageKeyword::maximum,
+            lispb::LanguageKeyword::method_access,
+            lispb::LanguageKeyword::min,
+            lispb::LanguageKeyword::minimum,
+            lispb::LanguageKeyword::namespace_,
+            lispb::LanguageKeyword::native_api,
+            lispb::LanguageKeyword::nodiscard,
+            lispb::LanguageKeyword::noexcept_,
+            lispb::LanguageKeyword::nonempty,
+            lispb::LanguageKeyword::nonnegative,
+            lispb::LanguageKeyword::nonzero,
+            lispb::LanguageKeyword::options_provider,
+            lispb::LanguageKeyword::pass_by,
+            lispb::LanguageKeyword::positive,
+            lispb::LanguageKeyword::prelude,
+            lispb::LanguageKeyword::epilogue,
+            lispb::LanguageKeyword::required,
+            lispb::LanguageKeyword::requires_,
+            lispb::LanguageKeyword::reserved_codes,
+            lispb::LanguageKeyword::rounding,
+            lispb::LanguageKeyword::s7_constructor,
+            lispb::LanguageKeyword::s7_constructors,
+            lispb::LanguageKeyword::s7_default,
+            lispb::LanguageKeyword::s7_exclude,
+            lispb::LanguageKeyword::s7_name,
+            lispb::LanguageKeyword::s7_positional,
+            lispb::LanguageKeyword::s7_reader_includes,
+            lispb::LanguageKeyword::s7_tag,
+            lispb::LanguageKeyword::sentinel,
+            lispb::LanguageKeyword::serialized_name,
+            lispb::LanguageKeyword::sign_bits,
+            lispb::LanguageKeyword::significand_bits,
+            lispb::LanguageKeyword::source,
+            lispb::LanguageKeyword::spelling,
+            lispb::LanguageKeyword::static_,
+            lispb::LanguageKeyword::step,
+            lispb::LanguageKeyword::storage,
+            lispb::LanguageKeyword::suffix,
+            lispb::LanguageKeyword::tag,
+            lispb::LanguageKeyword::target_name,
+            lispb::LanguageKeyword::target_storage,
+            lispb::LanguageKeyword::target_access,
+            lispb::LanguageKeyword::template_parameters,
+            lispb::LanguageKeyword::tooltip,
+            lispb::LanguageKeyword::total_bits,
+            lispb::LanguageKeyword::trailing_return_type,
+            lispb::LanguageKeyword::unit,
+            lispb::LanguageKeyword::using_declarations,
+            lispb::LanguageKeyword::validation,
+            lispb::LanguageKeyword::validation_dependencies,
+            lispb::LanguageKeyword::pack,
+            lispb::LanguageKeyword::groups,
+            lispb::LanguageKeyword::contiguous_groups,
+            lispb::LanguageKeyword::ordering,
+            lispb::LanguageKeyword::manual,
+            lispb::LanguageKeyword::priority,
+            lispb::LanguageKeyword::auto_,
+            lispb::LanguageKeyword::inc_pre,
+            lispb::LanguageKeyword::inc_post,
+            lispb::LanguageKeyword::dec_pre,
+            lispb::LanguageKeyword::dec_post,
+            lispb::LanguageKeyword::to_string,
+            lispb::LanguageKeyword::try_parse,
+            lispb::LanguageKeyword::to_display_string,
+            lispb::LanguageKeyword::to_serialized_string,
+            lispb::LanguageKeyword::try_parse_serialized,
+            lispb::LanguageKeyword::traits,
+            lispb::LanguageKeyword::formatter,
+            lispb::LanguageKeyword::cycle_next,
+            lispb::LanguageKeyword::cycle_previous,
+            lispb::LanguageKeyword::elements,
+            lispb::LanguageKeyword::bytes,
+            lispb::LanguageKeyword::little,
+            lispb::LanguageKeyword::big,
+            lispb::LanguageKeyword::lsb_first,
+            lispb::LanguageKeyword::msb_first,
+            lispb::LanguageKeyword::shared,
+            lispb::LanguageKeyword::keyboard_mouse,
+            lispb::LanguageKeyword::controller,
+            lispb::LanguageKeyword::reject,
+            lispb::LanguageKeyword::clamp,
+            lispb::LanguageKeyword::binary_point,
+            lispb::LanguageKeyword::range,
+            lispb::LanguageKeyword::nearest_even,
+            lispb::LanguageKeyword::toward_zero,
+            lispb::LanguageKeyword::nan,
+            lispb::LanguageKeyword::infinity,
+            lispb::LanguageKeyword::negative_infinity,
+            lispb::LanguageKeyword::scalar,
+            lispb::LanguageKeyword::out_of_place,
+            lispb::LanguageKeyword::in_place,
+            lispb::LanguageKeyword::map,
+            lispb::LanguageKeyword::component_map,
+            lispb::LanguageKeyword::output_disjoint,
+            lispb::LanguageKeyword::pairwise_disjoint,
+            lispb::LanguageKeyword::int32,
+            lispb::LanguageKeyword::uint32,
+            lispb::LanguageKeyword::float_,
+            lispb::LanguageKeyword::double_,
+            lispb::LanguageKeyword::operand,
+            lispb::LanguageKeyword::component_operand,
+            lispb::LanguageKeyword::components,
+            lispb::LanguageKeyword::output,
+            lispb::LanguageKeyword::expression,
+            lispb::LanguageKeyword::variants,
+            lispb::LanguageKeyword::aliasing,
+            lispb::LanguageKeyword::tests,
+            lispb::LanguageKeyword::callback,
+            lispb::LanguageKeyword::factory,
+            lispb::LanguageKeyword::existing,
+            lispb::LanguageKeyword::function,
+            lispb::LanguageKeyword::vbox,
+            lispb::LanguageKeyword::hbox,
+            lispb::LanguageKeyword::slot,
+            lispb::LanguageKeyword::fill,
+            lispb::LanguageKeyword::assign,
+            lispb::LanguageKeyword::call,
+            lispb::LanguageKeyword::params,
+            lispb::LanguageKeyword::weight,
+            lispb::LanguageKeyword::padding,
+            lispb::LanguageKeyword::halign,
+            lispb::LanguageKeyword::valign,
+            lispb::LanguageKeyword::ui,
+            lispb::LanguageKeyword::surface,
+            lispb::LanguageKeyword::post_process,
+            lispb::LanguageKeyword::additive,
+            lispb::LanguageKeyword::translucent,
+            lispb::LanguageKeyword::opaque,
+            lispb::LanguageKeyword::masked,
+            lispb::LanguageKeyword::alpha_composite,
+            lispb::LanguageKeyword::default_lit,
+            lispb::LanguageKeyword::unlit,
+            lispb::LanguageKeyword::linear_color,
+            lispb::LanguageKeyword::linear_grayscale,
+            lispb::LanguageKeyword::world,
+            lispb::LanguageKeyword::local,
+            lispb::LanguageKeyword::post_process_input0,
+            lispb::LanguageKeyword::scene_depth,
+            lispb::LanguageKeyword::asset,
+            lispb::LanguageKeyword::domain,
+            lispb::LanguageKeyword::blend,
+            lispb::LanguageKeyword::shading,
+            lispb::LanguageKeyword::two_sided,
+            lispb::LanguageKeyword::disable_depth_test,
+            lispb::LanguageKeyword::usage,
+            lispb::LanguageKeyword::adopt_existing,
+            lispb::LanguageKeyword::opacity_mask_clip,
+            lispb::LanguageKeyword::parameter,
+            lispb::LanguageKeyword::emissive,
+            lispb::LanguageKeyword::opacity,
+            lispb::LanguageKeyword::base_color,
+            lispb::LanguageKeyword::opacity_mask,
+            lispb::LanguageKeyword::world_position_offset,
+            lispb::LanguageKeyword::float2,
+            lispb::LanguageKeyword::float3,
+            lispb::LanguageKeyword::float4,
+            lispb::LanguageKeyword::lerp,
+            lispb::LanguageKeyword::saturate,
+            lispb::LanguageKeyword::time,
+            lispb::LanguageKeyword::sin,
+            lispb::LanguageKeyword::cos,
+            lispb::LanguageKeyword::texcoord,
+            lispb::LanguageKeyword::per_instance_custom_data,
+            lispb::LanguageKeyword::sample,
+            lispb::LanguageKeyword::texture,
+            lispb::LanguageKeyword::swizzle,
+            lispb::LanguageKeyword::world_position,
+            lispb::LanguageKeyword::object_position,
+            lispb::LanguageKeyword::pixel_normal,
+            lispb::LanguageKeyword::vertex_normal,
+            lispb::LanguageKeyword::camera_vector,
+            lispb::LanguageKeyword::camera_position,
+            lispb::LanguageKeyword::vertex_color,
+            lispb::LanguageKeyword::transform_position,
+            lispb::LanguageKeyword::scene_texture,
+            lispb::LanguageKeyword::shader_call,
+            lispb::LanguageKeyword::instanced_static_meshes,
+            lispb::LanguageKeyword::particle_sprites,
+            lispb::LanguageKeyword::color,
+            lispb::LanguageKeyword::class_,
+            lispb::LanguageKeyword::const_ref,
+            lispb::LanguageKeyword::public_,
+            lispb::LanguageKeyword::protected_,
+            lispb::LanguageKeyword::private_,
+            lispb::LanguageKeyword::type,
+            lispb::LanguageKeyword::type_ref,
+            lispb::LanguageKeyword::member,
+            lispb::LanguageKeyword::view_function,
+            lispb::LanguageKeyword::mutable_view_function,
+            lispb::LanguageKeyword::projections,
+            lispb::LanguageKeyword::cpp,
+            lispb::LanguageKeyword::s7,
+            lispb::LanguageKeyword::relation,
+            lispb::LanguageKeyword::control,
+            lispb::LanguageKeyword::setting,
+            lispb::LanguageKeyword::group,
+            lispb::LanguageKeyword::code,
+            lispb::LanguageKeyword::integer,
+            lispb::LanguageKeyword::floating_point,
+            lispb::LanguageKeyword::pointer,
+            lispb::LanguageKeyword::reference,
+            lispb::LanguageKeyword::module_,
+            lispb::LanguageKeyword::constant,
+            lispb::LanguageKeyword::type_set,
+            lispb::LanguageKeyword::emit,
+            lispb::LanguageKeyword::loc,
+            lispb::LanguageKeyword::method,
+            lispb::LanguageKeyword::uobject,
+            lispb::LanguageKeyword::left,
+            lispb::LanguageKeyword::right,
+            lispb::LanguageKeyword::top,
+            lispb::LanguageKeyword::bottom,
+            lispb::LanguageKeyword::center,
+            lispb::LanguageKeyword::sampler,
+            lispb::LanguageKeyword::line_length,
+            lispb::LanguageKeyword::indent_width,
+            lispb::LanguageKeyword::true_,
+            lispb::LanguageKeyword::false_,
+        },
+        PackedStrings{
+            "+\000-\000*\000/\000quote\000quasiquote\000unquote\000unquote-splicing\000let\000for/"
+            "list\000splice\000gensym\000define\000defmacro\000import\000export\000schema\000settin"
+            "gs-module\000umbrella-module\000kernel-module\000widget-class\000widget-"
+            "library\000material\000include\000lispb-project\000&rest\000project-path\000build-"
+            "path\000language-version\000project-root\000unreal-project-"
+            "root\000types\000imports\000output-root\000artifact\000material-"
+            "artifacts\000enum\000integer-scalar\000linear-quantized\000integer-varint\000fixed-"
+            "point\000mini-float\000optional-sentinel\000optional-presence-"
+            "bit\000record\000union\000struct\000facade\000tagged-"
+            "union\000native\000packed\000value\000reserved\000array\000nested\000ieee754-"
+            "binary16\000ieee754-binary32\000ieee754-"
+            "binary64\000unsigned\000signed\000zigzag\000none\000equality\000three-"
+            "way\000toggle\000choice\000float-range\000integer-range\000custom\000index_"
+            "into\000count_of\000offset_into\000discriminates\000contains\000member_"
+            "of\000quantises\000encoded_as\000references\000append-columns\000availability-"
+            "provider\000bias\000bind-access\000bit-order\000bit-width\000bits\000body\000byte-"
+            "order\000category\000case\000enum-accessor\000clipping\000comparison\000comparison-"
+            "noexcept\000const\000constexpr\000constraint-policy\000count\000custom-"
+            "row\000default\000definition-in-source\000definitions-in-"
+            "source\000dependencies\000device\000description\000display-name\000encoding\000enum-"
+            "array\000equivalent-accessor\000equivalent-constructor\000equivalent-"
+            "member\000equivalent-type\000exponent-bits\000export-specifier\000field-enum-"
+            "name\000field-mask-name\000finite\000fixed-schema\000form\000format\000fractional-"
+            "bits\000friend-kind\000friends\000generate-s7-reader\000generate-s7-writer\000s7-"
+            "writer-includes\000generate-member-names\000header\000header-"
+            "include\000headers\000helpers\000operators\000initializer\000inline\000inline-"
+            "members\000invalid-value\000layout\000layout-only\000mask-dimensions\000mask-"
+            "field\000max\000maximum\000method-access\000min\000minimum\000namespace\000native-"
+            "api\000nodiscard\000noexcept\000nonempty\000nonnegative\000nonzero\000options-"
+            "provider\000pass-"
+            "by\000positive\000prelude\000epilogue\000required\000requires\000reserved-"
+            "codes\000rounding\000s7-constructor\000s7-constructors\000s7-default\000s7-"
+            "exclude\000s7-name\000s7-positional\000s7-reader-includes\000s7-"
+            "tag\000sentinel\000serialized-name\000sign-bits\000significand-"
+            "bits\000source\000spelling\000static\000step\000storage\000suffix\000tag\000target-"
+            "name\000target-storage\000target-access\000template-parameters\000tooltip\000total-"
+            "bits\000trailing-return-type\000unit\000using-"
+            "declarations\000validation\000validation-dependencies\000pack\000groups\000contiguous-"
+            "groups\000ordering\000manual\000priority\000auto\000inc-pre\000inc-post\000dec-"
+            "pre\000dec-post\000to-string\000try-parse\000to-display-string\000to-serialized-"
+            "string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
+            "previous\000elements\000bytes\000little\000big\000lsb-first\000msb-"
+            "first\000shared\000keyboard-mouse\000controller\000reject\000clamp\000binary-"
+            "point\000range\000nearest-even\000toward-zero\000nan\000infinity\000negative-"
+            "infinity\000scalar\000out-of-place\000in-place\000map\000component-map\000output-"
+            "disjoint\000pairwise-"
+            "disjoint\000int32\000uint32\000float\000double\000operand\000component-"
+            "operand\000components\000output\000expression\000variants\000aliasing\000tests\000call"
+            "back\000factory\000existing\000function\000vbox\000hbox\000slot\000fill\000assign\000c"
+            "all\000params\000weight\000padding\000halign\000valign\000ui\000surface\000post-"
+            "process\000additive\000translucent\000opaque\000masked\000alpha-composite\000default-"
+            "lit\000unlit\000linear-color\000linear-grayscale\000world\000local\000post-process-"
+            "input0\000scene-depth\000asset\000domain\000blend\000shading\000two-sided\000disable-"
+            "depth-test\000usage\000adopt-existing\000opacity-mask-"
+            "clip\000parameter\000emissive\000opacity\000base-color\000opacity-mask\000world-"
+            "position-"
+            "offset\000float2\000float3\000float4\000lerp\000saturate\000time\000sin\000cos\000texc"
+            "oord\000per-instance-custom-data\000sample\000texture\000swizzle\000world-"
+            "position\000object-position\000pixel-normal\000vertex-normal\000camera-"
+            "vector\000camera-position\000vertex-color\000transform-position\000scene-"
+            "texture\000shader-call\000instanced-static-meshes\000particle-"
+            "sprites\000color\000class\000const-"
+            "ref\000public\000protected\000private\000type\000type-ref\000member\000view-"
+            "function\000mutable-view-"
+            "function\000projections\000cpp\000s7\000relation\000control\000setting\000group\000cod"
+            "e\000integer\000floating-point\000pointer\000reference\000module\000constant\000type-"
+            "set\000emit\000loc\000method\000uobject\000left\000right\000top\000bottom\000center"
+            "\000sampler\000line-length\000indent-width\000true\000false",
+            std::array<std::uint16_t, 359>{
+                0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
+                93,   100,  107,  114,  130,  146,  160,  173,  188,  197,  205,  219,  225,  238,
+                249,  266,  279,  299,  305,  313,  325,  334,  353,  358,  373,  390,  405,  417,
+                428,  446,  468,  475,  481,  488,  495,  508,  515,  522,  528,  537,  543,  550,
+                567,  584,  601,  610,  617,  624,  629,  638,  648,  655,  662,  674,  688,  695,
+                706,  715,  727,  741,  750,  760,  770,  781,  792,  807,  829,  834,  846,  856,
+                866,  871,  876,  887,  896,  901,  915,  924,  935,  955,  961,  971,  989,  995,
+                1006, 1014, 1035, 1057, 1070, 1077, 1089, 1102, 1111, 1122, 1142, 1165, 1183, 1199,
+                1213, 1230, 1246, 1262, 1269, 1282, 1287, 1294, 1310, 1322, 1330, 1349, 1368, 1387,
+                1409, 1416, 1431, 1439, 1447, 1457, 1469, 1476, 1491, 1505, 1512, 1524, 1540, 1551,
+                1555, 1563, 1577, 1581, 1589, 1599, 1610, 1620, 1629, 1638, 1650, 1658, 1675, 1683,
+                1692, 1700, 1709, 1718, 1727, 1742, 1751, 1766, 1782, 1793, 1804, 1812, 1826, 1845,
+                1852, 1861, 1877, 1887, 1904, 1911, 1920, 1927, 1932, 1940, 1947, 1951, 1963, 1978,
+                1992, 2012, 2020, 2031, 2052, 2057, 2076, 2087, 2111, 2116, 2123, 2141, 2150, 2157,
+                2166, 2171, 2179, 2188, 2196, 2205, 2215, 2225, 2243, 2264, 2285, 2292, 2302, 2313,
+                2328, 2337, 2343, 2350, 2354, 2364, 2374, 2381, 2396, 2407, 2414, 2420, 2433, 2439,
+                2452, 2464, 2468, 2477, 2495, 2502, 2515, 2524, 2528, 2542, 2558, 2576, 2582, 2589,
+                2595, 2602, 2610, 2628, 2639, 2646, 2657, 2666, 2675, 2681, 2690, 2698, 2707, 2716,
+                2721, 2726, 2731, 2736, 2743, 2748, 2755, 2762, 2770, 2777, 2784, 2787, 2795, 2808,
+                2817, 2829, 2836, 2843, 2859, 2871, 2877, 2890, 2907, 2913, 2919, 2939, 2951, 2957,
+                2964, 2970, 2978, 2988, 3007, 3013, 3028, 3046, 3056, 3065, 3073, 3084, 3097, 3119,
+                3126, 3133, 3140, 3145, 3154, 3159, 3163, 3167, 3176, 3201, 3208, 3216, 3224, 3239,
+                3255, 3268, 3282, 3296, 3312, 3325, 3344, 3358, 3370, 3394, 3411, 3417, 3423, 3433,
+                3440, 3450, 3458, 3463, 3472, 3479, 3493, 3515, 3527, 3531, 3534, 3543, 3551, 3559,
+                3565, 3570, 3578, 3593, 3601, 3611, 3618, 3627, 3636, 3641, 3645, 3652, 3660, 3665,
+                3671, 3675, 3682, 3689, 3697, 3709, 3722, 3727, 3733},
+        },
     },
 };
 } // namespace ioj
