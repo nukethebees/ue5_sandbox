@@ -75,9 +75,8 @@ SchemaAnalyzer::SchemaAnalyzer(lispb::Syntax& syntax)
 
 auto SchemaAnalyzer::optional_text_id(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::optional<lispb::StringId> {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
-    return value ? std::optional{syntax_.text_id(*value, name)} : std::nullopt;
+    return value ? std::optional{syntax_.text_id(*value, to_serialized_string(key))} : std::nullopt;
 }
 
 auto SchemaAnalyzer::analyze_export_specifier(lispb::Fields const& fields) -> lispb::StringId {
@@ -97,9 +96,9 @@ auto SchemaAnalyzer::analyze_export_specifier(lispb::Fields const& fields) -> li
 auto SchemaAnalyzer::optional_identifier(lispb::Fields const& fields,
                                          lispb::LanguageKeyword const key)
     -> std::optional<lispb::StringId> {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
-    return value ? std::optional{syntax_.identifier(*value, name)} : std::nullopt;
+    return value ? std::optional{syntax_.identifier(*value, to_serialized_string(key))}
+                 : std::nullopt;
 }
 
 auto SchemaAnalyzer::text_id_list(lispb::FormId const form, std::string_view const purpose)
@@ -134,17 +133,16 @@ auto SchemaAnalyzer::identifier_list(lispb::FormId const form, std::string_view 
 
 auto SchemaAnalyzer::text_id_list_or(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
-    return value ? text_id_list(*value, name) : std::vector<lispb::StringId>{};
+    return value ? text_id_list(*value, to_serialized_string(key)) : std::vector<lispb::StringId>{};
 }
 
 auto SchemaAnalyzer::identifier_list_or(lispb::Fields const& fields,
                                         lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
-    return value ? identifier_list(*value, name) : std::vector<lispb::StringId>{};
+    return value ? identifier_list(*value, to_serialized_string(key))
+                 : std::vector<lispb::StringId>{};
 }
 
 auto SchemaAnalyzer::unsigned_integer(lispb::FormId const form, std::string_view const purpose)
@@ -165,28 +163,28 @@ auto SchemaAnalyzer::packed_integer(lispb::FormId const form, std::string_view c
 
 auto SchemaAnalyzer::optional_text(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::optional<std::string> {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
     return !value.has_value() ? std::nullopt
-                              : std::optional<std::string>{std::string{syntax_.text(*value, name)}};
+                              : std::optional<std::string>{
+                                    std::string{syntax_.text(*value, to_serialized_string(key))}};
 }
 
 auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
     if (!value.has_value()) {
         return {};
     }
 
     if (syntax_.kind(*value) != lispb::TokenKind::raw_literal) {
-        return text_id_list(*value, name);
+        return text_id_list(*value, to_serialized_string(key));
     }
 
     if (syntax_.keyword(*value) != LanguageKeyword::cpp) {
-        syntax_.fail(
-            *value,
-            std::format("{} requires a #cpp raw literal; got #{}", name, syntax_.tag(*value)));
+        syntax_.fail(*value,
+                     std::format("{} requires a #cpp raw literal; got #{}",
+                                 to_serialized_string(key),
+                                 syntax_.tag(*value)));
     }
 
     if (syntax_.text(*value).empty()) {
@@ -199,9 +197,8 @@ auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, lispb::LanguageKe
 auto SchemaAnalyzer::boolean_or(lispb::Fields const& fields,
                                 lispb::LanguageKeyword const key,
                                 bool const fallback) -> bool {
-    auto const name{to_serialized_string(key)};
     auto const value{fields.optional(key)};
-    return value ? syntax_.evaluator().boolean(*value, name) : fallback;
+    return value ? syntax_.evaluator().boolean(*value, to_serialized_string(key)) : fallback;
 }
 
 auto SchemaAnalyzer::analyze_type_ref(Declarations& declarations, lispb::FormId const form)
@@ -749,11 +746,11 @@ auto SchemaAnalyzer::analyze_control(Declarations& declarations, lispb::FormId c
     auto const kind{
         syntax_.keyword(fields.positional(0), "setting control kind", is_schema_setting_control)};
     auto optional_number = [&](lispb::LanguageKeyword const key) -> std::optional<double> {
-        auto const name{to_serialized_string(key)};
         auto const value{fields.optional(key)};
         if (!value) {
             return std::nullopt;
         }
+        auto const name{to_serialized_string(key)};
         if (kind == lispb::LanguageKeyword::integer_range) {
             return syntax_.evaluator().bounded_integer(*value, name);
         }

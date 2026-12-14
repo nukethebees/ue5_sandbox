@@ -21,14 +21,14 @@ Fields::Fields(Syntax const& syntax,
                bool const allow_references)
     : syntax_{syntax}
     , form_{form} {
-    auto const expected_head{to_serialized_string(expected_keyword)};
     if (syntax_.head_keyword(form) != expected_keyword) {
-        syntax_.fail(syntax_.token_span(form), std::format("expected '{}' form", expected_head));
+        syntax_.fail(syntax_.token_span(form),
+                     std::format("expected '{}' form", to_serialized_string(expected_keyword)));
     }
     if (syntax_.children(form).size() < positionals + 1) {
         syntax_.fail(syntax_.token_span(form),
                      std::format("'{}' requires {} positional value{}",
-                                 expected_head,
+                                 to_serialized_string(expected_keyword),
                                  positionals,
                                  positionals == 1 ? "" : "s"));
     }
