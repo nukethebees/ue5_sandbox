@@ -1,20 +1,17 @@
 #include <ioj/sim/entities/entity_tables.h>
 
-#include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/missiles/missile_entities.h>
-#include <ioj/sim/turrets/turret_entity_data.h>
-#include <ioj/single_allocation/removal.h>
 
 #include <algorithm>
 #include <cassert>
-#include <functional>
+#include <utility>
 #include <vector>
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors{memory}
+    , ids_by_row_{make_enum_array<EntityType>(
+          [&memory] { return std::pmr::vector<EntityId>{&memory}; })}
     , motion_{memory, limits}
     , stationary_locations_{memory, limits}
     , turning_orientations_{memory, limits}
@@ -22,6 +19,11 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
     , team_agent_health_{memory}
     , team_agent_teams_{memory}
     , rows_by_id_(entity_identity_capacity, missing_row, &memory) {
+    auto const capacities{concurrent_capacities(limits)};
+    for (auto const type : EnumTraits<EntityType>::values) {
+        ids_by_row_[type].reserve(capacities[type]);
+    }
+
     team_agent_health_.set_num(team_agent_layout.capacity);
     team_agent_teams_.set_num(team_agent_layout.capacity);
 }
@@ -44,6 +46,7 @@ void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
         fixed_orientations_.append(type, ids.size());
     }
 
+    ids_by_row_[type].append_range(ids);
     auto const offset{entity_identity_offsets[type]};
     for (auto const id : ids) {
         assert(id.entity_type() == type && is_entity_identity_offset(id));
@@ -53,88 +56,77 @@ void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
     }
 }
 
-auto EntityTables::retire(EntityType type,
-                          std::span<EntityId const> ids,
-                          std::span<EntityId const> victims,
-                          std::pmr::memory_resource& scratch) -> std::pmr::vector<std::uint32_t> {
-    assert(locations(type).num() == ids.size());
-    assert(!(is_turning(type) || is_fixed_orientation(type)) ||
-           orientations(type).num() == ids.size());
+auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bool {
+    if (victims.empty()) {
+        return true;
+    }
 
-    auto const size{static_cast<std::uint32_t>(ids.size())};
-    auto const offset{entity_identity_offsets[type]};
-    std::pmr::vector<std::uint32_t> removed{&scratch};
-    removed.reserve(victims.size());
+    auto const type{victims.front().entity_type()};
+    if (!is_moving(type) && !is_stationary(type)) {
+        return false;
+    }
 
+    auto const dense{ids(type)};
+    auto const lookup{rows(type)};
+    auto const end{victims.end()};
+    for (auto it{victims.begin()}; it != end; ++it) {
+        auto const id{*it};
+        if (id.entity_type() != type || !is_entity_identity_offset(id)) {
+            return false;
+        }
+        auto const row{lookup[id.index()]};
+        if (row >= dense.size() || dense[row] != id || std::find(victims.begin(), it, id) != it) {
+            return false;
+        }
+    }
+    return true;
+}
+
+template <EntityType Type>
+void EntityTables::remove_kind(std::span<EntityId const> victims) {
+    auto& dense{ids_by_row_[Type]};
+    auto lookup{std::span{rows_by_id_}.subspan(entity_identity_offsets[Type],
+                                               entity_lifetime_capacities[Type])};
     for (auto const id : victims) {
-        assert(id.entity_type() == type);
-        auto& row{rows_by_id_[offset + id.index()]};
-        assert(row < size && ids[row] == id);
-        removed.push_back(row);
-        row = missing_row;
+        auto const row{lookup[id.index()]};
+        if constexpr (is_moving(Type)) {
+            motion_.remove_at_swap(Type, row);
+        } else {
+            stationary_locations_.remove_at_swap(Type, row);
+        }
+        if constexpr (is_turning(Type)) {
+            turning_orientations_.remove_at_swap(Type, row);
+        } else if constexpr (is_fixed_orientation(Type)) {
+            fixed_orientations_.remove_at_swap(Type, row);
+        }
+
+        auto const moved{dense.back()};
+        dense[row] = moved;
+        lookup[moved.index()] = row;
+        dense.pop_back();
+        lookup[id.index()] = missing_row;
     }
-    std::ranges::sort(removed, std::greater{});
+}
 
-    if (is_moving(type)) {
-        motion_.remove_at_swap(type, removed);
-    } else {
-        stationary_locations_.remove_at_swap(type, removed);
+void EntityTables::remove(std::span<EntityId const> victims) {
+    assert(valid_removals(victims));
+    if (victims.empty()) {
+        return;
     }
-
-    if (is_turning(type)) {
-        turning_orientations_.remove_at_swap(type, removed);
-    } else if (is_fixed_orientation(type)) {
-        fixed_orientations_.remove_at_swap(type, removed);
+    switch (victims.front().entity_type()) {
+        using enum EntityType;
+        case Fighter:
+            return remove_kind<Fighter>(victims);
+        case CapitalShip:
+            return remove_kind<CapitalShip>(victims);
+        case Turret:
+            return remove_kind<Turret>(victims);
+        case Missile:
+            return remove_kind<Missile>(victims);
+        case Mine:
+            return remove_kind<Mine>(victims);
+        default:
+            std::unreachable();
     }
-
-    soa_storage_detail::for_each_removal_run(
-        size, removed, [&](auto destination, auto source, auto count) {
-            for (std::uint32_t i{}; i < count; ++i) {
-                rows_by_id_[offset + ids[source + i].index()] = destination + i;
-            }
-        });
-
-    return removed;
-}
-
-void EntityTables::remove_fighters(FighterEntityData& owner,
-                                   std::span<EntityId const> ids,
-                                   std::pmr::memory_resource& scratch) {
-    auto const removed{retire(EntityType::Fighter, owner.entity_ids(), ids, scratch)};
-    owner.remove_at_swap(removed);
-}
-
-void EntityTables::remove_capitals(CapitalEntityData& owner,
-                                   std::span<EntityId const> ids,
-                                   std::pmr::memory_resource& scratch) {
-    auto const removed{retire(EntityType::CapitalShip, owner.entity_ids(), ids, scratch)};
-    owner.remove_at_swap(removed);
-}
-
-void EntityTables::remove_turrets(TurretEntityData& owner,
-                                  std::span<EntityId const> ids,
-                                  std::pmr::memory_resource& scratch) {
-    auto const removed{retire(EntityType::Turret, owner.entity_ids(), ids, scratch)};
-    owner.remove_at_swap(removed);
-}
-
-void EntityTables::remove_missiles(MissileEntities& owner,
-                                   std::span<EntityId const> ids,
-                                   std::pmr::memory_resource& scratch) {
-    auto const removed{retire(EntityType::Missile, owner.entity_ids(), ids, scratch)};
-    owner.remove_at_swap(removed);
-}
-
-void EntityTables::remove_mines(std::pmr::vector<EntityId>& mine_ids,
-                                std::span<EntityId const> victims,
-                                std::pmr::memory_resource& scratch) {
-    auto const removed{retire(EntityType::Mine, mine_ids, victims, scratch)};
-    soa_storage_detail::for_each_removal_run(
-        static_cast<std::uint32_t>(mine_ids.size()),
-        removed,
-        [&](auto destination, auto source, auto count) {
-            std::copy_n(mine_ids.begin() + source, count, mine_ids.begin() + destination);
-        });
-    mine_ids.resize(mine_ids.size() - removed.size());
 }
 } // namespace ioj::sim

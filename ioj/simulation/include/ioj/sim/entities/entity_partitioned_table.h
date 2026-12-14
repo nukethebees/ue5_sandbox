@@ -7,7 +7,6 @@
 #include <ioj/sim/entities/motion_columns.h>
 #include <ioj/sim/entities/stationary_locations_columns.h>
 #include <ioj/sim/entities/turning_orientations_columns.h>
-#include <ioj/single_allocation/removal.h>
 
 #include <cassert>
 #include <cstddef>
@@ -50,14 +49,13 @@ class EntityPartitionedTable {
         return first;
     }
 
-    void remove_at_swap(EntityType type, std::span<std::uint32_t const> removed) {
+    void remove_at_swap(EntityType type, std::uint32_t row) {
         auto& chunk{chunks_[type]};
-        soa_storage_detail::for_each_removal_run(
-            chunk.size, removed, [&](auto destination, auto source, auto count) {
-                columns_.copy_elements(
-                    chunk.offset + destination, columns_, chunk.offset + source, count);
-            });
-        chunk.size -= static_cast<std::uint32_t>(removed.size());
+        assert(row < chunk.size);
+        auto const tail{--chunk.size};
+        if (row != tail) {
+            columns_.copy_elements(chunk.offset + row, columns_, chunk.offset + tail, 1);
+        }
     }
 
   private:

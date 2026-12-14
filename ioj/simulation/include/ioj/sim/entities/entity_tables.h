@@ -15,10 +15,6 @@
 
 namespace ioj::sim {
 class EntityLedger;
-struct FighterEntityData;
-struct CapitalEntityData;
-struct TurretEntityData;
-struct MissileEntities;
 
 struct EntityTables {
     static constexpr auto missing_row{std::numeric_limits<std::uint32_t>::max()};
@@ -66,29 +62,16 @@ struct EntityTables {
 
     void append(EntityType type, std::span<EntityId const> ids);
 
-    void remove_fighters(FighterEntityData& owner,
-                         std::span<EntityId const> ids,
-                         std::pmr::memory_resource& scratch);
-    void remove_capitals(CapitalEntityData& owner,
-                         std::span<EntityId const> ids,
-                         std::pmr::memory_resource& scratch);
-    void remove_turrets(TurretEntityData& owner,
-                        std::span<EntityId const> ids,
-                        std::pmr::memory_resource& scratch);
-    void remove_missiles(MissileEntities& owner,
-                         std::span<EntityId const> ids,
-                         std::pmr::memory_resource& scratch);
-    void remove_mines(std::pmr::vector<EntityId>& mine_ids,
-                      std::span<EntityId const> victims,
-                      std::pmr::memory_resource& scratch);
+    auto ids(EntityType type) const -> std::span<EntityId const> { return ids_by_row_[type]; }
+    void remove(std::span<EntityId const> victims);
 
     tasks::ExecutorTable executors;
   private:
-    auto retire(EntityType type,
-                std::span<EntityId const> ids,
-                std::span<EntityId const> victims,
-                std::pmr::memory_resource& scratch) -> std::pmr::vector<std::uint32_t>;
+    auto valid_removals(std::span<EntityId const> victims) const -> bool;
+    template <EntityType Type>
+    void remove_kind(std::span<EntityId const> victims);
 
+    EnumArray<std::pmr::vector<EntityId>, EntityType> ids_by_row_;
     MotionTable motion_;
     StationaryLocationsTable stationary_locations_;
     TurningOrientationsTable turning_orientations_;
