@@ -98,8 +98,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
     SANDBOX_PROFILE_SCOPE("fighters::Sim::spawn");
 
     auto const n_cur{num_instances()};
-    auto const available{
-        inputs.entity_tables.available(EntityType::Fighter, inputs.ledger.issued_counts())};
+    auto const available{inputs.entity_tables.available(EntityType::Fighter, inputs.ledger)};
     auto const n_new{std::min(requested.num(), available)};
     if (!n_new) {
         return {};

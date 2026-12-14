@@ -61,8 +61,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
     SANDBOX_PROFILE_SCOPE("turrets::Sim::register_turrets");
     assert(is_preparation_mutation_allowed(context.clock));
     requested.validate();
-    auto const available{
-        context.tables.available(EntityType::Turret, context.ledger.issued_counts())};
+    auto const available{context.tables.available(EntityType::Turret, context.ledger)};
     auto const n_to_add{std::min(requested.num(), available)};
     auto const spawn_data{requested.slice(0, n_to_add)};
     if (n_to_add == 0) {

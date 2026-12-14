@@ -1,6 +1,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 
 #include <ioj/sim/capital_ships/capital_entity_data.h>
+#include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
 #include <ioj/sim/missiles/missile_entities.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
@@ -14,42 +15,41 @@
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors{memory}
-    , concurrent_capacities_{concurrent_capacities(limits)}
-    , motion_{memory}
-    , stationary_locations_{memory}
-    , turning_orientations_{memory}
-    , fixed_orientations_{memory}
+    , motion_{memory, limits}
+    , stationary_locations_{memory, limits}
+    , turning_orientations_{memory, limits}
+    , fixed_orientations_{memory, limits}
     , hull_health_{memory}
     , hull_teams_{memory}
     , rows_by_id_(entity_identity_capacity, missing_row, &memory) {
-
-    auto const allocate{[&](auto& table, auto& offsets, auto const& types) {
-        std::uint32_t capacity{};
-        for (auto const type : types) {
-            offsets[type] = capacity;
-            capacity += concurrent_capacities_[type];
-        }
-        table.set_num(capacity);
-    }};
-
-    allocate(motion_, location_offsets_, entity_type_moving_values);
-    allocate(stationary_locations_, location_offsets_, entity_type_stationary_values);
-    allocate(turning_orientations_, orientation_offsets_, entity_type_turning_values);
-    allocate(fixed_orientations_, orientation_offsets_, entity_type_fixed_orientation_values);
     hull_health_.set_num(hull_layout.capacity);
     hull_teams_.set_num(hull_layout.capacity);
 }
 
+auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
+    assert(is_moving(type) || is_stationary(type));
+    auto const slots{is_moving(type) ? motion_.available(type)
+                                     : stationary_locations_.available(type)};
+    return std::min(slots, entity_lifetime_capacities[type] - ledger.issued_counts()[type]);
+}
+
 void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
-    auto& size{live_counts_[type]};
-    assert(type != EntityType::PlayerShip && ids.size() <= concurrent_capacities_[type] - size);
+    assert(is_moving(type) || is_stationary(type));
+    auto next_row{is_moving(type) ? motion_.append(type, ids.size())
+                                  : stationary_locations_.append(type, ids.size())};
+
+    if (is_turning(type)) {
+        turning_orientations_.append(type, ids.size());
+    } else if (is_fixed_orientation(type)) {
+        fixed_orientations_.append(type, ids.size());
+    }
 
     auto const offset{entity_identity_offsets[type]};
     for (auto const id : ids) {
         assert(id.entity_type() == type && is_entity_identity_offset(id));
         auto& row{rows_by_id_[offset + id.index()]};
         assert(row == missing_row);
-        row = size++;
+        row = next_row++;
     }
 }
 
@@ -71,8 +71,11 @@ auto EntityTables::retire(EntityType type,
                           std::span<EntityId const> ids,
                           std::span<EntityId const> victims,
                           std::pmr::memory_resource& scratch) -> std::pmr::vector<std::uint32_t> {
-    auto& size{live_counts_[type]};
-    assert(size == ids.size());
+    assert(locations(type).num() == ids.size());
+    assert(!(is_turning(type) || is_fixed_orientation(type)) ||
+           orientations(type).num() == ids.size());
+
+    auto const size{static_cast<std::uint32_t>(ids.size())};
     auto const offset{entity_identity_offsets[type]};
     std::pmr::vector<std::uint32_t> removed{&scratch};
     removed.reserve(victims.size());
@@ -86,28 +89,25 @@ auto EntityTables::retire(EntityType type,
     }
     std::ranges::sort(removed, std::greater{});
 
-    // Apply the owner's swap runs within this type's fixed ranges.
+    if (is_moving(type)) {
+        motion_.remove_at_swap(type, removed);
+    } else {
+        stationary_locations_.remove_at_swap(type, removed);
+    }
+
+    if (is_turning(type)) {
+        turning_orientations_.remove_at_swap(type, removed);
+    } else if (is_fixed_orientation(type)) {
+        fixed_orientations_.remove_at_swap(type, removed);
+    }
+
     soa_storage_detail::for_each_removal_run(
         size, removed, [&](auto destination, auto source, auto count) {
-            auto const move_rows{[&](auto& table, std::uint32_t base) {
-                table.copy_elements(base + destination, table, base + source, count);
-            }};
-            if (is_moving(type)) {
-                move_rows(motion_, location_offsets_[type]);
-            } else {
-                move_rows(stationary_locations_, location_offsets_[type]);
-            }
-            if (is_turning(type)) {
-                move_rows(turning_orientations_, orientation_offsets_[type]);
-            } else if (is_fixed_orientation(type)) {
-                move_rows(fixed_orientations_, orientation_offsets_[type]);
-            }
             for (std::uint32_t i{}; i < count; ++i) {
                 rows_by_id_[offset + ids[source + i].index()] = destination + i;
             }
         });
 
-    size -= static_cast<std::uint32_t>(removed.size());
     return removed;
 }
 
@@ -149,6 +149,6 @@ void EntityTables::remove_mines(std::pmr::vector<EntityId>& mine_ids,
         [&](auto destination, auto source, auto count) {
             std::copy_n(mine_ids.begin() + source, count, mine_ids.begin() + destination);
         });
-    mine_ids.resize(live_counts_[EntityType::Mine]);
+    mine_ids.resize(mine_ids.size() - removed.size());
 }
 } // namespace ioj::sim

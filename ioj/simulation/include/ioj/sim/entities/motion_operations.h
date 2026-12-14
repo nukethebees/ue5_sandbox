@@ -1,8 +1,7 @@
 #pragma once
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
-#include <ioj/sim/entities/motion_table.h>
-#include <ioj/sim/entities/turning_orientations_table.h>
+#include <ioj/sim/entities/spatial_table.h>
 
 #include <algorithm>
 #include <cmath>

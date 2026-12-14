@@ -17,8 +17,8 @@ void Mines::initialise(std::span<Vector3f const> positions,
                        EntityLedger& ledger,
                        EntityTables& tables) {
 
-    auto const count{static_cast<std::uint32_t>(std::min<std::size_t>(
-        positions.size(), tables.available(EntityType::Mine, ledger.issued_counts())))};
+    auto const count{static_cast<std::uint32_t>(
+        std::min<std::size_t>(positions.size(), tables.available(EntityType::Mine, ledger)))};
     entity_ids_.resize(count);
     ledger.record_spawns(EntityType::Mine, entity_ids_);
     tables.append(EntityType::Mine, entity_ids_);

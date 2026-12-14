@@ -68,8 +68,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
                          SpawnContext const context,
                          EntityFrameChanges& changes) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
-    auto const available{
-        context.tables.available(EntityType::CapitalShip, context.ledger.issued_counts())};
+    auto const available{context.tables.available(EntityType::CapitalShip, context.ledger)};
     auto const n_to_add{std::min(requested.num(), available)};
     auto const spawn_data{requested.slice(0, n_to_add)};
     if (n_to_add == 0) {

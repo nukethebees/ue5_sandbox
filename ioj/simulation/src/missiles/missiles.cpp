@@ -24,8 +24,7 @@ Missiles::Missiles(std::pmr::memory_resource& memory,
     , launches_{memory} {}
 
 void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
-    auto const count{
-        std::min(launches_.num(), tables.available(EntityType::Missile, ledger.issued_counts()))};
+    auto const count{std::min(launches_.num(), tables.available(EntityType::Missile, ledger))};
     if (!count) {
         launches_.reset();
         return;
