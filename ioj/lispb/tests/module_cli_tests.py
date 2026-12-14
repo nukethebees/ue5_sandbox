@@ -45,12 +45,9 @@ class ModuleTests(unittest.TestCase):
             (export player max-players template publish records)
         """)
         self.write("foo", "(import records player max-players template)")
-        self.invoke("--compile", "foo", "--depfile", "foo.d")
+        self.invoke("--compile", "foo")
         self.assertTrue((self.root / "Player.h").is_file())
         self.assertFalse((self.root / "Example.h").exists())
-        deps = (self.root / "foo.d").read_text()
-        for path in ["project.lispb", "records", "foo"]:
-            self.assertIn(path, deps)
         self.write("foo", """
             (import records publish records max-players)
             (define template 12)
@@ -61,14 +58,14 @@ class ModuleTests(unittest.TestCase):
                 (record Counts (member data int :count ,max-players) (projections (cpp)))))
             (number)
         """)
-        expansion = self.invoke("--expand", "foo")
-        for value in ["Private", "Caller", "Example.h", "4"]:
-            self.assertIn(value, expansion)
         self.invoke("--compile", "foo")
+        self.assertTrue((self.root / "Example.h").is_file())
+        self.assertIn("Private", (self.root / "Mix.h").read_text())
+        self.assertIn("Caller", (self.root / "Mix.h").read_text())
         self.assertTrue((self.root / "Example.h").is_file())
         self.assertIn("4", (self.root / "Counts.h").read_text())
         self.write("foo", "(import records base)")
-        self.invoke("--validate", "foo", error="does not export")
+        self.invoke("--compile", "foo", error="does not export")
 
     def test_diamond_and_last_owner(self):
         self.project("""
@@ -123,7 +120,7 @@ class ModuleTests(unittest.TestCase):
         ]:
             with self.subTest(purpose=purpose):
                 self.write("values", f'(schema s :header "S.h" {form})')
-                self.invoke("--validate", "values", error=f"{purpose} must be in the range 1..64")
+                self.invoke("--compile", "values", error=f"{purpose} must be in the range 1..64")
 
     def test_overlapping_output_roots(self):
         self.project('(module a "a") (module b "b" :output-root (project-path "subdir"))')
@@ -135,16 +132,16 @@ class ModuleTests(unittest.TestCase):
 
     def test_bad_graphs_and_definitions(self):
         self.project('(module a "a" :imports (b)) (module b "b" :imports (a))')
-        self.invoke("--validate", "a", error="a -> b -> a")
+        self.invoke("--compile", "a", error="a -> b -> a")
         self.project('(module a "a" :imports (b))')
-        self.invoke("--validate", "a", error="unknown module dependency")
+        self.invoke("--compile", "a", error="unknown module dependency")
         self.project('(module a "a") (module b "./a")')
-        self.invoke("--validate", "a", error="duplicate module file")
+        self.invoke("--compile", "a", error="duplicate module file")
         self.project('(module a "a") (module b "b")')
         self.write("a", "(import b x)")
-        self.invoke("--validate", "a", error="direct manifest dependency")
+        self.invoke("--compile", "a", error="direct manifest dependency")
         self.write("a", "(define x y) (define y x)")
-        self.invoke("--validate", "a", error="cyclic definition")
+        self.invoke("--compile", "a", error="cyclic definition")
         self.write("a", '(schema a :header "A.h") (schema b :header "A.h")')
         self.invoke("--compile", "a", error="uplicate")
         self.assertFalse((self.root / "A.h").exists())

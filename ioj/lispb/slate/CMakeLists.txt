@@ -15,7 +15,7 @@ add_test(NAME slate-codegen-tests COMMAND slate-codegen-tests)
 set_tests_properties(slate-codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 
 set(SLATE_COMPILE_FIXTURE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile")
-set(SLATE_COMPILE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/compile-generated")
+set(SLATE_COMPILE_OUTPUT "${SLATE_COMPILE_FIXTURE}/generated")
 set(SLATE_COMPILE_HEADERS
   "${SLATE_COMPILE_OUTPUT}/CompileSmoke/Widgets.slate.generated.h"
   "${SLATE_COMPILE_OUTPUT}/CompileSmoke/Host.slate.generated.h"
@@ -23,9 +23,6 @@ set(SLATE_COMPILE_HEADERS
 add_custom_command(
   OUTPUT ${SLATE_COMPILE_HEADERS}
   COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb" --compile slate-compile-fixture
-    --build-root "${CMAKE_BINARY_DIR}"
-    --depfile "${CMAKE_CURRENT_BINARY_DIR}/slate-compile-fixture.d"
-  DEPFILE "${CMAKE_CURRENT_BINARY_DIR}/slate-compile-fixture.d"
   DEPENDS lispb-executable
     "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
     "${SLATE_COMPILE_FIXTURE}/widgets.lispb"
@@ -43,16 +40,6 @@ ioj_enable_warnings(slate-generated-compile-tests CODEGEN)
 add_dependencies(slate-codegen-tests slate-generated-compile-tests)
 add_test(NAME SlateGeneratedCompileSmoke COMMAND slate-generated-compile-tests)
 set_tests_properties(SlateGeneratedCompileSmoke PROPERTIES LABELS "unit;all;ioj;codegen")
-
-add_test(NAME SlateExpandCli
-  COMMAND "${CMAKE_COMMAND}"
-    "-DSLATEC=$<TARGET_FILE:lispb-executable>"
-    "-DFIXTURE=${SLATE_COMPILE_FIXTURE}"
-    "-DPROJECT_FILE=${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    "-DBUILD_ROOT=${CMAKE_BINARY_DIR}"
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/expand_cli.cmake"
-)
-set_tests_properties(SlateExpandCli PROPERTIES LABELS "unit;all;ioj;codegen")
 
 set(slate_code_modules
   slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select

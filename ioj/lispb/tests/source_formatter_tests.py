@@ -14,26 +14,22 @@ class FormatterTests(unittest.TestCase):
         self.root = Path(directory.name)
 
     def fmt(self, *args, status=0):
-        completed = subprocess.run([EXECUTABLE, "fmt", *args], cwd=self.root, capture_output=True)
+        completed = subprocess.run([EXECUTABLE, "fmt", "all", *args], cwd=self.root, capture_output=True)
         self.assertEqual(completed.returncode, status, completed)
         return completed
 
-    def test_recursive_layout_and_check(self):
+    def test_layout_and_idempotence(self):
         directory = self.root / "sub"
         directory.mkdir()
         source = directory / "input.lispb"
         source.write_bytes(b'(record   Foo :value (item   x) :other 0x001)\n\n\n(short   expr); keep\n')
         (self.root / ".lispb-format").write_text("(format :line-length 0x18 :indent-width 0b11)")
         (directory / ".lispb-format").write_text("(invalid)")
-        before = source.read_bytes()
-        self.fmt("--check", ".", status=1)
-        self.assertEqual(source.read_bytes(), before)
-        self.fmt(".")
+        self.fmt(source)
         self.assertEqual(source.read_bytes(),
                          b'(record Foo\n   :value (item x)\n   :other 0x001)\n\n(short expr) ; keep\n')
         timestamp = source.stat().st_mtime_ns
-        self.fmt("--check", ".")
-        self.fmt(".")
+        self.fmt(source)
         self.assertEqual(source.stat().st_mtime_ns, timestamp)
 
     def test_long_import(self):
@@ -43,14 +39,12 @@ class FormatterTests(unittest.TestCase):
         self.fmt(source)
         self.assertEqual(source.read_text(),
                          "(import provider\n  first\n  second\n  third)\n(import other single)\n")
-        self.fmt("--check", source)
 
     def test_reader_prefixes_round_trip(self):
         source = self.root / "quote.lispb"
         source.write_text("(expression   `(/ input ,(* 2 4)))\n(quote 'name)\n")
         self.fmt(source)
         self.assertEqual(source.read_text(), "(expression `(/ input ,(* 2 4)))\n(quote 'name)\n")
-        self.fmt("--check", source)
 
     def test_literals_and_comments(self):
         source = self.root / "test.lispb"
@@ -59,7 +53,6 @@ class FormatterTests(unittest.TestCase):
         source.write_bytes(b'(one  ; comment   \n ; documentation\n\n :value '+literal+b' :code '+raw+b' ; final\n)')
         self.fmt(source)
         self.assertEqual(source.read_bytes(), b'(one ; comment\n  ; documentation\n\n  :value '+literal+b'\n  :code '+raw+b' ; final\n)\n')
-        self.fmt(source, "--check")
 
     def test_embedded(self):
         path = self.root / "example.cpp"
@@ -68,14 +61,12 @@ class FormatterTests(unittest.TestCase):
                   b'auto other = R"x(R"lispb( ( x ) )lispb")x";\r\n')
         block = b'    auto data = u8R"lispb(\r\n( foo   bar )\r\n)lispb";\r\n'
         path.write_bytes(prefix + block)
-        self.fmt("cpp", "--check", ".", status=1)
-        self.fmt("all", ".")
+        self.fmt(path)
         expected = prefix + b'    auto data = u8R"lispb(\r\n      (foo bar)\r\n    )lispb";\r\n'
         self.assertEqual(path.read_bytes(), expected)
-        self.fmt("cpp", path, "--check")
         broken = block + b'auto invalid = R"lispb(()lispb";'
         path.write_bytes(broken)
-        self.assertIn(b"example.cpp:4:", self.fmt("cpp", path, status=2).stderr)
+        self.assertIn(b"example.cpp:4:", self.fmt(path, status=2).stderr)
         self.assertEqual(path.read_bytes(), broken)
 
     def test_invalid_configuration(self):
@@ -100,16 +91,13 @@ class FormatterTests(unittest.TestCase):
         project = self.root / "project.lispb"
         project.write_text('(lispb-project :language-version 2 :project-root "." '
                            '(module widgets "widgets.lispb" '
-                           ':output-root (build-path "generated")))')
+                           ':output-root (project-path "generated")))')
         source = self.root / "widgets.lispb"
-        source.write_text('(widget-library Test::Widgets (function  empty (params) '
+        source.write_text('(widget-class Test::Widgets (function  empty (params) '
                           '; empty widget\n (::Test::Widget)))')
-        command = [EXECUTABLE, project, "--expand", "widgets"]
-        before = subprocess.check_output(command, cwd=self.root)
-        self.fmt("--check", source, status=1)
-        self.fmt(".")
-        self.assertEqual(subprocess.check_output(command, cwd=self.root), before)
-        self.fmt("--check", ".")
+        subprocess.check_call([EXECUTABLE, project, "--compile", "widgets"], cwd=self.root)
+        self.fmt(source)
+        subprocess.check_call([EXECUTABLE, project, "--check", "widgets"], cwd=self.root)
 
 
 if __name__ == "__main__":

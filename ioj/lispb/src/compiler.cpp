@@ -4,8 +4,6 @@
 #include "slate/lowering.h"
 #include "slate/semantic_analysis.h"
 
-#include "lispb/rooted_path.h"
-#include <lispb/format_expansion.h>
 #include <lispb/generator.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
@@ -153,7 +151,6 @@ struct SelectedDeclaration {
 struct EntryForms {
     std::vector<SelectedDeclaration> declarations;
     std::vector<SelectedDeclaration> registry;
-    std::vector<std::filesystem::path> dependencies;
 };
 
 auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModuleId entry)
@@ -169,7 +166,6 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
         auto display{path.lexically_relative(project.root)};
         auto file{syntax.sources().load(path, display.generic_string())};
         auto roots{lispb::read_forms(syntax, file)};
-        result.dependencies.push_back(path);
         std::vector<lispb::FormId> body;
         std::vector<lispb::FormId> export_names;
         std::vector<SelectedDeclaration> selected;
@@ -244,17 +240,12 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
 }
 }
 
-auto Compiler::analyze(Project const& project,
-                       ProjectModuleId const target,
-                       std::filesystem::path const& build_root) -> CompiledTarget& {
+auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> CompiledTarget& {
     reset_compilation();
     TemporaryStringScope temporary_strings{storage_.strings};
-    auto& compilation{output_.compilation};
-    auto const output{resolve(project.output_path(target), project.root, build_root)};
-    compilation.dependencies.append_range(project.dependencies);
+    auto const output{project.output_path(target)};
     auto& syntax{storage_.syntax};
     auto selected{evaluate_entry(syntax, project, target)};
-    compilation.dependencies.append_range(selected.dependencies);
     SchemaAnalyzer schemas{syntax};
     for (auto declaration : selected.registry) {
         auto form{syntax.evaluator().binding(declaration.binding).form};
@@ -327,7 +318,7 @@ auto Compiler::analyze(Project const& project,
         auto const module{ProjectModuleId{index}};
         output_.publication.entry_registries.emplace(
             project.module_name(module), project.strings().view(project.registry(module)));
-        auto root{resolve(project.output_path(module), project.root, build_root)};
+        auto root{project.output_path(module)};
         if (!std::ranges::contains(output_.publication.output_roots, root)) {
             output_.publication.output_roots.push_back(std::move(root));
         }
@@ -392,29 +383,14 @@ auto Compiler::generate() -> CompiledTarget& {
         compilation.add_text(documentation_path_, scheme_reference(types_, documentation_records_));
         compilation.owners.push_back(std::format("{} :artifact", output_.publication.entry));
     }
-    compilation.dependencies = std::move(output_.compilation.dependencies);
     output_.compilation = std::move(compilation);
     return output_;
 }
 
-auto Compiler::compile(Project const& project,
-                       ProjectModuleId target,
-                       std::filesystem::path const& build_root) -> CompiledTarget& {
-    analyze(project, target, build_root);
+auto Compiler::compile(Project const& project, ProjectModuleId target) -> CompiledTarget& {
+    analyze(project, target);
     lower();
     return generate();
-}
-
-auto Compiler::expand(Project const& project, ProjectModuleId const target) -> std::string {
-    reset_compilation();
-    TemporaryStringScope temporary_strings{storage_.strings};
-    auto& syntax{storage_.syntax};
-    auto selected{evaluate_entry(syntax, project, target)};
-    std::vector<lispb::FormId> forms;
-    for (auto declaration : selected.declarations) {
-        forms.push_back(syntax.evaluator().binding(declaration.binding).form);
-    }
-    return lispb::format_expansion(syntax, syntax.range(forms));
 }
 
 } // namespace lispb

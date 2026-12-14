@@ -3,7 +3,6 @@
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/project_tables.h>
-#include <lispb/rooted_path.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/source_span.h>
 
@@ -28,7 +27,6 @@ class Project {
     Project(Project&&) noexcept = default;
     auto operator=(Project&&) noexcept -> Project& = default;
 
-    std::vector<std::filesystem::path> dependencies;
     DocumentationOutputs documentation;
     std::vector<StringId> documentation_roots;
     std::filesystem::path root;
@@ -40,13 +38,13 @@ class Project {
     }
     auto registry(ProjectModuleId id) const -> StringId { return modules_.registries()[id.value]; }
     auto module_name(ProjectModuleId id) const -> std::string_view;
-    auto output_path(ProjectModuleId id) const -> RootedPath;
+    auto output_path(ProjectModuleId id) const -> std::filesystem::path;
     auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
     auto closure(ProjectModuleId entry) const -> std::vector<ProjectModuleId>;
     auto append(StringId name,
                 std::filesystem::path source,
                 StringId registry,
-                RootedPath const& output,
+                std::filesystem::path const& output,
                 std::span<StringId const> imports) -> ProjectModuleId;
     void resolve();
   private:

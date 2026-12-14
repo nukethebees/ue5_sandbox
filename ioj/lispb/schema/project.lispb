@@ -98,7 +98,6 @@
       (project "lispb-project" (reserved_macro_name))
       (rest "&rest" (reserved_macro_name))
       (project_path "project-path" ())
-      (build_path "build-path" ())
       (language_version "language-version" (project_properties))
       (project_root "project-root" (project_properties))
       (types "types" (project_module_properties))
@@ -357,7 +356,6 @@
     (member names array @string_id)
     (member registries array @string_id)
     (member imports array @handle_range)
-    (member output_bases array @language_keyword_type)
     (member output_paths array @string_id))
   (struct DocumentationOutputs
     (member targets array @project_module_id)

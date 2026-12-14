@@ -7,140 +7,38 @@
 #include <lispb/project_loader.h>
 #include <lispb/syntax/source_error.h>
 
-#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <format>
-#include <optional>
 #include <print>
 #include <stdexcept>
-#include <string>
 #include <string_view>
-#include <vector>
-
-namespace {
-
-namespace fs = std::filesystem;
-
-enum class Action : std::uint8_t { generate, check, validate, expand };
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct Arguments {
-    Action action;
-    std::string target;
-    fs::path project{"lispb/project.lispb"};
-    fs::path build_root{fs::current_path()};
-    std::optional<fs::path> depfile;
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-void print_usage(std::FILE* stream) {
-    std::print(stream,
-               "usage: lispb <project.lispb> --<compile|check|validate|expand> <module> "
-               "[--build-root <directory>] [--depfile <file>]\n");
-    std::print(stream, "usage: lispb fmt [cpp|all] [--check] <path>\n");
-}
-
-auto parse_action(std::string_view const value) -> Action {
-    if (value == "--compile") {
-        return Action::generate;
-    }
-    if (value == "--check") {
-        return Action::check;
-    }
-    if (value == "--validate") {
-        return Action::validate;
-    }
-    if (value == "--expand") {
-        return Action::expand;
-    }
-    throw std::invalid_argument{std::format("Unknown action: {}", value)};
-}
-
-auto parse_arguments(int const argc, char const* const* const argv) -> Arguments {
-    if (argc < 4 || std::string_view{argv[3]}.starts_with("--")) {
-        throw std::invalid_argument{"Expected a manifest, action and module name"};
-    }
-    Arguments result{.action = parse_action(argv[2]), .target = argv[3], .project = argv[1]};
-    std::vector<std::string_view> seen;
-    for (int index{4}; index < argc; ++index) {
-        std::string_view const argument{argv[index]};
-        if (std::ranges::contains(seen, argument)) {
-            throw std::invalid_argument{std::format("Duplicate argument: {}", argument)};
-        }
-        seen.push_back(argument);
-
-        ++index;
-        if (index >= argc || std::string_view{argv[index]}.starts_with("--")) {
-            throw std::invalid_argument{std::format("Missing value after {}", argument)};
-        }
-
-        if (argument == "--build-root") {
-            result.build_root = argv[index];
-        } else if (argument == "--depfile") {
-            result.depfile = fs::path{argv[index]};
-        } else {
-            throw std::invalid_argument{std::format("Unknown argument: {}", argument)};
-        }
-    }
-    return result;
-}
-
-} // namespace
 
 auto main(int const argc, char const* const* const argv) -> int {
     lispb::Compiler compiler;
     try {
-        if (argc == 2 && std::string_view{argv[1]} == "--help") {
-            print_usage(stdout);
-            return 0;
-        }
         if (argc >= 2 && std::string_view{argv[1]} == "fmt") {
             return lispb::format_command(argc, argv);
         }
-        auto const arguments{parse_arguments(argc, argv)};
-        auto const project{lispb::load_project(compiler.storage().syntax, arguments.project)};
-        auto const selected{project.find_module(arguments.target)};
+        if (argc != 4) {
+            throw std::invalid_argument{"Expected a manifest, action and module name"};
+        }
+        auto const action{std::string_view{argv[2]}};
+        if (action != "--compile" && action != "--check") {
+            throw std::invalid_argument{std::format("Unknown action: {}", action)};
+        }
+        auto const project{lispb::load_project(compiler.storage().syntax, argv[1])};
+        auto const selected{project.find_module(argv[3])};
         if (!selected) {
-            throw std::invalid_argument{std::format("Unknown Lispb module: {}", arguments.target)};
+            throw std::invalid_argument{std::format("Unknown Lispb module: {}", argv[3])};
         }
-        auto const target{*selected};
-        if (arguments.depfile && arguments.action != Action::generate) {
-            throw std::invalid_argument{"--depfile requires --compile"};
-        }
-
-        if (arguments.action == Action::expand) {
-            std::print("{}", compiler.expand(project, target));
-            return 0;
-        }
-
-        auto const build_root{fs::absolute(arguments.build_root).lexically_normal()};
-
-        compiler.analyze(project, target, build_root);
-        if (arguments.action == Action::validate) {
-            return 0;
-        }
-        compiler.lower();
-        auto& compiled{compiler.generate()};
-
-        if (arguments.action == Action::check) {
+        auto& compiled{compiler.compile(project, *selected)};
+        if (action == "--check") {
             return lispb::compare_artifacts(compiled.compilation, compiled.publication);
         }
-        auto const result{lispb::publish(compiled.compilation, compiled.publication)};
-        if (result != 0) {
-            return result;
-        }
-        if (arguments.depfile) {
-            lispb::write_depfile(*arguments.depfile, compiled.compilation, compiled.publication);
-        }
-        return 0;
+        return lispb::publish(compiled.compilation, compiled.publication);
     } catch (lispb::SourceError const&) {
         auto const& diagnostics{compiler.storage().diagnostics};
         auto const count{diagnostics.size()};
@@ -153,7 +51,9 @@ auto main(int const argc, char const* const* const argv) -> int {
         return 2;
     } catch (std::exception const& error) {
         std::println(stderr, "lispb: {}", error.what());
-        print_usage(stderr);
+        std::println(
+            stderr,
+            "usage: lispb <project.lispb> --<compile|check> <module>\n       lispb fmt all <file>");
         return 2;
     }
 }

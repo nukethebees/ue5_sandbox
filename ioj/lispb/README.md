@@ -2,7 +2,7 @@
 
 Run `coj format --changed` for working-tree changes or `cmake --workflow --preset format` for the whole project. Both run clang-format before formatting LispB.
 
-Use `lispb fmt <path>` for standalone sources, `lispb fmt cpp <path>` for C++ raw strings with the `lispb` delimiter, or `lispb fmt all <path>` for both. Directories are recursive. Add `--check` to list files needing formatting without writing them. A wrapped import keeps the provider on the opening line and places each imported name on its own continuation line. The formatter reads `.lispb-format` in the working directory and defaults to 100 columns and two-space indentation.
+Use `lispb fmt all <file>` for a LispB source or C++ file containing LispB raw strings. The formatter reads `.lispb-format` in the working directory and defaults to 100 columns and two-space indentation.
 
 # Generate code
 
@@ -21,8 +21,6 @@ Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry modul
 
 | Operation | Result |
 |---|---|
-| `--expand` | Print expanded LispB forms. |
-| `--validate` | Analyze the entry and its dependencies. |
 | `--check` | Lower and generate the analyzed entry, then compare its artifacts and inventory with disk. |
 | `--compile` | Lower and generate the analyzed entry, then publish its artifacts and update the inventory. |
 

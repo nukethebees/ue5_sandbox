@@ -21,15 +21,10 @@ class Compiler {
 
     auto types() const -> schema::TypeGraph const& { return types_; }
     auto storage() -> CompilerStorage& { return storage_; }
-    auto compile(Project const& project,
-                 ProjectModuleId target,
-                 std::filesystem::path const& build_root) -> CompiledTarget&;
-    auto analyze(Project const& project,
-                 ProjectModuleId target,
-                 std::filesystem::path const& build_root) -> CompiledTarget&;
+    auto compile(Project const& project, ProjectModuleId target) -> CompiledTarget&;
+    auto analyze(Project const& project, ProjectModuleId target) -> CompiledTarget&;
     void lower();
     auto generate() -> CompiledTarget&;
-    auto expand(Project const& project, ProjectModuleId target) -> std::string;
   private:
     // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();

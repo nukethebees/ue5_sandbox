@@ -29,7 +29,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     auto const project{load_project(storage.syntax, files.path("project.lispb"))};
     auto const target{*project.find_module("test")};
     auto const compile_text{[&] {
-        auto const& output{compiler.compile(project, target, files.path("build")).compilation};
+        auto const& output{compiler.compile(project, target).compilation};
         return output.text(output.artifacts.front());
     }};
     EXPECT_TRUE(compile_text().contains("struct Before"));
@@ -39,8 +39,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     auto const changed{compile_text()};
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
-    EXPECT_TRUE(
-        compiler.analyze(project, target, files.path("build")).compilation.artifacts.empty());
+    EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
 
     static_cast<void>(storage.sources.overlay(files.path("values.lispb"),
                                               R"((schema values :header "Values.h" (record Unsaved
@@ -68,7 +67,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     auto project{load_project(compiler.storage().syntax, files.path("project.lispb"))};
     auto const target{*project.find_module("mixed")};
     EXPECT_THROW(compiler.lower(), std::logic_error);
-    auto& output{compiler.analyze(project, target, files.path("build"))};
+    auto& output{compiler.analyze(project, target)};
     EXPECT_THROW(compiler.generate(), std::logic_error);
     EXPECT_TRUE(output.compilation.artifacts.empty());
     compiler.lower();

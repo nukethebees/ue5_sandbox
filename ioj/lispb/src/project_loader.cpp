@@ -3,7 +3,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
-#include <lispb/rooted_path.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
@@ -34,7 +33,7 @@ class ProjectAnalyzer {
                  std::filesystem::path const& project_path) -> Project;
   private:
     auto names(lispb::FormId form, std::string_view purpose) -> std::vector<StringId>;
-    auto output_path(lispb::FormId form, std::string_view purpose) -> RootedPath;
+    auto output_path(lispb::FormId form, std::string_view purpose) -> std::filesystem::path;
     lispb::Syntax& syntax_;
 };
 using P = lispb::LanguageKeyword;
@@ -53,19 +52,17 @@ auto ProjectAnalyzer::names(FormId const form, std::string_view const purpose)
     }
     return result;
 }
-auto ProjectAnalyzer::output_path(FormId form, std::string_view purpose) -> RootedPath {
+auto ProjectAnalyzer::output_path(FormId form, std::string_view purpose) -> std::filesystem::path {
     auto const base{syntax_.head_keyword(form)};
-    if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 ||
-        (base != P::project_path && base != P::build_path)) {
-        syntax_.fail(form,
-                     std::format("{} must be (project-path ...) or (build-path ...)", purpose));
+    if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 || base != P::project_path) {
+        syntax_.fail(form, std::format("{} must be (project-path ...)", purpose));
     }
     auto const path_id{syntax_.text_id(syntax_.child(form, 1), purpose)};
     auto const value{std::filesystem::path{syntax_.strings().view(path_id)}};
     if (value.is_absolute() || value.has_root_path()) {
         syntax_.fail(syntax_.child(form, 1), std::format("{} must be relative", purpose));
     }
-    return {*base, value};
+    return value;
 }
 
 auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
@@ -98,7 +95,7 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
             auto const module_name{syntax_.identifier(fields.positional(0), "module name")};
             auto source{std::filesystem::weakly_canonical(project.root / path)};
             StringId registry_name{};
-            RootedPath destination{lispb::LanguageKeyword::project_path, "."};
+            std::filesystem::path destination{"."};
             std::vector<StringId> dependencies;
             if (auto imports{fields.optional(P::imports)}) {
                 dependencies = names(*imports, "module imports");
@@ -154,7 +151,6 @@ auto load_project(Syntax& syntax, std::filesystem::path const& path) -> Project 
     auto const file{syntax.sources().load(project_path)};
     auto const forms{expand_source(syntax, file)};
     auto project{ProjectAnalyzer{syntax}.analyze(file, forms, project_path)};
-    project.dependencies.push_back(project_path);
     return project;
 }
 }

@@ -128,7 +128,6 @@ lispb_unity_group(slate
 lispb_unity_group(project
   src/project.cpp
   src/project_loader.cpp
-  src/rooted_path.cpp
 )
 lispb_unity_group(driver
   src/compiler.cpp
@@ -222,7 +221,7 @@ function(lispb_add_manifest_target target operation)
   set(commands)
   foreach(entry IN LISTS ARGN)
     list(APPEND commands COMMAND "$<TARGET_FILE:lispb-executable>" "${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-      --${operation} ${entry} --build-root "${CMAKE_BINARY_DIR}")
+      --${operation} ${entry})
   endforeach()
   add_custom_target(${target}
     ${commands}

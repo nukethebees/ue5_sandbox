@@ -459,22 +459,10 @@ auto cpp(View path, View source, Config config) -> std::string {
 
 auto format_command(int argc, char const* const* argv) -> int {
     try {
-        bool check{};
-        View mode{"standalone"};
-        fs::path path;
-        for (int i{2}; i < argc; ++i) {
-            View arg{argv[i]};
-            if (arg == "--check" && !check) {
-                check = true;
-            } else if (path.empty() && mode == "standalone" && (arg == "cpp" || arg == "all") &&
-                       i + 1 < argc) {
-                mode = arg;
-            } else if (path.empty() && !arg.starts_with("--")) {
-                path = arg;
-            } else {
-                throw std::runtime_error{"expected fmt [cpp|all] [--check] <path>"};
-            }
+        if (argc != 4 || View{argv[2]} != "all") {
+            throw std::runtime_error{"expected fmt all <file>"};
         }
+        fs::path const file{argv[3]};
         auto const config{configuration()};
         auto extension = [](fs::path const& file) {
             auto ext{file.extension().string()};
@@ -483,56 +471,31 @@ auto format_command(int argc, char const* const* argv) -> int {
             });
             return ext;
         };
-        auto eligible = [&](fs::path const& file) {
-            auto ext{extension(file)};
-            if (ext == ".lispb") {
-                return mode != "cpp";
+        auto const ext{extension(file)};
+        if (!fs::is_regular_file(file) ||
+            (ext != ".lispb" && ext != ".cpp" && ext != ".h" && ext != ".hpp" && ext != ".cc" &&
+             ext != ".cxx" && ext != ".hh" && ext != ".hxx" && ext != ".inl")) {
+            throw std::runtime_error{"missing or unsupported input: " + file.string()};
+        }
+        auto source{read(file)};
+        std::string output;
+        if (ext == ".lispb") {
+            output = render(file.string(), source, config, 0, 0, "\n");
+            if (!output.empty()) {
+                output += '\n';
             }
-            return mode != "standalone" &&
-                   (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".cc" ||
-                    ext == ".cxx" || ext == ".hh" || ext == ".hxx" || ext == ".inl");
-        };
-        std::vector<fs::path> paths;
-        if (fs::is_directory(path)) {
-            for (auto const& entry : fs::recursive_directory_iterator{path}) {
-                if (!entry.is_symlink() && entry.is_regular_file() && eligible(entry.path())) {
-                    paths.push_back(entry.path());
-                }
-            }
-            std::ranges::sort(paths);
-        } else if (fs::is_regular_file(path) && eligible(path)) {
-            paths.push_back(path);
         } else {
-            throw std::runtime_error{"missing or unsupported input: " + path.string()};
+            output = cpp(file.string(), source, config);
         }
-        int status{};
-        for (auto const& file : paths) {
-            auto source{read(file)};
-            std::string output;
-            if (extension(file) == ".lispb") {
-                output = render(file.string(), source, config, 0, 0, "\n");
-                if (!output.empty()) {
-                    output += '\n';
-                }
-            } else {
-                output = cpp(file.string(), source, config);
-            }
-            if (source == output) {
-                continue;
-            }
-            if (check) {
-                std::println("{}", file.string());
-                status = 1;
-            } else {
-                std::ofstream stream{file, std::ios::binary};
-                stream << output;
-                stream.close();
-                if (!stream) {
-                    throw std::runtime_error{"cannot write " + file.string()};
-                }
+        if (source != output) {
+            std::ofstream stream{file, std::ios::binary};
+            stream << output;
+            stream.close();
+            if (!stream) {
+                throw std::runtime_error{"cannot write " + file.string()};
             }
         }
-        return status;
+        return 0;
     } catch (std::exception const& error) {
         std::println(stderr, "lispb fmt: {}", error.what());
         return 2;

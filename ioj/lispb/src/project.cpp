@@ -2,7 +2,6 @@
 
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
-#include <lispb/rooted_path.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/handle_range.h>
 
@@ -36,13 +35,13 @@ auto Project::imports(ProjectModuleId id) const -> std::span<ProjectModuleId con
     auto range{modules_.imports()[id.value]};
     return std::span{edges_}.subspan(range.offset, range.count);
 }
-auto Project::output_path(ProjectModuleId id) const -> RootedPath {
-    return {modules_.output_bases()[id.value], strings_->view(modules_.output_paths()[id.value])};
+auto Project::output_path(ProjectModuleId id) const -> std::filesystem::path {
+    return (root / strings_->view(modules_.output_paths()[id.value])).lexically_normal();
 }
 auto Project::append(StringId name,
                      std::filesystem::path source,
                      StringId registry,
-                     RootedPath const& output,
+                     std::filesystem::path const& output,
                      std::span<StringId const> imports) -> ProjectModuleId {
     ProjectModuleId id{static_cast<std::uint32_t>(modules_.num())};
     if (names_.contains(name)) {
@@ -53,8 +52,7 @@ auto Project::append(StringId name,
     }
     auto const range{lispb::HandleRange{static_cast<std::uint32_t>(import_names_.size()),
                                         static_cast<std::uint32_t>(imports.size())}};
-    modules_.add(
-        name, registry, range, output.base, strings_->intern(output.path.generic_string()));
+    modules_.add(name, registry, range, strings_->intern(output.generic_string()));
     names_.emplace(name, id);
     import_names_.append_range(imports);
     source_paths_.push_back(std::move(source));

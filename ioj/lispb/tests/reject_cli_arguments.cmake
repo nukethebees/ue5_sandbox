@@ -14,7 +14,5 @@ function(expect_rejection diagnostic)
 endfunction()
 
 set(valid_arguments "${PROJECT_FILE}" --compile sandbox-code)
-expect_rejection("Unknown argument: --unknown" ${valid_arguments} --unknown value)
-expect_rejection("Missing value after --build-root" ${valid_arguments} --build-root)
-expect_rejection("Duplicate argument: --build-root" ${valid_arguments} --build-root . --build-root .)
+expect_rejection("Expected a manifest, action and module name" ${valid_arguments} --unknown value)
 expect_rejection("Cannot open LispB source:" missing-project.lispb --compile sandbox-code)
