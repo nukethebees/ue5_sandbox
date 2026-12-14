@@ -1,13 +1,18 @@
+(import expression-types expr-kind-bits)
+
+(define handle-bits 32)
+(define leaf-kind-slot-bits 8)
+
 (schema expression_expr_handle
   :header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
   :namespace ioj::sim
-  (integer-scalar ExprIndex :signed false :bit-width 28)
+  (integer-scalar ExprIndex :signed false :bit-width (- handle-bits expr-kind-bits))
   (record ExprHandle
     :layout packed
-    :bits 32
+    :bits handle-bits
     :invalid-value 0xffffffff
     (member index @ExprIndex)
-    (member kind @expression_expr_kind :bits 4)
+    (member kind @expression_expr_kind :bits expr-kind-bits)
     (projections (cpp :storage std::uint32_t))))
 
 (schema expression_leaf_data_handle
@@ -15,9 +20,9 @@
   :namespace ioj::sim
   (record LeafDataHandle
     :layout packed
-    :bits 32
-    (member index @expression_leaf_data_index :bits 24)
-    (member kind @expression_expr_kind :bits 8)
+    :bits handle-bits
+    (member index @expression_leaf_data_index :bits (- handle-bits leaf-kind-slot-bits))
+    (member kind @expression_expr_kind :bits leaf-kind-slot-bits)
     (projections (cpp :storage std::uint32_t))))
 
 (export expression_expr_handle expression_leaf_data_handle)

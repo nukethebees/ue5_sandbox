@@ -16,6 +16,14 @@
     (case PauseItem @player_host_actions/PauseMenuItem)
     (projections (cpp))))
 
+(define invalid-level-index 0xffff)
+(define level-index-bits 16)
+(define generation-bits 16)
+
+(define application-work-bits 32)
+(define loop-control-bits 3)
+(define work-payload-bits (- application-work-bits loop-control-bits))
+
 (schema application_work
   :header "ioj/app/application_work.h"
   :header-include "player/application_work.h"
@@ -49,21 +57,22 @@
   (integer-scalar LevelIndex
     :signed false
     :minimum 0
-    :maximum 65534
-    :bit-width 16
-    (code invalid :value 65535 :sentinel true)
+    :maximum (- invalid-level-index 1)
+    :bit-width level-index-bits
+    (code invalid :value invalid-level-index :sentinel true)
     (projections (cpp :storage std::uint16_t)))
   (record LevelHandle
     :layout packed
-    :bits 32
+    :bits (+ level-index-bits generation-bits)
     (member index @LevelIndex)
-    (member generation @ioj_uint16 :bits 16)
+    (member generation @ioj_uint16 :bits generation-bits)
     (projections (cpp :storage std::uint32_t)))
-  (integer-scalar LaunchRequestIndex :signed false :bit-width 29 (projections (cpp)))
-  (integer-scalar ErrorHandle :signed false :bit-width 29 (projections (cpp)))
+  (integer-scalar LaunchRequestIndex :signed false :bit-width work-payload-bits (projections (cpp)))
+  (integer-scalar ErrorHandle :signed false :bit-width work-payload-bits (projections (cpp)))
   (tagged-union ApplicationWork
     :layout packed
-    (tag LoopControl :native-api true)
+    :bits application-work-bits
+    (tag LoopControl :native-api true :bit-width loop-control-bits)
     (case Launch @LaunchRequestIndex)
     (case ReturnToMainMenu)
     (case Quit)

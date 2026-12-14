@@ -53,13 +53,14 @@
 
   (module expression-types "lispb/schema/expression_types.lispb" :imports (serialized-values))
 
-  (module expression-handles "lispb/schema/expression_handles.lispb")
+  (module expression-handles "lispb/schema/expression_handles.lispb" :imports (expression-types))
 
   (module latch-types "lispb/schema/latch_types.lispb")
 
   (module timer-types "lispb/schema/timer_types.lispb")
 
-  (module level-logic-handles "lispb/schema/level_logic_handles.lispb" :imports (serialized-values))
+  (module level-logic-handles "lispb/schema/level_logic_handles.lispb"
+    :imports (serialized-values expression-types))
 
   (module application-work "lispb/schema/application_work.lispb")
 

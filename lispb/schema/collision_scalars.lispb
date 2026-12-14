@@ -1,24 +1,27 @@
+(define invalid-index 0xffffffff)
+(define maximum-valid-index (- invalid-index 1))
+
 (schema collision_scalars
   :header "ioj/simulation/include/ioj/sim/collision/collision_scalar_types.h"
   :namespace ioj::sim::collision
   (integer-scalar StaticGeometryIndex
     :signed false
     :minimum 0
-    :maximum 4294967294
+    :maximum maximum-valid-index
     :bit-width 32
-    (code invalid :value 4294967295 :sentinel true)
+    (code invalid :value invalid-index :sentinel true)
     (projections (cpp :storage std::uint32_t)))
   (integer-scalar CellIndex
     :signed false
     :minimum 0
-    :maximum 4294967294
+    :maximum maximum-valid-index
     :bit-width 32
-    (code invalid :value 4294967295 :sentinel true)
+    (code invalid :value invalid-index :sentinel true)
     (projections (cpp :storage std::uint32_t)))
   (integer-scalar GridCellCount
     :signed false
     :minimum 0
-    :maximum 4294967295
+    :maximum 0xffffffff
     :bit-width 32
     (projections (cpp :storage std::uint32_t)))
   (integer-scalar SphereInBoundsResult

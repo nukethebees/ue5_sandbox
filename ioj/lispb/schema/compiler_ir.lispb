@@ -113,11 +113,14 @@
     (value declaration_macro)
     (projections (cpp))))
 
+(define integer-type-bits 8)
+(define signed-flag-bits 1)
+
 (schema compiler_integer_type
   :header "integer_type.h"
   :namespace lispb::cpp
   (enum IntegerWidth std::uint8_t
-    :bit-width 7
+    :bit-width (- integer-type-bits signed-flag-bits)
     (value bits_8 :value 3)
     (value bits_16 :value 4)
     (value bits_32 :value 5)
@@ -125,10 +128,10 @@
     (projections (cpp)))
   (record IntegerType
     :layout packed
-    :bits 8
+    :bits integer-type-bits
     :invalid-value 0xff
     (member width @IntegerWidth)
-    (member is_signed bool :bits 1)
+    (member is_signed bool :bits signed-flag-bits)
     (projections (cpp :storage std::uint8_t))))
 
 (schema compiler_function_flags

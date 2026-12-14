@@ -1,10 +1,14 @@
 (import serialized-values serialized-values)
+(import expression-types expr-kind-bits)
+
+(define reference-bits 32)
+(define effect-kind-bits 3)
 
 (schema level_logic_handles
   :header "ioj/levels/include/ioj/levels/logic_handles.h"
   :namespace ioj::levels
   (enum EffectKind @ioj_uint8
-    :bit-width 3
+    :bit-width effect-kind-bits
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
     (serialized-values
@@ -14,18 +18,18 @@
       (Spawn "spawn")
       (StartTimer "start-timer"))
     (projections (cpp)))
-  (integer-scalar ExpressionPayloadIndex :signed false :bit-width 28)
-  (integer-scalar EffectPayloadIndex :signed false :bit-width 29)
+  (integer-scalar ExpressionPayloadIndex :signed false :bit-width (- reference-bits expr-kind-bits))
+  (integer-scalar EffectPayloadIndex :signed false :bit-width (- reference-bits effect-kind-bits))
   (record ExpressionRef
     :layout packed
-    :bits 32
+    :bits reference-bits
     :invalid-value 0xffffffff
     (member index @ExpressionPayloadIndex)
-    (member kind @expression_expr_kind :bits 4)
+    (member kind @expression_expr_kind :bits expr-kind-bits)
     (projections (cpp :storage std::uint32_t)))
   (record EffectRef
     :layout packed
-    :bits 32
+    :bits reference-bits
     :invalid-value 0xffffffff
     (member index @EffectPayloadIndex)
     (member kind EffectKind)

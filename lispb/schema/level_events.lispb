@@ -15,11 +15,15 @@
     :maximum 255
     :bit-width 8
     (projections (cpp :storage std::uint8_t))))
+
+(define event-handle-bits 32)
+(define event-kind-bits 3)
+
 (schema level_event_kind
   :header "ioj/simulation/include/ioj/sim/levels/event_kind.h"
   :namespace ioj::sim
   (enum EventKind std::uint8_t
-    :bit-width 3
+    :bit-width event-kind-bits
     :native-api true
     :helpers (traits)
     :ordering manual
@@ -35,10 +39,10 @@
 (schema level_event_handle
   :header "ioj/simulation/include/ioj/sim/levels/event_handle.h"
   :namespace ioj::sim
-  (integer-scalar EventIndex :signed false :bit-width 29)
+  (integer-scalar EventIndex :signed false :bit-width (- event-handle-bits event-kind-bits))
   (record EventHandle
     :layout packed
-    :bits 32
+    :bits event-handle-bits
     (member index @EventIndex)
     (member kind @level_event_kind)
     (projections (cpp :storage std::uint32_t))))

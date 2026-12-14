@@ -10,12 +10,14 @@
     (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped"))
     (projections (cpp))))
 
+(define expr-kind-bits 4)
+
 (schema expr_kind
   :header "ioj/core/include/ioj/expr_kind.h"
   :header-include "ioj/expr_kind.h"
   :namespace ioj
   (enum ExprKind std::uint8_t
-    :bit-width 4
+    :bit-width expr-kind-bits
     :contiguous-groups (composite leaf)
     :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
@@ -31,4 +33,4 @@
     (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf))
     (projections (cpp))))
 
-(export level_outcome expr_kind)
+(export level_outcome expr_kind expr-kind-bits)
