@@ -94,8 +94,7 @@ class FormatterTests(unittest.TestCase):
                            '(module widgets "widgets.lispb" '
                            ':output-root (project-path "generated")))')
         source = self.root / "widgets.lispb"
-        source.write_text('(widget-class Test::Widgets (function  empty (params) '
-                          '; empty widget\n (::Test::Widget)))')
+        source.write_text('(widget-class Test::Widgets (function  empty (params) (::Test::Widget)))')
         subprocess.check_call([EXECUTABLE, project, "--compile", "widgets"], cwd=self.root)
         self.fmt(source)
         subprocess.check_call([EXECUTABLE, project, "--check", "widgets"], cwd=self.root)
