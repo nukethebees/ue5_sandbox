@@ -215,6 +215,9 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     EXPECT_EQ(locations[fighter_rows[added.index()]].x(), 3.f);
     EXPECT_EQ(locations[fighter_rows[second.index()]].x(), 4.f);
     EXPECT_EQ(locations[fighter_rows[fifth.index()]].x(), 5.f);
+
+    tables.remove(tables.ids(EntityType::Fighter));
+    EXPECT_TRUE(tables.ids(EntityType::Fighter).empty());
 }
 
 } // namespace ioj::sim::tests

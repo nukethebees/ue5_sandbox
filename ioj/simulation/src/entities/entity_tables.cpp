@@ -87,7 +87,11 @@ void EntityTables::remove_kind(std::span<EntityId const> victims) {
     auto& dense{ids_by_row_[Type]};
     auto lookup{std::span{rows_by_id_}.subspan(entity_identity_offsets[Type],
                                                entity_lifetime_capacities[Type])};
-    for (auto const id : victims) {
+    // A subspan of our dense IDs must be consumed from the back before a swap overwrites it.
+    auto const aliases_dense{victims.data() == &dense[lookup[victims.front().index()]]};
+    auto const count{victims.size()};
+    for (std::size_t i{}; i < count; ++i) {
+        auto const id{victims[aliases_dense ? count - 1 - i : i]};
         auto const row{lookup[id.index()]};
         if constexpr (is_moving(Type)) {
             motion_.remove_at_swap(Type, row);
