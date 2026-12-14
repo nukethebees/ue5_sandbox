@@ -656,7 +656,7 @@
       :groups (schema_type_definition_declarations))
     (value pointer :serialized-name "pointer")
     (value reference :serialized-name "reference")
-    (value module :serialized-name "module" :groups (project_declarations))
+    (value module_ :serialized-name "module" :groups (project_declarations))
     (value constant :serialized-name "constant")
     (value type_set :serialized-name "type-set")
     (value emit :serialized-name "emit")

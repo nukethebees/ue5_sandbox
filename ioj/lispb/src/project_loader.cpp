@@ -98,7 +98,7 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
     std::optional<DiagnosticId> first_error;
     for (auto const declaration : project_fields.declarations()) {
         try {
-            Fields const fields{syntax_, declaration, LanguageKeyword::module, 2};
+            Fields const fields{syntax_, declaration, LanguageKeyword::module_, 2};
             fields.validate(is_project_module_properties);
             auto const path{syntax_.text(fields.positional(1), "module source")};
             auto const module_name{syntax_.identifier(fields.positional(0), "module name")};
