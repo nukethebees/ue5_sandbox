@@ -39,14 +39,14 @@ inline constexpr std::array<EntityType, 6ULL> entity_type_damageable_values{
     return value <= EntityType::Missile;
 }
 
-inline constexpr std::array<EntityType, 4ULL> entity_type_hull_values{
+inline constexpr std::array<EntityType, 4ULL> entity_type_team_agent_values{
     EntityType::PlayerShip,
     EntityType::Turret,
     EntityType::CapitalShip,
     EntityType::Fighter,
 };
 
-[[nodiscard]] constexpr auto is_hull(EntityType const value) noexcept -> bool {
+[[nodiscard]] constexpr auto is_team_agent(EntityType const value) noexcept -> bool {
     return value <= EntityType::Fighter;
 }
 

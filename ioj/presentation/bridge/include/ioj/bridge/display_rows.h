@@ -15,7 +15,7 @@
 #include <cstddef>
 
 namespace ioj::bridge {
-namespace hull_display_rows {
+namespace team_agent_display_rows {
 struct Schema;
 struct View;
 struct ConstView;
@@ -73,7 +73,7 @@ struct CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
-} // namespace hull_display_rows
+} // namespace team_agent_display_rows
 
 /* **************************************** */
 // Owner
@@ -81,10 +81,11 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (2 logical, 2 physical):
 // healths: ::ioj::sim::Health
 // teams: ::ioj::Team
-struct HullDisplayRows
+struct TeamAgentDisplayRows
     : soa_storage_detail::OwnerRowOperations<
-          HullDisplayRows,
-          soa::Owner<hull_display_rows::CompactView, hull_display_rows::CompactConstView>> {
+          TeamAgentDisplayRows,
+          soa::Owner<team_agent_display_rows::CompactView,
+                     team_agent_display_rows::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::bridge
