@@ -110,7 +110,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
                                  spawn_data_teams,
                                  spawn_data_healths,
                                  new_entity_ids);
-    context.tables.append(EntityType::Turret, new_entity_ids);
+    context.tables.append(EntityType::Turret, new_entity_ids.front().index(), n_to_add);
     local_rows_.append(new_entity_ids, first_new_index);
 
     auto const healths{

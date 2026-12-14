@@ -68,7 +68,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     ledger.record_spawns(
         indexes.teams(), EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
 
-    indexes.append(EntityType::Fighter, std::array{victim});
+    indexes.append(EntityType::Fighter, victim.index(), 1);
     indexes.healths()[team_agent_index(victim)] = Health{10};
 
     DamageQueue events;

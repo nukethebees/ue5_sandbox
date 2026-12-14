@@ -46,7 +46,7 @@ struct CollisionAgentStorage {
                 std::unreachable();
         }
         if (type != EntityType::PlayerShip) {
-            entity_tables.append(type, {&id, 1});
+            entity_tables.append(type, id.index(), 1);
             entity_tables.healths()[team_agent_index(id)] = health;
         }
         set_location(id, location);

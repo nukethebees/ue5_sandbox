@@ -133,7 +133,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
                                 teams,
                                 config_.settings.health,
                                 entity_ids);
-    inputs.entity_tables.append(EntityType::Fighter, entity_ids);
+    inputs.entity_tables.append(EntityType::Fighter, entity_ids.front().index(), n_new);
     local_rows_.append(entity_ids, n_cur);
     auto const healths{
         inputs.entity_tables.healths().subspan(team_agent_index(entity_ids.front()), n_new)};

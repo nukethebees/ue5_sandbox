@@ -32,23 +32,28 @@ auto EntityTables::available(EntityType type, EntityLedger const& ledger) const 
     return std::min(slots, entity_lifetime_capacities[type] - ledger.issued_counts()[type]);
 }
 
-void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
+void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint32_t count) {
     assert(is_moving(type) || is_stationary(type));
-    auto next_row{is_moving(type) ? motion_.append(type, ids.size())
-                                  : stationary_locations_.append(type, ids.size())};
+    assert(count > 0);
+    assert(first_index < entity_lifetime_capacities[type]);
+    assert(count <= entity_lifetime_capacities[type] - first_index);
+
+    auto next_row{is_moving(type) ? motion_.append(type, count)
+                                  : stationary_locations_.append(type, count)};
 
     if (is_turning(type)) {
-        turning_orientations_.append(type, ids.size());
+        turning_orientations_.append(type, count);
     } else if (is_fixed_orientation(type)) {
-        fixed_orientations_.append(type, ids.size());
+        fixed_orientations_.append(type, count);
     }
 
-    ids_by_row_.append(type, ids.size());
+    ids_by_row_.append(type, count);
     auto const dense{ids_by_row_.view(type).entity_ids()};
     auto const offset{entity_identity_offsets[type]};
-    for (auto const id : ids) {
-        assert(id.entity_type() == type && is_entity_identity_offset(id));
-        auto& row{rows_by_id_[offset + id.index()]};
+    for (std::uint32_t i{}; i < count; ++i) {
+        auto const index{first_index + i};
+        auto const id{EntityId{index, type}};
+        auto& row{rows_by_id_[offset + index]};
         assert(row == missing_row);
         dense[next_row] = id;
         row = next_row++;

@@ -35,7 +35,7 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const rows{entities_.view(first, count)};
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
-    tables.append(EntityType::Missile, ids);
+    tables.append(EntityType::Missile, ids.front().index(), count);
     local_rows_.append(ids, first);
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};

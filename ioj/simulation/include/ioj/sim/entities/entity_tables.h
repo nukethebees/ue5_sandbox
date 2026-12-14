@@ -59,7 +59,8 @@ struct EntityTables {
         return ids_by_row_.view(type).entity_ids();
     }
 
-    void append(EntityType type, std::span<EntityId const> ids);
+    // Require a nonempty range of newly issued, kind-local lifetime indices.
+    void append(EntityType type, std::uint32_t first_index, std::uint32_t count);
     void remove(std::span<EntityId const> victims);
 
     void update_orientations();

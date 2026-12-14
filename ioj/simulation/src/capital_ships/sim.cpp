@@ -88,7 +88,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
                                  spawn_teams,
                                  spawn_healths,
                                  new_entity_ids);
-    context.tables.append(EntityType::CapitalShip, new_entity_ids);
+    context.tables.append(EntityType::CapitalShip, new_entity_ids.front().index(), n_to_add);
     local_rows_.append(new_entity_ids, first_new_index);
 
     auto const healths{
