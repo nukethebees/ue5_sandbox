@@ -186,18 +186,6 @@ add_custom_target(unreal-unit-tests
 )
 set_property(TARGET unreal-unit-tests PROPERTY FOLDER "Sandbox/Unreal/Tests")
 
-add_custom_target(validate-ui-glow-material-unreal
-  COMMAND "${UE_EDITOR_CMD_EXE}" "${IOJ_UPROJECT}" -run=MaterialSynth
-    "-Artifact=${UI_GLOW_MATERIAL_ARTIFACT}"
-    -Validate -unattended -nop4 -nosplash -nullrhi -nosound -stdout
-  DEPENDS editor compile-ui-glow-material
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  COMMENT "Validating the UI glow material in Unreal"
-  USES_TERMINAL
-  VERBATIM
-)
-set_property(TARGET validate-ui-glow-material-unreal PROPERTY FOLDER "Sandbox/Unreal/Maintenance")
-
 sandbox_project_enables_plugin(experiments_enabled "${IOJ_UPROJECT}" SandboxExperiments)
 option(IOJ_ENABLE_COLD_SHADER_TESTS "Register explicit fresh shader compilation tests" OFF)
 if(experiments_enabled)
@@ -244,23 +232,11 @@ if(IOJ_ENABLE_COLD_SHADER_TESTS)
   )
 endif()
 
-sandbox_make_automation_exec_commands(material_synth_test_commands
-  "SandboxEditor.MaterialSynth")
-add_unreal_editor_test(SandboxEditor.MaterialSynth
-  ARGUMENTS
-    "${material_synth_test_commands}"
-    -RenderOffscreen
-    -AllowCommandletRendering
-  LABELS "material-synth;all"
-  TIMEOUT 900
-)
-
 set(all_editor_automation_filters
   ${IOJ_UNIT_AUTOMATION_FILTERS}
   ${IOJ_LEVEL_AUTOMATION_FILTERS}
   SandboxISMC.ModuleLoadSmoke
   SandboxISMC.RenderTests
-  SandboxEditor.MaterialSynth
   USFLoader.UnitTests
   USFLoader.IncludedFunctionCompilation
 )

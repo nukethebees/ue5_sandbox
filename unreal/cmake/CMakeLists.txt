@@ -2,9 +2,6 @@ add_custom_target(unreal-generated-inputs
   DEPENDS
     check-generated-code
     check-generated-slate-code
-    compile-ui-glow-material
-    compile-world-soft-target-material
-    compile-migrated-materials
 )
 set_property(TARGET unreal-generated-inputs PROPERTY FOLDER "Sandbox/Unreal/Dependencies")
 

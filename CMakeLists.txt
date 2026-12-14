@@ -76,5 +76,4 @@ sandbox_add_rust_host_tool(
 set(IOJ_UNREAL_PROJECT_DIR "${PROJECT_SOURCE_DIR}/unreal")
 add_subdirectory(ioj)
 add_subdirectory(tools)
-add_subdirectory(lispb/materials)
 add_subdirectory(unreal)

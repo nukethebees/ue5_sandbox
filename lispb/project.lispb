@@ -1,19 +1,6 @@
-(defmacro material-modules
-  (options &rest entries)
-  `(splice
-    ,@(for/list
-      ((name source asset filename) entries)
-      `(module
-        ,name
-        ,source
-        ,@options
-        :material-artifacts ((,asset ,filename))
-        :output-root (project-path "unreal/Intermediate/MaterialGen")))))
-
 (lispb-project
   :language-version 2
   :project-root ".."
-  :unreal-project-root "unreal"
 
   (module serialized-values "lispb/schema/serialized_values.lispb")
 
@@ -226,57 +213,4 @@
     :output-root (build-path "ioj/lispb/slate/compile-generated"))
 
   (module kernel-standard "ioj/lispb/kernel/tests/kernels.lispb"
-    :output-root (build-path "ioj/lispb/kernel/standard-generated"))
-
-  (material-modules
-    ()
-    (ui-glow-material
-      "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"
-      M_UiGlowComposite "UiGlowComposite.smat"))
-
-  (material-modules
-    (:imports (scalar-parameters))
-    (world-soft-target-material
-      "unreal/Plugins/SpaceGame/Source/SpaceGamePresentation/Private/materials/SoftTargetWorld.lispb"
-      M_SoftTargetWorld "SoftTargetWorld.smat"))
-
-  (material-modules
-    ()
-    (radar-display-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/RadarDisplay.lispb"
-      M_RadarDisplay "RadarDisplay.smat")
-    (energy-shield-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/EnergyShield.lispb"
-      M_EnergyShield "EnergyShield.smat")
-    (space-energy-field-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/SpaceEnergyFieldDisplay.lispb"
-      M_SpaceEnergyFieldDisplay "SpaceEnergyField.smat")
-    (glowing-cross-material "unreal/Source/Sandbox/materials/GlowingCross.lispb" M_GlowingCross
-      "GlowingCross.smat")
-    (vertex-ripple-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/VertexRipple.lispb"
-      M_VertexRipple "VertexRipple.smat")
-    (construction-spawn-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/ConstructionSpawn.lispb"
-      M_ConstructionSpawn "ConstructionSpawn.smat")
-    (planet-atmosphere-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetAtmosphere.lispb"
-      M_PlanetAtmosphere "PlanetAtmosphere.smat")
-    (planet-surface-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/PlanetSurface.lispb"
-      M_PlanetSurface "PlanetSurface.smat")
-    (tactical-scan-material
-      "unreal/Plugins/SandboxExperiments/Source/SbxShadersExperiments/Private/materials/TacticalScan.lispb"
-      M_TacticalScan "TacticalScan.smat"))
-
-  (material-modules
-    (:imports (scalar-parameters))
-    (celestial-analytic-material
-      "unreal/Plugins/SandboxShaders/Source/SandboxCelestials/Private/materials/CelestialAnalytic.lispb"
-      M_CelestialAnalytic "CelestialAnalytic.smat"))
-
-  (material-modules
-    ()
-    (space-dust-material
-      "unreal/Plugins/SandboxShaders/Source/SandboxShaders/Private/materials/SpaceDust.lispb"
-      M_SpaceDust "SpaceDust.smat")))
+    :output-root (build-path "ioj/lispb/kernel/standard-generated")))

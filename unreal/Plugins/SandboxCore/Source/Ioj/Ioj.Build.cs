@@ -20,16 +20,12 @@ public class Ioj : ModuleRules
         string source = Path.Combine(root, "ioj");
         foreach (string subsystem in new[]
         {
-            "app", "core", "gfx", "ismc", "level_authoring", "levels", "lispb",
+            "app", "core", "gfx", "ismc", "level_authoring", "levels",
             "presentation", "presentation/bridge", "profiles", "profiling", "s7/data",
             "s7/runtime", "sbx_mimalloc", "simulation", "ui"
         })
         {
             PublicSystemIncludePaths.Add(Path.Combine(source, subsystem, "include"));
-        }
-        if (Target.bBuildEditor)
-        {
-            PublicSystemIncludePaths.Add(Path.Combine(source, "lispb", "material", "include"));
         }
 
         bool debugTbb = Target.Configuration == UnrealTargetConfiguration.Debug ||

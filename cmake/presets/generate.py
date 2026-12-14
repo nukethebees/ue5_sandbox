@@ -294,7 +294,7 @@ def make_unreal_document() -> dict[str, Any]:
         test(
             "debug-game-tests", "debug-game-editor",
             {"label": "^all$"},
-            exclude={"name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"},
+            exclude={"name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation)$"},
         ),
         test("debug-game-full-tests", "debug-game-editor", {"label": "^(all|developer-tool)$"}),
         test("debug-game-usfloader-tests", "debug-game-editor", {"label": "^usfloader$"}),

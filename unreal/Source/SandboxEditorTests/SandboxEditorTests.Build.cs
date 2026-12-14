@@ -27,7 +27,6 @@ public class SandboxEditorTests : ModuleRules
             "UnrealEd",
             "AssetRegistry",
             "CQTest",
-            "MaterialEditor",
             "PropertyEditor",
             "RenderCore",
             "RHI",

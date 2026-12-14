@@ -38,7 +38,6 @@ public class SandboxEditor : ModuleRules
             "EditorWidgets",
             "EngineSettings", // Engine configuration access
             "GraphEditor",
-            "MaterialEditor",
             "PropertyEditor",
             "RenderCore", // Often needed for material nodes
             "RHI",
