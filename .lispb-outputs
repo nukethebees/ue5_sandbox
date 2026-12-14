@@ -251,7 +251,6 @@ ioj/simulation/include/ioj/sim/levels/level_entity_ref.h	level-events level_enti
 ioj/simulation/include/ioj/sim/levels/level_event_count.h	level-events level_events_level_event_count	sandbox-code
 ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h	level-definition level_spawn_tables	sandbox-code
 ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h	ioj-simulation-model ioj_tick_player_ship_state	sandbox-code
-ioj/simulation/include/ioj/sim/mines/mine_entities.h	batch-game mine_entities	sandbox-code
 ioj/simulation/include/ioj/sim/missiles/missile_entities.h	batch-game missile_entities	sandbox-code
 ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h	batch-game missile_launch_requests	sandbox-code
 ioj/simulation/include/ioj/sim/player/flight_controller_state.h	ioj-simulation-model ioj_player_flight_controller_state	sandbox-code
