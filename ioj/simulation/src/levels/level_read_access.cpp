@@ -17,8 +17,8 @@ auto LevelReadAccess::turrets() const -> turrets::Sim const& {
 auto LevelReadAccess::missiles() const -> MissileEntities::CompactConstView {
     return level_.missiles();
 }
-auto LevelReadAccess::mines() const -> MineEntities::CompactConstView {
-    return level_.mines();
+auto LevelReadAccess::mine_ids() const -> std::span<EntityId const> {
+    return level_.mine_ids();
 }
 auto LevelReadAccess::lasers() const -> lasers::Sim const& {
     return level_.lasers();

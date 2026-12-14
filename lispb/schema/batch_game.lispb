@@ -45,12 +45,6 @@
     (member instigator_ids array @ioj_unique_id)
     (member sources array @laser_source)))
 
-(schema mine_entities
-  :header "ioj/simulation/include/ioj/sim/mines/mine_entities.h"
-  :header-include "ioj/sim/mines/mine_entities.h"
-  :namespace ioj::sim
-  (struct MineEntities (member entity_ids array @ioj_unique_id)))
-
 (schema missile_launch_requests
   :header "ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h"
   :namespace ioj::sim
@@ -159,4 +153,4 @@
 (export team_table health_table display_rows motion_table stationary_locations_table
   turning_orientations_table fixed_orientations_table fighters_soa capital_ships_soa
   lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
-  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)
+  fighter_spawn_queue_soa turrets_soa laser_hit_details)

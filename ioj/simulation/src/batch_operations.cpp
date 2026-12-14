@@ -8,7 +8,6 @@
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/mines/mine_entities.h>
 #include <ioj/sim/missiles/missile_entities.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/turrets/turret_entity_data.h>
@@ -71,15 +70,10 @@ void EntityTables::scatter_health(EntityRuns const& batch, std::span<Health cons
     }
 }
 
-void EntityTables::retire(EntityType type,
-                          auto& owner,
+auto EntityTables::retire(EntityType type,
+                          std::span<EntityId const> ids,
                           std::span<EntityId const> victims,
-                          std::pmr::memory_resource& scratch) {
-    if (victims.empty()) {
-        return;
-    }
-
-    auto const ids{owner.const_view().entity_ids()};
+                          std::pmr::memory_resource& scratch) -> std::pmr::vector<std::uint32_t> {
     auto& size{live_counts_[type]};
     assert(size == ids.size());
     auto const offset{entity_identity_offsets[type]};
@@ -114,38 +108,50 @@ void EntityTables::retire(EntityType type,
                 rows_by_id_[offset + ids[source + i].index()] = destination + i;
             }
         });
-    owner.remove_at_swap(removed);
-    size = owner.num();
+
+    size -= static_cast<std::uint32_t>(removed.size());
+    return removed;
 }
 
 void EntityTables::remove_fighters(FighterEntityData& owner,
                                    std::span<EntityId const> ids,
                                    std::pmr::memory_resource& scratch) {
-    retire(EntityType::Fighter, owner, ids, scratch);
+    auto const removed{retire(EntityType::Fighter, owner.entity_ids(), ids, scratch)};
+    owner.remove_at_swap(removed);
 }
 
 void EntityTables::remove_capitals(CapitalEntityData& owner,
                                    std::span<EntityId const> ids,
                                    std::pmr::memory_resource& scratch) {
-    retire(EntityType::CapitalShip, owner, ids, scratch);
+    auto const removed{retire(EntityType::CapitalShip, owner.entity_ids(), ids, scratch)};
+    owner.remove_at_swap(removed);
 }
 
 void EntityTables::remove_turrets(TurretEntityData& owner,
                                   std::span<EntityId const> ids,
                                   std::pmr::memory_resource& scratch) {
-    retire(EntityType::Turret, owner, ids, scratch);
+    auto const removed{retire(EntityType::Turret, owner.entity_ids(), ids, scratch)};
+    owner.remove_at_swap(removed);
 }
 
 void EntityTables::remove_missiles(MissileEntities& owner,
                                    std::span<EntityId const> ids,
                                    std::pmr::memory_resource& scratch) {
-    retire(EntityType::Missile, owner, ids, scratch);
+    auto const removed{retire(EntityType::Missile, owner.entity_ids(), ids, scratch)};
+    owner.remove_at_swap(removed);
 }
 
-void EntityTables::remove_mines(MineEntities& owner,
-                                std::span<EntityId const> ids,
+void EntityTables::remove_mines(std::pmr::vector<EntityId>& mine_ids,
+                                std::span<EntityId const> victims,
                                 std::pmr::memory_resource& scratch) {
-    retire(EntityType::Mine, owner, ids, scratch);
+    auto const removed{retire(EntityType::Mine, mine_ids, victims, scratch)};
+    soa_storage_detail::for_each_removal_run(
+        static_cast<std::uint32_t>(mine_ids.size()),
+        removed,
+        [&](auto destination, auto source, auto count) {
+            std::copy_n(mine_ids.begin() + source, count, mine_ids.begin() + destination);
+        });
+    mine_ids.resize(live_counts_[EntityType::Mine]);
 }
 
 namespace {

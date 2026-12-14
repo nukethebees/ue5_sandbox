@@ -328,8 +328,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridContainsAllEntityTypes) {
     expected_ids[EntityType::CapitalShip] =
         simulation.capital_ships().get_entities().entity_ids()[0];
     expected_ids[EntityType::Fighter] = fighter_ids[0];
-    ASSERT_EQ(simulation.mines().num(), 1U);
-    expected_ids[EntityType::Mine] = simulation.mines().entity_ids()[0];
+    ASSERT_EQ(simulation.mine_ids().size(), 1U);
+    expected_ids[EntityType::Mine] = simulation.mine_ids()[0];
     auto const& spatial_queries{simulation.spatial_query_manager()};
     auto const& grid{SpatialQueryManagerTestAccess::uniform_grid(spatial_queries)};
     auto const& entity_aabbs{spatial_queries.local_entity_bounds()};

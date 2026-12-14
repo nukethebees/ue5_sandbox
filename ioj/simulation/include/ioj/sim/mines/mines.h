@@ -1,9 +1,8 @@
 #pragma once
 
-#include <ioj/sim/mines/mine_entities.h>
+#include <ioj/sim/entities/entity_id.h>
 #include <ioj/vector.h>
 
-#include <cstdint>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -19,7 +18,7 @@ struct EntityTables;
 class Mines {
   public:
     explicit Mines(std::pmr::memory_resource& memory)
-        : entities_{memory} {}
+        : entity_ids_{&memory} {}
     void
         initialise(std::span<Vector3f const> positions, EntityLedger& ledger, EntityTables& tables);
 
@@ -31,9 +30,9 @@ class Mines {
     void commit_removals(EntityTables& tables,
                          std::span<EntityId const> removals,
                          std::pmr::memory_resource& scratch);
-    auto entities() const { return entities_.const_view(); }
+    auto entity_ids() const -> std::span<EntityId const> { return entity_ids_; }
 
   private:
-    MineEntities entities_;
+    std::pmr::vector<EntityId> entity_ids_;
 };
 }

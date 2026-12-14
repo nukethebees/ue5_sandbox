@@ -44,7 +44,7 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     auto const& tables{level.entity_tables()};
     using enum EntityType;
     std::array const batches{
-        collision_batch(tables, Mine, level.mines().entity_ids()),
+        collision_batch(tables, Mine, level.mine_ids()),
         collision_batch(tables, Missile, level.missiles().entity_ids()),
         collision_batch(tables, CapitalShip, level.capitals().get_entities().entity_ids()),
         collision_batch(tables, Turret, level.turrets().get_entities().entity_ids()),

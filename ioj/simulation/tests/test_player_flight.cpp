@@ -66,7 +66,7 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
     simulation.start();
     auto const& events{simulation.read_access().frame_events()};
     advance_ticks(simulation, 1);
-    EXPECT_EQ(simulation.mines().num(), 2U);
+    EXPECT_EQ(simulation.mine_ids().size(), 2U);
     EXPECT_TRUE(events.explosions.empty());
     simulation.pause();
     advance_ticks(simulation, 1);
@@ -74,11 +74,11 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
     simulation.resume();
     advance_ticks(simulation, 1);
     EXPECT_EQ(events.explosions.size(), 2U);
-    EXPECT_EQ(simulation.mines().num(), 1U);
+    EXPECT_EQ(simulation.mine_ids().size(), 1U);
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 1U);
     EXPECT_FLOAT_EQ(events.explosions[0].location.x(), 14000.f);
-    EXPECT_EQ(simulation.mines().num(), 0U);
+    EXPECT_TRUE(simulation.mine_ids().empty());
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 1U);
     EXPECT_FLOAT_EQ(events.explosions[0].location.x(), 18000.f);
@@ -114,7 +114,7 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     ASSERT_EQ(events.explosions.size(), 2U);
     EXPECT_EQ(events.explosions.front().configuration, BlastKind::Missile);
     EXPECT_NEAR(events.explosions.front().location.x(), origin + 50000.f / 60.f, 0.01f);
-    EXPECT_EQ(simulation.mines().num(), 0U);
+    EXPECT_TRUE(simulation.mine_ids().empty());
     EXPECT_EQ(events.explosions.back().configuration, BlastKind::Mine);
 }
 
@@ -129,12 +129,12 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     simulation.append_player_input({.events = press});
     auto const& events{simulation.read_access().frame_events()};
     for (int i{}; i < 20; ++i) {
-        if (simulation.mines().num() == 0) {
+        if (simulation.mine_ids().empty()) {
             break;
         }
         advance_ticks(simulation, 1);
     }
-    ASSERT_EQ(simulation.mines().num(), 0U);
+    ASSERT_TRUE(simulation.mine_ids().empty());
     EXPECT_GT(events.laser_impacts.num(), 0U);
     EXPECT_TRUE(events.explosions.empty());
     EXPECT_EQ(simulation.entity_ledger().kills(player_sim(simulation).unique_entity_id),
@@ -158,7 +158,7 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
     auto const initial{health.healths(id.entity_type())[id.index()].value()};
     simulation.start();
     advance_ticks(simulation, 1);
-    EXPECT_EQ(simulation.mines().num(), 0U);
+    EXPECT_TRUE(simulation.mine_ids().empty());
     EXPECT_EQ(health.healths(id.entity_type())[id.index()].value(), initial - contact);
     advance_ticks(simulation, 1);
     EXPECT_EQ(health.healths(id.entity_type())[id.index()].value(), initial - contact - blast);

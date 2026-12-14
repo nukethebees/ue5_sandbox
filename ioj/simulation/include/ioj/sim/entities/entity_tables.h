@@ -23,7 +23,6 @@ struct FighterEntityData;
 struct CapitalEntityData;
 struct TurretEntityData;
 struct MissileEntities;
-struct MineEntities;
 
 struct EntityTables {
     static constexpr auto missing_row{std::numeric_limits<std::uint32_t>::max()};
@@ -104,16 +103,16 @@ struct EntityTables {
     void remove_missiles(MissileEntities& owner,
                          std::span<EntityId const> ids,
                          std::pmr::memory_resource& scratch);
-    void remove_mines(MineEntities& owner,
-                      std::span<EntityId const> ids,
+    void remove_mines(std::pmr::vector<EntityId>& mine_ids,
+                      std::span<EntityId const> victims,
                       std::pmr::memory_resource& scratch);
 
     tasks::ExecutorTable executors;
   private:
-    void retire(EntityType type,
-                auto& owner,
+    auto retire(EntityType type,
+                std::span<EntityId const> ids,
                 std::span<EntityId const> victims,
-                std::pmr::memory_resource& scratch);
+                std::pmr::memory_resource& scratch) -> std::pmr::vector<std::uint32_t>;
 
     // Aligned tables share live counts. Offsets select fixed ranges within each allocation.
     EntityTypeSizes concurrent_capacities_;

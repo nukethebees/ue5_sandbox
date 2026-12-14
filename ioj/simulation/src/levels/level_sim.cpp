@@ -232,7 +232,7 @@ void LevelSim::advance_tick(float const tick_period) {
         collect_spawn_candidates(previous_issued_counts);
 
         if (clock_.get_completed_ticks().value() == 0) {
-            auto const ids{mines_.entities().entity_ids()};
+            auto const ids{mines_.entity_ids()};
             overlap_candidates_.insert(overlap_candidates_.end(), ids.begin(), ids.end());
         }
 
