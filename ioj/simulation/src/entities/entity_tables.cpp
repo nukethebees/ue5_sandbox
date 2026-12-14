@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <unordered_set>
 #include <utility>
 
 namespace ioj::sim {
@@ -72,14 +73,20 @@ auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bo
 
     auto const dense{ids(type)};
     auto const lookup{rows(type)};
-    auto const end{victims.end()};
-    for (auto it{victims.begin()}; it != end; ++it) {
-        auto const id{*it};
+    std::unordered_set<EntityId> seen{};
+    seen.reserve(victims.size());
+
+    for (auto const id : victims) {
         if (id.entity_type() != type || !is_entity_identity_offset(id)) {
             return false;
         }
         auto const row{lookup[id.index()]};
-        if (row >= dense.size() || dense[row] != id || std::find(victims.begin(), it, id) != it) {
+        if (row >= dense.size() || dense[row] != id) {
+            return false;
+        }
+
+        auto const insertion{seen.insert(id)};
+        if (!insertion.second) {
             return false;
         }
     }
