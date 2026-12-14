@@ -33,7 +33,6 @@
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
-#include <lispb/schema/union_types.h>
 
 #include <gtest/gtest.h>
 
