@@ -2,10 +2,12 @@
 #include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_runs.h>
+#include <ioj/sim/entities/fixed_orientations_table.h>
 #include <ioj/sim/entities/health_table.h>
-#include <ioj/sim/entities/motion.h>
+#include <ioj/sim/entities/motion_table.h>
+#include <ioj/sim/entities/stationary_locations_table.h>
 #include <ioj/sim/entities/team_table.h>
-#include <ioj/sim/entities/turning_orientations.h>
+#include <ioj/sim/entities/turning_orientations_table.h>
 #include <ioj/sim/tasks/executor_table.h>
 
 #include <algorithm>
@@ -66,6 +68,7 @@ struct EntityTables {
         assert(is_stationary(type));
         return self.stationary_locations_
             .view(self.location_offsets_[type], self.live_counts_[type])
+            .view_locations()
             .resolve();
     }
     auto orientations(this auto& self, EntityType type) {
@@ -75,6 +78,7 @@ struct EntityTables {
         assert(is_fixed_orientation(type));
         return self.fixed_orientations_
             .view(self.orientation_offsets_[type], self.live_counts_[type])
+            .view_orientations()
             .resolve();
     }
     void for_each_motion(this auto& self, auto visit) {
@@ -116,10 +120,10 @@ struct EntityTables {
     EntityTypeSizes live_counts_{};
     EntityTypeSizes location_offsets_{};
     EntityTypeSizes orientation_offsets_{};
-    Motion motion_;
-    Vectors3f stationary_locations_;
-    TurningOrientations turning_orientations_;
-    Quaternion4fs fixed_orientations_;
+    MotionTable motion_;
+    StationaryLocationsTable stationary_locations_;
+    TurningOrientationsTable turning_orientations_;
+    FixedOrientationsTable fixed_orientations_;
     HealthTable hull_health_;
     TeamTable hull_teams_;
     std::pmr::vector<std::uint32_t> rows_by_id_;

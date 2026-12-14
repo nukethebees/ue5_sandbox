@@ -1,14 +1,14 @@
 #pragma once
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
-#include <ioj/sim/entities/motion.h>
-#include <ioj/sim/entities/turning_orientations.h>
+#include <ioj/sim/entities/motion_table.h>
+#include <ioj/sim/entities/turning_orientations_table.h>
 
 #include <algorithm>
 #include <cmath>
 
 namespace ioj::sim {
-inline void update_orientations(TurningOrientations::CompactView rows) {
+inline void update_orientations(TurningOrientationsTable::CompactView rows) {
     auto const current{rows.view_current().resolve()};
     auto const desired{rows.view_desired().resolve()};
     auto const fractions{rows.fractions()};
@@ -38,7 +38,7 @@ inline void update_orientations(TurningOrientations::CompactView rows) {
     });
 }
 
-inline void integrate_motion(Motion::CompactView rows, float dt) {
+inline void integrate_motion(MotionTable::CompactView rows, float dt) {
     auto const positions{rows.view_locations().resolve()};
     auto const velocities{rows.view_velocities().resolve()};
     auto const count{rows.num()};

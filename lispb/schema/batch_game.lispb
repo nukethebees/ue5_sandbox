@@ -126,26 +126,37 @@
   :namespace ioj::sim
   (struct HealthTable (member values array @ioj_health)))
 
-(schema motion
-  :header "ioj/simulation/include/ioj/sim/entities/motion.h"
+(schema motion_table
+  :header "ioj/simulation/include/ioj/sim/entities/motion_table.h"
   :namespace ioj::sim
-  (struct Motion
+  (struct MotionTable
     (member locations nested @ioj_vectors_3f)
     (member velocities nested @ioj_vectors_3f)))
 
-(schema turning_orientations
-  :header "ioj/simulation/include/ioj/sim/entities/turning_orientations.h"
+(schema stationary_locations_table
+  :header "ioj/simulation/include/ioj/sim/entities/stationary_locations_table.h"
   :namespace ioj::sim
-  (struct TurningOrientations
+  (struct StationaryLocationsTable (member locations nested @ioj_vectors_3f)))
+
+(schema turning_orientations_table
+  :header "ioj/simulation/include/ioj/sim/entities/turning_orientations_table.h"
+  :namespace ioj::sim
+  (struct TurningOrientationsTable
     (member current nested @ioj_quaternion_4fs)
     (member desired nested @ioj_quaternion_4fs)
     (member fractions array float)))
+
+(schema fixed_orientations_table
+  :header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_table.h"
+  :namespace ioj::sim
+  (struct FixedOrientationsTable (member orientations nested @ioj_quaternion_4fs)))
 
 (schema display_rows
   :header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
   :namespace ioj::bridge
   (struct HullDisplayRows (member healths array @ioj_health) (member teams array @ioj_team)))
 
-(export team_table health_table display_rows motion turning_orientations fighters_soa
-  capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests
-  missile_entities mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)
+(export team_table health_table display_rows motion_table stationary_locations_table
+  turning_orientations_table fixed_orientations_table fighters_soa capital_ships_soa
+  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
+  mine_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

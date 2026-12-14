@@ -111,8 +111,10 @@
   display_rows
   team_table
   health_table
-  motion
-  turning_orientations
+  motion_table
+  stationary_locations_table
+  turning_orientations_table
+  fixed_orientations_table
   fighters_soa
   capital_ships_soa
   lasers_soa_spawn_requests
