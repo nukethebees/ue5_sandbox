@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/constrained_numbers.h>
 #include <ioj/settings/ordnance.h>
+#include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/missiles/missile_entities.h>
 #include <ioj/sim/missiles/missile_launch_requests.h>
 #include <ioj/sim/tick_count.h>
@@ -28,22 +29,21 @@ class Missiles {
     void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
         launches_.add(origin, direction, instigator);
     }
-    void filter_launch_contacts(EntityTables const& tables, collision::EntityEntityOverlaps& pairs);
+    void filter_launch_contacts(collision::EntityEntityOverlaps& pairs);
     void expire(DamageQueue& damage);
     void resolve(EntityTables& tables,
                  DamageQueue const& damage,
                  ExplosionSystem& blasts,
                  EntityDeathInfo& deaths,
                  std::pmr::vector<EntityId>& removals);
-    void commit_removals(EntityTables& tables,
-                         std::span<EntityId const> removals,
-                         std::pmr::memory_resource& scratch);
+    void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
     auto entities() const { return entities_.const_view(); }
 
   private:
     PositiveFinite<float> speed_;
     TickCount lifetime_;
     MissileEntities entities_;
+    EntityRowLookup local_rows_;
     MissileLaunchRequests launches_;
 };
 }

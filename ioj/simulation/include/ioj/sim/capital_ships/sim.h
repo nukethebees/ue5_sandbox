@@ -5,6 +5,7 @@
 #include <ioj/sim/capital_ships/phase_inputs.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
@@ -29,7 +30,8 @@ struct Sim {
     using EntityStorage = CapitalEntityData;
 
     explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory} {}
+        : entities_{memory}
+        , local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -71,5 +73,6 @@ struct Sim {
     settings::PositiveHealth max_health_{Health{5000}};
 
     EntityStorage entities_{};
+    EntityRowLookup local_rows_;
 };
 } // namespace ioj::sim::capital_ships

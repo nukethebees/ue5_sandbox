@@ -1,6 +1,6 @@
 #pragma once
-
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/vector.h>
 
 #include <memory_resource>
@@ -18,7 +18,8 @@ struct EntityTables;
 class Mines {
   public:
     explicit Mines(std::pmr::memory_resource& memory)
-        : entity_ids_{&memory} {}
+        : entity_ids_{&memory}
+        , local_rows_{memory} {}
     void
         initialise(std::span<Vector3f const> positions, EntityLedger& ledger, EntityTables& tables);
 
@@ -27,12 +28,11 @@ class Mines {
                  ExplosionSystem& blasts,
                  EntityDeathInfo& deaths,
                  std::pmr::vector<EntityId>& removals);
-    void commit_removals(EntityTables& tables,
-                         std::span<EntityId const> removals,
-                         std::pmr::memory_resource& scratch);
+    void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
     auto entity_ids() const -> std::span<EntityId const> { return entity_ids_; }
 
   private:
     std::pmr::vector<EntityId> entity_ids_;
+    EntityRowLookup local_rows_;
 };
 }

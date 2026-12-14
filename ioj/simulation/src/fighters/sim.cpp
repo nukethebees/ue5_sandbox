@@ -134,6 +134,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
                                 config_.settings.health,
                                 entity_ids);
     inputs.entity_tables.append(EntityType::Fighter, entity_ids);
+    local_rows_.append(entity_ids, n_cur);
     auto const healths{
         inputs.entity_tables.healths().subspan(team_agent_index(entity_ids.front()), n_new)};
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter).right(n_new)};
@@ -920,11 +921,15 @@ void Sim::remove_dead_entities(ResolutionCommitInputs inputs) {
     auto const& removals{inputs.removals};
     SANDBOX_PROFILE_SCOPE("fighters::Sim::remove_dead_entities");
     auto const launched{entities_.const_view().carrier_launched()};
-    auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
     for (auto const id : removals) {
-        live_carrier_fighters_[inputs.teams[team_agent_index(id)]] -= launched[rows[id.index()]];
+        live_carrier_fighters_[inputs.teams[team_agent_index(id)]] -= launched[local_rows_[id]];
     }
-    inputs.entity_tables.remove_fighters(entities_, removals, inputs.scratch);
+    inputs.entity_tables.remove(removals);
+    auto const local_ids{entities_.entity_ids()};
+    for (auto const id : removals) {
+        auto const row{local_rows_.remove(id, local_ids[entities_.num() - 1])};
+        entities_.remove_at_swap(row, 1);
+    }
 }
 
 /* **************************************** */

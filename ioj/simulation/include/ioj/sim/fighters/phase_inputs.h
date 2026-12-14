@@ -73,6 +73,5 @@ struct ResolutionCommitInputs {
     std::span<Team const> teams;
     SimClock const& clock;
     std::pmr::vector<EntityId>& removals;
-    std::pmr::memory_resource& scratch;
 };
 } // namespace ioj::sim::fighters

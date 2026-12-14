@@ -22,6 +22,7 @@ void Mines::initialise(std::span<Vector3f const> positions,
     entity_ids_.resize(count);
     ledger.record_spawns(EntityType::Mine, entity_ids_);
     tables.append(EntityType::Mine, entity_ids_);
+    local_rows_.append(entity_ids_, 0);
 
     auto const shared_locations{tables.locations(EntityType::Mine)};
     for (std::uint32_t i{}; i < count; ++i) {
@@ -44,12 +45,16 @@ void Mines::resolve(EntityTables& tables,
     }
 }
 
-void Mines::commit_removals(EntityTables& tables,
-                            std::span<EntityId const> removals,
-                            std::pmr::memory_resource& scratch) {
+void Mines::commit_removals(EntityTables& tables, std::span<EntityId const> removals) {
     if (removals.empty()) {
         return;
     }
-    tables.remove_mines(entity_ids_, removals, scratch);
+    tables.remove(removals);
+    for (auto const id : removals) {
+        auto const tail{entity_ids_.back()};
+        auto const row{local_rows_.remove(id, tail)};
+        entity_ids_[row] = tail;
+        entity_ids_.pop_back();
+    }
 }
 }

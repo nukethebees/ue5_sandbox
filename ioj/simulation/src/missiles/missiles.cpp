@@ -21,6 +21,7 @@ Missiles::Missiles(std::pmr::memory_resource& memory,
     : speed_{config.projectile_speed}
     , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()}
     , entities_{memory}
+    , local_rows_{memory}
     , launches_{memory} {}
 
 void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
@@ -35,6 +36,7 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const ids{rows.entity_ids()};
     ledger.record_spawns(EntityType::Missile, ids);
     tables.append(EntityType::Missile, ids);
+    local_rows_.append(ids, first);
     auto const requests{launches_.const_view()};
     auto const origins{requests.view_origins().resolve()};
     auto const headings{requests.view_directions().resolve()};
@@ -56,15 +58,13 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     launches_.reset();
 }
 
-void Missiles::filter_launch_contacts(EntityTables const& tables,
-                                      collision::EntityEntityOverlaps& pairs) {
+void Missiles::filter_launch_contacts(collision::EntityEntityOverlaps& pairs) {
     if (entities_.is_empty()) {
         return;
     }
     auto const rows{entities_.view()};
     auto const separated{rows.separated()};
     auto const sources{rows.instigator_ids()};
-    auto const indices{tables.rows(EntityType::Missile)};
     auto const contacts{pairs.view()};
     auto const first{contacts.first_entities()};
     auto const second{contacts.second_entities()};
@@ -73,7 +73,7 @@ void Missiles::filter_launch_contacts(EntityTables const& tables,
     for (std::uint32_t i{}; i < count; ++i) {
         auto const missile{first[i].entity_type() == EntityType::Missile ? first[i] : second[i]};
         if (missile.entity_type() == EntityType::Missile) {
-            auto const row{indices[missile.index()]};
+            auto const row{local_rows_[missile]};
             auto& state{separated[row]};
             auto const other{first[i] == missile ? second[i] : first[i]};
             if (!state && sources[row] == other) {
@@ -115,16 +115,19 @@ void Missiles::resolve(EntityTables& tables,
     auto const locations{tables.locations(EntityType::Missile)};
     for (auto const id : std::span{removals}.subspan(first)) {
         auto const row{rows[id.index()]};
-        blasts.enqueue({locations[row], BlastKind::Missile, sources[row]});
+        blasts.enqueue({locations[row], BlastKind::Missile, sources[local_rows_[id]]});
     }
 }
 
-void Missiles::commit_removals(EntityTables& tables,
-                               std::span<EntityId const> removals,
-                               std::pmr::memory_resource& scratch) {
+void Missiles::commit_removals(EntityTables& tables, std::span<EntityId const> removals) {
     if (removals.empty()) {
         return;
     }
-    tables.remove_missiles(entities_, removals, scratch);
+    tables.remove(removals);
+    auto const local_ids{entities_.entity_ids()};
+    for (auto const id : removals) {
+        auto const row{local_rows_.remove(id, local_ids[entities_.num() - 1])};
+        entities_.remove_at_swap(row, 1);
+    }
 }
 }

@@ -444,25 +444,18 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, entity_tables_.teams(), clock_, fighter_removals, phase_memory};
+                    entity_tables_, entity_tables_.teams(), clock_, fighter_removals};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
-                    entity_tables_,
-                    frame_events_.capital_changes,
-                    clock_,
-                    capital_removals,
-                    phase_memory};
-                turrets::ResolutionCommitInputs const turret_inputs{entity_tables_,
-                                                                    frame_events_.turret_changes,
-                                                                    clock_,
-                                                                    turret_removals,
-                                                                    phase_memory};
+                    entity_tables_, frame_events_.capital_changes, clock_, capital_removals};
+                turrets::ResolutionCommitInputs const turret_inputs{
+                    entity_tables_, frame_events_.turret_changes, clock_, turret_removals};
 
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
                 lasers_commit.cleanup_entities({laser_removals, clock_});
-                missiles_.commit_removals(entity_tables_, missile_removals, phase_memory);
-                mines_.commit_removals(entity_tables_, mine_removals, phase_memory);
+                missiles_.commit_removals(entity_tables_, missile_removals);
+                mines_.commit_removals(entity_tables_, mine_removals);
             }
 
             capital_ships_commit.finish_action();
@@ -516,7 +509,7 @@ void LevelSim::detect_and_handle_overlaps(FrameMemoryResource& scratch) {
     collision::EntityStaticOverlaps static_overlaps{scratch};
     spatial_queries_.detect_overlaps(
         entity_tables_, overlap_candidates_, entity_overlaps, static_overlaps, &scratch);
-    missiles_.filter_launch_contacts(entity_tables_, entity_overlaps);
+    missiles_.filter_launch_contacts(entity_overlaps);
     overlap_handler_.handle({entity_overlaps.const_view(), static_overlaps.const_view()},
                             damage_queue_);
 }

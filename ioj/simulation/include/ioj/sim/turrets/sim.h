@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
+#include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
 #include <ioj/sim/turrets/phase_inputs.h>
@@ -30,7 +31,8 @@ struct Sim {
     using EntityStorage = TurretEntityData;
 
     explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory} {}
+        : entities_{memory}
+        , local_rows_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -92,6 +94,7 @@ struct Sim {
     TurretSimConfig config_{};
 
     EntityStorage entities_{};
+    EntityRowLookup local_rows_;
     std::int32_t target_refresh_next_offset_{0};
     NonNegative<std::int16_t> cooldown_restart_ticks_{};
     std::int16_t cooldown_cleaner_{};

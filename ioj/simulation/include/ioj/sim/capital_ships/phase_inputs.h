@@ -33,6 +33,5 @@ struct ResolutionCommitInputs {
     EntityFrameChanges& changes;
     SimClock const& clock;
     std::pmr::vector<EntityId>& removals;
-    std::pmr::memory_resource& scratch;
 };
 } // namespace ioj::sim::capital_ships
