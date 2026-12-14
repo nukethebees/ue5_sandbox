@@ -13,7 +13,6 @@ using TokenKindUnderlying = std::uint8_t;
 // Logical bit width: 4.
 enum class TokenKind : TokenKindUnderlying {
     symbol,
-    keyword,
     boolean,
     integer,
     float32,

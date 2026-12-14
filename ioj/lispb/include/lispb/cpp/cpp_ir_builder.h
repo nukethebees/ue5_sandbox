@@ -5,6 +5,7 @@
 
 #include "lispb/cpp/cpp_ir.h"
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <utility>
@@ -21,39 +22,39 @@ class CppIRBuilder {
 
     CppTypeId intern_type(std::string_view spelling,
                           std::span<TypeDependencyId const> dependencies = {},
-                          std::optional<ParameterPassing> passing = std::nullopt) {
+                          std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
         return ir_.types.intern(spelling, dependencies, passing);
     }
 
     CppTypeId intern_type(std::string_view spelling,
                           std::initializer_list<TypeDependencyId> dependencies,
-                          std::optional<ParameterPassing> passing = std::nullopt) {
+                          std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
         return ir_.types.intern(spelling, dependencies, passing);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          std::span<TypeDependencyId const> dependencies = {},
-                         std::optional<ParameterPassing> passing = std::nullopt) {
+                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
         return ir_.types.named(spelling, dependencies, passing);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          std::initializer_list<TypeDependencyId> dependencies,
-                         std::optional<ParameterPassing> passing = std::nullopt) {
+                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
         return ir_.types.named(spelling, dependencies, passing);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          NameOrigin origin,
                          std::span<TypeDependencyId const> dependencies = {},
-                         std::optional<ParameterPassing> passing = std::nullopt) {
+                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
         return ir_.types.named(spelling, origin, dependencies, passing);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          NameOrigin origin,
                          std::initializer_list<TypeDependencyId> dependencies,
-                         std::optional<ParameterPassing> passing = std::nullopt) {
+                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
         return ir_.types.named(spelling, origin, dependencies, passing);
     }
 
@@ -249,7 +250,7 @@ class CppIRBuilder {
 
     NodeId assertion(Expr condition) { return ir_.assertion(condition); }
 
-    NodeId access(Access value = Access::public_,
+    NodeId access(LanguageKeyword value = lispb::LanguageKeyword::public_,
                   AccessIndentation indentation = AccessIndentation::outdented) {
         return ir_.access(value, indentation);
     }
@@ -261,14 +262,14 @@ class CppIRBuilder {
     NodeId include_dependencies() { return ir_.include_dependencies(); }
 
     NodeId forward_declaration(StringId name,
-                               RecordKind kind = RecordKind::struct_,
+                               LanguageKeyword kind = lispb::LanguageKeyword::struct_,
                                TemplateId declaration = {},
                                StringId export_specifier = {}) {
         return ir_.forward_declaration(name, kind, declaration, export_specifier);
     }
 
     NodeId friend_declaration(std::span<StringId const> names,
-                              RecordKind kind = RecordKind::class_,
+                              LanguageKeyword kind = lispb::LanguageKeyword::class_,
                               TemplateId declaration = {}) {
         return ir_.friend_declaration(names, kind, declaration);
     }

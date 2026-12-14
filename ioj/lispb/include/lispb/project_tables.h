@@ -11,7 +11,7 @@
 #include "ioj/soa/storage.h"
 
 #include "lispb/indices.h"
-#include "lispb/path_base.h"
+#include "lispb/language_keyword.h"
 #include "lispb/project_module_id.h"
 #include "lispb/syntax/handle_range.h"
 
@@ -30,8 +30,8 @@ using ioj::soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns =
-    ioj::soa_storage_detail::SchemaColumns<StringId, StringId, HandleRange, PathBase, StringId>;
+using Columns = ioj::soa_storage_detail::
+    SchemaColumns<StringId, StringId, HandleRange, LanguageKeyword, StringId>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -98,7 +98,7 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 // names: lispb::StringId
 // registries: lispb::StringId
 // imports: lispb::HandleRange
-// output_bases: lispb::PathBase
+// output_bases: lispb::LanguageKeyword
 // output_paths: lispb::StringId
 struct ProjectModules
     : ioj::soa_storage_detail::OwnerRowOperations<
