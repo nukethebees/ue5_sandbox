@@ -220,6 +220,7 @@ ioj/simulation/include/ioj/sim/direct_damage_events.h	ioj-direct-damage-events i
 ioj/simulation/include/ioj/sim/entities/entity_death_info.h	ioj-entity-death-info ioj_entity_death_info	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h	ioj-entity-death-info ioj_entity_frame_changes	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_history.h	ioj-entity-history ioj_entity_history	sandbox-code
+ioj/simulation/include/ioj/sim/entities/entity_id_columns.h	batch-game entity_id_columns	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_life_state.h	ioj-entity-life-state ioj_entity_life_state	sandbox-code
 ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h	batch-game fixed_orientations_columns	sandbox-code
 ioj/simulation/include/ioj/sim/entities/health_table.h	batch-game health_table	sandbox-code
