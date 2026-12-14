@@ -17,9 +17,7 @@ fn configured(root: &Path) -> std::path::PathBuf {
     fs::write(root.join("CMakeLists.txt"), r#"
 cmake_minimum_required(VERSION 3.25)
 project(Operations NONE)
-foreach(target IN ITEMS editor compile-space-dust-material)
-  add_custom_target(${target} COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/${target}.stamp")
-endforeach()
+add_custom_target(editor COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/editor.stamp")
 "#).unwrap();
     let build = root.join("configured build");
     assert!(
@@ -135,7 +133,6 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
     for arguments in [
         vec!["unreal", "generate-scripted-level-assets"],
         vec!["unreal", "generate-world-soft-target-assets"],
-        vec!["unreal", "generate-space-dust-material"],
     ] {
         let result = coj(root)
             .args(arguments)
@@ -146,18 +143,11 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
         assert!(result.status.success(), "{result:?}");
     }
     let text = fs::read_to_string(root.join("invocations.txt")).unwrap();
-    assert!(
-        text.replace('\\', "/")
-            .contains("unreal/Intermediate/MaterialGen/SoftTargetWorld.smat")
-    );
-    assert!(
-        text.find("SoftTargetWorld.smat").unwrap()
-            < text.find("-run=GenerateWorldSoftTargetAssets").unwrap()
-    );
+    assert!(text.contains("-run=GenerateWorldSoftTargetAssets"));
     assert!(text.contains("-nullrhi"));
     assert!(!text.to_ascii_lowercase().contains("-ddc"));
     assert!(!text.contains("LocalDataCachePath"));
-    assert!(build.join("compile-space-dust-material.stamp").is_file());
+    assert!(build.join("editor.stamp").is_file());
     fs::write(&editor, "@exit /b 29\n").unwrap();
     let result = coj(root)
         .args(["unreal", "generate-scripted-level-assets", "--build-dir"])

@@ -18,11 +18,7 @@ enum Operation {
     ImportGameAudio,
     GenerateScriptedLevelAssets,
     GenerateSlateDslSmokeAsset,
-    GenerateUiGlowMaterial,
     GenerateWorldSoftTargetAssets,
-    GenerateMigratedMaterials,
-    GenerateCelestialAnalyticMaterial,
-    GenerateSpaceDustMaterial,
 }
 
 #[derive(Deserialize)]
@@ -67,80 +63,26 @@ fn status(command: &mut Command) -> Result<i32, String> {
 
 pub fn run(args: Arguments) -> Result<i32, String> {
     let root = crate::worktree_root()?;
-    let (commandlet, artifact, prerequisite) = match args.operation {
-        Operation::ResaveAssets => ("ResavePackages", None, None),
-        Operation::ImportGameAudio => ("ImportGameAudio", None, None),
-        Operation::GenerateScriptedLevelAssets => ("GenerateScriptedLevelAssets", None, None),
-        Operation::GenerateSlateDslSmokeAsset => ("GenerateSlateDslSmokeAsset", None, None),
-        Operation::GenerateUiGlowMaterial => ("MaterialSynth", Some("UiGlowComposite"), None),
-        Operation::GenerateWorldSoftTargetAssets => (
-            "GenerateWorldSoftTargetAssets",
-            Some("SoftTargetWorld"),
-            None,
-        ),
-        Operation::GenerateMigratedMaterials => (
-            "MaterialSynth",
-            Some("all"),
-            Some("compile-migrated-materials"),
-        ),
-        Operation::GenerateCelestialAnalyticMaterial => {
-            ("MaterialSynth", Some("CelestialAnalytic"), None)
-        }
-        Operation::GenerateSpaceDustMaterial => (
-            "MaterialSynth",
-            Some("SpaceDust"),
-            Some("compile-space-dust-material"),
-        ),
+    let commandlet = match args.operation {
+        Operation::ResaveAssets => "ResavePackages",
+        Operation::ImportGameAudio => "ImportGameAudio",
+        Operation::GenerateScriptedLevelAssets => "GenerateScriptedLevelAssets",
+        Operation::GenerateSlateDslSmokeAsset => "GenerateSlateDslSmokeAsset",
+        Operation::GenerateWorldSoftTargetAssets => "GenerateWorldSoftTargetAssets",
     };
     let build = args
         .build_dir
         .unwrap_or_else(|| root.join("out/build/debug-game-editor"));
     let build = std::path::absolute(build).map_err(|e| e.to_string())?;
-    let mut targets = vec!["editor"];
-    targets.extend(prerequisite);
-    let code = build_targets(&root, &build, &targets)?;
+    let code = build_targets(&root, &build, &["editor"])?;
     if code != 0 {
         return Ok(code);
     }
     let settings = settings(&build)?;
     let project = &settings.project;
     let editor = &settings.editor_cmd;
-    let base = || {
-        let mut command = Command::new(editor);
-        command.arg(project).current_dir(&root);
-        command
-    };
-    if let Some(artifact) = artifact {
-        let artifacts = project.with_file_name("Intermediate").join("MaterialGen");
-        let mut command = base();
-        command.arg("-run=MaterialSynth");
-        if artifact == "all" {
-            command.arg(format!("-ArtifactDirectory={}", artifacts.display()))
-                .arg("-ArtifactList=UiGlowComposite,RadarDisplay,EnergyShield,SpaceEnergyField,GlowingCross,VertexRipple,ConstructionSpawn,PlanetAtmosphere,PlanetSurface,TacticalScan,CelestialAnalytic")
-                .arg("-GenerateAll");
-        } else {
-            command
-                .arg(format!(
-                    "-Artifact={}",
-                    artifacts.join(format!("{artifact}.smat")).display()
-                ))
-                .arg("-Generate");
-        }
-        command.args([
-            "-RenderOffscreen",
-            "-AllowCommandletRendering",
-            "-unattended",
-            "-nop4",
-            "-nosplash",
-            "-nosound",
-            "-stdout",
-        ]);
-        let code = status(&mut command)?;
-        if code != 0 || commandlet != "GenerateWorldSoftTargetAssets" {
-            return Ok(code);
-        }
-    }
-    let mut command = base();
+    let mut command = Command::new(editor);
+    command.arg(project).current_dir(&root);
     command.arg(format!("-run={commandlet}"));
     if commandlet == "ResavePackages" {
         command.args(["-projectonly", "-fixupredirects", "-unattended"]);
