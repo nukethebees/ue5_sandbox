@@ -56,7 +56,8 @@ auto ProjectAnalyzer::names(FormId const form, std::string_view const purpose)
 }
 auto ProjectAnalyzer::output_path(FormId form, std::string_view purpose) -> RootedPath {
     auto const base{syntax_.head_keyword(form)};
-    if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 || !base) {
+    if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 ||
+        (base != P::project_path && base != P::build_path)) {
         syntax_.fail(form,
                      std::format("{} must be (project-path ...) or (build-path ...)", purpose));
     }
