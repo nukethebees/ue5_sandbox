@@ -26,7 +26,6 @@
 #include <lispb/cpp/ir/casts.h>
 #include <lispb/cpp/ir/conditional_exprs.h>
 #include <lispb/cpp/ir/constexpr_members.h>
-#include <lispb/cpp/ir/declaration_macros.h>
 #include <lispb/cpp/ir/designated_initializers.h>
 #include <lispb/cpp/ir/enumerators.h>
 #include <lispb/cpp/ir/enums.h>
@@ -150,7 +149,6 @@ class CppIR {
     }
     auto break_stmt() -> NodeId;
     // Annotate the following declaration without introducing bindings into its scope.
-    auto declaration_macro(Syntax invocation) -> NodeId;
     auto macro_invocation(Syntax name, std::span<Syntax const> arguments = {}) -> Syntax;
     auto macro_invocation(Syntax name, std::initializer_list<Syntax> arguments) -> Syntax {
         return macro_invocation(name, std::span<Syntax const>{arguments});
@@ -159,7 +157,6 @@ class CppIR {
     auto macro_statement(Syntax name, std::initializer_list<Syntax> arguments) -> NodeId {
         return macro_statement(name, std::span<Syntax const>{arguments});
     }
-    auto macro_block(Syntax invocation, BlockId body) -> NodeId;
     auto expr_stmt(Expr expr, std::span<TypeDependencyId const> dependencies = {}) -> NodeId;
     auto expr_stmt(Expr expr, std::initializer_list<TypeDependencyId> dependencies) -> NodeId {
         return expr_stmt(expr, std::span<TypeDependencyId const>{dependencies});
@@ -450,7 +447,6 @@ class CppIR {
         return template_id(callee, std::span<Syntax const>{arguments});
     }
     auto static_cast_expr(CppTypeId type, Expr operand) -> Expr;
-    auto reinterpret_cast_expr(CppTypeId type, Expr operand) -> Expr;
     auto conditional(Expr condition, Expr when_true, Expr when_false) -> Expr;
     auto sizeof_type(CppTypeId type) -> Expr;
     auto init_list(std::span<Syntax const> elements) -> Syntax;
@@ -527,7 +523,7 @@ class CppIR {
     ir::ForStmts for_stmt_nodes_;
     ir::Switches switch_stmt_nodes_;
     ir::ExprStmts expr_stmt_nodes_;
-    ir::DeclarationMacros declaration_macro_nodes_;
+    std::vector<Syntax> declaration_macros_;
     ir::Returns return_stmt_nodes_;
     ir::Assignments assignment_stmt_nodes_;
     ir::Variables variable_declaration_stmt_nodes_;
@@ -577,11 +573,6 @@ void CppIR::for_each_child(NodeId node, auto&& visit) const {
     };
     auto const i{node.index()};
     switch (node.kind()) {
-        case NodeKind::declaration_macro:
-            if (auto const body{declaration_macro_nodes_.body[i]}) {
-                visit_range(block_nodes_.children[body->index()]);
-            }
-            break;
         case NodeKind::block:
             visit_range(block_nodes_.children[i]);
             break;

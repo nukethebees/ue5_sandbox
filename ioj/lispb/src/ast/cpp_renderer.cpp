@@ -1339,26 +1339,19 @@ void CppRenderer::append_expr(
             append_expr(output, operand, ctx, 11, true);
             break;
         }
-        case ExprKind::static_cast_:
-        case ExprKind::reinterpret_cast_: {
+        case ExprKind::static_cast_: {
             auto const target{ir_.cast_exprs_.type[index]};
             auto const operand{ir_.cast_exprs_.operand[index]};
-            if (expr.kind() == ExprKind::static_cast_) {
-                if (auto const constant{integer_constant(operand)}) {
-                    append_integer_constant(output,
-                                            *constant,
-                                            IntegerEmission::conversion,
-                                            {target, state_.current},
-                                            ctx);
-                    break;
-                }
+            if (auto const constant{integer_constant(operand)}) {
+                append_integer_constant(
+                    output, *constant, IntegerEmission::conversion, {target, state_.current}, ctx);
+                break;
             }
-            output += expr.kind() == ExprKind::static_cast_ ? "static_cast<" : "reinterpret_cast<";
+            output += "static_cast<";
             append_type(output, target, ctx);
             output += ">(";
-            if (expr.kind() == ExprKind::static_cast_) {
-                append_initializer(output, operand, target, ctx, 1);
-            } else {
+            append_initializer(output, operand, target, ctx, 1);
+            else {
                 append_expr(output, operand, ctx, 1);
             }
             output += ')';
@@ -1856,18 +1849,8 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         case NodeKind::declaration_macro:
             indent();
-            expr(ir_.declaration_macro_nodes_.invocation[i]);
-            if (auto const body{ir_.declaration_macro_nodes_.body[i]}) {
-                auto const children{ir_.nodes(ir_.block_nodes_.children[body->index()])};
-                state.current = block_environment(children);
-                output += " {\n";
-                append_nodes(output, children, ctx.indent(), 1);
-                output += '\n';
-                indent();
-                output += '}';
-            } else if (ir_.declaration_macro_nodes_.statement[i]) {
-                output += ';';
-            }
+            expr(ir_.declaration_macros_[i]);
+            output += ';';
             break;
         case NodeKind::return_stmt:
             write_prefix("return");

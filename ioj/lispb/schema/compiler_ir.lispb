@@ -29,7 +29,6 @@
     (value lambda)
     (value unary)
     (value static_cast_)
-    (value reinterpret_cast_)
     (value sizeof_type)
     (value initializer_list)
     (value raw)

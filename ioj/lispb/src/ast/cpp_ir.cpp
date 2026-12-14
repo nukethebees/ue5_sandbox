@@ -184,15 +184,6 @@ auto CppIR::expr_stmt(Expr expr, std::span<TypeDependencyId const> dependencies)
     return ir_detail::node(NodeKind::expr_stmt, index);
 }
 
-auto CppIR::declaration_macro(Syntax invocation) -> NodeId {
-    assert(invocation.kind() == SyntaxKind::macro_invocation);
-    auto const index{declaration_macro_nodes_.invocation.size()};
-    declaration_macro_nodes_.invocation.push_back(invocation);
-    declaration_macro_nodes_.body.push_back({});
-    declaration_macro_nodes_.statement.push_back(false);
-    return ir_detail::node(NodeKind::declaration_macro, index);
-}
-
 auto CppIR::return_stmt(std::optional<Syntax> expr, std::span<TypeDependencyId const> dependencies)
     -> NodeId {
     auto const index{return_stmt_nodes_.expr.size()};
@@ -584,9 +575,7 @@ void CppIR::clear() {
           if_stmt_nodes_.is_constexpr);
     clear(switch_stmt_nodes_.condition, switch_stmt_nodes_.cases);
     clear(expr_stmt_nodes_.expr, expr_stmt_nodes_.dependencies);
-    clear(declaration_macro_nodes_.invocation,
-          declaration_macro_nodes_.body,
-          declaration_macro_nodes_.statement);
+    declaration_macros_.clear();
     clear(return_stmt_nodes_.expr, return_stmt_nodes_.dependencies);
     clear(assignment_stmt_nodes_.target,
           assignment_stmt_nodes_.value,
@@ -945,12 +934,6 @@ auto CppIR::sizeof_type(CppTypeId type) -> Expr {
     sizeof_exprs_.type.push_back(type);
     return finish_expression(result, types.std.size_t);
 }
-auto CppIR::reinterpret_cast_expr(CppTypeId type, Expr operand) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::reinterpret_cast_, cast_exprs_.type.size())};
-    cast_exprs_.type.push_back(type);
-    cast_exprs_.operand.push_back(operand);
-    return finish_expression(result, type);
-}
 auto CppIR::init_list(std::span<Syntax const> elements) -> Syntax {
     auto const index{static_cast<std::uint32_t>(initializer_exprs_.type.size())};
     initializer_exprs_.type.push_back(std::nullopt);
@@ -1140,7 +1123,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
             collect_dependencies(expr_stmt_nodes_.expr[i], result);
             break;
         case NodeKind::declaration_macro:
-            collect_dependencies(declaration_macro_nodes_.invocation[i], result);
+            collect_dependencies(declaration_macros_[i], result);
             break;
         case NodeKind::return_stmt:
             append(dependency_list(return_stmt_nodes_.dependencies[i]));
@@ -1297,7 +1280,6 @@ void CppIR::collect_dependencies(Expr expr, std::vector<TypeDependencyId>& resul
             collect_dependencies(unary_exprs_.operand[index], result);
             break;
         case ExprKind::static_cast_:
-        case ExprKind::reinterpret_cast_:
             append(types.dependencies(cast_exprs_.type[index]));
             collect_dependencies(cast_exprs_.operand[index], result);
             break;
@@ -1504,14 +1486,9 @@ auto CppIR::macro_invocation(Syntax name, std::span<Syntax const> arguments) -> 
     return {SyntaxKind::macro_invocation, index};
 }
 auto CppIR::macro_statement(Syntax name, std::span<Syntax const> arguments) -> NodeId {
-    auto const result{declaration_macro(macro_invocation(name, arguments))};
-    declaration_macro_nodes_.statement[result.index()] = true;
-    return result;
-}
-auto CppIR::macro_block(Syntax invocation, BlockId body) -> NodeId {
-    auto const result{declaration_macro(invocation)};
-    declaration_macro_nodes_.body[result.index()] = body;
-    return result;
+    auto const index{declaration_macros_.size()};
+    declaration_macros_.push_back(macro_invocation(name, arguments));
+    return ir_detail::node(NodeKind::declaration_macro, index);
 }
 auto CppIR::pack_expansion(Syntax pattern) -> Syntax {
     auto const index{static_cast<std::uint32_t>(pack_patterns_.size())};

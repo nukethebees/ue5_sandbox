@@ -48,7 +48,6 @@ struct StandardTypes {
     CppTypeId int_;
     CppTypeId size_t;
     CppTypeId ptrdiff_t;
-    CppTypeId uintptr_t;
     CppTypeId intptr_t;
     CppTypeId byte;
     CppTypeId string;
@@ -65,8 +64,6 @@ struct StandardTypes {
     CppTypeId same_as;
     CppTypeId is_const_v;
     CppTypeId is_constructible_v;
-    CppTypeId is_same_v;
-    CppTypeId is_floating_point_v;
     CppTypeId is_trivially_copyable_v;
 
     // Functions and values use the same scope-aware symbol references as types.
@@ -74,12 +71,8 @@ struct StandardTypes {
     CppTypeId move;
     CppTypeId to_underlying;
     CppTypeId unreachable;
-    CppTypeId abort;
     CppTypeId get_if;
     CppTypeId nullopt;
-    CppTypeId isnan;
-    CppTypeId isinf;
-    CppTypeId memcmp;
     CppTypeId ldexp;
     CppTypeId isfinite;
     CppTypeId lerp;
