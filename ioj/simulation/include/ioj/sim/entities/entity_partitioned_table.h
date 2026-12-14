@@ -2,6 +2,7 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/settings/entity_limits.h>
+#include <ioj/sim/entities/entity_id_columns.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/fixed_orientations_columns.h>
 #include <ioj/sim/entities/motion_columns.h>
@@ -70,6 +71,7 @@ class EntityPartitionedTable {
     Columns columns_;
 };
 
+using EntityIdTable = EntityPartitionedTable<EntityIdColumns, EnumTraits<EntityType>::values>;
 using MotionTable = EntityPartitionedTable<MotionColumns, entity_type_moving_values>;
 using StationaryLocationsTable =
     EntityPartitionedTable<StationaryLocationsColumns, entity_type_stationary_values>;

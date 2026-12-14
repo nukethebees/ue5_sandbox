@@ -111,6 +111,7 @@
   display_rows
   team_table
   health_table
+  entity_id_columns
   motion_columns
   stationary_locations_columns
   turning_orientations_columns

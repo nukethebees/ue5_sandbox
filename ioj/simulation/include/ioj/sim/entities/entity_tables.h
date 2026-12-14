@@ -63,7 +63,9 @@ struct EntityTables {
     }
 
     // Dense row to lifetime ID, per kind.
-    auto ids(EntityType type) const -> std::span<EntityId const> { return ids_by_row_[type]; }
+    auto ids(EntityType type) const -> std::span<EntityId const> {
+        return ids_by_row_.view(type).entity_ids();
+    }
 
     void append(EntityType type, std::span<EntityId const> ids);
     void remove(std::span<EntityId const> victims);
@@ -88,8 +90,6 @@ struct EntityTables {
     StationaryLocationsTable stationary_locations_;
     TurningOrientationsTable turning_orientations_;
     FixedOrientationsTable fixed_orientations_;
-
-    // One dense ID vector per kind.
-    EnumArray<std::pmr::vector<EntityId>, EntityType> ids_by_row_;
+    EntityIdTable ids_by_row_;
 };
 } // namespace ioj::sim

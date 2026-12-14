@@ -120,6 +120,11 @@
   :namespace ioj::sim
   (struct HealthTable (member values array @ioj_health)))
 
+(schema entity_id_columns
+  :header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
+  :namespace ioj::sim
+  (struct EntityIdColumns (member entity_ids array @ioj_unique_id)))
+
 (schema motion_columns
   :header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"
   :namespace ioj::sim
@@ -150,7 +155,7 @@
   :namespace ioj::bridge
   (struct TeamAgentDisplayRows (member healths array @ioj_health) (member teams array @ioj_team)))
 
-(export team_table health_table display_rows motion_columns stationary_locations_columns
-  turning_orientations_columns fixed_orientations_columns fighters_soa capital_ships_soa
-  lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests missile_entities
-  fighter_spawn_queue_soa turrets_soa laser_hit_details)
+(export team_table health_table display_rows entity_id_columns motion_columns
+  stationary_locations_columns turning_orientations_columns fixed_orientations_columns fighters_soa
+  capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests
+  missile_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cassert>
 #include <utility>
-#include <vector>
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
@@ -17,13 +16,7 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
     , stationary_locations_{memory, limits}
     , turning_orientations_{memory, limits}
     , fixed_orientations_{memory, limits}
-    , ids_by_row_{
-          make_enum_array<EntityType>([&memory] { return std::pmr::vector<EntityId>{&memory}; })} {
-    auto const capacities{concurrent_capacities(limits)};
-    for (auto const type : EnumTraits<EntityType>::values) {
-        ids_by_row_[type].reserve(capacities[type]);
-    }
-
+    , ids_by_row_{memory, limits} {
     healths_.set_num(team_agent_layout.capacity);
     teams_.set_num(team_agent_layout.capacity);
 }
@@ -46,12 +39,14 @@ void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
         fixed_orientations_.append(type, ids.size());
     }
 
-    ids_by_row_[type].append_range(ids);
+    ids_by_row_.append(type, ids.size());
+    auto const dense{ids_by_row_.view(type).entity_ids()};
     auto const offset{entity_identity_offsets[type]};
     for (auto const id : ids) {
         assert(id.entity_type() == type && is_entity_identity_offset(id));
         auto& row{rows_by_id_[offset + id.index()]};
         assert(row == missing_row);
+        dense[next_row] = id;
         row = next_row++;
     }
 }
@@ -84,7 +79,7 @@ auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bo
 
 template <EntityType Type>
 void EntityTables::remove_kind(std::span<EntityId const> victims) {
-    auto& dense{ids_by_row_[Type]};
+    auto dense{ids_by_row_.view(Type).entity_ids()};
     auto lookup{std::span{rows_by_id_}.subspan(entity_identity_offsets[Type],
                                                entity_lifetime_capacities[Type])};
     // A subspan of our dense IDs must be consumed from the back before a swap overwrites it.
@@ -105,9 +100,9 @@ void EntityTables::remove_kind(std::span<EntityId const> victims) {
         }
 
         auto const moved{dense.back()};
-        dense[row] = moved;
+        ids_by_row_.remove_at_swap(Type, row);
         lookup[moved.index()] = row;
-        dense.pop_back();
+        dense = dense.first(dense.size() - 1);
         lookup[id.index()] = missing_row;
     }
 }
