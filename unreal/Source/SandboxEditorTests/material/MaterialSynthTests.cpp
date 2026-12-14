@@ -3,10 +3,9 @@
 #include <ioj/expected.h>
 
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
+#include <lispb/strings.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/MaterialIR.h>
-#include <material_gen/SourceHash.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include "Algo/Count.h"
@@ -34,13 +33,12 @@
 #include <cstddef>
 #include <expected>
 #include <span>
-#include <string>
+#include <utility>
 
 namespace {
 
-auto material_text(material_synth::MaterialIR const& material, lispb::StringId const id)
-    -> FString {
-    auto const value{material.text(id)};
+auto material_text(lispb::Strings const& strings, lispb::StringId const id) -> FString {
+    auto const value{strings.view(id)};
     FUTF8ToTCHAR const converted{value.data(), static_cast<int32>(value.size())};
     return FString{converted.Length(), converted.Get()};
 }
@@ -56,17 +54,24 @@ auto load_compiled(TCHAR const* const filename, FString const& package_directory
     }
     auto compiled{material_synth::deserialize(
         std::span{bytes.GetData(), static_cast<std::size_t>(bytes.Num())})};
-    if (compiled) {
-        auto& ir{compiled->material};
-        auto const name{material_text(ir, ir.settings.name)};
-        auto const package_path{FPaths::Combine(package_directory, name)};
-        ir.settings.package_path = ir.intern(ioj::to_string(package_path));
-        if (ir.settings.flags.adopt_existing()) {
-            NewObject<UMaterial>(
-                CreatePackage(*package_path), FName{*name}, RF_Public | RF_Standalone);
-        }
+    if (!compiled) {
+        return compiled;
     }
-    return compiled;
+
+    auto strings{compiled->strings()};
+    auto draft{compiled->material().get()};
+    auto const name{material_text(strings, draft.settings.name)};
+    auto const package_path{FPaths::Combine(package_directory, name)};
+    draft.settings.package_path = strings.intern(ioj::to_string(package_path));
+    auto material{material_synth::ValidatedMaterial::try_make(std::move(draft), strings)};
+    if (!material) {
+        return std::unexpected{std::move(material.error().message)};
+    }
+    if (material->get().settings.flags.adopt_existing()) {
+        NewObject<UMaterial>(CreatePackage(*package_path), FName{*name}, RF_Public | RF_Standalone);
+    }
+    return material_synth::CompiledMaterial{
+        std::move(strings), compiled->source_path(), compiled->source_hash(), std::move(*material)};
 }
 
 auto topology(UMaterial const& material) -> TArray<FString> {
@@ -106,9 +111,9 @@ TEST_CLASS(MaterialSynth, "SandboxEditor.MaterialSynth")
             return;
         }
 
-        auto const source_path{material_text(compiled->material, compiled->source_path)};
-        auto const source_hash{material_text(compiled->material, compiled->source_hash)};
-        auto const first{material_synth::emit(compiled->material, source_path, source_hash)};
+        auto const source_path{material_text(compiled->strings(), compiled->source_path())};
+        auto const source_hash{material_text(compiled->strings(), compiled->source_hash())};
+        auto const first{material_synth::emit(*compiled)};
         if (!TestRunner->TestTrue(TEXT("First generation succeeds"),
                                   first.material != nullptr && first.errors.IsEmpty())) {
             return;
@@ -177,7 +182,7 @@ TEST_CLASS(MaterialSynth, "SandboxEditor.MaterialSynth")
         auto const first_bytes{package_bytes(*first.material)};
         TestRunner->TestTrue(TEXT("First generation writes the package"),
                              first.changed && !first_bytes.IsEmpty());
-        auto const second{material_synth::emit(compiled->material, source_path, source_hash)};
+        auto const second{material_synth::emit(*compiled)};
         if (TestRunner->TestTrue(TEXT("Second generation succeeds"),
                                  second.material != nullptr && second.errors.IsEmpty())) {
             TestRunner->TestFalse(TEXT("Matching material generation does not save"),
@@ -189,7 +194,7 @@ TEST_CLASS(MaterialSynth, "SandboxEditor.MaterialSynth")
         }
 
         auto const package_path{
-            material_text(compiled->material, compiled->material.settings.package_path)};
+            material_text(compiled->strings(), compiled->material().get().settings.package_path)};
         FText unload_error;
         if (!UPackageTools::UnloadPackages({first.material->GetOutermost()}, unload_error)) {
             TestRunner->AddError(unload_error.ToString());
@@ -214,13 +219,8 @@ TEST_CLASS(MaterialSynth, "SandboxEditor.MaterialSynth")
             return;
         }
 
-        auto const emit_compiled{[](material_synth::CompiledMaterial const& compiled) {
-            return material_synth::emit(compiled.material,
-                                        material_text(compiled.material, compiled.source_path),
-                                        material_text(compiled.material, compiled.source_hash));
-        }};
-        auto const native_result{emit_compiled(*glowing_cross)};
-        auto const hybrid_result{emit_compiled(*energy_shield)};
+        auto const native_result{material_synth::emit(*glowing_cross)};
+        auto const hybrid_result{material_synth::emit(*energy_shield)};
         if (!TestRunner->TestTrue(
                 TEXT("Native and hybrid material generation succeeds"),
                 native_result.material != nullptr && native_result.errors.IsEmpty() &&
@@ -279,9 +279,7 @@ TEST_CLASS(MaterialSynth, "SandboxEditor.MaterialSynth")
             return;
         }
 
-        auto const source_path{material_text(compiled->material, compiled->source_path)};
-        auto const source_hash{material_text(compiled->material, compiled->source_hash)};
-        auto const emitted{material_synth::emit(compiled->material, source_path, source_hash)};
+        auto const emitted{material_synth::emit(*compiled)};
         if (!TestRunner->TestTrue(TEXT("World material generation succeeds"),
                                   emitted.material != nullptr && emitted.errors.IsEmpty())) {
             for (auto const& error : emitted.errors) {

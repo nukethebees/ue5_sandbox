@@ -6,6 +6,7 @@
 #include <lispb/output.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
+#include <lispb/strings.h>
 #include <material_gen/CompiledMaterial.h>
 
 #include <gtest/gtest.h>
@@ -82,7 +83,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     auto material{material_synth::deserialize(
         {reinterpret_cast<std::uint8_t const*>(bytes.data()), bytes.size()})};
     ASSERT_TRUE(material.has_value());
-    EXPECT_EQ(material->material.text(material->material.settings.name), "M_Test");
+    EXPECT_EQ(material->strings().view(material->material().get().settings.name), "M_Test");
     compiler.lower();
     compiler.generate();
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);

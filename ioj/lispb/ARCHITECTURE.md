@@ -31,7 +31,9 @@ flowchart LR
     D --> S[Resolved schema types]
     D --> K[Kernel operations and variants]
     D --> W[Widget document]
-    D --> M[Validated MaterialIR]
+    D --> N[Checked node construction]
+    N --> V[Cross-graph validation]
+    V --> M[ValidatedMaterial]
     S --> C[Typed C++ IR]
     K --> C
     W --> C
@@ -67,8 +69,10 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
   and metadata-owned property names remain strings. Packed declaration, module and operation handles
   store keyword tags with compile-time checks that their allowed values fit eight bits.
-* Material analysis returns the first error through explicit results. Binding names belong to the
-  analyzer's symbol table; material IR retains nodes, parameters and outputs.
+* Material factories establish node invariants and return the first error through explicit results.
+  Finalization checks cross-graph relationships once and produces an owning `ValidatedMaterial`.
+  Serialization and emission consume const validated graphs with explicit string storage. Binding
+  names belong to the analyzer; named input types are derived from their edges.
 * Material artifact version 8 stores keywords as little-endian 16-bit values and only active node
   and parameter payloads. Keyword assignments remain stable; removed values leave holes.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
