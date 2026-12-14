@@ -1300,17 +1300,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const encoded{aggregate(placement)
                                ? cast("storage_type", member_call(value(), "raw_value"))
                                : value()};
-        auto const& children{graph_.definitions().children};
-        if (!scalar_owner() && children.tag[placement.child]) {
-            body.push_back(variable(
-                "auto const", "updated", insert(name + "_layout", stored_value(), encoded)));
-            assert_if(
-                body,
-                valid_children(schema::BitPlacementId{index}, placement.type, named("updated")));
-            body.push_back(assignment(stored_value(), named("updated")));
-        } else {
-            body.push_back(insert_member(name + "_layout", encoded));
-        }
+        body.push_back(insert_member(name + "_layout", encoded));
         functions_.push_back(emit_function("set_" + name,
                                            std_types().void_,
                                            FunctionReceiver::unqualified,

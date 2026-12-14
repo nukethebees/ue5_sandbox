@@ -1351,9 +1351,6 @@ void CppRenderer::append_expr(
             append_type(output, target, ctx);
             output += ">(";
             append_initializer(output, operand, target, ctx, 1);
-            else {
-                append_expr(output, operand, ctx, 1);
-            }
             output += ')';
             break;
         }
