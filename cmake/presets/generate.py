@@ -168,7 +168,6 @@ def make_ioj_document() -> dict[str, Any]:
             "lispb",
             "codegen-tests",
             "slate-codegen-tests",
-            "kernel-codegen-tests",
             "check-generated-code",
         ),
         build("generate-code", "ioj", "generate-code"),

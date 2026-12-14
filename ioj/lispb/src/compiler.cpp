@@ -1,7 +1,5 @@
 #include <lispb/compiler.h>
 
-#include "kernel/file_lowering.h"
-#include "kernel/semantic_analysis.h"
 #include "schema_analysis.h"
 #include "slate/lowering.h"
 #include "slate/semantic_analysis.h"
@@ -120,8 +118,7 @@ Compiler::Compiler()
                 storage_.declarations,
                 {}}
     , types_{storage_.declarations, storage_.cpp_types}
-    , cpp_{storage_.strings, storage_.cpp_types}
-    , kernel_{storage_.strings} {}
+    , cpp_{storage_.strings, storage_.cpp_types} {}
 
 void Compiler::reset_compilation() {
     stage_ = Stage::empty;
@@ -130,12 +127,10 @@ void Compiler::reset_compilation() {
     declarations_.clear();
     lowered_.clear();
     files_.clear();
-    kernel_analyses_.clear();
     slate_sources_.clear();
     documentation_records_.clear();
     documentation_path_.clear();
     slate_ = {};
-    kernel_.clear();
     cpp_.clear();
     types_ = schema::TypeGraph{storage_.declarations, storage_.cpp_types};
     manifest_.modules.clear();
@@ -158,7 +153,6 @@ struct SelectedDeclaration {
 struct EntryForms {
     std::vector<SelectedDeclaration> declarations;
     std::vector<SelectedDeclaration> registry;
-    std::vector<lispb::SourceFileId> files;
     std::vector<std::filesystem::path> dependencies;
 };
 
@@ -169,13 +163,11 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
     std::vector<lispb::BindingId> exported;
     std::map<lispb::BindingId, ProjectModuleId> owners;
     EntryForms result;
-    result.files.resize(project.module_count());
     auto registry{project.find_module(project.strings().view(project.registry(entry)))};
     for (auto module : project.closure(entry)) {
         auto const& path{project.source(module)};
         auto display{path.lexically_relative(project.root)};
         auto file{syntax.sources().load(path, display.generic_string())};
-        result.files[module.value] = file;
         auto roots{lispb::read_forms(syntax, file)};
         result.dependencies.push_back(path);
         std::vector<lispb::FormId> body;
@@ -275,7 +267,6 @@ auto Compiler::analyze(Project const& project,
     for (auto declaration : selected.declarations) {
         auto const& path{project.source(declaration.module)};
         auto input{path.lexically_relative(project.root)};
-        auto file{selected.files[declaration.module.value]};
         auto form{syntax.evaluator().binding(declaration.binding).form};
         auto head{syntax.head(form)};
         if (syntax.head_keyword(form) == LanguageKeyword::type) {
@@ -302,15 +293,6 @@ auto Compiler::analyze(Project const& project,
                 schema_owners.push_back(owner);
                 manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
                 break;
-            case LanguageKeyword::kernel_module: {
-                auto const index{kernel_.modules.size()};
-                lispb::kernel::analyze_declarations(
-                    syntax, kernel_, file, syntax.range(std::array{form}));
-                kernel_analyses_.push_back(lispb::kernel::analyze(
-                    syntax, kernel_, lispb::kernel::ModuleId{static_cast<std::uint32_t>(index)}));
-                declarations_.push_back({*kind, kernel_analyses_.size() - 1, owner});
-                break;
-            }
             case LanguageKeyword::widget_class:
             case LanguageKeyword::widget_library:
                 lispb::slate::analyze_declarations(syntax, syntax.range(std::array{form}), slate_);
@@ -369,10 +351,6 @@ void Compiler::lower() {
         auto const& declaration{declarations_[owner]};
         auto const first{files_.size()};
         switch (declaration.kind) {
-            case LanguageKeyword::kernel_module:
-                files_.append_range(
-                    lispb::kernel::lower_files(cpp_, kernel_, kernel_analyses_[declaration.index]));
-                break;
             case LanguageKeyword::widget_class:
             case LanguageKeyword::widget_library:
                 files_.push_back(lispb::slate::lower(

@@ -29,10 +29,8 @@ flowchart LR
     A[Parsed forms] --> E[Macro expansion]
     E --> D[Declaration analysis]
     D --> S[Resolved schema types]
-    D --> K[Kernel operations and variants]
     D --> W[Widget document]
     S --> C[Typed C++ IR]
-    K --> C
     W --> C
     C --> R[C++ source]
 ```
@@ -63,7 +61,7 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
-  and metadata-owned property names remain strings. Packed declaration, module and operation handles
+  and metadata-owned property names remain strings. Packed declaration and module handles
   store keyword tags with compile-time checks that their allowed values fit eight bits.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
   with qualified names in text or local namespace stripping. Opaque text is for authored C++ or syntax

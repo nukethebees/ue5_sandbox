@@ -207,7 +207,4 @@
     :output-root (project-path "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
 
   (module slate-compile-fixture "ioj/lispb/slate/tests/compile/widgets.lispb"
-    :output-root (build-path "ioj/lispb/slate/compile-generated"))
-
-  (module kernel-standard "ioj/lispb/kernel/tests/kernels.lispb"
-    :output-root (build-path "ioj/lispb/kernel/standard-generated")))
+    :output-root (build-path "ioj/lispb/slate/compile-generated")))

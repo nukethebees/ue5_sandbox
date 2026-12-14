@@ -3,15 +3,6 @@ ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 add_library(lispb-compiler STATIC)
 target_sources(lispb-compiler
   PRIVATE
-    src/kernel/document.cpp
-    src/kernel/expressions.cpp
-    src/kernel/lowering.cpp
-    src/kernel/module_lowering.cpp
-    src/kernel/semantic_analysis.cpp
-    src/kernel/reference_evaluator.cpp
-    src/kernel/file_lowering.cpp
-    src/kernel/test_renderer.cpp
-    src/kernel/validation.cpp
     src/strings.cpp
     src/ast/cpp_declaration_id.cpp
     src/ast/cpp_files.cpp
@@ -455,6 +446,5 @@ lispb_add_manifest_target(check-generated-code check ${code_modules})
 
 
 add_subdirectory(slate)
-add_subdirectory(kernel)
 add_subdirectory(tests/soa)
 add_subdirectory(benchmarks/soa)

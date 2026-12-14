@@ -2,8 +2,6 @@
 #include <lispb/compiled_target.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_ir.h>
-#include <lispb/kernel/document.h>
-#include <lispb/kernel/module_analysis.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project_module_id.h>
 #include <lispb/schema/declarations/manifest.h>
@@ -50,7 +48,6 @@ class Compiler {
     Stage stage_{Stage::empty};
     std::vector<DeclarationOutput> declarations_;
     std::vector<LoweredFile> lowered_;
-    std::vector<lispb::kernel::ModuleAnalysis> kernel_analyses_;
     std::vector<std::string> slate_sources_;
     std::vector<lispb::cpp::CppFileId> files_;
     std::vector<schema::TypeId> documentation_records_;
@@ -60,7 +57,6 @@ class Compiler {
     lispb::Manifest manifest_;
     schema::TypeGraph types_;
     lispb::cpp::CppIR cpp_;
-    lispb::kernel::Document kernel_;
     lispb::slate::Document slate_;
     CompiledTarget output_;
 };

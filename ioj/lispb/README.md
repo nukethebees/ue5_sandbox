@@ -50,11 +50,7 @@ Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an o
 
 Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
-```lisp
-(expression `(/ (- lhs rhs) ,(* 2 4)))
-```
-
-Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. Kernel expression operands evaluate their argument in LispB. Quote or quasiquote supplies syntax for target analysis. For record initializers and function parameter defaults, use a LispB scalar or a tagged C++ fragment such as `#cpp{Vector3::zero()}cpp#`. Use `#cpp{}cpp#` for empty member value-initialization. A quoted string is a string value. Scheme defaults accept the same scalars and `#s7{…}s7#` for authored Scheme.
+For record initializers and function parameter defaults, use a LispB scalar or a tagged C++ fragment such as `#cpp{Vector3::zero()}cpp#`. Use `#cpp{}cpp#` for empty member value-initialization. A quoted string is a string value. Scheme defaults accept the same scalars and `#s7{…}s7#` for authored Scheme.
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
@@ -66,7 +62,6 @@ Execution currently uses a tree walk. Template macros receive unevaluated forms.
 | Input | What to edit |
 | --- | --- |
 | Schema | Define a logical type. Add `(projections (cpp))` for an owning C++ type. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb) · [External scalar registry](../../lispb/schema/types.lispb) |
-| Kernel | Declare operations, operand storage, type sets, and aliasing in a [kernel module](kernel/tests/kernels.lispb). |
 | Slate | Declare the static widget tree and slots. Keep dynamic state and event handling in the host. |
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.

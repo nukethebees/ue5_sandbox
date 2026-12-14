@@ -80,11 +80,10 @@
     :native-api true
     :helpers (try-parse-serialized to-serialized-string)
     (keyword-values
-      (add "+" (reserved_macro_name evaluation_form schema_scalar_operator kernel_binary_operator))
-      (subtract "-"
-        (reserved_macro_name evaluation_form schema_scalar_operator kernel_binary_operator))
-      (multiply "*" (reserved_macro_name evaluation_form kernel_binary_operator))
-      (divide "/" (reserved_macro_name evaluation_form kernel_binary_operator))
+      (add "+" (reserved_macro_name evaluation_form schema_scalar_operator))
+      (subtract "-" (reserved_macro_name evaluation_form schema_scalar_operator))
+      (multiply "*" (reserved_macro_name evaluation_form))
+      (divide "/" (reserved_macro_name evaluation_form))
       (quote "quote" (reserved_macro_name evaluation_form))
       (quasiquote "quasiquote" (reserved_macro_name evaluation_form))
       (unquote "unquote" (reserved_macro_name evaluation_form))
@@ -100,7 +99,6 @@
       (schema_module "schema" (reserved_macro_name declaration_form))
       (settings_module "settings-module" (reserved_macro_name declaration_form))
       (umbrella_module "umbrella-module" (reserved_macro_name declaration_form))
-      (kernel_module "kernel-module" (reserved_macro_name declaration_form))
       (widget_class "widget-class" (reserved_macro_name declaration_form slate_structural_form))
       (widget_library "widget-library" (reserved_macro_name declaration_form slate_structural_form))
       (include "include" (reserved_macro_name))
@@ -110,7 +108,7 @@
       (build_path "build-path" ())
       (language_version "language-version" (project_properties))
       (project_root "project-root" (project_properties))
-      (types "types" (kernel_operation_field project_module_properties))
+      (types "types" (project_module_properties))
       (imports "imports" (project_module_properties))
       (output_root "output-root" (project_module_properties))
       (artifact "artifact" (project_module_properties))
@@ -134,7 +132,7 @@
         (slate_parameter_role cpp_parameter_passing schema_enumerator_properties
           schema_enum_declarations schema_integer_code_properties))
       (reserved "reserved" (schema_record_declarations))
-      (array "array" (schema_soa_member_kind kernel_storage))
+      (array "array" (schema_soa_member_kind))
       (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
       (ieee754_binary16 "ieee754-binary16" (schema_float_format))
       (ieee754_binary32 "ieee754-binary32" (schema_float_format))
@@ -217,10 +215,10 @@
       (s7_writer_includes "s7-writer-includes" (schema_record_properties))
       (generate_member_names "generate-member-names" (schema_record_properties))
       (header "header"
-        (kernel_emission_field schema_schema_module_properties schema_settings_module_properties
+        (schema_schema_module_properties schema_settings_module_properties
           schema_umbrella_module_properties schema_type_definition_properties))
       (header_include "header-include"
-        (kernel_emission_field schema_schema_module_properties schema_settings_module_properties
+        (schema_schema_module_properties schema_settings_module_properties
           schema_umbrella_module_properties))
       (headers "headers" (schema_umbrella_module_properties))
       (helpers "helpers" (schema_enum_properties))
@@ -244,7 +242,7 @@
         (schema_record_member_properties schema_integer_scalar_properties
           schema_fixed_point_range_properties schema_external_integer_properties))
       (namespace_ "namespace"
-        (kernel_emission_field schema_schema_module_properties schema_settings_module_properties
+        (schema_schema_module_properties schema_settings_module_properties
           schema_umbrella_module_properties))
       (native_api "native-api" (schema_enum_properties))
       (nodiscard "nodiscard" (schema_function_properties))
@@ -278,7 +276,7 @@
       (sign_bits "sign-bits" (schema_mini_float_properties))
       (significand_bits "significand-bits" (schema_mini_float_properties))
       (source "source"
-        (kernel_emission_field schema_linear_quantized_properties schema_integer_varint_properties
+        (schema_linear_quantized_properties schema_integer_varint_properties
           schema_optional_sentinel_properties schema_optional_presence_bit_properties
           schema_schema_module_properties schema_settings_module_properties
           schema_umbrella_module_properties))
@@ -336,28 +334,6 @@
       (range "range" (schema_fixed_point_form))
       (nearest_even "nearest-even" (schema_rounding))
       (toward_zero "toward-zero" (schema_rounding))
-      (nan "nan" (kernel_constant))
-      (infinity "infinity" (kernel_constant))
-      (negative_infinity "negative-infinity" (kernel_constant))
-      (scalar "scalar" (kernel_storage))
-      (out_of_place "out-of-place" (kernel_variant))
-      (in_place "in-place" (kernel_variant))
-      (map "map" (kernel_operation))
-      (component_map "component-map" (kernel_operation))
-      (output_disjoint "output-disjoint" (kernel_aliasing))
-      (pairwise_disjoint "pairwise-disjoint" (kernel_aliasing))
-      (int32 "int32" (kernel_scalar_type))
-      (uint32 "uint32" (kernel_scalar_type))
-      (float_ "float" (kernel_scalar_type))
-      (double_ "double" (kernel_scalar_type))
-      (operand "operand" (kernel_operation_field))
-      (component_operand "component-operand" (kernel_operation_field))
-      (components "components" (kernel_operation_field))
-      (output "output" (kernel_operation_field))
-      (expression "expression" (kernel_operation_field))
-      (variants "variants" (kernel_operation_field))
-      (aliasing "aliasing" (kernel_operation_field))
-      (tests "tests" (kernel_emission_field))
       (callback "callback" (slate_parameter_role slate_value_form))
       (factory "factory" (slate_parameter_role))
       (existing "existing" (slate_parameter_role slate_structural_form))
@@ -403,9 +379,6 @@
       (pointer "pointer" ())
       (reference "reference" ())
       (module_ "module" (project_declarations))
-      (constant "constant" ())
-      (type_set "type-set" ())
-      (emit "emit" ())
       (loc "loc" (slate_value_form))
       (method "method"
         (slate_value_form schema_facade_declarations schema_facade_access_section_declarations))

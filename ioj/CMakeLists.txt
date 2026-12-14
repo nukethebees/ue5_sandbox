@@ -102,7 +102,6 @@ endif()
 add_custom_target(ioj-tests
   DEPENDS
     codegen-tests
-    kernel-codegen-tests
     ioj-mimalloc-tests
     slate-codegen-tests
     check-generated-code
