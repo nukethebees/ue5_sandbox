@@ -2,7 +2,6 @@
 
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/kernel/expression_kind.h>
-#include <lispb/kernel/operation_kind.h>
 #include <lispb/language_keyword.h>
 
 #include <algorithm>
@@ -116,7 +115,7 @@ auto output_names(Document const& document, ExpandedVariantId const id)
     auto const& expanded{document.expanded_variants};
     auto const operation{expanded.operation(id)};
     auto const name{document.text(document.operations.output(operation))};
-    if (operation.kind() != OperationKind::component_map) {
+    if (operation.kind() != lispb::LanguageKeyword::component_map) {
         return {name};
     }
 

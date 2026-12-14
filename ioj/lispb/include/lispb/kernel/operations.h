@@ -16,7 +16,8 @@ namespace lispb::kernel {
 class Operations {
   public:
     // Finish appending child ranges before adding another entry.
-    auto add(OperationKind kind, lispb::StringId name, lispb::SourceSpan span) -> OperationId;
+    auto add(lispb::LanguageKeyword kind, lispb::StringId name, lispb::SourceSpan span)
+        -> OperationId;
     auto name(OperationId const id) const -> lispb::StringId { return name_[id.index()]; }
     auto span(OperationId const id) const -> lispb::SourceSpan { return span_[id.index()]; }
     auto type_set(OperationId const id) const -> TypeSetId { return type_set_[id.index()]; }

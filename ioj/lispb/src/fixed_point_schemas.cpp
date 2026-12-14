@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -23,7 +25,7 @@ auto FixedPointSchemas::append() -> DeclarationHandle {
     rounding.push_back(lispb::LanguageKeyword::nearest_even);
     minimum_value.push_back(std::nullopt);
     maximum_value.push_back(std::nullopt);
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::fixed_point) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::fixed_point) << 24) |
                              (index + 1)};
 }
 void FixedPointSchemas::clear() {

@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -20,7 +22,7 @@ auto MiniFloatSchemas::append() -> DeclarationHandle {
     exponent_bits.push_back({});
     significand_bits.push_back({});
     exponent_bias.push_back({});
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::mini_float) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::mini_float) << 24) |
                              (index + 1)};
 }
 void MiniFloatSchemas::clear() {

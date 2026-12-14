@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -17,7 +19,8 @@ auto NormalModuleSchemas::append() -> ModuleHandle {
     settings.push_back({});
     declarations.push_back({});
     s7_constructors.push_back(false);
-    return ModuleHandle{(static_cast<std::uint32_t>(ModuleKind::normal) << 24) | (index + 1)};
+    return ModuleHandle{(static_cast<std::uint32_t>(LanguageKeyword::schema_module) << 24) |
+                        (index + 1)};
 }
 void NormalModuleSchemas::clear() {
     detail::clear_schema_columns(settings, declarations, s7_constructors);

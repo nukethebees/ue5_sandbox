@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -18,7 +20,7 @@ auto OptionalPresenceBitSchemas::append() -> DeclarationHandle {
     name.push_back({});
     source.push_back({});
     return DeclarationHandle{
-        (static_cast<std::uint32_t>(DeclarationKind::optional_presence_bit) << 24) | (index + 1)};
+        (static_cast<std::uint32_t>(LanguageKeyword::optional_presence_bit) << 24) | (index + 1)};
 }
 void OptionalPresenceBitSchemas::clear() {
     detail::clear_schema_columns(cpp_projection, name, source);

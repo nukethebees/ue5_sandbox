@@ -3,6 +3,7 @@
 #include <ioj/ascii.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
@@ -50,24 +51,9 @@ auto classify_word(std::string_view text) -> WordClassification {
                         std::ranges::all_of(text, [](unsigned char ch) {
                             return std::isalnum(ch) || ch == '_' || ch == '-';
                         }));
-    bool qualified{};
-    while (!text.empty()) {
-        auto const split{text.find("::")};
-        auto const part{text.substr(0, split)};
-        if (part.empty() ||
-            !(std::isalpha(static_cast<unsigned char>(part.front())) || part.front() == '_') ||
-            !std::ranges::all_of(part,
-                                 [](unsigned char ch) { return std::isalnum(ch) || ch == '_'; })) {
-            break;
-        }
-        if (split == text.npos) {
-            word.set_identifier(!qualified);
-            word.set_qualified_identifier(true);
-            break;
-        }
-        qualified = true;
-        text.remove_prefix(split + 2);
-    }
+    auto const qualified{is_qualified_identifier_spelling(text)};
+    word.set_identifier(qualified && !text.contains("::"));
+    word.set_qualified_identifier(qualified);
     return {word, keyword ? static_cast<std::uint32_t>(*keyword) + 1u : 0u};
 }
 

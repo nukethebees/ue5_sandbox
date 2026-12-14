@@ -1,22 +1,3 @@
-(schema compiler_declaration_kind
-  :header "declaration_kind.h"
-  :namespace lispb
-  (enum DeclarationKind std::uint8_t
-    (value enumeration)
-    (value integer_scalar)
-    (value linear_quantized)
-    (value integer_varint)
-    (value fixed_point)
-    (value mini_float)
-    (value optional_sentinel)
-    (value optional_presence_bit)
-    (value record)
-    (value union_type)
-    (value soa)
-    (value facade)
-    (value tagged_union)
-    (projections (cpp))))
-
 (schema s7_field_flags
   :header "s7_field_flags.h"
   :namespace lispb

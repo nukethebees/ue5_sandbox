@@ -326,6 +326,30 @@ void Syntax::fail(FormId form, std::string_view message) const {
 void Syntax::fail(SourceSpan span, std::string_view message) const {
     sources().diagnostics().fail(sources(), span, message);
 }
+auto Syntax::bare_form(FormId form, std::string_view message) const -> FormId {
+    if (!is_bare(form)) {
+        fail(form, message);
+    }
+    return form;
+}
+
+auto Syntax::quoted_string(FormId form, std::string_view message) const -> StringId {
+    if (kind(form) != TokenKind::string) {
+        fail(form, message);
+    }
+    return text_id(form);
+}
+
+void Syntax::require_count(FormId form,
+                           std::size_t count,
+                           std::string_view message,
+                           bool exact) const {
+    auto const size{children(form).size()};
+    if (!is_list(form) || (exact ? size != count : size < count)) {
+        fail(form, message);
+    }
+}
+
 auto Syntax::text_id(FormId form, std::string_view purpose) const -> StringId {
     static_cast<void>(text(form, purpose));
     return text_id(form);

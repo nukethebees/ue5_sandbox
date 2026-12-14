@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
 
 #include <cstdint>
@@ -14,7 +13,7 @@
 namespace lispb {
 
 struct LinearQuantizedSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::linear_quantized>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::linear_quantized>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

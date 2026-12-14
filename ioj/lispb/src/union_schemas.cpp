@@ -2,6 +2,7 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 
 #include <cassert>
@@ -22,7 +23,7 @@ auto UnionSchemas::append() -> DeclarationHandle {
     name.push_back({});
     alternatives.push_back({});
     export_specifier.push_back({});
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::union_type) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::union_) << 24) |
                              (index + 1)};
 }
 void UnionSchemas::clear() {
@@ -47,7 +48,7 @@ auto TaggedUnionSchemas::append() -> DeclarationHandle {
     bits.emplace_back();
     cpp_projection.emplace_back();
     export_specifier.emplace_back();
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::tagged_union)
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::tagged_union)
                               << DeclarationHandle::kind_shift) |
                              (row + 1)};
 }

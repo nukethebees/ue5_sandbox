@@ -53,10 +53,6 @@
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb"))
 
-  (module kernel-schema "ioj/lispb/kernel/schema/model.lispb"
-    :types compiler-types
-    :output-root (project-path "ioj/lispb/include/lispb/kernel"))
-
   (module material-schema "ioj/lispb/material/schema/model.lispb"
     :imports (serialized-values packed-flags)
     :types compiler-types

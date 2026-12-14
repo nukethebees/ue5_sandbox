@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -18,7 +20,7 @@ auto IntegerVarintSchemas::append() -> DeclarationHandle {
     name.push_back({});
     source.push_back({});
     encoding.push_back(lispb::LanguageKeyword::unsigned_);
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::integer_varint) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::integer_varint) << 24) |
                              (index + 1)};
 }
 void IntegerVarintSchemas::clear() {

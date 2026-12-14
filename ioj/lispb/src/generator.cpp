@@ -21,6 +21,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/generated_file.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_schema.h>
@@ -195,7 +196,7 @@ class ModuleLowering : public CppIRBuilder {
             "copy-with", "record-ref", "record-set!", "deep-copy", "import", "export"};
         for (auto const type : ctx.semantic.types()) {
             auto const record{ctx.semantic.source_declaration(type)};
-            if (!record.value || record.kind() != DeclarationKind::record ||
+            if (!record.value || record.kind() != LanguageKeyword::record ||
                 !records.s7_tag[record]) {
                 continue;
             }
@@ -342,7 +343,7 @@ auto lower_schema_module(CppIR& ir,
     detail::LoweringContext ctx{ir, store, manifest.types, graph, module_id};
     auto const module{module_id};
     switch (module.kind()) {
-        case lispb::ModuleKind::normal: {
+        case lispb::LanguageKeyword::schema_module: {
 
             auto const settings{store.normal_modules.settings[store.normal_modules.index(module)]};
             auto const decls{store.expanded_declarations(module)};
@@ -363,9 +364,9 @@ auto lower_schema_module(CppIR& ir,
                             ctx, value, *graph.find_declared(module_id, columns.name[value]));
                     };
                     switch (value.kind()) {
-                        case DeclarationKind::integer_scalar:
+                        case LanguageKeyword::integer_scalar:
                             return lower_projected_packed(store.integer_scalars);
-                        case DeclarationKind::record: {
+                        case LanguageKeyword::record: {
                             if (!store.records.cpp_projection[value]) {
                                 return {};
                             }
@@ -381,9 +382,9 @@ auto lower_schema_module(CppIR& ir,
                             }
                             return detail::lower_record(ctx, value);
                         }
-                        case DeclarationKind::tagged_union:
+                        case LanguageKeyword::tagged_union:
                             return lower_projected_packed(store.tagged_unions);
-                        case DeclarationKind::union_type: {
+                        case LanguageKeyword::union_: {
                             if (!store.unions.cpp_projection[value]) {
                                 return {};
                             }
@@ -395,28 +396,28 @@ auto lower_schema_module(CppIR& ir,
                             }
                             return detail::lower_union(ctx, value);
                         }
-                        case lispb::DeclarationKind::soa: {
+                        case lispb::LanguageKeyword::struct_: {
 
                             return detail::lower_soa_declaration(ctx, value);
                         }
-                        case lispb::DeclarationKind::facade: {
+                        case lispb::LanguageKeyword::facade: {
 
                             return detail::lower_facade(ctx, value);
                         }
-                        case lispb::DeclarationKind::enumeration: {
+                        case lispb::LanguageKeyword::enum_: {
                             return detail::lower_enum(ctx, value, settings);
                         }
-                        case DeclarationKind::fixed_point:
+                        case LanguageKeyword::fixed_point:
                             return lower_projected_packed(store.fixed_points);
-                        case DeclarationKind::linear_quantized:
+                        case LanguageKeyword::linear_quantized:
                             return lower_projected_packed(store.linear_quantizeds);
-                        case DeclarationKind::mini_float:
+                        case LanguageKeyword::mini_float:
                             return lower_projected_packed(store.mini_floats);
-                        case DeclarationKind::optional_presence_bit:
+                        case LanguageKeyword::optional_presence_bit:
                             return lower_projected_packed(store.optional_presence_bits);
-                        case DeclarationKind::optional_sentinel:
+                        case LanguageKeyword::optional_sentinel:
                             return lower_projected_packed(store.optional_sentinels);
-                        case DeclarationKind::integer_varint:
+                        case LanguageKeyword::integer_varint:
                             return {};
                         default:
                             std::unreachable();
@@ -432,7 +433,7 @@ auto lower_schema_module(CppIR& ir,
                           std::make_move_iterator(lowered.end()));
             break;
         }
-        case lispb::ModuleKind::settings: {
+        case lispb::LanguageKeyword::settings_module: {
 
             auto lowered{detail::lower_settings_module(ctx, module)};
             result.insert(result.end(),
@@ -440,7 +441,7 @@ auto lower_schema_module(CppIR& ir,
                           std::make_move_iterator(lowered.end()));
             break;
         }
-        case lispb::ModuleKind::umbrella: {
+        case lispb::LanguageKeyword::umbrella_module: {
 
             result.push_back(emitter.lower_umbrella(ctx, module));
             break;

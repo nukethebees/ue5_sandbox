@@ -1,5 +1,6 @@
 #include <lispb/kernel/document.h>
 
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <cassert>
@@ -85,7 +86,7 @@ void TypeSets::clear() {
     types_.clear();
 }
 
-auto Operations::add(OperationKind const kind,
+auto Operations::add(lispb::LanguageKeyword const kind,
                      lispb::StringId const name,
                      lispb::SourceSpan const span) -> OperationId {
     assert(name_.size() <= OperationId::index_mask);

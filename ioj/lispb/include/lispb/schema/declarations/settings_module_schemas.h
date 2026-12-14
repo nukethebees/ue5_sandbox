@@ -2,15 +2,15 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/schema_range.h>
 
 namespace lispb {
 
 struct SettingsModuleSchemas {
-    using Indexing = TaggedIndex<ModuleHandle, ModuleKind::settings>;
+    using Indexing = TaggedIndex<ModuleHandle, LanguageKeyword::settings_module>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

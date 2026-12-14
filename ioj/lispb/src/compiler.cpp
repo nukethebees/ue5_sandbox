@@ -9,6 +9,7 @@
 #include "lispb/rooted_path.h"
 #include <lispb/format_expansion.h>
 #include <lispb/generator.h>
+#include <lispb/language_keyword.h>
 #include <lispb/material_compiler.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
@@ -48,7 +49,7 @@ static auto documentation_roots(schema::TypeGraph const& graph, std::span<String
         auto const before{records.size()};
         for (auto const type : graph.types()) {
             auto const record{graph.source_declaration(type)};
-            if (record.value && record.kind() == lispb::DeclarationKind::record &&
+            if (record.value && record.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_tag[record] == root) {
                 records.push_back(type);
             }
@@ -95,13 +96,13 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
             result += strings.view(graph.name(member_type));
             result += "` |";
             auto const enumeration{graph.source_declaration(member_type)};
-            if (enumeration.value && enumeration.kind() == lispb::DeclarationKind::record &&
+            if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::record &&
                 store.records.s7_tag[enumeration] &&
                 std::find(records.begin(), records.end(), member_type) == records.end()) {
                 records.push_back(member_type);
             }
 
-            if (enumeration.value && enumeration.kind() == lispb::DeclarationKind::enumeration) {
+            if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::enum_) {
                 for (auto const value : store.items(store.enums.values[enumeration])) {
                     result += " `'";
                     result += strings.view(store.enumerators.serialized_name[value].value_or(

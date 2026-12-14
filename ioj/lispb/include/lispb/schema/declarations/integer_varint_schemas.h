@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
 
 #include <optional>
@@ -13,7 +12,7 @@
 namespace lispb {
 
 struct IntegerVarintSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::integer_varint>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::integer_varint>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

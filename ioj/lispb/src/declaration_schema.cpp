@@ -3,7 +3,6 @@
 #include <ioj/ascii.h>
 
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
@@ -109,34 +108,35 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
         return columns.name[columns.index(declaration)];
     };
     switch (declaration.kind()) {
-        case DeclarationKind::enumeration:
+        case LanguageKeyword::enum_:
             return name(declarations.enums);
-        case DeclarationKind::facade:
+        case LanguageKeyword::facade:
             return name(declarations.facades);
-        case DeclarationKind::fixed_point:
+        case LanguageKeyword::fixed_point:
             return name(declarations.fixed_points);
-        case DeclarationKind::integer_scalar:
+        case LanguageKeyword::integer_scalar:
             return name(declarations.integer_scalars);
-        case DeclarationKind::integer_varint:
+        case LanguageKeyword::integer_varint:
             return name(declarations.integer_varints);
-        case DeclarationKind::linear_quantized:
+        case LanguageKeyword::linear_quantized:
             return name(declarations.linear_quantizeds);
-        case DeclarationKind::mini_float:
+        case LanguageKeyword::mini_float:
             return name(declarations.mini_floats);
-        case DeclarationKind::optional_presence_bit:
+        case LanguageKeyword::optional_presence_bit:
             return name(declarations.optional_presence_bits);
-        case DeclarationKind::optional_sentinel:
+        case LanguageKeyword::optional_sentinel:
             return name(declarations.optional_sentinels);
-        case DeclarationKind::record:
+        case LanguageKeyword::record:
             return name(declarations.records);
-        case DeclarationKind::soa:
+        case LanguageKeyword::struct_:
             return name(declarations.soas);
-        case DeclarationKind::union_type:
+        case LanguageKeyword::union_:
             return name(declarations.unions);
-        case DeclarationKind::tagged_union:
+        case LanguageKeyword::tagged_union:
             return name(declarations.tagged_unions);
+        default:
+            std::unreachable();
     }
-    std::unreachable();
 }
 
 auto generated_cpp_names(Declarations const& declarations, DeclarationHandle declaration)
@@ -152,11 +152,11 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             strings.intern(std::format("detail::{}_default_raw_value", soa_namespace_name(name)))};
     };
     switch (declaration.kind()) {
-        case DeclarationKind::enumeration:
+        case LanguageKeyword::enum_:
             return declarations.enums.cpp_projection[declaration]
                      ? std::vector<StringId>{id, strings.intern(name + "Underlying")}
                      : std::vector<StringId>{};
-        case DeclarationKind::record:
+        case LanguageKeyword::record:
             if (!declarations.records.cpp_projection[declaration]) {
                 return {};
             }
@@ -167,41 +167,41 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
                 return packed_names();
             }
             return {id};
-        case DeclarationKind::union_type:
+        case LanguageKeyword::union_:
             if (!declarations.unions.cpp_projection[declaration]) {
                 return {};
             }
             return declarations.unions.layout[declaration] == lispb::LanguageKeyword::packed
                      ? packed_names()
                      : std::vector<StringId>{id};
-        case DeclarationKind::tagged_union:
+        case LanguageKeyword::tagged_union:
             return declarations.tagged_unions.cpp_projection[declaration] ? packed_names()
                                                                           : std::vector<StringId>{};
-        case DeclarationKind::facade:
+        case LanguageKeyword::facade:
             return {id};
-        case DeclarationKind::integer_scalar:
+        case LanguageKeyword::integer_scalar:
             return declarations.integer_scalars.cpp_projection[declaration]
                      ? packed_names()
                      : std::vector<StringId>{};
-        case DeclarationKind::fixed_point:
+        case LanguageKeyword::fixed_point:
             return declarations.fixed_points.cpp_projection[declaration] ? packed_names()
                                                                          : std::vector<StringId>{};
-        case DeclarationKind::linear_quantized:
+        case LanguageKeyword::linear_quantized:
             return declarations.linear_quantizeds.cpp_projection[declaration]
                      ? packed_names()
                      : std::vector<StringId>{};
-        case DeclarationKind::mini_float:
+        case LanguageKeyword::mini_float:
             return declarations.mini_floats.cpp_projection[declaration] ? packed_names()
                                                                         : std::vector<StringId>{};
-        case DeclarationKind::optional_sentinel:
+        case LanguageKeyword::optional_sentinel:
             return declarations.optional_sentinels.cpp_projection[declaration]
                      ? packed_names()
                      : std::vector<StringId>{};
-        case DeclarationKind::optional_presence_bit:
+        case LanguageKeyword::optional_presence_bit:
             return declarations.optional_presence_bits.cpp_projection[declaration]
                      ? packed_names()
                      : std::vector<StringId>{};
-        case DeclarationKind::soa:
+        case LanguageKeyword::struct_:
             return soa_generated_cpp_names(declarations, declaration);
         default:
             return {};

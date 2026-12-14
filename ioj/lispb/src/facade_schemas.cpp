@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -28,7 +30,7 @@ auto FacadeSchemas::append() -> DeclarationHandle {
     friend_kind.push_back(lispb::LanguageKeyword::class_);
     definitions_in_source.push_back(false);
     reference_target.push_back(false);
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::facade) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::facade) << 24) |
                              (index + 1)};
 }
 void FacadeSchemas::clear() {

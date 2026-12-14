@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -19,7 +21,7 @@ auto OptionalSentinelSchemas::append() -> DeclarationHandle {
     source.push_back({});
     sentinel.push_back({});
     return DeclarationHandle{
-        (static_cast<std::uint32_t>(DeclarationKind::optional_sentinel) << 24) | (index + 1)};
+        (static_cast<std::uint32_t>(LanguageKeyword::optional_sentinel) << 24) | (index + 1)};
 }
 void OptionalSentinelSchemas::clear() {
     detail::clear_schema_columns(cpp_projection, name, source, sentinel);

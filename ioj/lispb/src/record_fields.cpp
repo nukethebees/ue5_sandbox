@@ -2,7 +2,6 @@
 
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/type_graph.h>
@@ -44,7 +43,7 @@ auto record_fields(TypeGraph const& graph,
         if (records.layout[record] != lispb::LanguageKeyword::native || children.count[member] ||
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||
-            nested.kind() != lispb::DeclarationKind::record ||
+            nested.kind() != lispb::LanguageKeyword::record ||
             records.layout[nested] != lispb::LanguageKeyword::packed) {
             throw std::invalid_argument{
                 std::format("Record '{}' field '{}': inline-members requires a single packed "

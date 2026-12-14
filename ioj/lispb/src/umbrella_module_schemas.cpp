@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -16,7 +18,8 @@ auto UmbrellaModuleSchemas::append() -> ModuleHandle {
     assert(index < 0x00fffffe);
     settings.push_back({});
     headers.push_back({});
-    return ModuleHandle{(static_cast<std::uint32_t>(ModuleKind::umbrella) << 24) | (index + 1)};
+    return ModuleHandle{(static_cast<std::uint32_t>(LanguageKeyword::umbrella_module) << 24) |
+                        (index + 1)};
 }
 void UmbrellaModuleSchemas::clear() {
     detail::clear_schema_columns(settings, headers);

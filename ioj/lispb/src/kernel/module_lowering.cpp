@@ -18,7 +18,6 @@
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/indices.h>
-#include <lispb/kernel/operation_kind.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
@@ -190,7 +189,7 @@ auto raw_body(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVariantI
     lispb::cpp::Nodes assignments;
     auto const count{destinations.size()};
     for (std::size_t index{}; index < count; ++index) {
-        auto const component{operation.kind() == OperationKind::component_map
+        auto const component{operation.kind() == lispb::LanguageKeyword::component_map
                                  ? document.text(document.operations.components(operation)[index])
                                  : std::string{}};
         auto const value{lower_expression(cpp,

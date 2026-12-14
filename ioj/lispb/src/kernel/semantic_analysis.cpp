@@ -1,12 +1,12 @@
 #include "semantic_analysis.h"
 
-#include <lispb/diagnostics.h>
+#include <lispb/cpp/identifiers.h>
+#include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/kernel/document.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/indices.h>
-#include <lispb/kernel/operation_kind.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
@@ -17,7 +17,6 @@
 #include <lispb/token_kind.h>
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <compare>
 #include <cstddef>
@@ -25,11 +24,8 @@
 #include <filesystem>
 #include <format>
 #include <limits>
-#include <map>
 #include <optional>
 #include <set>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -59,10 +55,10 @@ class SemanticAnalyzer {
             auto const module{ModuleId{static_cast<std::uint32_t>(index)}};
             names.insert(document_.modules.name(module));
             auto const emission{*document_.modules.emission(module)};
-            output_paths.insert(document_.text(document_.emissions.header(emission)));
-            output_paths.insert(document_.text(document_.emissions.source(emission)));
+            output_paths.insert(document_.strings.view(document_.emissions.header(emission)));
+            output_paths.insert(document_.strings.view(document_.emissions.source(emission)));
             if (auto const tests{document_.emissions.tests(emission)}) {
-                output_paths.insert(document_.text(*tests));
+                output_paths.insert(document_.strings.view(*tests));
             }
         }
 
@@ -70,9 +66,9 @@ class SemanticAnalyzer {
             auto const form{syntax_.forms(forms_)[i]};
             auto module{parse_module(form)};
             if (!names.insert(document_.modules.name(module)).second) {
-                fail(document_.modules.span(module),
-                     std::format("duplicate kernel module '{}'",
-                                 text(document_.modules.name(module))));
+                syntax_.fail(document_.modules.span(module),
+                             std::format("duplicate kernel module '{}'",
+                                         document_.strings.view(document_.modules.name(module))));
             }
             auto const emission{*document_.modules.emission(module)};
             std::vector<lispb::StringId> paths{document_.emissions.header(emission),
@@ -81,116 +77,19 @@ class SemanticAnalyzer {
                 paths.push_back(*document_.emissions.tests(emission));
             }
             for (auto const output_path : paths) {
-                if (!output_paths.insert(document_.text(output_path)).second) {
-                    fail(document_.emissions.span(emission),
-                         std::format("duplicate generated output path '{}'",
-                                     document_.text(output_path)));
+                if (!output_paths.insert(document_.strings.view(output_path)).second) {
+                    syntax_.fail(document_.emissions.span(emission),
+                                 std::format("duplicate generated output path '{}'",
+                                             document_.strings.view(output_path)));
                 }
             }
         }
         if (document_.modules.size() == initial_modules) {
-            fail(syntax_.sources().span(file_, 0, 0),
-                 "document must contain at least one kernel-module");
+            syntax_.fail(syntax_.sources().span(file_, 0, 0),
+                         "document must contain at least one kernel-module");
         }
     }
   private:
-    [[noreturn]] void fail(SourceSpan const& span, std::string const& message) const {
-        syntax_.sources().diagnostics().fail(syntax_.sources(), span, message);
-    }
-
-    auto text(lispb::StringId const id) const -> std::string {
-        return std::string{syntax_.strings().view(id)};
-    }
-
-    auto head(FormId const form, std::string_view const ctx) const -> std::string {
-        if (!syntax_.is_list(form) || syntax_.children(form).empty() ||
-            !syntax_.is_bare(syntax_.children(form).front())) {
-            fail(syntax_.token_span(form), std::format("expected {} form", ctx));
-        }
-        return std::string{syntax_.text(syntax_.children(form).front())};
-    }
-
-    auto atom(FormId const form, std::string_view const message) const -> std::string {
-        if (syntax_.is_list(form) || !syntax_.is_bare(form)) {
-            fail(syntax_.token_span(form), std::string{message});
-        }
-        return std::string{syntax_.text(form)};
-    }
-
-    auto string_value(FormId const form, std::string_view const message) const -> lispb::StringId {
-        if (syntax_.is_list(form) || syntax_.kind(form) != TokenKind::string) {
-            fail(syntax_.token_span(form), std::string{message});
-        }
-        return syntax_.text_id(form);
-    }
-
-    void require_size(FormId const form,
-                      std::size_t const size,
-                      std::string_view const usage) const {
-        if (syntax_.children(form).size() != size) {
-            fail(syntax_.token_span(form), "expected " + std::string{usage});
-        }
-    }
-
-    static auto is_identifier(std::string_view const value) -> bool {
-        static constexpr std::string_view cpp_keywords[]{
-            "alignas",       "alignof",     "and",
-            "and_eq",        "asm",         "auto",
-            "bitand",        "bitor",       "bool",
-            "break",         "case",        "catch",
-            "char",          "char8_t",     "char16_t",
-            "char32_t",      "class",       "compl",
-            "concept",       "const",       "const_cast",
-            "consteval",     "constexpr",   "constinit",
-            "continue",      "co_await",    "co_return",
-            "co_yield",      "decltype",    "default",
-            "delete",        "do",          "double",
-            "dynamic_cast",  "else",        "enum",
-            "explicit",      "export",      "extern",
-            "false",         "float",       "for",
-            "friend",        "goto",        "if",
-            "inline",        "int",         "long",
-            "mutable",       "namespace",   "new",
-            "noexcept",      "not",         "not_eq",
-            "nullptr",       "operator",    "or",
-            "or_eq",         "private",     "protected",
-            "public",        "register",    "reinterpret_cast",
-            "requires",      "return",      "short",
-            "signed",        "sizeof",      "static",
-            "static_assert", "static_cast", "struct",
-            "switch",        "template",    "this",
-            "thread_local",  "throw",       "true",
-            "try",           "typedef",     "typeid",
-            "typename",      "union",       "unsigned",
-            "using",         "virtual",     "void",
-            "volatile",      "wchar_t",     "while",
-            "xor",           "xor_eq",
-        };
-        if (value.empty() || (std::isalpha(static_cast<unsigned char>(value.front())) == 0 &&
-                              value.front() != '_')) {
-            return false;
-        }
-        return std::ranges::find(cpp_keywords, value) == std::end(cpp_keywords) &&
-               std::ranges::all_of(value, [](unsigned char const character) {
-                   return std::isalnum(character) != 0 || character == '_';
-               });
-    }
-
-    static auto is_qualified_identifier(std::string_view const value) -> bool {
-        std::size_t start{};
-        while (true) {
-            auto const separator{value.find("::", start)};
-            auto const part{value.substr(start, separator - start)};
-            if (!is_identifier(part)) {
-                return false;
-            }
-            if (separator == std::string::npos) {
-                return true;
-            }
-            start = separator + 2;
-        }
-    }
-
     auto parse_expression(FormId const form,
                           OperationId const owner,
                           std::vector<bool>& used_operands) const -> ExpressionId {
@@ -207,9 +106,10 @@ class SemanticAnalyzer {
                     break;
             }
 
-            auto const value{atom(form, "expected operand reference or numeric literal")};
-            if (!is_identifier(value)) {
-                fail(syntax_.span(form), "expected operand reference or numeric literal");
+            auto const value{syntax_.text(
+                syntax_.bare_form(form, "expected operand reference or numeric literal"))};
+            if (!cpp::is_identifier(value)) {
+                syntax_.fail(syntax_.span(form), "expected operand reference or numeric literal");
             }
 
             auto const operand_name{syntax_.identifier(form)};
@@ -218,8 +118,8 @@ class SemanticAnalyzer {
                 return document_.operands.name(operand) == operand_name;
             })};
             if (found == operands.end()) {
-                fail(syntax_.token_span(form),
-                     std::format("expression references unknown operand '{}'", value));
+                syntax_.fail(form,
+                             std::format("expression references unknown operand '{}'", value));
             }
 
             auto const index{static_cast<std::size_t>(found - operands.begin())};
@@ -227,27 +127,25 @@ class SemanticAnalyzer {
             return expressions.reference(*found, syntax_.token_span(form));
         }
 
-        auto const operation{head(form, "expression")};
-        if (syntax_.head_keyword(form) == LanguageKeyword::constant) {
-            require_size(form, 2, "'(constant nan|infinity|negative-infinity)'");
-            auto const name{atom(syntax_.children(form)[1], "expected constant name")};
-            auto const constant{syntax_.keyword(syntax_.children(form)[1])};
-            if (!constant || !is_kernel_constant(*constant)) {
-                fail(syntax_.token_span(syntax_.children(form)[1]),
-                     std::format("unknown constant '{}'", name));
-            }
-            return expressions.constant(*constant, syntax_.token_span(form));
+        auto const operation{syntax_.head_keyword(form)};
+        if (!operation && syntax_.head_symbol(form).value == 0) {
+            syntax_.fail(form, "expected expression form");
+        }
+        if (operation == LanguageKeyword::constant) {
+            syntax_.require_count(form, 2, "expected '(constant nan|infinity|negative-infinity)'");
+            auto const name{syntax_.bare_form(syntax_.children(form)[1], "expected constant name")};
+            auto const constant{syntax_.keyword(name, "constant", is_kernel_constant)};
+            return expressions.constant(constant, syntax_.token_span(form));
         }
 
-        require_size(form, 3, "binary expression '(operator lhs rhs)'");
-        auto const binary{syntax_.head_keyword(form)};
-        if (!binary || !is_kernel_binary_operator(*binary)) {
-            fail(syntax_.token_span(syntax_.children(form)[0]),
-                 std::format("unsupported expression operator '{}'", operation));
+        syntax_.require_count(form, 3, "expected binary expression '(operator lhs rhs)'");
+        if (!operation || !is_kernel_binary_operator(*operation)) {
+            syntax_.fail(syntax_.children(form)[0],
+                         std::format("unsupported expression operator '{}'", syntax_.head(form)));
         }
         auto const left{parse_expression(syntax_.children(form)[1], owner, used_operands)};
         auto const right{parse_expression(syntax_.children(form)[2], owner, used_operands)};
-        return expressions.binary(*binary, left, right, syntax_.token_span(form));
+        return expressions.binary(*operation, left, right, syntax_.token_span(form));
     }
 
     void parse_operation_expression(OperationId const operation, lispb::FormId const form) const {
@@ -275,36 +173,35 @@ class SemanticAnalyzer {
                 break;
             case ValueKind::boolean:
             case ValueKind::string:
-                fail(syntax_.span(form), "expected numeric value or quoted kernel expression");
+                syntax_.fail(syntax_.span(form),
+                             "expected numeric value or quoted kernel expression");
         }
         auto const count{document_.operations.operands(operation).size()};
         for (std::size_t index{}; index < count; ++index) {
             if (!used_operands[index]) {
                 auto const& operand{document_.operations.operands(operation)[index]};
-                fail(document_.operands.span(operand),
-                     std::format("unused operand '{}'", text(document_.operands.name(operand))));
+                syntax_.fail(document_.operands.span(operand),
+                             std::format("unused operand '{}'",
+                                         document_.strings.view(document_.operands.name(operand))));
             }
         }
     }
 
     void parse_storage(FormId const form, OperandId const operand) const {
         auto parse_one = [&](FormId const item) {
-            auto const& value{atom(item, "expected 'array' or 'scalar'")};
-            if (auto const storage{syntax_.keyword(item)}; storage && is_kernel_storage(*storage)) {
-                return *storage;
-            }
-            fail(syntax_.token_span(item), std::format("unknown operand storage '{}'", value));
+            auto const value{syntax_.bare_form(item, "expected 'array' or 'scalar'")};
+            return syntax_.keyword(value, "operand storage", is_kernel_storage);
         };
 
         if (syntax_.is_list(form)) {
             if (syntax_.children(form).empty()) {
-                fail(syntax_.token_span(form), "operand storage list must not be empty");
+                syntax_.fail(form, "operand storage list must not be empty");
             }
             for (auto const& item : syntax_.children(form)) {
                 auto const storage{parse_one(item)};
                 if (std::ranges::find(document_.operands.storage(operand), storage) !=
                     document_.operands.storage(operand).end()) {
-                    fail(syntax_.token_span(item), "duplicate operand storage");
+                    syntax_.fail(item, "duplicate operand storage");
                 }
                 document_.operands.append_storage(operand, storage);
             }
@@ -314,184 +211,178 @@ class SemanticAnalyzer {
     }
 
     auto parse_variant(FormId const form, OperationId const operation) const -> VariantId {
-        auto const& form_head{head(form, "variant")};
         auto const kind{syntax_.head_keyword(form)};
-        if (kind == lispb::LanguageKeyword::out_of_place) {
-            require_size(form, 2, "'(out-of-place public_name)'");
-            auto const& public_name{
-                atom(syntax_.children(form)[1], "expected public function name")};
-            if (!is_identifier(public_name)) {
-                fail(syntax_.token_span(syntax_.children(form)[1]),
-                     "public function name must be a C++ identifier");
+        if (!kind || !is_kernel_variant(*kind)) {
+            if (syntax_.head_symbol(form).value == 0) {
+                syntax_.fail(form, "expected variant form");
             }
-            return document_.variants.add(lispb::LanguageKeyword::out_of_place,
-                                          syntax_.identifier(syntax_.children(form)[1]),
-                                          std::nullopt,
-                                          syntax_.token_span(form));
+            syntax_.fail(form, std::format("unknown variant '{}'", syntax_.head(form)));
         }
-        if (kind == lispb::LanguageKeyword::in_place) {
-            require_size(form, 3, "'(in-place target public_name)'");
-            auto const& target{atom(syntax_.children(form)[1], "expected in-place target")};
-            auto const& public_name{
-                atom(syntax_.children(form)[2], "expected public function name")};
-            if (!is_identifier(public_name)) {
-                fail(syntax_.token_span(syntax_.children(form)[2]),
-                     "public function name must be a C++ identifier");
-            }
-            auto const operand{std::ranges::find_if(
-                document_.operations.operands(operation), [&](auto const& value) {
-                    return document_.operands.name(value) ==
-                           syntax_.identifier(syntax_.children(form)[1]);
-                })};
-            if (operand == document_.operations.operands(operation).end()) {
-                fail(syntax_.token_span(form), std::format("unknown in-place target '{}'", target));
-            }
-            return document_.variants.add(lispb::LanguageKeyword::in_place,
-                                          syntax_.identifier(syntax_.children(form)[2]),
-                                          *operand,
-                                          syntax_.token_span(form));
+        auto const in_place{*kind == LanguageKeyword::in_place};
+        FormId target{};
+        if (in_place) {
+            syntax_.require_count(form, 3, "expected '(in-place target public_name)'");
+            target = syntax_.bare_form(syntax_.child(form, 1), "expected in-place target");
+        } else {
+            syntax_.require_count(form, 2, "expected '(out-of-place public_name)'");
         }
-        fail(syntax_.token_span(form), std::format("unknown variant '{}'", form_head));
+        auto const name{
+            syntax_.bare_form(syntax_.children(form).back(), "expected public function name")};
+        if (!cpp::is_identifier(syntax_.text(name))) {
+            syntax_.fail(name, "public function name must be a C++ identifier");
+        }
+        std::optional<OperandId> operand;
+        if (in_place) {
+            auto const target_id{syntax_.identifier(target)};
+            auto const operands{document_.operations.operands(operation)};
+            auto const found{std::ranges::find_if(
+                operands, [&](auto id) { return document_.operands.name(id) == target_id; })};
+            if (found == operands.end()) {
+                syntax_.fail(form,
+                             std::format("unknown in-place target '{}'", syntax_.text(target)));
+            }
+            operand = *found;
+        }
+        return document_.variants.add(
+            *kind, syntax_.identifier(name), operand, syntax_.token_span(form));
     }
 
     auto resolve_type_set(ModuleId const module, FormId const form) const -> TypeSetId {
-        auto const name{atom(form, "expected type-set name")};
+        auto const name{syntax_.bare_form(form, "expected type-set name")};
         auto const found{
             std::ranges::find_if(document_.modules.type_sets(module), [&](auto const& type_set) {
-                return document_.type_sets.name(type_set) == syntax_.identifier(form);
+                return document_.type_sets.name(type_set) == syntax_.identifier(name);
             })};
         if (found == document_.modules.type_sets(module).end()) {
-            fail(syntax_.token_span(form), std::format("unknown type-set '{}'", name));
+            syntax_.fail(form, std::format("unknown type-set '{}'", syntax_.text(name)));
         }
         return *found;
     }
 
-    auto parse_operation(FormId const form, ModuleId const module) const -> OperationId {
-        auto const kind{syntax_.head_keyword(form)};
-        if (!kind || !is_kernel_operation(*kind) || syntax_.children(form).size() < 2) {
-            fail(syntax_.token_span(form), "expected '(map|component-map name ...)'");
-        }
-        auto const is_component_map{*kind == LanguageKeyword::component_map};
-        auto const& name{atom(syntax_.children(form)[1], "expected map name")};
-        if (!is_identifier(name)) {
-            fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "map name must be a C++ identifier");
+    auto parse_operation(FormId const form, ModuleId const module, LanguageKeyword kind) const
+        -> OperationId {
+        syntax_.require_count(form, 2, "expected '(map|component-map name ...)'", false);
+        auto const is_component_map{kind == LanguageKeyword::component_map};
+        auto const name{syntax_.bare_form(syntax_.children(form)[1], "expected map name")};
+        if (!cpp::is_identifier(syntax_.text(name))) {
+            syntax_.fail(name, "map name must be a C++ identifier");
         }
 
-        auto const result{document_.operations.add(is_component_map ? OperationKind::component_map
-                                                                    : OperationKind::map,
-                                                   syntax_.identifier(syntax_.children(form)[1]),
-                                                   syntax_.token_span(form))};
-        std::vector<lispb::StringId> fields;
+        auto const result{
+            document_.operations.add(kind, syntax_.identifier(name), syntax_.token_span(form))};
+        std::set<LanguageKeyword> fields;
         std::set<lispb::StringId> operand_names;
         std::optional<lispb::FormId> expression_form;
         std::optional<lispb::FormId> variants_form;
-        for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
+        auto const count{syntax_.children(form).size()};
+        for (std::size_t index{2}; index < count; ++index) {
             auto const field{syntax_.children(form)[index]};
-            auto const& field_name{head(field, "map field")};
             auto const field_kind{syntax_.head_keyword(field)};
+            if (!field_kind || !is_kernel_operation_field(*field_kind)) {
+                if (syntax_.head_symbol(field).value == 0) {
+                    syntax_.fail(field, "expected map field form");
+                }
+                syntax_.fail(field, std::format("unknown map field '{}'", syntax_.head(field)));
+            }
             if (field_kind == lispb::LanguageKeyword::operand ||
                 field_kind == lispb::LanguageKeyword::component_operand) {
                 if (field_kind == lispb::LanguageKeyword::component_operand && !is_component_map) {
-                    fail(syntax_.token_span(field),
-                         "component-operand is valid only in component-map");
+                    syntax_.fail(field, "component-operand is valid only in component-map");
                 }
-                require_size(field, 3, "'(operand name storage)'");
-                auto operand_name{atom(syntax_.children(field)[1], "expected operand name")};
-                if (!is_identifier(operand_name)) {
-                    fail(syntax_.token_span(syntax_.children(field)[1]),
-                         "operand name must be a C++ identifier");
+                syntax_.require_count(field, 3, "expected '(operand name storage)'");
+                auto const operand_name{
+                    syntax_.bare_form(syntax_.children(field)[1], "expected operand name")};
+                if (!cpp::is_identifier(syntax_.text(operand_name))) {
+                    syntax_.fail(operand_name, "operand name must be a C++ identifier");
                 }
-                if (!operand_names.insert(syntax_.identifier(syntax_.children(field)[1])).second) {
-                    fail(syntax_.token_span(syntax_.children(field)[1]),
-                         std::format("duplicate operand '{}'", operand_name));
+                if (!operand_names.insert(syntax_.identifier(operand_name)).second) {
+                    syntax_.fail(operand_name,
+                                 std::format("duplicate operand '{}'", syntax_.text(operand_name)));
                 }
                 auto const operand{document_.operands.add(
-                    syntax_.identifier(syntax_.children(field)[1]),
+                    syntax_.identifier(operand_name),
                     syntax_.token_span(field),
                     field_kind == lispb::LanguageKeyword::component_operand)};
                 parse_storage(syntax_.children(field)[2], operand);
                 document_.operations.append_operands(result, operand);
                 continue;
             }
-            auto const field_id{syntax_.identifier(syntax_.children(field).front())};
-            if (std::ranges::contains(fields, field_id)) {
-                fail(syntax_.token_span(field),
-                     std::format("duplicate map field '{}'", field_name));
+            if (!fields.insert(*field_kind).second) {
+                syntax_.fail(field, std::format("duplicate map field '{}'", syntax_.head(field)));
             }
-            fields.push_back(field_id);
-            if (field_kind == lispb::LanguageKeyword::components) {
-                if (!is_component_map || syntax_.children(field).size() < 3) {
-                    fail(syntax_.token_span(field),
-                         "component-map requires at least two component names");
-                }
-                std::set<lispb::StringId> components;
-                for (std::size_t component_index{1};
-                     component_index < syntax_.children(field).size();
-                     ++component_index) {
-                    auto component{
-                        atom(syntax_.children(field)[component_index], "expected component name")};
-                    if (!is_identifier(component) ||
-                        !components
-                             .insert(syntax_.identifier(syntax_.children(field)[component_index]))
-                             .second) {
-                        fail(syntax_.token_span(syntax_.children(field)[component_index]),
-                             "component names must be unique C++ identifiers");
+            switch (*field_kind) {
+                case LanguageKeyword::components: {
+                    if (!is_component_map || syntax_.children(field).size() < 3) {
+                        syntax_.fail(field, "component-map requires at least two component names");
                     }
-                    document_.operations.append_components(
-                        result, syntax_.identifier(syntax_.children(field)[component_index]));
+                    std::set<lispb::StringId> components;
+                    auto const component_count{syntax_.children(field).size()};
+                    for (std::size_t component_index{1}; component_index < component_count;
+                         ++component_index) {
+                        auto const component{syntax_.bare_form(
+                            syntax_.children(field)[component_index], "expected component name")};
+                        if (!cpp::is_identifier(syntax_.text(component)) ||
+                            !components.insert(syntax_.identifier(component)).second) {
+                            syntax_.fail(component,
+                                         "component names must be unique C++ identifiers");
+                        }
+                        document_.operations.append_components(result,
+                                                               syntax_.identifier(component));
+                    }
+                    break;
                 }
-            } else if (field_kind == lispb::LanguageKeyword::types) {
-                require_size(field, 2, "'(types type_set)'");
-                document_.operations.type_set(result) =
-                    resolve_type_set(module, syntax_.children(field)[1]);
-            } else if (field_kind == lispb::LanguageKeyword::output) {
-                require_size(field, 2, "'(output name)'");
-                static_cast<void>(atom(syntax_.children(field)[1], "expected output name"));
-                document_.operations.output(result) =
-                    syntax_.identifier(syntax_.children(field)[1]);
-                if (!is_identifier(text(document_.operations.output(result)))) {
-                    fail(syntax_.token_span(syntax_.children(field)[1]),
-                         "output name must be a C++ identifier");
+                case LanguageKeyword::types:
+                    syntax_.require_count(field, 2, "expected '(types type_set)'");
+                    document_.operations.type_set(result) =
+                        resolve_type_set(module, syntax_.children(field)[1]);
+                    break;
+                case LanguageKeyword::output: {
+                    syntax_.require_count(field, 2, "expected '(output name)'");
+                    auto const output{
+                        syntax_.bare_form(syntax_.child(field, 1), "expected output name")};
+                    document_.operations.output(result) = syntax_.identifier(output);
+                    if (!cpp::is_identifier(syntax_.text(output))) {
+                        syntax_.fail(output, "output name must be a C++ identifier");
+                    }
+                    break;
                 }
-            } else if (field_kind == lispb::LanguageKeyword::expression) {
-                require_size(field, 2, "'(expression expression)'");
-                expression_form = syntax_.children(field)[1];
-            } else if (field_kind == lispb::LanguageKeyword::variants) {
-                if (syntax_.children(field).size() < 2) {
-                    fail(syntax_.token_span(field), "variants must not be empty");
+                case LanguageKeyword::expression:
+                    syntax_.require_count(field, 2, "expected '(expression expression)'");
+                    expression_form = syntax_.children(field)[1];
+                    break;
+                case LanguageKeyword::variants:
+                    syntax_.require_count(field, 2, "variants must not be empty", false);
+                    variants_form = field;
+                    break;
+                case LanguageKeyword::aliasing: {
+                    syntax_.require_count(
+                        field, 2, "expected '(aliasing output-disjoint|pairwise-disjoint)'");
+                    auto const policy{
+                        syntax_.bare_form(syntax_.children(field)[1], "expected aliasing policy")};
+                    document_.operations.aliasing(result) =
+                        syntax_.keyword(policy, "aliasing policy", is_kernel_aliasing);
+                    break;
                 }
-                variants_form = field;
-            } else if (field_kind == lispb::LanguageKeyword::aliasing) {
-                require_size(field, 2, "'(aliasing output-disjoint|pairwise-disjoint)'");
-                auto const& policy{atom(syntax_.children(field)[1], "expected aliasing policy")};
-                auto const aliasing{syntax_.keyword(syntax_.children(field)[1])};
-                if (!aliasing || !is_kernel_aliasing(*aliasing)) {
-                    fail(syntax_.token_span(syntax_.children(field)[1]),
-                         std::format("unknown aliasing policy '{}'", policy));
-                }
-                document_.operations.aliasing(result) = *aliasing;
-            } else {
-                fail(syntax_.token_span(field), std::format("unknown map field '{}'", field_name));
+                default:
+                    std::unreachable();
             }
         }
 
         if (document_.operations.type_set(result).value == 0xffffffff ||
             document_.operations.output(result).value == 0 ||
             document_.operations.operands(result).empty() || !variants_form || !expression_form) {
-            fail(syntax_.token_span(form),
-                 "map requires types, operands, output, expression, and variants");
+            syntax_.fail(form, "map requires types, operands, output, expression, and variants");
         }
         if (is_component_map &&
             (document_.operations.components(result).empty() ||
              std::ranges::none_of(document_.operations.operands(result), [&](auto const operand) {
                  return document_.operands.is_component(operand);
              }))) {
-            fail(syntax_.token_span(form),
-                 "component-map requires components and at least one component-operand");
+            syntax_.fail(form,
+                         "component-map requires components and at least one component-operand");
         }
         if (operand_names.contains(document_.operations.output(result))) {
-            fail(syntax_.token_span(form), "output name must differ from operand names");
+            syntax_.fail(form, "output name must differ from operand names");
         }
 
         parse_operation_expression(result, *expression_form);
@@ -507,8 +398,8 @@ class SemanticAnalyzer {
         for (auto const variant : document_.operations.variants(result)) {
             if (document_.variants.kind(variant) == lispb::LanguageKeyword::out_of_place) {
                 if (has_out_of_place) {
-                    fail(document_.variants.span(variant),
-                         "duplicate generated variant 'out-of-place'");
+                    syntax_.fail(document_.variants.span(variant),
+                                 "duplicate generated variant 'out-of-place'");
                 }
                 has_out_of_place = true;
                 auto const has_array_operand{std::ranges::any_of(
@@ -518,19 +409,20 @@ class SemanticAnalyzer {
                                document_.operands.storage(operand).end();
                     })};
                 if (!has_array_operand) {
-                    fail(document_.variants.span(variant),
-                         "out-of-place map must allow at least one array operand");
+                    syntax_.fail(document_.variants.span(variant),
+                                 "out-of-place map must allow at least one array operand");
                 }
             } else {
                 auto const target{*document_.variants.target(variant)};
                 if (!in_place_targets.insert(target).second) {
-                    fail(document_.variants.span(variant),
-                         std::format("duplicate generated variant 'in-place:{}'",
-                                     text(document_.operands.name(target))));
+                    syntax_.fail(
+                        document_.variants.span(variant),
+                        std::format("duplicate generated variant 'in-place:{}'",
+                                    document_.strings.view(document_.operands.name(target))));
                 }
                 if (is_component_map && !document_.operands.is_component(target)) {
-                    fail(document_.variants.span(variant),
-                         "component-map in-place target must be a component-operand");
+                    syntax_.fail(document_.variants.span(variant),
+                                 "component-map in-place target must be a component-operand");
                 }
             }
         }
@@ -541,9 +433,9 @@ class SemanticAnalyzer {
                                   lispb::LanguageKeyword const type) const {
         if (expression.kind() == ExpressionKind::constant &&
             (type == lispb::LanguageKeyword::int32 || type == lispb::LanguageKeyword::uint32)) {
-            fail(document_.expressions.span(expression),
-                 std::format("constant is not supported by integral concrete type '{}'",
-                             to_serialized_string(type)));
+            syntax_.fail(document_.expressions.span(expression),
+                         std::format("constant is not supported by integral concrete type '{}'",
+                                     to_serialized_string(type)));
         }
         if (expression.kind() == ExpressionKind::integer) {
             auto const integer{document_.expressions.integer(expression)};
@@ -552,10 +444,10 @@ class SemanticAnalyzer {
                   integer > std::numeric_limits<std::int32_t>::max())) ||
                 (type == lispb::LanguageKeyword::uint32 &&
                  (integer.negative || integer > std::numeric_limits<std::uint32_t>::max()))) {
-                fail(document_.expressions.span(expression),
-                     std::format("literal '{}' is not representable as {}",
-                                 lispb::to_string(integer),
-                                 to_serialized_string(type)));
+                syntax_.fail(document_.expressions.span(expression),
+                             std::format("literal '{}' is not representable as {}",
+                                         lispb::to_string(integer),
+                                         to_serialized_string(type)));
             }
         }
         if (expression.kind() == ExpressionKind::float32 ||
@@ -567,22 +459,22 @@ class SemanticAnalyzer {
                 if (std::trunc(value) != value ||
                     value < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||
                     value > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
-                    fail(document_.expressions.span(expression),
-                         std::format("literal '{}' is not representable as int32", value));
+                    syntax_.fail(document_.expressions.span(expression),
+                                 std::format("literal '{}' is not representable as int32", value));
                 }
             } else if (type == lispb::LanguageKeyword::uint32) {
                 if (std::trunc(value) != value || value < 0.0 ||
                     value > static_cast<double>(std::numeric_limits<std::uint32_t>::max())) {
-                    fail(document_.expressions.span(expression),
-                         std::format("literal '{}' is not representable as uint32", value));
+                    syntax_.fail(document_.expressions.span(expression),
+                                 std::format("literal '{}' is not representable as uint32", value));
                 }
             } else if (type == lispb::LanguageKeyword::float_) {
                 auto const magnitude{std::abs(value)};
                 if (magnitude > static_cast<double>(std::numeric_limits<float>::max()) ||
                     (magnitude != 0.0 &&
                      magnitude < static_cast<double>(std::numeric_limits<float>::denorm_min()))) {
-                    fail(document_.expressions.span(expression),
-                         std::format("literal '{}' is not representable as float", value));
+                    syntax_.fail(document_.expressions.span(expression),
+                                 std::format("literal '{}' is not representable as float", value));
                 }
             }
         }
@@ -593,30 +485,28 @@ class SemanticAnalyzer {
     }
 
     auto parse_scalar_type(FormId const form) const -> lispb::LanguageKeyword {
-        auto const type{atom(form, "expected concrete type")};
-        if (auto const parsed{syntax_.keyword(form)}; parsed && is_kernel_scalar_type(*parsed)) {
+        auto const type{syntax_.bare_form(form, "expected concrete type")};
+        if (auto const parsed{syntax_.keyword(type)}; parsed && is_kernel_scalar_type(*parsed)) {
             return *parsed;
         }
-        fail(syntax_.token_span(form), std::format("unsupported concrete type '{}'", type));
+        syntax_.fail(form, std::format("unsupported concrete type '{}'", syntax_.text(type)));
     }
 
     auto parse_type_set(FormId const form) const -> TypeSetId {
-        if (syntax_.head_keyword(form) != LanguageKeyword::type_set ||
-            syntax_.children(form).size() < 3) {
-            fail(syntax_.token_span(form), "expected '(type-set name type ...)'");
+        syntax_.require_count(form, 3, "expected '(type-set name type ...)'", false);
+        auto const name{syntax_.bare_form(syntax_.children(form)[1], "expected type-set name")};
+        if (!cpp::is_identifier(syntax_.text(name))) {
+            syntax_.fail(name, "type-set name must be an identifier");
         }
-        auto const& name{atom(syntax_.children(form)[1], "expected type-set name")};
-        if (!is_identifier(name)) {
-            fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "type-set name must be an identifier");
-        }
-        auto const result{document_.type_sets.add(syntax_.identifier(syntax_.children(form)[1]),
-                                                  syntax_.token_span(form))};
-        for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
+        auto const result{
+            document_.type_sets.add(syntax_.identifier(name), syntax_.token_span(form))};
+        auto const count{syntax_.children(form).size()};
+        for (std::size_t index{2}; index < count; ++index) {
             auto const type{parse_scalar_type(syntax_.children(form)[index])};
             if (std::ranges::contains(document_.type_sets.types(result), type)) {
-                fail(syntax_.token_span(syntax_.children(form)[index]),
-                     std::format("duplicate concrete type '{}'", to_serialized_string(type)));
+                syntax_.fail(
+                    syntax_.children(form)[index],
+                    std::format("duplicate concrete type '{}'", to_serialized_string(type)));
             }
             document_.type_sets.append_types(result, type);
         }
@@ -627,62 +517,71 @@ class SemanticAnalyzer {
         auto const escapes{std::ranges::any_of(path.lexically_normal(),
                                                [](auto const& part) { return part == ".."; })};
         if (path.empty() || path.is_absolute() || path.has_root_path() || escapes) {
-            fail(span, "generated output paths must remain inside the output root");
+            syntax_.fail(span, "generated output paths must remain inside the output root");
         }
     }
 
     auto parse_emission(FormId const form) const -> EmissionId {
         auto const result{document_.emissions.add(syntax_.token_span(form))};
-        std::vector<lispb::StringId> fields;
-        for (std::size_t index{1}; index < syntax_.children(form).size(); ++index) {
+        std::set<LanguageKeyword> fields;
+        auto const count{syntax_.children(form).size()};
+        for (std::size_t index{1}; index < count; ++index) {
             auto const field{syntax_.children(form)[index]};
-            auto const& field_name{head(field, "emission field")};
-            auto const field_id{syntax_.identifier(syntax_.children(field).front())};
-            if (std::ranges::contains(fields, field_id)) {
-                fail(syntax_.token_span(field),
-                     std::format("duplicate emission field '{}'", field_name));
-            }
-            fields.push_back(field_id);
-            require_size(field, 2, "single-value emission field");
             auto const field_kind{syntax_.head_keyword(field)};
-            if (field_kind == lispb::LanguageKeyword::header) {
-                document_.emissions.header(result) =
-                    string_value(syntax_.children(field)[1], "expected header path string");
-            } else if (field_kind == lispb::LanguageKeyword::source) {
-                document_.emissions.source(result) =
-                    string_value(syntax_.children(field)[1], "expected source path string");
-            } else if (field_kind == lispb::LanguageKeyword::tests) {
-                document_.emissions.tests(result) =
-                    string_value(syntax_.children(field)[1], "expected test path string");
-            } else if (field_kind == lispb::LanguageKeyword::header_include) {
-                document_.emissions.header_include(result) =
-                    string_value(syntax_.children(field)[1], "expected header include string");
-            } else if (field_kind == lispb::LanguageKeyword::namespace_) {
-                static_cast<void>(atom(syntax_.children(field)[1], "expected C++ namespace"));
-                document_.emissions.cpp_namespace(result) =
-                    syntax_.identifier(syntax_.children(field)[1]);
-                if (!is_qualified_identifier(text(document_.emissions.cpp_namespace(result)))) {
-                    fail(syntax_.token_span(syntax_.children(field)[1]),
-                         "namespace must be a qualified C++ identifier");
+            if (!field_kind && syntax_.head_symbol(field).value == 0) {
+                syntax_.fail(field, "expected emission field form");
+            }
+            if (field_kind && !fields.insert(*field_kind).second) {
+                syntax_.fail(field,
+                             std::format("duplicate emission field '{}'", syntax_.head(field)));
+            }
+            syntax_.require_count(field, 2, "expected single-value emission field");
+            if (!field_kind || !is_kernel_emission_field(*field_kind)) {
+                syntax_.fail(field,
+                             std::format("unknown emission field '{}'", syntax_.head(field)));
+            }
+            auto const value{syntax_.child(field, 1)};
+            switch (*field_kind) {
+                case LanguageKeyword::header:
+                    document_.emissions.header(result) =
+                        syntax_.quoted_string(value, "expected header path string");
+                    break;
+                case LanguageKeyword::source:
+                    document_.emissions.source(result) =
+                        syntax_.quoted_string(value, "expected source path string");
+                    break;
+                case LanguageKeyword::tests:
+                    document_.emissions.tests(result) =
+                        syntax_.quoted_string(value, "expected test path string");
+                    break;
+                case LanguageKeyword::header_include:
+                    document_.emissions.header_include(result) =
+                        syntax_.quoted_string(value, "expected header include string");
+                    break;
+                case LanguageKeyword::namespace_: {
+                    auto const name{syntax_.bare_form(value, "expected C++ namespace")};
+                    document_.emissions.cpp_namespace(result) = syntax_.identifier(name);
+                    if (!is_qualified_identifier_spelling(syntax_.text(name), cpp::is_identifier)) {
+                        syntax_.fail(name, "namespace must be a qualified C++ identifier");
+                    }
+                    break;
                 }
-            } else {
-                fail(syntax_.token_span(field),
-                     std::format("unknown emission field '{}'", field_name));
+                default:
+                    std::unreachable();
             }
         }
         if (document_.emissions.header(result).value == 0 ||
             document_.emissions.source(result).value == 0 ||
             document_.strings.view(document_.emissions.header_include(result)).empty() ||
             document_.emissions.cpp_namespace(result).value == 0) {
-            fail(syntax_.token_span(form),
-                 "emit requires header, source, header-include, and namespace");
+            syntax_.fail(form, "emit requires header, source, header-include, and namespace");
         }
-        validate_output_path(document_.text(document_.emissions.header(result)),
+        validate_output_path(document_.strings.view(document_.emissions.header(result)),
                              document_.emissions.span(result));
-        validate_output_path(document_.text(document_.emissions.source(result)),
+        validate_output_path(document_.strings.view(document_.emissions.source(result)),
                              document_.emissions.span(result));
         if (document_.emissions.tests(result)) {
-            validate_output_path(document_.text(*document_.emissions.tests(result)),
+            validate_output_path(document_.strings.view(*document_.emissions.tests(result)),
                                  document_.emissions.span(result));
         }
         return result;
@@ -691,15 +590,15 @@ class SemanticAnalyzer {
     auto parse_module(FormId const form) const -> ModuleId {
         if (syntax_.head_keyword(form) != LanguageKeyword::kernel_module ||
             syntax_.children(form).size() < 2) {
-            fail(syntax_.token_span(form), "expected '(kernel-module name ...)'");
+            syntax_.fail(form, "expected '(kernel-module name ...)'");
         }
-        auto const& name{atom(syntax_.children(form)[1], "expected kernel module name")};
-        if (!is_identifier(name)) {
-            fail(syntax_.token_span(syntax_.children(form)[1]),
-                 "kernel module name must be an identifier");
+        auto const name{
+            syntax_.bare_form(syntax_.children(form)[1], "expected kernel module name")};
+        if (!cpp::is_identifier(syntax_.text(name))) {
+            syntax_.fail(name, "kernel module name must be an identifier");
         }
-        auto const result{document_.modules.add(syntax_.identifier(syntax_.children(form)[1]),
-                                                syntax_.token_span(form))};
+        auto const result{
+            document_.modules.add(syntax_.identifier(name), syntax_.token_span(form))};
         std::set<lispb::StringId> type_sets;
         std::set<lispb::StringId> operation_names;
         auto const field_count{syntax_.children(form).size()};
@@ -708,44 +607,47 @@ class SemanticAnalyzer {
             if (syntax_.head_keyword(field) == LanguageKeyword::type_set) {
                 auto type_set{parse_type_set(field)};
                 if (!type_sets.insert(document_.type_sets.name(type_set)).second) {
-                    fail(document_.type_sets.span(type_set),
-                         std::format("duplicate type-set '{}'",
-                                     text(document_.type_sets.name(type_set))));
+                    syntax_.fail(
+                        document_.type_sets.span(type_set),
+                        std::format("duplicate type-set '{}'",
+                                    document_.strings.view(document_.type_sets.name(type_set))));
                 }
                 document_.modules.append_type_sets(result, type_set);
             }
         }
-        for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
+        for (std::size_t index{2}; index < field_count; ++index) {
             auto const field{syntax_.children(form)[index]};
-            auto const& field_name{head(field, "kernel module field")};
-            if (syntax_.head_keyword(field) == LanguageKeyword::type_set) {
+            auto const kind{syntax_.head_keyword(field)};
+            if (kind == LanguageKeyword::type_set) {
                 continue;
             }
-            if ((syntax_.head_keyword(field) &&
-                 is_kernel_operation(*syntax_.head_keyword(field)))) {
-                auto operation{parse_operation(field, result)};
+            if (kind && is_kernel_operation(*kind)) {
+                auto operation{parse_operation(field, result, *kind)};
                 if (!operation_names.insert(document_.operations.name(operation)).second) {
-                    fail(document_.operations.span(operation),
-                         std::format("duplicate operation '{}'",
-                                     text(document_.operations.name(operation))));
+                    syntax_.fail(
+                        document_.operations.span(operation),
+                        std::format("duplicate operation '{}'",
+                                    document_.strings.view(document_.operations.name(operation))));
                 }
                 document_.modules.append_operations(result, operation);
                 continue;
             }
-            if (syntax_.head_keyword(field) == LanguageKeyword::emit) {
+            if (kind == LanguageKeyword::emit) {
                 if (document_.modules.emission(result)) {
-                    fail(syntax_.token_span(field), "duplicate emission");
+                    syntax_.fail(field, "duplicate emission");
                 }
                 document_.modules.emission(result) = parse_emission(field);
                 continue;
             }
-            fail(syntax_.token_span(field),
-                 std::format("unknown kernel module field '{}'", field_name));
+            if (syntax_.head_symbol(field).value == 0) {
+                syntax_.fail(field, "expected kernel module field form");
+            }
+            syntax_.fail(field,
+                         std::format("unknown kernel module field '{}'", syntax_.head(field)));
         }
         if (!document_.modules.emission(result) || document_.modules.type_sets(result).empty() ||
             document_.modules.operations(result).empty()) {
-            fail(syntax_.token_span(form),
-                 "kernel-module requires an emission, type sets, and operations");
+            syntax_.fail(form, "kernel-module requires an emission, type sets, and operations");
         }
         for (auto const operation : document_.modules.operations(result)) {
             auto const operation_types{document_.operations.type_set(operation)};
@@ -760,8 +662,8 @@ class SemanticAnalyzer {
                 if (std::ranges::find(document_.operands.storage(target),
                                       lispb::LanguageKeyword::array) ==
                     document_.operands.storage(target).end()) {
-                    fail(document_.variants.span(variant),
-                         "in-place target must allow array storage");
+                    syntax_.fail(document_.variants.span(variant),
+                                 "in-place target must allow array storage");
                 }
             }
         }

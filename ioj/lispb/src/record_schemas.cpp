@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -35,7 +37,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     comparison.push_back(lispb::LanguageKeyword::none);
     comparison_noexcept.push_back(false);
     functions.push_back({});
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::record) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::record) << 24) |
                              (index + 1)};
 }
 void RecordSchemas::clear() {

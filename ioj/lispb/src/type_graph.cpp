@@ -12,7 +12,6 @@
 #include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
@@ -30,7 +29,6 @@
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>
@@ -273,7 +271,7 @@ class TypeGraphBuilder {
                     std::filesystem::path{str(store_.module_settings_store.header[module_settings])}
                         .filename()
                         .generic_string())));
-            if (module_id.kind() != lispb::ModuleKind::normal) {
+            if (module_id.kind() != lispb::LanguageKeyword::schema_module) {
                 continue;
             }
             auto const module{module_id};
@@ -286,31 +284,31 @@ class TypeGraphBuilder {
                 }
                 auto const kind{[&]() -> TypeDefinitionKind {
                     switch (source.kind()) {
-                        case lispb::DeclarationKind::enumeration:
+                        case lispb::LanguageKeyword::enum_:
                             return TypeDefinitionKind::enumeration;
-                        case lispb::DeclarationKind::integer_scalar:
+                        case lispb::LanguageKeyword::integer_scalar:
                             return TypeDefinitionKind::integer_scalar;
-                        case lispb::DeclarationKind::linear_quantized:
+                        case lispb::LanguageKeyword::linear_quantized:
                             return TypeDefinitionKind::linear_quantized;
-                        case lispb::DeclarationKind::integer_varint:
+                        case lispb::LanguageKeyword::integer_varint:
                             return TypeDefinitionKind::integer_varint;
-                        case lispb::DeclarationKind::fixed_point:
+                        case lispb::LanguageKeyword::fixed_point:
                             return TypeDefinitionKind::fixed_point;
-                        case lispb::DeclarationKind::mini_float:
+                        case lispb::LanguageKeyword::mini_float:
                             return TypeDefinitionKind::mini_float;
-                        case lispb::DeclarationKind::optional_sentinel:
+                        case lispb::LanguageKeyword::optional_sentinel:
                             return TypeDefinitionKind::optional_sentinel;
-                        case lispb::DeclarationKind::optional_presence_bit:
+                        case lispb::LanguageKeyword::optional_presence_bit:
                             return TypeDefinitionKind::optional_presence_bit;
-                        case lispb::DeclarationKind::record:
+                        case lispb::LanguageKeyword::record:
                             return TypeDefinitionKind::record;
-                        case lispb::DeclarationKind::union_type:
+                        case lispb::LanguageKeyword::union_:
                             return TypeDefinitionKind::union_type;
-                        case lispb::DeclarationKind::tagged_union:
+                        case lispb::LanguageKeyword::tagged_union:
                             return TypeDefinitionKind::tagged_union;
-                        case lispb::DeclarationKind::facade:
+                        case lispb::LanguageKeyword::facade:
                             return TypeDefinitionKind::facade;
-                        case lispb::DeclarationKind::soa:
+                        case lispb::LanguageKeyword::struct_:
                             return TypeDefinitionKind::soa;
                         default:
                             std::unreachable();
@@ -321,29 +319,29 @@ class TypeGraphBuilder {
                     TypeDefinitionId::index_mask}};
                 auto const has_physical_name{[&] {
                     switch (source.kind()) {
-                        case lispb::DeclarationKind::record:
+                        case lispb::LanguageKeyword::record:
                             return store_.records.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::union_type:
+                        case lispb::LanguageKeyword::union_:
                             return store_.unions.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::tagged_union:
+                        case lispb::LanguageKeyword::tagged_union:
                             return store_.tagged_unions.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::enumeration:
+                        case lispb::LanguageKeyword::enum_:
                             return store_.enums.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::integer_scalar:
+                        case lispb::LanguageKeyword::integer_scalar:
                             return store_.integer_scalars.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::linear_quantized:
+                        case lispb::LanguageKeyword::linear_quantized:
                             return store_.linear_quantizeds.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::fixed_point:
+                        case lispb::LanguageKeyword::fixed_point:
                             return store_.fixed_points.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::mini_float:
+                        case lispb::LanguageKeyword::mini_float:
                             return store_.mini_floats.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::integer_varint:
+                        case lispb::LanguageKeyword::integer_varint:
                             return store_.integer_varints.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::optional_sentinel:
+                        case lispb::LanguageKeyword::optional_sentinel:
                             return store_.optional_sentinels.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::optional_presence_bit:
+                        case lispb::LanguageKeyword::optional_presence_bit:
                             return store_.optional_presence_bits.cpp_projection[source].has_value();
-                        case lispb::DeclarationKind::soa:
+                        case lispb::LanguageKeyword::struct_:
                             return !store_.soas.layout_only[source];
                         default:
                             return true;
@@ -585,7 +583,7 @@ class TypeGraphBuilder {
 
     void resolve_type_uses() {
         for (auto const module_id : manifest_.modules) {
-            if (module_id.kind() == lispb::ModuleKind::normal) {
+            if (module_id.kind() == lispb::LanguageKeyword::schema_module) {
                 auto const module{module_id};
                 for (auto const declaration : store_.expanded_declarations(module)) {
                     lispb::visit_type_references(
@@ -598,34 +596,34 @@ class TypeGraphBuilder {
                                 graph_.bindings_.contains({module_id, reference})};
                             auto target{bind_reference(reference, module_id)};
                             auto emitted{role.part != lispb::TypeReferencePart::relationship};
-                            if (declaration.kind() == lispb::DeclarationKind::record) {
+                            if (declaration.kind() == lispb::LanguageKeyword::record) {
                                 emitted = emitted &&
                                           store_.records.cpp_projection[declaration].has_value() &&
                                           (store_.records.layout[declaration] !=
                                                lispb::LanguageKeyword::packed ||
                                            role.category == lispb::TypeReferenceCategory::function);
-                            } else if (declaration.kind() == lispb::DeclarationKind::tagged_union) {
+                            } else if (declaration.kind() == lispb::LanguageKeyword::tagged_union) {
                                 auto const dependency{graph_.occurrences().type[target]};
                                 emitted =
                                     !graph_.strings().view(graph_.cpp_spelling(dependency)).empty();
-                            } else if (declaration.kind() == lispb::DeclarationKind::union_type) {
+                            } else if (declaration.kind() == lispb::LanguageKeyword::union_) {
                                 emitted = emitted &&
                                           store_.unions.cpp_projection[declaration].has_value() &&
                                           store_.unions.layout[declaration] !=
                                               lispb::LanguageKeyword::packed;
                             } else if (declaration.kind() ==
-                                           lispb::DeclarationKind::integer_scalar ||
+                                           lispb::LanguageKeyword::integer_scalar ||
                                        declaration.kind() ==
-                                           lispb::DeclarationKind::linear_quantized ||
+                                           lispb::LanguageKeyword::linear_quantized ||
                                        declaration.kind() ==
-                                           lispb::DeclarationKind::integer_varint ||
+                                           lispb::LanguageKeyword::integer_varint ||
                                        declaration.kind() ==
-                                           lispb::DeclarationKind::optional_sentinel ||
+                                           lispb::LanguageKeyword::optional_sentinel ||
                                        declaration.kind() ==
-                                           lispb::DeclarationKind::optional_presence_bit) {
+                                           lispb::LanguageKeyword::optional_presence_bit) {
                                 emitted = false;
                             }
-                            if (declaration.kind() == lispb::DeclarationKind::soa &&
+                            if (declaration.kind() == lispb::LanguageKeyword::struct_ &&
                                 role.category == lispb::TypeReferenceCategory::member &&
                                 role.part == lispb::TypeReferencePart::direct) {
                                 auto const soa{declaration};
@@ -641,7 +639,7 @@ class TypeGraphBuilder {
                                                                 role,
                                                                 kind,
                                                                 declaration.kind() ==
-                                                                    lispb::DeclarationKind::record,
+                                                                    lispb::LanguageKeyword::record,
                                                                 preserve_existing);
                             }
                             graph_.bindings_.at({module_id, reference}) = target;
@@ -682,18 +680,18 @@ class TypeGraphBuilder {
                             }
                         };
                     switch (declaration.kind()) {
-                        case lispb::DeclarationKind::facade:
+                        case lispb::LanguageKeyword::facade:
                             for (auto const name : store_.items(
                                      store_.facades.validation_dependencies[declaration])) {
                                 registration(lispb::TypeReferenceCategory::validation_dependency,
                                              name);
                             }
                             break;
-                        case lispb::DeclarationKind::record:
+                        case lispb::LanguageKeyword::record:
                             functions(lispb::TypeReferenceCategory::function,
                                       store_.records.functions[declaration]);
                             break;
-                        case lispb::DeclarationKind::soa:
+                        case lispb::LanguageKeyword::struct_:
                             functions(lispb::TypeReferenceCategory::function,
                                       store_.soas.functions[declaration]);
                             functions(lispb::TypeReferenceCategory::const_view_function,
@@ -705,7 +703,7 @@ class TypeGraphBuilder {
                             break;
                     }
                 }
-            } else if (module_id.kind() == lispb::ModuleKind::settings) {
+            } else if (module_id.kind() == lispb::LanguageKeyword::settings_module) {
                 auto const module{module_id};
                 for (auto const setting_id :
                      store_.items(store_.settings_modules.settings_list[module])) {
@@ -742,7 +740,7 @@ class TypeGraphBuilder {
         auto const& occurrences{graph_.occurrences()};
         auto const& integer_scalars{definitions.integer_scalars};
         switch (source.kind()) {
-            case lispb::DeclarationKind::enumeration: {
+            case lispb::LanguageKeyword::enum_: {
                 auto& enums{definitions.enums};
                 auto const& schemas{store_.enums};
 
@@ -756,7 +754,7 @@ class TypeGraphBuilder {
                 enums.bit_width[row] = schemas.bit_width[source];
                 return result;
             }
-            case lispb::DeclarationKind::integer_scalar: {
+            case lispb::LanguageKeyword::integer_scalar: {
                 auto const& schemas{store_.integer_scalars};
                 auto const& codes{store_.packed_named_codes};
 
@@ -790,7 +788,7 @@ class TypeGraphBuilder {
                 }
                 return result;
             }
-            case lispb::DeclarationKind::linear_quantized: {
+            case lispb::LanguageKeyword::linear_quantized: {
                 auto& types{definitions.linear_quantized};
                 auto const& schemas{store_.linear_quantizeds};
 
@@ -807,7 +805,7 @@ class TypeGraphBuilder {
                 types.reserved_codes[row] = schemas.reserved_codes[source];
                 return result;
             }
-            case lispb::DeclarationKind::integer_varint: {
+            case lispb::LanguageKeyword::integer_varint: {
                 auto& types{definitions.integer_varints};
                 auto const& schemas{store_.integer_varints};
 
@@ -822,7 +820,7 @@ class TypeGraphBuilder {
                 types.source[row] = scalar;
                 return result;
             }
-            case lispb::DeclarationKind::fixed_point: {
+            case lispb::LanguageKeyword::fixed_point: {
                 auto& points{definitions.fixed_points};
                 auto const& schemas{store_.fixed_points};
 
@@ -839,7 +837,7 @@ class TypeGraphBuilder {
                 }
                 return result;
             }
-            case lispb::DeclarationKind::mini_float: {
+            case lispb::LanguageKeyword::mini_float: {
                 auto& floats{definitions.mini_floats};
                 auto const& schemas{store_.mini_floats};
 
@@ -850,7 +848,7 @@ class TypeGraphBuilder {
                 floats.significand_bits[row] = schemas.significand_bits[source];
                 return result;
             }
-            case lispb::DeclarationKind::optional_sentinel: {
+            case lispb::LanguageKeyword::optional_sentinel: {
                 auto& types{definitions.optional_sentinels};
                 auto const& schemas{store_.optional_sentinels};
 
@@ -881,7 +879,7 @@ class TypeGraphBuilder {
                 types.bit_width[row] = integer_scalars.bit_width[integer_scalars.index(*scalar)];
                 return result;
             }
-            case lispb::DeclarationKind::optional_presence_bit: {
+            case lispb::LanguageKeyword::optional_presence_bit: {
                 auto& types{definitions.optional_presence_bits};
                 auto const& schemas{store_.optional_presence_bits};
 
@@ -903,11 +901,11 @@ class TypeGraphBuilder {
                 return result;
             }
 
-            case lispb::DeclarationKind::record:
-            case lispb::DeclarationKind::tagged_union:
-            case lispb::DeclarationKind::union_type: {
-                auto const record{source.kind() == lispb::DeclarationKind::record};
-                auto const tagged{source.kind() == lispb::DeclarationKind::tagged_union};
+            case lispb::LanguageKeyword::record:
+            case lispb::LanguageKeyword::tagged_union:
+            case lispb::LanguageKeyword::union_: {
+                auto const record{source.kind() == lispb::LanguageKeyword::record};
+                auto const tagged{source.kind() == lispb::LanguageKeyword::tagged_union};
                 auto const children{record   ? store_.records.members[source]
                                     : tagged ? store_.tagged_unions.cases[source]
                                              : store_.unions.alternatives[source]};
@@ -988,7 +986,7 @@ class TypeGraphBuilder {
                 set_layout(definitions.unions, store_.unions, id);
                 return id;
             }
-            case lispb::DeclarationKind::soa: {
+            case lispb::LanguageKeyword::struct_: {
                 auto& column_definitions{definitions.soa_columns};
                 auto const& members{store_.soa_members};
                 auto& soas{definitions.soas};
@@ -1017,7 +1015,7 @@ class TypeGraphBuilder {
                         .value_or(ResolvedOccurrenceId{});
                 return result;
             }
-            case lispb::DeclarationKind::facade: {
+            case lispb::LanguageKeyword::facade: {
                 auto const definition{definitions.facades.append()};
                 definitions.facades.source[definitions.facades.index(definition)] = source;
                 return definition;
@@ -1030,8 +1028,8 @@ class TypeGraphBuilder {
     void resolve_definitions(bool const primary_pass) {
         for (auto const declaration : declarations_) {
             auto const source{graph_.source_declaration(declaration)};
-            auto const primary{source.kind() == lispb::DeclarationKind::enumeration ||
-                               source.kind() == lispb::DeclarationKind::integer_scalar};
+            auto const primary{source.kind() == lispb::LanguageKeyword::enum_ ||
+                               source.kind() == lispb::LanguageKeyword::integer_scalar};
             if (primary != primary_pass) {
                 continue;
             }
@@ -1066,7 +1064,7 @@ class TypeGraphBuilder {
                 auto const use{occurrences.index(occurrence)};
                 auto const nested{occurrences.type[use]};
                 if (graph_.origin(nested) != TypeOrigin::declaration ||
-                    graph_.source_declaration(nested).kind() != lispb::DeclarationKind::soa ||
+                    graph_.source_declaration(nested).kind() != lispb::LanguageKeyword::struct_ ||
                     occurrences.physical_form[use] != lispb::PhysicalTypeForm::value ||
                     occurrences.physical_flags[use].cv_qualified()) {
                     throw std::invalid_argument{std::format(
@@ -1079,7 +1077,7 @@ class TypeGraphBuilder {
         };
         for (auto const type : graph_.types()) {
             if (graph_.origin(type) == TypeOrigin::declaration &&
-                graph_.source_declaration(type).kind() == lispb::DeclarationKind::soa) {
+                graph_.source_declaration(type).kind() == lispb::LanguageKeyword::struct_) {
                 visit(visit, type);
             }
         }

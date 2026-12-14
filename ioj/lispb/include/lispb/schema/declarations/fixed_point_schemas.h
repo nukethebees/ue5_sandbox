@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 
 #include <cstdint>
 #include <optional>
@@ -13,7 +12,7 @@
 namespace lispb {
 
 struct FixedPointSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::fixed_point>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::fixed_point>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

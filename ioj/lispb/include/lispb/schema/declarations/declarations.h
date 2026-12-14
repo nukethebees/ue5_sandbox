@@ -4,7 +4,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
@@ -17,7 +16,6 @@
 #include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>

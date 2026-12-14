@@ -3,7 +3,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -104,46 +103,46 @@ void visit_type_references(Declarations const& store,
     };
 
     switch (declaration.kind()) {
-        case DeclarationKind::enumeration:
+        case LanguageKeyword::enum_:
             projection(store.enums);
             optional(role(Category::underlying_type), store.enums.underlying_type[declaration]);
             break;
-        case DeclarationKind::facade:
+        case LanguageKeyword::facade:
             visit(role(Category::target), store.facades.target_type[declaration], Kind::ordinary);
             functions(store.facade_methods, Category::method, store.facades.methods[declaration]);
             break;
-        case DeclarationKind::fixed_point:
+        case LanguageKeyword::fixed_point:
             projection(store.fixed_points);
             break;
-        case DeclarationKind::integer_scalar:
+        case LanguageKeyword::integer_scalar:
             projection(store.integer_scalars);
             relationship(role(Category::value), store.integer_scalars.relationship[declaration]);
             break;
-        case DeclarationKind::integer_varint:
+        case LanguageKeyword::integer_varint:
             projection(store.integer_varints);
             source(store.integer_varints);
             break;
-        case DeclarationKind::linear_quantized:
+        case LanguageKeyword::linear_quantized:
             projection(store.linear_quantizeds);
             source(store.linear_quantizeds);
             break;
-        case DeclarationKind::mini_float:
+        case LanguageKeyword::mini_float:
             projection(store.mini_floats);
             break;
-        case DeclarationKind::optional_presence_bit:
+        case LanguageKeyword::optional_presence_bit:
             projection(store.optional_presence_bits);
             source(store.optional_presence_bits);
             break;
-        case DeclarationKind::optional_sentinel:
+        case LanguageKeyword::optional_sentinel:
             projection(store.optional_sentinels);
             source(store.optional_sentinels);
             break;
-        case DeclarationKind::record:
+        case LanguageKeyword::record:
             projection(store.records);
             children(store.child_occurrences, store.records.members[declaration], Category::member);
             functions(store.functions, Category::function, store.records.functions[declaration]);
             break;
-        case DeclarationKind::soa:
+        case LanguageKeyword::struct_:
             children(store.soa_members, store.soas.members[declaration], Category::member);
             functions(store.functions, Category::function, store.soas.functions[declaration]);
             optional(role(Category::equivalent_type), store.soas.equivalent_type[declaration]);
@@ -154,13 +153,13 @@ void visit_type_references(Declarations const& store,
                       Category::view_function,
                       store.soas.mutable_view_functions[declaration]);
             break;
-        case DeclarationKind::union_type:
+        case LanguageKeyword::union_:
             projection(store.unions);
             children(store.child_occurrences,
                      store.unions.alternatives[declaration],
                      Category::alternative);
             break;
-        case DeclarationKind::tagged_union: {
+        case LanguageKeyword::tagged_union: {
             projection(store.tagged_unions);
             visit(role(Category::discriminant),
                   store.tagged_unions.tag_type[declaration],
@@ -175,6 +174,8 @@ void visit_type_references(Declarations const& store,
             }
             break;
         }
+        default:
+            break;
     }
 }
 

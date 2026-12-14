@@ -18,10 +18,8 @@
 #include <lispb/language_keyword.h>
 #include <lispb/slate/alignment.h>
 #include <lispb/slate/alignment_kind.h>
-#include <lispb/slate/box_orientation.h>
 #include <lispb/slate/child_id.h>
 #include <lispb/slate/child_kind.h>
-#include <lispb/slate/declaration_kind.h>
 #include <lispb/slate/document.h>
 #include <lispb/slate/indices.h>
 #include <lispb/slate/value_id.h>
@@ -74,7 +72,7 @@ class Renderer {
         auto const separator{owner.rfind("::")};
         auto const builder{owner.substr(separator == std::string::npos ? 0 : separator + 2) +
                            "Builder"};
-        auto const library{document_.declarations.kinds[index] == DeclarationKind::widget_library};
+        auto const library{document_.declarations.kinds[index] == LanguageKeyword::widget_library};
         lispb::cpp::Nodes children;
         if (!library) {
             children.push_back(ir_.using_declaration(ir_.strings.intern("ThisClass"),
@@ -224,7 +222,7 @@ class Renderer {
     }
 
     auto render_box(std::uint32_t const index) -> Expr {
-        auto const vertical{document_.boxes.orientations[index] == BoxOrientation::vertical};
+        auto const vertical{document_.boxes.orientations[index] == LanguageKeyword::vbox};
         auto result{ir_.call(
             ir_.name("SNew"),
             {ir_.type_reference(ir_.types.intern(vertical ? "SVerticalBox" : "SHorizontalBox"))})};

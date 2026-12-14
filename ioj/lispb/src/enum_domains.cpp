@@ -1,9 +1,8 @@
 #include <lispb/schema/enum_domains.h>
 
-#include <lispb/schema/declarations/declaration_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/strings.h>
 
@@ -177,11 +176,11 @@ auto analyze_enum_domains(lispb::Manifest const& manifest) -> EnumDomains {
     EnumDomains domains{manifest.declarations};
     auto const& store{manifest.declarations};
     for (auto const module : manifest.modules) {
-        if (module.kind() != lispb::ModuleKind::normal) {
+        if (module.kind() != lispb::LanguageKeyword::schema_module) {
             continue;
         }
         for (auto const declaration : store.expanded_declarations(module)) {
-            if (declaration.kind() == lispb::DeclarationKind::enumeration) {
+            if (declaration.kind() == lispb::LanguageKeyword::enum_) {
                 domains.append(declaration);
             }
         }

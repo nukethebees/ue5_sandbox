@@ -5,8 +5,10 @@
 #include <ioj/enum_traits.h>
 
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/identifiers.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/fixed_width_integer_types.h>
+#include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
@@ -144,118 +146,11 @@ class Validator {
         }
     }
 
-    auto is_identifier_start(unsigned char const character) -> bool {
-        return std::isalpha(character) != 0 || character == '_';
-    }
-
-    static auto is_identifier_character(unsigned char const character) -> bool {
-        return std::isalnum(character) != 0 || character == '_';
-    }
-
-    auto is_cpp_keyword(std::string_view const value) -> bool {
-        static constexpr std::string_view keywords[]{
-            "alignas",
-            "alignof",
-            "and",
-            "and_eq",
-            "asm",
-            "auto",
-            "bitand",
-            "bitor",
-            "bool",
-            "break",
-            "case",
-            "catch",
-            "char",
-            "char16_t",
-            "char32_t",
-            "char8_t",
-            "class",
-            "co_await",
-            "co_return",
-            "co_yield",
-            "compl",
-            "concept",
-            "const",
-            "const_cast",
-            "consteval",
-            "constexpr",
-            "constinit",
-            "continue",
-            "decltype",
-            "default",
-            "delete",
-            "do",
-            "double",
-            "dynamic_cast",
-            "else",
-            "enum",
-            "explicit",
-            "export",
-            "extern",
-            "false",
-            "float",
-            "for",
-            "friend",
-            "goto",
-            "if",
-            "import",
-            "inline",
-            "int",
-            "long",
-            "module",
-            "mutable",
-            "namespace",
-            "new",
-            "noexcept",
-            "not",
-            "not_eq",
-            "nullptr",
-            "operator",
-            "or",
-            "or_eq",
-            "private",
-            "protected",
-            "public",
-            "register",
-            "reinterpret_cast",
-            "requires",
-            "return",
-            "short",
-            "signed",
-            "sizeof",
-            "static",
-            "static_assert",
-            "static_cast",
-            "struct",
-            "switch",
-            "template",
-            "this",
-            "thread_local",
-            "throw",
-            "true",
-            "try",
-            "typedef",
-            "typeid",
-            "typename",
-            "union",
-            "unsigned",
-            "using",
-            "virtual",
-            "void",
-            "volatile",
-            "wchar_t",
-            "while",
-            "xor",
-            "xor_eq",
-        };
-        static_assert(std::ranges::is_sorted(keywords));
-        return std::ranges::binary_search(keywords, value);
-    }
-
-    auto is_reserved_identifier(std::string_view const value) -> bool {
-        return value.starts_with("__") || (value.size() > 1 && value.front() == '_' &&
-                                           std::isupper(static_cast<unsigned char>(value[1])) != 0);
+    static auto is_reserved_identifier(std::string_view const value) noexcept -> bool {
+        return cpp::is_keyword(value) || value == "module" || value == "import" ||
+               value.starts_with("__") ||
+               (value.size() > 1 && value.front() == '_' &&
+                std::isupper(static_cast<unsigned char>(value[1])) != 0);
     }
 
     auto is_generated_storage_member_name(std::string_view const value) -> bool {
@@ -329,13 +224,10 @@ class Validator {
 
     void require_identifier(std::string_view value, std::string const& ctx) {
         require_value(value, ctx);
-        if (!is_identifier_start(static_cast<unsigned char>(value.front())) ||
-            !std::ranges::all_of(value.substr(1), [](char const character) {
-                return is_identifier_character(static_cast<unsigned char>(character));
-            })) {
+        if (!is_identifier_spelling(value)) {
             throw std::invalid_argument{std::format("{} must be a C++ identifier: {}", ctx, value)};
         }
-        if (is_cpp_keyword(value) || is_reserved_identifier(value)) {
+        if (is_reserved_identifier(value)) {
             throw std::invalid_argument{
                 std::format("{} must not be a reserved C++ identifier: {}", ctx, value)};
         }
@@ -343,18 +235,12 @@ class Validator {
 
     void require_qualified_identifier(std::string_view value, std::string const& ctx) {
         require_value(value, ctx);
-        std::size_t begin{};
-        while (begin < value.size()) {
-            auto const separator{value.find("::", begin)};
-            auto const end{separator == std::string_view::npos ? value.size() : separator};
-            require_identifier(value.substr(begin, end - begin), ctx);
-            if (separator == std::string_view::npos) {
-                return;
-            }
-            begin = separator + 2;
+        if (!is_qualified_identifier_spelling(value, [](std::string_view part) noexcept {
+                return is_identifier_spelling(part) && !is_reserved_identifier(part);
+            })) {
+            throw std::invalid_argument{
+                std::format("{} must be a qualified C++ identifier: {}", ctx, value)};
         }
-        throw std::invalid_argument{
-            std::format("{} must be a qualified C++ identifier: {}", ctx, value)};
     }
 
     void require_unique_names(std::vector<std::string> const& names, std::string const& ctx) {
@@ -571,7 +457,7 @@ class Validator {
         auto const& modules{declarations_.module_settings_store};
 
         require_value(text(modules.name[settings]), "Module name");
-        auto emits_cpp{module_.kind() != ModuleKind::normal};
+        auto emits_cpp{module_.kind() != LanguageKeyword::schema_module};
         if (!emits_cpp) {
             for (auto const declaration : declarations_.expanded_declarations(module_)) {
                 emits_cpp = emits_cpp || !generated_cpp_names(declarations_, declaration).empty();
@@ -2010,16 +1896,17 @@ class Validator {
             for (auto const generated_name : generated_cpp_names(declarations_, declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
-                auto const helper{declaration.kind() != DeclarationKind::soa &&
+                auto const helper{declaration.kind() != LanguageKeyword::struct_ &&
                                   relative_name.starts_with("detail::")};
                 auto namespace_collision{packed_helper_namespaces_.contains(qualified_name) &&
-                                         declaration.kind() != DeclarationKind::soa};
+                                         declaration.kind() != LanguageKeyword::struct_};
                 if (helper) {
                     auto const scope{prefix + "detail"};
                     auto const existing_scope{generated_names.find(scope)};
-                    namespace_collision = namespace_collision ||
-                                          (existing_scope != generated_names.end() &&
-                                           existing_scope->second.kind() != DeclarationKind::soa);
+                    namespace_collision =
+                        namespace_collision ||
+                        (existing_scope != generated_names.end() &&
+                         existing_scope->second.kind() != LanguageKeyword::struct_);
                     packed_helper_namespaces_.insert(scope);
                     packed_helper_names_.insert(qualified_name);
                 }
@@ -2027,8 +1914,8 @@ class Validator {
                             inserted]{generated_names.emplace(qualified_name, declaration)};
                 // Preserve ordinary cross-module ambiguity handling while reserving SoA scopes.
                 auto const soa_collision{!inserted &&
-                                         (declaration.kind() == DeclarationKind::soa ||
-                                          existing->second.kind() == DeclarationKind::soa)};
+                                         (declaration.kind() == LanguageKeyword::struct_ ||
+                                          existing->second.kind() == LanguageKeyword::struct_)};
                 auto const helper_collision{
                     !inserted && packed_helper_names_.contains(qualified_name) &&
                     declaration_name(declarations_, existing->second) != name};
@@ -2043,65 +1930,65 @@ class Validator {
             [&]() {
                 auto const value{declaration};
                 switch (value.kind()) {
-                    case lispb::DeclarationKind::enumeration: {
+                    case LanguageKeyword::enum_: {
 
                         validate_enum(value, manifest.types);
                         break;
                     }
-                    case lispb::DeclarationKind::record: {
+                    case LanguageKeyword::record: {
 
                         validate_record(value, manifest.types);
                         break;
                     }
-                    case lispb::DeclarationKind::union_type: {
+                    case LanguageKeyword::union_: {
 
                         validate_union(value);
                         break;
                     }
-                    case DeclarationKind::tagged_union:
+                    case LanguageKeyword::tagged_union:
                         validate_tagged_union(value);
                         break;
-                    case lispb::DeclarationKind::integer_scalar: {
+                    case LanguageKeyword::integer_scalar: {
 
                         validate_integer_scalar(value, manifest.types);
                         break;
                     }
-                    case lispb::DeclarationKind::linear_quantized: {
+                    case LanguageKeyword::linear_quantized: {
 
                         validate_linear_quantized(value);
                         break;
                     }
-                    case lispb::DeclarationKind::integer_varint: {
+                    case LanguageKeyword::integer_varint: {
 
                         validate_integer_varint(value);
                         break;
                     }
-                    case lispb::DeclarationKind::fixed_point: {
+                    case LanguageKeyword::fixed_point: {
 
                         validate_fixed_point(value);
                         break;
                     }
-                    case lispb::DeclarationKind::mini_float: {
+                    case LanguageKeyword::mini_float: {
 
                         validate_mini_float(value);
                         break;
                     }
-                    case lispb::DeclarationKind::optional_sentinel: {
+                    case LanguageKeyword::optional_sentinel: {
 
                         validate_optional_sentinel(value);
                         break;
                     }
-                    case lispb::DeclarationKind::optional_presence_bit: {
+                    case LanguageKeyword::optional_presence_bit: {
 
                         validate_optional_presence_bit(value);
                         break;
                     }
-                    case lispb::DeclarationKind::facade: {
+                    case LanguageKeyword::facade: {
 
                         validate_facade(value, modules.settings[module], manifest.types);
                         break;
                     }
-                    case lispb::DeclarationKind::soa: {
+                    case LanguageKeyword::struct_: {
 
                         schemas.push_back(value);
                         break;
@@ -2134,13 +2021,13 @@ class Validator {
         }
         auto const& scalars{declarations_.integer_scalars};
         for (auto const module : manifest_.modules) {
-            if (module.kind() != ModuleKind::normal) {
+            if (module.kind() != LanguageKeyword::schema_module) {
                 continue;
             }
             auto const decls{
                 declarations_.items(declarations_.normal_modules.declarations[module])};
             for (auto const declaration : decls) {
-                if (declaration.kind() != DeclarationKind::integer_scalar) {
+                if (declaration.kind() != LanguageKeyword::integer_scalar) {
                     continue;
                 }
                 auto const row{scalars.index(declaration)};
@@ -2189,7 +2076,7 @@ class Validator {
             [&]() {
                 auto const module{schema};
                 switch (module.kind()) {
-                    case lispb::ModuleKind::normal: {
+                    case LanguageKeyword::schema_module: {
                         auto const settings_id{modules.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
@@ -2210,7 +2097,7 @@ class Validator {
                         validate_normal_module(module, manifest, generated_names);
                         break;
                     }
-                    case lispb::ModuleKind::settings: {
+                    case LanguageKeyword::settings_module: {
                         auto const settings_id{settings_modules.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {
@@ -2231,7 +2118,7 @@ class Validator {
                         validate_settings_module(module, manifest.types);
                         break;
                     }
-                    case lispb::ModuleKind::umbrella: {
+                    case LanguageKeyword::umbrella_module: {
                         auto const settings_id{umbrellas.settings[module]};
                         validate_settings(settings_id);
                         if (!module_names.insert(settings.name[settings_id]).second) {

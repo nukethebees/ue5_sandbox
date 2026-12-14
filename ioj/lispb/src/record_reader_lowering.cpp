@@ -10,6 +10,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/s7_field_options.h>
@@ -163,7 +164,7 @@ class RecordCodecLowering : public CppIRBuilder {
         for (auto const dependency : ctx.semantic.dependencies_of(type)) {
             auto const declaration_id{ctx.semantic.source_declaration(dependency)};
             auto const module{ctx.semantic.module(dependency)};
-            if (declaration_id.value == 0 || declaration_id.kind() != DeclarationKind::record ||
+            if (declaration_id.value == 0 || declaration_id.kind() != LanguageKeyword::record ||
                 module == ctx.module || !records.s7_tag[declaration_id]) {
                 continue;
             }

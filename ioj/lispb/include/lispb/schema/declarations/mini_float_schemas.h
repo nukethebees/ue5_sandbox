@@ -2,9 +2,9 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 
 #include <cstdint>
 #include <optional>
@@ -12,7 +12,7 @@
 namespace lispb {
 
 struct MiniFloatSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::mini_float>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::mini_float>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

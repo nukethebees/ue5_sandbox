@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -20,7 +22,8 @@ auto SettingsModuleSchemas::append() -> ModuleHandle {
     export_specifier.push_back({});
     categories.push_back({});
     settings_list.push_back({});
-    return ModuleHandle{(static_cast<std::uint32_t>(ModuleKind::settings) << 24) | (index + 1)};
+    return ModuleHandle{(static_cast<std::uint32_t>(LanguageKeyword::settings_module) << 24) |
+                        (index + 1)};
 }
 void SettingsModuleSchemas::clear() {
     detail::clear_schema_columns(

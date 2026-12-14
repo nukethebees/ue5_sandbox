@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -20,7 +22,7 @@ auto LinearQuantizedSchemas::append() -> DeclarationHandle {
     bit_width.push_back({});
     reserved_codes.push_back({});
     clipping.push_back(lispb::LanguageKeyword::reject);
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::linear_quantized) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::linear_quantized) << 24) |
                              (index + 1)};
 }
 void LinearQuantizedSchemas::clear() {

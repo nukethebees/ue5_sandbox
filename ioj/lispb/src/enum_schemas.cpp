@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -29,7 +31,7 @@ auto EnumSchemas::append() -> DeclarationHandle {
     enum_array.push_back(false);
     native_api.push_back(false);
     helpers.push_back({});
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::enumeration) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::enum_) << 24) |
                              (index + 1)};
 }
 void EnumSchemas::clear() {

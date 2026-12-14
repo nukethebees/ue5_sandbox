@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 
@@ -14,7 +13,7 @@
 namespace lispb {
 
 struct UnionSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::union_type>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::union_>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

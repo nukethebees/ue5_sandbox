@@ -5,7 +5,6 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
-#include <lispb/kernel/operation_kind.h>
 #include <lispb/language_keyword.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
@@ -53,7 +52,7 @@ void validate_signatures(lispb::Syntax& syntax, Document const& document, Module
             signature.parameters.insert(signature.parameters.end(), count, shape);
         }
         if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
-            auto const count{operation.kind() == OperationKind::component_map
+            auto const count{operation.kind() == lispb::LanguageKeyword::component_map
                                  ? document.operations.components(operation).size()
                                  : 1};
             signature.parameters.insert(

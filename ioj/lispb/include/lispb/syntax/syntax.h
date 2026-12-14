@@ -37,6 +37,12 @@ class Syntax {
     auto operator=(Syntax const&) -> Syntax& = delete;
     [[noreturn]] void fail(FormId form, std::string_view message) const;
     [[noreturn]] void fail(SourceSpan span, std::string_view message) const;
+    auto bare_form(FormId form, std::string_view message) const -> FormId;
+    auto quoted_string(FormId form, std::string_view message) const -> StringId;
+    void require_count(FormId form,
+                       std::size_t count,
+                       std::string_view message,
+                       bool exact = true) const;
     auto text(FormId form, std::string_view purpose) const -> std::string_view;
     auto text_id(FormId form, std::string_view purpose) const -> StringId;
     auto identifier(FormId form, std::string_view purpose) const -> StringId;

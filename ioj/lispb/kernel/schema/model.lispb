@@ -1,4 +1,0 @@
-(schema operation_kind
-  :header "operation_kind.h"
-  :namespace lispb::kernel
-  (enum OperationKind std::uint8_t (value map) (value component_map) (projections (cpp))))

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/slate/box_orientation.h>
+#include <lispb/language_keyword.h>
 #include <lispb/slate/range.h>
 #include <lispb/syntax/source_span.h>
 
@@ -8,7 +8,7 @@
 namespace lispb::slate {
 
 struct Boxes {
-    std::vector<BoxOrientation> orientations;
+    std::vector<lispb::LanguageKeyword> orientations;
     std::vector<Range> slots;
     std::vector<lispb::SourceSpan> spans;
 };

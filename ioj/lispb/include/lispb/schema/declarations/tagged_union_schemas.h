@@ -2,6 +2,7 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
@@ -13,7 +14,7 @@
 namespace lispb {
 
 struct TaggedUnionSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::tagged_union>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::tagged_union>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

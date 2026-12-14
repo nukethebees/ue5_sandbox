@@ -2,6 +2,8 @@
 
 #include "schema_columns.h"
 
+#include <lispb/language_keyword.h>
+
 #include <cassert>
 
 namespace lispb {
@@ -23,7 +25,7 @@ auto IntegerScalarSchemas::append() -> DeclarationHandle {
     named_codes.push_back({});
     operators.push_back({});
     relationship.push_back({});
-    return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::integer_scalar) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::integer_scalar) << 24) |
                              (index + 1)};
 }
 void IntegerScalarSchemas::clear() {

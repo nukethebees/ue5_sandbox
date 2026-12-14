@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -16,7 +15,7 @@
 namespace lispb {
 
 struct IntegerScalarSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, DeclarationKind::integer_scalar>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::integer_scalar>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
