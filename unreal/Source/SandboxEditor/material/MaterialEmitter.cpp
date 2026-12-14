@@ -147,14 +147,13 @@ auto is_owned(UMaterial& material) -> bool {
 auto emit(MaterialIR const& ir, FString const& source_filename, FString const& source_hash)
     -> EmitResult {
     EmitResult result;
-    for (auto const& diagnostic : validate(ir)) {
+    if (auto validation{validate(ir)}; !validation) {
+        auto const& diagnostic{validation.error()};
         result.errors.Add(FString::Printf(TEXT("%s:%llu:%llu: %s"),
                                           UTF8_TO_TCHAR(diagnostic.path.c_str()),
                                           diagnostic.line,
                                           diagnostic.column,
                                           UTF8_TO_TCHAR(diagnostic.message.c_str())));
-    }
-    if (!result.errors.IsEmpty()) {
         return result;
     }
 
