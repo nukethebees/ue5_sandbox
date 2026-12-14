@@ -2,7 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/lasers/laser_entities.h>
+#include <ioj/sim/lasers/laser_instances.h>
 #include <ioj/sim/lasers/laser_spawn_requests.h>
 
 namespace ioj::sim::tests {

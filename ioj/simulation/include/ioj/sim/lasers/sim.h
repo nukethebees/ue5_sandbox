@@ -1,7 +1,7 @@
 #pragma once
 #include <ioj/frame_memory_resource.h>
-#include <ioj/sim/lasers/laser_entities.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
+#include <ioj/sim/lasers/laser_instances.h>
 #include <ioj/sim/lasers/laser_sim_config.h>
 #include <ioj/sim/lasers/laser_spawn_requests.h>
 #include <ioj/sim/lasers/phase_inputs.h>
@@ -24,22 +24,22 @@ class ResolutionCommitInterface;
 // Advance laser projectiles. Produce hit damage.
 struct Sim {
     using LaserSpawnRequests = lasers::LaserSpawnRequests;
-    using LaserEntities = lasers::LaserEntities;
+    using LaserInstances = lasers::LaserInstances;
     using SpawnRequestStorage = LaserSpawnRequests;
-    using EntityStorage = LaserEntities;
+    using InstanceStorage = LaserInstances;
 
     /* **************************************** */
     // Construction and access
     /* **************************************** */
     explicit Sim(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : entities_{memory}
+        : instances_{memory}
         , pending_spawns_{memory} {}
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
-    auto get_entities() const -> EntityStorage::CompactConstView { return entities_.const_view(); }
+    auto instances() const -> InstanceStorage::CompactConstView { return instances_.const_view(); }
     auto num_instances() const noexcept -> std::uint32_t;
     auto get_number_spawned() const noexcept -> std::uint32_t { return number_spawned_; }
 
@@ -55,7 +55,7 @@ struct Sim {
     /* **************************************** */
     void initialise(LaserSimConfig const& new_config);
     void commit_spawns(PreparationInputs inputs);
-    void cleanup_entities(ResolutionCommitInputs inputs);
+    void cleanup_instances(ResolutionCommitInputs inputs);
     void simulate(ActionInputs inputs);
     void finish_action();
 
@@ -81,7 +81,7 @@ struct Sim {
         ResolutionCommitInterface;
 
     LaserSimConfig config_{};
-    EntityStorage entities_;
+    InstanceStorage instances_;
     SpawnRequestStorage pending_spawns_;
     std::uint32_t number_spawned_{0};
 };

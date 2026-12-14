@@ -1,6 +1,6 @@
 #include <ioj/sim/fighters/fighter_entity_data.h>
-#include <ioj/sim/lasers/laser_entities.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
+#include <ioj/sim/lasers/laser_instances.h>
 
 #include <benchmark/benchmark.h>
 
@@ -49,7 +49,7 @@ __declspec(noinline) void fighter_narrow_kernel(sim::FighterEntityData::CompactV
     }
 }
 
-__declspec(noinline) void laser_narrow_kernel(sim::lasers::LaserEntities::CompactView const view) {
+__declspec(noinline) void laser_narrow_kernel(sim::lasers::LaserInstances::CompactView const view) {
     auto const locations{view.view_locations().xs()};
     auto const velocities{view.view_velocities().xs()};
     auto const lifetimes{view.lifetimes_remaining()};
@@ -84,7 +84,7 @@ void fighter_narrow_iteration(benchmark::State& state) {
 
 void laser_narrow_iteration(benchmark::State& state) {
     auto const count{static_cast<std::uint32_t>(state.range(0))};
-    sim::lasers::LaserEntities owner;
+    sim::lasers::LaserInstances owner;
     owner.set_num(count);
     auto const view{owner.view()};
     for (auto iteration : state) {
@@ -114,11 +114,11 @@ BENCHMARK(broad_iteration<sim::FighterEntityData>)
     ->Name("Production/Fighter/BroadIteration")
     ->Arg(row_count);
 
-BENCHMARK(bulk_creation<sim::lasers::LaserEntities>)
+BENCHMARK(bulk_creation<sim::lasers::LaserInstances>)
     ->Name("Production/Laser/BulkCreation")
     ->Arg(row_count);
 BENCHMARK(laser_narrow_iteration)->Name("Production/Laser/NarrowIteration")->Arg(row_count);
-BENCHMARK(broad_iteration<sim::lasers::LaserEntities>)
+BENCHMARK(broad_iteration<sim::lasers::LaserInstances>)
     ->Name("Production/Laser/BroadIteration")
     ->Arg(row_count);
 

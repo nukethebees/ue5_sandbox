@@ -59,7 +59,7 @@ void Sim::simulate(ActionInputs const inputs) {
 }
 
 // ResolutionCommit
-void Sim::cleanup_entities(ResolutionCommitInputs const inputs) {
+void Sim::cleanup_instances(ResolutionCommitInputs const inputs) {
     auto& pending_removals{inputs.pending_removals};
     assert(inputs.clock.phase() == SimulationPhase::ResolutionCommit);
     remove_instances(pending_removals);
@@ -70,7 +70,7 @@ void Sim::finish_action() {
 }
 
 auto Sim::num_instances() const noexcept -> std::uint32_t {
-    return entities_.num();
+    return instances_.num();
 }
 
 /* **************************************** */
@@ -78,7 +78,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 /* **************************************** */
 
 void Sim::preallocate_instances() {
-    entities_.reserve(config_.n_preallocated_instances);
+    instances_.reserve(config_.n_preallocated_instances);
 }
 
 void Sim::process_pending_spawns(PreparationInputs const inputs) {
@@ -93,8 +93,8 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     auto const requests{pending_spawns_.const_view()};
     auto const simulation_time{static_cast<float>(inputs.clock.simulation_time())};
     constexpr float fixed_spawn_offset{10.f};
-    entities_.add_uninitialised(n_to_add);
-    auto const output{entities_.view().right(n_to_add)};
+    instances_.add_uninitialised(n_to_add);
+    auto const output{instances_.view().right(n_to_add)};
     auto const output_locations{output.view_locations().resolve()};
     auto const output_rotations{output.view_rotations().resolve()};
     auto const output_velocities{output.view_velocities().resolve()};
@@ -144,14 +144,14 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 /* **************************************** */
 void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending_removals) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::expire_instances");
-    auto const entities{entities_.view()};
-    auto const lifetimes{entities.lifetimes_remaining()};
+    auto const instances{instances_.view()};
+    auto const lifetimes{instances.lifetimes_remaining()};
 
     for (auto& lifetime : lifetimes) {
         lifetime -= dt;
     }
 
-    auto const count{entities.num()};
+    auto const count{instances.num()};
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         if (lifetimes[index] <= 0.f) {
@@ -165,7 +165,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 
     SANDBOX_PROFILE_SCOPE("lasers::Sim::handle_collisions");
 
-    auto const n{entities_.num()};
+    auto const n{instances_.num()};
     if (n < 1) {
         return;
     }
@@ -176,11 +176,11 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     hit_storage.set_num(n);
     auto const trace_ends{end_storage.view().resolve()};
     auto const trace_results{hit_storage.view()};
-    auto const entities{entities_.const_view()};
-    auto const locations{entities.view_locations().const_view().resolve()};
-    auto const velocities{entities.view_velocities().const_view().resolve()};
-    auto const lifetimes{entities.lifetimes_remaining()};
-    auto const instigator_ids{entities.instigator_ids()};
+    auto const instances{instances_.const_view()};
+    auto const locations{instances.view_locations().const_view().resolve()};
+    auto const velocities{instances.view_velocities().const_view().resolve()};
+    auto const lifetimes{instances.lifetimes_remaining()};
+    auto const instigator_ids{instances.instigator_ids()};
 
     parallel_for(n, [=](std::uint32_t const begin, std::uint32_t const end) {
         SANDBOX_PROFILE_SCOPE("trace_job");
@@ -220,18 +220,18 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 
     inputs.pending_removals.reserve(inputs.pending_removals.size() + hit_count);
     inputs.impacts.reserve(inputs.impacts.num() + hit_count);
-    auto const damages{entities.damages()};
-    auto const sources{entities.sources()};
+    auto const damages{instances.damages()};
+    auto const sources{instances.sources()};
 
-    auto const writable{entities_.view()};
+    auto const writable{instances_.view()};
     auto const remaining{writable.lifetimes_remaining()};
     auto const output_locations{writable.view_locations().resolve()};
 
     constexpr float safe_normal_tolerance{1.e-8f};
-    for (std::uint32_t entity_index{}; entity_index < n; ++entity_index) {
-        auto const element{static_cast<std::size_t>(entity_index)};
+    for (std::uint32_t laser_index{}; laser_index < n; ++laser_index) {
+        auto const element{static_cast<std::size_t>(laser_index)};
         if (hit_flags[element].value() == 0) {
-            set_vector(output_locations, entity_index, vector_at(trace_ends, entity_index));
+            set_vector(output_locations, laser_index, vector_at(trace_ends, laser_index));
             continue;
         }
 
@@ -242,19 +242,19 @@ void Sim::handle_collisions(ActionInputs const inputs) {
             inputs.damage_queue.add(damaged_entity, damages[element], instigator);
         }
 
-        auto const velocity{vector_at(velocities, entity_index)};
+        auto const velocity{vector_at(velocities, laser_index)};
         auto const length_squared{size_squared(velocity)};
         auto const emission_direction{length_squared < safe_normal_tolerance
                                           ? Vector3f{0.f, 0.f, -1.f}
                                           : velocity * (-1.f / std::sqrt(length_squared))};
-        auto const hit_location{hit_locations[entity_index]};
+        auto const hit_location{hit_locations[laser_index]};
         inputs.impacts.add(hit_location, emission_direction, sources[element]);
     }
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {
     SANDBOX_PROFILE_SCOPE("lasers::Sim::remove_instances");
     for (auto const index : indices) {
-        entities_.remove_at_swap(index, 1);
+        instances_.remove_at_swap(index, 1);
     }
 }
 

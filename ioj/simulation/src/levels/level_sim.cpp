@@ -464,7 +464,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
-                lasers_commit.cleanup_entities({laser_removals, clock_});
+                lasers_commit.cleanup_instances({laser_removals, clock_});
                 missiles_.commit_removals(entity_tables_, missile_removals);
                 mines_.commit_removals(entity_tables_, mine_removals);
             }

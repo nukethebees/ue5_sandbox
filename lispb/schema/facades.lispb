@@ -52,7 +52,7 @@
     (method simulate void (parameter inputs (type-ref @lasers_action_inputs :suffix " const"))))
 
   (phase-interface ResolutionCommitInterface @lasers_sim
-    (method cleanup_entities void
+    (method cleanup_instances void
       (parameter inputs (type-ref @lasers_resolution_commit_inputs :suffix " const")))
     (method finish_action void)))
 

@@ -42,7 +42,7 @@ static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<SimulationFrameEvents const&>().turret_changes.ids()[0])>>);
 static_assert(
     std::is_const_v<std::remove_reference_t<
-        decltype(std::declval<lasers::Sim const&>().get_entities().lifetimes_remaining()[0])>>);
+        decltype(std::declval<lasers::Sim const&>().instances().lifetimes_remaining()[0])>>);
 
 namespace {
 auto make_battle_config() -> SimulationScenario {

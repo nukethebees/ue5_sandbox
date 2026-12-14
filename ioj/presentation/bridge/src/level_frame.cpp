@@ -90,7 +90,7 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {
     SANDBOX_PROFILE_SCOPE("bridge::level_frame");
     auto const view{level.read_access()};
-    auto const lasers{view.lasers().get_entities()};
+    auto const lasers{view.lasers().instances()};
     auto const& tables{view.entity_tables()};
     using enum sim::EntityType;
     auto const healths{tables.healths()};

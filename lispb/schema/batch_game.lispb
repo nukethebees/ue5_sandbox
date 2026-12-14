@@ -63,10 +63,10 @@
     (member remaining_ticks array @ioj_tick_count)
     (member instigator_ids array @ioj_unique_id)))
 
-(schema lasers_soa_entities
-  :header "ioj/simulation/include/ioj/sim/lasers/laser_entities.h"
+(schema lasers_soa_instances
+  :header "ioj/simulation/include/ioj/sim/lasers/laser_instances.h"
   :namespace ioj::sim::lasers
-  (struct LaserEntities
+  (struct LaserInstances
     (member sources array @laser_source)
     (member locations nested @ioj_vectors_3f)
     (member rotations nested @ioj_quaternion_4fs)
@@ -157,5 +157,5 @@
 
 (export team_table health_table display_rows entity_id_columns motion_columns
   stationary_locations_columns turning_orientations_columns fixed_orientations_columns fighters_soa
-  capital_ships_soa lasers_soa_spawn_requests lasers_soa_entities missile_launch_requests
+  capital_ships_soa lasers_soa_spawn_requests lasers_soa_instances missile_launch_requests
   missile_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)

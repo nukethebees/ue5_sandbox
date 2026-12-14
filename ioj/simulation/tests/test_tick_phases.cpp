@@ -252,10 +252,10 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
 
     EXPECT_NEAR(player.physical_state().transform.location.y(), 100.0, 0.001);
 
-    EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
+    EXPECT_EQ(simulation.read_access().lasers().instances().num(), 0);
     simulation.advance(clk_period);
 
-    auto const lasers{simulation.read_access().lasers().get_entities()};
+    auto const lasers{simulation.read_access().lasers().instances()};
     ASSERT_EQ(lasers.num(), 1);
     EXPECT_NEAR(lasers.view_locations().ys()[0], 200.f, 0.001f);
     EXPECT_NEAR(lasers.view_velocities().ys()[0], 1000.f, 0.002f);
@@ -311,7 +311,7 @@ TEST(TickPhases, LaserHitsAuthoredSpawnOnTheTickAfterDispatch) {
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 100);
     auto const shooter{simulation.capital_ships().get_entities().entity_ids()[0]};
     auto const shot_in_flight{[&] {
-        auto const instigators{simulation.lasers().get_entities().instigator_ids()};
+        auto const instigators{simulation.lasers().instances().instigator_ids()};
         return std::ranges::find(instigators, shooter) != instigators.end();
     }};
     EXPECT_TRUE(shot_in_flight());
@@ -468,9 +468,9 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
     auto const capital_id{simulation.read_access().capitals().get_entities().entity_ids()[0]};
     EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(capital_id)].value(), 75);
     EXPECT_EQ(simulation.lasers().num_instances(), 0);
-    EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
+    EXPECT_EQ(simulation.read_access().lasers().instances().num(), 0);
     simulation.advance(clk_period);
-    EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
+    EXPECT_EQ(simulation.read_access().lasers().instances().num(), 0);
 }
 
 TEST(TickPhases, CapitalDeathIsPublishedBeforeLogicEvaluation) {
