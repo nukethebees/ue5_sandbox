@@ -164,6 +164,7 @@ auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
     auto const built_ids{built.entity_ids()};
     auto const mins{built.view_min_points().resolve()};
     auto const maxs{built.view_max_points().resolve()};
+    auto const entity_rows{tables.rows()};
     std::uint32_t count{};
     for (auto const& run : batch.populated()) {
         auto const& rows{entity_storage_.bounds_by_id[run.type]};
@@ -182,10 +183,8 @@ auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
         if (run.type == EntityType::PlayerShip) {
             collect(run.ids.front());
         } else {
-            auto const indices{tables.rows(run.type)};
             for (auto const id : run.ids) {
-                if (id.index() < indices.size() &&
-                    indices[id.index()] != EntityTables::missing_row) {
+                if (contains_entity(entity_rows, {}, id)) {
                     collect(id);
                 }
             }
