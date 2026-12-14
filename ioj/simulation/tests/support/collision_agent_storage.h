@@ -11,6 +11,7 @@
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
+#include <algorithm>
 #include <array>
 
 namespace ioj::sim::tests {
@@ -79,19 +80,30 @@ struct CollisionAgentStorage {
 
     void remove(EntityId id) {
         advance_to(clock, SimulationPhase::Preparation);
-        auto& scratch{*std::pmr::get_default_resource()};
+        if (id.entity_type() == EntityType::PlayerShip) {
+            player_ids.clear();
+            return;
+        }
+        entity_tables.remove({&id, 1});
+        remove_local(id);
+    }
+
+    void remove_local(EntityId id) {
+        auto const erase{[id](auto& storage) {
+            auto const ids{storage.entity_ids()};
+            auto const it{std::ranges::find(ids, id)};
+            assert(it != ids.end());
+            storage.remove_at_swap(static_cast<std::uint32_t>(it - ids.begin()), 1);
+        }};
         switch (id.entity_type()) {
             case EntityType::CapitalShip:
-                entity_tables.remove_capitals(capitals, {&id, 1}, scratch);
+                erase(capitals);
                 break;
             case EntityType::Fighter:
-                entity_tables.remove_fighters(fighters, {&id, 1}, scratch);
+                erase(fighters);
                 break;
             case EntityType::Turret:
-                entity_tables.remove_turrets(turrets, {&id, 1}, scratch);
-                break;
-            case EntityType::PlayerShip:
-                player_ids.clear();
+                erase(turrets);
                 break;
             default:
                 assert(false);
@@ -117,10 +129,9 @@ struct CollisionAgentStorage {
                  collision::EntityAABBs const& bounds) const {
         using enum EntityType;
         std::array const batches{
-            collision::collision_batch(
-                entity_tables, CapitalShip, capitals.const_view().entity_ids()),
-            collision::collision_batch(entity_tables, Turret, turrets.const_view().entity_ids()),
-            collision::collision_batch(entity_tables, Fighter, fighters.const_view().entity_ids()),
+            collision::collision_batch(entity_tables, CapitalShip),
+            collision::collision_batch(entity_tables, Turret),
+            collision::collision_batch(entity_tables, Fighter),
         };
         grid.rebuild_entity_grid(bounds, {entity_tables, player_spatial(), batches});
     }

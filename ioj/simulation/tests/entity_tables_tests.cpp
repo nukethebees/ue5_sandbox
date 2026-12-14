@@ -162,7 +162,30 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     auto const third{owners.spawn(EntityType::Fighter)};
     auto const fourth{owners.spawn(EntityType::Fighter)};
     auto const fifth{owners.spawn(EntityType::Fighter)};
-    tables.remove_fighters(owners.fighters, std::array{first, third}, memory);
+    auto const sixth{owners.spawn(EntityType::Fighter)};
+    owners.set_location(fourth, {40, 0, 0});
+    owners.set_location(fifth, {50, 0, 0});
+    auto const biases{owners.fighters.integral_biases()};
+    biases[3] = 40;
+    biases[4] = 50;
+
+    tables.remove(std::array{first, sixth, third});
+    for (auto const id : {third, sixth, first}) {
+        owners.remove_local(id);
+    }
+    auto const shared_ids{tables.ids(EntityType::Fighter)};
+    auto const local_ids{owners.fighters.entity_ids()};
+    ASSERT_FALSE(std::ranges::equal(shared_ids, local_ids));
+    auto const shared_rows{tables.rows(EntityType::Fighter)};
+    auto const positions{tables.locations(EntityType::Fighter)};
+    auto const count_before_append{owners.fighters.num()};
+    for (std::uint32_t i{}; i < count_before_append; ++i) {
+        auto const id{local_ids[i]};
+        auto const row{shared_rows[id.index()]};
+        EXPECT_EQ(shared_ids[row], id);
+        EXPECT_EQ(positions[row].x(), biases[i]);
+    }
+    EXPECT_EQ(shared_rows[sixth.index()], EntityTables::missing_row);
     auto const added{owners.spawn(EntityType::Fighter)};
 
     std::array const ids{fourth, missile, added, second, fifth, fourth};
