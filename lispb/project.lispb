@@ -160,44 +160,10 @@
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
 
-  (module slate-heatmap-benchmark
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/HeatmapBenchmarkSlate.lispb"
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Benchmarks/Heatmap/generated"))
-
   (module slate-experiment-widgets
     "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb"
     :output-root (project-path
       "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
-
-  (module slate-radar
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/Radar3DShowcase.lispb"
-    :imports (widget-patterns)
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Radar3D/generated"))
-
-  (module slate-heatmap-rdg
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/HeatmapRDGShowcase.lispb"
-    :imports (widget-patterns)
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/HeatmapRDG/generated"))
-
-  (module slate-scatter
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/Scatter3DShowcase.lispb"
-    :imports (widget-patterns)
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Scatter3D/generated"))
-
-  (module slate-smoke
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/SlateDslSmokeWidget.lispb"
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/SlateDslSmoke/generated"))
-
-  (module slate-volume-heatmap
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/VolumeHeatmap3DShowcase.lispb"
-    :imports (widget-patterns)
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/VolumeHeatmap3D/generated"))
 
   (module slate-level-select
     "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb"
