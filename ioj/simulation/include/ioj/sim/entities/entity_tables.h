@@ -53,15 +53,6 @@ struct EntityTables {
         assert(is_fixed_orientation(type));
         return self.fixed_orientations_.view(type).view_orientations();
     }
-    void for_each_motion(this auto& self, auto visit) {
-        for (auto const type : entity_type_moving_values) {
-            auto const rows{self.motion(type)};
-            if (!rows.is_empty()) {
-                visit(rows);
-            }
-        }
-    }
-
     // Dense row to lifetime ID, per kind.
     auto ids(EntityType type) const -> std::span<EntityId const> {
         return ids_by_row_.view(type).entity_ids();
@@ -69,6 +60,9 @@ struct EntityTables {
 
     void append(EntityType type, std::span<EntityId const> ids);
     void remove(std::span<EntityId const> victims);
+
+    void update_orientations();
+    void integrate_motion(float dt);
 
   private:
     auto valid_removals(std::span<EntityId const> victims) const -> bool;

@@ -6,7 +6,6 @@
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/motion_operations.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
@@ -201,12 +200,8 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
         auto const row{(is_missile ? missile_rows : fighter_rows)[id.index()]};
         motion.set(row, Vector3f{static_cast<float>(i), 0, 0}, Vector3f{2, 0, 0});
     }
-    std::uint32_t processed{};
-    tables.for_each_motion([&](auto columns) {
-        processed += columns.num();
-        integrate_motion(columns, 0.5f);
-    });
-    EXPECT_EQ(processed, 5u);
+    tables.integrate_motion(0.5f);
+    EXPECT_EQ(fighter_motion.num() + missile_motion.num(), 5u);
     EXPECT_EQ(tables.rows(first.entity_type())[first.index()], EntityTables::missing_row);
     EXPECT_EQ(tables.rows(third.entity_type())[third.index()], EntityTables::missing_row);
     auto const locations{tables.locations(EntityType::Fighter)};

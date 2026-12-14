@@ -1,9 +1,13 @@
 #include <ioj/sim/entities/entity_tables.h>
 
+#include <ioj/parallel_for.h>
+#include <ioj/quaternion.h>
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
+#include <cstdint>
 #include <utility>
 
 namespace ioj::sim {
@@ -133,6 +137,71 @@ void EntityTables::remove(std::span<EntityId const> victims) {
             return remove_kind<Mine>(victims);
         default:
             std::unreachable();
+    }
+}
+void EntityTables::update_orientations() {
+    auto const rows{turning_orientations_.view(EntityType::Fighter)};
+    auto const current{rows.view_current()};
+    auto const desired{rows.view_desired()};
+    auto const fractions{rows.fractions()};
+    parallel_for(rows.num(), [=](std::uint32_t first, std::uint32_t end) {
+        for (auto i{first}; i < end; ++i) {
+            auto const a{current[i]};
+            auto const b{desired[i]};
+            if (a == b) {
+                continue;
+            }
+
+            auto const product{dot(a, b)};
+            auto const cosine{std::abs(product)};
+            auto left{1.f - fractions[i]};
+            auto right{fractions[i]};
+            if (cosine < 0.9995f) {
+                auto const angle{std::acos(cosine)};
+                left = std::sin(left * angle);
+                right = std::sin(right * angle);
+            }
+            right = std::copysign(right, product);
+            current.set(i,
+                        normalized(Quaternion4f{a.x() * left + b.x() * right,
+                                                a.y() * left + b.y() * right,
+                                                a.z() * left + b.z() * right,
+                                                a.w() * left + b.w() * right}));
+        }
+    });
+}
+
+void EntityTables::integrate_motion(float dt) {
+    for (auto const type : entity_type_moving_values) {
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
+        auto const rows{motion_.view(type)};
+        if (rows.is_empty()) {
+            continue;
+        }
+
+        auto const positions{rows.view_locations()};
+        auto const velocities{rows.view_velocities()};
+        auto const position_xs{positions.xs()};
+        auto const position_ys{positions.ys()};
+        auto const position_zs{positions.zs()};
+        auto const velocity_xs{velocities.xs()};
+        auto const velocity_ys{velocities.ys()};
+        auto const velocity_zs{velocities.zs()};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+        auto const count{rows.num()};
+        auto const advance{[=](auto p, auto v) {
+            for (std::uint32_t i{}; i < count; ++i) {
+                p[i] += v[i] * dt;
+            }
+        }};
+        advance(position_xs, velocity_xs);
+        advance(position_ys, velocity_ys);
+        advance(position_zs, velocity_zs);
     }
 }
 } // namespace ioj::sim

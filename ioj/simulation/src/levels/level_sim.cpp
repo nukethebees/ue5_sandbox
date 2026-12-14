@@ -3,7 +3,6 @@
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/entities/motion_operations.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
@@ -314,7 +313,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
                     player::ThinkingInterface{*player_ship_simulation_}.generate_fire_commands();
                 }
-                update_orientations(entity_tables_.turning());
+                entity_tables_.update_orientations();
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
             }
@@ -363,8 +362,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         entity_tables_,
                         entity_tables_.teams(),
                     };
-                    entity_tables_.for_each_motion(
-                        [tick_period](auto block) { integrate_motion(block, tick_period); });
+                    entity_tables_.integrate_motion(tick_period);
                     fighters_phase.emit_fire_commands(fighter_inputs);
                 }
 
