@@ -19,11 +19,11 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLi
     , stationary_locations_{memory, limits}
     , turning_orientations_{memory, limits}
     , fixed_orientations_{memory, limits}
-    , hull_health_{memory}
-    , hull_teams_{memory}
+    , team_agent_health_{memory}
+    , team_agent_teams_{memory}
     , rows_by_id_(entity_identity_capacity, missing_row, &memory) {
-    hull_health_.set_num(hull_layout.capacity);
-    hull_teams_.set_num(hull_layout.capacity);
+    team_agent_health_.set_num(team_agent_layout.capacity);
+    team_agent_teams_.set_num(team_agent_layout.capacity);
 }
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
@@ -55,11 +55,11 @@ void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
 
 void EntityTables::scatter_health(EntityRuns const& batch, std::span<Health const> input) {
     assert(input.size() == batch.ids.size());
-    auto const values{hull_health_.values()};
+    auto const values{team_agent_health_.values()};
 
     for (auto const& run : batch.populated()) {
-        assert(is_hull(run.type));
-        auto const offset{hull_layout.offsets[run.type]};
+        assert(is_team_agent(run.type));
+        auto const offset{team_agent_layout.offsets[run.type]};
         auto const count{static_cast<std::uint32_t>(run.ids.size())};
         for (std::uint32_t i{}; i < count; ++i) {
             values[offset + run.ids[i].index()] = input[run.caller_index(i)];

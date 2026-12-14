@@ -310,8 +310,8 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(
             grid, tables, player, origin, radius, out_entities, [&](EntityId id) {
-                return !is_hull(id.entity_type()) ||
-                       teams[hull_layout.offsets[id.entity_type()] + id.index()] != team;
+                return !is_team_agent(id.entity_type()) ||
+                       teams[team_agent_layout.offsets[id.entity_type()] + id.index()] != team;
             });
     }
 }

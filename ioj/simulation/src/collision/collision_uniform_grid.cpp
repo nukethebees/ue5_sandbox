@@ -144,8 +144,8 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
         assert(count == batch.locations.num());
         for (std::uint32_t i{}; i < count; ++i) {
             auto const id{batch.ids[i]};
-            if (is_hull(id.entity_type()) &&
-                is_dead(healths[hull_layout.offsets[id.entity_type()] + id.index()])) {
+            if (is_team_agent(id.entity_type()) &&
+                is_dead(healths[team_agent_layout.offsets[id.entity_type()] + id.index()])) {
                 continue;
             }
             append(id,

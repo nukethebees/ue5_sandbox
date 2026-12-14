@@ -10,19 +10,19 @@
     (value PlayerShip
       :display-name "Player Ship"
       :serialized-name "player_ship"
-      :groups (damageable hull))
+      :groups (damageable team_agent))
     (value Turret
       :display-name "Turret"
       :serialized-name "turret"
-      :groups (damageable hull stationary fixed_orientation))
+      :groups (damageable team_agent stationary fixed_orientation))
     (value CapitalShip
       :display-name "Capital Ship"
       :serialized-name "capital_ship"
-      :groups (damageable hull stationary fixed_orientation))
+      :groups (damageable team_agent stationary fixed_orientation))
     (value Fighter
       :display-name "Capital Ship Fighter"
       :serialized-name "capital_ship_fighter"
-      :groups (damageable hull moving turning))
+      :groups (damageable team_agent moving turning))
     (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable stationary))
     (value Missile
       :display-name "Missile"

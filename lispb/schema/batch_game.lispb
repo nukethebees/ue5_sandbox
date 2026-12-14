@@ -148,7 +148,7 @@
 (schema display_rows
   :header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
   :namespace ioj::bridge
-  (struct HullDisplayRows (member healths array @ioj_health) (member teams array @ioj_team)))
+  (struct TeamAgentDisplayRows (member healths array @ioj_health) (member teams array @ioj_team)))
 
 (export team_table health_table display_rows motion_columns stationary_locations_columns
   turning_orientations_columns fixed_orientations_columns fighters_soa capital_ships_soa

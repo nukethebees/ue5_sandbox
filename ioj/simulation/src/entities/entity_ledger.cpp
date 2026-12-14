@@ -21,7 +21,7 @@ auto EntityLedger::require_history_index(EntityId const id) const -> HistoryInde
     return index;
 }
 void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
-    assert(!is_hull(type));
+    assert(!is_team_agent(type));
     auto& issued{issued_counts_[type]};
     if (ids.size() > entity_lifetime_capacities[type] - issued) {
         fatal_error("Entity lifetime capacity exhausted");
@@ -54,7 +54,7 @@ void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
 
     auto const history{
         history_.view(entity_identity_offsets[type] + issued, static_cast<HistoryIndex>(count))};
-    auto const assigned{team_slots.subspan(hull_layout.offsets[type] + issued, count)};
+    auto const assigned{team_slots.subspan(team_agent_layout.offsets[type] + issued, count)};
     auto const life_states{history.life_state()};
 
     for (std::size_t index{}; index < count; ++index) {
@@ -110,9 +110,9 @@ void EntityLedger::record_deaths(std::span<Team const> teams,
         auto const row{require_history_index(victim)};
 
         auto const alive{life_states[row] == LifeState::Alive};
-        if (is_hull(victim.entity_type())) {
+        if (is_team_agent(victim.entity_type())) {
             statistics_.record_death(
-                teams[hull_layout.offsets[victim.entity_type()] + victim.index()],
+                teams[team_agent_layout.offsets[victim.entity_type()] + victim.index()],
                 victim.entity_type(),
                 alive);
         }
@@ -125,9 +125,9 @@ void EntityLedger::record_deaths(std::span<Team const> teams,
         }
         auto const killer_row{require_history_index(killer)};
         ++kills[killer_row];
-        if (is_hull(killer.entity_type())) {
+        if (is_team_agent(killer.entity_type())) {
             statistics_.record_kill(
-                teams[hull_layout.offsets[killer.entity_type()] + killer.index()]);
+                teams[team_agent_layout.offsets[killer.entity_type()] + killer.index()]);
         }
     }
 }

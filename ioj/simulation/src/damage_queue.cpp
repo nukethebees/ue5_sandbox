@@ -52,7 +52,8 @@ void DamageQueue::prepare(EntityTables const& tables,
         auto const type{id.entity_type()};
         auto const present{contains_entity(rows, player_id, id)};
         if (!present || amounts[i] == 0 ||
-            (is_hull(type) && is_dead(healths[hull_layout.offsets[type] + id.index()]))) {
+            (is_team_agent(type) &&
+             is_dead(healths[team_agent_layout.offsets[type] + id.index()]))) {
             continue;
         }
 

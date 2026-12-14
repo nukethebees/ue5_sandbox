@@ -34,16 +34,16 @@ struct EntityTables {
         return rows().subspan(entity_identity_offsets[type], entity_lifetime_capacities[type]);
     }
 
-    auto teams(this auto& self) { return self.hull_teams_.values(); }
+    auto teams(this auto& self) { return self.team_agent_teams_.values(); }
     auto teams(this auto& self, EntityType type) {
-        auto const count{is_hull(type) ? entity_lifetime_capacities[type] : 0u};
-        return self.teams().subspan(hull_layout.offsets[type], count);
+        auto const count{is_team_agent(type) ? entity_lifetime_capacities[type] : 0u};
+        return self.teams().subspan(team_agent_layout.offsets[type], count);
     }
 
-    auto healths(this auto& self) { return self.hull_health_.values(); }
+    auto healths(this auto& self) { return self.team_agent_health_.values(); }
     auto healths(this auto& self, EntityType type) {
-        auto const count{is_hull(type) ? entity_lifetime_capacities[type] : 0u};
-        return self.healths().subspan(hull_layout.offsets[type], count);
+        auto const count{is_team_agent(type) ? entity_lifetime_capacities[type] : 0u};
+        return self.healths().subspan(team_agent_layout.offsets[type], count);
     }
     void scatter_health(EntityRuns const& batch, std::span<Health const> input);
 
@@ -104,8 +104,8 @@ struct EntityTables {
     StationaryLocationsTable stationary_locations_;
     TurningOrientationsTable turning_orientations_;
     FixedOrientationsTable fixed_orientations_;
-    HealthTable hull_health_;
-    TeamTable hull_teams_;
+    HealthTable team_agent_health_;
+    TeamTable team_agent_teams_;
     std::pmr::vector<std::uint32_t> rows_by_id_;
 };
 } // namespace ioj::sim

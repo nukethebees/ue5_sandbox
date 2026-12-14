@@ -25,10 +25,10 @@ inline auto observe_entity(EntityTables const& tables, EntityId id)
     if (row == EntityTables::missing_row) {
         return {};
     }
-    EntityObservation result{.location = tables.locations(type)[row],
-                             .team = is_hull(type) ? tables.teams(type)[id.index()] : Team::White,
-                             .health =
-                                 is_hull(type) ? tables.healths(type)[id.index()] : Health{1}};
+    EntityObservation result{
+        .location = tables.locations(type)[row],
+        .team = is_team_agent(type) ? tables.teams(type)[id.index()] : Team::White,
+        .health = is_team_agent(type) ? tables.healths(type)[id.index()] : Health{1}};
     if (is_moving(type)) {
         result.velocity = tables.motion(type).view_velocities().resolve()[row];
     }
