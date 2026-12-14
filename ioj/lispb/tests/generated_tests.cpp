@@ -913,6 +913,15 @@ TEST(UnifiedPacked, NestedAccessorsUseLogicalWidthAndPreserveOutsideBits) {
     EXPECT_TRUE(nested_invalid.is_valid());
 }
 
+template <typename T>
+concept HasKindSetter = requires(T value) { value.set_kind(value.kind()); };
+
+template <typename T>
+concept HasFirstSetter = requires(T value) { value.set_first(value.first()); };
+
+template <typename T>
+concept HasEmptyAccessor = requires(T value) { value.none(); };
+
 TEST(UnifiedPacked, NamedCasesSelectTypedPayloadsAndValidateOnlyTheActiveCase) {
     using unified::EntityId;
     using unified::Selection;
