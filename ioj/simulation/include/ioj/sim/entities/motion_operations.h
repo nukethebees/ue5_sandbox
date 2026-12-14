@@ -7,9 +7,9 @@
 #include <cmath>
 
 namespace ioj::sim {
-inline void update_orientations(TurningOrientationsTable::CompactView rows) {
-    auto const current{rows.view_current().resolve()};
-    auto const desired{rows.view_desired().resolve()};
+inline void update_orientations(TurningOrientationsTable::View rows) {
+    auto const current{rows.view_current()};
+    auto const desired{rows.view_desired()};
     auto const fractions{rows.fractions()};
     parallel_for(rows.num(), [=](std::uint32_t first, std::uint32_t end) {
         for (auto i{first}; i < end; ++i) {
@@ -37,9 +37,9 @@ inline void update_orientations(TurningOrientationsTable::CompactView rows) {
     });
 }
 
-inline void integrate_motion(MotionTable::CompactView rows, float dt) {
-    auto const positions{rows.view_locations().resolve()};
-    auto const velocities{rows.view_velocities().resolve()};
+inline void integrate_motion(MotionTable::View rows, float dt) {
+    auto const positions{rows.view_locations()};
+    auto const velocities{rows.view_velocities()};
     auto const count{rows.num()};
     auto const advance{[=](auto p, auto v) {
         for (std::uint32_t i{}; i < count; ++i) {

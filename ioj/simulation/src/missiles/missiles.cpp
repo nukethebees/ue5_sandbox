@@ -45,8 +45,8 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const instigators{rows.instigator_ids()};
     auto const ticks{rows.remaining_ticks()};
     auto const motion_rows{tables.motion(EntityType::Missile).right(count)};
-    auto const locations{motion_rows.view_locations().resolve()};
-    auto const speeds{motion_rows.view_velocities().resolve()};
+    auto const locations{motion_rows.view_locations()};
+    auto const speeds{motion_rows.view_velocities()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const velocity{headings[i] * speed_.get()};
         locations.set(i, origins[i]);

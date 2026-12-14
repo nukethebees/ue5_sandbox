@@ -41,17 +41,17 @@ struct EntityTables {
     auto turning(this auto& self) { return self.turning_orientations_.view(EntityType::Fighter); }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
-            return self.motion(type).view_locations().resolve();
+            return self.motion(type).view_locations();
         }
         assert(is_stationary(type));
-        return self.stationary_locations_.view(type).view_locations().resolve();
+        return self.stationary_locations_.view(type).view_locations();
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
-            return self.turning().view_current().resolve();
+            return self.turning().view_current();
         }
         assert(is_fixed_orientation(type));
-        return self.fixed_orientations_.view(type).view_orientations().resolve();
+        return self.fixed_orientations_.view(type).view_orientations();
     }
     void for_each_motion(this auto& self, auto visit) {
         for (auto const type : entity_type_moving_values) {

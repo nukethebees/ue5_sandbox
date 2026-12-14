@@ -18,7 +18,8 @@ namespace ioj::sim {
 template <typename Columns, auto const& Types>
 class EntityPartitionedTable {
   public:
-    using CompactView = typename Columns::CompactView;
+    using View = typename Columns::template resolved_view_for<false>;
+    using ConstView = typename Columns::template resolved_view_for<true>;
 
     EntityPartitionedTable(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
         : columns_{memory} {
@@ -38,7 +39,7 @@ class EntityPartitionedTable {
 
     auto view(this auto& self, EntityType type) {
         auto const& chunk{self.chunks_[type]};
-        return self.columns_.view(chunk.offset, chunk.size);
+        return self.columns_.view(chunk.offset, chunk.size).resolve();
     }
 
     auto append(EntityType type, std::size_t count) -> std::uint32_t {

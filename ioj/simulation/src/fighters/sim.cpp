@@ -138,11 +138,11 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
     auto const healths{
         inputs.entity_tables.healths().subspan(team_agent_index(entity_ids.front()), n_new)};
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter).right(n_new)};
-    auto const velocities{motion.view_velocities().resolve()};
-    auto const locations{motion.view_locations().resolve()};
+    auto const velocities{motion.view_velocities()};
+    auto const locations{motion.view_locations()};
     auto const rotations{inputs.entity_tables.turning().right(n_new)};
-    auto const current{rotations.view_current().resolve()};
-    auto const desired{rotations.view_desired().resolve()};
+    auto const current{rotations.view_current()};
+    auto const desired{rotations.view_desired()};
     auto const fractions{rotations.fractions()};
     auto const origins{spawns.view_locations().resolve()};
     auto const directions{spawns.view_directions().resolve()};
@@ -343,10 +343,9 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const choices{data.avoidance_choice_indices()};
     auto const desired_aim{data.view_desired_aiming_directions().resolve()};
     auto const rotations{inputs.entity_tables.turning()};
-    auto const desired{rotations.view_desired().resolve()};
-    auto const current{rotations.view_current().resolve()};
-    auto const velocities{
-        inputs.entity_tables.motion(EntityType::Fighter).view_velocities().resolve()};
+    auto const desired{rotations.view_desired()};
+    auto const current{rotations.view_current()};
+    auto const velocities{inputs.entity_tables.motion(EntityType::Fighter).view_velocities()};
     auto const move_distances{data.move_distances()};
     auto const max_move_distance{config_.settings.speed * dt};
     auto const target_distance_sq{data.target_distance_sq()};
@@ -403,8 +402,8 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
 
     auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter)};
-    auto const locations{motion.view_locations().resolve()};
-    auto const velocities{motion.view_velocities().resolve()};
+    auto const locations{motion.view_locations()};
+    auto const velocities{motion.view_velocities()};
     auto const orientations{inputs.entity_tables.orientations(EntityType::Fighter)};
     for (std::uint32_t row{}; row < fire_count; ++row) {
         auto const id{pending_fire_ids[row]};
