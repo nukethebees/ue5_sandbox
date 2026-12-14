@@ -25,7 +25,7 @@ struct EntityTables {
     auto available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t;
 
     // Lifetime ID lookups.
-    auto rows() const -> std::span<std::uint32_t const> { return rows_by_id_; }
+    auto rows() const -> std::span<std::uint32_t const> { return ids_to_dense_row_indices_; }
     auto rows(EntityType type) const -> std::span<std::uint32_t const> {
         return rows().subspan(entity_identity_offsets[type], entity_lifetime_capacities[type]);
     }
@@ -73,7 +73,7 @@ struct EntityTables {
 
     // Lifetime ID slots.
     tasks::ExecutorTable executors_;
-    std::pmr::vector<std::uint32_t> rows_by_id_;
+    std::pmr::vector<std::uint32_t> ids_to_dense_row_indices_;
 
     // Lifetime ID slots for team agents, indexed by team_agent_index(id).
     HealthTable healths_;

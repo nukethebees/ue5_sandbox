@@ -186,8 +186,46 @@ flowchart LR
   [simulation limits](LevelScripts/Settings/simulation.scm) set concurrent capacities.
   Spawn batches accept the prefix that fits the remaining live and lifetime slots.
 * Only the live prefix of each range participates in simulation and presentation.
-  Removal compacts aligned rows with the simulation owner and updates the shared ID-to-row map.
-* The player simulation owns the player's transform and velocity. Lasers have no entity ID.
+  `EntityTables` maintains matching per-kind row ordering across its spatial and ID tables through
+  coordinated append and swap-removal. Subsystem-owned storage has separate mappings.
+* The player simulation owns the player's transform and velocity.
+
+### Dense spatial lookups
+
+```mermaid
+flowchart TD
+    ID["EntityId: kind + lifetime index"] --> Slot["entity_identity_offsets[kind] + id.index()"]
+    Slot --> Lookup["ids_to_dense_row_indices_[slot]"]
+    Lookup --> Missing["missing_row: no spatial row"]
+    Lookup -->|present| Row["Dense row r within this kind"]
+    ID -->|kind selects each chunk| Views["Applicable per-kind table views"]
+    Row -->|use the same row r| Views
+    Views --> Motion["MotionTable<br/>Fighter, Missile"]
+    Views --> Stationary["StationaryLocationsTable<br/>Turret, CapitalShip, Mine"]
+    Views --> Turning["TurningOrientationsTable<br/>Fighter"]
+    Views --> Fixed["FixedOrientationsTable<br/>Turret, CapitalShip, Missile"]
+    Views --> IDs["ids_by_row_<br/>row r returns the EntityId"]
+```
+
+Matching row numbers identify the same entity within each applicable kind chunk; physical chunk
+offsets can differ. Player spatial data remains owned by the player simulation.
+
+### Lifetime-ID lookups
+
+```mermaid
+flowchart TD
+    ID["EntityId: kind + lifetime index"]
+    ID -->|team-agent kinds| TeamIndex["team_agent_index(id)<br/>team-agent kind offset + id.index()"]
+    TeamIndex --> Health["healths_.values()[index]"]
+    TeamIndex --> Team["teams_.values()[index]"]
+
+    ID --> ExecutorView["executors_.view(kind)<br/>select the kind's lifetime range"]
+    ExecutorView -->|id.index()| Pending["pending_tasks[index]"]
+    ExecutorView -->|id.index()| Instruction["current_instructions[index]"]
+```
+
+These slots are indexed directly by lifetime identity and do not move during spatial compaction.
+Health and team values remain available after retirement.
 
 ## Fixed tick
 

@@ -13,7 +13,7 @@
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors_{memory}
-    , rows_by_id_(entity_identity_capacity, missing_row, &memory)
+    , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory)
     , healths_{memory}
     , teams_{memory}
     , motion_{memory, limits}
@@ -53,7 +53,7 @@ void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint3
     for (std::uint32_t i{}; i < count; ++i) {
         auto const index{first_index + i};
         auto const id{EntityId{index, type}};
-        auto& row{rows_by_id_[offset + index]};
+        auto& row{ids_to_dense_row_indices_[offset + index]};
         assert(row == missing_row);
         dense[next_row] = id;
         row = next_row++;
@@ -89,8 +89,8 @@ auto EntityTables::valid_removals(std::span<EntityId const> victims) const -> bo
 template <EntityType Type>
 void EntityTables::remove_kind(std::span<EntityId const> victims) {
     auto dense{ids_by_row_.view(Type).entity_ids()};
-    auto lookup{std::span{rows_by_id_}.subspan(entity_identity_offsets[Type],
-                                               entity_lifetime_capacities[Type])};
+    auto lookup{std::span{ids_to_dense_row_indices_}.subspan(entity_identity_offsets[Type],
+                                                             entity_lifetime_capacities[Type])};
     // A subspan of our dense IDs must be consumed from the back before a swap overwrites it.
     auto const aliases_dense{victims.data() == &dense[lookup[victims.front().index()]]};
     auto const count{victims.size()};
