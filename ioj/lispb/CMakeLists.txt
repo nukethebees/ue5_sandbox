@@ -466,7 +466,7 @@ set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
 )
 
 set(code_modules
-  compiler-ir compiler-schema project-schema slate-schema kernel-schema material-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
+  compiler-ir compiler-schema project-schema kernel-schema material-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
 )
 lispb_add_manifest_target(generate-code compile ${code_modules})
 lispb_add_manifest_target(check-generated-code check ${code_modules})

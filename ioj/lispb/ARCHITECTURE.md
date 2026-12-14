@@ -14,7 +14,7 @@ flowchart LR
 
 | Stage | Contract |
 | --- | --- |
-| Lexer | Sole owner of character classification, tokens, keywords and literal decoding; retain spelling and source spans. Assign numeric type and value here. |
+| Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
 | Evaluation | Own binding resolution, evaluation and macro expansion. Expansion uses the parser's typed representation and preserves provenance. |
 | Analysis | Interpret evaluated declarations and validate domain models for the complete selected entry before lowering. Domain forms belong here. |
@@ -63,8 +63,12 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ## Code generation
 
-* Define closed language keyword enums in LispB; generate serialized names/parsing and keep contextual
-  grammar restrictions explicit. Open identifiers and metadata-owned property names are not enums.
+* Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
+  Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
+  and metadata-owned property names remain strings. Compact declaration and operation handle tags
+  remain separate from lexical classification.
+* Material artifact version 7 stores keywords as little-endian 16-bit values. Keyword values are
+  append-only; incompatible vocabulary or encoding changes require a new artifact version.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
   with qualified names in text or local namespace stripping. Opaque text is for authored C++ or syntax
   the IR cannot express.

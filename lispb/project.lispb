@@ -45,22 +45,15 @@
     :output-root (project-path "ioj/lispb/include/lispb/cpp"))
 
   (module compiler-schema "ioj/lispb/schema/compiler_schema.lispb"
-    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb/schema/declarations"))
 
-  (module slate-schema "ioj/lispb/slate/schema/model.lispb"
-    :imports (serialized-values)
-    :types compiler-types
-    :output-root (project-path "ioj/lispb/include/lispb/slate"))
-
   (module project-schema "ioj/lispb/schema/project.lispb"
-    :imports (packed-flags serialized-values)
+    :imports (packed-flags)
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb"))
 
   (module kernel-schema "ioj/lispb/kernel/schema/model.lispb"
-    :imports (serialized-values)
     :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb/kernel"))
 
