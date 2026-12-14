@@ -8,12 +8,10 @@
 #include "ioj/enum_traits.h"
 #include "ioj/math_types.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 #include "ioj/s7/record_schema.h"
 
 #include <array>
 #include <cstdint>
-#include <optional>
 #include <string_view>
 
 namespace ioj::levels {
@@ -27,12 +25,6 @@ enum class MinefieldShape : MinefieldShapeUnderlying {
 
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_minefield_shape(std::string_view const value) noexcept
-    -> std::optional<MinefieldShape> {
-    std::array<std::string_view, 2> constexpr names{"box", "sphere"};
-    return try_parse_enum<MinefieldShape>(value, names);
-}
 
 } // namespace ioj::levels
 

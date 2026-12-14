@@ -10,8 +10,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj {
 using FlightMappingUnderlying = std::uint8_t;
@@ -38,128 +36,6 @@ enum class FlightMapping : FlightMappingUnderlying {
     FlightFireSecondaryKeyboardMouse,
     FlightFireSecondaryGamepad,
 };
-[[nodiscard]] constexpr auto
-    try_parse_serialized_flight_mapping(std::string_view const value) noexcept
-    -> std::optional<FlightMapping> {
-    switch (value.size()) {
-        case 18ULL: {
-            if (value == "Flight.Yaw.Gamepad") {
-                return FlightMapping::FlightYawGamepad;
-            }
-            return std::nullopt;
-        }
-        case 20ULL: {
-            if (value == "Flight.Pitch.Gamepad") {
-                return FlightMapping::FlightPitchGamepad;
-            }
-            if (value == "Flight.Brake.Gamepad") {
-                return FlightMapping::FlightBrakeGamepad;
-            }
-            if (value == "Flight.Boost.Gamepad") {
-                return FlightMapping::FlightBoostGamepad;
-            }
-            return std::nullopt;
-        }
-        case 21ULL: {
-            if (value == "General.Pause.Gamepad") {
-                return FlightMapping::GeneralPauseGamepad;
-            }
-            return std::nullopt;
-        }
-        case 24ULL: {
-            if (value == "Flight.Yaw.KeyboardMouse") {
-                return FlightMapping::FlightYawKeyboardMouse;
-            }
-            return std::nullopt;
-        }
-        case 25ULL: {
-            if (value == "Flight.Accelerate.Gamepad") {
-                return FlightMapping::FlightAccelerateGamepad;
-            }
-            return std::nullopt;
-        }
-        case 26ULL: {
-            switch (static_cast<unsigned char>(value[7ULL])) {
-                case 'B': {
-                    if (value == "Flight.Brake.KeyboardMouse") {
-                        return FlightMapping::FlightBrakeKeyboardMouse;
-                    }
-                    if (value == "Flight.Boost.KeyboardMouse") {
-                        return FlightMapping::FlightBoostKeyboardMouse;
-                    }
-                    return std::nullopt;
-                }
-                case 'F': {
-                    if (value == "Flight.FirePrimary.Gamepad") {
-                        return FlightMapping::FlightFirePrimaryGamepad;
-                    }
-                    return std::nullopt;
-                }
-                case 'P': {
-                    if (value == "Flight.Pitch.KeyboardMouse") {
-                        return FlightMapping::FlightPitchKeyboardMouse;
-                    }
-                    return std::nullopt;
-                }
-                case 'S': {
-                    if (value == "Flight.Steer.KeyboardMouse") {
-                        return FlightMapping::FlightSteerKeyboardMouse;
-                    }
-                    return std::nullopt;
-                }
-                default: {
-                    return std::nullopt;
-                }
-            }
-        }
-        case 27ULL: {
-            if (value == "General.Pause.KeyboardMouse") {
-                return FlightMapping::GeneralPauseKeyboardMouse;
-            }
-            return std::nullopt;
-        }
-        case 28ULL: {
-            if (value == "Flight.FireSecondary.Gamepad") {
-                return FlightMapping::FlightFireSecondaryGamepad;
-            }
-            return std::nullopt;
-        }
-        case 29ULL: {
-            if (value == "Flight.EmergencyBrake.Gamepad") {
-                return FlightMapping::FlightEmergencyBrakeGamepad;
-            }
-            return std::nullopt;
-        }
-        case 31ULL: {
-            if (value == "Flight.Accelerate.KeyboardMouse") {
-                return FlightMapping::FlightAccelerateKeyboardMouse;
-            }
-            return std::nullopt;
-        }
-        case 32ULL: {
-            if (value == "Flight.FirePrimary.KeyboardMouse") {
-                return FlightMapping::FlightFirePrimaryKeyboardMouse;
-            }
-            return std::nullopt;
-        }
-        case 34ULL: {
-            if (value == "Flight.FireSecondary.KeyboardMouse") {
-                return FlightMapping::FlightFireSecondaryKeyboardMouse;
-            }
-            return std::nullopt;
-        }
-        case 35ULL: {
-            if (value == "Flight.EmergencyBrake.KeyboardMouse") {
-                return FlightMapping::FlightEmergencyBrakeKeyboardMouse;
-            }
-            return std::nullopt;
-        }
-        default: {
-            return std::nullopt;
-        }
-    }
-}
-
 inline constexpr std::array<FlightMapping, 9ULL> flight_mapping_gamepad_mapping_values{
     FlightMapping::GeneralPauseGamepad,
     FlightMapping::FlightPitchGamepad,

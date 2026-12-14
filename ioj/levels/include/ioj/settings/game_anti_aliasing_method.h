@@ -9,8 +9,6 @@
 
 #include <array>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj {
 using GameAntiAliasingMethodUnderlying = std::uint8_t;
@@ -23,36 +21,6 @@ enum class GameAntiAliasingMethod : GameAntiAliasingMethodUnderlying {
     TSR,
     SMAA,
 };
-[[nodiscard]] constexpr auto
-    try_parse_serialized_game_anti_aliasing_method(std::string_view const value) noexcept
-    -> std::optional<GameAntiAliasingMethod> {
-    switch (value.size()) {
-        case 3ULL: {
-            if (value == "off") {
-                return GameAntiAliasingMethod::Off;
-            }
-            if (value == "taa") {
-                return GameAntiAliasingMethod::TAA;
-            }
-            if (value == "tsr") {
-                return GameAntiAliasingMethod::TSR;
-            }
-            return std::nullopt;
-        }
-        case 4ULL: {
-            if (value == "fxaa") {
-                return GameAntiAliasingMethod::FXAA;
-            }
-            if (value == "smaa") {
-                return GameAntiAliasingMethod::SMAA;
-            }
-            return std::nullopt;
-        }
-        default: {
-            return std::nullopt;
-        }
-    }
-}
 
 template <>
 inline constexpr MinMax<GameAntiAliasingMethod> enum_range<GameAntiAliasingMethod>{

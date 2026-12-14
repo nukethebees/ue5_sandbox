@@ -6,12 +6,9 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj {
 using GameQualityLevelUnderlying = std::uint8_t;
@@ -23,12 +20,6 @@ enum class GameQualityLevel : GameQualityLevelUnderlying {
     High,
     Epic,
 };
-[[nodiscard]] constexpr auto
-    try_parse_serialized_game_quality_level(std::string_view const value) noexcept
-    -> std::optional<GameQualityLevel> {
-    std::array<std::string_view, 4> constexpr names{"low", "medium", "high", "epic"};
-    return try_parse_enum<GameQualityLevel>(value, names);
-}
 
 template <>
 inline constexpr MinMax<GameQualityLevel> enum_range<GameQualityLevel>{

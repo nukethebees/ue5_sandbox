@@ -30,12 +30,6 @@ enum class EPlainFixture : EPlainFixtureUnderlying {
 using ioj::to_display_string;
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto try_parse_plain_fixture(std::string_view const value) noexcept
-    -> std::optional<EPlainFixture> {
-    std::array<std::string_view, 2> constexpr names{"First", "ReadableName"};
-    return ioj::try_parse_enum<EPlainFixture>(value, names);
-}
-
 [[nodiscard]] constexpr auto
     try_parse_serialized_plain_fixture(std::string_view const value) noexcept
     -> std::optional<EPlainFixture> {
@@ -64,12 +58,6 @@ enum class ENameOnlyFixture : ENameOnlyFixtureUnderlying {
 };
 
 using ioj::to_string;
-[[nodiscard]] constexpr auto try_parse_name_only_fixture(std::string_view const value) noexcept
-    -> std::optional<ENameOnlyFixture> {
-    std::array<std::string_view, 2> constexpr names{"First", "Second"};
-    return ioj::try_parse_enum<ENameOnlyFixture>(value, names);
-}
-
 [[nodiscard]] constexpr auto
     try_parse_serialized_name_only_fixture(std::string_view const value) noexcept
     -> std::optional<ENameOnlyFixture> {

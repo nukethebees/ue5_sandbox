@@ -7,7 +7,6 @@
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
-#include "ioj/parse_enum.h"
 #include "ioj/sim/entities/entity_id.h"
 #include "ioj/sim/tasks/instruction_handle.h"
 
@@ -15,8 +14,6 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 #include <utility>
 
 namespace ioj::sim::tasks {
@@ -62,12 +59,6 @@ enum class InstructionKind : InstructionKindUnderlying {
 };
 
 using ioj::to_serialized_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_instruction_kind(std::string_view const value) noexcept
-    -> std::optional<InstructionKind> {
-    std::array<std::string_view, 4> constexpr names{"kill", "idle", "move-to", "jump"};
-    return try_parse_enum<InstructionKind>(value, names);
-}
 
 } // namespace ioj::sim::tasks
 

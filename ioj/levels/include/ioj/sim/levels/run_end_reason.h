@@ -6,12 +6,9 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj::sim {
 using RunEndReasonUnderlying = std::uint8_t;
@@ -25,17 +22,6 @@ enum class RunEndReason : RunEndReasonUnderlying {
 };
 
 using ioj::to_serialized_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_run_end_reason(std::string_view const value) noexcept
-    -> std::optional<RunEndReason> {
-    std::array<std::string_view, 4> constexpr names{
-        "level_completed",
-        "duration_reached",
-        "orchestrator_reset",
-        "world_end",
-    };
-    return try_parse_enum<RunEndReason>(value, names);
-}
 
 } // namespace ioj::sim
 

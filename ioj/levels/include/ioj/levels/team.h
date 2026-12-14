@@ -11,8 +11,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj {
 using TeamUnderlying = std::uint8_t;
@@ -26,47 +24,6 @@ enum class Team : TeamUnderlying {
     Magenta,
     Yellow,
 };
-[[nodiscard]] constexpr auto try_parse_serialized_team(std::string_view const value) noexcept
-    -> std::optional<Team> {
-    switch (value.size()) {
-        case 3ULL: {
-            if (value == "red") {
-                return Team::Red;
-            }
-            return std::nullopt;
-        }
-        case 4ULL: {
-            if (value == "blue") {
-                return Team::Blue;
-            }
-            return std::nullopt;
-        }
-        case 5ULL: {
-            if (value == "white") {
-                return Team::White;
-            }
-            if (value == "green") {
-                return Team::Green;
-            }
-            return std::nullopt;
-        }
-        case 6ULL: {
-            if (value == "yellow") {
-                return Team::Yellow;
-            }
-            return std::nullopt;
-        }
-        case 7ULL: {
-            if (value == "magenta") {
-                return Team::Magenta;
-            }
-            return std::nullopt;
-        }
-        default: {
-            return std::nullopt;
-        }
-    }
-}
 
 template <>
 inline constexpr MinMax<Team> enum_range<Team>{Team::White, Team::Yellow};

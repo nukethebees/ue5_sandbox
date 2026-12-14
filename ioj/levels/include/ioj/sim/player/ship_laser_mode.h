@@ -6,12 +6,9 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj::sim {
 using ShipLaserModeUnderlying = std::uint8_t;
@@ -24,12 +21,6 @@ enum class ShipLaserMode : ShipLaserModeUnderlying {
 };
 
 using ioj::to_serialized_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_ship_laser_mode(std::string_view const value) noexcept
-    -> std::optional<ShipLaserMode> {
-    std::array<std::string_view, 3> constexpr names{"single", "double", "hyper"};
-    return try_parse_enum<ShipLaserMode>(value, names);
-}
 
 } // namespace ioj::sim
 

@@ -186,12 +186,8 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     manual,
     priority,
     auto_,
-    inc_pre,
-    inc_post,
     dec_pre,
-    dec_post,
     to_string,
-    try_parse,
     to_display_string,
     to_serialized_string,
     try_parse_serialized,
@@ -744,9 +740,6 @@ using ioj::to_serialized_string;
                     if (value == "imports") {
                         return LanguageKeyword::imports;
                     }
-                    if (value == "inc-pre") {
-                        return LanguageKeyword::inc_pre;
-                    }
                     if (value == "integer") {
                         return LanguageKeyword::integer;
                     }
@@ -854,9 +847,6 @@ using ioj::to_serialized_string;
                     if (value == "defmacro") {
                         return LanguageKeyword::macro;
                     }
-                    if (value == "dec-post") {
-                        return LanguageKeyword::dec_post;
-                    }
                     return std::nullopt;
                 }
                 case 'e': {
@@ -880,12 +870,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "function") {
                         return LanguageKeyword::function;
-                    }
-                    return std::nullopt;
-                }
-                case 'i': {
-                    if (value == "inc-post") {
-                        return LanguageKeyword::inc_post;
                     }
                     return std::nullopt;
                 }
@@ -1031,9 +1015,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "to-string") {
                         return LanguageKeyword::to_string;
-                    }
-                    if (value == "try-parse") {
-                        return LanguageKeyword::try_parse;
                     }
                     return std::nullopt;
                 }
@@ -1583,21 +1564,6 @@ inline constexpr std::array<LanguageKeyword, 12ULL> language_keyword_evaluation_
 
 [[nodiscard]] constexpr auto is_evaluation_form(LanguageKeyword const value) noexcept -> bool {
     return value <= LanguageKeyword::gensym;
-}
-
-inline constexpr std::array<LanguageKeyword, 6ULL> language_keyword_schema_scalar_operator_values{
-    LanguageKeyword::add,
-    LanguageKeyword::subtract,
-    LanguageKeyword::inc_pre,
-    LanguageKeyword::inc_post,
-    LanguageKeyword::dec_pre,
-    LanguageKeyword::dec_post,
-};
-
-[[nodiscard]] constexpr auto is_schema_scalar_operator(LanguageKeyword const value) noexcept
-    -> bool {
-    return value <= LanguageKeyword::subtract ||
-           (value >= LanguageKeyword::inc_pre && value <= LanguageKeyword::dec_post);
 }
 
 inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_file_form_values{
@@ -2445,9 +2411,16 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_enum_
     return value >= LanguageKeyword::manual && value <= LanguageKeyword::auto_;
 }
 
-inline constexpr std::array<LanguageKeyword, 9ULL> language_keyword_schema_enum_helper_values{
+inline constexpr std::array<LanguageKeyword, 1ULL> language_keyword_schema_scalar_operator_values{
+    LanguageKeyword::dec_pre};
+
+[[nodiscard]] constexpr auto is_schema_scalar_operator(LanguageKeyword const value) noexcept
+    -> bool {
+    return value == LanguageKeyword::dec_pre;
+}
+
+inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_schema_enum_helper_values{
     LanguageKeyword::to_string,
-    LanguageKeyword::try_parse,
     LanguageKeyword::to_display_string,
     LanguageKeyword::to_serialized_string,
     LanguageKeyword::try_parse_serialized,
@@ -2470,19 +2443,7 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
 
 [[nodiscard]] constexpr auto
     is_schema_enum_helper_string_conversion(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::to_string || (value >= LanguageKeyword::to_display_string &&
-                                                   value <= LanguageKeyword::to_serialized_string);
-}
-
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_enum_helper_parser_values{
-        LanguageKeyword::try_parse,
-        LanguageKeyword::try_parse_serialized,
-};
-
-[[nodiscard]] constexpr auto is_schema_enum_helper_parser(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::try_parse || value == LanguageKeyword::try_parse_serialized;
+    return value >= LanguageKeyword::to_string && value <= LanguageKeyword::to_serialized_string;
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_relation_unit_values{
@@ -2880,12 +2841,8 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::manual,
             lispb::LanguageKeyword::priority,
             lispb::LanguageKeyword::auto_,
-            lispb::LanguageKeyword::inc_pre,
-            lispb::LanguageKeyword::inc_post,
             lispb::LanguageKeyword::dec_pre,
-            lispb::LanguageKeyword::dec_post,
             lispb::LanguageKeyword::to_string,
-            lispb::LanguageKeyword::try_parse,
             lispb::LanguageKeyword::to_display_string,
             lispb::LanguageKeyword::to_serialized_string,
             lispb::LanguageKeyword::try_parse_serialized,
@@ -2981,9 +2938,9 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "name\000target-storage\000target-access\000template-parameters\000tooltip\000trailing-"
             "return-type\000unit\000using-declarations\000validation\000validation-"
             "dependencies\000pack\000groups\000contiguous-"
-            "groups\000ordering\000manual\000priority\000auto\000inc-pre\000inc-post\000dec-"
-            "pre\000dec-post\000to-string\000try-parse\000to-display-string\000to-serialized-"
-            "string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
+            "groups\000ordering\000manual\000priority\000auto\000dec-pre\000to-string\000to-"
+            "display-string\000to-serialized-string\000try-parse-"
+            "serialized\000traits\000formatter\000cycle-next\000cycle-"
             "previous\000elements\000bytes\000little\000big\000lsb-first\000msb-"
             "first\000shared\000keyboard-"
             "mouse\000controller\000callback\000existing\000function\000vbox\000hbox\000fill\000par"
@@ -2994,7 +2951,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "e\000integer\000floating-"
             "point\000pointer\000reference\000module\000loc\000method\000left\000right\000top\000bo"
             "ttom\000center\000line-length\000indent-width\000true\000false",
-            std::array<std::uint16_t, 238>{
+            std::array<std::uint16_t, 234>{
                 0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
                 93,   100,  107,  114,  130,  143,  151,  165,  171,  184,  201,  214,  220,  228,
                 240,  249,  254,  269,  276,  283,  290,  303,  310,  317,  323,  332,  338,  345,
@@ -3007,11 +2964,11 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
                 1351, 1363, 1371, 1388, 1396, 1405, 1413, 1422, 1431, 1440, 1455, 1471, 1482, 1493,
                 1501, 1515, 1534, 1541, 1550, 1566, 1573, 1582, 1589, 1594, 1602, 1609, 1613, 1625,
                 1640, 1654, 1674, 1682, 1703, 1708, 1727, 1738, 1762, 1767, 1774, 1792, 1801, 1808,
-                1817, 1822, 1830, 1839, 1847, 1856, 1866, 1876, 1894, 1915, 1936, 1943, 1953, 1964,
-                1979, 1988, 1994, 2001, 2005, 2015, 2025, 2032, 2047, 2058, 2067, 2076, 2085, 2090,
-                2095, 2100, 2107, 2114, 2122, 2129, 2136, 2146, 2152, 2162, 2169, 2179, 2187, 2192,
-                2201, 2208, 2222, 2244, 2256, 2260, 2263, 2272, 2280, 2288, 2294, 2299, 2307, 2322,
-                2330, 2340, 2347, 2351, 2358, 2363, 2369, 2373, 2380, 2387, 2399, 2412, 2417, 2423},
+                1817, 1822, 1830, 1840, 1858, 1879, 1900, 1907, 1917, 1928, 1943, 1952, 1958, 1965,
+                1969, 1979, 1989, 1996, 2011, 2022, 2031, 2040, 2049, 2054, 2059, 2064, 2071, 2078,
+                2086, 2093, 2100, 2110, 2116, 2126, 2133, 2143, 2151, 2156, 2165, 2172, 2186, 2208,
+                2220, 2224, 2227, 2236, 2244, 2252, 2258, 2263, 2271, 2286, 2294, 2304, 2311, 2315,
+                2322, 2327, 2333, 2337, 2344, 2351, 2363, 2376, 2381, 2387},
         },
     },
 };

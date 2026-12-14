@@ -7,13 +7,10 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj::levels {
 using EntityArchetypeUnderlying = std::uint8_t;
@@ -28,17 +25,6 @@ enum class EntityArchetype : EntityArchetypeUnderlying {
 
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_entity_archetype(std::string_view const value) noexcept
-    -> std::optional<EntityArchetype> {
-    std::array<std::string_view, 4> constexpr names{
-        "player-fighter",
-        "capital-ship",
-        "static-turret",
-        "fighter",
-    };
-    return try_parse_enum<EntityArchetype>(value, names);
-}
 
 } // namespace ioj::levels
 

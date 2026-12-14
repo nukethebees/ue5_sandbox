@@ -6,12 +6,9 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj {
 using LevelOutcomeUnderlying = std::uint8_t;
@@ -22,12 +19,6 @@ enum class LevelOutcome : LevelOutcomeUnderlying {
     Defeat,
     Stopped,
 };
-[[nodiscard]] constexpr auto
-    try_parse_serialized_level_outcome(std::string_view const value) noexcept
-    -> std::optional<LevelOutcome> {
-    std::array<std::string_view, 3> constexpr names{"victory", "defeat", "stopped"};
-    return try_parse_enum<LevelOutcome>(value, names);
-}
 
 template <>
 inline constexpr MinMax<LevelOutcome> enum_range<LevelOutcome>{

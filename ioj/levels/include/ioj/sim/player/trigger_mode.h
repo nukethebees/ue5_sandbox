@@ -6,13 +6,10 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj::sim {
 using ShipTriggerModeUnderlying = std::uint8_t;
@@ -26,12 +23,6 @@ enum class ShipTriggerMode : ShipTriggerModeUnderlying {
 
 using ioj::to_serialized_string;
 using ioj::to_string;
-[[nodiscard]] constexpr auto
-    try_parse_serialized_ship_trigger_mode(std::string_view const value) noexcept
-    -> std::optional<ShipTriggerMode> {
-    std::array<std::string_view, 3> constexpr names{"single", "burst3", "full-auto"};
-    return try_parse_enum<ShipTriggerMode>(value, names);
-}
 
 } // namespace ioj::sim
 

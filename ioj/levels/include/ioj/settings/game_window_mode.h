@@ -6,12 +6,9 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
-#include "ioj/parse_enum.h"
 
 #include <array>
 #include <cstdint>
-#include <optional>
-#include <string_view>
 
 namespace ioj {
 using GameWindowModeUnderlying = std::uint8_t;
@@ -22,12 +19,6 @@ enum class GameWindowMode : GameWindowModeUnderlying {
     Borderless,
     Fullscreen,
 };
-[[nodiscard]] constexpr auto
-    try_parse_serialized_game_window_mode(std::string_view const value) noexcept
-    -> std::optional<GameWindowMode> {
-    std::array<std::string_view, 3> constexpr names{"windowed", "borderless", "fullscreen"};
-    return try_parse_enum<GameWindowMode>(value, names);
-}
 
 template <>
 inline constexpr MinMax<GameWindowMode> enum_range<GameWindowMode>{
