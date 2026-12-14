@@ -30,22 +30,22 @@ struct EntityTables {
                           settings::EntityLimits const& limits = {});
 
     auto available(EntityType type, EntityTypeSizes const& issued) const -> std::uint32_t {
-        return std::min(capacities_[type] - sizes_[type],
+        return std::min(concurrent_capacities_[type] - live_counts_[type],
                         entity_lifetime_capacities[type] - issued[type]);
     }
 
-    auto rows() const -> std::span<std::uint32_t const> { return rows_; }
+    auto rows() const -> std::span<std::uint32_t const> { return rows_by_id_; }
     auto rows(EntityType type) const -> std::span<std::uint32_t const> {
         return rows().subspan(entity_identity_offsets[type], entity_lifetime_capacities[type]);
     }
 
-    auto teams(this auto& self) { return self.teams_.values(); }
+    auto teams(this auto& self) { return self.hull_teams_.values(); }
     auto teams(this auto& self, EntityType type) {
         auto const count{is_hull(type) ? entity_lifetime_capacities[type] : 0u};
         return self.teams().subspan(hull_layout.offsets[type], count);
     }
 
-    auto healths(this auto& self) { return self.health_.values(); }
+    auto healths(this auto& self) { return self.hull_health_.values(); }
     auto healths(this auto& self, EntityType type) {
         auto const count{is_hull(type) ? entity_lifetime_capacities[type] : 0u};
         return self.healths().subspan(hull_layout.offsets[type], count);
@@ -54,24 +54,28 @@ struct EntityTables {
 
     auto motion(this auto& self, EntityType type) {
         assert(is_moving(type));
-        return self.motion_.view(self.location_offsets_[type], self.sizes_[type]);
+        return self.motion_.view(self.location_offsets_[type], self.live_counts_[type]);
     }
     auto turning(this auto& self) {
-        return self.turning_.view(0, self.sizes_[EntityType::Fighter]);
+        return self.turning_orientations_.view(0, self.live_counts_[EntityType::Fighter]);
     }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
             return self.motion(type).view_locations().resolve();
         }
         assert(is_stationary(type));
-        return self.stationary_.view(self.location_offsets_[type], self.sizes_[type]).resolve();
+        return self.stationary_locations_
+            .view(self.location_offsets_[type], self.live_counts_[type])
+            .resolve();
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
             return self.turning().view_current().resolve();
         }
         assert(is_fixed_orientation(type));
-        return self.fixed_.view(self.orientation_offsets_[type], self.sizes_[type]).resolve();
+        return self.fixed_orientations_
+            .view(self.orientation_offsets_[type], self.live_counts_[type])
+            .resolve();
     }
     void for_each_motion(this auto& self, auto visit) {
         for (auto const type : entity_type_moving_values) {
@@ -107,17 +111,17 @@ struct EntityTables {
                 std::span<EntityId const> victims,
                 std::pmr::memory_resource& scratch);
 
-    // Aligned tables share live sizes. Offsets select fixed ranges within each allocation.
-    EntityTypeSizes capacities_;
-    EntityTypeSizes sizes_{};
+    // Aligned tables share live counts. Offsets select fixed ranges within each allocation.
+    EntityTypeSizes concurrent_capacities_;
+    EntityTypeSizes live_counts_{};
     EntityTypeSizes location_offsets_{};
     EntityTypeSizes orientation_offsets_{};
     Motion motion_;
-    Vectors3f stationary_;
-    TurningOrientations turning_;
-    Quaternion4fs fixed_;
-    HealthTable health_;
-    TeamTable teams_;
-    std::pmr::vector<std::uint32_t> rows_;
+    Vectors3f stationary_locations_;
+    TurningOrientations turning_orientations_;
+    Quaternion4fs fixed_orientations_;
+    HealthTable hull_health_;
+    TeamTable hull_teams_;
+    std::pmr::vector<std::uint32_t> rows_by_id_;
 };
 } // namespace ioj::sim
