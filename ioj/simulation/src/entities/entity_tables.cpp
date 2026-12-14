@@ -102,7 +102,14 @@ void EntityTables::remove_kind(std::span<EntityId const> victims) {
         auto const moved{dense.back()};
         ids_by_row_.remove_at_swap(Type, row);
         lookup[moved.index()] = row;
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
+#endif
         dense = dense.first(dense.size() - 1);
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
         lookup[id.index()] = missing_row;
     }
 }
