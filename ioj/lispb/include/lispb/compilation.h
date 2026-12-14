@@ -2,9 +2,7 @@
 
 #include <lispb/artifact_id.h>
 
-#include <cstdint>
 #include <filesystem>
-#include <span>
 #include <string>
 #include <vector>
 namespace lispb {
@@ -16,19 +14,14 @@ struct Compilation {
 
     void add_text(std::filesystem::path path, std::string content);
 
-    void add_binary(std::filesystem::path path, std::vector<std::uint8_t> content);
-
     auto path(ArtifactId id) const -> std::filesystem::path const&;
 
     auto text(ArtifactId id) const -> std::string const&;
 
-    auto binary(ArtifactId id) const -> std::span<std::uint8_t const>;
 
   private:
     std::vector<std::filesystem::path> text_paths_;
     std::vector<std::string> text_contents_;
-    std::vector<std::filesystem::path> binary_paths_;
-    std::vector<std::vector<std::uint8_t>> binary_contents_;
 };
 
 }

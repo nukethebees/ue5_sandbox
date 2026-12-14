@@ -10,7 +10,6 @@
 #include <lispb/format_expansion.h>
 #include <lispb/generator.h>
 #include <lispb/language_keyword.h>
-#include <lispb/material_compiler.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
 #include <lispb/schema/declarations/schema_version.h>
@@ -24,7 +23,6 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <lispb/temporary_string_scope.h>
-#include <material_gen/MaterialIR.h>
 
 #include <algorithm>
 #include <array>
@@ -33,7 +31,6 @@
 #include <format>
 #include <map>
 #include <optional>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -135,10 +132,8 @@ void Compiler::reset_compilation() {
     files_.clear();
     kernel_analyses_.clear();
     slate_sources_.clear();
-    material_sources_.clear();
     documentation_records_.clear();
     documentation_path_.clear();
-    materials_.clear();
     slate_ = {};
     kernel_.clear();
     cpp_.clear();
@@ -276,9 +271,6 @@ auto Compiler::analyze(Project const& project,
             syntax.fail(form, "duplicate registry type");
         }
     }
-    auto const material_outputs{project.material_outputs.view().resolve()};
-    auto const material_output_count{material_outputs.num()};
-    std::set<StringId> material_names;
     std::vector<std::string> schema_owners;
     for (auto declaration : selected.declarations) {
         auto const& path{project.source(declaration.module)};
@@ -325,51 +317,6 @@ auto Compiler::analyze(Project const& project,
                 declarations_.push_back({*kind, slate_sources_.size(), owner});
                 slate_sources_.push_back(input.generic_string());
                 break;
-            case LanguageKeyword::material: {
-                if (syntax.children(form).size() < 2) {
-                    syntax.fail(form, "expected material name");
-                }
-                auto name{syntax.identifier(syntax.child(form, 1), "material name")};
-                if (!material_names.insert(name).second) {
-                    syntax.fail(form,
-                                std::format("duplicate material declaration '{}'",
-                                            syntax.strings().view(name)));
-                }
-                std::filesystem::path destination{std::string{syntax.strings().view(name)} +
-                                                  ".smat"};
-                for (std::uint32_t i{}; i < material_output_count; ++i) {
-                    if (material_outputs.names()[i] != name) {
-                        continue;
-                    }
-                    auto const owner_module{material_outputs.targets()[i]};
-                    if (owner_module == target || owner_module == declaration.module) {
-                        destination = project.strings().view(material_outputs.paths()[i]);
-                        if (owner_module == target) {
-                            break;
-                        }
-                    }
-                }
-                materials_.push_back(analyze_material_declaration(
-                    syntax, file, form, compilation, path, project.unreal_project_root));
-                declarations_.push_back({*kind, material_sources_.size(), owner});
-                material_sources_.push_back({
-                    file,
-                    path.lexically_relative(project.unreal_project_root).generic_string(),
-                    project.imports(declaration.module).empty()
-                        ? MaterialHashSource::source_text
-                        : MaterialHashSource::imported_graph,
-                    std::move(destination),
-                });
-                break;
-            }
-        }
-    }
-    for (std::uint32_t i{}; i < material_output_count; ++i) {
-        if (material_outputs.targets()[i] == target &&
-            !material_names.contains(material_outputs.names()[i])) {
-            throw std::invalid_argument{
-                std::format("no material declaration for artifact '{}'",
-                            project.strings().view(material_outputs.paths()[i]))};
         }
     }
 
@@ -441,14 +388,11 @@ void Compiler::lower() {
                     lispb::cpp::lower_schema_module(
                         cpp_, manifest_, types_, manifest_.modules[declaration.index])));
                 break;
-            case LanguageKeyword::material:
-                lowered_.push_back({ArtifactKind::binary, declaration.index, owner});
-                break;
             default:
                 std::unreachable();
         }
         for (auto index{first}; index < files_.size(); ++index) {
-            lowered_.push_back({ArtifactKind::text, index, owner});
+            lowered_.push_back({index, owner});
         }
     }
     stage_ = Stage::lowered;
@@ -463,19 +407,8 @@ auto Compiler::generate() -> CompiledTarget& {
     lispb::cpp::format_files(rendered, output_.publication.path_base);
     Compilation compilation;
     for (auto const& artifact : lowered_) {
-        if (artifact.kind == ArtifactKind::binary) {
-            auto const& source{material_sources_[artifact.index]};
-            generate_material(materials_[artifact.index],
-                              storage_.strings,
-                              compilation,
-                              storage_.sources.text(source.file),
-                              source.path,
-                              source.destination,
-                              source.hash_source);
-        } else {
-            auto& file{rendered[artifact.index]};
-            compilation.add_text(std::move(file.path), std::move(file.content));
-        }
+        auto& file{rendered[artifact.index]};
+        compilation.add_text(std::move(file.path), std::move(file.content));
         compilation.owners.push_back(declarations_[artifact.declaration].owner);
     }
     if (!documentation_path_.empty()) {
@@ -493,16 +426,6 @@ auto Compiler::compile(Project const& project,
     analyze(project, target, build_root);
     lower();
     return generate();
-}
-
-auto Compiler::dump_material(Project const& project,
-                             ProjectModuleId const target,
-                             std::filesystem::path const& build_root) -> std::string {
-    analyze(project, target, build_root);
-    if (materials_.size() != 1) {
-        throw std::invalid_argument{"dump-ir requires exactly one material declaration"};
-    }
-    return dump_material_ir(materials_.front(), storage_.strings);
 }
 
 auto Compiler::expand(Project const& project, ProjectModuleId const target) -> std::string {

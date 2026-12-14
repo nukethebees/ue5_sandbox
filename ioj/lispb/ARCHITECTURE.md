@@ -6,8 +6,8 @@ flowchart LR
     Tokens --> Parser --> AST["Syntax forms"]
     AST --> Evaluator --> Declarations["Expanded declarations and bindings"]
     Declarations --> Analysis["Semantic analysis"] --> Models["Validated domain models"]
-    Models --> Lowering --> IR["C++ files and material graphs"]
-    IR --> Generation --> Artifacts["Text and binary artifacts"]
+    Models --> Lowering --> IR["C++ files"]
+    IR --> Generation --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
     Artifacts --> Publication["Publish files and update inventories"]
 ```
@@ -18,8 +18,8 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Evaluation | Own binding resolution, evaluation and macro expansion. Expansion uses the parser's typed representation and preserves provenance. |
 | Analysis | Interpret evaluated declarations and validate domain models for the complete selected entry before lowering. Domain forms belong here. |
-| Lowering | Construct target IR; materials already have the validated graph needed by the binary writer. |
-| Generation | Render IR to text/binary; own C++ literal syntax and suffixes. |
+| Lowering | Construct target IR. |
+| Generation | Render IR to text; own C++ literal syntax and suffixes. |
 | Publication | Own destination files, comparison and inventories, recording defining declarations and selecting entries so shared outputs survive partial rebuilds. |
 
 ## Domain models and outputs
@@ -31,14 +31,10 @@ flowchart LR
     D --> S[Resolved schema types]
     D --> K[Kernel operations and variants]
     D --> W[Widget document]
-    D --> N[Checked node construction]
-    N --> V[Cross-graph validation]
-    V --> M[ValidatedMaterial]
     S --> C[Typed C++ IR]
     K --> C
     W --> C
     C --> R[C++ source]
-    M --> B[Compiled material binary]
 ```
 
 Pass typed values/handles without repeating earlier stages. Never reinterpret numeric spelling downstream;
@@ -69,12 +65,6 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
   and metadata-owned property names remain strings. Packed declaration, module and operation handles
   store keyword tags with compile-time checks that their allowed values fit eight bits.
-* Material factories establish node invariants and return the first error through explicit results.
-  Finalization checks cross-graph relationships once and produces an owning `ValidatedMaterial`.
-  Serialization and emission consume const validated graphs with explicit string storage. Binding
-  names belong to the analyzer; named input types are derived from their edges.
-* Material artifact version 8 stores keywords as little-endian 16-bit values and only active node
-  and parameter payloads. Keyword assignments remain stable; removed values leave holes.
 * Emit compiler-owned symbols through typed CppIR and its scope-aware renderer. Do not bypass resolution
   with qualified names in text or local namespace stripping. Opaque text is for authored C++ or syntax
   the IR cannot express.

@@ -4,7 +4,7 @@ Run `coj format --changed` for working-tree changes or `cmake --workflow --prese
 
 Use `lispb fmt <path>` for standalone sources, `lispb fmt cpp <path>` for C++ raw strings with the `lispb` delimiter, or `lispb fmt all <path>` for both. Directories are recursive. Add `--check` to list files needing formatting without writing them. A wrapped import keeps the provider on the opening line and places each imported name on its own continuation line. The formatter reads `.lispb-format` in the working directory and defaults to 100 columns and two-space indentation.
 
-# Generate code and assets
+# Generate code
 
 Edit the inputs named in the [project manifest](../../lispb/project.lispb). From a prepared worktree, regenerate committed C++ and check for stale output:
 
@@ -23,13 +23,10 @@ Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry modul
 |---|---|
 | `--expand` | Print expanded LispB forms. |
 | `--validate` | Analyze the entry and its dependencies. |
-| `--dump-ir` | Analyze the entry and print its material graph. Requires exactly one material. |
 | `--check` | Lower and generate the analyzed entry, then compare its artifacts and inventory with disk. |
 | `--compile` | Lower and generate the analyzed entry, then publish its artifacts and update the inventory. |
 
 Immutable `(define name expression)` bindings allow forward references. Imported macros use their defining file's private bindings. Quoted values remain syntax until a macro produces a declaration.
-
-Each material defaults to a file named after its declaration with the `.smat` extension. An entry can specify `:material-artifacts ((M_Example "Example.smat"))` to choose another output path. The Unreal MaterialSynth commandlet consumes the binary to validate or build the material asset.
 
 ### Values and quotation
 
@@ -57,7 +54,7 @@ Quote returns its operand as syntax. Quasiquote preserves a template and evaluat
 (expression `(/ (- lhs rhs) ,(* 2 4)))
 ```
 
-Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. Kernel expression operands, material bindings and material outputs evaluate their argument in LispB. Quote or quasiquote supplies syntax for target analysis. For record initializers and function parameter defaults, use a LispB scalar or a tagged C++ fragment such as `#cpp{Vector3::zero()}cpp#`. Use `#cpp{}cpp#` for empty member value-initialization. A quoted string is a string value. Scheme defaults accept the same scalars and `#s7{…}s7#` for authored Scheme.
+Here LispB computes the divisor 8. The kernel handler lowers subtraction and division for execution on kernel operands. Kernel expression operands evaluate their argument in LispB. Quote or quasiquote supplies syntax for target analysis. For record initializers and function parameter defaults, use a LispB scalar or a tagged C++ fragment such as `#cpp{Vector3::zero()}cpp#`. Use `#cpp{}cpp#` for empty member value-initialization. A quoted string is a string value. Scheme defaults accept the same scalars and `#s7{…}s7#` for authored Scheme.
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
@@ -71,7 +68,6 @@ Execution currently uses a tree walk. Template macros receive unevaluated forms.
 | Schema | Define a logical type. Add `(projections (cpp))` for an owning C++ type. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb) · [External scalar registry](../../lispb/schema/types.lispb) |
 | Kernel | Declare operations, operand storage, type sets, and aliasing in a [kernel module](kernel/tests/kernels.lispb). |
 | Slate | Declare the static widget tree and slots. Keep dynamic state and event handling in the host. |
-| Material | Edit the [source graph](../../unreal/Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb). For UI glow, run `coj unreal generate-ui-glow-material`. See `coj unreal --help` for other assets. |
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 

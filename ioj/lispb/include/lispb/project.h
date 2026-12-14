@@ -29,11 +29,9 @@ class Project {
     auto operator=(Project&&) noexcept -> Project& = default;
 
     std::vector<std::filesystem::path> dependencies;
-    MaterialOutputs material_outputs;
     DocumentationOutputs documentation;
     std::vector<StringId> documentation_roots;
     std::filesystem::path root;
-    std::filesystem::path unreal_project_root;
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
     [[nodiscard]] auto find_module(std::string_view name) const -> std::optional<ProjectModuleId>;
     auto module_count() const -> std::size_t { return modules_.num(); }

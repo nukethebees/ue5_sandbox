@@ -12,7 +12,6 @@ target_sources(lispb-compiler
     src/kernel/file_lowering.cpp
     src/kernel/test_renderer.cpp
     src/kernel/validation.cpp
-    material/src/CompiledMaterial.cpp
     src/strings.cpp
     src/ast/cpp_declaration_id.cpp
     src/ast/cpp_files.cpp
@@ -143,17 +142,6 @@ lispb_unity_group(sources
   src/syntax/sources.cpp
   src/syntax/syntax.cpp
 )
-set(material_sources
-  material/src/MaterialIR.cpp
-  material/src/Nodes.cpp
-  material/src/Parameters.cpp
-  material/src/SourceHash.cpp
-  material/src/ValueType.cpp
-)
-lispb_unity_group(material
-  ${material_sources}
-  src/material_analysis.cpp
-)
 lispb_unity_group(slate
   src/slate/document.cpp
   src/slate/semantic_analysis.cpp
@@ -166,7 +154,6 @@ lispb_unity_group(project
 )
 lispb_unity_group(driver
   src/compiler.cpp
-  src/material_compiler.cpp
 )
 lispb_unity_group(publication
   src/compilation.cpp
@@ -181,7 +168,6 @@ target_compile_definitions(lispb-compiler
 target_include_directories(lispb-compiler
   PUBLIC
     include
-    material/include
 )
 target_link_libraries(lispb-compiler
   PUBLIC
@@ -247,7 +233,6 @@ target_link_libraries(lispb-syntax-tests PRIVATE
 ioj_enable_warnings(lispb-syntax-tests CODEGEN)
 add_test(NAME LispbSyntaxTests COMMAND lispb-syntax-tests)
 set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;ioj;codegen")
-add_subdirectory(material)
 
 include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
 add_custom_target(lispb DEPENDS lispb-executable)
@@ -359,7 +344,6 @@ target_sources(codegen-tests
 add_dependencies(codegen-tests
   codegen-generated-tests
   lispb-syntax-tests
-  material-gen-tests
 )
 target_link_libraries(codegen-tests PRIVATE
   lispb-compiler
@@ -464,7 +448,7 @@ set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
 )
 
 set(code_modules
-  compiler-ir compiler-schema project-schema material-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
+  compiler-ir compiler-schema project-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
 )
 lispb_add_manifest_target(generate-code compile ${code_modules})
 lispb_add_manifest_target(check-generated-code check ${code_modules})

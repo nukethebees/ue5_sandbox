@@ -99,7 +99,7 @@ class FormatterTests(unittest.TestCase):
     def test_expanded_syntax_is_equivalent(self):
         project = self.root / "project.lispb"
         project.write_text('(lispb-project :language-version 2 :project-root "." '
-                           ':unreal-project-root "." (module widgets "widgets.lispb" '
+                           '(module widgets "widgets.lispb" '
                            ':output-root (build-path "generated")))')
         source = self.root / "widgets.lispb"
         source.write_text('(widget-library Test::Widgets (function  empty (params) '

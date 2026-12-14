@@ -7,7 +7,6 @@
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
-#include <material_gen/CompiledMaterial.h>
 
 #include <gtest/gtest.h>
 
@@ -62,8 +61,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     files.write("mixed.lispb", R"(
         (import macros keep)
         (keep (schema values :header "Values.h" (record Value (projections (cpp)))))
-        (keep (material M_Test (asset "/Game/Generated/Materials/M_Test") (domain ui) (blend additive)
-          (emissive '(float3 1 1 1))))
+        (keep (schema other :header "Other.h" (record Other (projections (cpp)))))
     )");
 
     Compiler compiler;
@@ -79,22 +77,18 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(publish(output.compilation, output.publication), 0);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
-    auto bytes{files.read("generated/M_Test.smat")};
-    auto material{material_synth::deserialize(
-        {reinterpret_cast<std::uint8_t const*>(bytes.data()), bytes.size()})};
-    ASSERT_TRUE(material.has_value());
-    EXPECT_EQ(material->strings().view(material->material().get().settings.name), "M_Test");
+    EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
     compiler.lower();
     compiler.generate();
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(compare_artifacts(output.compilation, output.publication), 0);
 
     output.publication.output_root = files.path("collision");
-    output.compilation.add_binary("Values.h", {});
+    output.compilation.add_text("Values.h", {});
     EXPECT_THROW(static_cast<void>(publish(output.compilation, output.publication)),
                  std::invalid_argument);
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
-    EXPECT_FALSE(std::filesystem::exists(files.path("collision/M_Test.smat")));
+    EXPECT_FALSE(std::filesystem::exists(files.path("collision/Other.h")));
 }
 
 }

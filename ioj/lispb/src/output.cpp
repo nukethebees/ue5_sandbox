@@ -1,7 +1,6 @@
 #include <lispb/output.h>
 
 #include <lispb/artifact_id.h>
-#include <lispb/artifact_kind.h>
 #include <lispb/compilation.h>
 #include <lispb/path_utils.h>
 #include <lispb/publication_options.h>
@@ -326,16 +325,6 @@ auto is_generated_file(std::filesystem::path const& path) -> bool {
 
 } // namespace
 
-static auto artifact_content(Compilation const& compilation, ArtifactId id) -> std::string_view {
-    if (id.kind() == ArtifactKind::text) {
-        return compilation.text(id);
-    }
-    auto bytes{compilation.binary(id)};
-    return bytes.empty()
-             ? std::string_view{}
-             : std::string_view{reinterpret_cast<char const*>(bytes.data()), bytes.size()};
-}
-
 struct PublicationChanges {
     std::vector<ArtifactId> outdated;
     std::vector<std::string> orphans;
@@ -417,7 +406,7 @@ static auto compare_outputs(Compilation const& compilation, PublicationOptions c
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
         auto destination{output_root / relative};
         auto current{read_file(destination)};
-        auto content{artifact_content(compilation, id)};
+        auto const& content{compilation.text(id)};
         if (!current || *current != content) {
             changes.outdated.push_back(id);
         }
@@ -456,7 +445,7 @@ auto publish(Compilation const& compilation, PublicationOptions const& options) 
     auto changes{compare_outputs(compilation, options)};
     for (auto id : changes.outdated) {
         auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
-        write_file_atomically(root / relative, artifact_content(compilation, id), root);
+        write_file_atomically(root / relative, compilation.text(id), root);
     }
     for (auto const& path : changes.orphans) {
         std::filesystem::remove(root / path);

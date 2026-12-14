@@ -17,7 +17,6 @@
 #include <filesystem>
 #include <format>
 #include <optional>
-#include <set>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -90,12 +89,6 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
     project.root = (project_path.parent_path() /
                     syntax_.text(project_fields.required(P::project_root), "project root"))
                        .lexically_normal();
-    auto const unreal_root{project_fields.optional(P::unreal_project_root)};
-    project.unreal_project_root =
-        unreal_root
-            ? (project.root / syntax_.text(*unreal_root, "Unreal project root")).lexically_normal()
-            : project.root;
-
     std::optional<DiagnosticId> first_error;
     for (auto const declaration : project_fields.declarations()) {
         try {
@@ -133,23 +126,6 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
                 project.documentation.add(
                     target, syntax_.text_id(parts[0], "documentation path"), range);
                 project.documentation_roots.append_range(roots);
-            }
-            if (auto outputs{fields.optional(P::material_artifacts)}) {
-                if (!syntax_.is_list(*outputs)) {
-                    syntax_.fail(*outputs, "expected a list of material outputs");
-                }
-                std::set<StringId> names;
-                for (auto entry : syntax_.children(*outputs)) {
-                    if (syntax_.children(entry).size() != 2) {
-                        syntax_.fail(entry, "expected (material-name artifact-path)");
-                    }
-                    auto const name{syntax_.identifier(syntax_.child(entry, 0), "material name")};
-                    if (!names.insert(name).second) {
-                        syntax_.fail(entry, "duplicate material output setting");
-                    }
-                    project.material_outputs.add(
-                        target, name, syntax_.text_id(syntax_.child(entry, 1), "artifact path"));
-                }
             }
         } catch (std::invalid_argument const& error) {
             syntax_.fail(declaration, error.what());

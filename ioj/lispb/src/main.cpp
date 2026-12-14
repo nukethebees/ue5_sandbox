@@ -24,7 +24,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-enum class Action : std::uint8_t { generate, check, validate, expand, dump_ir };
+enum class Action : std::uint8_t { generate, check, validate, expand };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -43,7 +43,7 @@ struct Arguments {
 
 void print_usage(std::FILE* stream) {
     std::print(stream,
-               "usage: lispb <project.lispb> --<compile|check|validate|expand|dump-ir> <module> "
+               "usage: lispb <project.lispb> --<compile|check|validate|expand> <module> "
                "[--build-root <directory>] [--depfile <file>]\n");
     std::print(stream, "usage: lispb fmt [cpp|all] [--check] <path>\n");
 }
@@ -60,9 +60,6 @@ auto parse_action(std::string_view const value) -> Action {
     }
     if (value == "--expand") {
         return Action::expand;
-    }
-    if (value == "--dump-ir") {
-        return Action::dump_ir;
     }
     throw std::invalid_argument{std::format("Unknown action: {}", value)};
 }
@@ -125,10 +122,6 @@ auto main(int const argc, char const* const* const argv) -> int {
         }
 
         auto const build_root{fs::absolute(arguments.build_root).lexically_normal()};
-        if (arguments.action == Action::dump_ir) {
-            std::print("{}", compiler.dump_material(project, target, build_root));
-            return 0;
-        }
 
         compiler.analyze(project, target, build_root);
         if (arguments.action == Action::validate) {
