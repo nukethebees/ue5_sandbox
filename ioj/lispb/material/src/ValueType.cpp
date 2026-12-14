@@ -1,10 +1,22 @@
 #include <lispb/language_keyword.h>
 #include <material_gen/material_type_rules.h>
 
+#include <array>
 #include <cstddef>
 #include <optional>
 
 namespace material_synth {
+
+auto numeric_type(std::size_t components) -> std::optional<lispb::LanguageKeyword> {
+    static constexpr std::array types{lispb::LanguageKeyword::float_,
+                                      lispb::LanguageKeyword::float2,
+                                      lispb::LanguageKeyword::float3,
+                                      lispb::LanguageKeyword::float4};
+    if (components == 0 || components > types.size()) {
+        return std::nullopt;
+    }
+    return types[components - 1];
+}
 
 auto promote_value_types(lispb::LanguageKeyword const left, lispb::LanguageKeyword const right)
     -> std::optional<lispb::LanguageKeyword> {

@@ -8,7 +8,7 @@
 #include <material_gen/Parameters.h>
 
 #include <expected>
-#include <string_view>
+#include <utility>
 #include <vector>
 namespace lispb {
 class Strings;
@@ -17,21 +17,24 @@ class Strings;
 namespace material_synth {
 
 struct MaterialIR {
-    explicit MaterialIR(lispb::Strings& storage)
-        : strings{&storage} {}
-
-    // The compiler or decoded artifact owns the backing text for this graph.
-    lispb::Strings* strings;
     MaterialSettings settings;
     Parameters parameters;
     Nodes nodes;
     OutputNodes outputs;
     std::vector<lispb::StringId> texture_dependencies;
-
-    auto text(lispb::StringId id) const -> std::string_view;
-    auto intern(std::string_view value) -> lispb::StringId;
 };
 
-auto validate(MaterialIR const& material) -> std::expected<void, Diagnostic>;
+class ValidatedMaterial {
+  public:
+    static auto try_make(MaterialIR material, lispb::Strings const& strings)
+        -> std::expected<ValidatedMaterial, Diagnostic>;
+    auto get() const -> MaterialIR const& { return material_; }
+
+  private:
+    explicit ValidatedMaterial(MaterialIR material)
+        : material_{std::move(material)} {}
+
+    MaterialIR material_;
+};
 
 }

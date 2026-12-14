@@ -144,7 +144,6 @@ lispb_unity_group(sources
   src/syntax/syntax.cpp
 )
 set(material_sources
-  material/src/CustomInputs.cpp
   material/src/MaterialIR.cpp
   material/src/Nodes.cpp
   material/src/Parameters.cpp

@@ -3,7 +3,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <material_gen/Constants.h>
-#include <material_gen/CustomInputs.h>
 #include <material_gen/Customs.h>
 #include <material_gen/Indices.h>
 #include <material_gen/NodeKind.h>
@@ -16,18 +15,30 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <ranges>
 #include <span>
+#include <string_view>
 #include <vector>
+
+namespace lispb {
+class Strings;
+}
+
 namespace material_synth {
+
+using NodeResult = std::expected<NodeHandle, std::string_view>;
+
+struct NamedInput {
+    lispb::StringId name;
+    lispb::LanguageKeyword declared_type;
+    NodeHandle node;
+};
 
 class Nodes {
   public:
-    CustomInputs input_declarations;
-    auto add(NodeKind kind,
-             lispb::LanguageKeyword type,
-             SourceSpan span,
-             std::span<NodeHandle const> inputs = {}) -> NodeHandle;
+    auto add_expression(NodeKind kind, SourceSpan span, std::span<NodeHandle const> inputs = {})
+        -> NodeResult;
     auto size() const -> std::size_t { return kinds_.size(); }
     auto kind(NodeHandle node) const -> NodeKind { return kinds_[node.value]; }
     auto type(NodeHandle node) const -> lispb::LanguageKeyword { return types_[node.value]; }
@@ -35,12 +46,11 @@ class Nodes {
     auto inputs(NodeHandle node) const -> std::span<NodeHandle const>;
     auto constant(NodeHandle node, std::size_t component) const -> double;
     auto texture_sampler_type(NodeHandle node) const -> lispb::LanguageKeyword;
-    auto custom_inputs(NodeHandle node) const -> std::span<CustomInputId const>;
+    auto input_names(NodeHandle node) const -> std::span<lispb::StringId const>;
     auto handles() const {
         return std::views::iota(std::uint32_t{}, static_cast<std::uint32_t>(size())) |
                std::views::transform([](std::uint32_t index) { return NodeHandle{index}; });
     }
-    auto component_count(NodeHandle node) const -> std::uint8_t;
     auto parameter(NodeHandle node) const -> ParameterId;
     auto coordinate_index(NodeHandle node) const -> unsigned;
     auto instance_data_index(NodeHandle node) const -> unsigned;
@@ -53,82 +63,60 @@ class Nodes {
     auto scene_texture(NodeHandle node) const -> lispb::LanguageKeyword;
     auto shader_path(NodeHandle node) const -> lispb::StringId;
     auto shader_function(NodeHandle node) const -> lispb::StringId;
-    auto add_constant(lispb::LanguageKeyword type,
-                      SourceSpan span,
-                      std::span<NodeHandle const> inputs,
-                      std::span<double const> values) -> NodeHandle;
+    auto add_constant(SourceSpan span, std::span<double const> values) -> NodeResult;
     auto add_parameter(lispb::LanguageKeyword type,
                        SourceSpan span,
-                       std::span<NodeHandle const> inputs,
                        ParameterId index,
-                       lispb::LanguageKeyword sampler) -> NodeHandle;
-    auto add_texture_coordinate(lispb::LanguageKeyword type,
-                                SourceSpan span,
-                                std::span<NodeHandle const> inputs,
-                                unsigned index) -> NodeHandle;
-    auto add_per_instance_custom_data(lispb::LanguageKeyword type,
-                                      SourceSpan span,
-                                      std::span<NodeHandle const> inputs,
-                                      unsigned index) -> NodeHandle;
-    auto add_sample(lispb::LanguageKeyword type,
-                    SourceSpan span,
-                    std::span<NodeHandle const> inputs,
-                    lispb::LanguageKeyword sampler) -> NodeHandle;
-    auto add_custom(lispb::LanguageKeyword type,
-                    SourceSpan span,
-                    std::span<NodeHandle const> inputs,
-                    lispb::StringId description,
-                    lispb::StringId code,
-                    std::span<CustomInputId const> custom_inputs) -> NodeHandle;
-    auto add_texture_object(lispb::LanguageKeyword type,
+                       lispb::LanguageKeyword sampler) -> NodeResult;
+    auto add_texture_coordinate(SourceSpan span, std::uint64_t index) -> NodeResult;
+    auto add_per_instance_custom_data(SourceSpan span, std::uint64_t index) -> NodeResult;
+    auto add_texture_object(lispb::Strings const& strings,
                             SourceSpan span,
-                            std::span<NodeHandle const> inputs,
                             lispb::StringId path,
-                            lispb::LanguageKeyword sampler) -> NodeHandle;
-    auto add_component_mask(lispb::LanguageKeyword type,
+                            lispb::LanguageKeyword sampler) -> NodeResult;
+    auto add_component_mask(lispb::Strings const& strings,
                             SourceSpan span,
-                            std::span<NodeHandle const> inputs,
-                            lispb::StringId mask) -> NodeHandle;
-    auto add_transform_position(lispb::LanguageKeyword type,
-                                SourceSpan span,
-                                std::span<NodeHandle const> inputs,
+                            NodeHandle input,
+                            lispb::StringId mask) -> NodeResult;
+    auto add_transform_position(SourceSpan span,
+                                NodeHandle input,
                                 lispb::LanguageKeyword source,
-                                lispb::LanguageKeyword destination) -> NodeHandle;
-    auto add_scene_texture(lispb::LanguageKeyword type,
-                           SourceSpan span,
-                           std::span<NodeHandle const> inputs,
-                           lispb::LanguageKeyword texture) -> NodeHandle;
-    auto add_shader_call(lispb::LanguageKeyword type,
+                                lispb::LanguageKeyword destination) -> NodeResult;
+    auto add_scene_texture(SourceSpan span, lispb::LanguageKeyword texture) -> NodeResult;
+    auto add_custom(lispb::Strings const& strings,
+                    lispb::LanguageKeyword type,
+                    SourceSpan span,
+                    std::span<NamedInput const> inputs,
+                    lispb::StringId description,
+                    lispb::StringId code) -> NodeResult;
+    auto add_shader_call(lispb::Strings const& strings,
+                         lispb::LanguageKeyword type,
                          SourceSpan span,
-                         std::span<NodeHandle const> inputs,
+                         std::span<NamedInput const> inputs,
                          lispb::StringId path,
-                         lispb::StringId function,
-                         std::span<CustomInputId const> custom_inputs) -> NodeHandle;
+                         lispb::StringId function) -> NodeResult;
   private:
     auto append(NodeKind kind,
                 lispb::LanguageKeyword type,
                 SourceSpan span,
                 std::span<NodeHandle const> inputs,
                 std::uint32_t payload) -> NodeHandle;
-    auto save_custom_inputs(std::span<CustomInputId const> values) -> NodeRange;
+    auto named_edges(lispb::Strings const& strings, std::span<NamedInput const> inputs) const
+        -> std::expected<std::vector<NodeHandle>, std::string_view>;
+    auto save_input_names(std::span<NamedInput const> inputs) -> std::uint32_t;
     std::vector<NodeKind> kinds_;
     std::vector<lispb::LanguageKeyword> types_;
     std::vector<SourceSpan> spans_;
     std::vector<NodeRange> input_ranges_;
     std::vector<std::uint32_t> payloads_;
     std::vector<NodeHandle> inputs_;
-    std::vector<CustomInputId> custom_inputs_;
+    std::vector<lispb::StringId> input_names_;
 
     Constants constants_;
     ParameterReferences parameters_;
-    std::vector<unsigned> coordinate_indices_;
-    std::vector<unsigned> instance_data_indices_;
-    std::vector<lispb::LanguageKeyword> sample_samplers_;
     Customs customs_;
     Textures textures_;
-    std::vector<lispb::StringId> component_masks_;
     Transforms transforms_;
-    std::vector<lispb::LanguageKeyword> scene_textures_;
     ShaderCalls shader_calls_;
 };
 
