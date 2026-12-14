@@ -5,8 +5,8 @@
 #include <lispb/compilation.h>
 #include <lispb/language_keyword.h>
 #include <lispb/material_analysis.h>
+#include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <material_gen/CompiledMaterial.h>
 #include <material_gen/Diagnostic.h>
@@ -109,38 +109,40 @@ auto resolve_shader_include(ProjectResolver& resolver, std::string_view const re
 auto analyze_material(lispb::Syntax& syntax,
                       lispb::SourceFileId source,
                       lispb::FormId const declaration,
-                      ProjectResolver& resolver,
-                      material_synth::MaterialIR& material)
-    -> std::expected<void, material_synth::Diagnostic> {
+                      ProjectResolver& resolver)
+    -> std::expected<material_synth::ValidatedMaterial, material_synth::Diagnostic> {
     auto analysis{material_synth::analyze_declaration(
-        syntax, source, declaration, {&resolver, resolve_texture}, material)};
+        syntax, source, declaration, {&resolver, resolve_texture})};
     if (!analysis) {
         return analysis;
     }
 
-    auto const& nodes{material.nodes};
+    auto const& nodes{analysis->get().nodes};
+    auto const& strings{syntax.strings()};
     for (auto const node : nodes.handles()) {
         if (nodes.kind(node) != material_synth::NodeKind::shader_call) {
             continue;
         }
-        auto const requested{material.text(nodes.shader_path(node))};
+        auto const requested{strings.view(nodes.shader_path(node))};
         if (!resolve_shader_include(resolver, requested)) {
             auto const span{nodes.span(node)};
             return std::unexpected{material_synth::Diagnostic{
-                std::string{material.text(span.path)},
+                std::string{strings.view(span.path)},
                 span.line,
                 span.column,
                 std::format("unresolved shader include '{}'", requested)}};
         }
     }
-    return {};
+    return analysis;
 }
 
 } // namespace
 
-auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std::string {
+auto lispb::dump_material_ir(material_synth::ValidatedMaterial const& validated,
+                             Strings const& strings) -> std::string {
     std::string result;
     ioj::FormatWriter write{std::back_inserter(result)};
+    auto const& material{validated.get()};
     auto const& settings{material.settings};
     auto const& parameters{material.parameters};
     auto const& nodes{material.nodes};
@@ -159,8 +161,8 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
     write("material {}\nasset {}\ndomain {}\nblend {}\nshading {}\n"
           "two-sided {:d}\ndisable-depth-test {:d}\nused-with-instanced-static-meshes {:d}\n"
           "used-with-particle-sprites {:d}\nadopt-existing {:d}\nopacity-mask-clip {:.6g}\n",
-          material.text(settings.name),
-          material.text(settings.package_path),
+          strings.view(settings.name),
+          strings.view(settings.package_path),
           to_serialized_string(settings.domain),
           to_serialized_string(settings.blend_mode),
           to_serialized_string(settings.shading_model),
@@ -177,12 +179,12 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
         auto const type{parameters.type[index]};
         write("  [{}] {} {} node={}",
               index,
-              material.text(parameters.name[index]),
+              strings.view(parameters.name[index]),
               to_serialized_string(type),
               parameters.node[index].value);
         if (type == lispb::LanguageKeyword::texture) {
             write(" default={} sampler={}",
-                  material.text(parameters.texture_path[index]),
+                  strings.view(parameters.texture_path[index]),
                   to_serialized_string(parameters.texture_sampler_type[index]));
         } else {
             result += " default=[";
@@ -201,19 +203,18 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
     for (auto const node : nodes.handles()) {
         auto const index{node.value};
         auto const kind{nodes.kind(node)};
+        auto const type{nodes.type(node)};
         auto const inputs{nodes.inputs(node)};
         auto const input_count{inputs.size()};
-        write("  [{}] {} {} inputs=",
-              index,
-              to_serialized_string(kind),
-              to_serialized_string(nodes.type(node)));
+        write(
+            "  [{}] {} {} inputs=", index, to_serialized_string(kind), to_serialized_string(type));
         for (std::size_t input{}; input < input_count; ++input) {
             write("{}{}", input == 0 ? "[" : ",", inputs[input].value);
         }
         result += inputs.empty() ? "[]" : "]";
         if (kind == material_synth::NodeKind::constant) {
             result += " value=[";
-            auto const component_count{nodes.component_count(node)};
+            auto const component_count{material_synth::component_count(type)};
             for (std::size_t component{}; component < component_count; ++component) {
                 write("{}{:.6g}", component == 0 ? "" : ",", nodes.constant(node, component));
             }
@@ -226,31 +227,30 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
             write(" data-index={}", nodes.instance_data_index(node));
         } else if (kind == material_synth::NodeKind::custom) {
             result += " description=";
-            quoted(material.text(nodes.description(node)));
+            quoted(strings.view(nodes.description(node)));
             result += " code=";
-            quoted(material.text(nodes.code(node)));
+            quoted(strings.view(nodes.code(node)));
         } else if (kind == material_synth::NodeKind::texture_object) {
             result += " texture=";
-            quoted(material.text(nodes.texture_path(node)));
+            quoted(strings.view(nodes.texture_path(node)));
         } else if (kind == material_synth::NodeKind::component_mask) {
-            write(" mask={}", material.text(nodes.component_mask(node)));
+            write(" mask={}", strings.view(nodes.component_mask(node)));
         } else if (kind == material_synth::NodeKind::shader_call) {
             result += " include=";
-            quoted(material.text(nodes.shader_path(node)));
-            write(" function={}", material.text(nodes.shader_function(node)));
+            quoted(strings.view(nodes.shader_path(node)));
+            write(" function={}", strings.view(nodes.shader_function(node)));
         }
         auto const span{nodes.span(node)};
-        write(" @ {}:{}:{}\n", material.text(span.path), span.line, span.column);
+        write(" @ {}:{}:{}\n", strings.view(span.path), span.line, span.column);
         if (kind == material_synth::NodeKind::custom ||
             kind == material_synth::NodeKind::shader_call) {
-            auto const custom_inputs{nodes.custom_inputs(node)};
-            auto const custom_input_count{custom_inputs.size()};
-            for (std::size_t input{}; input < custom_input_count; ++input) {
-                auto const custom_input{custom_inputs[input]};
+            auto const names{nodes.input_names(node)};
+            for (std::size_t input{}; input < input_count; ++input) {
+                auto const edge{inputs[input]};
                 write("    custom-input {} {} node={}\n",
-                      material.text(nodes.input_declarations.name[custom_input.value]),
-                      to_serialized_string(nodes.input_declarations.type[custom_input.value]),
-                      inputs[input].value);
+                      strings.view(names[input]),
+                      to_serialized_string(nodes.type(edge)),
+                      edge.value);
             }
         }
     }
@@ -261,22 +261,22 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
               outputs.node[output.value].value);
     }
     for (auto const& dependency : material.texture_dependencies) {
-        write("texture {}\n", material.text(dependency));
+        write("texture {}\n", strings.view(dependency));
     }
     return result;
 }
 
-void lispb::analyze_material_declaration(lispb::Syntax& syntax,
+auto lispb::analyze_material_declaration(lispb::Syntax& syntax,
                                          lispb::SourceFileId const source,
                                          lispb::FormId const declaration,
-                                         material_synth::MaterialIR& material,
                                          Compilation& result,
                                          fs::path const& input_path,
-                                         fs::path const& project_root_path) {
+                                         fs::path const& project_root_path)
+    -> material_synth::ValidatedMaterial {
     auto const input{fs::absolute(input_path).lexically_normal()};
     auto const project_root{fs::absolute(project_root_path).lexically_normal()};
     ProjectResolver resolver{.project_root = project_root};
-    auto const analysis{analyze_material(syntax, source, declaration, resolver, material)};
+    auto analysis{analyze_material(syntax, source, declaration, resolver)};
     if (!analysis) {
         auto const& diagnostic{analysis.error()};
         throw std::runtime_error{std::format("{}:{}:{}: error: {}\n",
@@ -289,9 +289,11 @@ void lispb::analyze_material_declaration(lispb::Syntax& syntax,
     result.dependencies.push_back(input);
     result.dependencies.insert(
         result.dependencies.end(), resolver.dependencies.begin(), resolver.dependencies.end());
+    return std::move(*analysis);
 }
 
-void lispb::generate_material(material_synth::MaterialIR const& material,
+void lispb::generate_material(material_synth::ValidatedMaterial const& material,
+                              Strings const& strings,
                               Compilation& result,
                               std::string_view source_text,
                               std::string const& source_path,
@@ -301,13 +303,13 @@ void lispb::generate_material(material_synth::MaterialIR const& material,
         std::span{reinterpret_cast<std::uint8_t const*>(source_text.data()), source_text.size()}};
     auto hash{material_synth::sha256(source_bytes)};
     if (hash_source == MaterialHashSource::imported_graph) {
-        auto graph{material_synth::serialize(material, source_path, hash)};
+        auto graph{material_synth::serialize(material, strings, source_path, hash)};
         if (!graph) {
             throw std::runtime_error{graph.error()};
         }
         hash = material_synth::sha256(*graph);
     }
-    auto artifact{material_synth::serialize(material, source_path, hash)};
+    auto artifact{material_synth::serialize(material, strings, source_path, hash)};
     if (!artifact) {
         throw std::runtime_error{
             std::format("Unable to serialize compiled material: {}", artifact.error())};

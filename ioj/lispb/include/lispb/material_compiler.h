@@ -4,33 +4,35 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <span>
 #include <string>
 #include <string_view>
 
 namespace material_synth {
-struct MaterialIR;
+class ValidatedMaterial;
 }
 
 namespace lispb {
 struct Compilation;
+class Strings;
 class Syntax;
 
 enum class MaterialHashSource : std::uint8_t { source_text, imported_graph };
 
-void analyze_material_declaration(lispb::Syntax& syntax,
+auto analyze_material_declaration(lispb::Syntax& syntax,
                                   lispb::SourceFileId source,
                                   lispb::FormId declaration,
-                                  material_synth::MaterialIR& material,
                                   Compilation& result,
                                   std::filesystem::path const& input,
-                                  std::filesystem::path const& project_root);
-void generate_material(material_synth::MaterialIR const& material,
+                                  std::filesystem::path const& project_root)
+    -> material_synth::ValidatedMaterial;
+void generate_material(material_synth::ValidatedMaterial const& material,
+                       Strings const& strings,
                        Compilation& result,
                        std::string_view source_text,
                        std::string const& source_path,
                        std::filesystem::path output,
                        MaterialHashSource hash_source);
-auto dump_material_ir(material_synth::MaterialIR const& material) -> std::string;
+auto dump_material_ir(material_synth::ValidatedMaterial const& material, Strings const& strings)
+    -> std::string;
 
 } // namespace lispb

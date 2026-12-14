@@ -1,12 +1,12 @@
 #pragma once
 
-#include <material_gen/MaterialIR.h>
-
 #include "CoreMinimal.h"
 
 class UMaterial;
 
 namespace material_synth {
+
+class CompiledMaterial;
 
 inline constexpr TCHAR ownership_key[]{TEXT("MaterialSynth.Owner")};
 inline constexpr TCHAR source_key[]{TEXT("MaterialSynth.Source")};
@@ -21,8 +21,6 @@ struct EmitResult {
     TArray<FString> errors;
 };
 
-SANDBOXEDITOR_API auto emit(MaterialIR const& material,
-                            FString const& source_filename,
-                            FString const& source_hash) -> EmitResult;
+SANDBOXEDITOR_API auto emit(CompiledMaterial const& compiled) -> EmitResult;
 
 }

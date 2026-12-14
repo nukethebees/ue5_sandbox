@@ -2,6 +2,8 @@
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/strings.h>
+#include <material_gen/CompiledMaterial.h>
 #include <material_gen/Indices.h>
 #include <material_gen/MaterialIR.h>
 #include <material_gen/NodeKind.h>
@@ -53,20 +55,19 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <string>
 
 namespace material_synth {
 namespace {
 
-auto text(MaterialIR const& ir, lispb::StringId const id) -> FString {
-    auto const value{ir.text(id)};
+auto text(lispb::Strings const& strings, lispb::StringId const id) -> FString {
+    auto const value{strings.view(id)};
     FUTF8ToTCHAR const converted{value.data(), static_cast<int32>(value.size())};
     return FString{converted.Length(), converted.Get()};
 }
 
-auto object_path(MaterialIR const& ir) -> FString {
-    auto const package{text(ir, ir.settings.package_path)};
-    auto const name{text(ir, ir.settings.name)};
+auto object_path(MaterialIR const& ir, lispb::Strings const& strings) -> FString {
+    auto const package{text(strings, ir.settings.package_path)};
+    auto const name{text(strings, ir.settings.name)};
     return package + TEXT(".") + name;
 }
 
@@ -144,32 +145,22 @@ auto is_owned(UMaterial& material) -> bool {
 
 }
 
-auto emit(MaterialIR const& ir, FString const& source_filename, FString const& source_hash)
-    -> EmitResult {
+auto emit(CompiledMaterial const& compiled) -> EmitResult {
+    auto const& ir{compiled.material().get()};
+    auto const& strings{compiled.strings()};
     EmitResult result;
-    if (auto validation{validate(ir)}; !validation) {
-        auto const& diagnostic{validation.error()};
-        result.errors.Add(FString::Printf(TEXT("%s:%llu:%llu: %s"),
-                                          UTF8_TO_TCHAR(diagnostic.path.c_str()),
-                                          diagnostic.line,
-                                          diagnostic.column,
-                                          UTF8_TO_TCHAR(diagnostic.message.c_str())));
-        return result;
-    }
-
-    for (auto const& dependency : ir.texture_dependencies) {
-        auto* const texture{
-            LoadObject<UTexture>(nullptr, *text(ir, dependency), nullptr, LOAD_NoWarn)};
-        if (texture == nullptr) {
-            result.errors.Add(FString::Printf(
-                TEXT("Texture dependency disappeared before emission: %s"), *text(ir, dependency)));
+    for (auto const dependency : ir.texture_dependencies) {
+        auto const path{text(strings, dependency)};
+        if (LoadObject<UTexture>(nullptr, *path, nullptr, LOAD_NoWarn) == nullptr) {
+            result.errors.Add(
+                FString::Printf(TEXT("Texture dependency disappeared before emission: %s"), *path));
+            return result;
         }
     }
-    if (!result.errors.IsEmpty()) {
-        return result;
-    }
 
-    auto const desired_object_path{object_path(ir)};
+    auto const source_filename{text(strings, compiled.source_path())};
+    auto const source_hash{text(strings, compiled.source_hash())};
+    auto const desired_object_path{object_path(ir, strings)};
     auto* existing{LoadObject<UObject>(nullptr, *desired_object_path, nullptr, LOAD_NoWarn)};
     auto* material{Cast<UMaterial>(existing)};
     if (existing != nullptr && material == nullptr) {
@@ -185,12 +176,13 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
         return result;
     }
 
-    auto* const package{material != nullptr ? material->GetOutermost()
-                                            : CreatePackage(*text(ir, ir.settings.package_path))};
+    auto* const package{material != nullptr
+                            ? material->GetOutermost()
+                            : CreatePackage(*text(strings, ir.settings.package_path))};
     bool const is_new{material == nullptr};
     if (material == nullptr) {
         material = NewObject<UMaterial>(package,
-                                        FName{*text(ir, ir.settings.name)},
+                                        FName{*text(strings, ir.settings.name)},
                                         RF_Public | RF_Standalone | RF_Transactional);
     }
     if (material == nullptr) {
@@ -284,17 +276,17 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                 break;
             case NodeKind::parameter: {
                 auto const parameter{ir.nodes.parameter(node)};
-                auto const name{FName{*text(ir, ir.parameters.name[parameter.value])}};
+                auto const name{FName{*text(strings, ir.parameters.name[parameter.value])}};
                 if (ir.parameters.type[parameter.value] == lispb::LanguageKeyword::texture) {
                     auto* const value{
                         CastChecked<UMaterialExpressionTextureObjectParameter>(create_expression(
                             UMaterialExpressionTextureObjectParameter::StaticClass()))};
                     value->ParameterName = name;
-                    value->Texture =
-                        LoadObject<UTexture>(nullptr,
-                                             *text(ir, ir.parameters.texture_path[parameter.value]),
-                                             nullptr,
-                                             LOAD_NoWarn);
+                    value->Texture = LoadObject<UTexture>(
+                        nullptr,
+                        *text(strings, ir.parameters.texture_path[parameter.value]),
+                        nullptr,
+                        LOAD_NoWarn);
                     value->SamplerType =
                         sampler_type(ir.parameters.texture_sampler_type[parameter.value]);
                     expression = value;
@@ -391,13 +383,12 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                 auto* const custom{CastChecked<UMaterialExpressionCustom>(
                     create_expression(UMaterialExpressionCustom::StaticClass()))};
                 custom->OutputType = custom_output_type(ir.nodes.type(node));
-                custom->Description = *text(ir, ir.nodes.description(node));
-                custom->Code = *text(ir, ir.nodes.code(node));
+                custom->Description = *text(strings, ir.nodes.description(node));
+                custom->Code = *text(strings, ir.nodes.code(node));
                 custom->Inputs.Empty();
-                for (auto const& input : ir.nodes.custom_inputs(node)) {
+                for (auto const name : ir.nodes.input_names(node)) {
                     auto& custom_input{custom->Inputs.AddDefaulted_GetRef()};
-                    custom_input.InputName =
-                        FName{*text(ir, ir.nodes.input_declarations.name[input.value])};
+                    custom_input.InputName = FName{*text(strings, name)};
                 }
                 expression = custom;
                 break;
@@ -406,7 +397,7 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                 auto* const texture{CastChecked<UMaterialExpressionTextureObject>(
                     create_expression(UMaterialExpressionTextureObject::StaticClass()))};
                 texture->Texture = LoadObject<UTexture>(
-                    nullptr, *text(ir, ir.nodes.texture_path(node)), nullptr, LOAD_NoWarn);
+                    nullptr, *text(strings, ir.nodes.texture_path(node)), nullptr, LOAD_NoWarn);
                 texture->SamplerType = sampler_type(texture->Texture);
                 expression = texture;
                 break;
@@ -414,10 +405,11 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
             case NodeKind::component_mask: {
                 auto* const mask{CastChecked<UMaterialExpressionComponentMask>(
                     create_expression(UMaterialExpressionComponentMask::StaticClass()))};
-                mask->R = ir.text(ir.nodes.component_mask(node)).find('r') != std::string::npos;
-                mask->G = ir.text(ir.nodes.component_mask(node)).find('g') != std::string::npos;
-                mask->B = ir.text(ir.nodes.component_mask(node)).find('b') != std::string::npos;
-                mask->A = ir.text(ir.nodes.component_mask(node)).find('a') != std::string::npos;
+                auto const components{strings.view(ir.nodes.component_mask(node))};
+                mask->R = components.contains('r');
+                mask->G = components.contains('g');
+                mask->B = components.contains('b');
+                mask->A = components.contains('a');
                 expression = mask;
                 break;
             }
@@ -464,22 +456,22 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                 auto* const custom{CastChecked<UMaterialExpressionCustom>(
                     create_expression(UMaterialExpressionCustom::StaticClass()))};
                 custom->OutputType = custom_output_type(ir.nodes.type(node));
-                custom->Description = *text(ir, ir.nodes.shader_function(node));
-                custom->IncludeFilePaths.Add(*text(ir, ir.nodes.shader_path(node)));
+                custom->Description = *text(strings, ir.nodes.shader_function(node));
+                custom->IncludeFilePaths.Add(*text(strings, ir.nodes.shader_path(node)));
                 custom->Inputs.Empty();
 
                 FString arguments;
-                for (auto const& input : ir.nodes.custom_inputs(node)) {
+                for (auto const name : ir.nodes.input_names(node)) {
                     auto& custom_input{custom->Inputs.AddDefaulted_GetRef()};
-                    custom_input.InputName =
-                        FName{*text(ir, ir.nodes.input_declarations.name[input.value])};
+                    custom_input.InputName = FName{*text(strings, name)};
                     if (!arguments.IsEmpty()) {
                         arguments += TEXT(", ");
                     }
                     arguments += custom_input.InputName.ToString();
                 }
-                custom->Code = FString::Printf(
-                    TEXT("return %s(%s);"), *text(ir, ir.nodes.shader_function(node)), *arguments);
+                custom->Code = FString::Printf(TEXT("return %s(%s);"),
+                                               *text(strings, ir.nodes.shader_function(node)),
+                                               *arguments);
                 expression = custom;
                 break;
             }
@@ -549,29 +541,15 @@ auto emit(MaterialIR const& ir, FString const& source_filename, FString const& s
                 expressions[ir.nodes.inputs(node)[0].value], expression, TEXT("Tex"), index);
             connect_input(
                 expressions[ir.nodes.inputs(node)[1].value], expression, TEXT("UVs"), index);
-        } else if (ir.nodes.kind(node) == NodeKind::custom) {
-            auto* const custom{CastChecked<UMaterialExpressionCustom>(expression)};
-            for (std::size_t input_index{}; input_index < ir.nodes.custom_inputs(node).size();
-                 ++input_index) {
-                auto const input_name{
-                    FString{*text(ir,
-                                  ir.nodes.input_declarations
-                                      .name[ir.nodes.custom_inputs(node)[input_index].value])}};
-                connect_input(expressions[ir.nodes.inputs(node)[input_index].value],
-                              custom,
-                              *input_name,
-                              index);
-            }
-        } else if (ir.nodes.kind(node) == NodeKind::shader_call) {
-            auto* const custom{CastChecked<UMaterialExpressionCustom>(expression)};
-            for (std::size_t input_index{}; input_index < ir.nodes.custom_inputs(node).size();
-                 ++input_index) {
-                auto const& input{ir.nodes.custom_inputs(node)[input_index]};
-                auto const input_name{
-                    FString{*text(ir, ir.nodes.input_declarations.name[input.value])}};
-                connect_input(expressions[ir.nodes.inputs(node)[input_index].value],
-                              custom,
-                              *input_name,
+        } else if (ir.nodes.kind(node) == NodeKind::custom ||
+                   ir.nodes.kind(node) == NodeKind::shader_call) {
+            auto const inputs{ir.nodes.inputs(node)};
+            auto const names{ir.nodes.input_names(node)};
+            auto const count{inputs.size()};
+            for (std::size_t input_index{}; input_index < count; ++input_index) {
+                connect_input(expressions[inputs[input_index].value],
+                              expression,
+                              *text(strings, names[input_index]),
                               index);
             }
         } else if (ir.nodes.kind(node) == NodeKind::component_mask ||

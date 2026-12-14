@@ -2,6 +2,7 @@
 
 #include "SandboxEditor/material/MaterialEmitter.h"
 
+#include <lispb/strings.h>
 #include <material_gen/CompiledMaterial.h>
 
 #include "Engine/Texture.h"
@@ -117,25 +118,22 @@ int32 UMaterialSynthCommandlet::Main(FString const& parameters) {
         return 1;
     }
 
-    auto const& material{compiled->material};
-    auto const asset{material_text(material.text(material.settings.package_path)) + TEXT(".") +
-                     material_text(material.text(material.settings.name))};
-    int32 dependency_errors{};
-    for (auto const& dependency : material.texture_dependencies) {
-        auto const path{texture_object_path(material.text(dependency))};
-        if (LoadObject<UTexture>(nullptr, *path, nullptr, LOAD_NoWarn) == nullptr) {
-            UE_LOG(LogTemp,
-                   Error,
-                   TEXT("Compiled texture dependency is not a loadable texture: %s"),
-                   *path);
-            ++dependency_errors;
-        }
-    }
-    if (dependency_errors != 0) {
-        print_result(false, validate_only, asset, dependency_errors);
-        return 1;
-    }
+    auto const& material{compiled->material().get()};
+    auto const& strings{compiled->strings()};
+    auto const asset{material_text(strings.view(material.settings.package_path)) + TEXT(".") +
+                     material_text(strings.view(material.settings.name))};
     if (validate_only) {
+        for (auto const dependency : material.texture_dependencies) {
+            auto const path{texture_object_path(strings.view(dependency))};
+            if (LoadObject<UTexture>(nullptr, *path, nullptr, LOAD_NoWarn) == nullptr) {
+                UE_LOG(LogTemp,
+                       Error,
+                       TEXT("Compiled texture dependency is not a loadable texture: %s"),
+                       *path);
+                print_result(false, true, asset, 1);
+                return 1;
+            }
+        }
         print_result(true, true, asset, 0);
         return 0;
     }
@@ -145,9 +143,7 @@ int32 UMaterialSynthCommandlet::Main(FString const& parameters) {
         return 1;
     }
 
-    auto const source_path{material_text(material.text(compiled->source_path))};
-    auto const source_hash{material_text(material.text(compiled->source_hash))};
-    auto const emitted{material_synth::emit(material, source_path, source_hash)};
+    auto const emitted{material_synth::emit(*compiled)};
     for (auto const& error : emitted.errors) {
         UE_LOG(LogTemp, Error, TEXT("%s"), *error);
     }

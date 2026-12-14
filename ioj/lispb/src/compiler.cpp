@@ -349,9 +349,8 @@ auto Compiler::analyze(Project const& project,
                         }
                     }
                 }
-                auto& material{materials_.emplace_back(storage_.strings)};
-                analyze_material_declaration(
-                    syntax, file, form, material, compilation, path, project.unreal_project_root);
+                materials_.push_back(analyze_material_declaration(
+                    syntax, file, form, compilation, path, project.unreal_project_root));
                 declarations_.push_back({*kind, material_sources_.size(), owner});
                 material_sources_.push_back({
                     file,
@@ -467,6 +466,7 @@ auto Compiler::generate() -> CompiledTarget& {
         if (artifact.kind == ArtifactKind::binary) {
             auto const& source{material_sources_[artifact.index]};
             generate_material(materials_[artifact.index],
+                              storage_.strings,
                               compilation,
                               storage_.sources.text(source.file),
                               source.path,
@@ -502,7 +502,7 @@ auto Compiler::dump_material(Project const& project,
     if (materials_.size() != 1) {
         throw std::invalid_argument{"dump-ir requires exactly one material declaration"};
     }
-    return dump_material_ir(materials_.front());
+    return dump_material_ir(materials_.front(), storage_.strings);
 }
 
 auto Compiler::expand(Project const& project, ProjectModuleId const target) -> std::string {

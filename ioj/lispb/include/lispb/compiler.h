@@ -76,7 +76,7 @@ class Compiler {
     lispb::cpp::CppIR cpp_;
     lispb::kernel::Document kernel_;
     lispb::slate::Document slate_;
-    std::vector<material_synth::MaterialIR> materials_;
+    std::vector<material_synth::ValidatedMaterial> materials_;
     CompiledTarget output_;
 };
 
