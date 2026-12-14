@@ -3,7 +3,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/operation_kind.h>
-#include <lispb/kernel/variant_kind.h>
+#include <lispb/language_keyword.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -16,7 +16,7 @@ namespace lispb::kernel {
 auto ExpandedVariants::expand(Document const& document, ModuleId const module)
     -> lispb::HandleRange {
     auto const begin{static_cast<std::uint32_t>(operations_.size())};
-    std::vector<StorageKind> storage;
+    std::vector<lispb::LanguageKeyword> storage;
     for (auto const operation : document.modules.operations(module)) {
         for (auto const variant : document.operations.variants(operation)) {
             auto const first{operations_.size()};
@@ -50,11 +50,11 @@ void ExpandedVariants::expand_storage(Document const& document,
                                       OperationId const operation,
                                       VariantId const variant,
                                       std::size_t const operand_index,
-                                      std::vector<StorageKind>& storage) {
+                                      std::vector<lispb::LanguageKeyword>& storage) {
     auto const operands{document.operations.operands(operation)};
     if (operand_index == operands.size()) {
-        if (document.variants.kind(variant) == VariantKind::out_of_place &&
-            std::ranges::find(storage, StorageKind::array) == storage.end()) {
+        if (document.variants.kind(variant) == lispb::LanguageKeyword::out_of_place &&
+            std::ranges::find(storage, lispb::LanguageKeyword::array) == storage.end()) {
             return;
         }
         operations_.push_back(operation);
@@ -68,7 +68,7 @@ void ExpandedVariants::expand_storage(Document const& document,
 
     auto const operand{operands[operand_index]};
     for (auto const kind : document.operands.storage(operand)) {
-        if (document.variants.target(variant) == operand && kind != StorageKind::array) {
+        if (document.variants.target(variant) == operand && kind != lispb::LanguageKeyword::array) {
             continue;
         }
         storage.push_back(kind);
@@ -77,7 +77,8 @@ void ExpandedVariants::expand_storage(Document const& document,
     }
 }
 
-auto ExpandedVariants::storage(ExpandedVariantId const id) const -> std::span<StorageKind const> {
+auto ExpandedVariants::storage(ExpandedVariantId const id) const
+    -> std::span<lispb::LanguageKeyword const> {
     auto const range{storage_ranges_[id.value]};
     return std::span{storage_}.subspan(range.offset, range.count);
 }
@@ -134,9 +135,9 @@ auto raw_name(Document const& document, ExpandedVariantId const id) -> std::stri
                             document.text(document.operations.name(expanded.operation(id))),
                             to_serialized_string(expanded.type(id)))};
     for (auto const storage : expanded.storage(id)) {
-        result += storage == StorageKind::array ? "_array" : "_scalar";
+        result += storage == lispb::LanguageKeyword::array ? "_array" : "_scalar";
     }
-    result += document.variants.kind(expanded.variant(id)) == VariantKind::in_place
+    result += document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::in_place
                 ? "_in_place_raw"
                 : "_raw";
     return result;
@@ -147,12 +148,12 @@ auto array_names(Document const& document, ExpandedVariantId const id) -> std::v
     std::vector<std::string> result;
     auto const storage{expanded.storage(id)};
     for (std::size_t index{}; index < storage.size(); ++index) {
-        if (storage[index] == StorageKind::array) {
+        if (storage[index] == lispb::LanguageKeyword::array) {
             auto const names{operand_names(document, id, index)};
             result.insert(result.end(), names.begin(), names.end());
         }
     }
-    if (document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place) {
+    if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
         auto const names{output_names(document, id)};
         result.insert(result.end(), names.begin(), names.end());
     }
@@ -167,23 +168,23 @@ auto count_source(Document const& document, ExpandedVariantId const id) -> std::
     }
     auto const storage{expanded.storage(id)};
     for (std::size_t index{}; index < storage.size(); ++index) {
-        if (storage[index] == StorageKind::array) {
+        if (storage[index] == lispb::LanguageKeyword::array) {
             return operand_names(document, id, index).front();
         }
     }
     throw std::logic_error{"out-of-place kernel has no array input"};
 }
 
-auto standard_type(lispb::cpp::CppTypes const& types, ScalarType const type)
+auto standard_type(lispb::cpp::CppTypes const& types, lispb::LanguageKeyword const type)
     -> lispb::cpp::CppTypeId {
     switch (type) {
-        case ScalarType::int32:
+        case lispb::LanguageKeyword::int32:
             return types.std.i32;
-        case ScalarType::uint32:
+        case lispb::LanguageKeyword::uint32:
             return types.std.u32;
-        case ScalarType::float32:
+        case lispb::LanguageKeyword::float_:
             return types.std.f32;
-        case ScalarType::float64:
+        case lispb::LanguageKeyword::double_:
             return types.std.f64;
     }
     std::unreachable();

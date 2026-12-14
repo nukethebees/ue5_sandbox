@@ -6,9 +6,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/kernel/operation_kind.h>
-#include <lispb/kernel/scalar_type.h>
-#include <lispb/kernel/storage_kind.h>
-#include <lispb/kernel/variant_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 
@@ -28,7 +26,7 @@ enum class ParameterShape : std::uint8_t { scalar, read_view, write_view };
 
 struct SignatureKey {
     lispb::StringId name;
-    ScalarType type;
+    lispb::LanguageKeyword type;
     std::vector<ParameterShape> parameters;
     auto operator<=>(SignatureKey const&) const = default;
 };
@@ -44,7 +42,7 @@ void validate_signatures(lispb::Syntax& syntax, Document const& document, Module
         SignatureKey signature{document.variants.name(expanded.variant(id)), expanded.type(id), {}};
         auto const operand_count{document.operations.operands(operation).size()};
         for (std::size_t index{}; index < operand_count; ++index) {
-            auto const shape{expanded.storage(id)[index] == StorageKind::scalar
+            auto const shape{expanded.storage(id)[index] == lispb::LanguageKeyword::scalar
                                  ? ParameterShape::scalar
                              : !is_target(document, id, index) ? ParameterShape::read_view
                                                                : ParameterShape::write_view};
@@ -54,7 +52,7 @@ void validate_signatures(lispb::Syntax& syntax, Document const& document, Module
                     : 1};
             signature.parameters.insert(signature.parameters.end(), count, shape);
         }
-        if (document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place) {
+        if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
             auto const count{operation.kind() == OperationKind::component_map
                                  ? document.operations.components(operation).size()
                                  : 1};

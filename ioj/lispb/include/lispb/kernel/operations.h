@@ -1,10 +1,10 @@
 #pragma once
 
 #include <lispb/indices.h>
-#include <lispb/kernel/aliasing.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/indices.h>
 #include <lispb/kernel/operation_id.h>
+#include <lispb/language_keyword.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/source_span.h>
 
@@ -25,8 +25,10 @@ class Operations {
     auto output(OperationId const id) -> lispb::StringId& { return output_[id.index()]; }
     auto expression(OperationId const id) const -> ExpressionId { return expression_[id.index()]; }
     auto expression(OperationId const id) -> ExpressionId& { return expression_[id.index()]; }
-    auto aliasing(OperationId const id) const -> Aliasing { return aliasing_[id.index()]; }
-    auto aliasing(OperationId const id) -> Aliasing& { return aliasing_[id.index()]; }
+    auto aliasing(OperationId const id) const -> lispb::LanguageKeyword {
+        return aliasing_[id.index()];
+    }
+    auto aliasing(OperationId const id) -> lispb::LanguageKeyword& { return aliasing_[id.index()]; }
     auto operands(OperationId id) const -> std::span<OperandId const>;
     void append_operands(OperationId id, OperandId value);
     auto components(OperationId id) const -> std::span<lispb::StringId const>;
@@ -41,7 +43,7 @@ class Operations {
     std::vector<TypeSetId> type_set_;
     std::vector<lispb::StringId> output_;
     std::vector<ExpressionId> expression_;
-    std::vector<Aliasing> aliasing_;
+    std::vector<lispb::LanguageKeyword> aliasing_;
     std::vector<lispb::HandleRange> operands_ranges_;
     std::vector<OperandId> operands_;
     std::vector<lispb::HandleRange> components_ranges_;

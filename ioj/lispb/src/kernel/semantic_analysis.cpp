@@ -2,19 +2,12 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
-#include <lispb/kernel/aliasing.h>
-#include <lispb/kernel/binary_operator.h>
-#include <lispb/kernel/constant_kind.h>
 #include <lispb/kernel/document.h>
-#include <lispb/kernel/emission_field.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/indices.h>
-#include <lispb/kernel/operation_field.h>
 #include <lispb/kernel/operation_kind.h>
-#include <lispb/kernel/scalar_type.h>
-#include <lispb/kernel/storage_kind.h>
-#include <lispb/kernel/variant_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/indices.h>
@@ -235,11 +228,11 @@ class SemanticAnalyzer {
         }
 
         auto const operation{head(form, "expression")};
-        if (operation == "constant") {
+        if (syntax_.head_keyword(form) == LanguageKeyword::constant) {
             require_size(form, 2, "'(constant nan|infinity|negative-infinity)'");
             auto const name{atom(syntax_.children(form)[1], "expected constant name")};
-            auto const constant{try_parse_serialized_constant_kind(name)};
-            if (!constant) {
+            auto const constant{syntax_.keyword(syntax_.children(form)[1])};
+            if (!constant || !is_kernel_constant(*constant)) {
                 fail(syntax_.token_span(syntax_.children(form)[1]),
                      std::format("unknown constant '{}'", name));
             }
@@ -247,8 +240,8 @@ class SemanticAnalyzer {
         }
 
         require_size(form, 3, "binary expression '(operator lhs rhs)'");
-        auto const binary{try_parse_serialized_binary_operator(operation)};
-        if (!binary) {
+        auto const binary{syntax_.head_keyword(form)};
+        if (!binary || !is_kernel_binary_operator(*binary)) {
             fail(syntax_.token_span(syntax_.children(form)[0]),
                  std::format("unsupported expression operator '{}'", operation));
         }
@@ -297,7 +290,7 @@ class SemanticAnalyzer {
     void parse_storage(FormId const form, OperandId const operand) const {
         auto parse_one = [&](FormId const item) {
             auto const& value{atom(item, "expected 'array' or 'scalar'")};
-            if (auto const storage{try_parse_serialized_storage_kind(value)}) {
+            if (auto const storage{syntax_.keyword(item)}; storage && is_kernel_storage(*storage)) {
                 return *storage;
             }
             fail(syntax_.token_span(item), std::format("unknown operand storage '{}'", value));
@@ -322,8 +315,8 @@ class SemanticAnalyzer {
 
     auto parse_variant(FormId const form, OperationId const operation) const -> VariantId {
         auto const& form_head{head(form, "variant")};
-        auto const kind{try_parse_serialized_variant_kind(form_head)};
-        if (kind == VariantKind::out_of_place) {
+        auto const kind{syntax_.head_keyword(form)};
+        if (kind == lispb::LanguageKeyword::out_of_place) {
             require_size(form, 2, "'(out-of-place public_name)'");
             auto const& public_name{
                 atom(syntax_.children(form)[1], "expected public function name")};
@@ -331,12 +324,12 @@ class SemanticAnalyzer {
                 fail(syntax_.token_span(syntax_.children(form)[1]),
                      "public function name must be a C++ identifier");
             }
-            return document_.variants.add(VariantKind::out_of_place,
+            return document_.variants.add(lispb::LanguageKeyword::out_of_place,
                                           syntax_.identifier(syntax_.children(form)[1]),
                                           std::nullopt,
                                           syntax_.token_span(form));
         }
-        if (kind == VariantKind::in_place) {
+        if (kind == lispb::LanguageKeyword::in_place) {
             require_size(form, 3, "'(in-place target public_name)'");
             auto const& target{atom(syntax_.children(form)[1], "expected in-place target")};
             auto const& public_name{
@@ -353,7 +346,7 @@ class SemanticAnalyzer {
             if (operand == document_.operations.operands(operation).end()) {
                 fail(syntax_.token_span(form), std::format("unknown in-place target '{}'", target));
             }
-            return document_.variants.add(VariantKind::in_place,
+            return document_.variants.add(lispb::LanguageKeyword::in_place,
                                           syntax_.identifier(syntax_.children(form)[2]),
                                           *operand,
                                           syntax_.token_span(form));
@@ -374,20 +367,21 @@ class SemanticAnalyzer {
     }
 
     auto parse_operation(FormId const form, ModuleId const module) const -> OperationId {
-        auto const form_head{head(form, "map or component-map")};
-        auto const kind{try_parse_serialized_operation_kind(form_head)};
-        if (!kind || syntax_.children(form).size() < 2) {
+        auto const kind{syntax_.head_keyword(form)};
+        if (!kind || !is_kernel_operation(*kind) || syntax_.children(form).size() < 2) {
             fail(syntax_.token_span(form), "expected '(map|component-map name ...)'");
         }
-        auto const is_component_map{*kind == OperationKind::component_map};
+        auto const is_component_map{*kind == LanguageKeyword::component_map};
         auto const& name{atom(syntax_.children(form)[1], "expected map name")};
         if (!is_identifier(name)) {
             fail(syntax_.token_span(syntax_.children(form)[1]),
                  "map name must be a C++ identifier");
         }
 
-        auto const result{document_.operations.add(
-            *kind, syntax_.identifier(syntax_.children(form)[1]), syntax_.token_span(form))};
+        auto const result{document_.operations.add(is_component_map ? OperationKind::component_map
+                                                                    : OperationKind::map,
+                                                   syntax_.identifier(syntax_.children(form)[1]),
+                                                   syntax_.token_span(form))};
         std::vector<lispb::StringId> fields;
         std::set<lispb::StringId> operand_names;
         std::optional<lispb::FormId> expression_form;
@@ -395,10 +389,10 @@ class SemanticAnalyzer {
         for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
             auto const field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "map field")};
-            auto const field_kind{try_parse_serialized_operation_field(field_name)};
-            if (field_kind == OperationField::operand ||
-                field_kind == OperationField::component_operand) {
-                if (field_kind == OperationField::component_operand && !is_component_map) {
+            auto const field_kind{syntax_.head_keyword(field)};
+            if (field_kind == lispb::LanguageKeyword::operand ||
+                field_kind == lispb::LanguageKeyword::component_operand) {
+                if (field_kind == lispb::LanguageKeyword::component_operand && !is_component_map) {
                     fail(syntax_.token_span(field),
                          "component-operand is valid only in component-map");
                 }
@@ -412,10 +406,10 @@ class SemanticAnalyzer {
                     fail(syntax_.token_span(syntax_.children(field)[1]),
                          std::format("duplicate operand '{}'", operand_name));
                 }
-                auto const operand{
-                    document_.operands.add(syntax_.identifier(syntax_.children(field)[1]),
-                                           syntax_.token_span(field),
-                                           field_kind == OperationField::component_operand)};
+                auto const operand{document_.operands.add(
+                    syntax_.identifier(syntax_.children(field)[1]),
+                    syntax_.token_span(field),
+                    field_kind == lispb::LanguageKeyword::component_operand)};
                 parse_storage(syntax_.children(field)[2], operand);
                 document_.operations.append_operands(result, operand);
                 continue;
@@ -426,7 +420,7 @@ class SemanticAnalyzer {
                      std::format("duplicate map field '{}'", field_name));
             }
             fields.push_back(field_id);
-            if (field_kind == OperationField::components) {
+            if (field_kind == lispb::LanguageKeyword::components) {
                 if (!is_component_map || syntax_.children(field).size() < 3) {
                     fail(syntax_.token_span(field),
                          "component-map requires at least two component names");
@@ -447,11 +441,11 @@ class SemanticAnalyzer {
                     document_.operations.append_components(
                         result, syntax_.identifier(syntax_.children(field)[component_index]));
                 }
-            } else if (field_kind == OperationField::types) {
+            } else if (field_kind == lispb::LanguageKeyword::types) {
                 require_size(field, 2, "'(types type_set)'");
                 document_.operations.type_set(result) =
                     resolve_type_set(module, syntax_.children(field)[1]);
-            } else if (field_kind == OperationField::output) {
+            } else if (field_kind == lispb::LanguageKeyword::output) {
                 require_size(field, 2, "'(output name)'");
                 static_cast<void>(atom(syntax_.children(field)[1], "expected output name"));
                 document_.operations.output(result) =
@@ -460,19 +454,19 @@ class SemanticAnalyzer {
                     fail(syntax_.token_span(syntax_.children(field)[1]),
                          "output name must be a C++ identifier");
                 }
-            } else if (field_kind == OperationField::expression) {
+            } else if (field_kind == lispb::LanguageKeyword::expression) {
                 require_size(field, 2, "'(expression expression)'");
                 expression_form = syntax_.children(field)[1];
-            } else if (field_kind == OperationField::variants) {
+            } else if (field_kind == lispb::LanguageKeyword::variants) {
                 if (syntax_.children(field).size() < 2) {
                     fail(syntax_.token_span(field), "variants must not be empty");
                 }
                 variants_form = field;
-            } else if (field_kind == OperationField::aliasing) {
+            } else if (field_kind == lispb::LanguageKeyword::aliasing) {
                 require_size(field, 2, "'(aliasing output-disjoint|pairwise-disjoint)'");
                 auto const& policy{atom(syntax_.children(field)[1], "expected aliasing policy")};
-                auto const aliasing{try_parse_serialized_aliasing(policy)};
-                if (!aliasing) {
+                auto const aliasing{syntax_.keyword(syntax_.children(field)[1])};
+                if (!aliasing || !is_kernel_aliasing(*aliasing)) {
                     fail(syntax_.token_span(syntax_.children(field)[1]),
                          std::format("unknown aliasing policy '{}'", policy));
                 }
@@ -511,7 +505,7 @@ class SemanticAnalyzer {
         std::set<OperandId> in_place_targets;
         bool has_out_of_place{};
         for (auto const variant : document_.operations.variants(result)) {
-            if (document_.variants.kind(variant) == VariantKind::out_of_place) {
+            if (document_.variants.kind(variant) == lispb::LanguageKeyword::out_of_place) {
                 if (has_out_of_place) {
                     fail(document_.variants.span(variant),
                          "duplicate generated variant 'out-of-place'");
@@ -520,7 +514,7 @@ class SemanticAnalyzer {
                 auto const has_array_operand{std::ranges::any_of(
                     document_.operations.operands(result), [&](auto const operand) {
                         return std::ranges::find(document_.operands.storage(operand),
-                                                 StorageKind::array) !=
+                                                 lispb::LanguageKeyword::array) !=
                                document_.operands.storage(operand).end();
                     })};
                 if (!has_array_operand) {
@@ -543,19 +537,20 @@ class SemanticAnalyzer {
         return result;
     }
 
-    void validate_expression_type(ExpressionId const expression, ScalarType const type) const {
+    void validate_expression_type(ExpressionId const expression,
+                                  lispb::LanguageKeyword const type) const {
         if (expression.kind() == ExpressionKind::constant &&
-            (type == ScalarType::int32 || type == ScalarType::uint32)) {
+            (type == lispb::LanguageKeyword::int32 || type == lispb::LanguageKeyword::uint32)) {
             fail(document_.expressions.span(expression),
                  std::format("constant is not supported by integral concrete type '{}'",
                              to_serialized_string(type)));
         }
         if (expression.kind() == ExpressionKind::integer) {
             auto const integer{document_.expressions.integer(expression)};
-            if ((type == ScalarType::int32 &&
+            if ((type == lispb::LanguageKeyword::int32 &&
                  (integer < std::numeric_limits<std::int32_t>::min() ||
                   integer > std::numeric_limits<std::int32_t>::max())) ||
-                (type == ScalarType::uint32 &&
+                (type == lispb::LanguageKeyword::uint32 &&
                  (integer.negative || integer > std::numeric_limits<std::uint32_t>::max()))) {
                 fail(document_.expressions.span(expression),
                      std::format("literal '{}' is not representable as {}",
@@ -568,20 +563,20 @@ class SemanticAnalyzer {
             auto const value{expression.kind() == ExpressionKind::float32
                                  ? static_cast<double>(document_.expressions.float32(expression))
                                  : document_.expressions.float64(expression)};
-            if (type == ScalarType::int32) {
+            if (type == lispb::LanguageKeyword::int32) {
                 if (std::trunc(value) != value ||
                     value < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||
                     value > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
                     fail(document_.expressions.span(expression),
                          std::format("literal '{}' is not representable as int32", value));
                 }
-            } else if (type == ScalarType::uint32) {
+            } else if (type == lispb::LanguageKeyword::uint32) {
                 if (std::trunc(value) != value || value < 0.0 ||
                     value > static_cast<double>(std::numeric_limits<std::uint32_t>::max())) {
                     fail(document_.expressions.span(expression),
                          std::format("literal '{}' is not representable as uint32", value));
                 }
-            } else if (type == ScalarType::float32) {
+            } else if (type == lispb::LanguageKeyword::float_) {
                 auto const magnitude{std::abs(value)};
                 if (magnitude > static_cast<double>(std::numeric_limits<float>::max()) ||
                     (magnitude != 0.0 &&
@@ -597,16 +592,17 @@ class SemanticAnalyzer {
         }
     }
 
-    auto parse_scalar_type(FormId const form) const -> ScalarType {
+    auto parse_scalar_type(FormId const form) const -> lispb::LanguageKeyword {
         auto const type{atom(form, "expected concrete type")};
-        if (auto const parsed{try_parse_serialized_scalar_type(type)}) {
+        if (auto const parsed{syntax_.keyword(form)}; parsed && is_kernel_scalar_type(*parsed)) {
             return *parsed;
         }
         fail(syntax_.token_span(form), std::format("unsupported concrete type '{}'", type));
     }
 
     auto parse_type_set(FormId const form) const -> TypeSetId {
-        if (head(form, "type-set") != "type-set" || syntax_.children(form).size() < 3) {
+        if (syntax_.head_keyword(form) != LanguageKeyword::type_set ||
+            syntax_.children(form).size() < 3) {
             fail(syntax_.token_span(form), "expected '(type-set name type ...)'");
         }
         auto const& name{atom(syntax_.children(form)[1], "expected type-set name")};
@@ -648,20 +644,20 @@ class SemanticAnalyzer {
             }
             fields.push_back(field_id);
             require_size(field, 2, "single-value emission field");
-            auto const field_kind{try_parse_serialized_emission_field(field_name)};
-            if (field_kind == EmissionField::header) {
+            auto const field_kind{syntax_.head_keyword(field)};
+            if (field_kind == lispb::LanguageKeyword::header) {
                 document_.emissions.header(result) =
                     string_value(syntax_.children(field)[1], "expected header path string");
-            } else if (field_kind == EmissionField::source) {
+            } else if (field_kind == lispb::LanguageKeyword::source) {
                 document_.emissions.source(result) =
                     string_value(syntax_.children(field)[1], "expected source path string");
-            } else if (field_kind == EmissionField::tests) {
+            } else if (field_kind == lispb::LanguageKeyword::tests) {
                 document_.emissions.tests(result) =
                     string_value(syntax_.children(field)[1], "expected test path string");
-            } else if (field_kind == EmissionField::header_include) {
+            } else if (field_kind == lispb::LanguageKeyword::header_include) {
                 document_.emissions.header_include(result) =
                     string_value(syntax_.children(field)[1], "expected header include string");
-            } else if (field_kind == EmissionField::namespace_) {
+            } else if (field_kind == lispb::LanguageKeyword::namespace_) {
                 static_cast<void>(atom(syntax_.children(field)[1], "expected C++ namespace"));
                 document_.emissions.cpp_namespace(result) =
                     syntax_.identifier(syntax_.children(field)[1]);
@@ -693,7 +689,8 @@ class SemanticAnalyzer {
     }
 
     auto parse_module(FormId const form) const -> ModuleId {
-        if (head(form, "kernel-module") != "kernel-module" || syntax_.children(form).size() < 2) {
+        if (syntax_.head_keyword(form) != LanguageKeyword::kernel_module ||
+            syntax_.children(form).size() < 2) {
             fail(syntax_.token_span(form), "expected '(kernel-module name ...)'");
         }
         auto const& name{atom(syntax_.children(form)[1], "expected kernel module name")};
@@ -708,7 +705,7 @@ class SemanticAnalyzer {
         auto const field_count{syntax_.children(form).size()};
         for (std::size_t index{2}; index < field_count; ++index) {
             auto const field{syntax_.children(form)[index]};
-            if (head(field, "kernel module field") == "type-set") {
+            if (syntax_.head_keyword(field) == LanguageKeyword::type_set) {
                 auto type_set{parse_type_set(field)};
                 if (!type_sets.insert(document_.type_sets.name(type_set)).second) {
                     fail(document_.type_sets.span(type_set),
@@ -721,10 +718,11 @@ class SemanticAnalyzer {
         for (std::size_t index{2}; index < syntax_.children(form).size(); ++index) {
             auto const field{syntax_.children(form)[index]};
             auto const& field_name{head(field, "kernel module field")};
-            if (field_name == "type-set") {
+            if (syntax_.head_keyword(field) == LanguageKeyword::type_set) {
                 continue;
             }
-            if (try_parse_serialized_operation_kind(field_name).has_value()) {
+            if ((syntax_.head_keyword(field) &&
+                 is_kernel_operation(*syntax_.head_keyword(field)))) {
                 auto operation{parse_operation(field, result)};
                 if (!operation_names.insert(document_.operations.name(operation)).second) {
                     fail(document_.operations.span(operation),
@@ -734,7 +732,7 @@ class SemanticAnalyzer {
                 document_.modules.append_operations(result, operation);
                 continue;
             }
-            if (field_name == "emit") {
+            if (syntax_.head_keyword(field) == LanguageKeyword::emit) {
                 if (document_.modules.emission(result)) {
                     fail(syntax_.token_span(field), "duplicate emission");
                 }
@@ -755,11 +753,12 @@ class SemanticAnalyzer {
                 validate_expression_type(document_.operations.expression(operation), type);
             }
             for (auto const& variant : document_.operations.variants(operation)) {
-                if (document_.variants.kind(variant) != VariantKind::in_place) {
+                if (document_.variants.kind(variant) != lispb::LanguageKeyword::in_place) {
                     continue;
                 }
                 auto const target{*document_.variants.target(variant)};
-                if (std::ranges::find(document_.operands.storage(target), StorageKind::array) ==
+                if (std::ranges::find(document_.operands.storage(target),
+                                      lispb::LanguageKeyword::array) ==
                     document_.operands.storage(target).end()) {
                     fail(document_.variants.span(variant),
                          "in-place target must allow array storage");

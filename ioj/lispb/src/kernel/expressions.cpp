@@ -1,11 +1,10 @@
 #include <lispb/kernel/expressions.h>
 
 #include <lispb/indices.h>
-#include <lispb/kernel/binary_operator.h>
-#include <lispb/kernel/constant_kind.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/source_span.h>
 
@@ -33,11 +32,11 @@ auto Expressions::float64(ExpressionId id) const -> double {
     assert(id.kind() == ExpressionKind::float64);
     return float64_values_[id.index()];
 }
-auto Expressions::constant(ExpressionId const id) const -> ConstantKind {
+auto Expressions::constant(ExpressionId const id) const -> lispb::LanguageKeyword {
     assert(id.kind() == ExpressionKind::constant);
     return constant_kinds_[id.index()];
 }
-auto Expressions::operation(ExpressionId const id) const -> BinaryOperator {
+auto Expressions::operation(ExpressionId const id) const -> lispb::LanguageKeyword {
     assert(id.kind() == ExpressionKind::binary);
     return binary_operators_[id.index()];
 }
@@ -91,13 +90,14 @@ auto Expressions::literal(double number, lispb::SourceSpan span) -> ExpressionId
     float64_spans_.push_back(span);
     return id;
 }
-auto Expressions::constant(ConstantKind const kind, lispb::SourceSpan const span) -> ExpressionId {
+auto Expressions::constant(lispb::LanguageKeyword const kind, lispb::SourceSpan const span)
+    -> ExpressionId {
     auto const id{make_id(ExpressionKind::constant, constant_kinds_.size())};
     constant_kinds_.push_back(kind);
     constant_spans_.push_back(span);
     return id;
 }
-auto Expressions::binary(BinaryOperator const operation,
+auto Expressions::binary(lispb::LanguageKeyword const operation,
                          ExpressionId const left,
                          ExpressionId const right,
                          lispb::SourceSpan const span) -> ExpressionId {

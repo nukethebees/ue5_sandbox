@@ -15,8 +15,7 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/kernel/indices.h>
-#include <lispb/kernel/storage_kind.h>
-#include <lispb/kernel/variant_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -64,7 +63,7 @@ auto test_argument(lispb::cpp::CppIR& cpp,
     auto const& expanded{document.expanded_variants};
     auto const name{document.operands.name(
         document.operations.operands(expanded.operation(id))[operand_index])};
-    if (expanded.storage(id)[operand_index] == StorageKind::scalar) {
+    if (expanded.storage(id)[operand_index] == lispb::LanguageKeyword::scalar) {
         return cpp.named(name);
     }
     auto const type{standard_type(cpp.types, expanded.type(id))};
@@ -82,7 +81,7 @@ auto test_arguments(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVa
          ++index) {
         result.push_back(test_argument(cpp, document, id, index));
     }
-    if (document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place) {
+    if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
         result.push_back(span_argument(cpp,
                                        standard_type(cpp.types, expanded.type(id)),
                                        document.operations.output(expanded.operation(id))));
@@ -160,7 +159,7 @@ void append_case(lispb::cpp::CppIR& cpp,
     for (std::size_t index{}; index < document.operations.operands(expanded.operation(id)).size();
          ++index) {
         auto const operand{document.operations.operands(expanded.operation(id))[index]};
-        if (expanded.storage(id)[index] == StorageKind::array) {
+        if (expanded.storage(id)[index] == lispb::LanguageKeyword::array) {
             body.push_back(cpp.variable(
                 cpp.types.intern("auto"),
                 document.operands.name(operand),
@@ -176,10 +175,10 @@ void append_case(lispb::cpp::CppIR& cpp,
     }
 
     auto const destination{
-        document.variants.kind(expanded.variant(id)) == VariantKind::in_place
+        document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::in_place
             ? document.operands.name(*document.variants.target(expanded.variant(id)))
             : document.operations.output(expanded.operation(id))};
-    if (document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place) {
+    if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
         body.push_back(cpp.variable(array_type, destination));
         body.push_back(cpp.expr_stmt(
             cpp.member_call(cpp.named(destination),

@@ -2,8 +2,7 @@
 
 #include <lispb/kernel/indices.h>
 #include <lispb/kernel/operation_id.h>
-#include <lispb/kernel/scalar_type.h>
-#include <lispb/kernel/storage_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/syntax/handle_range.h>
 
 #include <cstddef>
@@ -22,19 +21,21 @@ class ExpandedVariants {
         return operations_[id.value];
     }
     auto variant(ExpandedVariantId const id) const -> VariantId { return variants_[id.value]; }
-    auto type(ExpandedVariantId const id) const -> ScalarType { return types_[id.value]; }
-    auto storage(ExpandedVariantId id) const -> std::span<StorageKind const>;
+    auto type(ExpandedVariantId const id) const -> lispb::LanguageKeyword {
+        return types_[id.value];
+    }
+    auto storage(ExpandedVariantId id) const -> std::span<lispb::LanguageKeyword const>;
   private:
     void expand_storage(Document const& document,
                         OperationId operation,
                         VariantId variant,
                         std::size_t operand_index,
-                        std::vector<StorageKind>& storage);
+                        std::vector<lispb::LanguageKeyword>& storage);
     std::vector<OperationId> operations_;
     std::vector<VariantId> variants_;
-    std::vector<ScalarType> types_;
+    std::vector<lispb::LanguageKeyword> types_;
     std::vector<lispb::HandleRange> storage_ranges_;
-    std::vector<StorageKind> storage_;
+    std::vector<lispb::LanguageKeyword> storage_;
 };
 
 }

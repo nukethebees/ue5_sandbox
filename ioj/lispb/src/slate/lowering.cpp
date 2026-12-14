@@ -2,7 +2,6 @@
 
 #include <ioj/is_any.h>
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_files.h>
@@ -16,6 +15,7 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/slate/alignment.h>
 #include <lispb/slate/alignment_kind.h>
 #include <lispb/slate/box_orientation.h>
@@ -96,7 +96,7 @@ class Renderer {
             children.push_back(render_function(FunctionId{function}, library));
         }
         if (!library) {
-            children.push_back(ir_.access(lispb::cpp::Access::private_));
+            children.push_back(ir_.access(lispb::LanguageKeyword::private_));
             children.push_back(
                 ir_.instance_member(ir_.types.intern("ThisClass&"), ir_.strings.intern("self_")));
             auto const node{ir_.add_record(

@@ -15,16 +15,11 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
-#include <lispb/kernel/aliasing.h>
-#include <lispb/kernel/binary_operator.h>
-#include <lispb/kernel/constant_kind.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/indices.h>
 #include <lispb/kernel/operation_kind.h>
-#include <lispb/kernel/scalar_type.h>
-#include <lispb/kernel/storage_kind.h>
-#include <lispb/kernel/variant_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -45,7 +40,7 @@ auto parameter_type(lispb::cpp::CppIR& cpp,
                     bool const raw) -> lispb::cpp::CppTypeId {
     auto const& expanded{document.expanded_variants};
     auto const type{standard_type(cpp.types, expanded.type(id))};
-    if (expanded.storage(id)[index] == StorageKind::scalar) {
+    if (expanded.storage(id)[index] == lispb::LanguageKeyword::scalar) {
         return type;
     }
     auto const target{is_target(document, id, index)};
@@ -70,7 +65,7 @@ auto parameters(lispb::cpp::CppIR& cpp,
             result.push_back(cpp.parameter(type, name));
         }
     }
-    if (document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place) {
+    if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
         auto const scalar{standard_type(cpp.types, expanded.type(id))};
         auto const type{raw ? cpp.types.decorate(scalar, "", "*")
                             : cpp.types.template_type(cpp.types.std.span, {scalar})};
@@ -105,7 +100,7 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
             auto const reference{document.operands.is_component(operand)
                                      ? cpp.named(name)
                                      : cpp.named(document.operands.name(operand))};
-            return expanded.storage(id)[index] == StorageKind::array
+            return expanded.storage(id)[index] == lispb::LanguageKeyword::array
                      ? cpp.subscript(reference, cpp.named("i"))
                      : reference;
         }
@@ -113,7 +108,7 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
             auto const value{document.expressions.integer(expression)};
             auto const magnitude{cpp.literal(value.magnitude)};
             if (value.negative) {
-                if (expanded.type(id) == ScalarType::int32) {
+                if (expanded.type(id) == lispb::LanguageKeyword::int32) {
                     return cpp.static_cast_expr(
                         concrete_type, cpp.literal(-static_cast<std::int64_t>(value.magnitude)));
                 }
@@ -134,11 +129,11 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
             auto const constant = [&](std::string_view name) {
                 return cpp.call(cpp.scope_name(limits, name));
             };
-            if (document.expressions.constant(expression) == ConstantKind::nan) {
+            if (document.expressions.constant(expression) == lispb::LanguageKeyword::nan) {
                 return constant("quiet_NaN");
             }
             auto const infinity{constant("infinity")};
-            if (document.expressions.constant(expression) == ConstantKind::infinity) {
+            if (document.expressions.constant(expression) == lispb::LanguageKeyword::infinity) {
                 return infinity;
             }
             return cpp.unary(lispb::cpp::UnaryOperator::negate, infinity);
@@ -147,16 +142,16 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
             using BinOp = lispb::cpp::BinaryOperator;
             BinOp operation{};
             switch (document.expressions.operation(expression)) {
-                case BinaryOperator::add:
+                case lispb::LanguageKeyword::add:
                     operation = BinOp::add;
                     break;
-                case BinaryOperator::subtract:
+                case lispb::LanguageKeyword::subtract:
                     operation = BinOp::subtract;
                     break;
-                case BinaryOperator::multiply:
+                case lispb::LanguageKeyword::multiply:
                     operation = BinOp::multiply;
                     break;
-                case BinaryOperator::divide:
+                case lispb::LanguageKeyword::divide:
                     operation = BinOp::divide;
                     break;
             }
@@ -184,7 +179,7 @@ auto raw_body(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVariantI
     auto const operation{expanded.operation(id)};
     auto const concrete_type{standard_type(cpp.types, expanded.type(id))};
     auto const destinations{
-        document.variants.kind(expanded.variant(id)) == VariantKind::in_place
+        document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::in_place
             ? operand_names(document,
                             id,
                             document.operand_index(expanded.operation(id),
@@ -225,12 +220,12 @@ auto raw_arguments(lispb::cpp::CppIR& cpp, Document const& document, ExpandedVar
     auto const count{document.operations.operands(expanded.operation(id)).size()};
     for (std::size_t index{}; index < count; ++index) {
         for (auto const& name : operand_names(document, id, index)) {
-            result.push_back(expanded.storage(id)[index] == StorageKind::array
+            result.push_back(expanded.storage(id)[index] == lispb::LanguageKeyword::array
                                  ? member_call(cpp, name, "data")
                                  : cpp.named(name));
         }
     }
-    if (document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place) {
+    if (document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place) {
         for (auto const& name : output_names(document, id)) {
             result.push_back(member_call(cpp, name, "data"));
         }
@@ -277,14 +272,16 @@ auto public_body(lispb::cpp::CppIR& cpp,
         output.push_back(checked_condition(cpp, condition, detail_namespace));
     }
     auto const operation{expanded.operation(id)};
-    auto const targets{document.variants.kind(expanded.variant(id)) == VariantKind::out_of_place
-                           ? output_names(document, id)
-                           : operand_names(document,
-                                           id,
-                                           document.operand_index(
-                                               expanded.operation(id),
-                                               *document.variants.target(expanded.variant(id))))};
-    auto const pairwise{document.operations.aliasing(operation) == Aliasing::pairwise_disjoint};
+    auto const targets{
+        document.variants.kind(expanded.variant(id)) == lispb::LanguageKeyword::out_of_place
+            ? output_names(document, id)
+            : operand_names(
+                  document,
+                  id,
+                  document.operand_index(expanded.operation(id),
+                                         *document.variants.target(expanded.variant(id))))};
+    auto const pairwise{document.operations.aliasing(operation) ==
+                        lispb::LanguageKeyword::pairwise_disjoint};
     auto const count{arrays.size()};
     for (std::size_t lhs{}; lhs < count; ++lhs) {
         for (auto rhs{lhs + 1}; rhs < count; ++rhs) {
@@ -302,7 +299,7 @@ auto public_body(lispb::cpp::CppIR& cpp,
 }
 
 auto overlap_helper(lispb::cpp::CppIR& cpp) -> lispb::cpp::NodeId {
-    using lispb::cpp::BinaryOperator;
+    using CppBinaryOperator = lispb::cpp::BinaryOperator;
     auto const pointer_type{cpp.types.decorate(cpp.types.std.void_, "", " const* const")};
     auto const size_type{cpp.types.decorate(cpp.types.std.size_t, "", " const")};
     auto const address_type{cpp.types.std.uintptr_t};
@@ -319,25 +316,34 @@ auto overlap_helper(lispb::cpp::CppIR& cpp) -> lispb::cpp::NodeId {
                        cpp.parameter(size_type, "rhs_size")},
         .implementation =
             {.kind = lispb::cpp::FunctionImplementationKind::body,
-             .body = {cpp.if_stmt(
-                          cpp.binary(BinaryOperator::logical_or,
-                                     cpp.binary(BinaryOperator::equal, lhs_size, cpp.literal(0)),
-                                     cpp.binary(BinaryOperator::equal, rhs_size, cpp.literal(0))),
-                          cpp.block({cpp.return_stmt(cpp.literal(false))})),
-                      cpp.variable("auto const",
-                                   "lhs_address",
-                                   cpp.reinterpret_cast_expr(address_type, cpp.named("lhs"))),
-                      cpp.variable("auto const",
-                                   "rhs_address",
-                                   cpp.reinterpret_cast_expr(address_type, cpp.named("rhs"))),
-                      cpp.return_stmt(cpp.conditional(
-                          cpp.binary(BinaryOperator::less_equal, lhs_address, rhs_address),
-                          cpp.binary(BinaryOperator::less,
-                                     cpp.binary(BinaryOperator::subtract, rhs_address, lhs_address),
-                                     lhs_size),
-                          cpp.binary(BinaryOperator::less,
-                                     cpp.binary(BinaryOperator::subtract, lhs_address, rhs_address),
-                                     rhs_size)))}},
+             .body =
+                 {cpp.if_stmt(
+                      cpp.binary(CppBinaryOperator::logical_or,
+                                 cpp.binary(CppBinaryOperator::equal, lhs_size, cpp.literal(0)),
+                                 cpp.binary(CppBinaryOperator::equal, rhs_size, cpp.literal(0))),
+                      cpp.block({cpp.return_stmt(cpp.literal(false))})),
+                  cpp.variable("auto const",
+                               "lhs_address",
+                               cpp.reinterpret_cast_expr(address_type, cpp.named("lhs"))),
+                  cpp.variable("auto const",
+                               "rhs_address",
+                               cpp.reinterpret_cast_expr(address_type, cpp.named("rhs"))),
+                  cpp.return_stmt(
+                      cpp
+                          .conditional(cpp.binary(
+                                           CppBinaryOperator::less_equal, lhs_address, rhs_address),
+                                       cpp.binary(
+                                           CppBinaryOperator::less,
+                                           cpp.binary(CppBinaryOperator::subtract,
+                                                      rhs_address,
+                                                      lhs_address),
+                                           lhs_size),
+                                       cpp.binary(
+                                           CppBinaryOperator::less,
+                                           cpp.binary(CppBinaryOperator::subtract,
+                                                      lhs_address,
+                                                      rhs_address),
+                                           rhs_size)))}},
         .exception_specification = {.kind = lispb::cpp::FunctionExceptionKind::noexcept_}};
     return cpp.definition(cpp.add_function(function));
 }

@@ -1,10 +1,9 @@
 #pragma once
 
-#include <lispb/kernel/binary_operator.h>
-#include <lispb/kernel/constant_kind.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
 #include <lispb/kernel/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax/source_span.h>
 
@@ -23,8 +22,8 @@ class Expressions {
     auto integer(ExpressionId id) const -> lispb::SignedMagnitude;
     auto float32(ExpressionId id) const -> float;
     auto float64(ExpressionId id) const -> double;
-    auto constant(ExpressionId id) const -> ConstantKind;
-    auto operation(ExpressionId id) const -> BinaryOperator;
+    auto constant(ExpressionId id) const -> lispb::LanguageKeyword;
+    auto operation(ExpressionId id) const -> lispb::LanguageKeyword;
     auto left(ExpressionId id) const -> ExpressionId;
     auto right(ExpressionId id) const -> ExpressionId;
     auto span(ExpressionId id) const -> lispb::SourceSpan;
@@ -32,8 +31,8 @@ class Expressions {
     auto literal(lispb::SignedMagnitude number, lispb::SourceSpan span) -> ExpressionId;
     auto literal(float number, lispb::SourceSpan span) -> ExpressionId;
     auto literal(double number, lispb::SourceSpan span) -> ExpressionId;
-    auto constant(ConstantKind kind, lispb::SourceSpan span) -> ExpressionId;
-    auto binary(BinaryOperator operation,
+    auto constant(lispb::LanguageKeyword kind, lispb::SourceSpan span) -> ExpressionId;
+    auto binary(lispb::LanguageKeyword operation,
                 ExpressionId left,
                 ExpressionId right,
                 lispb::SourceSpan span) -> ExpressionId;
@@ -48,9 +47,9 @@ class Expressions {
     std::vector<lispb::SourceSpan> float32_spans_;
     std::vector<double> float64_values_;
     std::vector<lispb::SourceSpan> float64_spans_;
-    std::vector<ConstantKind> constant_kinds_;
+    std::vector<lispb::LanguageKeyword> constant_kinds_;
     std::vector<lispb::SourceSpan> constant_spans_;
-    std::vector<BinaryOperator> binary_operators_;
+    std::vector<lispb::LanguageKeyword> binary_operators_;
     std::vector<ExpressionId> binary_left_;
     std::vector<ExpressionId> binary_right_;
     std::vector<lispb::SourceSpan> binary_spans_;

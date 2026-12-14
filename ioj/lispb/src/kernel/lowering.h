@@ -28,6 +28,7 @@ auto output_names(Document const& document, ExpandedVariantId id) -> std::vector
 auto raw_name(Document const& document, ExpandedVariantId id) -> std::string;
 auto array_names(Document const& document, ExpandedVariantId id) -> std::vector<std::string>;
 auto count_source(Document const& document, ExpandedVariantId id) -> std::string;
-auto standard_type(lispb::cpp::CppTypes const& types, ScalarType type) -> lispb::cpp::CppTypeId;
+auto standard_type(lispb::cpp::CppTypes const& types, lispb::LanguageKeyword type)
+    -> lispb::cpp::CppTypeId;
 
 }

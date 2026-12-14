@@ -25,11 +25,11 @@ auto Operands::add(lispb::StringId const name,
     storage_ranges_.push_back({static_cast<std::uint32_t>(storage_.size()), 0});
     return id;
 }
-auto Operands::storage(OperandId const id) const -> std::span<StorageKind const> {
+auto Operands::storage(OperandId const id) const -> std::span<lispb::LanguageKeyword const> {
     auto const range{storage_ranges_[id.value]};
     return std::span{storage_}.subspan(range.offset, range.count);
 }
-void Operands::append_storage(OperandId const id, StorageKind const value) {
+void Operands::append_storage(OperandId const id, lispb::LanguageKeyword const value) {
     auto& range{storage_ranges_[id.value]};
     assert(is_tail(range, storage_));
     storage_.push_back(value);
@@ -43,7 +43,7 @@ void Operands::clear() {
     storage_.clear();
 }
 
-auto Variants::add(VariantKind const kind,
+auto Variants::add(lispb::LanguageKeyword const kind,
                    lispb::StringId const name,
                    std::optional<OperandId> const target,
                    lispb::SourceSpan const span) -> VariantId {
@@ -68,11 +68,11 @@ auto TypeSets::add(lispb::StringId const name, lispb::SourceSpan const span) -> 
     types_ranges_.push_back({static_cast<std::uint32_t>(types_.size()), 0});
     return id;
 }
-auto TypeSets::types(TypeSetId const id) const -> std::span<ScalarType const> {
+auto TypeSets::types(TypeSetId const id) const -> std::span<lispb::LanguageKeyword const> {
     auto const range{types_ranges_[id.value]};
     return std::span{types_}.subspan(range.offset, range.count);
 }
-void TypeSets::append_types(TypeSetId const id, ScalarType const value) {
+void TypeSets::append_types(TypeSetId const id, lispb::LanguageKeyword const value) {
     auto& range{types_ranges_[id.value]};
     assert(is_tail(range, types_));
     types_.push_back(value);
@@ -96,7 +96,7 @@ auto Operations::add(OperationKind const kind,
     type_set_.push_back({});
     output_.push_back({});
     expression_.push_back({});
-    aliasing_.push_back(Aliasing::output_disjoint);
+    aliasing_.push_back(lispb::LanguageKeyword::output_disjoint);
     operands_ranges_.push_back({static_cast<std::uint32_t>(operands_.size()), 0});
     components_ranges_.push_back({static_cast<std::uint32_t>(components_.size()), 0});
     variants_ranges_.push_back({static_cast<std::uint32_t>(variants_.size()), 0});

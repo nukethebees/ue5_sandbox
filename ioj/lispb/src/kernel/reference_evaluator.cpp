@@ -2,12 +2,9 @@
 
 #include "lowering.h"
 
-#include <lispb/kernel/binary_operator.h>
-#include <lispb/kernel/constant_kind.h>
 #include <lispb/kernel/expression_id.h>
 #include <lispb/kernel/expression_kind.h>
-#include <lispb/kernel/scalar_type.h>
-#include <lispb/kernel/storage_kind.h>
+#include <lispb/language_keyword.h>
 
 #include <algorithm>
 #include <array>
@@ -39,8 +36,8 @@ auto fixture_value(std::size_t const operand_index, std::size_t const element_in
 }
 
 template <typename T>
-auto apply_integral(BinaryOperator const operation, T const lhs, T const rhs) -> T {
-    if (operation == BinaryOperator::divide) {
+auto apply_integral(lispb::LanguageKeyword const operation, T const lhs, T const rhs) -> T {
+    if (operation == lispb::LanguageKeyword::divide) {
         if (rhs == 0) {
             throw std::invalid_argument{"generated reference fixture divides an integer by zero"};
         }
@@ -54,18 +51,18 @@ auto apply_integral(BinaryOperator const operation, T const lhs, T const rhs) ->
     }
 
     if constexpr (std::is_unsigned_v<T>) {
-        if (operation == BinaryOperator::add) {
+        if (operation == lispb::LanguageKeyword::add) {
             return static_cast<T>(lhs + rhs);
         }
-        if (operation == BinaryOperator::subtract) {
+        if (operation == lispb::LanguageKeyword::subtract) {
             return static_cast<T>(lhs - rhs);
         }
         return static_cast<T>(lhs * rhs);
     } else {
         std::int64_t result{};
-        if (operation == BinaryOperator::add) {
+        if (operation == lispb::LanguageKeyword::add) {
             result = static_cast<std::int64_t>(lhs) + static_cast<std::int64_t>(rhs);
-        } else if (operation == BinaryOperator::subtract) {
+        } else if (operation == lispb::LanguageKeyword::subtract) {
             result = static_cast<std::int64_t>(lhs) - static_cast<std::int64_t>(rhs);
         } else {
             result = static_cast<std::int64_t>(lhs) * static_cast<std::int64_t>(rhs);
@@ -101,17 +98,17 @@ auto evaluate(ExpressionId const expression,
     if (expression.kind() == ExpressionKind::reference) {
         auto const operand_index{document.operand_index(expanded.operation(id),
                                                         document.expressions.operand(expression))};
-        auto const value_index{expanded.storage(id)[operand_index] == StorageKind::array
+        auto const value_index{expanded.storage(id)[operand_index] == lispb::LanguageKeyword::array
                                    ? element_index
                                    : std::size_t{0}};
         return fixture_value<T>(operand_index, value_index);
     }
     if (expression.kind() == ExpressionKind::constant) {
         if constexpr (std::is_floating_point_v<T>) {
-            if (document.expressions.constant(expression) == ConstantKind::nan) {
+            if (document.expressions.constant(expression) == lispb::LanguageKeyword::nan) {
                 return std::numeric_limits<T>::quiet_NaN();
             }
-            if (document.expressions.constant(expression) == ConstantKind::infinity) {
+            if (document.expressions.constant(expression) == lispb::LanguageKeyword::infinity) {
                 return std::numeric_limits<T>::infinity();
             }
             return -std::numeric_limits<T>::infinity();
@@ -126,13 +123,13 @@ auto evaluate(ExpressionId const expression,
     if constexpr (std::is_integral_v<T>) {
         return apply_integral(document.expressions.operation(expression), lhs, rhs);
     } else {
-        if (document.expressions.operation(expression) == BinaryOperator::add) {
+        if (document.expressions.operation(expression) == lispb::LanguageKeyword::add) {
             return static_cast<T>(lhs + rhs);
         }
-        if (document.expressions.operation(expression) == BinaryOperator::subtract) {
+        if (document.expressions.operation(expression) == lispb::LanguageKeyword::subtract) {
             return static_cast<T>(lhs - rhs);
         }
-        if (document.expressions.operation(expression) == BinaryOperator::multiply) {
+        if (document.expressions.operation(expression) == lispb::LanguageKeyword::multiply) {
             return static_cast<T>(lhs * rhs);
         }
         return static_cast<T>(lhs / rhs);
@@ -148,8 +145,9 @@ auto make_typed_fixture(Document const& document,
     for (std::size_t operand_index{};
          operand_index < document.operations.operands(expanded.operation(id)).size();
          ++operand_index) {
-        auto const value_count{
-            expanded.storage(id)[operand_index] == StorageKind::array ? count : std::size_t{1}};
+        auto const value_count{expanded.storage(id)[operand_index] == lispb::LanguageKeyword::array
+                                   ? count
+                                   : std::size_t{1}};
         auto& values{result.operands.emplace_back()};
         values.reserve(value_count);
         for (std::size_t element_index{}; element_index < value_count; ++element_index) {
@@ -173,16 +171,16 @@ auto make_reference_fixture(Document const& document,
                             ExpandedVariantId const id,
                             std::size_t const count) -> ReferenceFixture {
     auto const& expanded{document.expanded_variants};
-    if (expanded.type(id) == ScalarType::int32) {
+    if (expanded.type(id) == lispb::LanguageKeyword::int32) {
         return make_typed_fixture<std::int32_t>(document, id, count);
     }
-    if (expanded.type(id) == ScalarType::uint32) {
+    if (expanded.type(id) == lispb::LanguageKeyword::uint32) {
         return make_typed_fixture<std::uint32_t>(document, id, count);
     }
-    if (expanded.type(id) == ScalarType::float32) {
+    if (expanded.type(id) == lispb::LanguageKeyword::float_) {
         return make_typed_fixture<float>(document, id, count);
     }
-    if (expanded.type(id) == ScalarType::float64) {
+    if (expanded.type(id) == lispb::LanguageKeyword::double_) {
         return make_typed_fixture<double>(document, id, count);
     }
     std::unreachable();
