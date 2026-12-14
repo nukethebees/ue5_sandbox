@@ -13,6 +13,7 @@
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/entities/entity_runs.h>
@@ -133,10 +134,8 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
                                 config_.settings.health,
                                 entity_ids);
     inputs.entity_tables.append(EntityType::Fighter, entity_ids);
-    auto const healths{inputs.entity_tables.healths(EntityType::Fighter)};
-    for (auto const id : entity_ids) {
-        healths[id.index()] = config_.settings.health;
-    }
+    auto const healths{
+        inputs.entity_tables.healths().subspan(team_agent_index(entity_ids.front()), n_new)};
     auto const motion{inputs.entity_tables.motion(EntityType::Fighter).right(n_new)};
     auto const velocities{motion.view_velocities().resolve()};
     auto const locations{motion.view_locations().resolve()};
@@ -150,6 +149,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
                                  config_.settings.turn_speed_unitless *
                                      static_cast<float>(inputs.clock.tick_period()))};
     for (std::uint32_t i{}; i < n_new; ++i) {
+        healths[i] = config_.settings.health;
         locations.set(i, origins[i]);
         velocities.set(i, Vector3f{});
         auto const orientation{quaternion_from_forward(safe_normal(directions[i]))};
@@ -218,7 +218,8 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
             target_ids[row] = {};
         }
 
-        auto const index{entity_ids[row].index()};
+        auto const id{entity_ids[row]};
+        auto const index{id.index()};
         auto const pending_task{executors.pending_tasks[index]};
 
         if (pending_task.is_valid()) {
@@ -247,7 +248,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
                 clear_task_intent(row, inputs.locations);
                 current_instruction = instruction.jump();
                 if (current_instruction == tasks::TaskManager::idle_instruction) {
-                    manager.finish_task(inputs.teams[index], entity_ids[row]);
+                    manager.finish_task(inputs.teams[team_agent_index(id)], id);
                 }
                 break;
             default:
@@ -411,7 +412,7 @@ void Sim::emit_fire_commands(ActionInputs const inputs) {
         laser_rotations.set(row, orientation);
         set_vector(laser_velocities, row, velocities[source]);
         laser_ids[row] = id;
-        laser_sources[row] = {inputs.teams[id.index()], EntityType::Fighter};
+        laser_sources[row] = {inputs.teams[team_agent_index(id)], EntityType::Fighter};
     }
 }
 
@@ -921,7 +922,7 @@ void Sim::remove_dead_entities(ResolutionCommitInputs inputs) {
     auto const launched{entities_.const_view().carrier_launched()};
     auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
     for (auto const id : removals) {
-        live_carrier_fighters_[inputs.teams[id.index()]] -= launched[rows[id.index()]];
+        live_carrier_fighters_[inputs.teams[team_agent_index(id)]] -= launched[rows[id.index()]];
     }
     inputs.entity_tables.remove_fighters(entities_, removals, inputs.scratch);
 }

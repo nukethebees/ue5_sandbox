@@ -34,16 +34,7 @@ struct EntityTables {
     }
 
     auto teams(this auto& self) { return self.team_agent_teams_.values(); }
-    auto teams(this auto& self, EntityType type) {
-        auto const count{is_team_agent(type) ? entity_lifetime_capacities[type] : 0u};
-        return self.teams().subspan(team_agent_layout.offsets[type], count);
-    }
-
     auto healths(this auto& self) { return self.team_agent_health_.values(); }
-    auto healths(this auto& self, EntityType type) {
-        auto const count{is_team_agent(type) ? entity_lifetime_capacities[type] : 0u};
-        return self.healths().subspan(team_agent_layout.offsets[type], count);
-    }
 
     auto motion(this auto& self, EntityType type) {
         assert(is_moving(type));

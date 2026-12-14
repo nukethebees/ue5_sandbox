@@ -7,6 +7,7 @@
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/collision/world_aabbs.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
@@ -821,8 +822,8 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridRebuildLifecycle) {
              {{moved_location.x() - aabb_half_extents.x(), 0.f, 0.f}}},
         }};
         check_traces(authoritative, owner_cases);
-        authoritative.owners.entity_tables.healths(
-            owner.entity_ids()[0].entity_type())[owner.entity_ids()[0].index()] = Health{0};
+        authoritative.owners.entity_tables.healths()[team_agent_index(owner.entity_ids()[0])] =
+            Health{0};
         authoritative.owners.rebuild(authoritative.grid, authoritative.aabbs);
         std::array<ExpectedTrace, 1> const dead_owner_cases{{
             {"Rebuild removes dead owners before subsequent queries",

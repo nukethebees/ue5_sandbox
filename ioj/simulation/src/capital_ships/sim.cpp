@@ -5,6 +5,7 @@
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/spawn_context.h>
@@ -89,8 +90,8 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
                                  new_entity_ids);
     context.tables.append(EntityType::CapitalShip, new_entity_ids);
 
-    auto const healths{context.tables.healths(EntityType::CapitalShip)
-                           .subspan(new_entity_ids.front().index(), n_to_add)};
+    auto const healths{
+        context.tables.healths().subspan(team_agent_index(new_entity_ids.front()), n_to_add)};
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{

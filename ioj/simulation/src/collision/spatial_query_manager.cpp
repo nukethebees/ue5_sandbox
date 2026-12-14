@@ -8,6 +8,7 @@
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
@@ -310,8 +311,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
             "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(
             grid, tables, player, origin, radius, out_entities, [&](EntityId id) {
-                return !is_team_agent(id.entity_type()) ||
-                       teams[team_agent_layout.offsets[id.entity_type()] + id.index()] != team;
+                return !is_team_agent(id.entity_type()) || teams[team_agent_index(id)] != team;
             });
     }
 }

@@ -1,6 +1,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <ioj/diagnostics.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 
 #include <cassert>
 #include <format>
@@ -54,14 +55,13 @@ void EntityLedger::record_spawns_impl(std::span<Team> team_slots,
 
     auto const history{
         history_.view(entity_identity_offsets[type] + issued, static_cast<HistoryIndex>(count))};
-    auto const assigned{team_slots.subspan(team_agent_layout.offsets[type] + issued, count)};
     auto const life_states{history.life_state()};
 
     for (std::size_t index{}; index < count; ++index) {
         auto const alive{is_alive(healths[index])};
         auto const id{EntityId{issued++, type}};
         ids[index] = id;
-        assigned[index] = teams[index];
+        team_slots[team_agent_index(id)] = teams[index];
         life_states[index] = alive ? LifeState::Alive : LifeState::Unknown;
         statistics_.record_spawn(teams[index], type, alive);
     }
@@ -111,10 +111,7 @@ void EntityLedger::record_deaths(std::span<Team const> teams,
 
         auto const alive{life_states[row] == LifeState::Alive};
         if (is_team_agent(victim.entity_type())) {
-            statistics_.record_death(
-                teams[team_agent_layout.offsets[victim.entity_type()] + victim.index()],
-                victim.entity_type(),
-                alive);
+            statistics_.record_death(teams[team_agent_index(victim)], victim.entity_type(), alive);
         }
         life_states[row] = static_cast<LifeState>(reasons[index]);
         death_ticks[row] = tick;
@@ -126,8 +123,7 @@ void EntityLedger::record_deaths(std::span<Team const> teams,
         auto const killer_row{require_history_index(killer)};
         ++kills[killer_row];
         if (is_team_agent(killer.entity_type())) {
-            statistics_.record_kill(
-                teams[team_agent_layout.offsets[killer.entity_type()] + killer.index()]);
+            statistics_.record_kill(teams[team_agent_index(killer)]);
         }
     }
 }

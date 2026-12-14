@@ -3,6 +3,7 @@
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/memory/game_memory.h>
@@ -68,7 +69,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
         indexes.teams(), EntityType::CapitalShip, Team::Blue, Health{1}, {&retired, 1});
 
     indexes.append(EntityType::Fighter, std::array{victim});
-    indexes.healths(victim.entity_type())[victim.index()] = Health{10};
+    indexes.healths()[team_agent_index(victim)] = Health{10};
 
     DamageQueue events;
     events.add(retired, 100, attacker);
@@ -83,7 +84,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
     }
     ASSERT_EQ(events.all_events().num(), 3);
 
-    indexes.healths(victim.entity_type())[victim.index()] = Health{10};
+    indexes.healths()[team_agent_index(victim)] = Health{10};
     std::pmr::vector<EntityId> removals;
     EntityDeathInfo deaths;
     {
@@ -98,7 +99,7 @@ TEST(DamageResolution, SkipsRetiredAndAlreadyDeadRecipients) {
             break;
         }
     }
-    EXPECT_EQ(indexes.healths(victim.entity_type())[victim.index()].value(), remaining);
+    EXPECT_EQ(indexes.healths()[team_agent_index(victim)].value(), remaining);
     EXPECT_EQ(removals, std::pmr::vector<EntityId>{victim});
     ASSERT_EQ(deaths.num(), 1);
     EXPECT_EQ(deaths.view().victims()[0], victim);

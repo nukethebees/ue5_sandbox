@@ -2,6 +2,7 @@
 #include "support/simulation_test_data.h"
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -103,9 +104,9 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     FrameMemoryResource scratch{4096};
     EntityQueryScratch query{&scratch};
     auto const batch{query.prepare(ids)};
-    EXPECT_EQ(owners.entity_tables.healths(EntityType::Fighter)[fighter.index()], Health{80});
-    EXPECT_EQ(owners.entity_tables.healths(EntityType::CapitalShip)[capital.index()], Health{95});
-    EXPECT_EQ(owners.entity_tables.healths(EntityType::PlayerShip)[player.index()], Health{100});
+    EXPECT_EQ(owners.entity_tables.healths()[team_agent_index(fighter)], Health{80});
+    EXPECT_EQ(owners.entity_tables.healths()[team_agent_index(capital)], Health{95});
+    EXPECT_EQ(owners.entity_tables.healths()[team_agent_index(player)], Health{100});
     gather_motion(owners.entity_tables, owners.player_spatial(), batch, locations.view().resolve());
     EXPECT_EQ(ids, original);
     std::array<std::uint8_t, ids.size()> found;
@@ -191,10 +192,6 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     EXPECT_EQ(locations[fighter_rows[added.index()]].x(), 3.f);
     EXPECT_EQ(locations[fighter_rows[second.index()]].x(), 4.f);
     EXPECT_EQ(locations[fighter_rows[fifth.index()]].x(), 5.f);
-    EXPECT_TRUE(tables.healths(EntityType::Missile).empty());
-    EXPECT_TRUE(tables.teams(EntityType::Missile).empty());
-    EXPECT_TRUE(tables.healths(EntityType::Mine).empty());
-    EXPECT_TRUE(tables.teams(EntityType::Mine).empty());
 }
 
 } // namespace ioj::sim::tests

@@ -2,6 +2,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
@@ -28,14 +29,14 @@ auto capital_id(LevelSim const& simulation, levels::LevelDefinition const& level
 auto first_wave_history(LevelSim const& simulation, std::uint32_t count, Team team) -> std::string {
     auto const& ledger{simulation.entity_ledger()};
     auto const history{ledger.history()};
-    auto const teams{simulation.entity_tables().teams(EntityType::Fighter)};
+    auto const teams{simulation.entity_tables().teams()};
     auto const states{history.life_state()};
     auto const death_ticks{history.death_ticks()};
     std::string report;
     for (std::uint32_t i{}; i < count; ++i) {
         EntityId const id{i, EntityType::Fighter};
         auto const row{ledger.history_index(id)};
-        if (teams[i] != team) {
+        if (teams[team_agent_index(id)] != team) {
             continue;
         }
 
@@ -93,21 +94,23 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
         auto const ids{fighters.entity_ids()};
         auto const& tables{simulation.entity_tables()};
         auto const locations{tables.locations(EntityType::Fighter)};
-        auto const teams{tables.teams(EntityType::Fighter)};
+        auto const teams{tables.teams()};
 
         if (first_wave_issued == 0) {
             first_wave_issued = issued;
-            if (issued != 0) {
-                EXPECT_EQ(std::ranges::count(
-                              simulation.entity_tables().teams(EntityType::Fighter).first(issued),
-                              Team::Blue),
-                          6);
-                EXPECT_EQ(count, issued);
+            if (issued == 0) {
+                return;
             }
 
+            EXPECT_EQ(count, issued);
+            std::uint32_t blue_count{};
             for (std::uint32_t row{}; row < count; ++row) {
+                if (teams[team_agent_index(ids[row])] == Team::Blue) {
+                    ++blue_count;
+                }
                 first_wave.push_back({ids[row], locations[row]});
             }
+            EXPECT_EQ(blue_count, 6U);
 
             return;
         }
@@ -117,7 +120,7 @@ TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) 
             auto const launch{std::ranges::find(first_wave, ids[row], &Launch::id)};
             ASSERT_NE(launch, first_wave.end());
             if (size(locations[row] - launch->position) > clearance) {
-                auto const team{teams[ids[row].index()]};
+                auto const team{teams[team_agent_index(ids[row])]};
                 if (team == Team::Blue && !launch->departed) {
                     launch->departed = true;
                     ++blue_departures;

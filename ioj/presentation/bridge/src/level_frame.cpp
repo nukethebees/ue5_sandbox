@@ -3,6 +3,7 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/level_sim.h>
 
 #include <sandbox/profiling/scope.h>
@@ -95,23 +96,23 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     auto const lasers{view.lasers().get_entities()};
     auto const& tables{view.entity_tables()};
     using enum sim::EntityType;
+    auto const healths{tables.healths()};
+    auto const teams{tables.teams()};
     auto const gather_team_agent{
-        [&](sim::EntityType type, std::span<sim::EntityId const> ids, TeamAgentDisplayRows& rows) {
+        [&](std::span<sim::EntityId const> ids, TeamAgentDisplayRows& rows) {
             rows.set_num(static_cast<std::uint32_t>(ids.size()));
-            auto const healths{tables.healths(type)};
-            auto const teams{tables.teams(type)};
             auto const output_healths{rows.healths()};
             auto const output_teams{rows.teams()};
             auto const count{ids.size()};
             for (std::size_t i{}; i < count; ++i) {
-                auto const index{ids[i].index()};
+                auto const index{sim::team_agent_index(ids[i])};
                 output_healths[i] = healths[index];
                 output_teams[i] = teams[index];
             }
         }};
-    gather_team_agent(CapitalShip, capitals.entity_ids(), storage.capitals);
-    gather_team_agent(Fighter, fighters.entity_ids(), storage.fighters);
-    gather_team_agent(Turret, turrets.entity_ids(), storage.turrets);
+    gather_team_agent(capitals.entity_ids(), storage.capitals);
+    gather_team_agent(fighters.entity_ids(), storage.fighters);
+    gather_team_agent(turrets.entity_ids(), storage.turrets);
     auto const directions{[&](sim::EntityType type, Vectors3f& result) {
         auto const orientation{tables.orientations(type)};
         auto const count{orientation.num()};
@@ -161,7 +162,8 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
         .events = frame_events(view.frame_events())};
     if (auto const* player{view.player()}) {
-        frame.player = player_frame(*player, tables, tables.teams(PlayerShip).front());
+        frame.player =
+            player_frame(*player, tables, teams[sim::team_agent_index(player->unique_entity_id)]);
     }
     return frame;
 }

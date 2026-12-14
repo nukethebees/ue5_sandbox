@@ -4,6 +4,7 @@
 #include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/sim/collision/world_aabbs.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
@@ -35,8 +36,8 @@ static_assert(requires(LevelSim& simulation) {
 static_assert(
     std::is_const_v<std::remove_reference_t<
         decltype(std::declval<EntityTables const&>().locations(EntityType::Turret).xs()[0])>>);
-static_assert(std::is_const_v<std::remove_reference_t<
-                  decltype(std::declval<EntityTables const&>().teams(EntityType::Fighter)[0])>>);
+static_assert(std::is_const_v<
+              std::remove_reference_t<decltype(std::declval<EntityTables const&>().teams()[0])>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<SimulationFrameEvents const&>().turret_changes.ids()[0])>>);
 static_assert(
@@ -363,13 +364,12 @@ TEST(IojSimulation, PreparationEventsSpawnInFifoOrderWithoutReplayingConsumedEve
     EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
     EXPECT_TRUE(std::ranges::equal(simulation.events().pending_preparation_events(), events));
     simulation.advance(period);
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     auto const& ledger{simulation.entity_ledger()};
-    auto const teams{
-        simulation.entity_tables()
-            .teams(EntityType::CapitalShip)
-            .first(simulation.entity_ledger().issued_counts()[EntityType::CapitalShip])};
-    EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
+    auto const capital_ids{simulation.capital_ships().get_entities().entity_ids()};
+    auto const teams{simulation.entity_tables().teams()};
+    ASSERT_EQ(capital_ids.size(), 2U);
+    EXPECT_EQ(teams[team_agent_index(capital_ids[0])], Team::White);
+    EXPECT_EQ(teams[team_agent_index(capital_ids[1])], Team::Green);
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(), events));
     EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
     simulation.advance(period);
@@ -517,12 +517,11 @@ TEST(IojSimulation, InitialEventsPublishSpawnsAndRetainStrandedEventsAfterTermin
 
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
-    EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
-    auto const teams{
-        simulation.entity_tables()
-            .teams(EntityType::CapitalShip)
-            .first(simulation.entity_ledger().issued_counts()[EntityType::CapitalShip])};
-    EXPECT_TRUE(std::ranges::equal(teams, std::array{Team::White, Team::Green}));
+    auto const capital_ids{simulation.capital_ships().get_entities().entity_ids()};
+    auto const teams{simulation.entity_tables().teams()};
+    ASSERT_EQ(capital_ids.size(), 2U);
+    EXPECT_EQ(teams[team_agent_index(capital_ids[0])], Team::White);
+    EXPECT_EQ(teams[team_agent_index(capital_ids[1])], Team::Green);
     EXPECT_TRUE(std::ranges::equal(simulation.events().preparation_events(),
                                    std::array{second_spawn, first_spawn}));
     EXPECT_TRUE(simulation.events().pending_preparation_events().empty());
@@ -794,10 +793,10 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
     auto const turret_count{turrets.num()};
     auto const rotations{health_table.orientations(EntityType::Turret).zs()};
     auto const turret_ids{turrets.entity_ids()};
-    auto const teams{health_table.teams(EntityType::Turret)};
-    auto const healths{health_table.healths(EntityType::Turret)};
+    auto const teams{health_table.teams()};
+    auto const healths{health_table.healths()};
     for (std::uint32_t i{}; i < turret_count; ++i) {
-        auto const index{turret_ids[i].index()};
+        auto const index{team_agent_index(turret_ids[i])};
         auto const rotated{teams[index] == Team::Green};
         EXPECT_EQ(healths[index].value(), rotated ? 20 : 30)
             << "Compiled turret health is retained";

@@ -4,6 +4,7 @@
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/profiling.h>
@@ -89,14 +90,14 @@ void resolve_damage_events(DamageBatch damage,
     auto const amounts{events.damage_amounts()};
     auto const instigators{events.instigators()};
     auto const type{ids.front().entity_type()};
-    auto const healths{tables.healths(type)};
+    auto const healths{tables.healths()};
     auto const locations{tables.locations(type)};
     auto const rows{tables.rows(type)};
     for (auto const range : damage.recipients) {
         auto const id{ids[range.offset]};
         auto lethal{range.offset};
-        if (!healths.empty()) {
-            lethal = apply_damage(healths[id.index()], amounts, range);
+        if (is_team_agent(type)) {
+            lethal = apply_damage(healths[team_agent_index(id)], amounts, range);
             if (lethal == range.end()) {
                 continue;
             }

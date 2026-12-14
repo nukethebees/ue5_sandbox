@@ -2,6 +2,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/rotator_math.h>
 #include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -64,9 +65,9 @@ auto fighter_direction(LevelSim const& simulation, EntityId id) -> Vector3f {
 
 auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
     std::int32_t count{};
-    auto const teams{simulation.entity_tables().teams(EntityType::Fighter)};
+    auto const teams{simulation.entity_tables().teams()};
     for (auto const id : simulation.fighters().entities().entity_ids()) {
-        count += teams[id.index()] == team ? 1 : 0;
+        count += teams[team_agent_index(id)] == team ? 1 : 0;
     }
 
     return count;

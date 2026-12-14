@@ -4,6 +4,7 @@
 #include <ioj/column_math.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/spatial_query_manager_test_access.h>
 
@@ -196,8 +197,7 @@ TEST(EntityAABBOverlaps, MovedEntityOverlapsStationaryEntity) {
                                                         nearby_ids),
               1);
     EXPECT_EQ(nearby_ids[0], moved);
-    fixture.owners.entity_tables.healths(
-        owner.entity_ids()[0].entity_type())[owner.entity_ids()[0].index()] = Health{0};
+    fixture.owners.entity_tables.healths()[team_agent_index(owner.entity_ids()[0])] = Health{0};
     fixture.owners.publish();
     fixture.owners.refresh(fixture.query_manager);
     EXPECT_EQ(queries.collect_non_team_entities_in_range(fixture.owners.entity_tables,

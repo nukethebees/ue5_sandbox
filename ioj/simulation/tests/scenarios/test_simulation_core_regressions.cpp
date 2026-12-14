@@ -1,5 +1,6 @@
 #include "../support/simulation_test_support.h"
 #include <ioj/sim/capital_ships/sim.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 
@@ -45,19 +46,16 @@ TEST(WorldlessSpaceGameSimulation, EntitiesNonLethalThenLethalDamageCleansUpAtom
     auto const& capitals{simulation.capital_ships()};
     ASSERT_EQ(capitals.num_instances(), 1);
     auto const victim{capitals.get_entities().entity_ids()[0]};
-    EXPECT_EQ(
-        simulation.entity_tables().healths(victim.entity_type()) [victim.index()], Health { 100 });
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(victim)], Health{100});
 
     simulation.start();
     auto const dt{simulation.clock().tick_period()};
     harness.queue_damage(std::array{victim}, 25);
     simulation.advance(dt);
     ASSERT_EQ(capitals.num_instances(), 1);
-    EXPECT_EQ(
-        simulation.entity_tables().healths(victim.entity_type()) [victim.index()], Health { 75 });
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(victim)], Health{75});
     simulation.advance(dt);
-    EXPECT_EQ(
-        simulation.entity_tables().healths(victim.entity_type()) [victim.index()], Health { 75 })
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(victim)], Health{75})
         << "Damage is applied once";
 
     harness.queue_damage(std::array{victim}, 75);

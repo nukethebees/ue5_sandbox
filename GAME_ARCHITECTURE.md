@@ -180,8 +180,8 @@ flowchart LR
 * Bulk APIs dispatch once per populated entity type. Mixed requests share one grouping and caller
   permutation. Gathers preserve caller order.
   Already grouped inputs pass directly to the type handler. Linear passes borrow contiguous columns.
-* Health and team each use one allocation with fixed lifetime ranges for each team agent type. Index a type's
-  span by ID ordinal. Retirement preserves both values for combat accounting.
+* Health and team each use one allocation with fixed lifetime ranges for each team agent type.
+  Index both spans with `team_agent_index(id)`. Retirement preserves both values for combat accounting.
 * Each spatial table has one allocation split into fixed type ranges. The
   [simulation limits](LevelScripts/Settings/simulation.scm) set concurrent capacities.
   Spawn batches accept the prefix that fits the remaining live and lifetime slots.

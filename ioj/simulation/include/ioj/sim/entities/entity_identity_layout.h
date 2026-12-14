@@ -4,6 +4,7 @@
 #include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_id.h>
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 
@@ -39,6 +40,12 @@ inline constexpr auto team_agent_layout{[] {
     }
     return layout;
 }()};
+
+[[nodiscard]] inline constexpr auto team_agent_index(EntityId id) noexcept -> std::uint32_t {
+    auto const type{id.entity_type()};
+    assert(is_team_agent(type));
+    return team_agent_layout.offsets[type] + id.index();
+}
 
 inline constexpr EntityTypeSizes entity_identity_offsets{[] {
     EntityTypeSizes offsets;

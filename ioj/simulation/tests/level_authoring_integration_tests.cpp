@@ -1,6 +1,7 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
 
@@ -72,9 +73,8 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
 
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1);
-    EXPECT_EQ(
-        simulation.entity_tables().teams(EntityType::Fighter)[fighters.entity_ids()[0].index()],
-        Team::Blue);
+    EXPECT_EQ(simulation.entity_tables().teams()[team_agent_index(fighters.entity_ids()[0])],
+              Team::Blue);
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.issued_counts()[EntityType::Fighter], 1);
     EXPECT_EQ(ledger.history().life_state()[ledger.history_index(red)], LifeState::Combat);
@@ -191,9 +191,8 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
     EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1u);
-    EXPECT_EQ(
-        simulation.entity_tables().teams(EntityType::Fighter)[fighters.entity_ids()[0].index()],
-        Team::Red);
+    EXPECT_EQ(simulation.entity_tables().teams()[team_agent_index(fighters.entity_ids()[0])],
+              Team::Red);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
 
     simulation.start();

@@ -1,4 +1,5 @@
 #include "support/simulation_test_support.h"
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/player/player_input_kind.h>
@@ -155,13 +156,13 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
         std::move(inputs), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
     auto const& health{simulation.entity_tables()};
-    auto const initial{health.healths(id.entity_type())[id.index()].value()};
+    auto const initial{health.healths()[team_agent_index(id)].value()};
     simulation.start();
     advance_ticks(simulation, 1);
     EXPECT_TRUE(simulation.mine_ids().empty());
-    EXPECT_EQ(health.healths(id.entity_type())[id.index()].value(), initial - contact);
+    EXPECT_EQ(health.healths()[team_agent_index(id)].value(), initial - contact);
     advance_ticks(simulation, 1);
-    EXPECT_EQ(health.healths(id.entity_type())[id.index()].value(), initial - contact - blast);
+    EXPECT_EQ(health.healths()[team_agent_index(id)].value(), initial - contact - blast);
 }
 
 TEST(PlayerFlight, MissileDetonatesOnSceneryDuringMultiTickAdvance) {
@@ -235,19 +236,19 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const initial{simulation.entity_tables().healths(id.entity_type())[id.index()]};
+    auto const initial{simulation.entity_tables().healths()[team_agent_index(id)]};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().num(), 0U);
-    auto const contact_health{simulation.entity_tables().healths(id.entity_type())[id.index()]};
+    auto const contact_health{simulation.entity_tables().healths()[team_agent_index(id)]};
     EXPECT_LT(contact_health, initial);
     EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
     advance_ticks(simulation, 1);
     auto const& blasts{simulation.read_access().frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
-    EXPECT_LT(simulation.entity_tables().healths(id.entity_type())[id.index()], contact_health);
+    EXPECT_LT(simulation.entity_tables().healths()[team_agent_index(id)], contact_health);
 }
 
 TEST(PlayerFlight, QueuedTapProducesOrderedTransitionsOnOneTick) {

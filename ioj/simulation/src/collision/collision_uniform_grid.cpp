@@ -9,6 +9,7 @@
 #include <ioj/sim/collision/line_trace_batch.h>
 #include <ioj/sim/collision/trace_hits.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
@@ -144,8 +145,7 @@ void CollisionUniformGrid::rebuild_entity_grid(EntityAABBs const& entity_aabbs,
         assert(count == batch.locations.num());
         for (std::uint32_t i{}; i < count; ++i) {
             auto const id{batch.ids[i]};
-            if (is_team_agent(id.entity_type()) &&
-                is_dead(healths[team_agent_layout.offsets[id.entity_type()] + id.index()])) {
+            if (is_team_agent(id.entity_type()) && is_dead(healths[team_agent_index(id)])) {
                 continue;
             }
             append(id,

@@ -2,6 +2,7 @@
 
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_sim.h>
 
@@ -27,8 +28,8 @@ inline auto observe_entity(EntityTables const& tables, EntityId id)
     }
     EntityObservation result{
         .location = tables.locations(type)[row],
-        .team = is_team_agent(type) ? tables.teams(type)[id.index()] : Team::White,
-        .health = is_team_agent(type) ? tables.healths(type)[id.index()] : Health{1}};
+        .team = is_team_agent(type) ? tables.teams()[team_agent_index(id)] : Team::White,
+        .health = is_team_agent(type) ? tables.healths()[team_agent_index(id)] : Health{1}};
     if (is_moving(type)) {
         result.velocity = tables.motion(type).view_velocities().resolve()[row];
     }
@@ -47,11 +48,11 @@ inline auto observe_entity(LevelSim const& simulation, EntityId const id)
             return {};
         }
         auto const& state{player->physical_state()};
-        return EntityObservation{
-            Vector3f{state.transform.location},
-            Vector3f{state.velocity},
-            simulation.entity_tables().teams(EntityType::PlayerShip)[id.index()],
-            simulation.entity_tables().healths(EntityType::PlayerShip)[id.index()]};
+        auto const index{team_agent_index(id)};
+        return EntityObservation{Vector3f{state.transform.location},
+                                 Vector3f{state.velocity},
+                                 simulation.entity_tables().teams()[index],
+                                 simulation.entity_tables().healths()[index]};
     }
     return observe_entity(simulation.entity_tables(), id);
 }

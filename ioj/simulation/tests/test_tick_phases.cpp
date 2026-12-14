@@ -1,6 +1,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/tasks/instruction.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -175,11 +176,8 @@ TEST(TickPhases, AuthoredSpawnOverlapsOnItsDispatchTick) {
     ASSERT_EQ(turrets.num(), 1);
     auto const turret{turrets.entity_ids()[0]};
     EXPECT_EQ(observe_entity(simulation, turret)->health.value(), 75);
-    EXPECT_EQ(simulation.entity_tables()
-                  .healths(EntityType::CapitalShip)
-                      [simulation.capital_ships().get_entities().entity_ids()[0].index()]
-                  .value(),
-              75);
+    auto const capital_id{view.capitals().get_entities().entity_ids()[0]};
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(capital_id)].value(), 75);
     EXPECT_EQ(simulation.lasers().get_number_spawned(), 0);
 
     simulation.advance(clk_period);
@@ -367,10 +365,8 @@ TEST(TickPhases, DelayedEntityDeathTriggersAfterResolutionWithoutDuplicateOverla
     auto const dead_id{changes.ids()[1]};
     expect_entity_unregistered(simulation, dead_id);
     EXPECT_EQ(ledger.count_alive(), 1);
-    EXPECT_EQ(simulation.entity_tables()
-                  .healths(EntityType::CapitalShip)[capitals.get_entities().entity_ids()[0].index()]
-                  .value(),
-              900);
+    auto const capital_id{capitals.get_entities().entity_ids()[0]};
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(capital_id)].value(), 900);
     ASSERT_TRUE(result);
     EXPECT_EQ(result->winner, Team::Green);
 
@@ -469,12 +465,8 @@ TEST(TickPhases, ShortLivedProjectileSweepsItsRemainingLifetimeFromTheMuzzle) {
     LevelSimTestAccess::queue_laser_spawns(simulation, shot.const_view());
     simulation.start();
     simulation.advance(clk_period);
-    EXPECT_EQ(simulation.read_access()
-                  .entity_tables()
-                  .healths(EntityType::CapitalShip)
-                      [simulation.read_access().capitals().get_entities().entity_ids()[0].index()]
-                  .value(),
-              75);
+    auto const capital_id{simulation.read_access().capitals().get_entities().entity_ids()[0]};
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(capital_id)].value(), 75);
     EXPECT_EQ(simulation.lasers().num_instances(), 0);
     EXPECT_EQ(simulation.read_access().lasers().get_entities().num(), 0);
     simulation.advance(clk_period);

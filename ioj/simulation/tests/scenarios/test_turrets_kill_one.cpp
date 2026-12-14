@@ -1,5 +1,6 @@
 #include "../support/simulation_test_support.h"
 #include <ioj/sim/collision/world_aabbs.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/testing/level_sim_test_access.h>
@@ -97,9 +98,8 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 
     auto const survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.num(), 1);
-    EXPECT_EQ(
-        simulation.entity_tables().teams(EntityType::Turret)[survivors.entity_ids()[0].index()],
-        Team::Blue);
+    EXPECT_EQ(simulation.entity_tables().teams()[team_agent_index(survivors.entity_ids()[0])],
+              Team::Blue);
     EXPECT_EQ(simulation.entity_ledger().count_kills(Team::Blue), 1);
     EXPECT_FALSE(survivors.target_ids()[0].is_valid());
 }
@@ -112,14 +112,14 @@ TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
     auto const ids{turrets.get_entities().entity_ids()};
     auto const blue{ids[0]};
     auto const red{ids[1]};
-    auto const blue_health{simulation.entity_tables().healths(blue.entity_type())[blue.index()]};
-    auto const red_health{simulation.entity_tables().healths(red.entity_type())[red.index()]};
+    auto const blue_health{simulation.entity_tables().healths()[team_agent_index(blue)]};
+    auto const red_health{simulation.entity_tables().healths()[team_agent_index(red)]};
     simulation.start();
     simulation.advance(3.0);
 
     ASSERT_EQ(turrets.num_instances(), 2);
-    EXPECT_EQ(simulation.entity_tables().healths(blue.entity_type())[blue.index()], blue_health);
-    EXPECT_EQ(simulation.entity_tables().healths(red.entity_type())[red.index()], red_health);
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(blue)], blue_health);
+    EXPECT_EQ(simulation.entity_tables().healths()[team_agent_index(red)], red_health);
 }
 
 }

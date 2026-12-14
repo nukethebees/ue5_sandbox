@@ -2,6 +2,7 @@
 
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/motion_operations.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
@@ -280,7 +281,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .player = read_access().player_spatial_data(),
-                    .teams = entity_tables_.teams(EntityType::Fighter),
+                    .teams = entity_tables_.teams(),
                     .locations = entity_tables_.locations(EntityType::Fighter),
                     .clock = clock_,
                     .task_manager = task_manager_,
@@ -330,16 +331,16 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
 
                 if constexpr (PlayerState == TickPlayerShipState::PresentAlive) {
+                    auto const player_id{player_ship_simulation_->unique_entity_id};
                     auto const before{player_ship_simulation_->physical_state().transform};
                     player::ActionInputs const inputs{
                         lasers_simulation_,
                         frame_events_.player,
                         missiles_,
-                        entity_tables_.teams(EntityType::PlayerShip).front()};
+                        entity_tables_.teams()[team_agent_index(player_id)]};
                     player::ActionInterface{*player_ship_simulation_}.apply_movement(inputs);
-                    track_player_movement(player_ship_simulation_->unique_entity_id,
-                                          before,
-                                          player_ship_simulation_->physical_state().transform);
+                    track_player_movement(
+                        player_id, before, player_ship_simulation_->physical_state().transform);
                 }
 
                 {
@@ -347,7 +348,7 @@ void LevelSim::advance_tick(float const tick_period) {
                         lasers_simulation_,
                         fighter_fire_ids,
                         entity_tables_,
-                        entity_tables_.teams(EntityType::Fighter),
+                        entity_tables_.teams(),
                     };
                     entity_tables_.for_each_motion(
                         [tick_period](auto block) { integrate_motion(block, tick_period); });
@@ -443,11 +444,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 SANDBOX_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_,
-                    entity_tables_.teams(EntityType::Fighter),
-                    clock_,
-                    fighter_removals,
-                    phase_memory};
+                    entity_tables_, entity_tables_.teams(), clock_, fighter_removals, phase_memory};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
                     entity_tables_,
                     frame_events_.capital_changes,

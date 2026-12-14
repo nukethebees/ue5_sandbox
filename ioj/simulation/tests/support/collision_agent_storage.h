@@ -5,6 +5,7 @@
 #include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_access.h>
+#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -27,7 +28,7 @@ struct CollisionAgentStorage {
             case EntityType::PlayerShip:
                 assert(player_ids.empty());
                 player_ids.push_back(id);
-                entity_tables.healths(id.entity_type())[id.index()] = health;
+                entity_tables.healths()[team_agent_index(id)] = health;
                 break;
             case EntityType::Fighter:
                 fighters.add_defaulted(1);
@@ -45,7 +46,7 @@ struct CollisionAgentStorage {
         }
         if (type != EntityType::PlayerShip) {
             entity_tables.append(type, {&id, 1});
-            entity_tables.healths(id.entity_type())[id.index()] = health;
+            entity_tables.healths()[team_agent_index(id)] = health;
         }
         set_location(id, location);
         orient(id, rotation);
@@ -73,7 +74,7 @@ struct CollisionAgentStorage {
     void set(EntityId id, Vector3f location, Rotator3f rotation, Health::value_type health_value) {
         set_location(id, location);
         orient(id, rotation);
-        entity_tables.healths(id.entity_type())[id.index()] = Health{health_value};
+        entity_tables.healths()[team_agent_index(id)] = Health{health_value};
     }
 
     void remove(EntityId id) {
@@ -101,7 +102,8 @@ struct CollisionAgentStorage {
     void publish() { advance_to(clock, SimulationPhase::Thinking); }
 
     auto player_spatial() const -> PlayerSpatialData {
-        if (player_ids.empty() || is_dead(entity_tables.healths(EntityType::PlayerShip).front())) {
+        if (player_ids.empty() ||
+            is_dead(entity_tables.healths()[team_agent_index(player_ids.front())])) {
             return {};
         }
         return PlayerSpatialData{
@@ -160,10 +162,11 @@ inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const i
             return {};
         }
 
+        auto const index{team_agent_index(id)};
         return EntityObservation{Vector3f{owners.player_transform.location},
                                  Vector3f{owners.player_velocity},
-                                 owners.entity_tables.teams(EntityType::PlayerShip)[id.index()],
-                                 owners.entity_tables.healths(id.entity_type())[id.index()]};
+                                 owners.entity_tables.teams()[index],
+                                 owners.entity_tables.healths()[index]};
     }
     return sim::observe_entity(owners.entity_tables, id);
 }
