@@ -99,9 +99,9 @@ class ModuleTests(unittest.TestCase):
         def compile_values(low, high, width):
             self.write("values", f"""
                 (define low -2)
-                (define high 3.75)
+                (define high 3)
                 (schema values :header "Values.h"
-                  (fixed-point Q :total-bits 8 :form (range :minimum {low} :maximum {high})
+                  (integer-scalar Q :signed true :bit-width 8 :minimum {low} :maximum {high}
                     (projections (cpp)))
                   (integer-scalar Index :signed false :bit-width {width} (projections (cpp)))
                   (record Flags :layout packed
@@ -111,9 +111,9 @@ class ModuleTests(unittest.TestCase):
             self.invoke("--compile", "values")
             return (self.root / "Values.h").read_bytes()
 
-        literal = compile_values("-2", "3.75", "4")
+        literal = compile_values("-2", "3", "4")
         self.assertEqual(compile_values("low", "high", "4"), literal)
-        self.assertEqual(compile_values("-2", "3.75", "(+ 2 2)"), literal)
+        self.assertEqual(compile_values("-2", "3", "(+ 2 2)"), literal)
 
     def test_computed_widths_enforce_range(self):
         self.project('(module values "values")')

@@ -10,7 +10,6 @@ namespace lispb {
 
 static_assert(static_cast<std::uint32_t>(LanguageKeyword::schema_module) <= UINT8_MAX);
 static_assert(static_cast<std::uint32_t>(LanguageKeyword::settings_module) <= UINT8_MAX);
-static_assert(static_cast<std::uint32_t>(LanguageKeyword::umbrella_module) <= UINT8_MAX);
 
 struct ModuleHandle {
     static constexpr std::uint32_t index_mask{0x00ffffffu};

@@ -20,19 +20,13 @@
 #include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_schemas.h>
-#include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
-#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
-#include <lispb/schema/declarations/optional_sentinel_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -54,20 +48,13 @@
 #include <lispb/schema/declarations/type_reference_traversal.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/declarations/type_registry.h>
-#include <lispb/schema/declarations/umbrella_module_schemas.h>
 #include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/enum_types.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/facade_types.h>
-#include <lispb/schema/fixed_point_types.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/integer_scalar_types.h>
-#include <lispb/schema/integer_varint_types.h>
-#include <lispb/schema/linear_quantized_types.h>
-#include <lispb/schema/mini_float_types.h>
-#include <lispb/schema/optional_presence_bit_types.h>
-#include <lispb/schema/optional_sentinel_types.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
@@ -131,11 +118,6 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         case TypeDefinitionKind::record:
         case TypeDefinitionKind::tagged_union:
         case TypeDefinitionKind::integer_scalar:
-        case TypeDefinitionKind::fixed_point:
-        case TypeDefinitionKind::linear_quantized:
-        case TypeDefinitionKind::mini_float:
-        case TypeDefinitionKind::optional_sentinel:
-        case TypeDefinitionKind::optional_presence_bit:
             return lispb::LanguageKeyword::struct_;
         default:
             return std::nullopt;
@@ -288,18 +270,6 @@ class TypeGraphBuilder {
                             return TypeDefinitionKind::enumeration;
                         case lispb::LanguageKeyword::integer_scalar:
                             return TypeDefinitionKind::integer_scalar;
-                        case lispb::LanguageKeyword::linear_quantized:
-                            return TypeDefinitionKind::linear_quantized;
-                        case lispb::LanguageKeyword::integer_varint:
-                            return TypeDefinitionKind::integer_varint;
-                        case lispb::LanguageKeyword::fixed_point:
-                            return TypeDefinitionKind::fixed_point;
-                        case lispb::LanguageKeyword::mini_float:
-                            return TypeDefinitionKind::mini_float;
-                        case lispb::LanguageKeyword::optional_sentinel:
-                            return TypeDefinitionKind::optional_sentinel;
-                        case lispb::LanguageKeyword::optional_presence_bit:
-                            return TypeDefinitionKind::optional_presence_bit;
                         case lispb::LanguageKeyword::record:
                             return TypeDefinitionKind::record;
                         case lispb::LanguageKeyword::union_:
@@ -329,18 +299,6 @@ class TypeGraphBuilder {
                             return store_.enums.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::integer_scalar:
                             return store_.integer_scalars.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::linear_quantized:
-                            return store_.linear_quantizeds.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::fixed_point:
-                            return store_.fixed_points.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::mini_float:
-                            return store_.mini_floats.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::integer_varint:
-                            return store_.integer_varints.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::optional_sentinel:
-                            return store_.optional_sentinels.cpp_projection[source].has_value();
-                        case lispb::LanguageKeyword::optional_presence_bit:
-                            return store_.optional_presence_bits.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::struct_:
                             return !store_.soas.layout_only[source];
                         default:
@@ -612,15 +570,7 @@ class TypeGraphBuilder {
                                           store_.unions.layout[declaration] !=
                                               lispb::LanguageKeyword::packed;
                             } else if (declaration.kind() ==
-                                           lispb::LanguageKeyword::integer_scalar ||
-                                       declaration.kind() ==
-                                           lispb::LanguageKeyword::linear_quantized ||
-                                       declaration.kind() ==
-                                           lispb::LanguageKeyword::integer_varint ||
-                                       declaration.kind() ==
-                                           lispb::LanguageKeyword::optional_sentinel ||
-                                       declaration.kind() ==
-                                           lispb::LanguageKeyword::optional_presence_bit) {
+                                       lispb::LanguageKeyword::integer_scalar) {
                                 emitted = false;
                             }
                             if (declaration.kind() == lispb::LanguageKeyword::struct_ &&
@@ -738,7 +688,6 @@ class TypeGraphBuilder {
                                    lispb::DeclarationHandle const source) -> TypeDefinitionId {
         auto& definitions{graph_.definitions_};
         auto const& occurrences{graph_.occurrences()};
-        auto const& integer_scalars{definitions.integer_scalars};
         switch (source.kind()) {
             case lispb::LanguageKeyword::enum_: {
                 auto& enums{definitions.enums};
@@ -786,118 +735,6 @@ class TypeGraphBuilder {
                     scalars.cpp_representation[scalar_index] =
                         resolve_ref(projection->storage, module_id);
                 }
-                return result;
-            }
-            case lispb::LanguageKeyword::linear_quantized: {
-                auto& types{definitions.linear_quantized};
-                auto const& schemas{store_.linear_quantizeds};
-
-                auto const scalar{resolve_ref(schemas.source[source], module_id)};
-                if (!integer_domain(graph_, occurrences.type[occurrences.index(scalar)])) {
-                    throw std::invalid_argument{std::format(
-                        "Linear quantization '{}' source must have a declared integer domain",
-                        str(schemas.name[source]))};
-                }
-                auto const result{types.append()};
-                auto const row{types.index(result)};
-                types.source[row] = scalar;
-                types.bit_width[row] = schemas.bit_width[source];
-                types.reserved_codes[row] = schemas.reserved_codes[source];
-                return result;
-            }
-            case lispb::LanguageKeyword::integer_varint: {
-                auto& types{definitions.integer_varints};
-                auto const& schemas{store_.integer_varints};
-
-                auto const scalar{resolve_ref(schemas.source[source], module_id)};
-                if (!integer_domain(graph_, occurrences.type[occurrences.index(scalar)])) {
-                    throw std::invalid_argument{std::format(
-                        "Integer varint '{}' source must have a declared integer domain",
-                        str(schemas.name[source]))};
-                }
-                auto const result{types.append()};
-                auto const row{types.index(result)};
-                types.source[row] = scalar;
-                return result;
-            }
-            case lispb::LanguageKeyword::fixed_point: {
-                auto& points{definitions.fixed_points};
-                auto const& schemas{store_.fixed_points};
-
-                auto const result{points.append()};
-                auto const row{points.index(result)};
-                points.form[row] = schemas.form[source];
-                points.signedness[row] = schemas.signedness[source];
-                points.total_bits[row] = schemas.total_bits[source];
-                points.fractional_bits[row] = schemas.fractional_bits[source];
-                points.rounding[row] = schemas.rounding[source];
-                if (schemas.form[source] == lispb::LanguageKeyword::range) {
-                    points.value_range[row] = {*schemas.minimum_value[source],
-                                               *schemas.maximum_value[source]};
-                }
-                return result;
-            }
-            case lispb::LanguageKeyword::mini_float: {
-                auto& floats{definitions.mini_floats};
-                auto const& schemas{store_.mini_floats};
-
-                auto const result{floats.append()};
-                auto const row{floats.index(result)};
-                floats.sign_bits[row] = schemas.sign_bits[source];
-                floats.exponent_bits[row] = schemas.exponent_bits[source];
-                floats.significand_bits[row] = schemas.significand_bits[source];
-                return result;
-            }
-            case lispb::LanguageKeyword::optional_sentinel: {
-                auto& types{definitions.optional_sentinels};
-                auto const& schemas{store_.optional_sentinels};
-
-                auto const resolved{resolve_ref(schemas.source[source], module_id)};
-                auto const scalar{
-                    integer_domain(graph_, occurrences.type[occurrences.index(resolved)])};
-                if (!scalar) {
-                    throw std::invalid_argument{
-                        std::format("Optional sentinel representation '{}' source must have a "
-                                    "declared integer domain",
-                                    str(schemas.name[source]))};
-                }
-                auto const codes{
-                    store_.items(integer_scalars.named_codes[integer_scalars.index(*scalar)])};
-                auto const sentinel{std::ranges::find_if(codes, [&](auto id) {
-                    return store_.packed_named_codes.name[id] == schemas.sentinel[source];
-                })};
-                if (sentinel == codes.end() || !store_.packed_named_codes.sentinel[*sentinel]) {
-                    throw std::invalid_argument{std::format(
-                        "Optional sentinel representation '{}' must name a source sentinel code",
-                        str(schemas.name[source]))};
-                }
-                auto const result{types.append()};
-                auto const row{types.index(result)};
-                types.source[row] = resolved;
-                types.sentinel_name[row] = schemas.sentinel[source];
-                types.sentinel_value[row] = store_.packed_named_codes.value[*sentinel];
-                types.bit_width[row] = integer_scalars.bit_width[integer_scalars.index(*scalar)];
-                return result;
-            }
-            case lispb::LanguageKeyword::optional_presence_bit: {
-                auto& types{definitions.optional_presence_bits};
-                auto const& schemas{store_.optional_presence_bits};
-
-                auto const resolved{resolve_ref(schemas.source[source], module_id)};
-                auto const scalar{
-                    integer_domain(graph_, occurrences.type[occurrences.index(resolved)])};
-                if (!scalar) {
-                    throw std::invalid_argument{
-                        std::format("Optional presence-bit representation '{}' source must have a "
-                                    "declared integer domain",
-                                    str(schemas.name[source]))};
-                }
-                auto const result{types.append()};
-                auto const row{types.index(result)};
-                types.source[row] = resolved;
-                auto const payload_bits{integer_scalars.bit_width[integer_scalars.index(*scalar)]};
-                types.payload_bits[row] = payload_bits;
-                types.encoded_bits[row] = payload_bits + 1;
                 return result;
             }
 
@@ -1264,18 +1101,6 @@ class TypeGraphBuilder {
                     add_relationship(scalars.relationship[definition]);
                     break;
                 }
-                case TypeDefinitionKind::linear_quantized:
-                    add_occurrence(definitions.linear_quantized.source[definition]);
-                    break;
-                case TypeDefinitionKind::integer_varint:
-                    add_occurrence(definitions.integer_varints.source[definition]);
-                    break;
-                case TypeDefinitionKind::optional_sentinel:
-                    add_occurrence(definitions.optional_sentinels.source[definition]);
-                    break;
-                case TypeDefinitionKind::optional_presence_bit:
-                    add_occurrence(definitions.optional_presence_bits.source[definition]);
-                    break;
                 case TypeDefinitionKind::record: {
                     auto const& members{definitions.children};
                     for (auto const member : definitions.records.members_of(definition)) {

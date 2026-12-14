@@ -7,12 +7,6 @@
     (value external)
     (value enumeration)
     (value integer_scalar)
-    (value linear_quantized)
-    (value integer_varint)
-    (value fixed_point)
-    (value mini_float)
-    (value optional_sentinel)
-    (value optional_presence_bit)
     (value record :groups (aggregate))
     (value union_type :groups (aggregate))
     (value soa :groups (aggregate))
@@ -98,7 +92,6 @@
       (export_names "export" (reserved_macro_name file_form))
       (schema_module "schema" (reserved_macro_name declaration_form))
       (settings_module "settings-module" (reserved_macro_name declaration_form))
-      (umbrella_module "umbrella-module" (reserved_macro_name declaration_form))
       (widget_class "widget-class" (reserved_macro_name declaration_form slate_structural_form))
       (widget_library "widget-library" (reserved_macro_name declaration_form slate_structural_form))
       (include "include" (reserved_macro_name))
@@ -114,13 +107,6 @@
       (artifact "artifact" (project_module_properties))
       (enum_ "enum" (schema_declaration schema_schema_module_declarations))
       (integer_scalar "integer-scalar" (schema_declaration schema_schema_module_declarations))
-      (linear_quantized "linear-quantized" (schema_declaration schema_schema_module_declarations))
-      (integer_varint "integer-varint" (schema_declaration schema_schema_module_declarations))
-      (fixed_point "fixed-point" (schema_declaration schema_schema_module_declarations))
-      (mini_float "mini-float" (schema_declaration schema_schema_module_declarations))
-      (optional_sentinel "optional-sentinel" (schema_declaration schema_schema_module_declarations))
-      (optional_presence_bit "optional-presence-bit"
-        (schema_declaration schema_schema_module_declarations))
       (record "record" (schema_declaration schema_schema_module_declarations))
       (union_ "union" (schema_declaration cpp_record_kind schema_schema_module_declarations))
       (struct_ "struct" (schema_declaration cpp_record_kind schema_schema_module_declarations))
@@ -137,11 +123,8 @@
       (ieee754_binary16 "ieee754-binary16" (schema_float_format))
       (ieee754_binary32 "ieee754-binary32" (schema_float_format))
       (ieee754_binary64 "ieee754-binary64" (schema_float_format))
-      (unsigned_ "unsigned" (schema_varint_encoding))
       (signed_ "signed"
-        (schema_varint_encoding schema_enum_properties schema_integer_scalar_properties
-          schema_binary_point_properties schema_external_integer_properties))
-      (zigzag "zigzag" (schema_varint_encoding))
+        (schema_enum_properties schema_integer_scalar_properties schema_external_integer_properties))
       (none "none" (schema_comparison))
       (equality "equality" (schema_comparison))
       (three_way "three-way" (schema_comparison))
@@ -161,21 +144,19 @@
       (references "references" (schema_relation))
       (append_columns "append-columns" (schema_function_properties))
       (availability_provider "availability-provider" (schema_control_properties))
-      (bias "bias" (schema_mini_float_properties))
       (bind_access "bind-access" (schema_facade_properties))
       (bit_order "bit-order" (schema_record_properties))
       (bit_width "bit-width"
         (schema_enum_properties schema_integer_scalar_properties schema_external_integer_properties))
       (bits "bits"
         (schema_reserved_properties schema_record_member_properties schema_record_properties
-          schema_union_properties schema_union_case_properties schema_linear_quantized_properties))
+          schema_union_properties schema_union_case_properties))
       (body "body" (schema_function_properties))
       (byte_order "byte-order" (schema_record_properties))
       (category "category" (schema_setting_properties schema_settings_module_declarations))
       (case_ "case"
         (schema_record_member_properties schema_union_declarations schema_tagged_union_declarations))
       (enum_accessor "enum-accessor" (schema_record_member_properties))
-      (clipping "clipping" (schema_linear_quantized_properties))
       (comparison "comparison" (schema_record_properties))
       (comparison_noexcept "comparison-noexcept" (schema_record_properties))
       (const_ "const" (schema_function_properties schema_facade_method_properties))
@@ -191,13 +172,11 @@
       (device "device" (schema_setting_properties))
       (description "description" (schema_enum_properties))
       (display_name "display-name" (schema_enumerator_properties))
-      (encoding "encoding" (schema_integer_varint_properties))
       (enum_array "enum-array" (schema_enum_properties))
       (equivalent_accessor "equivalent-accessor" (schema_soa_member_properties))
       (equivalent_constructor "equivalent-constructor" (schema_soa_properties))
       (equivalent_member "equivalent-member" (schema_soa_member_properties))
       (equivalent_type "equivalent-type" (schema_soa_properties))
-      (exponent_bits "exponent-bits" (schema_mini_float_properties))
       (export_specifier "export-specifier"
         (schema_soa_properties schema_facade_properties schema_record_properties
           schema_union_properties schema_settings_module_properties))
@@ -205,9 +184,7 @@
       (field_mask_name "field-mask-name" (schema_soa_properties))
       (finite "finite" (schema_record_member_properties))
       (fixed_schema "fixed-schema" (schema_soa_member_properties))
-      (form "form" (schema_fixed_point_properties))
       (format "format" (schema_external_float_properties))
-      (fractional_bits "fractional-bits" (schema_binary_point_properties))
       (friend_kind "friend-kind" (schema_facade_properties))
       (friends "friends" (schema_facade_properties))
       (generate_s7_reader "generate-s7-reader" (schema_record_properties))
@@ -216,11 +193,9 @@
       (generate_member_names "generate-member-names" (schema_record_properties))
       (header "header"
         (schema_schema_module_properties schema_settings_module_properties
-          schema_umbrella_module_properties schema_type_definition_properties))
+          schema_type_definition_properties))
       (header_include "header-include"
-        (schema_schema_module_properties schema_settings_module_properties
-          schema_umbrella_module_properties))
-      (headers "headers" (schema_umbrella_module_properties))
+        (schema_schema_module_properties schema_settings_module_properties))
       (helpers "helpers" (schema_enum_properties))
       (operators "operators" (schema_integer_scalar_properties))
       (initializer "initializer" (schema_record_member_properties))
@@ -235,15 +210,13 @@
       (max "max" (schema_control_properties))
       (maximum "maximum"
         (schema_record_member_properties schema_integer_scalar_properties
-          schema_fixed_point_range_properties schema_external_integer_properties))
+          schema_external_integer_properties))
       (method_access "method-access" (schema_facade_properties))
       (min "min" (schema_control_properties))
       (minimum "minimum"
         (schema_record_member_properties schema_integer_scalar_properties
-          schema_fixed_point_range_properties schema_external_integer_properties))
-      (namespace_ "namespace"
-        (schema_schema_module_properties schema_settings_module_properties
-          schema_umbrella_module_properties))
+          schema_external_integer_properties))
+      (namespace_ "namespace" (schema_schema_module_properties schema_settings_module_properties))
       (native_api "native-api" (schema_enum_properties))
       (nodiscard "nodiscard" (schema_function_properties))
       (noexcept_ "noexcept" (schema_function_properties schema_facade_method_properties))
@@ -253,14 +226,10 @@
       (options_provider "options-provider" (schema_control_properties))
       (pass_by "pass-by" (schema_type_definition_properties))
       (positive "positive" (schema_record_member_properties))
-      (prelude "prelude"
-        (schema_schema_module_properties schema_settings_module_properties
-          schema_umbrella_module_properties))
+      (prelude "prelude" (schema_schema_module_properties schema_settings_module_properties))
       (epilogue "epilogue" (schema_schema_module_properties))
       (required "required" (schema_record_member_properties))
       (requires_ "requires" (schema_function_properties))
-      (reserved_codes "reserved-codes" (schema_linear_quantized_properties))
-      (rounding "rounding" (schema_fixed_point_properties))
       (s7_constructor "s7-constructor" (schema_record_properties))
       (s7_constructors "s7-constructors" (schema_schema_module_properties))
       (s7_default "s7-default" (schema_record_member_properties))
@@ -269,17 +238,12 @@
       (s7_positional "s7-positional" (schema_record_properties))
       (s7_reader_includes "s7-reader-includes" (schema_record_properties))
       (s7_tag "s7-tag" (schema_record_properties))
-      (sentinel "sentinel"
-        (schema_enumerator_properties schema_integer_code_properties
-          schema_optional_sentinel_properties))
+      (sentinel "sentinel" (schema_enumerator_properties schema_integer_code_properties))
       (serialized_name "serialized-name" (schema_enumerator_properties))
-      (sign_bits "sign-bits" (schema_mini_float_properties))
-      (significand_bits "significand-bits" (schema_mini_float_properties))
       (source "source"
-        (schema_linear_quantized_properties schema_integer_varint_properties
-          schema_optional_sentinel_properties schema_optional_presence_bit_properties
-          schema_schema_module_properties schema_settings_module_properties
-          schema_umbrella_module_properties))
+        (
+
+          schema_schema_module_properties schema_settings_module_properties))
       (spelling "spelling" (schema_type_definition_properties))
       (static_ "static" (schema_function_properties))
       (step "step" (schema_control_properties))
@@ -291,7 +255,6 @@
       (target_access "target-access" (schema_facade_properties))
       (template_parameters "template-parameters" (schema_function_properties))
       (tooltip "tooltip" (schema_setting_properties))
-      (total_bits "total-bits" (schema_fixed_point_properties))
       (trailing_return_type "trailing-return-type" (schema_function_properties))
       (unit "unit" (schema_relation_properties))
       (using_declarations "using-declarations" (schema_soa_properties))
@@ -328,12 +291,6 @@
       (shared "shared" (schema_setting_device))
       (keyboard_mouse "keyboard-mouse" (schema_setting_device))
       (controller "controller" (schema_setting_device))
-      (reject "reject" (schema_clipping))
-      (clamp "clamp" (schema_clipping))
-      (binary_point "binary-point" (schema_fixed_point_form))
-      (range "range" (schema_fixed_point_form))
-      (nearest_even "nearest-even" (schema_rounding))
-      (toward_zero "toward-zero" (schema_rounding))
       (callback "callback" (slate_parameter_role slate_value_form))
       (factory "factory" (slate_parameter_role))
       (existing "existing" (slate_parameter_role slate_structural_form))
@@ -365,8 +322,7 @@
       (mutable_view_function "mutable-view-function" (schema_soa_declarations))
       (projections "projections"
         (schema_enum_declarations schema_record_declarations schema_union_declarations
-          schema_tagged_union_declarations schema_integer_scalar_declarations
-          schema_projected_declarations))
+          schema_tagged_union_declarations schema_integer_scalar_declarations))
       (cpp "cpp" (schema_projections_declarations))
       (s7 "s7" ())
       (relation "relation" (schema_member_declarations schema_integer_scalar_declarations))

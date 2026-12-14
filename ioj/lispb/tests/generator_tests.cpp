@@ -117,7 +117,9 @@ TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
     CompilerTestContext ctx;
     auto manifest{example_manifest(ctx)};
     auto duplicate{parse_test_manifest(
-        ctx, std::format("(umbrella-module duplicate :header {} :headers ())", GetParam()))};
+        ctx,
+        std::format("(schema duplicate :header {} (record Duplicate (projections (cpp))))",
+                    GetParam()))};
     manifest.modules.push_back(duplicate.modules.front());
 
     EXPECT_THROW(lower_test_manifest(ctx, manifest), std::invalid_argument);
@@ -345,17 +347,6 @@ TEST(Generator, AppliesFacadePreludeSettings) {
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);
     EXPECT_TRUE(files[0].content.contains("class FFacadeForward;"));
-}
-
-TEST(Generator, AppliesUmbrellaPreludeSettings) {
-    CompilerTestContext ctx;
-    auto manifest{parse_test_manifest(ctx, R"(
-        (umbrella-module all :header "All.h" :prelude ("#define PROJECT_INCLUDED 1") :headers ("Project/First.h" "Project/Second.h")))")};
-
-    auto const files{render_test_manifest(ctx, manifest)};
-    ASSERT_EQ(files.size(), 1);
-    expect_contains_all(files[0].content,
-                        {"#define PROJECT_INCLUDED 1", "#include \"Project/First.h\""});
 }
 
 TEST(Generator, AcceptsCrLfOutputInventory) {

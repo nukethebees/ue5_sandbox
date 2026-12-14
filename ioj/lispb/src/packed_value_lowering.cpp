@@ -59,20 +59,6 @@ auto consecutive(PackedIntegerValue left, PackedIntegerValue right) -> bool {
            right.magnitude == left.magnitude + 1;
 }
 
-auto accessor_name(LoweringContext& ctx, schema::BitPlacement const& placement) -> std::string {
-    switch (ctx.semantic.definition(placement.type).kind()) {
-        case schema::TypeDefinitionKind::fixed_point:
-            return placement.path + "_raw";
-        case schema::TypeDefinitionKind::linear_quantized:
-        case schema::TypeDefinitionKind::mini_float:
-        case schema::TypeDefinitionKind::optional_sentinel:
-        case schema::TypeDefinitionKind::optional_presence_bit:
-            return placement.path + "_encoded";
-        default:
-            return placement.path;
-    }
-}
-
 class PackedEmitter : public CppIRBuilder {
   public:
     PackedEmitter(LoweringContext& ctx, schema::TypeId type)
@@ -254,9 +240,6 @@ class PackedEmitter : public CppIRBuilder {
             auto const row{definitions.integer_scalars.index(*domain)};
             return std_types().integer(bits, definitions.integer_scalars.signedness[row] != 0);
         }
-        if (kind == schema::TypeDefinitionKind::fixed_point) {
-            return std_types().integer(bits, definitions.fixed_points.signedness[definition] != 0);
-        }
         if (packed_signed_width(ctx.text(graph.cpp_spelling(type)))) {
             return std_types().integer(bits, true);
         }
@@ -433,9 +416,6 @@ class PackedEmitter : public CppIRBuilder {
                     maximum = PackedIntegerValue{range->max};
                 }
             }
-        } else if (definition.kind() == schema::TypeDefinitionKind::linear_quantized) {
-            maximum = PackedIntegerValue{mask(bits) -
-                                         definitions.linear_quantized.reserved_codes[definition]};
         }
         auto initializer{init_list({})};
         auto const signedness{is_signed(logical, value_type(context_, logical, bits))};
@@ -689,55 +669,6 @@ class PackedEmitter : public CppIRBuilder {
                 }
                 return any(checks);
             }
-            case schema::TypeDefinitionKind::linear_quantized: {
-                auto const& quantized{definitions.linear_quantized};
-                auto const reserved{quantized.reserved_codes[definition]};
-                auto const maximum{range_bound(layout, "max")};
-                return reserved ? Predicate{binary(BinaryOperator::less_equal, expression, maximum)}
-                                : Predicate{};
-            }
-            case schema::TypeDefinitionKind::optional_sentinel:
-            case schema::TypeDefinitionKind::optional_presence_bit: {
-                auto const sentinel{definition.kind() ==
-                                    schema::TypeDefinitionKind::optional_sentinel};
-                auto const source_occurrence{
-                    sentinel ? definitions.optional_sentinels.source[definition]
-                             : definitions.optional_presence_bits.source[definition]};
-                auto const source{graph_.occurrences().type[source_occurrence]};
-                auto const payload_bits{
-                    sentinel ? bits : definitions.optional_presence_bits.payload_bits[definition]};
-                auto const payload{qualify("payload")};
-                field_layout(metadata,
-                             payload + "_layout",
-                             source,
-                             payload_bits,
-                             value_type(context_, source, payload_bits));
-                auto const payload_alias{descriptor_value(payload + "_layout")};
-                auto const decoded_source{
-                    extract(payload + "_layout", cast("storage_type", expression))};
-                auto const source_check{scalar_domain(
-                    source, payload_bits, decoded_source, payload, payload_alias, metadata)};
-                Expr absent;
-                if (sentinel) {
-                    absent =
-                        binary(BinaryOperator::equal,
-                               expression,
-                               bound("sentinel",
-                                     definitions.optional_sentinels.sentinel_value[definition]));
-                } else {
-                    auto const presence{binary(BinaryOperator::shift_left,
-                                               init_list({literal(1)}, type("storage_type")),
-                                               member_access(named(payload + "_layout"), "bits"))};
-                    absent = binary(BinaryOperator::equal,
-                                    binary(BinaryOperator::bitwise_and,
-                                           cast("storage_type", expression),
-                                           presence),
-                                    literal(0));
-                }
-                return source_check
-                         ? Predicate{binary(BinaryOperator::logical_or, absent, *source_check)}
-                         : Predicate{};
-            }
             default:
                 return {};
         }
@@ -774,7 +705,7 @@ class PackedEmitter : public CppIRBuilder {
             }
             return true;
         }
-        return definition.kind() == schema::TypeDefinitionKind::linear_quantized;
+        return false;
     }
     auto representation(schema::TypeId logical,
                         CppTypeId decoded,
@@ -866,7 +797,7 @@ class PackedEmitter : public CppIRBuilder {
         if (scalar_owner()) {
             return "value";
         }
-        return projected_boundary(placement) ? placement.path : accessor_name(context_, placement);
+        return placement.path;
     }
     auto aggregate(schema::BitPlacement const& placement) const -> bool {
         return composite(graph_.definition(placement.type).kind()) || projected_boundary(placement);
@@ -1392,167 +1323,6 @@ class PackedEmitter : public CppIRBuilder {
                                            FunctionReceiver::unqualified,
                                            {const_parameter(decoded_type, "value")},
                                            body));
-        if (graph_.definition(placement.type).kind() == schema::TypeDefinitionKind::fixed_point) {
-            fixed_conversion(index);
-        }
-    }
-
-    void fixed_conversion(std::uint32_t index) {
-        auto const& placement{layout_.placements[index]};
-        auto const definition{graph_.definition(placement.type)};
-        auto const& fixed{graph_.definitions().fixed_points};
-        auto const row{fixed.index(definition)};
-        auto const signedness{fixed.signedness[row] != 0};
-        auto const& path{placement.path};
-        auto const raw_name{field_name(placement)};
-        auto const layout_name{raw_name + "_layout"};
-        auto const decoded_name{scalar_owner() ? "decoded_value" : path + "_value"};
-        auto const encode_name{scalar_owner() ? "try_encode_value"
-                                              : std::format("try_encode_{}_value", path)};
-        auto& metadata{field_metadata_[index]};
-        auto const magnitude{member_access(named(layout_name), "magnitude_bits")};
-        auto const lower{range_bound(layout_name, "min")};
-        auto const upper{range_bound(layout_name, "max")};
-        auto const ldexp = [&](Expr mantissa, Expr exponent) {
-            return call(std_types().ldexp, {mantissa, exponent});
-        };
-        auto const not_finite = [&](Expr value) {
-            return unary(UnaryOperator::logical_not, call(std_types().isfinite, {value}));
-        };
-        auto const fail_if = [&](Expr condition) {
-            return if_stmt(condition, block({return_stmt(literal(false))}));
-        };
-        Expr minimum;
-        Expr maximum;
-        Expr decode;
-        Expr scale;
-        auto const range_form{fixed.form[row] == lispb::LanguageKeyword::range};
-        if (range_form) {
-            auto const range{fixed.value_range[row]};
-            auto const span{range.max - range.min};
-            auto const intervals{static_cast<double>(mask(placement.bits))};
-            auto const step{std::isfinite(span) ? span / intervals
-                                                : range.max / intervals - range.min / intervals};
-            metadata.push_back(line_comment(std::format("Range: {}; step: {}.", range, step)));
-            minimum = constant(metadata, path + "_minimum", std_types().f64, literal(range.min));
-            maximum = constant(metadata, path + "_maximum", std_types().f64, literal(range.max));
-            auto const codes{cast(std_types().f64, upper)};
-            decode = call(
-                std_types().lerp,
-                {minimum,
-                 maximum,
-                 binary(BinaryOperator::divide, cast(std_types().f64, invoke(raw_name)), codes)});
-
-            // Halve opposite extreme endpoints before subtracting to avoid an overflowing span.
-            auto const half_span{!std::isfinite(span)};
-            auto const adjusted = [&](Expr input) {
-                return half_span ? binary(BinaryOperator::multiply, input, literal(0.5)) : input;
-            };
-            scale = binary(
-                BinaryOperator::multiply,
-                binary(BinaryOperator::divide,
-                       binary(BinaryOperator::subtract, adjusted(value()), adjusted(minimum)),
-                       binary(BinaryOperator::subtract, adjusted(maximum), adjusted(minimum))),
-                codes);
-        } else {
-            auto const fractional_bits{fixed.fractional_bits[row]};
-            auto const fractional{constant(
-                metadata, path + "_fractional_bits", std_types().int_, literal(fractional_bits))};
-            auto const negative_fractional{unary(UnaryOperator::negate, fractional)};
-            minimum = ldexp(cast(std_types().f64, lower), negative_fractional);
-            maximum = ldexp(cast(std_types().f64, upper), negative_fractional);
-            decode = ldexp(cast(std_types().f64, invoke(raw_name)), negative_fractional);
-            scale = ldexp(value(), fractional);
-
-            auto const magnitude_bits{placement.bits - (signedness ? 1U : 0U)};
-            auto const min_raw{signedness ? "-" + std::to_string(std::uint64_t{1} << magnitude_bits)
-                                          : "0"};
-            auto const max_raw{std::to_string(mask(magnitude_bits))};
-            auto const divisor{fractional_bits == 64
-                                   ? "18446744073709551616"
-                                   : std::to_string(std::uint64_t{1} << fractional_bits)};
-            auto const range{fractional_bits == 0
-                                 ? ioj::MinMax{min_raw, max_raw}
-                                 : ioj::MinMax{std::format("{} / {}", min_raw, divisor),
-                                               std::format("{} / {}", max_raw, divisor)}};
-            metadata.push_back(
-                line_comment(std::format("Range: {}; step: {}.",
-                                         range,
-                                         std::ldexp(1.0, -static_cast<int>(fractional_bits)))));
-        }
-        functions_.push_back(emit_function(decoded_name,
-                                           std_types().f64,
-                                           FunctionReceiver::const_,
-                                           {},
-                                           {return_stmt(decode)},
-                                           false));
-        std::vector<Predicate> invalid_inputs{not_finite(value()),
-                                              binary(BinaryOperator::less, value(), minimum),
-                                              binary(BinaryOperator::greater, value(), maximum)};
-        Nodes body{fail_if(boolean(any(invalid_inputs))),
-                   variable("auto const", "scaled", scale),
-                   fail_if(not_finite(named("scaled")))};
-        auto const scaled{named("scaled")};
-        auto const rounded{named("rounded")};
-        if (fixed.rounding[row] == lispb::LanguageKeyword::toward_zero) {
-            body.push_back(variable("auto const", "rounded", call(std_types().trunc, {scaled})));
-        } else {
-            body.push_back(variable("auto", "rounded", call(std_types().floor, {scaled})));
-            body.push_back(variable(
-                "auto const", "fraction", binary(BinaryOperator::subtract, scaled, rounded)));
-            auto const fraction{named("fraction")};
-            auto const tie{binary(BinaryOperator::logical_and,
-                                  binary(BinaryOperator::equal, fraction, literal(0.5)),
-                                  binary(BinaryOperator::not_equal,
-                                         call(std_types().fmod, {rounded, literal(2.0)}),
-                                         literal(0.0)))};
-            auto const round_up{binary(BinaryOperator::logical_or,
-                                       binary(BinaryOperator::greater, fraction, literal(0.5)),
-                                       tie)};
-            body.push_back(if_stmt(
-                round_up,
-                block({assignment(rounded, binary(BinaryOperator::add, rounded, literal(1.0)))})));
-        }
-        auto const range{ldexp(literal(1.0), magnitude)};
-        if (range_form) {
-            // The largest 64-bit code rounds to 2^64 as a double; handle it before casting.
-            body.push_back(if_stmt(
-                binary(BinaryOperator::greater_equal, rounded, cast(std_types().f64, upper)),
-                block({assignment(named("out_raw"), upper), return_stmt(literal(true))})));
-        }
-        body.push_back(fail_if(
-            binary(BinaryOperator::logical_or,
-                   binary(BinaryOperator::greater_equal, rounded, range),
-                   binary(BinaryOperator::less,
-                          rounded,
-                          signedness ? unary(UnaryOperator::negate, range) : literal(0.0)))));
-        auto const raw_type{descriptor_value(layout_name)};
-        body.push_back(
-            variable(decorate_type(raw_type, "", " const"), "raw", cast(raw_type, rounded)));
-        if (auto const valid{value_check(placement, named("raw"))}) {
-            body.push_back(fail_if(unary(UnaryOperator::logical_not, *valid)));
-        }
-        body.push_back(assignment(named("out_raw"), named("raw")));
-        body.push_back(return_stmt(literal(true)));
-        functions_.push_back(emit_function(encode_name,
-                                           std_types().bool_,
-                                           FunctionReceiver::static_,
-                                           {const_parameter(std_types().f64, "value"),
-                                            parameter(decorate_type(raw_type, "", "&"), "out_raw")},
-                                           body,
-                                           false));
-        functions_.push_back(emit_function(
-            "set_" + decoded_name,
-            std_types().void_,
-            FunctionReceiver::unqualified,
-            {const_parameter(std_types().f64, "value")},
-            {variable(raw_type, "raw", init_list({})),
-             variable(decorate_type(intern_type("auto"), "[[maybe_unused]] ", " const"),
-                      "success",
-                      invoke(encode_name, {value(), named("raw")})),
-             assertion(named("success")),
-             expr_stmt(invoke("set_" + raw_name, {named("raw")}))},
-            false));
     }
 
     LoweringContext& context_;
@@ -1589,7 +1359,7 @@ auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurre
              !schema::is_packed_projection(graph, placement.type))) {
             break;
         }
-        return {accessor_name(ctx, placement), placement.type};
+        return {placement.path, placement.type};
     }
     throw std::invalid_argument{
         std::format("group field '{}' has no independent packed accessor",

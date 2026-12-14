@@ -8,18 +8,12 @@
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_schemas.h>
-#include <lispb/schema/declarations/linear_quantized_schemas.h>
-#include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
-#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
-#include <lispb/schema/declarations/optional_sentinel_schemas.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
@@ -34,7 +28,6 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/declarations/umbrella_module_schemas.h>
 #include <lispb/schema/declarations/union_schemas.h>
 
 #include <cassert>
@@ -92,16 +85,10 @@ class Declarations {
     EnumSchemas enums;
     FacadeMethodSchemas facade_methods;
     FacadeSchemas facades;
-    FixedPointSchemas fixed_points;
     FunctionSchemas functions;
     IntegerScalarSchemas integer_scalars;
-    IntegerVarintSchemas integer_varints;
-    LinearQuantizedSchemas linear_quantizeds;
-    MiniFloatSchemas mini_floats;
     ModuleSettingsStore module_settings_store;
     NormalModuleSchemas normal_modules;
-    OptionalPresenceBitSchemas optional_presence_bits;
-    OptionalSentinelSchemas optional_sentinels;
     PackedNamedCodeSchemas packed_named_codes;
     ParameterSchemas parameters;
     RecordSchemas records;
@@ -115,7 +102,6 @@ class Declarations {
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
     TypeRefs type_refs;
-    UmbrellaModuleSchemas umbrella_modules;
     UnionSchemas unions;
   private:
     template <typename Id>

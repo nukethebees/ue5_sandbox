@@ -26,14 +26,8 @@
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/enum_types.h>
-#include <lispb/schema/fixed_point_types.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_scalar_types.h>
-#include <lispb/schema/integer_varint_types.h>
-#include <lispb/schema/linear_quantized_types.h>
-#include <lispb/schema/mini_float_types.h>
-#include <lispb/schema/optional_presence_bit_types.h>
-#include <lispb/schema/optional_sentinel_types.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
@@ -212,96 +206,6 @@ TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
             (relation index_into @external_table))))",
         {{"external_table", ctx.storage.cpp_types.intern("project::ExternalTable")}})};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
-}
-
-TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
-    lispb::cpp::CompilerTestContext ctx;
-    auto& storage{ctx.storage};
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
-        (schema semantic_values :header "SemanticValues.h" :namespace project
-          (integer-scalar Health :signed false :minimum 0 :maximum 1000 :bit-width auto
-            (code Invalid :value 1023 :sentinel true)))
-        (schema representations :header "Representations.h" :namespace project
-          (linear-quantized HealthQ8 :source project::Health :bits 8 :reserved-codes 1 :clipping clamp)
-          (integer-varint HealthVarint :source project::Health :encoding unsigned)
-          (fixed-point VelocityQ12_4 :total-bits 16
-            :form (binary-point :signed true :fractional-bits 4) :rounding toward-zero)
-          (optional-sentinel OptionalHealth :source project::Health :sentinel Invalid)
-          (optional-presence-bit PresentHealth :source project::Health)
-          (mini-float CompactFloat :sign-bits 1 :exponent-bits 5 :significand-bits 10 :bias 15)))")};
-    auto const graph{resolve_type_graph(manifest)};
-    auto const& linear_quantized{graph.definitions().linear_quantized};
-    auto const& integer_varints{graph.definitions().integer_varints};
-    auto const& fixed_points{graph.definitions().fixed_points};
-    auto const& optional_sentinels{graph.definitions().optional_sentinels};
-    auto const& optional_presence_bits{graph.definitions().optional_presence_bits};
-    auto const& mini_floats{graph.definitions().mini_floats};
-    auto const& occurrences{graph.occurrences()};
-    auto const source{lispb::cpp::find_test_type(graph, "semantic_values", "Health")};
-    auto const representation{lispb::cpp::find_test_type(graph, "representations", "HealthQ8")};
-    auto const varint{lispb::cpp::find_test_type(graph, "representations", "HealthVarint")};
-    auto const fixed_point{lispb::cpp::find_test_type(graph, "representations", "VelocityQ12_4")};
-    auto const optional{lispb::cpp::find_test_type(graph, "representations", "OptionalHealth")};
-    auto const presence{lispb::cpp::find_test_type(graph, "representations", "PresentHealth")};
-    auto const mini_float{lispb::cpp::find_test_type(graph, "representations", "CompactFloat")};
-    ASSERT_TRUE(source.has_value());
-    ASSERT_TRUE(representation.has_value());
-    ASSERT_TRUE(varint.has_value());
-    ASSERT_TRUE(fixed_point.has_value());
-    ASSERT_TRUE(optional.has_value());
-    ASSERT_TRUE(presence.has_value());
-    ASSERT_TRUE(mini_float.has_value());
-
-    auto const& type{graph.definition(*representation)};
-    EXPECT_EQ(
-        occurrences.type[occurrences.index(linear_quantized.source[linear_quantized.index(type)])],
-        *source);
-    EXPECT_EQ(linear_quantized.bit_width[linear_quantized.index(type)], 8U);
-    EXPECT_EQ(linear_quantized.reserved_codes[linear_quantized.index(type)], 1U);
-    lispb::cpp::expect_dependency_edge(graph, *representation, *source);
-
-    auto const& varint_type{graph.definition(*varint)};
-    EXPECT_EQ(
-        occurrences
-            .type[occurrences.index(integer_varints.source[integer_varints.index(varint_type)])],
-        *source);
-    lispb::cpp::expect_dependency_edge(graph, *varint, *source);
-
-    auto const& fixed_point_type{graph.definition(*fixed_point)};
-    EXPECT_TRUE(fixed_points.signedness[fixed_points.index(fixed_point_type)]);
-    EXPECT_EQ(fixed_points.total_bits[fixed_points.index(fixed_point_type)], 16U);
-    EXPECT_EQ(fixed_points.fractional_bits[fixed_points.index(fixed_point_type)], 4U);
-    EXPECT_EQ(fixed_points.rounding[fixed_points.index(fixed_point_type)],
-              lispb::LanguageKeyword::toward_zero);
-    EXPECT_TRUE(graph.dependencies_of(*fixed_point).empty());
-
-    auto const& optional_type{graph.definition(*optional)};
-    EXPECT_EQ(occurrences.type[occurrences.index(
-                  optional_sentinels.source[optional_sentinels.index(optional_type)])],
-              *source);
-    EXPECT_EQ(storage.strings.view(
-                  optional_sentinels.sentinel_name[optional_sentinels.index(optional_type)]),
-              "Invalid");
-    EXPECT_EQ(optional_sentinels.sentinel_value[optional_sentinels.index(optional_type)],
-              lispb::PackedIntegerValue{1023});
-    EXPECT_EQ(optional_sentinels.bit_width[optional_sentinels.index(optional_type)], 10U);
-    lispb::cpp::expect_dependency_edge(graph, *optional, *source);
-
-    auto const& presence_type{graph.definition(*presence)};
-    EXPECT_EQ(occurrences.type[occurrences.index(
-                  optional_presence_bits.source[optional_presence_bits.index(presence_type)])],
-              *source);
-    EXPECT_EQ(optional_presence_bits.payload_bits[optional_presence_bits.index(presence_type)],
-              10U);
-    EXPECT_EQ(optional_presence_bits.encoded_bits[optional_presence_bits.index(presence_type)],
-              11U);
-    lispb::cpp::expect_dependency_edge(graph, *presence, *source);
-
-    auto const& mini_float_type{graph.definition(*mini_float)};
-    EXPECT_EQ(mini_floats.sign_bits[mini_floats.index(mini_float_type)], 1U);
-    EXPECT_EQ(mini_floats.exponent_bits[mini_floats.index(mini_float_type)], 5U);
-    EXPECT_EQ(mini_floats.significand_bits[mini_floats.index(mini_float_type)], 10U);
-    EXPECT_TRUE(graph.dependencies_of(*mini_float).empty());
 }
 
 TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
@@ -607,27 +511,6 @@ TEST(SemanticTypeGraph, ResolvesTaggedUnionDiscriminantMappingsAndDependencies) 
               graph.dependencies_of(event).end());
 }
 
-TEST(SemanticTypeGraph, RejectsPackedFixedPointHelperNameCollisions) {
-    for (auto const name : {"distance_value",
-                            "set_distance_value",
-                            "try_encode_distance_value",
-                            "distance_fractional_bits",
-                            "distance_raw_layout"}) {
-        SCOPED_TRACE(name);
-        lispb::cpp::CompilerTestContext ctx;
-        auto const source{std::string{R"(
-          (schema values :header "Values.h"
-            (fixed-point Distance :total-bits 16 :form (binary-point :signed true :fractional-bits 4) :rounding toward-zero)
-            (record Position :layout packed
-              (member distance @Distance)
-              (member )"} +
-                          name + R"( std::uint8_t)
-              (projections (cpp)))))"};
-        auto const manifest{lispb::cpp::parse_test_manifest(ctx, source)};
-        EXPECT_THROW(resolve_type_graph(manifest), std::invalid_argument);
-    }
-}
-
 TEST(SemanticTypeGraph, RejectsPackedAccessorMatchingOwningTypeName) {
     for (auto const kind : {"record", "union"}) {
         SCOPED_TRACE(kind);
@@ -725,41 +608,8 @@ TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
                (record Value :layout packed (member mode @Mode)
                  (member mode_layout std::uint8_t) (projections (cpp)))))",
              R"((schema values :header "Values.h"
-               (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
-               (optional-presence-bit MaybeHealth :source @Health)
-               (record Value :layout packed (member maybe @MaybeHealth)
-                 (member maybe_encoded_payload_layout std::uint8_t) (projections (cpp)))))",
-             R"((schema values :header "Values.h"
                (record invalid_value :layout packed :invalid-value 255
-                 (member data std::uint8_t) (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (fixed-point value_layout :total-bits 8 :form (range :minimum 0 :maximum 100)
-                 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (fixed-point packed_integer_tag :total-bits 8 :form (range :minimum 0 :maximum 100)
-                 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (fixed-point decoded_value :total-bits 8 :form (range :minimum 0 :maximum 1)
-                 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (fixed-point value_minimum :total-bits 8 :form (range :minimum 0 :maximum 1)
-                 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8)
-               (linear-quantized value_layout :source @Source :bits 6 :reserved-codes 1
-                 :clipping clamp (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8)
-               (optional-presence-bit payload_layout :source @Source (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8)
-               (optional-presence-bit value_layout :source @Source (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8 :minimum 0 :maximum 100 (code Absent :value 255 :sentinel true))
-               (optional-sentinel sentinel :source @Source :sentinel Absent (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8 :minimum 0 :maximum 100 (code Invalid :value 255 :sentinel true))
-               (optional-sentinel payload_Invalid :source @Source :sentinel Invalid (projections (cpp)))))"}) {
+                 (member data std::uint8_t) (projections (cpp)))))"}) {
         SCOPED_TRACE(source);
         lispb::cpp::CompilerTestContext ctx;
         auto const manifest{lispb::cpp::parse_test_manifest(ctx, source)};
@@ -767,32 +617,10 @@ TEST(SemanticTypeGraph, RejectsPackedValidationAndEncodingMetadataCollisions) {
     }
     for (auto const source : {
              R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8)
-               (optional-presence-bit presence_mask :source @Source (projections (cpp)))
-               (fixed-point Distance :total-bits 16 :form (binary-point :signed true :fractional-bits 4))
-               (record Position :layout packed
-                 (member distance @Distance)
-                 (member distance_magnitude_bits std::uint8_t)
-                 (member maybe @presence_mask)
-                 (member maybe_encoded_presence_mask std::uint8_t)
-                 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
                (record value_type :layout packed (member data std::uint8_t) (projections (cpp)))
                (record invalid_value :layout packed (member data std::uint8_t) (projections (cpp)))
                (integer-scalar value_field :bit-width 8 (projections (cpp)))
                (integer-scalar RawTag :bit-width 8 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (integer-scalar Source :bit-width 8)
-               (optional-presence-bit payload_type :source @Source (projections (cpp)))
-               (optional-presence-bit payload_field :source @Source (projections (cpp)))
-               (record Value :layout packed
-                 (member maybe @payload_type)
-                 (member maybe_encoded_payload_type std::uint8_t)
-                 (member maybe_encoded_payload_field std::uint8_t)
-                 (projections (cpp)))))",
-             R"((schema values :header "Values.h"
-               (fixed-point minimum_value :total-bits 8 :form (range :minimum 0 :maximum 100) (projections (cpp)))
-               (fixed-point maximum_value :total-bits 8 :form (range :minimum 0 :maximum 100) (projections (cpp)))))",
              R"((schema values :header "Values.h"
                (enum Mode :bit-width 8 (value first) (projections (cpp)))
                (record Value :layout packed (member mode @Mode)
@@ -823,10 +651,6 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
                             "(member value std::int8_t :default 255)",
                             "(member value @Signed :default 255)",
                             "(member value @Unsigned :default -1)",
-                            "(member value @Present :default 456)",
-                            "(member value @Sentinel :default 200)",
-                            "(member value @SignedPresent :default 384)",
-                            "(member value @SignedSentinel :default 128)",
                             "(member value @Child :default 1)",
                             "(member value @Choices :default 1)",
                             ("(member kind @Kind) (member payload @Choices :tag kind) "
@@ -836,14 +660,10 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
         auto const source{std::string{R"((schema values :header "Values.h"
           (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
             (code Absent :value 255 :sentinel true))
-          (fixed-point Signed :total-bits 8 :form (binary-point :signed true :fractional-bits 0))
-          (fixed-point Unsigned :total-bits 8 :form (binary-point :signed false :fractional-bits 0))
-          (optional-presence-bit Present :source @Health)
-          (optional-sentinel Sentinel :source @Health :sentinel Absent)
+          (integer-scalar Signed :signed true :bit-width 8)
+          (integer-scalar Unsigned :signed false :bit-width 8)
           (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
             (code Absent :value -127 :sentinel true))
-          (optional-presence-bit SignedPresent :source @SignedHealth)
-          (optional-sentinel SignedSentinel :source @SignedHealth :sentinel Absent)
           (record Child (member value @Health))
           (enum Kind :bit-width 1 (value Child))
           (union Choices (member child @Child :case Child))
@@ -854,7 +674,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
     }
 }
 
-TEST(SemanticTypeGraph, AcceptsValidPackedOptionalAndSignedDefaults) {
+TEST(SemanticTypeGraph, AcceptsValidPackedSignedDefaults) {
     lispb::cpp::CompilerTestContext ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
@@ -862,18 +682,9 @@ TEST(SemanticTypeGraph, AcceptsValidPackedOptionalAndSignedDefaults) {
           (code Absent :value 255 :sentinel true))
         (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
           (code Absent :value -128 :sentinel true))
-        (fixed-point Signed :total-bits 8 :form (binary-point :signed true :fractional-bits 0))
-        (optional-presence-bit Present :source @Health)
-        (optional-sentinel Sentinel :source @Health :sentinel Absent)
-        (optional-presence-bit SignedPresent :source @SignedHealth)
-        (optional-sentinel SignedSentinel :source @SignedHealth :sentinel Absent)
+        (integer-scalar Signed :signed true :bit-width 8)
         (record Value :layout packed
           (member signed_value @Signed :default -1)
-          (member absent @Present :default 200)
-          (member present @Present :default 356)
-          (member sentinel @Sentinel :default 255)
-          (member signed_present @SignedPresent :default 511)
-          (member signed_sentinel @SignedSentinel :default 128)
           (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const type{*lispb::cpp::find_test_type(graph, "values", "Value")};

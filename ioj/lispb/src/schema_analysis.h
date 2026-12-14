@@ -102,16 +102,6 @@ class SchemaAnalyzer {
     auto analyze_tagged_union(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_integer_scalar(Declarations& declarations, lispb::FormId form)
         -> DeclarationHandle;
-    auto analyze_linear_quantized(Declarations& declarations, lispb::FormId form)
-        -> DeclarationHandle;
-    auto analyze_integer_varint(Declarations& declarations, lispb::FormId form)
-        -> DeclarationHandle;
-    auto analyze_fixed_point(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
-    auto analyze_mini_float(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
-    auto analyze_optional_sentinel(Declarations& declarations, lispb::FormId form)
-        -> DeclarationHandle;
-    auto analyze_optional_presence_bit(Declarations& declarations, lispb::FormId form)
-        -> DeclarationHandle;
     auto analyze_normal_declaration(Declarations& declarations, lispb::FormId form)
         -> DeclarationHandle;
     auto analyze_external_integer(RegisteredTypes& registered, lispb::FormId form)

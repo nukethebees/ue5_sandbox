@@ -19,19 +19,13 @@
 #include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_schemas.h>
-#include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
-#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
-#include <lispb/schema/declarations/optional_sentinel_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -51,7 +45,6 @@
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/declarations/type_registry.h>
-#include <lispb/schema/declarations/umbrella_module_schemas.h>
 #include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
@@ -1260,178 +1253,6 @@ class Validator {
         }
     }
 
-    auto require_integer_domain(TypeRefId reference, std::string const& ctx)
-        -> schema::TypeDefinitionId {
-        validate_type(reference, ctx + " source");
-        auto const source{cpp::detail::find_integer_domain(reference, graph_, module_)};
-        if (!source.has_value()) {
-            throw std::invalid_argument{
-                std::format("{} source must have a declared integer domain", ctx)};
-        }
-        return *source;
-    }
-
-    void validate_linear_quantized(lispb::DeclarationHandle const& representation) {
-        auto const& representations{declarations_.linear_quantizeds};
-        auto const& integer_scalars{graph_.definitions().integer_scalars};
-        auto const ctx{
-            std::format("Linear quantization '{}'", text(representations.name[representation]))};
-        require_identifier(text(representations.name[representation]), "Linear quantization name");
-
-        auto const source{require_integer_domain(representations.source[representation], ctx)};
-        auto const bit_width{representations.bit_width[representation]};
-        auto const reserved_codes{representations.reserved_codes[representation]};
-
-        if (integer_scalars.minimum_value[integer_scalars.index(source)] >=
-            integer_scalars.maximum_value[integer_scalars.index(source)]) {
-            throw std::invalid_argument{
-                std::format("{} source range must contain at least two distinct values", ctx)};
-        }
-        if (bit_width == 0 || bit_width > 64) {
-            throw std::invalid_argument{
-                std::format("{} bit width must be in the range 1..64", ctx)};
-        }
-        auto const maximum_reserved{bit_width == 64
-                                        ? (std::numeric_limits<std::uint64_t>::max)() - 1
-                                        : (std::uint64_t{1} << bit_width) - 2};
-        if (reserved_codes > maximum_reserved) {
-            throw std::invalid_argument{
-                std::format("{} reserves {} codes but at least two usable codes are required",
-                            ctx,
-                            reserved_codes)};
-        }
-    }
-
-    void validate_integer_varint(lispb::DeclarationHandle const& representation) {
-        auto const& representations{declarations_.integer_varints};
-        auto const& integer_scalars{graph_.definitions().integer_scalars};
-        auto const ctx{
-            std::format("Integer varint '{}'", text(representations.name[representation]))};
-        require_identifier(text(representations.name[representation]), "Integer varint name");
-
-        auto const source{require_integer_domain(representations.source[representation], ctx)};
-        if (representations.encoding[representation] == lispb::LanguageKeyword::unsigned_ &&
-            integer_scalars.signedness[integer_scalars.index(source)]) {
-            throw std::invalid_argument{
-                std::format("{} unsigned encoding requires an unsigned source", ctx)};
-        }
-        if (representations.encoding[representation] != lispb::LanguageKeyword::unsigned_ &&
-            !integer_scalars.signedness[integer_scalars.index(source)]) {
-            throw std::invalid_argument{
-                std::format("{} signed and zigzag encodings require a signed source", ctx)};
-        }
-    }
-
-    void validate_fixed_point(lispb::DeclarationHandle const& representation) {
-        auto const& representations{declarations_.fixed_points};
-        auto const ctx{std::format("Fixed-point representation '{}'",
-                                   text(representations.name[representation]))};
-        require_identifier(text(representations.name[representation]),
-                           "Fixed-point representation name");
-
-        auto const total_bits{representations.total_bits[representation]};
-        auto const fractional_bits{representations.fractional_bits[representation]};
-        auto const signedness{representations.signedness[representation]};
-
-        if (total_bits == 0 || total_bits > 64) {
-            throw std::invalid_argument{
-                std::format("{} total width must be in the range 1..64", ctx)};
-        }
-        if (representations.form[representation] == lispb::LanguageKeyword::binary_point) {
-            auto const maximum_fractional_bits{signedness ? total_bits - 1 : total_bits};
-            if (fractional_bits > maximum_fractional_bits) {
-                throw std::invalid_argument{
-                    std::format("{} fractional width must be at most {}{}",
-                                ctx,
-                                maximum_fractional_bits,
-                                signedness ? " so one sign bit remains" : "")};
-            }
-            return;
-        }
-
-        auto const minimum{representations.minimum_value[representation]};
-        auto const maximum{representations.maximum_value[representation]};
-        if (!minimum || !maximum) {
-            throw std::invalid_argument{std::format("{} range requires minimum and maximum", ctx)};
-        }
-        if (*maximum <= *minimum) {
-            throw std::invalid_argument{
-                std::format("{} maximum must be greater than minimum", ctx)};
-        }
-    }
-
-    void validate_mini_float(lispb::DeclarationHandle const& representation) {
-        auto const& representations{declarations_.mini_floats};
-        auto const ctx{std::format("Mini-float representation '{}'",
-                                   text(representations.name[representation]))};
-        require_identifier(text(representations.name[representation]),
-                           "Mini-float representation name");
-
-        auto const sign_bits{representations.sign_bits[representation]};
-        auto const exponent_bits{representations.exponent_bits[representation]};
-        auto const significand_bits{representations.significand_bits[representation]};
-        auto const exponent_bias{representations.exponent_bias[representation]};
-
-        if (sign_bits > 1) {
-            throw std::invalid_argument{std::format("{} sign width must be zero or one", ctx)};
-        }
-        if (exponent_bits < 2 || exponent_bits > 15) {
-            throw std::invalid_argument{
-                std::format("{} exponent width must be in the range 2..15", ctx)};
-        }
-        if (significand_bits > 62) {
-            throw std::invalid_argument{
-                std::format("{} significand width must be in the range 0..62", ctx)};
-        }
-        auto const total_bits{sign_bits + exponent_bits + significand_bits};
-        if (total_bits > 64) {
-            throw std::invalid_argument{std::format("{} total width must not exceed 64 bits", ctx)};
-        }
-        if (exponent_bias < -32'768 || exponent_bias > 32'767) {
-            throw std::invalid_argument{
-                std::format("{} exponent bias must be in the range -32768..32767", ctx)};
-        }
-    }
-
-    void validate_optional_sentinel(lispb::DeclarationHandle const& representation) {
-        auto const& representations{declarations_.optional_sentinels};
-        auto const& integer_scalars{graph_.definitions().integer_scalars};
-        auto const ctx{std::format("Optional sentinel representation '{}'",
-                                   text(representations.name[representation]))};
-        require_identifier(text(representations.name[representation]),
-                           "Optional sentinel representation name");
-
-        auto const source{require_integer_domain(representations.source[representation], ctx)};
-        auto const sentinel{representations.sentinel[representation]};
-        auto const named_codes{
-            declarations_.items(integer_scalars.named_codes[integer_scalars.index(source)])};
-        auto const& codes{declarations_.packed_named_codes};
-        require_identifier(text(sentinel), std::format("{} sentinel code", ctx));
-        auto const code{
-            std::ranges::find(named_codes, sentinel, [&](auto id) { return codes.name[id]; })};
-        if (code == named_codes.end()) {
-            auto const has_sentinel{
-                std::ranges::any_of(named_codes, [&](auto id) { return codes.sentinel[id]; })};
-            throw std::invalid_argument{
-                has_sentinel ? std::format("{} names unknown source code '{}'", ctx, text(sentinel))
-                             : std::format("{} source has no named sentinel codes", ctx)};
-        }
-        if (!codes.sentinel[*code]) {
-            throw std::invalid_argument{
-                std::format("{} code '{}' is not a sentinel", ctx, text(sentinel))};
-        }
-    }
-
-    void validate_optional_presence_bit(lispb::DeclarationHandle const& representation) {
-        auto const& representations{declarations_.optional_presence_bits};
-        auto const ctx{std::format("Optional presence-bit representation '{}'",
-                                   text(representations.name[representation]))};
-        require_identifier(text(representations.name[representation]),
-                           "Optional presence-bit representation name");
-
-        require_integer_domain(representations.source[representation], ctx);
-    }
-
     void validate_soa(lispb::ModuleHandle const& module,
                       std::span<lispb::DeclarationHandle const> schemas,
                       TypeRegistry const& types) {
@@ -1953,36 +1774,6 @@ class Validator {
                         validate_integer_scalar(value, manifest.types);
                         break;
                     }
-                    case LanguageKeyword::linear_quantized: {
-
-                        validate_linear_quantized(value);
-                        break;
-                    }
-                    case LanguageKeyword::integer_varint: {
-
-                        validate_integer_varint(value);
-                        break;
-                    }
-                    case LanguageKeyword::fixed_point: {
-
-                        validate_fixed_point(value);
-                        break;
-                    }
-                    case LanguageKeyword::mini_float: {
-
-                        validate_mini_float(value);
-                        break;
-                    }
-                    case LanguageKeyword::optional_sentinel: {
-
-                        validate_optional_sentinel(value);
-                        break;
-                    }
-                    case LanguageKeyword::optional_presence_bit: {
-
-                        validate_optional_presence_bit(value);
-                        break;
-                    }
                     case LanguageKeyword::facade: {
 
                         validate_facade(value, modules.settings[module], manifest.types);
@@ -2045,7 +1836,6 @@ class Validator {
     void run(Manifest const& manifest) {
         auto const& settings{declarations_.module_settings_store};
         auto const& modules{declarations_.normal_modules};
-        auto const& umbrellas{declarations_.umbrella_modules};
         auto const& settings_modules{declarations_.settings_modules};
 
         if (manifest.schema_version != manifest_schema_version) {
@@ -2116,44 +1906,6 @@ class Validator {
                         }
 
                         validate_settings_module(module, manifest.types);
-                        break;
-                    }
-                    case LanguageKeyword::umbrella_module: {
-                        auto const settings_id{umbrellas.settings[module]};
-                        validate_settings(settings_id);
-                        if (!module_names.insert(settings.name[settings_id]).second) {
-                            throw std::invalid_argument{std::format(
-                                "Duplicate module name: {}", text(settings.name[settings_id]))};
-                        }
-                        for (auto const& path : {std::optional{settings.header[settings_id]},
-                                                 settings.source[settings_id]}) {
-                            if (path.has_value() && path->value != 0 &&
-                                !output_paths
-                                     .insert(output_path_key(std::filesystem::path{text(*path)}))
-                                     .second) {
-                                throw std::invalid_argument{std::format(
-                                    "Duplicate generated output path: {}", text(*path))};
-                            }
-                        }
-
-                        if (settings.source[settings_id].has_value()) {
-                            throw std::invalid_argument{
-                                std::format("Umbrella module '{}' must not have a source output",
-                                            text(settings.name[settings_id]))};
-                        }
-                        if (settings.namespace_name[settings_id].has_value()) {
-                            throw std::invalid_argument{
-                                std::format("Umbrella module '{}' must not have a namespace",
-                                            text(settings.name[settings_id]))};
-                        }
-                        if (umbrellas.headers[module].empty()) {
-                            throw std::invalid_argument{
-                                std::format("Umbrella module '{}' must have headers",
-                                            text(settings.name[settings_id]))};
-                        }
-                        require_unique_names(umbrellas.headers[module],
-                                             std::format("Umbrella module '{}' headers",
-                                                         text(settings.name[settings_id])));
                         break;
                     }
                     default:

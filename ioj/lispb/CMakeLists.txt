@@ -35,30 +35,18 @@ target_sources(lispb-compiler
     src/facade_method_schemas.cpp
     src/facade_schemas.cpp
     src/facade_types.cpp
-    src/fixed_point_schemas.cpp
-    src/fixed_point_types.cpp
     src/format_expansion.cpp
     src/function_schemas.cpp
     src/generator.cpp
     src/integer_domain.cpp
     src/integer_scalar_schemas.cpp
     src/integer_scalar_types.cpp
-    src/integer_varint_schemas.cpp
-    src/integer_varint_types.cpp
-    src/linear_quantized_schemas.cpp
-    src/linear_quantized_types.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/manifest.cpp
-    src/mini_float_schemas.cpp
-    src/mini_float_types.cpp
     src/module_assembly.cpp
     src/module_settings_store.cpp
     src/normal_module_schemas.cpp
-    src/optional_presence_bit_schemas.cpp
-    src/optional_presence_bit_types.cpp
-    src/optional_sentinel_schemas.cpp
-    src/optional_sentinel_types.cpp
     src/packed_integer_value.cpp
     src/packed_named_code_schemas.cpp
     src/packed_value_internal.cpp
@@ -98,7 +86,6 @@ target_sources(lispb-compiler
     src/type_reference_role.cpp
     src/type_refs.cpp
     src/type_registry.cpp
-    src/umbrella_module_schemas.cpp
     src/union_lowering.cpp
     src/union_schemas.cpp
     src/union_types.cpp

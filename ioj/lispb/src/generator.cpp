@@ -28,18 +28,12 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_schemas.h>
-#include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
-#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
-#include <lispb/schema/declarations/optional_sentinel_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
@@ -47,19 +41,12 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
-#include <lispb/schema/declarations/umbrella_module_schemas.h>
 #include <lispb/schema/declarations/union_schemas.h>
 #include <lispb/schema/enum_types.h>
 #include <lispb/schema/external_types.h>
 #include <lispb/schema/facade_types.h>
-#include <lispb/schema/fixed_point_types.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_scalar_types.h>
-#include <lispb/schema/integer_varint_types.h>
-#include <lispb/schema/linear_quantized_types.h>
-#include <lispb/schema/mini_float_types.h>
-#include <lispb/schema/optional_presence_bit_types.h>
-#include <lispb/schema/optional_sentinel_types.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
@@ -297,37 +284,6 @@ class ModuleLowering : public CppIRBuilder {
         decls.add(header_function(add_function(function)));
         return {.header = decls.build()};
     }
-    auto lower_umbrella(detail::LoweringContext& ctx, ModuleHandle module) -> ModuleId {
-        auto const settings{ctx.declarations.umbrella_modules
-                                .settings[ctx.declarations.umbrella_modules.index(module)]};
-        auto nodes{node_list()};
-        for (auto const header : ctx.declarations.items(
-                 ctx.declarations.umbrella_modules
-                     .headers[ctx.declarations.umbrella_modules.index(module)])) {
-            nodes.add(include(header, IncludeStyle::quoted));
-        }
-        if (!ctx.declarations.module_settings_store
-                 .prelude_lines[ctx.declarations.module_settings_store.index(settings)]
-                 .empty()) {
-            std::string prelude;
-            for (auto const line : ctx.declarations.items(
-                     ctx.declarations.module_settings_store
-                         .prelude_lines[ctx.declarations.module_settings_store.index(settings)])) {
-                if (!prelude.empty()) {
-                    prelude += '\n';
-                }
-                prelude += ctx.declarations.strings().view(line);
-            }
-            nodes.new_lines(2).add(raw(prelude));
-        }
-        auto const& settings_store{ctx.declarations.module_settings_store};
-        auto const row{settings_store.index(settings)};
-        CppFileFlags file_flags;
-        file_flags.set_clang_format_off(true);
-        auto const file{add_file(
-            {.path = settings_store.header[row], .nodes = nodes.build(), .flags = file_flags})};
-        return append_module(settings_store.name[row], file);
-    }
 };
 
 } // namespace
@@ -407,18 +363,6 @@ auto lower_schema_module(CppIR& ir,
                         case lispb::LanguageKeyword::enum_: {
                             return detail::lower_enum(ctx, value, settings);
                         }
-                        case LanguageKeyword::fixed_point:
-                            return lower_projected_packed(store.fixed_points);
-                        case LanguageKeyword::linear_quantized:
-                            return lower_projected_packed(store.linear_quantizeds);
-                        case LanguageKeyword::mini_float:
-                            return lower_projected_packed(store.mini_floats);
-                        case LanguageKeyword::optional_presence_bit:
-                            return lower_projected_packed(store.optional_presence_bits);
-                        case LanguageKeyword::optional_sentinel:
-                            return lower_projected_packed(store.optional_sentinels);
-                        case LanguageKeyword::integer_varint:
-                            return {};
                         default:
                             std::unreachable();
                     }
@@ -439,11 +383,6 @@ auto lower_schema_module(CppIR& ir,
             result.insert(result.end(),
                           std::make_move_iterator(lowered.begin()),
                           std::make_move_iterator(lowered.end()));
-            break;
-        }
-        case lispb::LanguageKeyword::umbrella_module: {
-
-            result.push_back(emitter.lower_umbrella(ctx, module));
             break;
         }
         default:

@@ -20,9 +20,6 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
         case TypeReferenceCategory::value:
             result = "value";
             break;
-        case TypeReferenceCategory::source:
-            result = "source";
-            break;
         case TypeReferenceCategory::storage:
             result = "storage";
             break;

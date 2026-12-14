@@ -98,9 +98,6 @@ void visit_type_references(Declarations const& store,
             visit(role(Category::storage), cpp->storage, Kind::ordinary);
         }
     };
-    auto source = [&](auto const& columns) {
-        visit(role(Category::source), columns.source[declaration], Kind::ordinary);
-    };
 
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
@@ -111,31 +108,9 @@ void visit_type_references(Declarations const& store,
             visit(role(Category::target), store.facades.target_type[declaration], Kind::ordinary);
             functions(store.facade_methods, Category::method, store.facades.methods[declaration]);
             break;
-        case LanguageKeyword::fixed_point:
-            projection(store.fixed_points);
-            break;
         case LanguageKeyword::integer_scalar:
             projection(store.integer_scalars);
             relationship(role(Category::value), store.integer_scalars.relationship[declaration]);
-            break;
-        case LanguageKeyword::integer_varint:
-            projection(store.integer_varints);
-            source(store.integer_varints);
-            break;
-        case LanguageKeyword::linear_quantized:
-            projection(store.linear_quantizeds);
-            source(store.linear_quantizeds);
-            break;
-        case LanguageKeyword::mini_float:
-            projection(store.mini_floats);
-            break;
-        case LanguageKeyword::optional_presence_bit:
-            projection(store.optional_presence_bits);
-            source(store.optional_presence_bits);
-            break;
-        case LanguageKeyword::optional_sentinel:
-            projection(store.optional_sentinels);
-            source(store.optional_sentinels);
             break;
         case LanguageKeyword::record:
             projection(store.records);

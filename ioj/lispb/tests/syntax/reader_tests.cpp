@@ -348,10 +348,11 @@ TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
 
 TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Fixture fixture;
-    auto const form{fixture.read("fixture.lispb", "(range :minimum 2 :maximum 5)").front()};
-    Fields fields{fixture.syntax, form, LanguageKeyword::range, 0};
+    auto const form{
+        fixture.read("fixture.lispb", "(integer-scalar :minimum 2 :maximum 5)").front()};
+    Fields fields{fixture.syntax, form, LanguageKeyword::integer_scalar, 0};
 
-    fields.validate(is_schema_fixed_point_range_properties);
+    fields.validate(is_schema_integer_scalar_properties);
     EXPECT_EQ(fixture.syntax.evaluator().bounded_integer(
                   fields.required(lispb::LanguageKeyword::minimum), "minimum"),
               2);
@@ -374,8 +375,8 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     Fixture fixture;
     auto const form{fixture.read("fixture.lispb", test.source).front()};
     try {
-        Fields fields{fixture.syntax, form, LanguageKeyword::range, 0};
-        fields.validate(is_schema_fixed_point_range_properties);
+        Fields fields{fixture.syntax, form, LanguageKeyword::integer_scalar, 0};
+        fields.validate(is_schema_integer_scalar_properties);
         static_cast<void>(fields.required(lispb::LanguageKeyword::minimum));
         FAIL() << "Expected source error";
     } catch (SourceError const& error) {
@@ -389,16 +390,17 @@ INSTANTIATE_TEST_SUITE_P(
     InvalidProperties,
     SexprPropertyDiagnostic,
     ::testing::Values(
-        PropertyDiagnosticCase{"Unknown", "(range :typo 1)", "unknown property ':typo'"},
-        PropertyDiagnosticCase{"Disallowed", "(range :header 1)", "unknown property ':header'"},
+        PropertyDiagnosticCase{"Unknown", "(integer-scalar :typo 1)", "unknown property ':typo'"},
         PropertyDiagnosticCase{
-            "Duplicate", "(range :minimum 1 :minimum 2)", "duplicate property ':minimum'"},
+            "Disallowed", "(integer-scalar :header 1)", "unknown property ':header'"},
         PropertyDiagnosticCase{
-            "Missing", "(range :maximum 2)", "missing required property ':minimum'"},
+            "Duplicate", "(integer-scalar :minimum 1 :minimum 2)", "duplicate property ':minimum'"},
         PropertyDiagnosticCase{
-            "MissingValue", "(range :minimum)", "property ':minimum' requires a value"},
+            "Missing", "(integer-scalar :maximum 2)", "missing required property ':minimum'"},
+        PropertyDiagnosticCase{
+            "MissingValue", "(integer-scalar :minimum)", "property ':minimum' requires a value"},
         PropertyDiagnosticCase{"NestedDeclaration",
-                               "(range :minimum 1 (child))",
+                               "(integer-scalar :minimum 1 (child))",
                                "unexpected nested declaration 'child'"}),
     [](auto const& info) { return info.param.name; });
 

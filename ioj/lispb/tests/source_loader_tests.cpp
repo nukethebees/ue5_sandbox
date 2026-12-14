@@ -17,18 +17,12 @@
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_schemas.h>
-#include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
-#include <lispb/schema/declarations/optional_presence_bit_schemas.h>
-#include <lispb/schema/declarations/optional_sentinel_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/physical_type_form.h>
@@ -852,12 +846,8 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
         std::filesystem::weakly_canonical(files_.path("types.lispb")));
 }
 
-TEST_F(SourceLoaderTest, ExternalIntegerDomainsDriveRepresentationsAndPackedWidths) {
+TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
     files_.write_root(R"((schema example :header "Example.h"
-      (linear-quantized Quantized :source @index :bits 4)
-      (integer-varint Encoded :source @index :encoding unsigned)
-      (optional-sentinel MaybeIndex :source @index :sentinel invalid)
-      (optional-presence-bit PresentIndex :source @index)
       (record Packed :layout packed :bits 32
         (member index @index :bits auto)
         (member subset @Packed_subsetEncoding :bits 24)
@@ -962,23 +952,11 @@ TEST_P(SourceLoaderInvalidRepresentation, RequiresValidIntegerDomain) {
     EXPECT_THROW(files_.graph(), std::exception);
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    SourceLoader,
-    SourceLoaderInvalidRepresentation,
-    testing::Values(
-        InvalidSourceCase{"QuantizedReal", "(linear-quantized Q :source @real :bits 4)"},
-        InvalidSourceCase{"OpaqueVarint", "(integer-varint V :source @opaque :encoding unsigned)"},
-        InvalidSourceCase{"UnsignedEncodingForSignedVarint",
-                          "(integer-varint V :source @signed_byte :encoding unsigned)"},
-        InvalidSourceCase{"ZigzagEncodingForUnsignedVarint",
-                          "(integer-varint V :source @byte :encoding zigzag)"},
-        InvalidSourceCase{"MissingSentinel",
-                          "(optional-sentinel S :source @byte :sentinel missing)"},
-        InvalidSourceCase{"RealPresenceBit", "(optional-presence-bit P :source @real)"},
-        InvalidSourceCase{"PointerPresenceBit",
-                          "(optional-presence-bit P :source (type-ref @byte :suffix \"*\"))"},
-        InvalidSourceCase{"BuiltinNameCollision", "(record double (member x int8))"}),
-    [](auto const& info) { return info.param.name; });
+INSTANTIATE_TEST_SUITE_P(SourceLoader,
+                         SourceLoaderInvalidRepresentation,
+                         testing::Values(InvalidSourceCase{"BuiltinNameCollision",
+                                                           "(record double (member x int8))"}),
+                         [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes) {
     auto& store{files_.store()};
@@ -997,11 +975,6 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     :maximum 100
     :bit-width auto
     (projections (cpp)))
-  (linear-quantized HealthQ7
-    :source Health
-    :bits 7
-    :reserved-codes 1
-    :clipping clamp)
   (record Snapshot
     (member state State)
     (member health Health)
@@ -1013,11 +986,10 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     auto const& module{manifest.modules.front()};
     auto const module_row{normal_modules.index(module)};
     auto const declarations{store.items(normal_modules.declarations[module_row])};
-    ASSERT_EQ(declarations.size(), 4);
+    ASSERT_EQ(declarations.size(), 3);
     EXPECT_EQ(files_.text(declaration_name(store, declarations[0])), "State");
     EXPECT_EQ(files_.text(declaration_name(store, declarations[1])), "Health");
-    EXPECT_EQ(files_.text(declaration_name(store, declarations[2])), "HealthQ7");
-    EXPECT_EQ(files_.text(declaration_name(store, declarations[3])), "Snapshot");
+    EXPECT_EQ(files_.text(declaration_name(store, declarations[2])), "Snapshot");
 
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
     auto const snapshot{find_test_type(graph, "mixed", "Snapshot")};
@@ -1294,104 +1266,6 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
         packed_named_codes.sentinel[store.items(store.integer_scalars.named_codes[scalar])[1]]);
 }
 
-TEST_F(SourceLoaderTest, ReadsLinearQuantizedPackedField) {
-    auto& store{files_.store()};
-    auto& packed_fields{store.child_occurrences};
-    files_.write_root(R"(
-(schema scalars
-  :header "Scalars.h"
-  :namespace project
-  (integer-scalar Health
-    :signed false
-    :minimum 0
-    :maximum 1000
-    :bit-width auto))
-(schema representations
-  :header "Representations.h"
-  :namespace project
-  (linear-quantized HealthQ8
-    :source project::Health
-    :bits 8
-    :reserved-codes 2
-    :clipping clamp))
-(schema packed
-  :header "Packed.h"
-  :namespace project
-  (record Vitals
-    :layout packed :bits 16
-    (member health project::HealthQ8 :bits auto)
-    (member state std::uint8_t :bits 8)
-    (projections (cpp :storage std::uint16_t))))
-)");
-
-    auto manifest{files_.load()};
-    auto const& value{schema_at(manifest, manifest.modules.size() - 1)};
-    auto const& health{store.items(store.records.members[value])[0]};
-    auto const health_row{packed_fields.index(health)};
-    EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[health_row]]),
-              "project::HealthQ8");
-    EXPECT_FALSE(packed_fields.bits[health_row].has_value());
-}
-
-TEST_F(SourceLoaderTest, ReadsFixedPointPackedField) {
-    auto& store{files_.store()};
-    auto& packed_fields{store.child_occurrences};
-    files_.write_root(R"(
-(schema representations
-  :header "Representations.h"
-  :namespace project
-  (fixed-point VelocityQ12_4 :total-bits 16 :form (binary-point :signed true :fractional-bits 4) :rounding toward-zero))
-(schema packed
-  :header "Packed.h"
-  :namespace project
-  (record Motion
-    :layout packed :bits 32
-    (member velocity project::VelocityQ12_4 :bits auto)
-    (member state std::uint16_t :bits 16)
-    (projections (cpp :storage std::uint32_t))))
-)");
-
-    auto manifest{files_.load()};
-    auto const& value{schema_at(manifest, manifest.modules.size() - 1)};
-    auto const& velocity{store.items(store.records.members[value])[0]};
-    auto const velocity_row{packed_fields.index(velocity)};
-    EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[velocity_row]]),
-              "project::VelocityQ12_4");
-    EXPECT_FALSE(packed_fields.bits[velocity_row].has_value());
-}
-
-TEST_F(SourceLoaderTest, ReadsMiniFloatPackedField) {
-    auto& store{files_.store()};
-    auto& packed_fields{store.child_occurrences};
-    files_.write_root(R"(
-(schema representations
-  :header "Representations.h"
-  :namespace project
-  (mini-float PositionF12
-    :sign-bits 1
-    :exponent-bits 5
-    :significand-bits 6
-    :bias 15))
-(schema packed
-  :header "Packed.h"
-  :namespace project
-  (record Position
-    :layout packed :bits 16
-    (member component project::PositionF12 :bits auto)
-    (member state @Position_stateEncoding :bits 4)
-    (projections (cpp :storage std::uint16_t)))
-      (integer-scalar Position_stateEncoding :signed false :bit-width 4))
-)");
-
-    auto manifest{files_.load()};
-    auto const& value{schema_at(manifest, manifest.modules.size() - 1)};
-    auto const& component{store.items(store.records.members[value])[0]};
-    auto const component_row{packed_fields.index(component)};
-    EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[component_row]]),
-              "project::PositionF12");
-    EXPECT_FALSE(packed_fields.bits[component_row].has_value());
-}
-
 INSTANTIATE_TEST_SUITE_P(
     PackedRecords,
     SourceLoaderInvalidDeclaration,
@@ -1474,117 +1348,6 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     EXPECT_EQ(semantic_relations.unit[*integer_scalars.relationship[offset_row]],
               lispb::LanguageKeyword::bytes);
 }
-
-TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
-    auto& store{files_.store()};
-    auto& fixed_points{store.fixed_points};
-    auto& integer_varints{store.integer_varints};
-    auto& linear_quantizeds{store.linear_quantizeds};
-    auto& mini_floats{store.mini_floats};
-    auto& optional_presence_bits{store.optional_presence_bits};
-    auto& optional_sentinels{store.optional_sentinels};
-    auto& type_refs{store.type_refs};
-    files_.write_root(R"(
-(schema semantic_values
-  :header "SemanticValues.h"
-  :namespace project
-  (integer-scalar Health
-    :signed false
-    :minimum 0
-    :maximum 1000
-    :bit-width auto
-    (code Invalid :value 1023 :sentinel true)))
-(schema representations
-  :header "Representations.h"
-  :namespace project
-  (linear-quantized HealthQ8
-    :source project::Health
-    :bits 8
-    :reserved-codes 1
-    :clipping clamp)
-  (integer-varint HealthVarint
-    :source project::Health
-    :encoding unsigned)
-  (fixed-point VelocityQ12_4 :total-bits 16 :form (range :minimum -2.5 :maximum 3.750) :rounding toward-zero)
-  (mini-float CompactFloat
-    :sign-bits 1
-    :exponent-bits 5
-    :significand-bits 10
-    :bias 15)
-  (optional-sentinel OptionalHealth
-    :source project::Health
-    :sentinel Invalid)
-  (optional-presence-bit PresentHealth
-    :source project::Health))
-)");
-
-    auto manifest{files_.load()};
-    ASSERT_EQ(manifest.modules.size(), 2U);
-    auto const& module{manifest.modules[1]};
-    ASSERT_EQ(store.normal_modules.declarations[module].size(), 6U);
-    auto const& representation{schema_at(manifest, 1, 0)};
-    auto const representation_row{linear_quantizeds.index(representation)};
-    EXPECT_EQ(files_.text(linear_quantizeds.name[representation_row]), "HealthQ8");
-    EXPECT_EQ(files_.text(type_refs.name[linear_quantizeds.source[representation_row]]),
-              "project::Health");
-    EXPECT_EQ(linear_quantizeds.bit_width[representation_row], 8U);
-    EXPECT_EQ(linear_quantizeds.reserved_codes[representation_row], 1U);
-    EXPECT_EQ(linear_quantizeds.clipping[representation_row], lispb::LanguageKeyword::clamp);
-    auto const& varint{schema_at(manifest, 1, 1)};
-    auto const varint_row{integer_varints.index(varint)};
-    EXPECT_EQ(files_.text(integer_varints.name[varint_row]), "HealthVarint");
-    EXPECT_EQ(files_.text(type_refs.name[integer_varints.source[varint_row]]), "project::Health");
-    EXPECT_EQ(integer_varints.encoding[varint_row], lispb::LanguageKeyword::unsigned_);
-    auto const& fixed_point{schema_at(manifest, 1, 2)};
-    auto const fixed_point_row{fixed_points.index(fixed_point)};
-    EXPECT_EQ(files_.text(fixed_points.name[fixed_point_row]), "VelocityQ12_4");
-    EXPECT_EQ(fixed_points.form[fixed_point_row], lispb::LanguageKeyword::range);
-    EXPECT_FALSE(fixed_points.signedness[fixed_point_row]);
-    EXPECT_EQ(fixed_points.total_bits[fixed_point_row], 16U);
-    EXPECT_EQ(fixed_points.fractional_bits[fixed_point_row], 0U);
-    EXPECT_EQ(fixed_points.rounding[fixed_point_row], lispb::LanguageKeyword::toward_zero);
-    EXPECT_EQ(fixed_points.minimum_value[fixed_point_row], -2.5);
-    EXPECT_EQ(fixed_points.maximum_value[fixed_point_row], 3.750);
-    auto const& mini_float{schema_at(manifest, 1, 3)};
-    auto const mini_float_row{mini_floats.index(mini_float)};
-    EXPECT_EQ(files_.text(mini_floats.name[mini_float_row]), "CompactFloat");
-    EXPECT_EQ(mini_floats.sign_bits[mini_float_row], 1U);
-    EXPECT_EQ(mini_floats.exponent_bits[mini_float_row], 5U);
-    EXPECT_EQ(mini_floats.significand_bits[mini_float_row], 10U);
-    EXPECT_EQ(mini_floats.exponent_bias[mini_float_row], 15);
-    auto const& optional{schema_at(manifest, 1, 4)};
-    auto const optional_row{optional_sentinels.index(optional)};
-    EXPECT_EQ(files_.text(optional_sentinels.name[optional_row]), "OptionalHealth");
-    EXPECT_EQ(files_.text(type_refs.name[optional_sentinels.source[optional_row]]),
-              "project::Health");
-    EXPECT_EQ(files_.text(optional_sentinels.sentinel[optional_row]), "Invalid");
-    auto const& presence{schema_at(manifest, 1, 5)};
-    auto const presence_row{optional_presence_bits.index(presence)};
-    EXPECT_EQ(files_.text(optional_presence_bits.name[presence_row]), "PresentHealth");
-    EXPECT_EQ(files_.text(type_refs.name[optional_presence_bits.source[presence_row]]),
-              "project::Health");
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    MiniFloat,
-    SourceLoaderInvalidDeclaration,
-    testing::Values(
-        InvalidSourceCase{
-            "SignWidth",
-            "(mini-float Invalid :sign-bits 2 :exponent-bits 5 :significand-bits 10 :bias 15)"},
-        InvalidSourceCase{
-            "ExponentWidth",
-            "(mini-float Invalid :sign-bits 1 :exponent-bits 1 :significand-bits 10 :bias 15)"},
-        InvalidSourceCase{
-            "SignificandWidth",
-            "(mini-float Invalid :sign-bits 1 :exponent-bits 5 :significand-bits 63 :bias 15)"},
-        InvalidSourceCase{
-            "TotalWidth",
-            "(mini-float Invalid :sign-bits 1 :exponent-bits 15 :significand-bits 49 :bias 15)"},
-        InvalidSourceCase{
-            "Bias",
-            "(mini-float Invalid :sign-bits 1 :exponent-bits 5 :significand-bits 10 :bias 32768)"}),
-    [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto& store{files_.store()};
@@ -1893,7 +1656,7 @@ TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
 }
 
 TEST_F(SourceLoaderTest, ReportsSourceLocationForUnknownProperties) {
-    files_.write_root("(umbrella-module all\n  :header \"All.h\"\n  :headers ()\n  :typo true)\n");
+    files_.write_root("(schema all\n  :header \"All.h\"\n  :namespace example\n  :typo true)\n");
 
     auto const message{
         capture_exception_message<lispb::SourceError>([&] { return files_.load(); })};
@@ -2038,7 +1801,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
 }
 
 TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {
-    files_.write_root("(umbrella-module all :header #cpp{Generated.h}cpp# :headers ())");
+    files_.write_root("(schema all :header #cpp{Generated.h}cpp#)");
 
     EXPECT_THROW(files_.load(), lispb::SourceError);
 }

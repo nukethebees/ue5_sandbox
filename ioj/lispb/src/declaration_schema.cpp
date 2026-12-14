@@ -112,20 +112,8 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
             return name(declarations.enums);
         case LanguageKeyword::facade:
             return name(declarations.facades);
-        case LanguageKeyword::fixed_point:
-            return name(declarations.fixed_points);
         case LanguageKeyword::integer_scalar:
             return name(declarations.integer_scalars);
-        case LanguageKeyword::integer_varint:
-            return name(declarations.integer_varints);
-        case LanguageKeyword::linear_quantized:
-            return name(declarations.linear_quantizeds);
-        case LanguageKeyword::mini_float:
-            return name(declarations.mini_floats);
-        case LanguageKeyword::optional_presence_bit:
-            return name(declarations.optional_presence_bits);
-        case LanguageKeyword::optional_sentinel:
-            return name(declarations.optional_sentinels);
         case LanguageKeyword::record:
             return name(declarations.records);
         case LanguageKeyword::struct_:
@@ -181,24 +169,6 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             return {id};
         case LanguageKeyword::integer_scalar:
             return declarations.integer_scalars.cpp_projection[declaration]
-                     ? packed_names()
-                     : std::vector<StringId>{};
-        case LanguageKeyword::fixed_point:
-            return declarations.fixed_points.cpp_projection[declaration] ? packed_names()
-                                                                         : std::vector<StringId>{};
-        case LanguageKeyword::linear_quantized:
-            return declarations.linear_quantizeds.cpp_projection[declaration]
-                     ? packed_names()
-                     : std::vector<StringId>{};
-        case LanguageKeyword::mini_float:
-            return declarations.mini_floats.cpp_projection[declaration] ? packed_names()
-                                                                        : std::vector<StringId>{};
-        case LanguageKeyword::optional_sentinel:
-            return declarations.optional_sentinels.cpp_projection[declaration]
-                     ? packed_names()
-                     : std::vector<StringId>{};
-        case LanguageKeyword::optional_presence_bit:
-            return declarations.optional_presence_bits.cpp_projection[declaration]
                      ? packed_names()
                      : std::vector<StringId>{};
         case LanguageKeyword::struct_:

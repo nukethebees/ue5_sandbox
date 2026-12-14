@@ -159,33 +159,6 @@ class BitLayoutResolver {
         if (definition.kind() == TypeDefinitionKind::integer_scalar) {
             return defs_.integer_scalars.cpp_representation[definition];
         }
-        if (graph_.origin(type) == TypeOrigin::declaration) {
-            auto const source{graph_.source_declaration(type)};
-            auto const& decls{graph_.declarations()};
-            std::optional<lispb::CppProjection> projection;
-            switch (definition.kind()) {
-                case TypeDefinitionKind::fixed_point:
-                    projection = decls.fixed_points.cpp_projection[source];
-                    break;
-                case TypeDefinitionKind::linear_quantized:
-                    projection = decls.linear_quantizeds.cpp_projection[source];
-                    break;
-                case TypeDefinitionKind::mini_float:
-                    projection = decls.mini_floats.cpp_projection[source];
-                    break;
-                case TypeDefinitionKind::optional_sentinel:
-                    projection = decls.optional_sentinels.cpp_projection[source];
-                    break;
-                case TypeDefinitionKind::optional_presence_bit:
-                    projection = decls.optional_presence_bits.cpp_projection[source];
-                    break;
-                default:
-                    break;
-            }
-            if (projection && projection->storage.value != 0) {
-                return graph_.resolved(graph_.module(type), projection->storage);
-            }
-        }
         return {};
     }
     auto explicit_width(TypeId const type) const -> std::optional<std::uint32_t> {
@@ -276,25 +249,6 @@ class BitLayoutResolver {
                     }
                     break;
                 }
-                case TypeDefinitionKind::fixed_point:
-                    result = defs_.fixed_points.total_bits[definition];
-                    break;
-                case TypeDefinitionKind::linear_quantized:
-                    result = defs_.linear_quantized.bit_width[definition];
-                    break;
-                case TypeDefinitionKind::mini_float: {
-                    auto const row{defs_.mini_floats.index(definition)};
-                    result = defs_.mini_floats.sign_bits[row] +
-                             defs_.mini_floats.exponent_bits[row] +
-                             defs_.mini_floats.significand_bits[row];
-                    break;
-                }
-                case TypeDefinitionKind::optional_sentinel:
-                    result = defs_.optional_sentinels.bit_width[definition];
-                    break;
-                case TypeDefinitionKind::optional_presence_bit:
-                    result = defs_.optional_presence_bits.encoded_bits[definition];
-                    break;
                 case TypeDefinitionKind::tagged_union: {
                     auto const& tagged{defs_.tagged_unions};
                     auto const tag{tagged.tag[definition]};
@@ -568,37 +522,6 @@ class BitLayoutResolver {
                           "set_value",
                           "is_valid_value",
                           "is_valid_value_domain"});
-            switch (root_kind) {
-                case TypeDefinitionKind::fixed_point:
-                    names.insert({"decoded_value", "set_decoded_value", "try_encode_value"});
-                    if (defs_.fixed_points.form[root_definition] == lispb::LanguageKeyword::range) {
-                        names.insert({"value_minimum", "value_maximum"});
-                    } else {
-                        names.insert("value_fractional_bits");
-                    }
-                    break;
-                case TypeDefinitionKind::optional_sentinel:
-                case TypeDefinitionKind::optional_presence_bit: {
-                    names.insert("payload_layout");
-                    if (root_kind == TypeDefinitionKind::optional_sentinel) {
-                        names.insert("sentinel");
-                    }
-                    auto const source{root_kind == TypeDefinitionKind::optional_sentinel
-                                          ? defs_.optional_sentinels.source[root_definition]
-                                          : defs_.optional_presence_bits.source[root_definition]};
-                    auto const source_type{graph_.occurrences().type[source]};
-                    auto const domain{*integer_domain(graph_, source_type)};
-                    auto const& scalars{defs_.integer_scalars};
-                    auto const row{scalars.index(domain)};
-                    for (auto const code : decls.items(scalars.named_codes[row])) {
-                        names.insert("payload_" + std::string{graph_.strings().view(
-                                                      decls.packed_named_codes.name[code])});
-                    }
-                    break;
-                }
-                default:
-                    break;
-            }
         }
         auto const owner_name{std::string{graph_.strings().view(graph_.name(type))}};
         if (!names.insert(owner_name).second) {
@@ -638,15 +561,6 @@ class BitLayoutResolver {
             auto accessor{value.path};
             auto const kind{graph_.definition(value.type).kind()};
             auto const boundary{is_tagged_payload_boundary(graph_, type, result, value)};
-            if (!boundary && kind == TypeDefinitionKind::fixed_point) {
-                accessor += "_raw";
-            }
-            if (!boundary && (kind == TypeDefinitionKind::linear_quantized ||
-                              kind == TypeDefinitionKind::mini_float ||
-                              kind == TypeDefinitionKind::optional_sentinel ||
-                              kind == TypeDefinitionKind::optional_presence_bit)) {
-                accessor += "_encoded";
-            }
             auto const add_name = [&](std::string const& name) {
                 if (!names.insert(name).second) {
                     fail(std::format(
@@ -687,41 +601,6 @@ class BitLayoutResolver {
                                      std::format("is_valid_{}_domain", accessor),
                                      accessor + "_layout"}) {
                 add_name(name);
-            }
-            if (kind == TypeDefinitionKind::fixed_point) {
-                for (auto const& name : {value.path + "_value",
-                                         std::format("set_{}_value", value.path),
-                                         std::format("try_encode_{}_value", value.path)}) {
-                    add_name(name);
-                }
-                if (defs_.fixed_points.form[graph_.definition(value.type)] ==
-                    lispb::LanguageKeyword::range) {
-                    add_name(value.path + "_minimum");
-                    add_name(value.path + "_maximum");
-                } else {
-                    add_name(value.path + "_fractional_bits");
-                }
-            }
-            if (kind == TypeDefinitionKind::optional_sentinel ||
-                kind == TypeDefinitionKind::optional_presence_bit) {
-                if (kind == TypeDefinitionKind::optional_sentinel) {
-                    add_name(accessor + "_sentinel");
-                }
-                add_name(accessor + "_payload_layout");
-                auto const definition{graph_.definition(value.type)};
-                auto const source{kind == TypeDefinitionKind::optional_sentinel
-                                      ? defs_.optional_sentinels.source[definition]
-                                      : defs_.optional_presence_bits.source[definition]};
-                auto const source_type{graph_.occurrences().type[source]};
-                if (auto const domain{integer_domain(graph_, source_type)}) {
-                    for (auto const code :
-                         decls.items(defs_.integer_scalars.named_codes[*domain])) {
-                        add_name(std::format("{}_payload_{}",
-                                             accessor,
-                                             std::string{graph_.strings().view(
-                                                 decls.packed_named_codes.name[code])}));
-                    }
-                }
             }
             if (auto const domain{integer_domain(graph_, value.type)}) {
                 for (auto const code : decls.items(defs_.integer_scalars.named_codes[*domain])) {
@@ -850,13 +729,10 @@ class BitLayoutResolver {
         auto const& decls{graph_.declarations()};
         auto const definition{graph_.definition(placement.type)};
         auto const kind{definition.kind()};
-        auto const signed_encoding{
-            kind == TypeDefinitionKind::fixed_point
-                ? defs_.fixed_points.signedness[definition] != 0
-                : kind == TypeDefinitionKind::external &&
-                      lispb::cpp::detail::packed_signed_width(
-                          graph_.strings().view(graph_.cpp_spelling(placement.type)))
-                          .has_value()};
+        auto const signed_encoding{kind == TypeDefinitionKind::external &&
+                                   lispb::cpp::detail::packed_signed_width(
+                                       graph_.strings().view(graph_.cpp_spelling(placement.type)))
+                                       .has_value()};
         if (!integer_domain(graph_, placement.type) &&
             !(signed_encoding ? lispb::packed_integer_fits_signed(value, placement.bits)
                               : lispb::packed_integer_fits_unsigned(value, placement.bits))) {
@@ -895,34 +771,6 @@ class BitLayoutResolver {
                 throw std::invalid_argument{
                     std::format("Packed default is not a live enum code: {}", placement.path)};
             }
-        }
-        if (definition.kind() == TypeDefinitionKind::linear_quantized &&
-            (value.negative ||
-             value.magnitude >
-                 mask(placement.bits) - defs_.linear_quantized.reserved_codes[definition])) {
-            throw std::invalid_argument{std::format(
-                "Packed default names a reserved quantization code: {}", placement.path)};
-        }
-        if (kind == TypeDefinitionKind::optional_sentinel ||
-            kind == TypeDefinitionKind::optional_presence_bit) {
-            auto const sentinel{kind == TypeDefinitionKind::optional_sentinel};
-            auto const source{sentinel ? defs_.optional_sentinels.source[definition]
-                                       : defs_.optional_presence_bits.source[definition]};
-            auto const payload_bits{
-                sentinel ? placement.bits : defs_.optional_presence_bits.payload_bits[definition]};
-            auto payload{placement};
-            payload.type = graph_.occurrences().type[source];
-            payload.bits = payload_bits;
-            auto const raw{value.magnitude & mask(payload_bits)};
-            if (!sentinel && (value.magnitude & (std::uint64_t{1} << payload_bits)) == 0) {
-                return;
-            }
-            auto const scalar{*integer_domain(graph_, payload.type)};
-            auto const negative{defs_.integer_scalars.signedness[scalar] != 0 &&
-                                (raw & (std::uint64_t{1} << (payload_bits - 1))) != 0};
-            auto const decoded{lispb::PackedIntegerValue::from_parts(
-                negative, negative ? (std::uint64_t{} - raw) & mask(payload_bits) : raw)};
-            validate_default(payload, decoded);
         }
     }
 
@@ -967,13 +815,7 @@ auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
         return definitions.unions.layout[definition] == lispb::LanguageKeyword::packed;
     }
     return definition.kind() == TypeDefinitionKind::tagged_union ||
-           definition.kind() == TypeDefinitionKind::integer_scalar ||
-           definition.kind() == TypeDefinitionKind::fixed_point ||
-           definition.kind() == TypeDefinitionKind::linear_quantized ||
-           definition.kind() == TypeDefinitionKind::mini_float ||
-           definition.kind() == TypeDefinitionKind::optional_sentinel ||
-           definition.kind() == TypeDefinitionKind::optional_presence_bit ||
-           definition.kind() == TypeDefinitionKind::integer_varint;
+           definition.kind() == TypeDefinitionKind::integer_scalar;
 }
 
 auto is_tagged_payload_boundary(TypeGraph const& graph,

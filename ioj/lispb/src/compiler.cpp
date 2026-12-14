@@ -289,7 +289,6 @@ auto Compiler::analyze(Project const& project,
                 syntax.fail(form, "expected a top-level declaration");
             case LanguageKeyword::schema_module:
             case LanguageKeyword::settings_module:
-            case LanguageKeyword::umbrella_module:
                 schema_owners.push_back(owner);
                 manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
                 break;

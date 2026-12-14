@@ -13,8 +13,6 @@ auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
             return normal_modules.settings[id];
         case LanguageKeyword::settings_module:
             return settings_modules.settings[id];
-        case LanguageKeyword::umbrella_module:
-            return umbrella_modules.settings[id];
         default:
             assert(false);
             std::unreachable();
@@ -41,16 +39,10 @@ void Declarations::clear() {
     enums.clear();
     facade_methods.clear();
     facades.clear();
-    fixed_points.clear();
     functions.clear();
     integer_scalars.clear();
-    integer_varints.clear();
-    linear_quantizeds.clear();
-    mini_floats.clear();
     module_settings_store.clear();
     normal_modules.clear();
-    optional_presence_bits.clear();
-    optional_sentinels.clear();
     packed_named_codes.clear();
     parameters.clear();
     records.clear();
@@ -63,7 +55,6 @@ void Declarations::clear() {
     soa_members.clear();
     soas.clear();
     type_refs.clear();
-    umbrella_modules.clear();
     unions.clear();
     tagged_unions.clear();
     type_ref_items_.clear();

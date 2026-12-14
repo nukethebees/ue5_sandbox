@@ -426,44 +426,9 @@
     :bit-width auto
     (projections (cpp :storage @standard_uint16))))
 
-(schema representation_fixture
-  :header "Representations.h"
-  :namespace codegen_compile_fixture
-  (linear-quantized HealthQ8
-    :source codegen_compile_fixture::Health
-    :bits 8
-    :reserved-codes 2
-    :clipping clamp)
-  (fixed-point VelocityQ8_4
-    :total-bits 12
-    :form (binary-point :signed true :fractional-bits 4)
-    :rounding nearest-even)
-  (fixed-point FractionQ0_7
-    :total-bits 7
-    :form (binary-point :signed false :fractional-bits 7)
-    :rounding toward-zero)
-  (mini-float PositionF12 :sign-bits 1 :exponent-bits 5 :significand-bits 6 :bias 15))
-
 (schema packed_value_fixture
   :header "PackedValues.h"
   :namespace codegen_compile_fixture
-  (fixed-point GrowthFactor
-    :total-bits 8
-    :form (range :minimum 0.0625 :maximum 16.0)
-    (projections (cpp)))
-  (fixed-point UnitFraction :total-bits 8 :form (range :minimum 0 :maximum 1) (projections (cpp)))
-  (fixed-point SignedRange :total-bits 8 :form (range :minimum -1 :maximum 1) :rounding toward-zero)
-  (fixed-point WideRange :total-bits 64 :form (range :minimum 0 :maximum 1) (projections (cpp)))
-  (fixed-point BinaryVelocity
-    :total-bits 16
-    :form (binary-point :signed true :fractional-bits 4)
-    (projections (cpp)))
-  (record RangeFields
-    :layout packed
-    (member prefix std::uint8_t)
-    (member growth @GrowthFactor)
-    (member signed_range @SignedRange)
-    (projections (cpp)))
   (integer-scalar Defaults_lowEncoding :signed false :bit-width 3)
   (integer-scalar Defaults_deltaEncoding :signed true :bit-width 5)
   (record Defaults
@@ -582,28 +547,7 @@
     :invalid-value 0x7fffffff
     (member serial @CheckedValue_serialEncoding)
     (member state @domain_state :bits 8)
-    (projections (cpp :storage std::uint32_t)))
-  (record Vitals
-    :layout packed
-    :bits 16
-    (member health codegen_compile_fixture::HealthQ8 :bits auto)
-    (member state std::uint8_t :bits 8)
-    (projections (cpp :storage std::uint16_t)))
-  (integer-scalar Motion_stateEncoding :signed false :bit-width 13)
-  (record Motion
-    :layout packed
-    :bits 32
-    (member velocity codegen_compile_fixture::VelocityQ8_4 :bits auto)
-    (member fraction codegen_compile_fixture::FractionQ0_7 :bits auto)
-    (member state @Motion_stateEncoding)
-    (projections (cpp :storage std::uint32_t)))
-  (integer-scalar PackedMiniFloat_stateEncoding :signed false :bit-width 4)
-  (record PackedMiniFloat
-    :layout packed
-    :bits 16
-    (member component codegen_compile_fixture::PositionF12 :bits auto)
-    (member state @PackedMiniFloat_stateEncoding)
-    (projections (cpp :storage std::uint16_t))))
+    (projections (cpp :storage std::uint32_t))))
 
 (schema inline_facade_fixture
   :header "InlineFacade.h"
@@ -900,19 +844,7 @@
     (case Void)
     (case Choice @LogicalChoice)
     (projections (cpp)))
-  (record Samples :layout packed (member samples @Sample :count 4) (projections (cpp)))
-  (integer-scalar OptionalValue
-    :bit-width 8
-    :minimum 0
-    :maximum 100
-    (code absent :value 255 :sentinel true))
-  (optional-sentinel SentinelValue :source @OptionalValue :sentinel absent)
-  (optional-presence-bit PresentValue :source @OptionalValue)
-  (record Optionals
-    :layout packed
-    (member sentinel @SentinelValue)
-    (member present @PresentValue)
-    (projections (cpp))))
+  (record Samples :layout packed (member samples @Sample :count 4) (projections (cpp))))
 
 (schema packed_lookup_fixture
   :header "PackedLookup.h"
@@ -932,9 +864,3 @@
     (member packed_insert @LookupByte)
     (member packed_extract @LookupByte)
     (projections (cpp))))
-
-(umbrella-module all_fixture
-  :header "Generated.h"
-  :headers ("Records.h" "FieldMasks.h" "RestrictionRows.h" "InlineFacade.h" "SourceFacade.h"
-    "ReferenceFacade.h" "PlainEnums.h" "PackedEnums.h" "ScalarValues.h" "PackedValues.h" "Mixed.h"
-    "UnifiedPacked.h" "PackedLookup.h"))

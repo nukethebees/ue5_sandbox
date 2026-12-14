@@ -1,7 +1,17 @@
-#include "Generated.h"
+#include "FieldMasks.h"
+#include "InlineFacade.h"
+#include "Mixed.h"
+#include "PackedEnums.h"
+#include "PackedLookup.h"
+#include "PackedValues.h"
+#include "PlainEnums.h"
 #include "Records.h"
+#include "ReferenceFacade.h"
+#include "RestrictionRows.h"
 #include "ScalarValues.h"
 #include "SignatureDefinitions.h"
+#include "SourceFacade.h"
+#include "UnifiedPacked.h"
 #include <ioj/aggregate_fields.h>
 #include <ioj/enum_array.h>
 #include <ioj/range_fits.h>
@@ -340,7 +350,6 @@ TEST(GeneratedPackedValue, ConstructorsDistinguishFieldValuesFromRawStorage) {
     static_assert(std::is_standard_layout_v<PackedSingle>);
     static_assert(!std::is_convertible_v<std::uint8_t, PackedSingle>);
     static_assert(std::is_same_v<decltype(PackedSingle::value_layout)::value_type, std::uint8_t>);
-    static_assert(std::is_same_v<Vitals::storage_type, std::uint16_t>);
     static_assert(std::is_same_v<FighterState::storage_type, std::uint32_t>);
     static_assert(std::is_same_v<PackedWide::storage_type, std::uint64_t>);
     static_assert(FighterState{42, PackedState::AB}.raw_value() == 0xab00002a);
@@ -502,145 +511,6 @@ TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndSentinel) {
     EXPECT_DEATH(temperature.set_temperature(101), "");
 #endif
     EXPECT_FALSE(SignedTemperature::from_raw(std::uint32_t{0x9b}).is_valid());
-}
-
-TEST(GeneratedPackedValue, RoundTripsLinearQuantizedEncodedCodes) {
-    static_assert(Vitals::health_encoded_layout.bits == 8);
-
-    Vitals value;
-    value.set_health_encoded(253);
-    value.set_state(0xab);
-    EXPECT_EQ(value.health_encoded(), 253);
-    EXPECT_EQ(value.state(), 0xab);
-    EXPECT_EQ(value.raw_value(), 0xabfdu);
-    EXPECT_TRUE(value.is_valid());
-
-#ifndef NDEBUG
-    EXPECT_DEATH(value.set_health_encoded(254), "");
-#endif
-    EXPECT_FALSE(Vitals::from_raw(0x00feu).is_valid());
-
-    Vitals const made{42, 7};
-    EXPECT_EQ(made.health_encoded(), 42);
-    EXPECT_EQ(made.state(), 7);
-}
-
-TEST(GeneratedPackedValue, RoundTripsFixedPointRawCodes) {
-    static_assert(Motion::velocity_raw_layout.bits == 12);
-    static_assert(Motion::velocity_raw_layout.magnitude_bits == 11);
-    static_assert(Motion::velocity_raw_layout.range.min == -2048);
-    static_assert(Motion::velocity_raw_layout.range.max == 2047);
-    static_assert(Motion::fraction_raw_layout.bits == 7);
-    static_assert(Motion::fraction_raw_layout.magnitude_bits == 7);
-    static_assert(Motion::fraction_raw_layout.range.min == 0);
-    static_assert(Motion::fraction_raw_layout.range.max == 127);
-
-    Motion value;
-    value.set_velocity_raw(-2048);
-    value.set_fraction_raw(127);
-    value.set_state(0x1abc);
-    EXPECT_EQ(value.velocity_raw(), -2048);
-    EXPECT_EQ(value.fraction_raw(), 127);
-    EXPECT_EQ(value.state(), 0x1abc);
-    EXPECT_EQ(value.raw_value(), 0xd5e7f800u);
-    EXPECT_EQ(value.velocity_value(), -128.0);
-    EXPECT_EQ(value.fraction_value(), 127.0 / 128.0);
-
-    decltype(Motion::velocity_raw_layout)::value_type converted{};
-    EXPECT_TRUE(Motion::try_encode_velocity_value(1.5, converted));
-    EXPECT_EQ(converted, 24);
-    EXPECT_TRUE(Motion::try_encode_velocity_value(0.03125, converted));
-    EXPECT_EQ(converted, 0);
-    EXPECT_TRUE(Motion::try_encode_velocity_value(0.09375, converted));
-    EXPECT_EQ(converted, 2);
-    EXPECT_FALSE(
-        Motion::try_encode_velocity_value((std::numeric_limits<double>::infinity)(), converted));
-    EXPECT_FALSE(Motion::try_encode_velocity_value(128.0, converted));
-    value.set_velocity_value(-1.5);
-    EXPECT_EQ(value.velocity_raw(), -24);
-
-#ifndef NDEBUG
-    EXPECT_DEATH(value.set_velocity_raw(-2049), "");
-    EXPECT_DEATH(value.set_velocity_raw(2048), "");
-    EXPECT_DEATH(value.set_fraction_raw(128), "");
-#endif
-
-    Motion const made{42, 64, 7};
-    EXPECT_EQ(made.velocity_raw(), 42);
-    EXPECT_EQ(made.fraction_raw(), 64);
-    EXPECT_EQ(made.state(), 7);
-
-    static_assert(sizeof(GrowthFactor) == 1);
-    GrowthFactor growth;
-    UnitFraction fraction;
-    for (std::uint16_t code{}; code < 256; ++code) {
-        auto const raw{static_cast<std::uint8_t>(code)};
-        growth.set_value(raw);
-        EXPECT_DOUBLE_EQ(growth.decoded_value(), (code + 1) / 16.0);
-        std::uint8_t encoded{};
-        ASSERT_TRUE(GrowthFactor::try_encode_value(growth.decoded_value(), encoded));
-        EXPECT_EQ(encoded, raw);
-
-        fraction.set_value(raw);
-        EXPECT_DOUBLE_EQ(fraction.decoded_value(), code / 255.0);
-        ASSERT_TRUE(UnitFraction::try_encode_value(fraction.decoded_value(), encoded));
-        EXPECT_EQ(encoded, raw);
-    }
-
-    std::uint8_t encoded{42};
-    EXPECT_FALSE(GrowthFactor::try_encode_value(0, encoded));
-    EXPECT_FALSE(GrowthFactor::try_encode_value(16.0625, encoded));
-    EXPECT_FALSE(
-        GrowthFactor::try_encode_value((std::numeric_limits<double>::quiet_NaN)(), encoded));
-    EXPECT_EQ(encoded, 42);
-    EXPECT_TRUE(GrowthFactor::try_encode_value(0.09375, encoded));
-    EXPECT_EQ(encoded, 0);
-    EXPECT_TRUE(GrowthFactor::try_encode_value(0.15625, encoded));
-    EXPECT_EQ(encoded, 2);
-
-    RangeFields fields;
-    fields.set_prefix(173);
-    fields.set_growth_value(2.0);
-    fields.set_signed_range_value(0.0);
-    EXPECT_EQ(fields.prefix(), 173);
-    EXPECT_EQ(fields.growth_raw(), 31);
-    EXPECT_DOUBLE_EQ(fields.growth_value(), 2.0);
-    EXPECT_EQ(fields.signed_range_raw(), 127);
-    fields.set_signed_range_value(-1.0);
-    EXPECT_EQ(fields.signed_range_raw(), 0);
-    fields.set_signed_range_value(1.0);
-    EXPECT_EQ(fields.signed_range_raw(), 255);
-
-    WideRange wide;
-    wide.set_decoded_value(1.0);
-    EXPECT_EQ(wide.value(), (std::numeric_limits<std::uint64_t>::max)());
-    EXPECT_EQ(wide.decoded_value(), 1.0);
-    wide.set_decoded_value(0.0);
-    EXPECT_EQ(wide.value(), 0);
-
-    BinaryVelocity velocity;
-    velocity.set_decoded_value(-1.5);
-    EXPECT_EQ(velocity.value(), -24);
-    EXPECT_EQ(velocity.decoded_value(), -1.5);
-}
-
-TEST(GeneratedPackedValue, RoundTripsMiniFloatEncodedCodes) {
-    static_assert(PackedMiniFloat::component_encoded_layout.bits == 12);
-
-    PackedMiniFloat value;
-    value.set_component_encoded(0xfff);
-    value.set_state(0xa);
-    EXPECT_EQ(value.component_encoded(), 0xfff);
-    EXPECT_EQ(value.state(), 0xa);
-    EXPECT_EQ(value.raw_value(), 0xafff);
-
-#ifndef NDEBUG
-    EXPECT_DEATH(value.set_component_encoded(0x1000), "");
-#endif
-
-    PackedMiniFloat const made{0x7c0, 3};
-    EXPECT_EQ(made.component_encoded(), 0x7c0);
-    EXPECT_EQ(made.state(), 3);
 }
 
 TEST(GeneratedPackedValue, GeneratesConstructionValidationAndScalarRanges) {
@@ -900,8 +770,6 @@ TEST(UnifiedPacked, SharedValidationHelpersRetainRangeAndEncodingBoundaries) {
     static_assert(SignedTemperature::is_valid_temperature(100));
     static_assert(!SignedTemperature::is_valid_temperature(-101));
     static_assert(!SignedTemperature::is_valid_temperature(101));
-    static_assert(Vitals::is_valid_health_encoded(253));
-    static_assert(!Vitals::is_valid_health_encoded(254));
     static_assert(unified::EntityIndex::is_valid_value(0xffffff));
     static_assert(!unified::EntityIndex::is_valid_value(0x1000000));
     static_assert(unified::EntityId::is_valid_index(0xffffff));
@@ -1252,22 +1120,6 @@ TEST(UnifiedPacked, WholeUnionSetterValidatesTheActiveCaseIndependently) {
     EXPECT_EQ(move.opcode(), Opcode::MoveTo);
     EXPECT_EQ(move.payload_move_to(), 200);
     EXPECT_EQ(move.unrelated(), 255);
-}
-
-TEST(UnifiedPacked, OptionalEncodingsComposeWithPresenceAboveThePayload) {
-    using unified::Optionals;
-    static_assert(Optionals::sentinel_encoded_layout.bits == 8);
-    static_assert(Optionals::present_encoded_layout.offset == 8);
-    static_assert(Optionals::present_encoded_layout.bits == 9);
-    auto value{Optionals::from_raw(255)};
-    EXPECT_TRUE(value.is_valid());
-    value.set_present_encoded(0x100 | 42);
-    EXPECT_EQ(value.present_encoded(), 0x100 | 42);
-    EXPECT_EQ(value.sentinel_encoded(), 255);
-    EXPECT_TRUE(value.is_valid());
-    EXPECT_FALSE(Optionals::from_raw(101).is_valid());
-    EXPECT_FALSE(Optionals::from_raw((0x100U | 101U) << 8).is_valid());
-    EXPECT_TRUE(Optionals::from_raw(101U << 8).is_valid());
 }
 
 } // namespace
