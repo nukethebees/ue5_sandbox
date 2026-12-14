@@ -43,14 +43,17 @@ class Syntax {
     auto macro_definition(FormId form) const -> MacroDefinition;
     auto evaluator() const -> Evaluator const& { return evaluator_; }
     auto evaluator() -> Evaluator& { return evaluator_; }
+    [[nodiscard]] auto keyword(TokenId id) const -> std::optional<LanguageKeyword>;
     [[nodiscard]] auto keyword(FormId id) const -> std::optional<LanguageKeyword> {
-        return kind(id) == TokenKind::keyword
-                 ? std::optional{static_cast<LanguageKeyword>(payload(id))}
-                 : std::nullopt;
+        return keyword(token(id));
     }
+    [[nodiscard]] auto keyword(FormId id,
+                               std::string_view purpose,
+                               bool (*allowed)(LanguageKeyword) noexcept) const -> LanguageKeyword;
     [[nodiscard]] auto head_keyword(FormId id) const -> std::optional<LanguageKeyword> {
         auto const items{children(id)};
-        return items.empty() ? std::nullopt : keyword(items.front());
+        return !is_list(id) || items.empty() || !is_bare(items.front()) ? std::nullopt
+                                                                        : keyword(items.front());
     }
     [[nodiscard]] auto is_macro_name(FormId id) const -> bool { return spelling(id).macro_name(); }
     [[nodiscard]] auto spelling(FormId id) const -> WordSpelling {
@@ -66,10 +69,7 @@ class Syntax {
                type == TokenKind::float64;
     }
     [[nodiscard]] auto scalar_spelling(FormId id) const -> std::string;
-    [[nodiscard]] auto is_bare(FormId id) const -> bool {
-        auto const type{kind(id)};
-        return type == TokenKind::symbol || type == TokenKind::keyword;
-    }
+    [[nodiscard]] auto is_bare(FormId id) const -> bool { return kind(id) == TokenKind::symbol; }
     [[nodiscard]] auto payload(FormId id) const -> std::uint32_t {
         return token_payloads_[token(id).value];
     }

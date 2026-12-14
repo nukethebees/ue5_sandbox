@@ -41,7 +41,7 @@ auto Parser::form() -> FormId {
         }
         auto const operand{form()};
         auto const head{syntax_.add_leaf(
-            syntax_.add_token(TokenKind::keyword, text, span, {}, syntax_.token_payload(token)))};
+            syntax_.add_token(TokenKind::symbol, text, span, {}, syntax_.token_payload(token)))};
         return syntax_.add_list(syntax_.add_token(TokenKind::left_parenthesis, text, span),
                                 std::array{head, operand},
                                 syntax_.span(operand));

@@ -5,4 +5,4 @@
 (type string_id :spelling "lispb::StringId" :header "lispb/indices.h")
 (type project_module_id :spelling "lispb::ProjectModuleId" :header "lispb/project_module_id.h")
 (type handle_range :spelling "lispb::HandleRange" :header "lispb/syntax/handle_range.h")
-(type path_base_type :spelling "lispb::PathBase" :header "lispb/path_base.h")
+(type language_keyword_type :spelling "lispb::LanguageKeyword" :header "lispb/language_keyword.h")

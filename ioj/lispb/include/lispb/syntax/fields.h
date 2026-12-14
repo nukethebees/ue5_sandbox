@@ -1,16 +1,12 @@
 #pragma once
 
-#include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
 
-#include <array>
 #include <cstddef>
-#include <initializer_list>
+#include <cstdint>
 #include <optional>
 #include <span>
-#include <string_view>
-#include <type_traits>
 #include <vector>
 
 namespace lispb {
@@ -22,50 +18,22 @@ class Fields {
   public:
     Fields(Syntax const& syntax,
            FormId form,
-           std::string_view expected_head,
+           LanguageKeyword expected_head,
            std::size_t positionals,
            bool allow_references = false);
 
     [[nodiscard]] auto positional(std::size_t index) const -> FormId;
-    [[nodiscard]] auto optional(std::string_view name) const -> std::optional<FormId>;
-    [[nodiscard]] auto required(std::string_view name) const -> FormId;
-
-    template <typename Property>
-        requires std::is_enum_v<Property>
-    [[nodiscard]] auto optional(Property name) const -> std::optional<FormId> {
-        return optional(to_serialized_string(name));
-    }
-
-    template <typename Property>
-        requires std::is_enum_v<Property>
-    [[nodiscard]] auto required(Property name) const -> FormId {
-        return required(to_serialized_string(name));
-    }
+    [[nodiscard]] auto optional(LanguageKeyword name) const -> std::optional<FormId>;
+    [[nodiscard]] auto required(LanguageKeyword name) const -> FormId;
 
     [[nodiscard]] auto declarations() const -> std::span<FormId const>;
 
-    void validate(std::initializer_list<std::string_view> properties,
-                  std::initializer_list<std::string_view> declarations = {}) const;
-
-    template <typename Property, std::size_t Count>
-        requires std::is_enum_v<Property>
-    void validate(Property const (&properties)[Count],
-                  std::initializer_list<std::string_view> declarations = {}) const {
-        std::array<std::string_view, Count> names{};
-        for (std::size_t index{}; index < Count; ++index) {
-            names[index] = to_serialized_string(properties[index]);
-        }
-        validate_names(names, declarations);
-    }
+    void validate(bool (*properties)(LanguageKeyword) noexcept = nullptr,
+                  bool (*declarations)(LanguageKeyword) noexcept = nullptr) const;
   private:
-    void validate_names(std::span<std::string_view const> properties,
-                        std::span<std::string_view const> declarations) const;
-
     Syntax const& syntax_;
     FormId form_;
-    std::vector<StringId> properties_;
-    std::vector<FormId> values_;
-    std::vector<SourceSpan> property_spans_;
+    std::vector<std::uint32_t> property_indices_;
     std::vector<FormId> declarations_;
 };
 

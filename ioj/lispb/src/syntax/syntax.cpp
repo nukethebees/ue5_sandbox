@@ -38,16 +38,41 @@ auto Syntax::text_id(TokenId const id) const -> StringId {
 }
 auto Syntax::identifier(TokenId const id) const -> StringId {
     auto const token_kind{kind(id)};
-    return token_kind == TokenKind::symbol || token_kind == TokenKind::keyword ||
-                   token_kind == TokenKind::attribute
-             ? text_id(id)
-             : StringId{};
+    return token_kind == TokenKind::symbol || token_kind == TokenKind::attribute ? text_id(id)
+                                                                                 : StringId{};
 }
 auto Syntax::text(TokenId const id) const -> std::string_view {
     return strings_->view(text_id(id));
 }
 auto Syntax::tag(TokenId const id) const -> std::string_view {
     return strings_->view(token_tags_[id.value]);
+}
+
+auto Syntax::keyword(TokenId const id) const -> std::optional<LanguageKeyword> {
+    switch (kind(id)) {
+        case TokenKind::boolean:
+            return token_payload(id) ? LanguageKeyword::true_ : LanguageKeyword::false_;
+        case TokenKind::symbol:
+        case TokenKind::attribute:
+        case TokenKind::string:
+        case TokenKind::prefix:
+        case TokenKind::raw_literal: {
+            auto const value{token_payload(id)};
+            return value ? std::optional{static_cast<LanguageKeyword>(value - 1u)} : std::nullopt;
+        }
+        default:
+            return std::nullopt;
+    }
+}
+
+auto Syntax::keyword(FormId const id,
+                     std::string_view const purpose,
+                     bool (*allowed)(LanguageKeyword) noexcept) const -> LanguageKeyword {
+    auto const spelling{text(id, purpose)};
+    if (auto const value{keyword(id)}; value && allowed(*value)) {
+        return *value;
+    }
+    fail(id, std::format("unknown {} '{}'", purpose, spelling));
 }
 auto Syntax::token_span(TokenId const id) const -> SourceSpan {
     return token_spans_[id.value];
@@ -144,10 +169,10 @@ auto Syntax::scalar_spelling(FormId id) const -> std::string {
 
 auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
     auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
-    auto properties{classify_name(spelling)};
-    properties.set_macro_name(false);
+    auto properties{classify_word(spelling)};
+    properties.spelling.set_macro_name(false);
     return add_leaf(
-        add_token(TokenKind::symbol, strings_->intern(spelling), span, {}, 0, properties));
+        add_token(TokenKind::symbol, strings_->intern(spelling), span, {}, 0, properties.spelling));
 }
 
 auto Syntax::store_literal(double value) -> std::uint32_t {
@@ -173,7 +198,7 @@ auto Syntax::add_token(TokenKind const kind,
                        lispb::StringId const text,
                        SourceSpan const span,
                        lispb::StringId const tag,
-                       std::uint32_t const payload,
+                       std::uint32_t payload,
                        WordSpelling spelling) -> TokenId {
     auto const id{TokenId{token_count()}};
     if ((kind == TokenKind::symbol || kind == TokenKind::string || kind == TokenKind::raw_literal ||
@@ -184,7 +209,9 @@ auto Syntax::add_token(TokenKind const kind,
         }
     }
     if (kind == TokenKind::string) {
-        spelling = classify_name(strings().view(text));
+        auto const word{classify_word(strings().view(text))};
+        spelling = word.spelling;
+        payload = word.keyword_payload;
     }
     spellings_.push_back(spelling);
     token_payloads_.push_back(payload);

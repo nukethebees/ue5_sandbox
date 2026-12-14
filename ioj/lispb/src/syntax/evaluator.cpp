@@ -162,8 +162,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
                 return store_float32(syntax_.literal_float32(form));
             case TokenKind::float64:
                 return store_float64(syntax_.literal_float64(form));
-            case TokenKind::symbol:
-            case TokenKind::keyword: {
+            case TokenKind::symbol: {
                 auto const name{syntax_.identifier(form)};
                 for (auto frame{&scope}; frame; frame = frame->parent) {
                     auto const found{std::ranges::find(frame->bindings, name, &Binding::name)};
@@ -185,7 +184,7 @@ auto Evaluator::evaluate(FormId form, EvaluationScope const& scope) -> ValueId {
     auto const head{syntax_.head(form)};
     auto const count{syntax_.children(form).size()};
     auto operation = syntax_.head_keyword(form);
-    if (!operation) {
+    if (!operation || !is_evaluation_form(*operation)) {
         if (!head.empty()) {
             auto symbol{syntax_.child(form, 0)};
             auto id{lookup(syntax_.token_span(symbol).file, syntax_.identifier(symbol))};

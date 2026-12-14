@@ -42,7 +42,8 @@ auto recognize_reference(Strings& strings, StringId text) -> std::optional<Refer
                          strings.slice(text, 1, split - 1),
                          strings.slice(text, split + 1, size - split - 1)};
 }
-auto classify_name(std::string_view text) -> WordSpelling {
+auto classify_word(std::string_view text) -> WordClassification {
+    auto const keyword{try_parse_serialized_language_keyword(text)};
     WordSpelling word{};
     word.set_generated_name(text.starts_with("lispb_gensym_"));
     word.set_macro_name(!text.empty() && std::islower(static_cast<unsigned char>(text.front())) &&
@@ -67,7 +68,7 @@ auto classify_name(std::string_view text) -> WordSpelling {
         qualified = true;
         text.remove_prefix(split + 2);
     }
-    return word;
+    return {word, keyword ? static_cast<std::uint32_t>(*keyword) + 1u : 0u};
 }
 
 namespace {
@@ -144,7 +145,7 @@ class Lexer {
     void emit_prefix(LanguageKeyword keyword, std::uint32_t begin) {
         auto text{syntax_.strings().intern(to_serialized_string(keyword))};
         static_cast<void>(syntax_.add_token(
-            TokenKind::prefix, text, span(begin), {}, static_cast<std::uint32_t>(keyword)));
+            TokenKind::prefix, text, span(begin), {}, static_cast<std::uint32_t>(keyword) + 1u));
     }
 
     void emit(TokenKind const kind,
@@ -193,7 +194,9 @@ class Lexer {
 
         auto const text{slice(payload_start, static_cast<std::uint32_t>(closing_start))};
         index_ = static_cast<std::uint32_t>(closing_start + closing.size());
-        emit(TokenKind::raw_literal, text, begin, tag);
+        auto const word{classify_word(syntax_.strings().view(tag))};
+        static_cast<void>(syntax_.add_token(
+            TokenKind::raw_literal, text, span(begin), tag, word.keyword_payload));
         return true;
     }
 
@@ -213,20 +216,19 @@ class Lexer {
 
     void emit_word(StringId text, std::uint32_t begin) {
         auto const spelling{syntax_.strings().view(text)};
-        if (auto const keyword{try_parse_serialized_language_keyword(spelling)}) {
-            auto word{classify_name(spelling)};
-            word.set_macro_name(false);
-            static_cast<void>(syntax_.add_token(TokenKind::keyword,
-                                                text,
-                                                span(begin),
-                                                {},
-                                                static_cast<std::uint32_t>(*keyword),
-                                                word));
-            return;
-        }
-        if (spelling == "true" || spelling == "false") {
-            static_cast<void>(
-                syntax_.add_token(TokenKind::boolean, text, span(begin), {}, spelling == "true"));
+        auto word{classify_word(spelling)};
+        if (word.keyword_payload != 0) {
+            auto const keyword{static_cast<LanguageKeyword>(word.keyword_payload - 1u)};
+            if (keyword == LanguageKeyword::true_ || keyword == LanguageKeyword::false_) {
+                static_cast<void>(syntax_.add_token(
+                    TokenKind::boolean, text, span(begin), {}, keyword == LanguageKeyword::true_));
+                return;
+            }
+            if (is_reserved_macro_name(keyword)) {
+                word.spelling.set_macro_name(false);
+            }
+            static_cast<void>(syntax_.add_token(
+                TokenKind::symbol, text, span(begin), {}, word.keyword_payload, word.spelling));
             return;
         }
 
@@ -240,11 +242,11 @@ class Lexer {
             return;
         }
 
-        auto const word{classify_name(spelling)};
-        if (word.generated_name()) {
+        if (word.spelling.generated_name()) {
             fail(begin, "lispb_gensym_ is reserved for generated symbols");
         }
-        static_cast<void>(syntax_.add_token(TokenKind::symbol, text, span(begin), {}, 0, word));
+        static_cast<void>(
+            syntax_.add_token(TokenKind::symbol, text, span(begin), {}, 0, word.spelling));
     }
 
     void emit_number(StringId text, std::uint32_t begin, std::string_view digits, bool negative) {
@@ -316,7 +318,8 @@ class Lexer {
         if (kind == TokenKind::symbol) {
             emit_word(text, begin);
         } else {
-            emit(kind, text, begin);
+            auto const word{classify_word(syntax_.strings().view(text))};
+            static_cast<void>(syntax_.add_token(kind, text, span(begin), {}, word.keyword_payload));
         }
     }
 

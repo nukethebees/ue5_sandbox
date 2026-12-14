@@ -1,6 +1,5 @@
 #include <lispb/syntax/fields.h>
 
-#include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/syntax.h>
@@ -9,7 +8,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <format>
-#include <initializer_list>
 #include <optional>
 #include <span>
 #include <string>
@@ -18,12 +16,13 @@
 namespace lispb {
 Fields::Fields(Syntax const& syntax,
                FormId form,
-               std::string_view const expected_head,
+               LanguageKeyword const expected_keyword,
                std::size_t const positionals,
                bool const allow_references)
     : syntax_{syntax}
     , form_{form} {
-    if (!syntax_.is_list(form) || syntax_.head(form) != expected_head) {
+    auto const expected_head{to_serialized_string(expected_keyword)};
+    if (syntax_.head_keyword(form) != expected_keyword) {
         syntax_.fail(syntax_.token_span(form), std::format("expected '{}' form", expected_head));
     }
     if (syntax_.children(form).size() < positionals + 1) {
@@ -43,13 +42,14 @@ Fields::Fields(Syntax const& syntax,
                 syntax_.fail(syntax_.token_span(child),
                              std::format("property ':{}' requires a value", syntax_.text(child)));
             }
-            if (std::ranges::find(properties_, syntax_.identifier(child)) != properties_.end()) {
+            if (std::ranges::any_of(property_indices_, [&](auto previous) {
+                    return syntax_.identifier(syntax_.child(form_, previous)) ==
+                           syntax_.identifier(child);
+                })) {
                 syntax_.fail(syntax_.token_span(child),
                              std::format("duplicate property ':{}'", syntax_.text(child)));
             }
-            properties_.push_back(syntax_.identifier(child));
-            values_.push_back(syntax_.children(form)[index + 1]);
-            property_spans_.push_back(syntax_.token_span(child));
+            property_indices_.push_back(static_cast<std::uint32_t>(index));
             index += 2;
             continue;
         }
@@ -65,21 +65,20 @@ auto Fields::positional(std::size_t const index) const -> FormId {
     return syntax_.child(form_, index + 1);
 }
 
-auto Fields::optional(std::string_view const name) const -> std::optional<FormId> {
-    auto const count{properties_.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        if (syntax_.strings().view(properties_[index]) == name) {
-            return values_[index];
+auto Fields::optional(LanguageKeyword const name) const -> std::optional<FormId> {
+    for (auto const index : property_indices_) {
+        if (syntax_.keyword(syntax_.child(form_, index)) == name) {
+            return syntax_.child(form_, index + 1);
         }
     }
     return std::nullopt;
 }
 
-auto Fields::required(std::string_view const name) const -> FormId {
+auto Fields::required(LanguageKeyword const name) const -> FormId {
     auto const value{optional(name)};
     if (!value.has_value()) {
         syntax_.fail(syntax_.token_span(form_),
-                     std::format("missing required property ':{}'", name));
+                     std::format("missing required property ':{}'", to_serialized_string(name)));
     }
     return *value;
 }
@@ -88,18 +87,14 @@ auto Fields::declarations() const -> std::span<FormId const> {
     return declarations_;
 }
 
-void Fields::validate(std::initializer_list<std::string_view> const properties,
-                      std::initializer_list<std::string_view> const declarations) const {
-    validate_names(properties, declarations);
-}
-
-void Fields::validate_names(std::span<std::string_view const> const properties,
-                            std::span<std::string_view const> const declarations) const {
-    auto const count{properties_.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        auto const name{syntax_.strings().view(properties_[index])};
-        if (std::ranges::find(properties, name) == properties.end()) {
-            syntax_.fail(property_spans_[index], std::format("unknown property ':{}'", name));
+void Fields::validate(bool (*properties)(LanguageKeyword) noexcept,
+                      bool (*declarations)(LanguageKeyword) noexcept) const {
+    for (auto const index : property_indices_) {
+        auto const property{syntax_.child(form_, index)};
+        auto const keyword{syntax_.keyword(property)};
+        if (!keyword || !properties || !properties(*keyword)) {
+            syntax_.fail(syntax_.token_span(property),
+                         std::format("unknown property ':{}'", syntax_.text(property)));
         }
     }
 
@@ -113,7 +108,8 @@ void Fields::validate_names(std::span<std::string_view const> const properties,
             syntax_.fail(syntax_.token_span(declaration),
                          "nested declaration must begin with a symbol");
         }
-        if (std::ranges::find(declarations, head) == declarations.end()) {
+        auto const keyword{syntax_.head_keyword(declaration)};
+        if (!keyword || !declarations || !declarations(*keyword)) {
             syntax_.fail(syntax_.token_span(declaration),
                          std::format("unexpected nested declaration '{}'", head));
         }
