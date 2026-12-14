@@ -163,15 +163,13 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
                                              id,
                                              concrete_type,
                                              component)};
-            auto const right {lower_expression(cpp,
+            auto const right{lower_expression(cpp,
                                               document.expressions.right(expression),
                                               document,
                                               id,
                                               concrete_type,
-                                              compo        default:
-            std::unreachable();
-            }
-            n cpp.binary(operation, left, right);
+                                              component)};
+            return cpp.binary(operation, left, right);
         }
     }
     std::unreachable();

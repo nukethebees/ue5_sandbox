@@ -1359,7 +1359,7 @@ class Validator {
                 throw std::invalid_argument{
                     std::format("{} relationship '{:s}' requires an unsigned integer scalar",
                                 ctx,
-                                relation_kind)};
+                                to_serialized_string(relation_kind))};
             }
         }
 

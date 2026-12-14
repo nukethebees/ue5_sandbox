@@ -174,7 +174,6 @@ class SettingsLowering : public CppIRBuilder {
             default:
                 std::unreachable();
         }
-        return "Custom";
     }
     auto device_name(lispb::LanguageKeyword const value) -> std::string_view {
         switch (value) {
@@ -187,7 +186,6 @@ class SettingsLowering : public CppIRBuilder {
             default:
                 std::unreachable();
         }
-        return "Shared";
     }
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
         auto const& decls{ctx.declarations};
