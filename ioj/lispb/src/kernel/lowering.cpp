@@ -186,8 +186,9 @@ auto standard_type(lispb::cpp::CppTypes const& types, lispb::LanguageKeyword con
             return types.std.f32;
         case lispb::LanguageKeyword::double_:
             return types.std.f64;
+        default:
+            std::unreachable();
     }
-    std::unreachable();
 }
 
 }

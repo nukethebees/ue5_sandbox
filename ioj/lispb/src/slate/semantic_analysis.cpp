@@ -378,7 +378,7 @@ class SemanticAnalyzer {
                 (head == LanguageKeyword::method || head == LanguageKeyword::uobject)) {
                 fail(syntax_.token_span(form),
                      std::format("{} requires a widget-class host; unavailable in widget-library",
-                                 head));
+                                 to_serialized_string(*head)));
             }
             if (head == LanguageKeyword::loc) {
                 require_count(form, 4, "expected localization context, key, and text");

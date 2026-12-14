@@ -171,6 +171,8 @@ class SettingsLowering : public CppIRBuilder {
                 return "IntegerRange";
             case lispb::LanguageKeyword::custom:
                 return "Custom";
+            default:
+                std::unreachable();
         }
         return "Custom";
     }
@@ -182,6 +184,8 @@ class SettingsLowering : public CppIRBuilder {
                 return "KeyboardMouse";
             case lispb::LanguageKeyword::controller:
                 return "Controller";
+            default:
+                std::unreachable();
         }
         return "Shared";
     }

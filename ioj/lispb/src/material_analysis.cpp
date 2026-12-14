@@ -358,6 +358,8 @@ class Analyzer {
             case lispb::LanguageKeyword::particle_sprites:
                 material_.settings.flags.set_used_with_particle_sprites(true);
                 break;
+            default:
+                std::unreachable();
         }
     }
 
@@ -633,8 +635,9 @@ class Analyzer {
                     form, NodeKind::camera_position, lispb::LanguageKeyword::float3);
             case lispb::LanguageKeyword::vertex_color:
                 return standard_value(form, NodeKind::vertex_color, lispb::LanguageKeyword::float4);
+            default:
+                std::unreachable();
         }
-        std::unreachable();
     }
 
     auto vector(FormId const form, lispb::LanguageKeyword const type) -> std::optional<NodeHandle> {

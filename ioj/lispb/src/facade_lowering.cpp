@@ -150,8 +150,9 @@ class FacadeLowering : public CppIRBuilder {
                     return protected_nodes;
                 case lispb::LanguageKeyword::private_:
                     return private_nodes;
+                default:
+                    std::unreachable();
             }
-            std::unreachable();
         };
         auto add_method = [&](lispb::LanguageKeyword visibility, FunctionId spec) {
             section(visibility).add(header_function(spec), 2);

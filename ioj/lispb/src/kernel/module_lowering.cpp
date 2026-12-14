@@ -154,6 +154,8 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
                 case lispb::LanguageKeyword::divide:
                     operation = BinOp::divide;
                     break;
+                default:
+                    std::unreachable();
             }
             auto const left{lower_expression(cpp,
                                              document.expressions.left(expression),
@@ -161,13 +163,15 @@ auto lower_expression(lispb::cpp::CppIR& cpp,
                                              id,
                                              concrete_type,
                                              component)};
-            auto const right{lower_expression(cpp,
+            auto const right {lower_expression(cpp,
                                               document.expressions.right(expression),
                                               document,
                                               id,
                                               concrete_type,
-                                              component)};
-            return cpp.binary(operation, left, right);
+                                              compo        default:
+            std::unreachable();
+            }
+            n cpp.binary(operation, left, right);
         }
     }
     std::unreachable();
