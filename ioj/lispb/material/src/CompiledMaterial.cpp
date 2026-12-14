@@ -6,12 +6,14 @@
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <material_gen/CustomInputs.h>
+#include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
+#include <material_gen/material_type_rules.h>
 #include <material_gen/MaterialFlags.h>
 #include <material_gen/MaterialIR.h>
-#include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
+#include <material_gen/OutputNodes.h>
 #include <material_gen/Parameters.h>
 #include <material_gen/SourceSpan.h>
 
@@ -67,6 +69,9 @@ class Writer {
         write_u8(static_cast<std::uint8_t>(value));
         write_u8(static_cast<std::uint8_t>(value >> 8));
     }
+    void write_keyword(lispb::LanguageKeyword const value) {
+        write_u16(static_cast<std::uint16_t>(value));
+    }
     void write_u32(std::uint32_t const value) {
         for (unsigned shift{}; shift < 32; shift += 8) {
             write_u8(static_cast<std::uint8_t>(value >> shift));
@@ -110,12 +115,38 @@ class Reader {
         return bytes_[offset_++];
     }
     auto read_u16() -> MaterialResult<std::uint16_t> {
-        auto const low{read_u8()};
-        auto const high{read_u8()};
-        if (!low || !high) {
-            return ioj::err<MaterialResult<std::uint16_t>>("unexpected end of artifact");
+        auto low{read_u8()};
+        if (!low) {
+            return ioj::err<MaterialResult<std::uint16_t>>(std::move(low.error()));
+        }
+        auto high{read_u8()};
+        if (!high) {
+            return ioj::err<MaterialResult<std::uint16_t>>(std::move(high.error()));
         }
         return static_cast<std::uint16_t>(*low | (static_cast<std::uint16_t>(*high) << 8));
+    }
+    auto read_keyword(bool (*allowed)(lispb::LanguageKeyword) noexcept = nullptr,
+                      std::string_view const error = "invalid material keyword")
+        -> MaterialResult<lispb::LanguageKeyword> {
+        auto value{read_u16()};
+        if (!value) {
+            return ioj::err<MaterialResult<lispb::LanguageKeyword>>(std::move(value.error()));
+        }
+        auto const keyword{static_cast<lispb::LanguageKeyword>(*value)};
+        if (allowed && !allowed(keyword)) {
+            return ioj::err<MaterialResult<lispb::LanguageKeyword>>(error);
+        }
+        return keyword;
+    }
+    auto read_bool() -> MaterialResult<bool> {
+        auto value{read_u8()};
+        if (!value) {
+            return ioj::err<MaterialResult<bool>>(std::move(value.error()));
+        }
+        if (*value > 1) {
+            return ioj::err<MaterialResult<bool>>("malformed compiled material settings");
+        }
+        return *value != 0;
     }
     auto read_u32() -> MaterialResult<std::uint32_t> {
         std::uint32_t value{};
@@ -158,6 +189,16 @@ class Reader {
         }
         return std::bit_cast<double>(*value);
     }
+    auto read_components(std::span<double> values) -> MaterialResult<void> {
+        for (auto& value : values) {
+            auto stored{read_double()};
+            if (!stored) {
+                return ioj::err<MaterialResult<void>>(std::move(stored.error()));
+            }
+            value = *stored;
+        }
+        return {};
+    }
     auto read_string() -> MaterialResult<lispb::StringId> {
         auto size{read_size(maximum_string_size)};
         if (!size) {
@@ -172,12 +213,21 @@ class Reader {
         return material_.intern(value);
     }
     auto read_span() -> MaterialResult<SourceSpan> {
-        auto const line{read_size(std::numeric_limits<std::uint32_t>::max())};
-        auto const column{read_size(std::numeric_limits<std::uint32_t>::max())};
+        auto line{read_size(std::numeric_limits<std::uint32_t>::max())};
+        if (!line) {
+            return ioj::err<MaterialResult<SourceSpan>>(std::move(line.error()));
+        }
+        auto column{read_size(std::numeric_limits<std::uint32_t>::max())};
+        if (!column) {
+            return ioj::err<MaterialResult<SourceSpan>>(std::move(column.error()));
+        }
         auto path{read_string()};
+        if (!path) {
+            return ioj::err<MaterialResult<SourceSpan>>(std::move(path.error()));
+        }
         auto expansion{read_string()};
-        if (!line || !column || !path || !expansion) {
-            return ioj::err<MaterialResult<SourceSpan>>("malformed source span");
+        if (!expansion) {
+            return ioj::err<MaterialResult<SourceSpan>>(std::move(expansion.error()));
         }
         return ioj::ok<MaterialResult<SourceSpan>>(static_cast<std::uint32_t>(*line),
                                                    static_cast<std::uint32_t>(*column),
@@ -204,83 +254,114 @@ auto valid_source_hash(std::string_view const hash) -> bool {
            });
 }
 
+void write_input_declarations(Writer& writer, Nodes const& nodes, NodeHandle node) {
+    for (auto const input : nodes.custom_inputs(node)) {
+        writer.write_string(nodes.input_declarations.name[input.value]);
+        writer.write_keyword(nodes.input_declarations.type[input.value]);
+    }
+}
+
+auto read_input_declarations(Reader& reader, CustomInputs& declarations, std::size_t count)
+    -> MaterialResult<std::vector<CustomInputId>> {
+    using Result = MaterialResult<std::vector<CustomInputId>>;
+
+    std::vector<CustomInputId> inputs;
+    inputs.reserve(count);
+    for (std::size_t index{}; index < count; ++index) {
+        auto name{reader.read_string()};
+        if (!name) {
+            return ioj::err<Result>(std::move(name.error()));
+        }
+        auto type{reader.read_keyword()};
+        if (!type) {
+            return ioj::err<Result>(std::move(type.error()));
+        }
+        inputs.push_back(declarations.append(*name, *type));
+    }
+    return inputs;
+}
+
 void write_node(Writer& writer, Nodes const& nodes, NodeHandle node) {
     auto const kind{nodes.kind(node)};
-    auto const custom_inputs{kind == NodeKind::custom || kind == NodeKind::shader_call
-                                 ? nodes.custom_inputs(node)
-                                 : std::span<CustomInputId const>{}};
+    auto const type{nodes.type(node)};
+    auto const inputs{nodes.inputs(node)};
     writer.write_u8(static_cast<std::uint8_t>(kind));
-    writer.write_u16(static_cast<std::uint16_t>(nodes.type(node)));
-    writer.write_size(nodes.inputs(node).size());
-    for (auto const input : nodes.inputs(node)) {
+    writer.write_keyword(type);
+    writer.write_size(inputs.size());
+    for (auto const input : inputs) {
         writer.write_handle(input);
     }
     writer.write_span(nodes.span(node));
-    for (std::size_t component{}; component < 4; ++component) {
-        writer.write_double(kind == NodeKind::constant ? nodes.constant(node, component) : 0.0);
-    }
-    writer.write_size((kind == NodeKind::constant ? nodes.component_count(node) : 0));
-    writer.write_size((kind == NodeKind::parameter ? nodes.parameter(node).value : 0));
-    writer.write_u32((kind == NodeKind::texture_coordinate ? nodes.coordinate_index(node) : 0));
-    writer.write_u32(
-        (kind == NodeKind::per_instance_custom_data ? nodes.instance_data_index(node) : 0));
-    writer.write_u16(static_cast<std::uint16_t>(
-        (kind == NodeKind::parameter || kind == NodeKind::sample || kind == NodeKind::texture_object
-             ? nodes.texture_sampler_type(node)
-             : lispb::LanguageKeyword::linear_color)));
-    writer.write_string((kind == NodeKind::custom ? nodes.description(node) : lispb::StringId{}));
-    writer.write_string((kind == NodeKind::custom ? nodes.code(node) : lispb::StringId{}));
-    writer.write_size(custom_inputs.size());
-    for (std::size_t index{}; index < custom_inputs.size(); ++index) {
-        auto const& input{custom_inputs[index]};
-        writer.write_string(nodes.input_declarations.name[input.value]);
-        writer.write_u16(static_cast<std::uint16_t>(nodes.input_declarations.type[input.value]));
-        writer.write_handle(nodes.inputs(node)[index]);
-    }
-    writer.write_string(
-        (kind == NodeKind::texture_object ? nodes.texture_path(node) : lispb::StringId{}));
-    writer.write_string(
-        (kind == NodeKind::component_mask ? nodes.component_mask(node) : lispb::StringId{}));
-    writer.write_u16(static_cast<std::uint16_t>((kind == NodeKind::transform_position
-                                                     ? nodes.source_space(node)
-                                                     : lispb::LanguageKeyword::world)));
-    writer.write_u16(static_cast<std::uint16_t>((kind == NodeKind::transform_position
-                                                     ? nodes.destination_space(node)
-                                                     : lispb::LanguageKeyword::local)));
-    writer.write_u16(static_cast<std::uint16_t>(
-        (kind == NodeKind::scene_texture ? nodes.scene_texture(node)
-                                         : lispb::LanguageKeyword::post_process_input0)));
-    writer.write_string(
-        (kind == NodeKind::shader_call ? nodes.shader_path(node) : lispb::StringId{}));
-    writer.write_string(
-        (kind == NodeKind::shader_call ? nodes.shader_function(node) : lispb::StringId{}));
-}
 
-auto read_value_type(Reader& reader) -> MaterialResult<lispb::LanguageKeyword> {
-    auto const value{reader.read_u16()};
-    if (!value || !lispb::is_material_value_type(static_cast<lispb::LanguageKeyword>(*value))) {
-        return ioj::err<MaterialResult<lispb::LanguageKeyword>>("invalid material value type");
+    switch (kind) {
+        case NodeKind::constant: {
+            auto const count{component_count(type)};
+            for (std::size_t component{}; component < count; ++component) {
+                writer.write_double(nodes.constant(node, component));
+            }
+            break;
+        }
+        case NodeKind::parameter:
+            writer.write_size(nodes.parameter(node).value);
+            if (type == lispb::LanguageKeyword::texture) {
+                writer.write_keyword(nodes.texture_sampler_type(node));
+            }
+            break;
+        case NodeKind::texture_coordinate:
+            writer.write_u32(nodes.coordinate_index(node));
+            break;
+        case NodeKind::per_instance_custom_data:
+            writer.write_u32(nodes.instance_data_index(node));
+            break;
+        case NodeKind::sample:
+            writer.write_keyword(nodes.texture_sampler_type(node));
+            break;
+        case NodeKind::custom:
+            writer.write_string(nodes.description(node));
+            writer.write_string(nodes.code(node));
+            write_input_declarations(writer, nodes, node);
+            break;
+        case NodeKind::texture_object:
+            writer.write_string(nodes.texture_path(node));
+            writer.write_keyword(nodes.texture_sampler_type(node));
+            break;
+        case NodeKind::component_mask:
+            writer.write_string(nodes.component_mask(node));
+            break;
+        case NodeKind::transform_position:
+            writer.write_keyword(nodes.source_space(node));
+            writer.write_keyword(nodes.destination_space(node));
+            break;
+        case NodeKind::scene_texture:
+            writer.write_keyword(nodes.scene_texture(node));
+            break;
+        case NodeKind::shader_call:
+            writer.write_string(nodes.shader_path(node));
+            writer.write_string(nodes.shader_function(node));
+            write_input_declarations(writer, nodes, node);
+            break;
+        default:
+            break;
     }
-    return static_cast<lispb::LanguageKeyword>(*value);
-}
-
-auto read_texture_sampler_type(Reader& reader) -> MaterialResult<lispb::LanguageKeyword> {
-    auto const value{reader.read_u16()};
-    if (!value || !lispb::is_material_sampler(static_cast<lispb::LanguageKeyword>(*value))) {
-        return ioj::err<MaterialResult<lispb::LanguageKeyword>>("invalid texture sampler type");
-    }
-    return static_cast<lispb::LanguageKeyword>(*value);
 }
 
 auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
     using Result = MaterialResult<void>;
 
-    auto const kind{reader.read_u8()};
-    auto const type{read_value_type(reader)};
-    auto const input_count{reader.read_size(maximum_collection_size)};
-    if (!kind || *kind > static_cast<std::uint8_t>(NodeKind::vertex_color) || !type ||
-        !input_count) {
+    auto kind{reader.read_u8()};
+    if (!kind) {
+        return ioj::err<Result>(std::move(kind.error()));
+    }
+    if (*kind > static_cast<std::uint8_t>(NodeKind::vertex_color)) {
         return ioj::err<Result>("invalid material node header");
+    }
+    auto type{reader.read_keyword(lispb::is_material_value_type, "invalid material value type")};
+    if (!type) {
+        return ioj::err<Result>(std::move(type.error()));
+    }
+    auto input_count{reader.read_size(maximum_collection_size)};
+    if (!input_count) {
+        return ioj::err<Result>(std::move(input_count.error()));
     }
 
     std::vector<NodeHandle> inputs;
@@ -296,119 +377,141 @@ auto read_node(Reader& reader, Nodes& nodes) -> MaterialResult<void> {
     if (!span) {
         return ioj::err<Result>(std::move(span.error()));
     }
-    std::array<double, 4> values{};
-    for (double& value : values) {
-        auto stored{reader.read_double()};
-        if (!stored) {
-            return ioj::err<Result>(std::move(stored.error()));
-        }
-        value = *stored;
-    }
-    auto const components{reader.read_size(4)};
-    auto const parameter{reader.read_size(maximum_collection_size)};
-    auto const coordinate{reader.read_u32()};
-    auto const instance_data{reader.read_u32()};
-    auto const texture_sampler{read_texture_sampler_type(reader)};
-    auto description{reader.read_string()};
-    auto code{reader.read_string()};
-    auto const custom_input_count{reader.read_size(maximum_collection_size)};
-    if (!components || !parameter || !coordinate || !instance_data || !texture_sampler ||
-        !description || !code || !custom_input_count) {
-        return ioj::err<Result>("malformed material node payload");
-    }
-    std::vector<CustomInputId> custom_inputs;
-    custom_inputs.reserve(*custom_input_count);
-    for (std::size_t index{}; index < *custom_input_count; ++index) {
-        auto name{reader.read_string()};
-        auto const input_type{read_value_type(reader)};
-        auto const input_node{reader.read_handle()};
-        if (!name || !input_type || !input_node || index >= inputs.size() ||
-            *input_node != inputs[index]) {
-            return ioj::err<Result>("malformed custom input");
-        }
-        custom_inputs.push_back(nodes.input_declarations.append(*name, *input_type));
-    }
-    auto texture_path{reader.read_string()};
-    auto component_mask{reader.read_string()};
-    auto const source_space{reader.read_u16()};
-    auto const destination_space{reader.read_u16()};
-    auto const scene_texture{reader.read_u16()};
-    auto shader_path{reader.read_string()};
-    auto shader_function{reader.read_string()};
-    if (!texture_path || !component_mask || !source_space || !destination_space || !scene_texture ||
-        !shader_path || !shader_function ||
-        !lispb::is_material_position_space(static_cast<lispb::LanguageKeyword>(*source_space)) ||
-        !lispb::is_material_position_space(
-            static_cast<lispb::LanguageKeyword>(*destination_space)) ||
-        !lispb::is_material_scene_texture(static_cast<lispb::LanguageKeyword>(*scene_texture))) {
-        return ioj::err<Result>("malformed extended material node payload");
-    }
-    // Consume the fixed wire payload, then retain only the active kind's columns.
-    switch (static_cast<NodeKind>(*kind)) {
-        case NodeKind::constant:
-            nodes.add_constant(*type, *span, inputs, std::span{values}.first(*components));
+
+    auto const node_kind{static_cast<NodeKind>(*kind)};
+    switch (node_kind) {
+        case NodeKind::constant: {
+            std::array<double, 4> values{};
+            auto const components{std::span{values}.first(component_count(*type))};
+            auto result{reader.read_components(components)};
+            if (!result) {
+                return ioj::err<Result>(std::move(result.error()));
+            }
+            nodes.add_constant(*type, *span, inputs, components);
             break;
-        case NodeKind::parameter:
-            nodes.add_parameter(*type,
-                                *span,
-                                inputs,
-                                ParameterId{static_cast<std::uint32_t>(*parameter)},
-                                *texture_sampler);
+        }
+        case NodeKind::parameter: {
+            auto index{reader.read_size(maximum_collection_size)};
+            if (!index) {
+                return ioj::err<Result>(std::move(index.error()));
+            }
+            auto sampler{lispb::LanguageKeyword::linear_color};
+            if (*type == lispb::LanguageKeyword::texture) {
+                auto stored{reader.read_keyword(lispb::is_material_sampler,
+                                                "invalid texture sampler type")};
+                if (!stored) {
+                    return ioj::err<Result>(std::move(stored.error()));
+                }
+                sampler = *stored;
+            }
+            nodes.add_parameter(
+                *type, *span, inputs, ParameterId{static_cast<std::uint32_t>(*index)}, sampler);
             break;
-        case NodeKind::texture_coordinate:
+        }
+        case NodeKind::texture_coordinate: {
+            auto coordinate{reader.read_u32()};
+            if (!coordinate) {
+                return ioj::err<Result>(std::move(coordinate.error()));
+            }
             nodes.add_texture_coordinate(*type, *span, inputs, *coordinate);
             break;
-        case NodeKind::per_instance_custom_data:
-            nodes.add_per_instance_custom_data(*type, *span, inputs, *instance_data);
+        }
+        case NodeKind::per_instance_custom_data: {
+            auto index{reader.read_u32()};
+            if (!index) {
+                return ioj::err<Result>(std::move(index.error()));
+            }
+            nodes.add_per_instance_custom_data(*type, *span, inputs, *index);
             break;
-        case NodeKind::sample:
-            nodes.add_sample(*type, *span, inputs, *texture_sampler);
+        }
+        case NodeKind::sample: {
+            auto sampler{
+                reader.read_keyword(lispb::is_material_sampler, "invalid texture sampler type")};
+            if (!sampler) {
+                return ioj::err<Result>(std::move(sampler.error()));
+            }
+            nodes.add_sample(*type, *span, inputs, *sampler);
             break;
-        case NodeKind::custom:
-            nodes.add_custom(*type, *span, inputs, *description, *code, custom_inputs);
+        }
+        case NodeKind::custom: {
+            auto description{reader.read_string()};
+            if (!description) {
+                return ioj::err<Result>(std::move(description.error()));
+            }
+            auto code{reader.read_string()};
+            if (!code) {
+                return ioj::err<Result>(std::move(code.error()));
+            }
+            auto declarations{
+                read_input_declarations(reader, nodes.input_declarations, *input_count)};
+            if (!declarations) {
+                return ioj::err<Result>(std::move(declarations.error()));
+            }
+            nodes.add_custom(*type, *span, inputs, *description, *code, *declarations);
             break;
-        case NodeKind::texture_object:
-            nodes.add_texture_object(*type, *span, inputs, *texture_path, *texture_sampler);
+        }
+        case NodeKind::texture_object: {
+            auto path{reader.read_string()};
+            if (!path) {
+                return ioj::err<Result>(std::move(path.error()));
+            }
+            auto sampler{
+                reader.read_keyword(lispb::is_material_sampler, "invalid texture sampler type")};
+            if (!sampler) {
+                return ioj::err<Result>(std::move(sampler.error()));
+            }
+            nodes.add_texture_object(*type, *span, inputs, *path, *sampler);
             break;
-        case NodeKind::component_mask:
-            nodes.add_component_mask(*type, *span, inputs, *component_mask);
+        }
+        case NodeKind::component_mask: {
+            auto mask{reader.read_string()};
+            if (!mask) {
+                return ioj::err<Result>(std::move(mask.error()));
+            }
+            nodes.add_component_mask(*type, *span, inputs, *mask);
             break;
-        case NodeKind::transform_position:
-            nodes.add_transform_position(*type,
-                                         *span,
-                                         inputs,
-                                         static_cast<lispb::LanguageKeyword>(*source_space),
-                                         static_cast<lispb::LanguageKeyword>(*destination_space));
+        }
+        case NodeKind::transform_position: {
+            auto source{reader.read_keyword()};
+            if (!source) {
+                return ioj::err<Result>(std::move(source.error()));
+            }
+            auto destination{reader.read_keyword()};
+            if (!destination) {
+                return ioj::err<Result>(std::move(destination.error()));
+            }
+            nodes.add_transform_position(*type, *span, inputs, *source, *destination);
             break;
-        case NodeKind::scene_texture:
-            nodes.add_scene_texture(
-                *type, *span, inputs, static_cast<lispb::LanguageKeyword>(*scene_texture));
+        }
+        case NodeKind::scene_texture: {
+            auto texture{reader.read_keyword()};
+            if (!texture) {
+                return ioj::err<Result>(std::move(texture.error()));
+            }
+            nodes.add_scene_texture(*type, *span, inputs, *texture);
             break;
-        case NodeKind::shader_call:
-            nodes.add_shader_call(
-                *type, *span, inputs, *shader_path, *shader_function, custom_inputs);
+        }
+        case NodeKind::shader_call: {
+            auto path{reader.read_string()};
+            if (!path) {
+                return ioj::err<Result>(std::move(path.error()));
+            }
+            auto function{reader.read_string()};
+            if (!function) {
+                return ioj::err<Result>(std::move(function.error()));
+            }
+            auto declarations{
+                read_input_declarations(reader, nodes.input_declarations, *input_count)};
+            if (!declarations) {
+                return ioj::err<Result>(std::move(declarations.error()));
+            }
+            nodes.add_shader_call(*type, *span, inputs, *path, *function, *declarations);
             break;
+        }
         default:
-            nodes.add(static_cast<NodeKind>(*kind), *type, *span, inputs);
+            nodes.add(node_kind, *type, *span, inputs);
             break;
     }
-    return {};
-}
-
-void write_named_node(Writer& writer, NamedNodes const& nodes, NamedNodeId named) {
-    writer.write_string(nodes.name[named.value]);
-    writer.write_handle(nodes.node[named.value]);
-    writer.write_span(nodes.span[named.value]);
-}
-
-auto read_named_node(Reader& reader, NamedNodes& nodes) -> MaterialResult<void> {
-    auto name{reader.read_string()};
-    auto const node{reader.read_handle()};
-    auto span{reader.read_span()};
-    if (!name || !node || !span) {
-        return ioj::err<MaterialResult<void>>("malformed named node");
-    }
-    nodes.append(*name, *node, *span);
     return {};
 }
 
@@ -434,9 +537,9 @@ auto serialize(MaterialIR const& material,
     writer.write_string(source_hash);
     writer.write_string(material.settings.name);
     writer.write_string(material.settings.package_path);
-    writer.write_u16(static_cast<std::uint16_t>(material.settings.domain));
-    writer.write_u16(static_cast<std::uint16_t>(material.settings.blend_mode));
-    writer.write_u16(static_cast<std::uint16_t>(material.settings.shading_model));
+    writer.write_keyword(material.settings.domain);
+    writer.write_keyword(material.settings.blend_mode);
+    writer.write_keyword(material.settings.shading_model);
     writer.write_u8(material.settings.flags.two_sided() ? 1 : 0);
     writer.write_u8(material.settings.flags.disable_depth_test() ? 1 : 0);
     writer.write_u8(material.settings.flags.used_with_instanced_static_meshes() ? 1 : 0);
@@ -444,30 +547,32 @@ auto serialize(MaterialIR const& material,
     writer.write_u8(material.settings.flags.adopt_existing() ? 1 : 0);
     writer.write_double(material.settings.opacity_mask_clip_value);
 
-    writer.write_size(material.parameters.size());
-    for (auto const parameter : material.parameters.handles()) {
-        writer.write_string(material.parameters.name[parameter.value]);
-        writer.write_u16(static_cast<std::uint16_t>(material.parameters.type[parameter.value]));
-        writer.write_u16(
-            static_cast<std::uint16_t>(material.parameters.texture_sampler_type[parameter.value]));
-        for (std::size_t component{}; component < 4; ++component) {
-            writer.write_double(material.parameters.default_values[component][parameter.value]);
+    auto const& parameters{material.parameters};
+    writer.write_size(parameters.size());
+    for (auto const parameter : parameters.handles()) {
+        auto const index{parameter.value};
+        auto const type{parameters.type[index]};
+        writer.write_string(parameters.name[index]);
+        writer.write_keyword(type);
+        writer.write_handle(parameters.node[index]);
+        writer.write_span(parameters.span[index]);
+        if (type == lispb::LanguageKeyword::texture) {
+            writer.write_keyword(parameters.texture_sampler_type[index]);
+            writer.write_string(parameters.texture_path[index]);
+        } else {
+            auto const count{component_count(type)};
+            for (std::size_t component{}; component < count; ++component) {
+                writer.write_double(parameters.default_values[component][index]);
+            }
         }
-        writer.write_string(material.parameters.texture_path[parameter.value]);
-        writer.write_handle(material.parameters.node[parameter.value]);
-        writer.write_span(material.parameters.span[parameter.value]);
     }
     writer.write_size(material.nodes.size());
     for (auto const node : material.nodes.handles()) {
         write_node(writer, material.nodes, node);
     }
-    writer.write_size(material.bindings.size());
-    for (auto const binding : material.bindings.handles()) {
-        write_named_node(writer, material.bindings, binding);
-    }
     writer.write_size(material.outputs.size());
     for (auto const output : material.outputs.handles()) {
-        writer.write_u16(static_cast<std::uint16_t>(material.outputs.kind[output.value]));
+        writer.write_keyword(material.outputs.kind[output.value]);
         writer.write_handle(material.outputs.node[output.value]);
         writer.write_span(material.outputs.span[output.value]);
     }
@@ -484,57 +589,94 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     CompiledMaterial compiled;
     Reader reader{bytes, compiled.material};
     for (auto const expected : artifact_magic) {
-        auto const actual{reader.read_u8()};
-        if (!actual || *actual != expected) {
+        auto actual{reader.read_u8()};
+        if (!actual) {
+            return ioj::err<Result>(std::move(actual.error()));
+        }
+        if (*actual != expected) {
             return ioj::err<Result>("not a MaterialGen compiled artifact");
         }
     }
-    auto const version{reader.read_u32()};
-    if (!version || *version != compiled_material_version) {
+    auto version{reader.read_u32()};
+    if (!version) {
+        return ioj::err<Result>(std::move(version.error()));
+    }
+    if (*version != compiled_material_version) {
         return ioj::err<Result>("unsupported MaterialGen artifact version");
     }
 
     auto source_path{reader.read_string()};
+    if (!source_path) {
+        return ioj::err<Result>(std::move(source_path.error()));
+    }
+    if (compiled.material.text(*source_path).empty()) {
+        return ioj::err<Result>("invalid compiled material source metadata");
+    }
     auto source_hash{reader.read_string()};
-    auto name{reader.read_string()};
-    auto package_path{reader.read_string()};
-    auto const domain{reader.read_u16()};
-    auto const blend_mode{reader.read_u16()};
-    auto const shading_model{reader.read_u16()};
-    auto const two_sided{reader.read_u8()};
-    auto const disable_depth_test{reader.read_u8()};
-    auto const used_with_instances{reader.read_u8()};
-    auto const used_with_particle_sprites{reader.read_u8()};
-    auto const adopt_existing{reader.read_u8()};
-    auto const opacity_mask_clip_value{reader.read_double()};
-    if (!source_path || !source_hash || !name || !package_path || !domain || !blend_mode ||
-        !shading_model || !two_sided || !disable_depth_test || !used_with_instances ||
-        !used_with_particle_sprites || !adopt_existing || !opacity_mask_clip_value ||
-        !lispb::is_material_domain(static_cast<lispb::LanguageKeyword>(*domain)) ||
-        !lispb::is_material_blend(static_cast<lispb::LanguageKeyword>(*blend_mode)) ||
-        !lispb::is_material_shading(static_cast<lispb::LanguageKeyword>(*shading_model)) ||
-        *two_sided > 1 || *disable_depth_test > 1 || *used_with_instances > 1 ||
-        *used_with_particle_sprites > 1 || *adopt_existing > 1) {
-        return ioj::err<Result>("malformed compiled material settings");
+    if (!source_hash) {
+        return ioj::err<Result>(std::move(source_hash.error()));
+    }
+    if (!valid_source_hash(compiled.material.text(*source_hash))) {
+        return ioj::err<Result>("invalid compiled material source metadata");
     }
     compiled.source_path = *source_path;
     compiled.source_hash = *source_hash;
+
+    auto name{reader.read_string()};
+    if (!name) {
+        return ioj::err<Result>(std::move(name.error()));
+    }
+    auto package_path{reader.read_string()};
+    if (!package_path) {
+        return ioj::err<Result>(std::move(package_path.error()));
+    }
+    auto domain{reader.read_keyword()};
+    if (!domain) {
+        return ioj::err<Result>(std::move(domain.error()));
+    }
+    auto blend_mode{reader.read_keyword()};
+    if (!blend_mode) {
+        return ioj::err<Result>(std::move(blend_mode.error()));
+    }
+    auto shading_model{reader.read_keyword()};
+    if (!shading_model) {
+        return ioj::err<Result>(std::move(shading_model.error()));
+    }
+    auto two_sided{reader.read_bool()};
+    if (!two_sided) {
+        return ioj::err<Result>(std::move(two_sided.error()));
+    }
+    auto disable_depth_test{reader.read_bool()};
+    if (!disable_depth_test) {
+        return ioj::err<Result>(std::move(disable_depth_test.error()));
+    }
+    auto used_with_instances{reader.read_bool()};
+    if (!used_with_instances) {
+        return ioj::err<Result>(std::move(used_with_instances.error()));
+    }
+    auto used_with_particle_sprites{reader.read_bool()};
+    if (!used_with_particle_sprites) {
+        return ioj::err<Result>(std::move(used_with_particle_sprites.error()));
+    }
+    auto adopt_existing{reader.read_bool()};
+    if (!adopt_existing) {
+        return ioj::err<Result>(std::move(adopt_existing.error()));
+    }
+    auto opacity_mask_clip_value{reader.read_double()};
+    if (!opacity_mask_clip_value) {
+        return ioj::err<Result>(std::move(opacity_mask_clip_value.error()));
+    }
     compiled.material.settings = {.name = *name,
                                   .package_path = *package_path,
-                                  .domain = static_cast<lispb::LanguageKeyword>(*domain),
-                                  .blend_mode = static_cast<lispb::LanguageKeyword>(*blend_mode),
-                                  .shading_model =
-                                      static_cast<lispb::LanguageKeyword>(*shading_model),
-                                  .flags = MaterialFlags{*two_sided != 0,
-                                                         *disable_depth_test != 0,
-                                                         *used_with_instances != 0,
-                                                         *used_with_particle_sprites != 0,
-                                                         *adopt_existing != 0},
+                                  .domain = *domain,
+                                  .blend_mode = *blend_mode,
+                                  .shading_model = *shading_model,
+                                  .flags = MaterialFlags{*two_sided,
+                                                         *disable_depth_test,
+                                                         *used_with_instances,
+                                                         *used_with_particle_sprites,
+                                                         *adopt_existing},
                                   .opacity_mask_clip_value = *opacity_mask_clip_value};
-    if (compiled.material.text(compiled.source_path).empty() ||
-        !valid_source_hash(compiled.material.text(compiled.source_hash))) {
-        return ioj::err<Result>("invalid compiled material source metadata");
-    }
 
     auto parameter_count{reader.read_size(maximum_collection_size)};
     if (!parameter_count) {
@@ -542,32 +684,45 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     }
     for (std::size_t index{}; index < *parameter_count; ++index) {
         auto parameter_name{reader.read_string()};
-        auto const type{read_value_type(reader)};
-        auto const texture_sampler{read_texture_sampler_type(reader)};
-        if (!parameter_name || !type || !texture_sampler) {
-            return ioj::err<Result>("malformed material parameter");
+        if (!parameter_name) {
+            return ioj::err<Result>(std::move(parameter_name.error()));
         }
-        std::array<double, 4> parameter_defaults{};
-        for (double& value : parameter_defaults) {
-            auto stored{reader.read_double()};
-            if (!stored) {
-                return ioj::err<Result>(std::move(stored.error()));
-            }
-            value = *stored;
+        auto type{
+            reader.read_keyword(lispb::is_material_value_type, "invalid material value type")};
+        if (!type) {
+            return ioj::err<Result>(std::move(type.error()));
         }
-        auto texture_path{reader.read_string()};
-        auto const node{reader.read_handle()};
+        auto node{reader.read_handle()};
+        if (!node) {
+            return ioj::err<Result>(std::move(node.error()));
+        }
         auto span{reader.read_span()};
-        if (!texture_path || !node || !span) {
-            return ioj::err<Result>("malformed material parameter payload");
+        if (!span) {
+            return ioj::err<Result>(std::move(span.error()));
         }
-        compiled.material.parameters.append(*parameter_name,
-                                            *type,
-                                            *texture_path,
-                                            *texture_sampler,
-                                            *node,
-                                            *span,
-                                            parameter_defaults);
+        std::array<double, 4> defaults{};
+        lispb::StringId texture_path{};
+        auto sampler{lispb::LanguageKeyword::linear_color};
+        if (*type == lispb::LanguageKeyword::texture) {
+            auto texture_sampler{
+                reader.read_keyword(lispb::is_material_sampler, "invalid texture sampler type")};
+            if (!texture_sampler) {
+                return ioj::err<Result>(std::move(texture_sampler.error()));
+            }
+            auto path{reader.read_string()};
+            if (!path) {
+                return ioj::err<Result>(std::move(path.error()));
+            }
+            sampler = *texture_sampler;
+            texture_path = *path;
+        } else {
+            auto result{reader.read_components(std::span{defaults}.first(component_count(*type)))};
+            if (!result) {
+                return ioj::err<Result>(std::move(result.error()));
+            }
+        }
+        compiled.material.parameters.append(
+            *parameter_name, *type, texture_path, sampler, *node, *span, defaults);
     }
 
     auto node_count{reader.read_size(maximum_collection_size)};
@@ -581,35 +736,24 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
         }
     }
 
-    auto read_named_nodes{[&](NamedNodes& nodes) -> MaterialResult<void> {
-        auto count{reader.read_size(maximum_collection_size)};
-        if (!count) {
-            return ioj::err<MaterialResult<void>>(std::move(count.error()));
-        }
-        for (std::size_t index{}; index < *count; ++index) {
-            auto node{read_named_node(reader, nodes)};
-            if (!node) {
-                return ioj::err<MaterialResult<void>>(std::move(node.error()));
-            }
-        }
-        return {};
-    }};
-    if (auto result{read_named_nodes(compiled.material.bindings)}; !result) {
-        return ioj::err<Result>(std::move(result.error()));
-    }
-    auto const output_count{reader.read_size(maximum_collection_size)};
+    auto output_count{reader.read_size(maximum_collection_size)};
     if (!output_count) {
         return ioj::err<Result>(std::move(output_count.error()));
     }
     for (std::size_t index{}; index < *output_count; ++index) {
-        auto const kind{reader.read_u16()};
-        auto const node{reader.read_handle()};
-        auto const span{reader.read_span()};
-        if (!kind || !node || !span ||
-            !lispb::is_material_output(static_cast<lispb::LanguageKeyword>(*kind))) {
-            return ioj::err<Result>("malformed material output");
+        auto kind{reader.read_keyword()};
+        if (!kind) {
+            return ioj::err<Result>(std::move(kind.error()));
         }
-        compiled.material.outputs.append(static_cast<lispb::LanguageKeyword>(*kind), *node, *span);
+        auto node{reader.read_handle()};
+        if (!node) {
+            return ioj::err<Result>(std::move(node.error()));
+        }
+        auto span{reader.read_span()};
+        if (!span) {
+            return ioj::err<Result>(std::move(span.error()));
+        }
+        compiled.material.outputs.append(*kind, *node, *span);
     }
 
     auto dependency_count{reader.read_size(maximum_collection_size)};
@@ -627,10 +771,9 @@ auto deserialize(std::span<std::uint8_t const> const bytes) -> MaterialResult<Co
     if (reader.remaining() != 0) {
         return ioj::err<Result>("compiled material artifact has trailing data");
     }
-    auto const diagnostics{validate(compiled.material)};
-    if (!diagnostics.empty()) {
+    if (auto result{validate(compiled.material)}; !result) {
         return ioj::err<Result>(
-            std::format("compiled material contains invalid IR: {}", diagnostics.front().message));
+            std::format("compiled material contains invalid IR: {}", result.error().message));
     }
     return compiled;
 }

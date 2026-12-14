@@ -16,7 +16,7 @@ namespace material_synth {
 template <typename T>
 using MaterialResult = std::expected<T, std::string>;
 
-inline constexpr std::uint32_t compiled_material_version{7};
+inline constexpr std::uint32_t compiled_material_version{8};
 
 struct CompiledMaterial {
     CompiledMaterial();
