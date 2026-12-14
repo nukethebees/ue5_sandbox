@@ -24,14 +24,16 @@ struct EntityTables {
 
     auto available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t;
 
+    // Lifetime ID lookups.
     auto rows() const -> std::span<std::uint32_t const> { return rows_by_id_; }
     auto rows(EntityType type) const -> std::span<std::uint32_t const> {
         return rows().subspan(entity_identity_offsets[type], entity_lifetime_capacities[type]);
     }
 
-    auto teams(this auto& self) { return self.team_agent_teams_.values(); }
-    auto healths(this auto& self) { return self.team_agent_health_.values(); }
+    auto teams(this auto& self) { return self.teams_.values(); }
+    auto healths(this auto& self) { return self.healths_.values(); }
 
+    // Spatial columns indexed by dense row within each kind's chunk.
     auto motion(this auto& self, EntityType type) {
         assert(is_moving(type));
         return self.motion_.view(type);
@@ -60,24 +62,34 @@ struct EntityTables {
         }
     }
 
-    void append(EntityType type, std::span<EntityId const> ids);
-
+    // Dense row to lifetime ID, per kind.
     auto ids(EntityType type) const -> std::span<EntityId const> { return ids_by_row_[type]; }
+
+    void append(EntityType type, std::span<EntityId const> ids);
     void remove(std::span<EntityId const> victims);
 
-    tasks::ExecutorTable executors;
   private:
     auto valid_removals(std::span<EntityId const> victims) const -> bool;
     template <EntityType Type>
     void remove_kind(std::span<EntityId const> victims);
 
-    EnumArray<std::pmr::vector<EntityId>, EntityType> ids_by_row_;
+  public:
+    // Lifetime ID slots.
+    tasks::ExecutorTable executors;
+  private:
+    std::pmr::vector<std::uint32_t> rows_by_id_;
+
+    // Lifetime ID slots for team agents, indexed by team_agent_index(id).
+    HealthTable healths_;
+    TeamTable teams_;
+
+    // Dense rows within fixed-capacity chunks for each kind.
     MotionTable motion_;
     StationaryLocationsTable stationary_locations_;
     TurningOrientationsTable turning_orientations_;
     FixedOrientationsTable fixed_orientations_;
-    HealthTable team_agent_health_;
-    TeamTable team_agent_teams_;
-    std::pmr::vector<std::uint32_t> rows_by_id_;
+
+    // One dense ID vector per kind.
+    EnumArray<std::pmr::vector<EntityId>, EntityType> ids_by_row_;
 };
 } // namespace ioj::sim

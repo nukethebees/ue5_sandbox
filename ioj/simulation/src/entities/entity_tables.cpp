@@ -10,22 +10,22 @@
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
     : executors{memory}
-    , ids_by_row_{make_enum_array<EntityType>(
-          [&memory] { return std::pmr::vector<EntityId>{&memory}; })}
+    , rows_by_id_(entity_identity_capacity, missing_row, &memory)
+    , healths_{memory}
+    , teams_{memory}
     , motion_{memory, limits}
     , stationary_locations_{memory, limits}
     , turning_orientations_{memory, limits}
     , fixed_orientations_{memory, limits}
-    , team_agent_health_{memory}
-    , team_agent_teams_{memory}
-    , rows_by_id_(entity_identity_capacity, missing_row, &memory) {
+    , ids_by_row_{
+          make_enum_array<EntityType>([&memory] { return std::pmr::vector<EntityId>{&memory}; })} {
     auto const capacities{concurrent_capacities(limits)};
     for (auto const type : EnumTraits<EntityType>::values) {
         ids_by_row_[type].reserve(capacities[type]);
     }
 
-    team_agent_health_.set_num(team_agent_layout.capacity);
-    team_agent_teams_.set_num(team_agent_layout.capacity);
+    healths_.set_num(team_agent_layout.capacity);
+    teams_.set_num(team_agent_layout.capacity);
 }
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
