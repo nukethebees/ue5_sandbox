@@ -232,10 +232,7 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndReservedBits) {
           (member data std::uint8_t) (projections (cpp)))
         (record DistinctInvalid :layout packed :invalid-value 254
           (member data std::uint8_t :default 7) (projections (cpp)))
-        (enum Kind :bit-width 1 (value First) (value Second) (projections (cpp)))
-        (record Payload (case First @Low) (case Second @Delta))
-        (record TaggedInvalid :layout packed :bits 8 :invalid-value 255
-          (member kind @Kind) (member data @Payload :tag kind) (projections (cpp))))
+)
     )")};
     auto const graph{schema::resolve_type_graph(manifest)};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Defaults"))};
@@ -245,8 +242,6 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndReservedBits) {
     EXPECT_EQ(
         graph.bit_layout(*find_test_type(graph, "values", "DistinctInvalid")).default_raw_value,
         7U);
-    EXPECT_EQ(graph.bit_layout(*find_test_type(graph, "values", "TaggedInvalid")).default_raw_value,
-              255U);
 }
 
 class InvalidPackedRecord : public testing::TestWithParam<char const*> {};

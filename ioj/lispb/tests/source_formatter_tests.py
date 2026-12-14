@@ -87,7 +87,8 @@ class FormatterTests(unittest.TestCase):
         self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
         self.assertEqual(source.read_bytes(), b"(values 5.0f)\n")
 
-    def test_expanded_syntax_is_equivalent(self):
+    def test_formatting_preserves_generated_widget(self):
+        (self.root / ".clang-format").write_text("BasedOnStyle: LLVM\n")
         project = self.root / "project.lispb"
         project.write_text('(lispb-project :language-version 2 :project-root "." '
                            '(module widgets "widgets.lispb" '
