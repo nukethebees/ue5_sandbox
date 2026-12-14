@@ -12,7 +12,7 @@
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory, settings::EntityLimits const& limits)
-    : executors{memory}
+    : executors_{memory}
     , rows_by_id_(entity_identity_capacity, missing_row, &memory)
     , healths_{memory}
     , teams_{memory}

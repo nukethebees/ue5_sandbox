@@ -30,6 +30,7 @@ struct EntityTables {
         return rows().subspan(entity_identity_offsets[type], entity_lifetime_capacities[type]);
     }
 
+    auto& executors(this auto& self) { return self.executors_; }
     auto teams(this auto& self) { return self.teams_.values(); }
     auto healths(this auto& self) { return self.healths_.values(); }
 
@@ -69,10 +70,8 @@ struct EntityTables {
     template <EntityType Type>
     void remove_kind(std::span<EntityId const> victims);
 
-  public:
     // Lifetime ID slots.
-    tasks::ExecutorTable executors;
-  private:
+    tasks::ExecutorTable executors_;
     std::pmr::vector<std::uint32_t> rows_by_id_;
 
     // Lifetime ID slots for team agents, indexed by team_agent_index(id).

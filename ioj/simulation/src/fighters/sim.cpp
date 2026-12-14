@@ -158,7 +158,7 @@ auto Sim::spawn(FighterSpawnQueue::CompactConstView const requested, Preparation
         desired.set(i, orientation);
         fractions[i] = fraction;
     }
-    inputs.entity_tables.executors.initialise_entities<EntityType::Fighter>(entity_ids);
+    inputs.entity_tables.executors().initialise_entities<EntityType::Fighter>(entity_ids);
 
     for (std::uint32_t first{}; first < n_new;) {
         auto const team{teams[first]};
@@ -208,7 +208,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
     auto& manager{inputs.task_manager};
     auto const data{entities_.view()};
     auto const rows{inputs.entity_tables.rows()};
-    auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
+    auto const executors{inputs.entity_tables.executors().view<EntityType::Fighter>()};
     auto const entity_ids{data.entity_ids()};
     auto const target_ids{data.target_ids()};
 
@@ -263,7 +263,7 @@ void Sim::change_task(std::uint32_t const row,
                       ThinkingInputs const inputs) {
     clear_task_intent(row, inputs.locations);
 
-    auto const executors{inputs.entity_tables.executors.view<EntityType::Fighter>()};
+    auto const executors{inputs.entity_tables.executors().view<EntityType::Fighter>()};
     auto const index{entities_.const_view().entity_ids()[row].index()};
     executors.current_instructions[index] = inputs.task_manager.first_instruction(task);
     executors.pending_tasks[index] = {};

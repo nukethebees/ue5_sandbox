@@ -616,7 +616,7 @@ TEST(IojSimulation, KillTaskValuesMergeByTeamAndTargetAcrossDiscoveryPasses) {
     auto const fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.num(), 1);
     auto const index{fighters.entity_ids()[0].index()};
-    auto const executors{simulation.entity_tables().executors.const_view<EntityType::Fighter>()};
+    auto const executors{simulation.entity_tables().executors().const_view<EntityType::Fighter>()};
     EXPECT_EQ(executors.current_instructions[index], tasks::TaskManager::idle_instruction);
     EXPECT_FALSE(executors.pending_tasks[index].is_valid());
 

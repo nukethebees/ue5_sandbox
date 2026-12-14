@@ -264,7 +264,7 @@ void LevelSim::advance_tick(float const tick_period) {
                     .events = event_manager_,
                     .conditions = conditions_,
                     .entities = spawn_manager_.entity_ids(),
-                    .executors = entity_tables_.executors,
+                    .executors = entity_tables_.executors(),
                     .scratch_resource = phase_memory,
                 });
 
