@@ -16,7 +16,7 @@
   :namespace ioj::sim
   (enum ShipLaserMode @ioj_uint8
     :native-api true
-    :helpers (traits to-serialized-string try-parse-serialized)
+    :helpers (traits to-serialized-string)
     (value Single :display-name "Single" :serialized-name "single")
     (value Double :display-name "Double" :serialized-name "double")
     (value Hyper :display-name "Hyper" :serialized-name "hyper")
@@ -36,7 +36,7 @@
   :namespace ioj::sim
   (enum ShipTriggerMode @ioj_uint8
     :native-api true
-    :helpers (traits to-string to-serialized-string try-parse-serialized)
+    :helpers (traits to-string to-serialized-string)
     :enum-array true
     (value Single :display-name "Single" :serialized-name "single")
     (value Burst3 :display-name "Burst 3" :serialized-name "burst3")
@@ -49,7 +49,7 @@
   :namespace ioj::sim
   (enum RunEndReason @ioj_uint8
     :native-api true
-    :helpers (traits to-serialized-string try-parse-serialized)
+    :helpers (traits to-serialized-string)
     (value LevelCompleted :serialized-name "level_completed")
     (value DurationReached :serialized-name "duration_reached")
     (value OrchestratorReset :serialized-name "orchestrator_reset")

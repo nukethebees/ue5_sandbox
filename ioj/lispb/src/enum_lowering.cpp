@@ -148,7 +148,7 @@ class EnumLowering : public CppIRBuilder {
             prefix.add(include(store_text("ioj/enum_traits.h"), IncludeStyle::quoted), 2);
             emission.header_prefix = prefix.build();
             auto decls{node_list()};
-            decls.append({native_enum_declaration(ctx, schema), native_enum_parsers(ctx, schema)});
+            decls.append({native_enum_declaration(ctx, schema), native_enum_parser(ctx, schema)});
             for (auto helper : ctx.declarations.items(enums.helpers[schema])) {
                 if (helper == lispb::LanguageKeyword::cycle_next ||
                     helper == lispb::LanguageKeyword::cycle_previous) {
@@ -576,7 +576,7 @@ class EnumLowering : public CppIRBuilder {
         return decls.build();
     }
 
-    auto native_enum_parsers(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
+    auto native_enum_parser(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const& enumerators{ctx.declarations.enumerators};
         auto const name{ctx.text(enums.name[schema])};
@@ -585,39 +585,27 @@ class EnumLowering : public CppIRBuilder {
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
         auto parsers{node_list()};
-        for (auto const helper : language_keyword_schema_enum_helper_parser_values) {
-            if (!std::ranges::contains(helpers, helper)) {
+        if (!std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)) {
+            return {};
+        }
+        std::vector<StringEnumEntry> entries;
+        bool indexed{true};
+        std::size_t ordinal{};
+        for (auto const value : ctx.declarations.items(enums.values[schema])) {
+            auto const code{domains.code(domain, ordinal++)};
+            auto const value_name{ctx.text(enumerators.name[value])};
+            auto const serialized{enumerators.serialized_name[value]};
+            if (!serialized) {
                 continue;
             }
-
-            std::vector<StringEnumEntry> entries;
-            bool indexed{true};
-            std::size_t ordinal{};
-            for (auto const value : ctx.declarations.items(enums.values[schema])) {
-                auto const code{domains.code(domain, ordinal++)};
-                auto const value_name{ctx.text(enumerators.name[value])};
-                std::string key;
-                if (helper == lispb::LanguageKeyword::try_parse_serialized) {
-                    auto const serialized{enumerators.serialized_name[value]};
-                    if (!serialized) {
-                        continue;
-                    }
-                    key = ctx.text(*serialized);
-                } else {
-                    key = value_name;
-                }
-                indexed = indexed && code && !code->negative && code->magnitude == entries.size();
-                entries.push_back({std::move(key), scope_member(named_type(name), value_name)});
-            }
-
-            auto const prefix{helper == lispb::LanguageKeyword::try_parse
-                                  ? "try_parse_"
-                                  : "try_parse_serialized_"};
-            parsers.add(
-                lower_string_enum_parser(ctx, prefix + snake_name, name, "value", entries, indexed),
-                2);
+            std::string key{ctx.text(*serialized)};
+            indexed = indexed && code && !code->negative && code->magnitude == entries.size();
+            entries.push_back({std::move(key), scope_member(named_type(name), value_name)});
         }
 
+        parsers.add(lower_string_enum_parser(
+                        ctx, "try_parse_serialized_" + snake_name, name, "value", entries, indexed),
+                    2);
         return parsers.build();
     }
 

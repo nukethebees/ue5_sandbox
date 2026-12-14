@@ -6,7 +6,7 @@
   :namespace ioj
   (enum LevelOutcome std::uint8_t
     :native-api true
-    :helpers (traits to-serialized-string try-parse-serialized)
+    :helpers (traits to-serialized-string)
     (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped"))
     (projections (cpp))))
 

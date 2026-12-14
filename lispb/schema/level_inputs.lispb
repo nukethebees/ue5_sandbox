@@ -121,7 +121,7 @@
   :namespace ioj::levels
   (enum MinefieldShape @ioj_uint8
     :native-api true
-    :helpers (to-string traits to-serialized-string try-parse-serialized formatter)
+    :helpers (to-string traits to-serialized-string formatter)
     (value Box :serialized-name "box")
     (value Sphere :serialized-name "sphere")
     (projections (cpp)))

@@ -109,7 +109,7 @@ A record may map keys from several enums and may use a subset of each enum. Keys
 
 ## Integer scalar operators
 
-Use `:operators (+ - inc-pre inc-post dec-pre dec-post)` on an `integer-scalar` to select C++ operators individually. Binary operands and results have the same scalar type. Prefix returns a reference, postfix returns the previous value. Results must fit the scalar's declared range.
+Use `:operators (dec-pre)` on an `integer-scalar` to generate prefix decrement. The result must fit the declared range.
 
 ## Enum helpers
 

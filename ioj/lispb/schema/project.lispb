@@ -73,8 +73,8 @@
     :native-api true
     :helpers (try-parse-serialized to-serialized-string)
     (keyword-values
-      (add "+" (reserved_macro_name evaluation_form schema_scalar_operator))
-      (subtract "-" (reserved_macro_name evaluation_form schema_scalar_operator))
+      (add "+" (reserved_macro_name evaluation_form))
+      (subtract "-" (reserved_macro_name evaluation_form))
       (multiply "*" (reserved_macro_name evaluation_form))
       (divide "/" (reserved_macro_name evaluation_form))
       (quote "quote" (reserved_macro_name evaluation_form))
@@ -261,17 +261,13 @@
       (manual "manual" (schema_enum_ordering))
       (priority "priority" (schema_enum_ordering))
       (auto_ "auto" (schema_enum_ordering slate_structural_form))
-      (inc_pre "inc-pre" (schema_scalar_operator))
-      (inc_post "inc-post" (schema_scalar_operator))
       (dec_pre "dec-pre" (schema_scalar_operator))
-      (dec_post "dec-post" (schema_scalar_operator))
       (to_string "to-string" (schema_enum_helper schema_enum_helper_string_conversion))
-      (try_parse "try-parse" (schema_enum_helper schema_enum_helper_parser))
       (to_display_string "to-display-string"
         (schema_enum_helper schema_enum_helper_string_conversion))
       (to_serialized_string "to-serialized-string"
         (schema_enum_helper schema_enum_helper_string_conversion))
-      (try_parse_serialized "try-parse-serialized" (schema_enum_helper schema_enum_helper_parser))
+      (try_parse_serialized "try-parse-serialized" (schema_enum_helper))
       (traits "traits" (schema_enum_helper))
       (formatter "formatter" (schema_enum_helper))
       (cycle_next "cycle-next" (schema_enum_helper))

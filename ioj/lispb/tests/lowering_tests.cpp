@@ -50,7 +50,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
                                             R"(
       (schema native_enum :header NativeEnum.h :namespace ioj::fixture
         (enum NativeState @native_uint8 :native-api true
-          :helpers (to-string try-parse to-display-string to-serialized-string try-parse-serialized traits)
+          :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
           (value Active :value 1 :display-name "Active" :serialized-name "active")
           (projections (cpp)))))",
@@ -62,7 +62,6 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     expect_contains_all(header,
                         {"using NativeStateUnderlying = std::uint8_t;",
                          "enum class NativeState : NativeStateUnderlying",
-                         "try_parse_native_state",
                          "try_parse_serialized_native_state",
                          "EnumTraits<fixture::NativeState>",
                          "std::array values{fixture::NativeState::Idle"});
@@ -77,7 +76,6 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     };
     constexpr HelperSelection selections[]{
         {"to-string", "using ioj::to_string;"},
-        {"try-parse", "auto try_parse_state("},
         {"to-display-string", "using ioj::to_display_string;"},
         {"to-serialized-string", "using ioj::to_serialized_string;"},
         {"try-parse-serialized", "auto try_parse_serialized_state("},

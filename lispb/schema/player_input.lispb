@@ -104,7 +104,6 @@
     (projections (cpp)))
   (enum MenuControl @ioj_uint8
     :native-api true
-    :helpers ()
     (value ReturnToLevels)
     (value Launch)
     (value BattleSpeed :groups (text_entry))
@@ -219,7 +218,7 @@
   (enum PhysicalKey @ioj_uint16
     :ordering manual
     :native-api true
-    :helpers (traits to-display-string to-serialized-string try-parse-serialized)
+    :helpers (traits to-display-string to-serialized-string)
     (value Unbound :value 0 :serialized-name "Unbound")
     (keyboard-keys
       (A 4 "A")
@@ -395,7 +394,7 @@
   (enum FlightMapping @ioj_uint8
     :enum-array true
     :native-api true
-    :helpers (traits to-serialized-string try-parse-serialized)
+    :helpers (traits to-serialized-string)
     (value GeneralPauseKeyboardMouse :serialized-name "General.Pause.KeyboardMouse")
     (value GeneralPauseGamepad :serialized-name "General.Pause.Gamepad" :groups (gamepad_mapping))
     (value FlightPitchKeyboardMouse :serialized-name "Flight.Pitch.KeyboardMouse")

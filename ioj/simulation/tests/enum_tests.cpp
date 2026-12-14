@@ -98,27 +98,22 @@ TEST(IojEnums, ExpressionHandlesPackEveryKindWithBoundaryIndices) {
     }
 }
 
-TEST(IojEnums, TeamSerializedNamesRoundTrip) {
+TEST(IojEnums, TeamSerializedNames) {
     for (auto const value : EnumTraits<Team>::values) {
         EXPECT_FALSE(to_string(value).empty());
-        EXPECT_EQ(try_parse_serialized_team(to_serialized_string(value)), value);
     }
     using enum Team;
     expect_enum_contracts(std::array{White, Red, Green, Blue, Magenta, Yellow},
                           std::array{"white", "red", "green", "blue", "magenta", "yellow"});
     EXPECT_EQ(enum_count<Team>(), 6U);
-    EXPECT_FALSE(try_parse_serialized_team("count").has_value());
 }
 
-TEST(IojEnums, LevelOutcomeAndEndReasonSerializedNamesRoundTrip) {
-    for (auto const value : {LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped}) {
-        EXPECT_EQ(try_parse_serialized_level_outcome(to_serialized_string(value)), value);
-    }
+TEST(IojEnums, LevelOutcomeAndEndReasonSerializedNames) {
+    expect_enum_contracts(
+        std::array{LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped},
+        std::array{"victory", "defeat", "stopped"});
     using enum RunEndReason;
     std::array const reasons{LevelCompleted, DurationReached, OrchestratorReset, WorldEnd};
-    for (auto const value : reasons) {
-        EXPECT_EQ(try_parse_serialized_run_end_reason(to_serialized_string(value)), value);
-    }
     expect_enum_contracts(
         reasons,
         std::array{"level_completed", "duration_reached", "orchestrator_reset", "world_end"});

@@ -14,7 +14,7 @@
   (integer-scalar TickCount
     :signed false
     :bit-width 64
-    :operators (+ - inc-pre inc-post dec-pre dec-post)
+    :operators (dec-pre)
     (projections (cpp :storage std::uint64_t))))
 
 (export sim_tick tick_count)

@@ -623,15 +623,10 @@ TEST(GeneratedEnum, ValuesAndConversions) {
     EXPECT_EQ(to_display_string(EPlainFixture::ReadableName), "Readable Name");
     EXPECT_EQ(to_display_string(EPlainFixture::First), "First");
     EXPECT_EQ(to_serialized_string(EPlainFixture::ReadableName), "readable_name");
-    EXPECT_EQ(try_parse_plain_fixture("First"), EPlainFixture::First);
     EXPECT_EQ(try_parse_serialized_plain_fixture("readable_name"), EPlainFixture::ReadableName);
     EXPECT_FALSE(try_parse_serialized_plain_fixture("missing"));
-    EXPECT_FALSE(try_parse_plain_fixture("first"));
-    static_assert(try_parse_plain_fixture("ReadableName") == EPlainFixture::ReadableName);
     static_assert(!try_parse_serialized_plain_fixture("missing"));
-    EXPECT_EQ(try_parse_name_only_fixture("First"), ENameOnlyFixture::First);
     EXPECT_EQ(try_parse_serialized_name_only_fixture("second"), ENameOnlyFixture::Second);
-    EXPECT_FALSE(try_parse_name_only_fixture("missing"));
     EXPECT_EQ(try_parse_serialized_reordered_fixture("first"), EReorderedFixture::First);
     EXPECT_EQ(try_parse_serialized_reordered_fixture("later"), EReorderedFixture::Later);
     EXPECT_FALSE(try_parse_serialized_reordered_fixture("missing"));

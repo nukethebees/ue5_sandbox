@@ -6,7 +6,6 @@
   (enum LatchState std::uint8_t
     :bit-width 2
     :native-api true
-    :helpers ()
     (value Unset)
     (value False)
     (value True)

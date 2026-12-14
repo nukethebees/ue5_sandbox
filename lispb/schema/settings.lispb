@@ -19,7 +19,7 @@
   :namespace ioj
   (enum GameWindowMode @ioj_uint8
     :native-api true
-    :helpers (traits to-display-string to-serialized-string try-parse-serialized)
+    :helpers (traits to-display-string to-serialized-string)
     (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen"))
     (projections (cpp))))
 
@@ -29,7 +29,7 @@
   :namespace ioj
   (enum GameQualityLevel @ioj_uint8
     :native-api true
-    :helpers (traits to-display-string to-serialized-string try-parse-serialized)
+    :helpers (traits to-display-string to-serialized-string)
     (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic"))
     (projections (cpp))))
 
@@ -53,7 +53,7 @@
   :namespace ioj
   (enum GameAntiAliasingMethod @ioj_uint8
     :native-api true
-    :helpers (traits to-display-string to-serialized-string try-parse-serialized)
+    :helpers (traits to-display-string to-serialized-string)
     (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa"))
     (projections (cpp))))
 
