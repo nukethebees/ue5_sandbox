@@ -63,16 +63,14 @@ class SemanticAnalyzer {
 
     void analyze_declarations(HandleRange const forms) {
         if (forms.count == 0) {
-            syntax_.fail(SourceSpan{},
-                         "document must contain at least one widget class or library");
+            syntax_.fail(SourceSpan{}, "document must contain at least one widget class");
         }
         std::set<StringId> owners{document_.declarations.names.begin(),
                                   document_.declarations.names.end()};
         for (auto const form : syntax_.forms(forms)) {
             auto const kind{syntax_.head_keyword(form)};
-            if (kind != lispb::LanguageKeyword::widget_class &&
-                kind != lispb::LanguageKeyword::widget_library) {
-                syntax_.fail(form, "expected 'widget-class' or 'widget-library' declaration");
+            if (kind != lispb::LanguageKeyword::widget_class) {
+                syntax_.fail(form, "expected 'widget-class' declaration");
             }
             syntax_.require_count(
                 form, 3, "widget declaration must contain at least one function", false);
@@ -85,7 +83,6 @@ class SemanticAnalyzer {
                 syntax_.fail(owner,
                              std::format("duplicate widget declaration '{}'", syntax_.text(owner)));
             }
-            declaration_kind_ = *kind;
             auto functions{start(document_.functions.names.size())};
             std::set<StringId> function_names;
             auto const count{syntax_.children(form).size()};
@@ -105,7 +102,6 @@ class SemanticAnalyzer {
             finish(functions, document_.functions.names.size());
             document_.declarations.names.push_back(syntax_.identifier(owner));
             document_.declarations.functions.push_back(functions);
-            document_.declarations.kinds.push_back(declaration_kind_);
         }
     }
   private:
@@ -116,10 +112,6 @@ class SemanticAnalyzer {
     struct Argument {
         StringId name;
         ValueId value;
-    };
-    struct NamedSlot {
-        StringId name;
-        ChildId child;
     };
     struct BoxSlot {
         lispb::LanguageKeyword kind;
@@ -142,7 +134,6 @@ class SemanticAnalyzer {
             syntax_.bare_form(syntax_.children(form)[1], "expected generated function name")};
         validate_name(name, "generated function name");
         parameter_states_.clear();
-        binding_names_.clear();
         auto const parameter_form{syntax_.children(form)[2]};
         if (syntax_.head_keyword(parameter_form) != lispb::LanguageKeyword::params) {
             syntax_.fail(parameter_form, "expected 'params' declaration after function name");
@@ -153,12 +144,8 @@ class SemanticAnalyzer {
             parse_parameter(syntax_.children(parameter_form)[index]);
         }
         finish(parameters, document_.parameters.names.size());
-        auto bindings{start(document_.bindings.names.size())};
         auto const body{syntax_.children(form)[3]};
-        auto const root{syntax_.head_keyword(body) == lispb::LanguageKeyword::let_binding
-                            ? parse_let(body)
-                            : parse_child(body)};
-        finish(bindings, document_.bindings.names.size());
+        auto const root{parse_child(body)};
         auto const end{parameters.begin + parameters.count};
         for (auto index{parameters.begin}; index < end; ++index) {
             auto const parameter{document_.parameters.names[index]};
@@ -171,7 +158,6 @@ class SemanticAnalyzer {
         }
         document_.functions.names.push_back(syntax_.identifier(name));
         document_.functions.parameters.push_back(parameters);
-        document_.functions.bindings.push_back(bindings);
         document_.functions.roots.push_back(root);
     }
 
@@ -180,7 +166,7 @@ class SemanticAnalyzer {
         auto const kind{syntax_.head_keyword(form)};
         if (!kind || !is_slate_parameter_role(*kind)) {
             syntax_.fail(syntax_.child(form, 0),
-                         "expected value, callback, factory, or existing parameter role");
+                         "expected value, callback, or existing parameter role");
         }
         auto const name{syntax_.bare_form(syntax_.children(form)[1], "expected parameter name")};
         validate_name(name, "parameter name");
@@ -194,47 +180,6 @@ class SemanticAnalyzer {
         document_.parameters.kinds.push_back(*kind);
         document_.parameters.names.push_back(syntax_.identifier(name));
         document_.parameters.spans.push_back(syntax_.token_span(form));
-    }
-
-    auto parse_let(FormId const form) -> ChildId {
-        syntax_.require_count(form, 3, "expected bindings and body after let");
-        auto const bindings{syntax_.children(form)[1]};
-        if (!syntax_.is_list(bindings) || syntax_.children(bindings).empty()) {
-            syntax_.fail(bindings, "let must contain at least one binding");
-        }
-        for (auto const binding : syntax_.children(bindings)) {
-            syntax_.require_count(binding, 2, "expected let binding");
-            auto const name{
-                syntax_.bare_form(syntax_.children(binding)[0], "expected let binding name")};
-            validate_name(name, "let binding name");
-            if (syntax_.text(name) == "self_" || syntax_.text(name) == "ThisClass") {
-                syntax_.fail(name, "reserved generated name cannot be used as a let binding");
-            }
-            if (binding_names_.contains(syntax_.identifier(name))) {
-                syntax_.fail(name, std::format("duplicate let binding '{}'", syntax_.text(name)));
-            }
-            if (parameter_states_.contains(syntax_.identifier(name))) {
-                syntax_.fail(
-                    name,
-                    std::format("let binding '{}' conflicts with parameter", syntax_.text(name)));
-            }
-            auto const initializer{syntax_.children(binding)[1]};
-            auto const head{syntax_.head_keyword(initializer)};
-            auto const value{syntax_.is_list(initializer) && !lisp_value(initializer) &&
-                                     !syntax_.has_evaluation_head(initializer) &&
-                                     (!head || !is_slate_value_form(*head))
-                                 ? parse_margin(initializer)
-                                 : parse_value(initializer)};
-            if (ioj::is_any(value.kind(),
-                            {ValueKind::callback, ValueKind::method, ValueKind::uobject})) {
-                syntax_.fail(initializer, "callable values cannot initialize let bindings");
-            }
-            document_.bindings.names.push_back(syntax_.identifier(name));
-            document_.bindings.initializers.push_back(value);
-            document_.bindings.spans.push_back(syntax_.token_span(binding));
-            binding_names_.insert(syntax_.identifier(name));
-        }
-        return parse_child(syntax_.children(form)[2]);
     }
 
     void use_parameter(FormId const name,
@@ -321,7 +266,7 @@ class SemanticAnalyzer {
         }
         auto const name{syntax_.is_list(form) ? syntax_.child(form, 0) : form};
         auto const symbol{syntax_.identifier(name)};
-        if (parameter_states_.contains(symbol) || binding_names_.contains(symbol)) {
+        if (parameter_states_.contains(symbol)) {
             return false;
         }
         auto const binding{evaluator_.lookup(syntax_.token_span(name).file, symbol)};
@@ -341,15 +286,8 @@ class SemanticAnalyzer {
             return evaluated_value(form);
         }
         if (syntax_.is_list(form)) {
-            syntax_.require_count(form, 2, "expected callback, method, uobject, or loc", false);
+            syntax_.require_count(form, 2, "expected callback, method, or loc", false);
             auto const head{syntax_.head_keyword(form)};
-            if (declaration_kind_ == LanguageKeyword::widget_library &&
-                (head == LanguageKeyword::method || head == LanguageKeyword::uobject)) {
-                syntax_.fail(
-                    form,
-                    std::format("{} requires a widget-class host; unavailable in widget-library",
-                                to_serialized_string(*head)));
-            }
             if (head == LanguageKeyword::loc) {
                 syntax_.require_count(form, 4, "expected localization context, key, and text");
                 auto const ctx{syntax_.quoted_string(syntax_.children(form)[1],
@@ -368,10 +306,8 @@ class SemanticAnalyzer {
             auto kind{ValueKind::callback};
             if (head == LanguageKeyword::method) {
                 kind = ValueKind::method;
-            } else if (head == LanguageKeyword::uobject) {
-                kind = ValueKind::uobject;
             } else if (head != LanguageKeyword::callback) {
-                syntax_.fail(token, "expected callback, method, uobject, or loc value form");
+                syntax_.fail(token, "expected callback, method, or loc value form");
             }
             auto const name{syntax_.bare_form(syntax_.children(form)[1], "expected callable name")};
             validate_name(name, "callable name");
@@ -405,14 +341,12 @@ class SemanticAnalyzer {
                 document_.margin_values.push_back(float_property(item));
             }
         } else {
-            auto const token{syntax_.bare_form(form, "expected padding value or let binding")};
+            auto const token{syntax_.bare_form(form, "expected padding value or parameter")};
             if (!syntax_.spelling(token).identifier()) {
-                syntax_.fail(token, "expected padding value or earlier let binding");
+                syntax_.fail(token, "expected padding value or parameter");
             }
             binding = syntax_.identifier(token);
-            if (!binding_names_.contains(binding)) {
-                use_parameter(token, lispb::LanguageKeyword::value, true);
-            }
+            use_parameter(token, lispb::LanguageKeyword::value, true);
         }
         finish(values, document_.margin_values.size());
         auto const id{value_id(ValueKind::margin, document_.margins.values.size())};
@@ -460,51 +394,24 @@ class SemanticAnalyzer {
         if (kind == lispb::LanguageKeyword::hbox || kind == lispb::LanguageKeyword::vbox) {
             return parse_box(form, *kind);
         }
-        if (kind == lispb::LanguageKeyword::existing || kind == lispb::LanguageKeyword::call) {
-            syntax_.require_count(
-                form, 2, "expected widget parameter", kind == lispb::LanguageKeyword::existing);
+        if (kind == lispb::LanguageKeyword::existing) {
+            syntax_.require_count(form, 2, "expected widget parameter");
             auto const parameter{
                 syntax_.bare_form(syntax_.children(form)[1], "expected widget parameter")};
             validate_name(parameter, "widget parameter");
-            if (kind == lispb::LanguageKeyword::existing) {
-                use_parameter(parameter, lispb::LanguageKeyword::existing, false);
-                auto const id{child_id(ChildKind::existing, document_.existing.parameters.size())};
-                document_.existing.parameters.push_back(syntax_.identifier(parameter));
-                document_.existing.spans.push_back(syntax_.token_span(form));
-                return id;
-            }
-            use_parameter(parameter, lispb::LanguageKeyword::factory, true);
-            std::vector<ValueId> arguments;
-            auto const count{syntax_.children(form).size()};
-            for (std::size_t index{2}; index < count; ++index) {
-                auto const value{parse_value(syntax_.children(form)[index])};
-                if (ioj::is_any(value.kind(),
-                                {ValueKind::callback, ValueKind::method, ValueKind::uobject})) {
-                    syntax_.fail(syntax_.children(form)[index],
-                                 "callable forms cannot be child factory arguments");
-                }
-                arguments.push_back(value);
-            }
-            auto range{start(document_.value_lists.size())};
-            document_.value_lists.insert(
-                document_.value_lists.end(), arguments.begin(), arguments.end());
-            finish(range, document_.value_lists.size());
-            auto const id{child_id(ChildKind::call, document_.calls.parameters.size())};
-            document_.calls.parameters.push_back(syntax_.identifier(parameter));
-            document_.calls.arguments.push_back(range);
-            document_.calls.spans.push_back(syntax_.token_span(form));
+            use_parameter(parameter, lispb::LanguageKeyword::existing, false);
+            auto const id{child_id(ChildKind::existing, document_.existing.parameters.size())};
+            document_.existing.parameters.push_back(syntax_.identifier(parameter));
+            document_.existing.spans.push_back(syntax_.token_span(form));
             return id;
         }
         if (kind && ioj::is_any(*kind,
                                 {lispb::LanguageKeyword::widget_class,
-                                 lispb::LanguageKeyword::widget_library,
                                  lispb::LanguageKeyword::function,
-                                 lispb::LanguageKeyword::slot,
                                  lispb::LanguageKeyword::auto_,
                                  lispb::LanguageKeyword::fill,
-                                 lispb::LanguageKeyword::let_binding,
                                  lispb::LanguageKeyword::params})) {
-            syntax_.fail(form, "expected widget, assigned widget, existing widget, or box child");
+            syntax_.fail(form, "expected widget, existing widget, or box child");
         }
         return parse_widget(form);
     }
@@ -512,29 +419,13 @@ class SemanticAnalyzer {
     auto parse_widget(FormId const form) -> ChildId {
         std::size_t index{1};
         auto type{syntax_.bare_form(syntax_.children(form)[0], "expected widget type")};
-        StringId assigned{};
-        if (syntax_.head_keyword(form) == lispb::LanguageKeyword::assign) {
-            if (declaration_kind_ == LanguageKeyword::widget_library) {
-                syntax_.fail(form,
-                             "assign requires a widget-class host; unavailable in widget-library");
-            }
-            syntax_.require_count(form, 3, "expected assigned widget member and type", false);
-            auto const member{
-                syntax_.bare_form(syntax_.children(form)[1], "expected assigned widget member")};
-            validate_name(member, "assigned widget member");
-            assigned = syntax_.identifier(member);
-            type = syntax_.bare_form(syntax_.children(form)[2], "expected assigned widget type");
-            index = 3;
-        }
         auto const type_name{syntax_.text(type)};
         if (auto const word{syntax_.keyword(type)}; word && is_slate_structural_form(*word)) {
             syntax_.fail(
                 type, std::format("expected widget type, found structural form '{}'", type_name));
         }
         std::vector<Argument> arguments;
-        std::vector<NamedSlot> slots;
         std::set<StringId> argument_names;
-        std::set<StringId> slot_names;
         ChildId content{};
         bool saw_child{};
         auto const count{syntax_.children(form).size()};
@@ -556,21 +447,10 @@ class SemanticAnalyzer {
                 continue;
             }
             saw_child = true;
-            if (syntax_.head_keyword(item) == lispb::LanguageKeyword::slot) {
-                syntax_.require_count(item, 3, "expected named slot name and child");
-                auto const name{
-                    syntax_.bare_form(syntax_.children(item)[1], "expected named slot name")};
-                if (!slot_names.insert(syntax_.identifier(name)).second) {
-                    syntax_.fail(name,
-                                 std::format("duplicate named slot '{}'", syntax_.text(name)));
-                }
-                slots.push_back({syntax_.identifier(name), parse_child(syntax_.children(item)[2])});
-            } else {
-                if (content) {
-                    syntax_.fail(item, "widget may contain only one default child");
-                }
-                content = parse_child(item);
+            if (content) {
+                syntax_.fail(item, "widget may contain only one default child");
             }
+            content = parse_child(item);
         }
         auto argument_range{start(document_.arguments.names.size())};
         for (auto const argument : arguments) {
@@ -578,18 +458,10 @@ class SemanticAnalyzer {
             document_.arguments.values.push_back(argument.value);
         }
         finish(argument_range, document_.arguments.names.size());
-        auto slot_range{start(document_.named_slots.names.size())};
-        for (auto const slot : slots) {
-            document_.named_slots.names.push_back(slot.name);
-            document_.named_slots.children.push_back(slot.child);
-        }
-        finish(slot_range, document_.named_slots.names.size());
         auto const id{child_id(ChildKind::widget, document_.widgets.types.size())};
         document_.widgets.types.push_back(syntax_.identifier(type));
-        document_.widgets.assigned_members.push_back(assigned);
         document_.widgets.arguments.push_back(argument_range);
         document_.widgets.contents.push_back(content);
-        document_.widgets.named_slots.push_back(slot_range);
         document_.widgets.spans.push_back(syntax_.token_span(form));
         return id;
     }
@@ -688,9 +560,7 @@ class SemanticAnalyzer {
     Syntax& syntax_;
     lispb::Evaluator& evaluator_{syntax_.evaluator()};
     Document& document_;
-    LanguageKeyword declaration_kind_{LanguageKeyword::widget_class};
     std::map<StringId, ParameterState> parameter_states_;
-    std::set<StringId> binding_names_;
 };
 
 }

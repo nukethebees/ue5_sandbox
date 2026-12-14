@@ -31,10 +31,6 @@ class Widget {
         return OnClicked_Lambda([owner, member] { return (owner->*member)(); });
     }
 
-    template <typename Owner>
-    auto OnClicked_UObject(Owner* owner, int (Owner::*member)()) -> Widget {
-        return OnClicked(owner, member);
-    }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif

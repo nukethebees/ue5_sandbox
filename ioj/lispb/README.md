@@ -54,7 +54,7 @@ Execution currently uses a tree walk. Template macros receive unevaluated forms.
 
 ```lisp
 (defmacro square-preview (widget size)
-  `(slot Preview (SBox :WidthOverride ,size :HeightOverride ,size (existing ,widget))))
+  `(SBox :WidthOverride ,size :HeightOverride ,size (existing ,widget)))
 ```
 
 | Input | What to edit |

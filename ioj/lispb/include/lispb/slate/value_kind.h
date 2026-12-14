@@ -14,7 +14,6 @@ enum class ValueKind : std::uint8_t {
     symbol,
     callback,
     method,
-    uobject,
     margin
 };
 

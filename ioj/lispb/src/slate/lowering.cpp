@@ -72,37 +72,31 @@ class Renderer {
         auto const separator{owner.rfind("::")};
         auto const builder{owner.substr(separator == std::string::npos ? 0 : separator + 2) +
                            "Builder"};
-        auto const library{document_.declarations.kinds[index] == LanguageKeyword::widget_library};
         lispb::cpp::Nodes children;
-        if (!library) {
-            children.push_back(ir_.using_declaration(ir_.strings.intern("ThisClass"),
-                                                     ir_.types.intern("::" + owner)));
-            lispb::cpp::FunctionDefinition const constructor{
-                .name = ir_.name(ir_.strings.intern(builder)),
-                .kind = lispb::cpp::FunctionKind::explicit_constructor,
-                .parameters = {ir_.parameter("ThisClass&", "self")},
-                .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body,
-                                   .body = {},
-                                   .initializers = {ir_.member_initializer(
-                                       ir_.strings.intern("self_"), ir_.named("self"))}},
-                .flags = lispb::cpp::FunctionDefinition::header_definition};
-            children.push_back(ir_.header_function(ir_.add_function(constructor)));
-        }
+        children.push_back(
+            ir_.using_declaration(ir_.strings.intern("ThisClass"), ir_.types.intern("::" + owner)));
+        lispb::cpp::FunctionDefinition const constructor{
+            .name = ir_.name(ir_.strings.intern(builder)),
+            .kind = lispb::cpp::FunctionKind::explicit_constructor,
+            .parameters = {ir_.parameter("ThisClass&", "self")},
+            .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body,
+                               .body = {},
+                               .initializers = {ir_.member_initializer(ir_.strings.intern("self_"),
+                                                                       ir_.named("self"))}},
+            .flags = lispb::cpp::FunctionDefinition::header_definition};
+        children.push_back(ir_.header_function(ir_.add_function(constructor)));
         auto const functions{document_.declarations.functions[index]};
         auto const end{functions.begin + functions.count};
         for (auto function{functions.begin}; function < end; ++function) {
-            children.push_back(render_function(FunctionId{function}, library));
+            children.push_back(render_function(FunctionId{function}));
         }
-        if (!library) {
-            children.push_back(ir_.access(lispb::LanguageKeyword::private_));
-            children.push_back(
-                ir_.instance_member(ir_.types.intern("ThisClass&"), ir_.strings.intern("self_")));
-            auto const node{ir_.add_record(
-                {.name = ir_.name(ir_.strings.intern(builder)), .children = std::move(children)})};
-            children = {node};
-        }
-        auto const namespace_name{library ? "SlateGenerated::" + owner
-                                  : separator == std::string::npos
+        children.push_back(ir_.access(lispb::LanguageKeyword::private_));
+        children.push_back(
+            ir_.instance_member(ir_.types.intern("ThisClass&"), ir_.strings.intern("self_")));
+        auto const node{ir_.add_record(
+            {.name = ir_.name(ir_.strings.intern(builder)), .children = std::move(children)})};
+        children = {node};
+        auto const namespace_name{separator == std::string::npos
                                       ? std::string{"SlateGenerated"}
                                       : "SlateGenerated::" + owner.substr(0, separator)};
         lispb::cpp::Nodes nodes;
@@ -127,7 +121,7 @@ class Renderer {
                                   path.empty() ? location.path : path.generic_string());
     }
 
-    auto render_function(FunctionId const function, bool const library) -> lispb::cpp::NodeId {
+    auto render_function(FunctionId const function) -> lispb::cpp::NodeId {
         auto const index{function.value};
         std::vector<lispb::cpp::FunctionParameterId> cpp_parameters;
         auto const parameters{document_.functions.parameters[index]};
@@ -138,17 +132,6 @@ class Renderer {
                 ir_.parameter(parameter_type, document_.parameters.names[parameter]));
         }
         lispb::cpp::Nodes body;
-        auto const bindings{document_.functions.bindings[index]};
-        auto const binding_end{bindings.begin + bindings.count};
-        for (auto binding{bindings.begin}; binding < binding_end; ++binding) {
-            body.push_back(source_line(document_.bindings.spans[binding]));
-            body.push_back(ir_.variable(ir_.types.intern("auto const"),
-                                        document_.bindings.names[binding],
-                                        render_value(document_.bindings.initializers[binding])));
-        }
-        if (bindings.count != 0) {
-            body.push_back(ir_.lines(2));
-        }
         auto const root{document_.functions.roots[index]};
         body.push_back(source_line(document_.child_span(root)));
         body.push_back(ir_.return_stmt(render_child(root)));
@@ -157,8 +140,7 @@ class Renderer {
             .return_type = ir_.types.intern("auto"),
             .parameters = {cpp_parameters.begin(), cpp_parameters.end()},
             .implementation = {.kind = lispb::cpp::FunctionImplementationKind::body, .body = body},
-            .flags = library ? lispb::cpp::FunctionDefinition::inline_header_definition
-                             : lispb::cpp::FunctionDefinition::header_definition};
+            .flags = lispb::cpp::FunctionDefinition::header_definition};
         return ir_.header_function(ir_.add_function(spec));
     }
 
@@ -179,16 +161,6 @@ class Renderer {
                 auto const parameter{text(document_.existing.parameters[child.index()])};
                 return forward_parameter(parameter);
             }
-            case ChildKind::call: {
-                auto const index{child.index()};
-                std::vector<lispb::cpp::Syntax> cpp_arguments;
-                auto const arguments{document_.calls.arguments[index]};
-                auto const end{arguments.begin + arguments.count};
-                for (auto argument{arguments.begin}; argument < end; ++argument) {
-                    cpp_arguments.push_back(render_value(document_.value_lists[argument]));
-                }
-                return ir_.call(ir_.name(document_.calls.parameters[index]), cpp_arguments);
-            }
             case ChildKind::none:
                 break;
         }
@@ -197,12 +169,8 @@ class Renderer {
     }
 
     auto render_widget(std::uint32_t const index) -> Expr {
-        auto const assigned{document_.widgets.assigned_members[index]};
         auto const type{ir_.type_reference(ir_.types.intern(text(document_.widgets.types[index])))};
-        auto result{assigned.value != 0
-                        ? ir_.call(ir_.name("SAssignNew"),
-                                   {ir_.member_access(ir_.named("self_"), assigned), type})
-                        : ir_.call(ir_.name("SNew"), {type})};
+        auto result{ir_.call(ir_.name("SNew"), {type})};
         auto const arguments{document_.widgets.arguments[index]};
         auto const argument_end{arguments.begin + arguments.count};
         for (auto argument{arguments.begin}; argument < argument_end; ++argument) {
@@ -211,12 +179,6 @@ class Renderer {
         auto const content{document_.widgets.contents[index]};
         if (content) {
             result = ir_.subscript(result, render_child(content));
-        }
-        auto const slots{document_.widgets.named_slots[index]};
-        auto const slot_end{slots.begin + slots.count};
-        for (auto slot{slots.begin}; slot < slot_end; ++slot) {
-            result = ir_.subscript(ir_.member_call(result, document_.named_slots.names[slot]),
-                                   render_child(document_.named_slots.children[slot]));
         }
         return result;
     }
@@ -297,11 +259,10 @@ class Renderer {
             auto const parameter{text(document_.values.text[value.index()])};
             return ir_.member_call(object, name + "_Lambda", {forward_parameter(parameter)});
         }
-        if (ioj::is_any(value.kind(), {ValueKind::method, ValueKind::uobject})) {
-            auto const member{name + (value.kind() == ValueKind::uobject ? "_UObject" : "")};
+        if (value.kind() == ValueKind::method) {
             return ir_.member_call(
                 object,
-                member,
+                name,
                 {ir_.unary(lispb::cpp::UnaryOperator::address_of, ir_.named("self_")),
                  ir_.address_of(ir_.scope_name(ir_.types.named("ThisClass"),
                                                text(document_.values.text[value.index()])))});

@@ -10,10 +10,8 @@ namespace lispb::slate {
 
 struct Widgets {
     std::vector<lispb::StringId> types;
-    std::vector<lispb::StringId> assigned_members;
     std::vector<Range> arguments;
     std::vector<ChildId> contents;
-    std::vector<Range> named_slots;
     std::vector<lispb::SourceSpan> spans;
 };
 

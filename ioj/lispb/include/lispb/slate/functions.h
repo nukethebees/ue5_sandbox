@@ -10,7 +10,6 @@ namespace lispb::slate {
 struct Functions {
     std::vector<lispb::StringId> names;
     std::vector<Range> parameters;
-    std::vector<Range> bindings;
     std::vector<ChildId> roots;
 };
 

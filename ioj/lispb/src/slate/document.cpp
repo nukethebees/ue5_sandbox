@@ -1,7 +1,6 @@
 #include <lispb/slate/document.h>
 
 #include <lispb/slate/boxes.h>
-#include <lispb/slate/called_widgets.h>
 #include <lispb/slate/child_id.h>
 #include <lispb/slate/child_kind.h>
 #include <lispb/slate/existing_widgets.h>
@@ -27,8 +26,6 @@ auto Document::child_span(ChildId const child) const -> lispb::SourceSpan {
             return boxes.spans[index];
         case ChildKind::existing:
             return existing.spans[index];
-        case ChildKind::call:
-            return calls.spans[index];
         case ChildKind::none:
             break;
     }

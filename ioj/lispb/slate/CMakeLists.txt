@@ -17,7 +17,6 @@ set_tests_properties(slate-codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen
 set(SLATE_COMPILE_FIXTURE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile")
 set(SLATE_COMPILE_OUTPUT "${SLATE_COMPILE_FIXTURE}/generated")
 set(SLATE_COMPILE_HEADERS
-  "${SLATE_COMPILE_OUTPUT}/CompileSmoke/Widgets.slate.generated.h"
   "${SLATE_COMPILE_OUTPUT}/CompileSmoke/Host.slate.generated.h"
 )
 add_custom_command(
@@ -30,7 +29,6 @@ add_custom_command(
 )
 add_executable(slate-generated-compile-tests
   tests/compile/main.cpp
-  tests/compile/other.cpp
   ${SLATE_COMPILE_HEADERS}
 )
 set_target_properties(slate-generated-compile-tests PROPERTIES UNITY_BUILD OFF)

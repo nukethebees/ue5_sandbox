@@ -11,7 +11,6 @@ namespace lispb::slate {
 struct Declarations {
     std::vector<lispb::StringId> names;
     std::vector<Range> functions;
-    std::vector<lispb::LanguageKeyword> kinds;
     [[nodiscard]] auto size() const -> std::size_t { return names.size(); }
     [[nodiscard]] auto empty() const -> bool { return names.empty(); }
 };

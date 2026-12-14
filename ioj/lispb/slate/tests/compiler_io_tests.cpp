@@ -103,7 +103,7 @@ TEST(SlateCompiler, WritesMultipleOwnersAndQualifiedOutputPaths) {
   (function Build
     (params)
     (SImage)))
-(widget-library Example::Images (function Build (params) (SImage)))
+(widget-class Example::Images (function Build (params) (SImage)))
 )");
 
     ASSERT_EQ(compile(project, {"panels.lispb"}), 0);
@@ -115,7 +115,7 @@ TEST(SlateCompiler, WritesMultipleOwnersAndQualifiedOutputPaths) {
         {"namespace SlateGenerated::Example", "using ThisClass = ::Example::SSecondPanel;"});
 
     EXPECT_TRUE(
-        project.read("generated/Example/Images.slate.generated.h").contains("inline auto Build()"));
+        project.read("generated/Example/Images.slate.generated.h").contains("auto Build()"));
 
     auto const inventory{project.read("generated/.lispb-outputs")};
     expect_contains_all(inventory,
@@ -231,12 +231,12 @@ TEST(SlateCompiler, IsolatesMacrosBetweenInputs) {
 TEST(SlateCompiler, ExpansionPreservesStringsKeywordsAndSourceOrder) {
     TemporaryProject project{"slate", "expand-roundtrip"};
     std::string const first{R"(
-(widget-library First
+(widget-class First
   (function Build (params)
     (SButton :Text (loc "Context" "Key" "Quotes: \" Backslash: \\ Newline: \n Tab: \t Return: \r")
       :Padding (0 0 0 10))))
 )"};
-    std::string const second{R"((widget-library Second (function Build (params) (SImage))))"};
+    std::string const second{R"((widget-class Second (function Build (params) (SImage))))"};
     project.write("first.lispb", first);
     project.write("second.lispb", second);
     auto const expanded{expand(project, {"first.lispb", "second.lispb"})};
@@ -262,11 +262,11 @@ TEST(SlateCompiler, ExpansionPreservesStringsKeywordsAndSourceOrder) {
 TEST(SlateCompiler, ExpansionCanInspectSemanticallyInvalidTrees) {
     TemporaryProject project{"slate", "expand-invalid-tree"};
     project.write("panel.lispb", R"(
-(defmacro bad () `(assign image_ SImage))
-(widget-library Images (function Build (params) (bad)))
+(defmacro bad () `(existing missing))
+(widget-class Images (function Build (params) (bad)))
 )");
-    EXPECT_TRUE(expand(project, {"panel.lispb"}).contains("(assign image_ SImage)"));
-    EXPECT_TRUE(compile_error(project).contains("requires a widget-class host"));
+    EXPECT_TRUE(expand(project, {"panel.lispb"}).contains("(existing missing)"));
+    EXPECT_TRUE(compile_error(project).contains("undeclared existing parameter"));
 }
 
 }

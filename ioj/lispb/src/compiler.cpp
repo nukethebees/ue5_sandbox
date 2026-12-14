@@ -284,7 +284,6 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
                 manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
                 break;
             case LanguageKeyword::widget_class:
-            case LanguageKeyword::widget_library:
                 lispb::slate::analyze_declarations(syntax, syntax.range(std::array{form}), slate_);
                 declarations_.push_back({*kind, slate_sources_.size(), owner});
                 slate_sources_.push_back(input.generic_string());
@@ -342,7 +341,6 @@ void Compiler::lower() {
         auto const first{files_.size()};
         switch (declaration.kind) {
             case LanguageKeyword::widget_class:
-            case LanguageKeyword::widget_library:
                 files_.push_back(lispb::slate::lower(
                     slate_sources_[declaration.index],
                     storage_.sources,
