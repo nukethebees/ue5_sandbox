@@ -6,7 +6,6 @@
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
-#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/profiling.h>
@@ -88,9 +87,10 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
                                  spawn_teams,
                                  spawn_healths,
                                  new_entity_ids);
-    EntityRuns const batch{new_entity_ids};
     context.tables.append(EntityType::CapitalShip, new_entity_ids);
-    context.tables.scatter_health(batch, spawn_healths);
+
+    auto const healths{context.tables.healths(EntityType::CapitalShip)
+                           .subspan(new_entity_ids.front().index(), n_to_add)};
     auto const fixed{
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -98,6 +98,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
     auto const locations{spawn_data.view_locations().resolve()};
     auto const rotations{spawn_data.view_rotations().resolve()};
     for (std::uint32_t i{}; i < n_to_add; ++i) {
+        healths[i] = spawn_healths[i];
         stationary.set(i, locations[i]);
         fixed.set(i, rotations[i]);
         changes.add(EntityFrameChangeKind::Spawn,

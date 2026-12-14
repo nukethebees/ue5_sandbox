@@ -2,7 +2,6 @@
 #include <ioj/settings/entity_limits.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_partitioned_table.h>
-#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/health_table.h>
 #include <ioj/sim/entities/team_table.h>
 #include <ioj/sim/tasks/executor_table.h>
@@ -45,7 +44,6 @@ struct EntityTables {
         auto const count{is_team_agent(type) ? entity_lifetime_capacities[type] : 0u};
         return self.healths().subspan(team_agent_layout.offsets[type], count);
     }
-    void scatter_health(EntityRuns const& batch, std::span<Health const> input);
 
     auto motion(this auto& self, EntityType type) {
         assert(is_moving(type));

@@ -53,20 +53,6 @@ void EntityTables::append(EntityType type, std::span<EntityId const> ids) {
     }
 }
 
-void EntityTables::scatter_health(EntityRuns const& batch, std::span<Health const> input) {
-    assert(input.size() == batch.ids.size());
-    auto const values{team_agent_health_.values()};
-
-    for (auto const& run : batch.populated()) {
-        assert(is_team_agent(run.type));
-        auto const offset{team_agent_layout.offsets[run.type]};
-        auto const count{static_cast<std::uint32_t>(run.ids.size())};
-        for (std::uint32_t i{}; i < count; ++i) {
-            values[offset + run.ids[i].index()] = input[run.caller_index(i)];
-        }
-    }
-}
-
 auto EntityTables::retire(EntityType type,
                           std::span<EntityId const> ids,
                           std::span<EntityId const> victims,

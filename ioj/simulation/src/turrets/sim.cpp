@@ -17,7 +17,6 @@
 #include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
-#include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/profiling.h>
@@ -110,9 +109,10 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
                                  spawn_data_teams,
                                  spawn_data_healths,
                                  new_entity_ids);
-    EntityRuns const batch{new_entity_ids};
     context.tables.append(EntityType::Turret, new_entity_ids);
-    context.tables.scatter_health(batch, spawn_data_healths);
+
+    auto const healths{context.tables.healths(EntityType::Turret)
+                           .subspan(new_entity_ids.front().index(), n_to_add)};
     auto const fixed{
         context.tables.orientations(EntityType::Turret).slice(first_new_index, n_to_add)};
     auto const stationary{
@@ -123,6 +123,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
                                   static_cast<std::size_t>(first_new_index), spawn_count));
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const index{first_new_index + i};
+        healths[i] = spawn_data_healths[i];
         stationary.set(i, spawn_data_locations[i]);
         fixed.set(i, spawn_data_rotations[i]);
         changes.add(EntityFrameChangeKind::Spawn,

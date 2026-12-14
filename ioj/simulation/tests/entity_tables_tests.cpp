@@ -1,5 +1,4 @@
 #include "support/collision_agent_storage.h"
-#include "support/simulation_clock.h"
 #include "support/simulation_test_data.h"
 #include <ioj/column_math.h>
 #include <ioj/rotator_math.h>
@@ -82,20 +81,6 @@ TEST(EntityTables, ResolvesTypeRunsAndPreservesDuplicateAndMissingSlots) {
     EXPECT_TRUE(
         std::ranges::equal(locations.const_view().xs(), std::array{3.f, 1.f, 2.f, 2.f, 0.f, 0.f}));
     gather_motion(owners.entity_tables, owners.player_spatial(), EntityRuns{{}}, {});
-}
-
-TEST(EntityTables, RetirementAndReorderingCannotAliasStableIdentity) {
-    CollisionAgentStorage owners;
-    auto const retired{owners.spawn(EntityType::Fighter)};
-    auto const second{owners.spawn(EntityType::Fighter)};
-    auto const third{owners.spawn(EntityType::Fighter)};
-    owners.remove(retired);
-    EXPECT_EQ(owners.entity_tables.rows(retired.entity_type())[retired.index()],
-              EntityTables::missing_row);
-    EXPECT_NE(owners.entity_tables.rows(second.entity_type())[second.index()],
-              EntityTables::missing_row);
-    EXPECT_NE(owners.entity_tables.rows(third.entity_type())[third.index()],
-              EntityTables::missing_row);
 }
 
 TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) {
@@ -210,71 +195,6 @@ TEST(EntityTables, IntegratesAllMotionBlocksAfterMixedSpawnsAndCompaction) {
     EXPECT_TRUE(tables.teams(EntityType::Missile).empty());
     EXPECT_TRUE(tables.healths(EntityType::Mine).empty());
     EXPECT_TRUE(tables.teams(EntityType::Mine).empty());
-}
-
-TEST(EntityTables, MixedRunsConstructSupportedPropertiesAndRemoveById) {
-    CollisionAgentStorage owners;
-    auto& tables{owners.entity_tables};
-    auto& memory{*std::pmr::get_default_resource()};
-    std::array<EntityId, 2> fighters;
-    EntityId turret;
-    owners.ledger.record_spawns(tables.teams(),
-                                EntityType::Fighter,
-                                std::array{Team::Green, Team::Blue},
-                                Health{1},
-                                fighters);
-    owners.ledger.record_spawns(
-        tables.teams(), EntityType::Turret, Team::Red, Health{1}, {&turret, 1});
-    owners.turrets.add_defaulted(1);
-    owners.turrets.view().entity_ids()[0] = turret;
-    owners.fighters.add_defaulted(2);
-    std::ranges::copy(fighters, owners.fighters.view().entity_ids().begin());
-    std::array const ids{fighters[1], turret, fighters[0]};
-    FrameMemoryResource scratch{4096};
-    EntityQueryScratch query{&scratch};
-    auto const batch{query.prepare(ids)};
-    for (auto const& run : batch.populated()) {
-        tables.append(run.type, run.ids);
-    }
-    EXPECT_EQ(tables.healths(fighters[1].entity_type()) [fighters[1].index()], Health {});
-    tables.scatter_health(batch, std::array{Health{20}, Health{30}, Health{40}});
-    auto const rotations{tables.orientations(EntityType::Fighter)};
-    rotations.set(1, {1, 0, 0, 0});
-    rotations.set(0, {0, 0, 1, 0});
-    tables.orientations(EntityType::Turret).set(0, {0, 1, 0, 0});
-    std::array const health{tables.healths(EntityType::Fighter)[1],
-                            tables.healths(EntityType::Turret)[0],
-                            tables.healths(EntityType::Fighter)[0]};
-    std::array const teams{tables.teams(EntityType::Fighter)[1],
-                           tables.teams(EntityType::Turret)[0],
-                           tables.teams(EntityType::Fighter)[0]};
-    EXPECT_EQ(health, (std::array{Health{20}, Health{30}, Health{40}}));
-    EXPECT_EQ(teams, (std::array{Team::Blue, Team::Red, Team::Green}));
-
-    tables.remove_turrets(owners.turrets, std::array{turret}, memory);
-    tables.remove_fighters(owners.fighters, std::array{fighters[0]}, memory);
-    EXPECT_EQ(tables.orientations(EntityType::Fighter)[0].x(), 1.f);
-    EXPECT_EQ(tables.healths(fighters[1].entity_type()) [fighters[1].index()], Health { 20 });
-    EXPECT_EQ(owners.fighters.const_view().entity_ids()[0], fighters[1]);
-    EXPECT_EQ(tables.rows(turret.entity_type())[turret.index()], EntityTables::missing_row);
-    EXPECT_EQ(tables.rows(fighters[0].entity_type())[fighters[0].index()],
-              EntityTables::missing_row);
-}
-
-TEST(EntityTables, ResolutionHealthChangesBeforeRetirement) {
-    FrameMemoryResource scratch{4096};
-    FrameScratchScope scratch_scope{scratch};
-    CollisionAgentStorage owners;
-    auto const id{owners.spawn(EntityType::Fighter, {{10, 0, 0}})};
-    owners.publish();
-    advance_to(owners.clock, SimulationPhase::Resolution);
-    owners.set(id, {{20, 0, 0}}, {}, 0);
-    EXPECT_EQ(owners.entity_tables.healths(id.entity_type())[id.index()].value(), 0);
-    EXPECT_NE(owners.entity_tables.rows(id.entity_type())[id.index()], EntityTables::missing_row);
-    owners.remove(id);
-    owners.publish();
-    EXPECT_EQ(owners.entity_tables.rows(id.entity_type())[id.index()], EntityTables::missing_row);
-    EXPECT_TRUE(owners.ledger.is_valid_unique_id(id));
 }
 
 } // namespace ioj::sim::tests

@@ -1,3 +1,4 @@
+#include "support/collision_agent_storage.h"
 #include <ioj/frame_memory_resource.h>
 #include <ioj/sim/batch_operations.h>
 #include <ioj/sim/damage_queue.h>
@@ -14,23 +15,12 @@
 #include <vector>
 
 namespace ioj::sim::tests {
-namespace {
-auto make_id(EntityType const type, std::uint32_t const ordinal) -> EntityId {
-    return EntityId(ordinal, type);
-}
-}
-
 TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
-    EntityTables indexes{};
-    auto const turret{make_id(EntityType::Turret, 0)};
-    auto const capital{make_id(EntityType::CapitalShip, 0)};
-    auto const retired_fighter{make_id(EntityType::Fighter, 0)};
-    std::array const ids{turret, capital};
-    EntityRuns const batch{ids};
-    for (auto const& run : batch.populated()) {
-        indexes.append(run.type, run.ids);
-    }
-    indexes.scatter_health(batch, std::array{Health{1}, Health{1}});
+    CollisionAgentStorage owners;
+    auto const turret{owners.spawn(EntityType::Turret)};
+    auto const capital{owners.spawn(EntityType::CapitalShip)};
+    auto const retired_fighter{owners.spawn(EntityType::Fighter)};
+    owners.remove(retired_fighter);
 
     DamageQueue queue;
     queue.add(capital, 5, turret);
@@ -41,7 +31,7 @@ TEST(DamageQueue, GroupsMixedOwnerEventsAndFiltersRetiredRecipients) {
     FrameMemoryResource frame_memory{4096};
     {
         FrameScratchScope scratch_scope{frame_memory};
-        queue.prepare(indexes, {}, &frame_memory);
+        queue.prepare(owners.entity_tables, {}, &frame_memory);
     }
 
     auto const turret_events{queue.events_for(EntityType::Turret).events};
