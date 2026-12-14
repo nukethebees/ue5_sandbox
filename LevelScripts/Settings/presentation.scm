@@ -27,9 +27,7 @@
       :minimum-thickness-pixels 0.75
       :maximum-thickness-pixels 12
       :maximum-length-pixels 128)
-    :fighter-debug-targets #f
     :fighter-debug-locations #f
-    :turret-debug-targets #f
     :turret-debug-entities #f
     :player-ship (player-ship-presentation
       :engine-colour (colour "#0000FF")

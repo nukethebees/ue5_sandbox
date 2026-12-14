@@ -60,7 +60,7 @@ constexpr auto s7_record_constructors() -> std::string_view {
 (define observer (ioj-constructor :observer #(:max-speed :speed-step) #f))
 (define player-ship (ioj-constructor :player-ship #(:thrust-energy-max :cruise-speed :boost-speed :brake-speed :brake-deceleration :emergency-brake-deceleration :turn-rate :roll-level-delay :roll-level-rate :response-settling-time :response-damping-ratio :boost-energy-drain :brake-energy-drain :energy-recharge :pitch-angle-max :pitch-speed :yaw-angle-max :yaw-speed :turn-bank-angle-max :turn-bank-speed :laser :health :laser-mode :laser-trigger-mode) #f))
 (define player-ship-presentation (ioj-constructor :player-ship-presentation #(:engine-colour :space-dust :death-explosion :boost-effect-colour-intensity) #f))
-(define presentation (ioj-constructor :presentation #(:team-colours :aiming-cursor :collision-visualization :gpu-sparks :player-ship :mine-explosion :missile-explosion :laser-projectiles :fighter-debug-targets :fighter-debug-locations :turret-debug-targets :turret-debug-entities :turrets :fighters :capital-ships :entity-overlay) #f))
+(define presentation (ioj-constructor :presentation #(:team-colours :aiming-cursor :collision-visualization :gpu-sparks :player-ship :mine-explosion :missile-explosion :laser-projectiles :fighter-debug-locations :turret-debug-entities :turrets :fighters :capital-ships :entity-overlay) #f))
 (define profile (ioj-constructor :profile #(:version :metadata :score-records) #f))
 (define profile-metadata (ioj-constructor :profile-metadata #(:profile-id :display-name :created-at) #f))
 (define resolution (ioj-constructor :resolution #(:width :height) #t))

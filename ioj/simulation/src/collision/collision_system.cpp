@@ -3,15 +3,12 @@
 #include <ioj/frame_array.h>
 #include <ioj/frame_memory_resource.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
 #include <ioj/sim/entities/entity_runs.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/profiling.h>
-#include <ioj/sim/turrets/sim.h>
 #include <ioj/soa_permutation.h>
 
 #include <oneapi/tbb/blocked_range.h>
@@ -44,11 +41,11 @@ void CollisionSystem::refresh_spatial_index(LevelReadAccess const& level) {
     auto const& tables{level.entity_tables()};
     using enum EntityType;
     std::array const batches{
-        collision_batch(tables, Mine, level.mine_ids()),
-        collision_batch(tables, Missile, level.missiles().entity_ids()),
-        collision_batch(tables, CapitalShip, level.capitals().get_entities().entity_ids()),
-        collision_batch(tables, Turret, level.turrets().get_entities().entity_ids()),
-        collision_batch(tables, Fighter, level.fighters().entities().entity_ids()),
+        collision_batch(tables, Mine),
+        collision_batch(tables, Missile),
+        collision_batch(tables, CapitalShip),
+        collision_batch(tables, Turret),
+        collision_batch(tables, Fighter),
     };
     uniform_grid_.rebuild_entity_grid(entity_aabbs_,
                                       {tables, level.player_spatial_data(), batches});

@@ -32,8 +32,7 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     void add_initial_visual_instances(presentation::AgentDisplayBatch const& entities,
                                       presentation::quaternion4fs::ConstView rotations);
     void configure_ismc();
-    void draw_debugging_shapes(presentation::AgentDisplayBatch const& entities,
-                               presentation::TargetView const& target_view) const;
+    void draw_debug_entity_info(presentation::AgentDisplayBatch const& entities) const;
     void validate_array_sizes(int32 count) const;
 
     FTurretConfig const* actor_config{nullptr};
@@ -44,7 +43,6 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     FTeamColours const& team_colours_;
 
     FDrawDebugConfig debug_drawer;
-    bool draw_target_arrows_enabled{false};
     bool draw_debug_entity_info_enabled{false};
 };
 

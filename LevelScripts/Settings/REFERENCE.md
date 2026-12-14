@@ -204,9 +204,7 @@
 | `:mine-explosion` | `ExplosionEffect` | |
 | `:missile-explosion` | `ExplosionEffect` | |
 | `:laser-projectiles` | `LaserPresentation` | |
-| `:fighter-debug-targets` | `bool` | |
 | `:fighter-debug-locations` | `bool` | |
-| `:turret-debug-targets` | `bool` | |
 | `:turret-debug-entities` | `bool` | |
 | `:turrets` | `TurretPresentation` | |
 | `:fighters` | `FighterPresentation` | |

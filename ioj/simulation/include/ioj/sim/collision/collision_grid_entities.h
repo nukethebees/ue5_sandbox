@@ -8,10 +8,8 @@ struct CollisionBatch {
     vectors3f::ConstView locations;
     quaternion4fs::ConstView orientations;
 };
-inline auto collision_batch(EntityTables const& tables,
-                            EntityType type,
-                            std::span<EntityId const> ids) -> CollisionBatch {
-    return {ids,
+inline auto collision_batch(EntityTables const& tables, EntityType type) -> CollisionBatch {
+    return {tables.ids(type),
             tables.locations(type),
             is_turning(type) || is_fixed_orientation(type) ? tables.orientations(type)
                                                            : quaternion4fs::ConstView{}};

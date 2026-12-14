@@ -24,18 +24,14 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
   private:
     void clear_runtime_state_presentation();
     void begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                 presentation::vectors3f::ConstView aim_directions,
-                                 presentation::TargetView const& target_view);
+                                 presentation::vectors3f::ConstView aim_directions);
     void update_visual_data(presentation::AgentDisplayBatch const& entities,
                             presentation::vectors3f::ConstView aim_directions);
-    void commit_visual_data(presentation::vectors3f::ConstView locations,
-                            presentation::TargetView const& target_view);
 
     void configure_ismc();
     void update_ismc(presentation::AgentDisplayBatch const& entities,
                      presentation::vectors3f::ConstView aim_directions);
-    void draw_debug_shapes(presentation::vectors3f::ConstView locations,
-                           presentation::TargetView const& target_view);
+    void draw_debug_locations(presentation::vectors3f::ConstView locations);
 
     USandboxISMCComponent* instances{nullptr};
     FTeamColours const& team_colours_;
@@ -44,7 +40,6 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
     TArray<int32> visible_indices_;
 
     FDrawDebugConfig debug_drawer;
-    bool enable_target_debug_drawing{false};
     bool enable_ship_location_debug_drawing{false};
 };
 

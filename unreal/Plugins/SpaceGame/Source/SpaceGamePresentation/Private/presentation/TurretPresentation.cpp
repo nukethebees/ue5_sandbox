@@ -126,43 +126,30 @@ void FTurretPresentation::validate_array_sizes(int32 count) const {
     });
 }
 
-void FTurretPresentation::draw_debugging_shapes(presentation::AgentDisplayBatch const& entities,
-                                                presentation::TargetView const& target_view) const {
-    if (!draw_target_arrows_enabled && !draw_debug_entity_info_enabled) {
+void FTurretPresentation::draw_debug_entity_info(
+    presentation::AgentDisplayBatch const& entities) const {
+    if (!draw_debug_entity_info_enabled) {
         return;
     }
 
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::draw_debugging_shapes);
+    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FTurretPresentation::draw_debug_entity_info);
 
     auto const n{static_cast<int32>(entities.num())};
     FVector const text_offset{to_unreal(settings_->debug_status_text_offset)};
 
     auto& drawer{debug_drawer};
     auto const locations{entities.locations};
-    auto const targets{target_view.ids};
-    auto const target_locations{target_view.locations};
     auto const ids{entities.ids};
 
     for (int32 i{0}; i < n; ++i) {
         auto const turret_location{FVector{to_unreal(locations[i])}};
 
-        if (draw_target_arrows_enabled) {
-            auto const target_id{targets[i]};
+        auto const entity_id{ids[i]};
 
-            if (target_id.is_valid()) {
-                auto const target_location{FVector{to_unreal(target_locations[i])}};
-                drawer.draw_line(turret_location, target_location);
-            }
-        }
-
-        if (draw_debug_entity_info_enabled) {
-            auto const entity_id{ids[i]};
-
-            auto const msg{FString::Printf(
-                TEXT("[%u] HP=%d"), entity_id.raw_value(), entities.health(i).value())};
-            auto const msg_location{turret_location + text_offset};
-            drawer.draw_string(msg_location, msg);
-        }
+        auto const msg{
+            FString::Printf(TEXT("[%u] HP=%d"), entity_id.raw_value(), entities.health(i).value())};
+        auto const msg_location{turret_location + text_offset};
+        drawer.draw_string(msg_location, msg);
     }
 }
 

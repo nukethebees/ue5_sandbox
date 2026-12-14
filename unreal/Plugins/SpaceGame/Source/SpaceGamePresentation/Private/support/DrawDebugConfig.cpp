@@ -5,20 +5,6 @@
 #include <DrawDebugHelpers.h>
 
 namespace ioj {
-void FDrawDebugConfig::draw_line(FVector const& start, FVector const& end) const {
-    if (!check_world_valid()) {
-        return;
-    }
-
-    DrawDebugLine(world.Get(),
-                  start,
-                  end,
-                  style.colour,
-                  style.persistent,
-                  style.lifetime,
-                  style.depth_priority,
-                  style.line_thickness);
-}
 void FDrawDebugConfig::draw_sphere(FVector const& start) const {
     if (!check_world_valid()) {
         return;

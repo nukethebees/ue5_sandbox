@@ -90,9 +90,6 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {
     SANDBOX_PROFILE_SCOPE("bridge::level_frame");
     auto const view{level.read_access()};
-    auto const capitals{view.capitals().get_entities()};
-    auto const fighters{view.fighters().entities()};
-    auto const turrets{view.turrets().get_entities()};
     auto const lasers{view.lasers().get_entities()};
     auto const& tables{view.entity_tables()};
     using enum sim::EntityType;
@@ -110,9 +107,9 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
                 output_teams[i] = teams[index];
             }
         }};
-    gather_team_agent(capitals.entity_ids(), storage.capitals);
-    gather_team_agent(fighters.entity_ids(), storage.fighters);
-    gather_team_agent(turrets.entity_ids(), storage.turrets);
+    gather_team_agent(tables.ids(CapitalShip), storage.capitals);
+    gather_team_agent(tables.ids(Fighter), storage.fighters);
+    gather_team_agent(tables.ids(Turret), storage.turrets);
     auto const directions{[&](sim::EntityType type, Vectors3f& result) {
         auto const orientation{tables.orientations(type)};
         auto const count{orientation.num()};
@@ -128,28 +125,26 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     presentation::LevelFrame frame{
         .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
         .agents = {{{CapitalShip,
-                     capitals.entity_ids(),
+                     tables.ids(CapitalShip),
                      vectors(tables.locations(CapitalShip)),
                      {},
                      storage.capitals.const_view().healths(),
                      storage.capitals.const_view().teams()},
                     {Fighter,
-                     fighters.entity_ids(),
+                     tables.ids(Fighter),
                      vectors(tables.locations(Fighter)),
                      vectors(tables.motion(Fighter).view_velocities()),
                      storage.fighters.const_view().healths(),
                      storage.fighters.const_view().teams()},
                     {Turret,
-                     turrets.entity_ids(),
+                     tables.ids(Turret),
                      vectors(tables.locations(Turret)),
                      {},
                      storage.turrets.const_view().healths(),
                      storage.turrets.const_view().teams()}}},
         .capital_rotations = rotations(tables.orientations(CapitalShip)),
         .fighter_aim = vectors(storage.fighter_aim.const_view()),
-        .fighter_targets = {fighters.target_ids(), vectors(fighters.view_target_locations())},
         .turret_rotations = rotations(tables.orientations(Turret)),
-        .turret_targets = {turrets.target_ids(), vectors(turrets.view_target_locations())},
         .lasers = {vectors(lasers.view_locations()),
                    rotations(lasers.view_rotations()),
                    lasers.sources(),

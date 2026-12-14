@@ -25,7 +25,7 @@ namespace ioj::settings {
 struct DebugVisibility;
 
 namespace detail {
-using DebugVisibilityBase = PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 4>{0}>;
+using DebugVisibilityBase = PackedValueBase<DebugVisibility, PackedStorage<std::uint8_t, 2>{0}>;
 } // namespace detail
 
 struct DebugVisibility : detail::DebugVisibilityBase {
@@ -34,50 +34,26 @@ struct DebugVisibility : detail::DebugVisibilityBase {
     using Base = detail::DebugVisibilityBase;
     using packed_integer_tag = packed::IntegerTag;
 
-    // fighter_debug_targets
-    static constexpr PackedField<storage_type, bool, 0, 1> fighter_debug_targets_layout{};
-
     // fighter_debug_locations
-    static constexpr PackedField<storage_type, bool, 1, 1> fighter_debug_locations_layout{};
-
-    // turret_debug_targets
-    static constexpr PackedField<storage_type, bool, 2, 1> turret_debug_targets_layout{};
+    static constexpr PackedField<storage_type, bool, 0, 1> fighter_debug_locations_layout{};
 
     // turret_debug_entities
-    static constexpr PackedField<storage_type, bool, 3, 1> turret_debug_entities_layout{};
+    static constexpr PackedField<storage_type, bool, 1, 1> turret_debug_entities_layout{};
 
     constexpr DebugVisibility() noexcept = default;
-    constexpr explicit DebugVisibility(bool const fighter_debug_targets_value,
-                                       bool const fighter_debug_locations_value,
-                                       bool const turret_debug_targets_value,
+    constexpr explicit DebugVisibility(bool const fighter_debug_locations_value,
                                        bool const turret_debug_entities_value) noexcept
         : Base{static_cast<storage_type>(
-              packed_pack<decltype(fighter_debug_targets_layout)>(fighter_debug_targets_value) |
               packed_pack<decltype(fighter_debug_locations_layout)>(fighter_debug_locations_value) |
-              packed_pack<decltype(turret_debug_targets_layout)>(turret_debug_targets_value) |
               packed_pack<decltype(turret_debug_entities_layout)>(turret_debug_entities_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(DebugVisibility const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto fighter_debug_targets() const noexcept -> bool {
-        return extract<decltype(fighter_debug_targets_layout)>();
-    }
-    constexpr void set_fighter_debug_targets(bool const value) noexcept {
-        insert<decltype(fighter_debug_targets_layout)>(value);
-    }
 
     [[nodiscard]] constexpr auto fighter_debug_locations() const noexcept -> bool {
         return extract<decltype(fighter_debug_locations_layout)>();
     }
     constexpr void set_fighter_debug_locations(bool const value) noexcept {
         insert<decltype(fighter_debug_locations_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto turret_debug_targets() const noexcept -> bool {
-        return extract<decltype(turret_debug_targets_layout)>();
-    }
-    constexpr void set_turret_debug_targets(bool const value) noexcept {
-        insert<decltype(turret_debug_targets_layout)>(value);
     }
 
     [[nodiscard]] constexpr auto turret_debug_entities() const noexcept -> bool {
@@ -135,14 +111,8 @@ struct RecordSchema<settings::Presentation>
                        DirectField<&settings::Presentation::mine_explosion>,
                        DirectField<&settings::Presentation::missile_explosion>,
                        DirectField<&settings::Presentation::laser_projectiles>,
-                       PackedFieldAccess<&settings::DebugVisibility::fighter_debug_targets,
-                                         &settings::DebugVisibility::set_fighter_debug_targets,
-                                         &settings::Presentation::debug_visibility>,
                        PackedFieldAccess<&settings::DebugVisibility::fighter_debug_locations,
                                          &settings::DebugVisibility::set_fighter_debug_locations,
-                                         &settings::Presentation::debug_visibility>,
-                       PackedFieldAccess<&settings::DebugVisibility::turret_debug_targets,
-                                         &settings::DebugVisibility::set_turret_debug_targets,
                                          &settings::Presentation::debug_visibility>,
                        PackedFieldAccess<&settings::DebugVisibility::turret_debug_entities,
                                          &settings::DebugVisibility::set_turret_debug_entities,
@@ -153,7 +123,7 @@ struct RecordSchema<settings::Presentation>
                        DirectField<&settings::Presentation::entity_overlay>> {
     static constexpr std::string_view tag{"presentation"};
 
-    static constexpr std::array<std::string_view, 16> field_names{
+    static constexpr std::array<std::string_view, 14> field_names{
         "team-colours",
         "aiming-cursor",
         "collision-visualization",
@@ -162,9 +132,7 @@ struct RecordSchema<settings::Presentation>
         "mine-explosion",
         "missile-explosion",
         "laser-projectiles",
-        "fighter-debug-targets",
         "fighter-debug-locations",
-        "turret-debug-targets",
         "turret-debug-entities",
         "turrets",
         "fighters",

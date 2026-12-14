@@ -278,11 +278,24 @@ void LevelSim::advance_tick(float const tick_period) {
                                                             spatial_queries_,
                                                             lasers_simulation_,
                                                             phase_memory};
+                auto const fighters{fighters_simulation_.entities()};
+                auto const fighter_ids{fighters.entity_ids()};
+                auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
+                auto const shared_rows{entity_tables_.rows(EntityType::Fighter)};
+                Vectors3f fighter_locations{phase_memory};
+                fighter_locations.set_num(fighters.num());
+                auto const local_locations{fighter_locations.view().resolve()};
+                auto const fighter_count{fighters.num()};
+                for (std::uint32_t row{}; row < fighter_count; ++row) {
+                    local_locations.set(row,
+                                        shared_locations[shared_rows[fighter_ids[row].index()]]);
+                }
+
                 fighters::ThinkingInputs const fighter_inputs{
                     .entity_tables = entity_tables_,
                     .player = read_access().player_spatial_data(),
                     .teams = entity_tables_.teams(),
-                    .locations = entity_tables_.locations(EntityType::Fighter),
+                    .locations = fighter_locations.const_view().resolve(),
                     .clock = clock_,
                     .task_manager = task_manager_,
                     .collision_radius = spatial_queries_.entity_type_radius(EntityType::Fighter),

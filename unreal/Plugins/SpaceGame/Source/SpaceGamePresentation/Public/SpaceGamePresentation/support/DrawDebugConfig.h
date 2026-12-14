@@ -15,9 +15,6 @@ struct SPACEGAMEPRESENTATION_API FDebugDrawStyle {
     FColor colour{FColor::Green};
 
     UPROPERTY(EditAnywhere, Category = "Debug", meta = (ClampMin = "0"))
-    float line_thickness{8.f};
-
-    UPROPERTY(EditAnywhere, Category = "Debug", meta = (ClampMin = "0"))
     float sphere_thickness{8.f};
 
     UPROPERTY(EditAnywhere, Category = "Debug", meta = (ClampMin = "0"))
@@ -43,7 +40,6 @@ struct SPACEGAMEPRESENTATION_API FDebugDrawStyle {
 };
 
 struct SPACEGAMEPRESENTATION_API FDrawDebugConfig {
-    void draw_line(FVector const& start, FVector const& end) const;
     void draw_sphere(FVector const& start) const;
     void draw_string(FVector const& text_location, FString const& msg) const;
 

@@ -28,12 +28,8 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
         player_.Emplace(
             player_resources.GetValue(), config.presentation.player_ship, *frame.player);
     }
-    capital_ship_fighters.enable_target_debug_drawing =
-        config.presentation.debug_visibility.fighter_debug_targets();
     capital_ship_fighters.enable_ship_location_debug_drawing =
         config.presentation.debug_visibility.fighter_debug_locations();
-    turrets.draw_target_arrows_enabled =
-        config.presentation.debug_visibility.turret_debug_targets();
     turrets.draw_debug_entity_info_enabled =
         config.presentation.debug_visibility.turret_debug_entities();
     lasers.set_actor_config(&config.laser_projectiles);
@@ -46,8 +42,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     capital_ship_fighters.clear_runtime_state_presentation();
     turrets.clear_runtime_state_presentation();
     capital_ships.begin_play_presentation(frame.capitals(), frame.capital_rotations);
-    capital_ship_fighters.begin_play_presentation(
-        frame.fighters(), frame.fighter_aim, frame.fighter_targets);
+    capital_ship_fighters.begin_play_presentation(frame.fighters(), frame.fighter_aim);
     turrets.begin_play_presentation(frame.turrets(), frame.turret_rotations);
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
 }
@@ -84,8 +79,8 @@ void FLevelPresentation::tick(presentation::LevelFrame const& frame) {
     capital_ships.validate_array_sizes(static_cast<int32>(frame.capitals().num()));
     turrets.validate_array_sizes(static_cast<int32>(frame.turrets().num()));
     lasers.end_tick_presentation();
-    capital_ship_fighters.commit_visual_data(frame.fighters().locations, frame.fighter_targets);
-    turrets.draw_debugging_shapes(frame.turrets(), frame.turret_targets);
+    capital_ship_fighters.draw_debug_locations(frame.fighters().locations);
+    turrets.draw_debug_entity_info(frame.turrets());
 }
 
 } // namespace ioj

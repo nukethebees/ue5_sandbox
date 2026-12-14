@@ -236,9 +236,8 @@
   :namespace ioj::settings
   (record DebugVisibility
     :layout packed
-    :bits 4
-    (packed-flags fighter_debug_targets fighter_debug_locations turret_debug_targets
-      turret_debug_entities)
+    :bits 2
+    (packed-flags fighter_debug_locations turret_debug_entities)
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record Presentation "presentation"
     (member team_colours ioj::settings::TeamColours :initializer #cpp{}cpp#)

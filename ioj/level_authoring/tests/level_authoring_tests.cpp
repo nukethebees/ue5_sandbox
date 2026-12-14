@@ -375,7 +375,7 @@ TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
         (:entity-overlay (:maximum-range 4000) (:bar-size-pixels #(32 6))
           (:inset-pixels 0.5) (:maximum-inset-height-ratio 0.3)
           (:soft-target (:opacity 0.5) (:pulse-duration 0.3)))
-        (:fighter-debug-targets #t))))")};
+        (:fighter-debug-locations #t))))")};
     ASSERT_TRUE(source) << format_diagnostics(source.error());
     auto expected{initial};
     auto& presentation{expected.presentation};
@@ -385,7 +385,7 @@ TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     presentation.entity_overlay.maximum_inset_height_ratio = 0.3f;
     presentation.entity_overlay.soft_target.opacity = 0.5f;
     presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
-    presentation.debug_visibility.set_fighter_debug_targets(true);
+    presentation.debug_visibility.set_fighter_debug_locations(true);
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
 }
 

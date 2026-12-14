@@ -38,10 +38,7 @@ USTRUCT(BlueprintType)
 struct SPACEGAMEPRESENTATION_API FFighterConfig {
     GENERATED_BODY()
 
-    FFighterConfig() {
-        debug_draw.colour = FColor{0, 129, 255};
-        debug_draw.line_thickness = 20.f;
-    }
+    FFighterConfig() { debug_draw.colour = FColor{0, 129, 255}; }
 
     UPROPERTY(EditAnywhere, Category = "Debug")
     FDebugDrawStyle debug_draw;

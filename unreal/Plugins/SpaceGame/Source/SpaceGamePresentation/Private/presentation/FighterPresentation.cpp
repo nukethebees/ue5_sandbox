@@ -27,10 +27,9 @@ void FFighterPresentation::clear_runtime_state_presentation() {
     instances->clear_instances();
 }
 
-void
-    FFighterPresentation::begin_play_presentation(presentation::AgentDisplayBatch const& entities,
-                                                  presentation::vectors3f::ConstView aim_directions,
-                                                  presentation::TargetView const& target_view) {
+void FFighterPresentation::begin_play_presentation(
+    presentation::AgentDisplayBatch const& entities,
+    presentation::vectors3f::ConstView aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::begin_play_presentation);
 
     if (!actor_config) {
@@ -45,21 +44,13 @@ void
     debug_drawer.style = actor_config->debug_draw;
     debug_drawer.world = instances->GetWorld();
     update_visual_data(entities, aim_directions);
-    commit_visual_data(entities.locations, target_view);
+    draw_debug_locations(entities.locations);
 }
 
 void FFighterPresentation::update_visual_data(presentation::AgentDisplayBatch const& entities,
                                               presentation::vectors3f::ConstView aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_visual_data);
     update_ismc(entities, aim_directions);
-}
-
-void FFighterPresentation::commit_visual_data(presentation::vectors3f::ConstView locations,
-                                              presentation::TargetView const& target_view) {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::commit_visual_data);
-    if (enable_target_debug_drawing || enable_ship_location_debug_drawing) {
-        draw_debug_shapes(locations, target_view);
-    }
 }
 
 void FFighterPresentation::configure_ismc() {
@@ -120,22 +111,14 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
         });
 }
 
-void FFighterPresentation::draw_debug_shapes(presentation::vectors3f::ConstView locations,
-                                             presentation::TargetView const& target_view) {
-    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::draw_debug_shapes);
-
-    auto const n{static_cast<int32>(locations.num())};
-    auto const targets{target_view.ids};
-    auto const target_locations{target_view.locations};
-
-    for (int32 i{0}; i < n; ++i) {
-        FVector const ship_location{to_unreal(locations[i])};
-        if (enable_ship_location_debug_drawing) {
-            debug_drawer.draw_sphere(ship_location);
-        }
-        if (enable_target_debug_drawing && targets[i].is_valid()) {
-            debug_drawer.draw_line(ship_location, FVector{to_unreal(target_locations[i])});
-        }
+void FFighterPresentation::draw_debug_locations(presentation::vectors3f::ConstView locations) {
+    if (!enable_ship_location_debug_drawing) {
+        return;
+    }
+    TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::draw_debug_locations);
+    auto const count{static_cast<int32>(locations.num())};
+    for (int32 i{}; i < count; ++i) {
+        debug_drawer.draw_sphere(FVector{to_unreal(locations[i])});
     }
 }
 

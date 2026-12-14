@@ -274,6 +274,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         entities.target_refresh_countdowns_periods()};
     auto const current_targets{entities.target_ids()};
     auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const spatial_rows{inputs.tables.rows(EntityType::Turret)};
     auto const rows{inputs.tables.rows()};
     auto const teams{inputs.tables.teams()};
     auto const ids{entities.entity_ids()};
@@ -291,7 +292,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
         }
 
         if (!current_target.is_valid()) {
-            auto const turret_location{locations[i]};
+            auto const turret_location{locations[spatial_rows[ids[i].index()]]};
             auto const this_team{teams[team_agent_index(ids[i])]};
 
             auto const target_count{inputs.spatial_query_manager.collect_non_team_entities_in_range(
@@ -373,6 +374,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         TickCountdownView<std::int16_t>{entities.laser_cooldowns(), cooldown_restart_ticks_}};
     auto const target_ids{entities.target_ids()};
     auto const locations{inputs.tables.locations(EntityType::Turret)};
+    auto const spatial_rows{inputs.tables.rows(EntityType::Turret)};
     auto const teams{inputs.tables.teams()};
     auto const ids{entities.entity_ids()};
     auto const target_locations{entities.view_target_locations().resolve()};
@@ -387,8 +389,8 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         if (!cooldowns.is_ready(element)) {
             continue;
         }
-        if (size_squared(locations[index] - vector_at(target_locations, index)) >=
-            disengage_radius_squared) {
+        if (size_squared(locations[spatial_rows[ids[index].index()]] -
+                         vector_at(target_locations, index)) >= disengage_radius_squared) {
             target = {};
             continue;
         }

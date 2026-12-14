@@ -350,8 +350,11 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const move_distances{data.move_distances()};
     auto const max_move_distance{config_.settings.speed * dt};
     auto const target_distance_sq{data.target_distance_sq()};
+    auto const ids{data.entity_ids()};
+    auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
     for (std::uint32_t index{}; index < count; ++index) {
-        auto const current_aim{rotate_vector(current[index], Vector3f{1.f, 0.f, 0.f})};
+        auto const shared_row{rows[ids[index].index()]};
+        auto const current_aim{rotate_vector(current[shared_row], Vector3f{1.f, 0.f, 0.f})};
         auto desired_direction{current_aim};
         if (target_ids[index].is_valid()) {
             auto const intercept{vector_at(target_locations, index) +
@@ -364,12 +367,13 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
         if (is_avoidance_direction_choice(choices[index].value())) {
             desired_direction = vector_at(movement_directions, index);
         }
-        desired.set(index,
+        desired.set(shared_row,
                     desired_direction == Vector3f{} || desired_direction == current_aim
-                        ? current[index]
+                        ? current[shared_row]
                         : quaternion_from_forward(desired_direction));
         move_distances[index] = std::min(move_distances[index], max_move_distance);
-        velocities.set(index, vector_at(movement_directions, index) * (move_distances[index] / dt));
+        velocities.set(shared_row,
+                       vector_at(movement_directions, index) * (move_distances[index] / dt));
         auto const next_location{vector_at(locations, index) +
                                  vector_at(movement_directions, index) * move_distances[index]};
         target_distance_sq[index] =
@@ -500,7 +504,6 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
     SANDBOX_PROFILE_SCOPE("fighters::Sim::update_separation_observations");
 
     auto const data{entities_.view()};
-    auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
     // Fixed capacity bounds scoring work and keeps neighbour storage off the heap.
     std::array<EntityId, max_separation_neighbours_> nearby_fighters;
     std::array<SeparationNeighbour, max_separation_neighbours_> neighbours;
@@ -548,7 +551,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
 
         for (std::uint32_t index{}; index < n_nearby; ++index) {
             auto const id{nearby_fighters[index]};
-            neighbours[index] = {id, locations[rows[id.index()]]};
+            neighbours[index] = {id, locations[local_rows_[id]]};
         }
 
         auto const previous_memory{vector_at(separation_steering, fighter_index)};
@@ -965,8 +968,10 @@ void Sim::handle_firing(EntityStorage::CompactView data, ThinkingInputs const in
         std::span<std::int16_t>{data.attack_cooldowns()}, config_.attack_retry_cooldown_ticks};
     auto const rotations{inputs.entity_tables.orientations(EntityType::Fighter)};
     auto const entity_ids{data.entity_ids()};
-    auto const aim{
-        [=](auto index) { return rotate_vector(rotations[index], Vector3f{1.f, 0.f, 0.f}); }};
+    auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
+    auto const aim{[=](auto index) {
+        return rotate_vector(rotations[rows[entity_ids[index].index()]], Vector3f{1.f, 0.f, 0.f});
+    }};
     auto const desired{data.view_desired_aiming_directions().resolve()};
     auto const target_distance_sq{data.target_distance_sq()};
     auto const target_ids{data.target_ids()};

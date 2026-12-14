@@ -53,11 +53,6 @@ struct HudFrameView {
     HudChanges changes{};
 };
 
-struct TargetView {
-    std::span<sim::EntityId const> ids;
-    vectors3f::ConstView locations;
-};
-
 struct LaserView {
     vectors3f::ConstView locations;
     quaternion4fs::ConstView rotations;
@@ -112,9 +107,7 @@ struct LevelFrame {
     std::array<AgentDisplayBatch, 3> agents;
     quaternion4fs::ConstView capital_rotations;
     vectors3f::ConstView fighter_aim;
-    TargetView fighter_targets;
     quaternion4fs::ConstView turret_rotations;
-    TargetView turret_targets;
     LaserView lasers;
     vectors3f::ConstView missile_locations{};
     vectors3f::ConstView mine_locations{};
