@@ -268,7 +268,7 @@
           "label": "^all$"
         },
         "exclude": {
-          "name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation|SandboxEditor\\.MaterialSynth)$"
+          "name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation)$"
         }
       }
     },
