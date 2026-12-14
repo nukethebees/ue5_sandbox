@@ -56,8 +56,8 @@ struct PlayerSimConfig {
     ioj::PositiveFinite<float> response_settling_time{3.0f};
     ioj::OpenInterval<float, 0, 1> response_damping_ratio{0.5f};
     ioj::NonNegativeFinite<float> boost_energy_drain{0.25f};
-    ioj::NonNegativeFinite<float> brake_energy_drain{1.f / 6.f};
-    ioj::NonNegativeFinite<float> energy_recharge{1.f / 7.f};
+    ioj::NonNegativeFinite<float> brake_energy_drain{0.16666667f};
+    ioj::NonNegativeFinite<float> energy_recharge{0.14285715f};
     float pitch_angle_max{30.0f};
     float pitch_speed{3.0f};
     float yaw_angle_max{30.0f};

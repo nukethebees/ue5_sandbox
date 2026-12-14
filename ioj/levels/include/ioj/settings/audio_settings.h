@@ -19,10 +19,10 @@ struct AudioSettings {
 
     bool operator==(AudioSettings const&) const = default;
 
-    float master_volume{};
-    float music_volume{};
-    float sfx_volume{};
-    float ui_volume{};
+    float master_volume{0.0f};
+    float music_volume{0.0f};
+    float sfx_volume{0.0f};
+    float ui_volume{0.0f};
 };
 } // namespace ioj
 namespace ioj::s7 {

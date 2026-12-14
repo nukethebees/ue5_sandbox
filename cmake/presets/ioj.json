@@ -294,7 +294,6 @@
         "lispb",
         "codegen-tests",
         "slate-codegen-tests",
-        "kernel-codegen-tests",
         "check-generated-code"
       ]
     },

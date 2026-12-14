@@ -6,7 +6,7 @@
 namespace codegen_compile_fixture::second {
 struct B;
 
-union Payload;
+struct Payload;
 } // namespace codegen_compile_fixture::second
 namespace codegen_compile_fixture::first {
 struct A {

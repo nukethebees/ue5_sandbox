@@ -25,7 +25,7 @@ struct MethodProvider;
 
 struct MethodCount;
 
-union Payload;
+struct Payload;
 
 struct CrossSettings {
     static constexpr std::array<std::string_view, 1> member_names{"actor"};
@@ -81,7 +81,7 @@ struct Position {
     float y;
 };
 
-union Payload {
+struct Payload {
     Position position;
 };
 
@@ -189,7 +189,7 @@ struct Packet {
     Payload payload;
 };
 
-union EventPayload {
+struct EventPayload {
     Packet data;
 };
 

@@ -97,8 +97,8 @@ struct VideoSettings {
     ScreenResolution resolution{};
     GameWindowMode window_mode{};
     VideoSettingsBitOptions bit_options{};
-    float frame_rate_limit{};
-    float resolution_scale{};
+    float frame_rate_limit{0.0f};
+    float resolution_scale{0.0f};
     GameGraphicsPreset overall_quality{};
     GameQualityLevel view_distance_quality{};
     GameAntiAliasingMethod aa_method{};

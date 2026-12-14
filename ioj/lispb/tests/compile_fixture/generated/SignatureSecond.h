@@ -15,7 +15,7 @@ struct B {
     auto ref(first::A const& value) -> first::A const&;
 };
 
-union Payload {
+struct Payload {
     int value;
 };
 } // namespace codegen_compile_fixture::second

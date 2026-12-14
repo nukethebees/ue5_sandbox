@@ -17,9 +17,9 @@ struct PlayerFlightIntent {
         "held",
     };
 
-    float pitch{};
-    float yaw{};
-    float accelerator{};
+    float pitch{0.0f};
+    float yaw{0.0f};
+    float accelerator{0.0f};
     PlayerHeldControls held{};
 };
 } // namespace ioj::sim::player

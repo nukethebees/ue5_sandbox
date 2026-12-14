@@ -40,7 +40,7 @@ struct FighterSimConfig {
     bool operator==(FighterSimConfig const&) const = default;
 
     ioj::NonNegative<std::int32_t> max_live_auto_spawned_fighters{2000};
-    float fire_point_distance{};
+    float fire_point_distance{0.0f};
     settings::DotProduct fire_dot_product_threshold{0.95f};
     settings::AttackDistanceBand attack_distance_band{};
     float speed{2000.0f};

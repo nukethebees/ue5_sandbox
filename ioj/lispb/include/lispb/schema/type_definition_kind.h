@@ -11,27 +11,19 @@
 namespace lispb::schema {
 using TypeDefinitionKindUnderlying = std::uint8_t;
 
-// Logical bit width: 4.
+// Logical bit width: 3.
 enum class TypeDefinitionKind : TypeDefinitionKindUnderlying {
     external,
     enumeration,
     integer_scalar,
-    linear_quantized,
-    integer_varint,
-    fixed_point,
-    mini_float,
-    optional_sentinel,
-    optional_presence_bit,
     record,
-    union_type,
     soa,
     facade,
     tagged_union,
 };
 
-inline constexpr std::array<TypeDefinitionKind, 4ULL> type_definition_kind_aggregate_values{
+inline constexpr std::array<TypeDefinitionKind, 3ULL> type_definition_kind_aggregate_values{
     TypeDefinitionKind::record,
-    TypeDefinitionKind::union_type,
     TypeDefinitionKind::soa,
     TypeDefinitionKind::tagged_union,
 };

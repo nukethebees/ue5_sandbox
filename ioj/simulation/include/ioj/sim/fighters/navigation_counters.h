@@ -7,15 +7,15 @@
 
 namespace ioj::sim::fighters {
 struct NavigationCounters {
-    std::int32_t separating_fighter_count{};
-    std::int32_t avoiding_fighter_count{};
-    std::int32_t clear_risk_count{};
-    std::int32_t nearby_risk_count{};
-    std::int32_t active_risk_count{};
-    std::int32_t immediate_risk_count{};
-    std::int32_t separation_query_count{};
-    std::int32_t separation_candidate_count{};
-    std::int32_t dense_direction_selection_count{};
-    std::int32_t hard_trace_count{};
+    std::int32_t separating_fighter_count{0};
+    std::int32_t avoiding_fighter_count{0};
+    std::int32_t clear_risk_count{0};
+    std::int32_t nearby_risk_count{0};
+    std::int32_t active_risk_count{0};
+    std::int32_t immediate_risk_count{0};
+    std::int32_t separation_query_count{0};
+    std::int32_t separation_candidate_count{0};
+    std::int32_t dense_direction_selection_count{0};
+    std::int32_t hard_trace_count{0};
 };
 } // namespace ioj::sim::fighters

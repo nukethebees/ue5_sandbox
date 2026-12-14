@@ -14,6 +14,6 @@ struct PlayerResourceState {
     };
 
     float thrust_energy{1.0f};
-    float thrust_change_rate{};
+    float thrust_change_rate{0.0f};
 };
 } // namespace ioj::sim::player

@@ -219,9 +219,9 @@ struct ControlsSettings {
 
     bool operator==(ControlsSettings const&) const = default;
 
-    float mouse_turn_sensitivity{};
-    float gamepad_turn_sensitivity{};
-    float gamepad_turn_dead_zone{};
+    float mouse_turn_sensitivity{0.0f};
+    float gamepad_turn_sensitivity{0.0f};
+    float gamepad_turn_dead_zone{0.0f};
     ControlSettingsBitOptions bit_options{};
     FlightBindings bindings{};
 };

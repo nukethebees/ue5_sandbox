@@ -23,7 +23,7 @@ struct CapitalPresentation {
     bool operator==(CapitalPresentation const&) const = default;
 
     std::int32_t n_small_explosions{18};
-    float time_between_explosions{0.5f / 17.f};
+    float time_between_explosions{0.029411765f};
     float large_explosion_delay{0.15f};
     ExplosionEffect small_death_explosion{1600.f, 0.45f, 2.f, 0.12f, 2.f};
     ExplosionEffect main_death_explosion{24000.f, 10.f, 2.f, 1.f, 2.f};

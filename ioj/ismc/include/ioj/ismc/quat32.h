@@ -7,6 +7,6 @@
 
 namespace ioj::ismc {
 struct Quat32 {
-    std::uint32_t bits{};
+    std::uint32_t bits{0};
 };
 } // namespace ioj::ismc

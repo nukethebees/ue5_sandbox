@@ -1,6 +1,5 @@
 lispb-outputs-v2
 FieldMasks.h	cpp-compile-fixture field_masks_fixture	cpp-compile-fixture
-Generated.h	cpp-compile-fixture all_fixture	cpp-compile-fixture
 GroupedEnums.h	cpp-compile-fixture grouped_enum_fixture	cpp-compile-fixture
 InlineFacade.h	cpp-compile-fixture inline_facade_fixture	cpp-compile-fixture
 Mixed.h	cpp-compile-fixture mixed_fixture	cpp-compile-fixture

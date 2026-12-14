@@ -36,7 +36,7 @@ struct EntityGeometry {
     MeshBounds missile{};
     MeshBounds mine{};
     std::vector<ioj::settings::FighterLaunchPoint> fighter_launch_points{};
-    float fighter_fire_point_distance{};
+    float fighter_fire_point_distance{0.0f};
     AttachmentTransform player_body{};
     AttachmentTransform player_left_socket{};
     AttachmentTransform player_middle_socket{};

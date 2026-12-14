@@ -21,7 +21,7 @@ struct LevelCameraDefinition {
 
     std::vector<ioj::levels::EntityId> target_entity_ids{};
     Vector3f offset_direction{};
-    double distance{};
+    double distance{0.0};
 };
 } // namespace ioj::levels
 namespace ioj::s7 {

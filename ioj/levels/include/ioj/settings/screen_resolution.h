@@ -13,8 +13,8 @@ namespace ioj {
 struct ScreenResolution {
     bool operator==(ScreenResolution const&) const = default;
 
-    std::int32_t width{};
-    std::int32_t height{};
+    std::int32_t width{0};
+    std::int32_t height{0};
 };
 } // namespace ioj
 namespace ioj::s7 {
