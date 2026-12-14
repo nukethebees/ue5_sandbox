@@ -53,7 +53,7 @@ auto const& ref = copy;
 auto [x, y] = ref;
 ```
 
-**Ordinary builds.** `IOJ_POLICY=AUTO` enables enforcement when the compiler supports it. Use `ON` to require it or `OFF` to disable it. The ioj targets enable `-Wioj-policy`. Architecture violations are errors by default. To collect them as warnings during a build, configure with `-DIOJ_POLICY_WARNINGS_AS_ERRORS=OFF`. Simulation diagnostics are warnings in both modes.
+**Ordinary builds.** `IOJ_POLICY=AUTO` enables enforcement when the compiler supports it. Use `ON` to require it or `OFF` to disable it. The ioj targets enable `-Wioj-policy`. Architecture violations are errors by default. To collect them as warnings during a build, configure with `-DIOJ_POLICY_WARNINGS_AS_ERRORS=OFF`. Simulation diagnostics follow the target's warnings-as-errors setting, which is on by default.
 
 ```powershell
 cmake --preset ioj -DIOJ_POLICY=ON

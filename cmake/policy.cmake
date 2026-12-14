@@ -15,7 +15,7 @@ if(IOJ_POLICY STREQUAL "OFF")
   return()
 endif()
 
-set(policy_activation "-Xclang -add-plugin -Xclang ioj-policy -Wioj-policy -Wno-error=ioj-simulation")
+set(policy_activation "-Xclang -add-plugin -Xclang ioj-policy -Wioj-policy")
 set(policy_argument "-Xclang -plugin-arg-ioj-policy -Xclang")
 function(ioj_probe_policy)
   set(probes "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tests/ioj_policy")

@@ -231,11 +231,14 @@ class CompilerIntegrationTests(PolicyTest):
         self.audit("struct Flags { bool field; }; // NOLINT\n",
                    [("input.cpp", 1, "ioj-bool-member")])
 
-    def test_simulation_warning_under_werror(self):
+    def test_simulation_error_under_werror(self):
         self.source = self.ioj / "simulation" / "input.cpp"
         self.source.parent.mkdir()
-        self.audit("int count();\nvoid f() { for (int i=0; i<count(); ++i) {} }\n",
-                   [("input.cpp", 2, "ioj-loop-condition-call")], ["-Werror"])
+        self.source.write_text("int count();\nvoid f() { for (int i=0; i<count(); ++i) {} }\n",
+                               encoding="utf-8")
+        output, findings = self.compile(self.source, "-Werror")
+        self.assertEqual([(f.file.name, f.line, f.rule, f.severity) for f in findings],
+                         [("input.cpp", 2, "ioj-loop-condition-call", "error")], output)
 
     def test_scoped_diagnostic_pragma_at_macro_argument(self):
         self.audit(
