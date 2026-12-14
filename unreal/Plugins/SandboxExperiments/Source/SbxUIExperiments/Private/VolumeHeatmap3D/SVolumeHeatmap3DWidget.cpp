@@ -5,7 +5,19 @@
 #include "RHIGlobals.h"
 #include "Widgets/Images/SImage.h"
 
-#include "generated/SVolumeHeatmap3DWidget.slate.generated.h"
+namespace SlateGenerated {
+struct SVolumeHeatmap3DWidgetBuilder {
+    using ThisClass = ::SVolumeHeatmap3DWidget;
+
+    explicit SVolumeHeatmap3DWidgetBuilder(ThisClass& self)
+        : self_{self} {}
+
+    auto BuildImage(auto&& brush) { return SAssignNew(self_.image_, SImage).Image(brush); }
+
+  private:
+    ThisClass& self_;
+};
+} // namespace SlateGenerated
 
 DEFINE_LOG_CATEGORY_STATIC(LogVolumeHeatmap3DWidget, Log, All);
 

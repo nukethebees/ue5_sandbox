@@ -18,9 +18,6 @@
 
   (module sandbox-types "lispb/schema/types.lispb" :imports (common-scalars))
 
-  (module widget-patterns
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/Experiments/Patterns.lispb")
-
   (module compiler-ir-schema "ioj/lispb/schema/compiler_ir.lispb"
     :imports (serialized-values packed-flags))
 

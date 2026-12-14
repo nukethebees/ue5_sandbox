@@ -8,8 +8,39 @@
 #include "Widgets/Text/STextBlock.h"
 
 #include <utility>
+namespace SlateGenerated {
+struct USlateDslSmokeWidgetBuilder {
+    using ThisClass = ::USlateDslSmokeWidget;
 
-#include "generated/USlateDslSmokeWidget.slate.generated.h"
+    explicit USlateDslSmokeWidgetBuilder(ThisClass& self)
+        : self_{self} {}
+
+    auto RebuildWidget(auto&& on_value_changed) {
+        return SNew(SVerticalBox) +
+               SandboxUI::Slate::vbox_auto_slot(FMargin{
+                   8.0f, 8.0f, 8.0f, 4.0f})[SNew(STextBlock)
+                                                .Text(FText::FromString(TEXT(
+                                                    "This widget was generated from Slate DSL")))] +
+               SandboxUI::Slate::vbox_auto_slot(FMargin{
+                   8.0f, 4.0f})[SNew(SSpinBox<int32>)
+                                    .MinValue(0.0)
+                                    .MaxValue(100.0)
+                                    .Value(5.0)
+                                    .OnValueChanged_Lambda(std::forward<decltype(on_value_changed)>(
+                                        on_value_changed))] +
+               SandboxUI::Slate::vbox_auto_slot(FMargin{
+                   8.0f,
+                   4.0f,
+                   8.0f,
+                   8.0f})[SNew(SButton)
+                              .Text(FText::FromString(TEXT("Invoke private UObject callback")))
+                              .OnClicked_UObject(&self_, &ThisClass::handle_clicked)];
+    }
+
+  private:
+    ThisClass& self_;
+};
+} // namespace SlateGenerated
 
 DEFINE_LOG_CATEGORY_STATIC(LogSlateDslSmokeWidget, Log, All);
 

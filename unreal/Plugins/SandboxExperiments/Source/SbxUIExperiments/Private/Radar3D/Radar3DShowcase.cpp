@@ -14,8 +14,61 @@
 #include "Widgets/SExperimentPanel.h"
 
 #include <utility>
+namespace SlateGenerated {
+struct URadar3DShowcaseBuilder {
+    using ThisClass = ::URadar3DShowcase;
 
-#include "generated/URadar3DShowcase.slate.generated.h"
+    explicit URadar3DShowcaseBuilder(ThisClass& self)
+        : self_{self} {}
+
+    auto BuildRadarWidget() { return SNew(SRadarWidget); }
+
+    auto RebuildWidget(auto&& on_value_changed, auto&& radar_widget) {
+        return SNew(SExperimentPanel)
+            .Title(NSLOCTEXT("Radar3D", "Title", "RDG 3D Radar Experiment"))
+            .Description(NSLOCTEXT("Radar3D",
+                                   "Description",
+                                   "Synthetic CPU contacts are rendered by RDG into one offscreen "
+                                   "texture and displayed by Slate."))
+            .Controls()
+                [SNew(SVerticalBox) +
+                 SandboxUI::Slate::vbox_auto_slot(FMargin{0.0f, 0.0f, 0.0f, 10.0f})
+                     [SNew(SLabeledRow)
+                          .Label(NSLOCTEXT("Radar3D", "ContactCount", "Contacts"))
+                          .ContentHAlign(HAlign_Left)
+                              [SNew(SSpinBox<int32>)
+                                   .MinValue(1.0)
+                                   .MaxValue(512.0)
+                                   .MinSliderValue(1.0)
+                                   .MaxSliderValue(512.0)
+                                   .Delta(1.0)
+                                   .MinDesiredWidth(120.0f)
+                                   .Value(5.0)
+                                   .OnValueChanged_Lambda(std::forward<decltype(on_value_changed)>(
+                                       on_value_changed))]] +
+                 SandboxUI::Slate::vbox_auto_slot()
+                     [SNew(SExperimentBenchmark)
+                          .ButtonText(
+                              NSLOCTEXT("Radar3D", "RunBenchmark", "Benchmark RDG contact scaling"))
+                          .ToolTipText(NSLOCTEXT(
+                              "Radar3D",
+                              "RunBenchmarkTooltip",
+                              "Runs a short 512x512 benchmark at 32, 128, 256, and 512 contacts."))
+                          .OnClicked_UObject(&self_, &ThisClass::run_benchmark)
+                          .Output()[SAssignNew(self_.benchmark_output_, SMultiLineEditableTextBox)
+                                        .IsReadOnly(true)
+                                        .Text(NSLOCTEXT("Radar3D",
+                                                        "BenchmarkInstructions",
+                                                        "Results appear here. The CLI writes the "
+                                                        "same stages to CSV."))]]]
+            .Preview()[SNew(SBox).WidthOverride(512.0f).HeightOverride(
+                512.0f)[std::forward<decltype(radar_widget)>(radar_widget)]];
+    }
+
+  private:
+    ThisClass& self_;
+};
+} // namespace SlateGenerated
 
 URadar3DShowcase::URadar3DShowcase() {
     TabDisplayName = NSLOCTEXT("Radar3D", "ShowcaseTabName", "RDG 3D Radar Experiment");
@@ -57,7 +110,8 @@ void URadar3DShowcase::populate_frame(int32 const contact_count) {
         for (int32 index{0}; index < non_player_count; ++index) {
             auto const flag_variant{index % 9};
             auto const selected{flag_variant == 0 || flag_variant == 3};
-            auto const flags{selected ? ioj::ui::radar::ContactFlags::Selected : ioj::ui::radar::ContactFlags::None};
+            auto const flags{selected ? ioj::ui::radar::ContactFlags::Selected
+                                      : ioj::ui::radar::ContactFlags::None};
             if (selected != selected_pass) {
                 continue;
             }
@@ -93,7 +147,8 @@ void URadar3DShowcase::populate_frame(int32 const contact_count) {
         .radar_position = {},
         .size_scale = 1.0f,
         .packed_color = pack_radar_color({1.0f, 0.72f, 0.18f, 1.0f}),
-        .packed_glyph_and_flags = ioj::ui::radar::pack_display(ioj::ui::radar::Glyph::Player, ioj::ui::radar::ContactFlags::None),
+        .packed_glyph_and_flags = ioj::ui::radar::pack_display(ioj::ui::radar::Glyph::Player,
+                                                               ioj::ui::radar::ContactFlags::None),
     });
     radar_frame_store_->publish();
 }

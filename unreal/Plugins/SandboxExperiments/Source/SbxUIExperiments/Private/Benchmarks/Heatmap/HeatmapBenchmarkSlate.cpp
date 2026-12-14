@@ -8,8 +8,6 @@
 #include <span>
 #include <vector>
 
-#include "generated/HeatmapBenchmark.slate.generated.h"
-
 namespace {
 auto make_slate_grid(TConstArrayView<float> const values, int32 const resolution) -> FHeatmapGrid {
     FHeatmapGrid grid{.columns = resolution, .rows = resolution};
@@ -47,7 +45,7 @@ void benchmark_slate_heatmap(TConstArrayView<float> const values,
     style.desired_size = {512.0f, 512.0f};
     style.chart_padding = FMargin{0.0f};
     style.show_axes = false;
-    auto widget{SlateGenerated::HeatmapBenchmark::BuildHeatmap(style)};
+    auto widget{SNew(SHeatmap2D).Style(style)};
     std::vector<ioj::ui::heatmap_2d::ColorStop> color_stops;
     color_stops.reserve(static_cast<std::size_t>(style.color_stops.Num()));
     for (auto const& stop : style.color_stops) {

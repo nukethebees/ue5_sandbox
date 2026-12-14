@@ -6,7 +6,19 @@
 #include "RHIGlobals.h"
 #include "Widgets/Images/SImage.h"
 
-#include "generated/SScatter3DWidget.slate.generated.h"
+namespace SlateGenerated {
+struct SScatter3DWidgetBuilder {
+    using ThisClass = ::SScatter3DWidget;
+
+    explicit SScatter3DWidgetBuilder(ThisClass& self)
+        : self_{self} {}
+
+    auto BuildImage(auto&& brush) { return SAssignNew(self_.image_, SImage).Image(brush); }
+
+  private:
+    ThisClass& self_;
+};
+} // namespace SlateGenerated
 
 DEFINE_LOG_CATEGORY_STATIC(LogScatter3DWidget, Log, All);
 

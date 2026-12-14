@@ -10,7 +10,19 @@
 #include "RHIGlobals.h"
 #include "Widgets/Images/SImage.h"
 
-#include "generated/UHeatmapRDGWidget.slate.generated.h"
+namespace SlateGenerated {
+struct UHeatmapRDGWidgetBuilder {
+    using ThisClass = ::UHeatmapRDGWidget;
+
+    explicit UHeatmapRDGWidgetBuilder(ThisClass& self)
+        : self_{self} {}
+
+    auto BuildImage(auto&& brush) { return SAssignNew(self_.image_, SImage).Image(brush); }
+
+  private:
+    ThisClass& self_;
+};
+} // namespace SlateGenerated
 
 DEFINE_LOG_CATEGORY_STATIC(LogHeatmapRDGWidget, Log, All);
 

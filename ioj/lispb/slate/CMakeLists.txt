@@ -42,7 +42,7 @@ add_test(NAME SlateGeneratedCompileSmoke COMMAND slate-generated-compile-tests)
 set_tests_properties(SlateGeneratedCompileSmoke PROPERTIES LABELS "unit;all;ioj;codegen")
 
 set(slate_code_modules
-  slate-core-widgets slate-ui-showcase slate-heatmap-benchmark slate-experiment-widgets slate-radar slate-heatmap-rdg slate-scatter slate-smoke slate-volume-heatmap slate-level-select
+  slate-core-widgets slate-ui-showcase slate-experiment-widgets slate-level-select
 )
 lispb_add_manifest_target(generate-slate-code compile ${slate_code_modules})
 lispb_add_manifest_target(check-generated-slate-code check ${slate_code_modules})
