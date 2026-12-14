@@ -325,10 +325,6 @@ class PackedEmitter : public CppIRBuilder {
                                        {type_reference(descriptor_type(field))},
                                        {source}));
     }
-    auto insert(std::string const& field, Expr target, Expr source) -> Expr {
-        return external_template_call(
-            "ioj::packed_insert", "ioj/packed_value.h", {descriptor_type(field)}, {target, source});
-    }
     auto pack(std::string const& field, Expr source) -> Expr {
         return external_template_call(
             "ioj::packed_pack", "ioj/packed_value.h", {descriptor_type(field)}, {source});
