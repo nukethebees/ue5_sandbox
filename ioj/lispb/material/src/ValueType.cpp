@@ -2,13 +2,14 @@
 #include <material_gen/material_type_rules.h>
 
 #include <cstddef>
+#include <optional>
 
 namespace material_synth {
 
 auto promote_value_types(lispb::LanguageKeyword const left, lispb::LanguageKeyword const right)
-    -> lispb::LanguageKeyword {
+    -> std::optional<lispb::LanguageKeyword> {
     if (!lispb::is_material_numeric_type(left) || !lispb::is_material_numeric_type(right)) {
-        return lispb::LanguageKeyword::invalid;
+        return std::nullopt;
     }
     if (left == right) {
         return left;
@@ -19,7 +20,7 @@ auto promote_value_types(lispb::LanguageKeyword const left, lispb::LanguageKeywo
     if (right == lispb::LanguageKeyword::float_) {
         return left;
     }
-    return lispb::LanguageKeyword::invalid;
+    return std::nullopt;
 }
 
 auto component_count(lispb::LanguageKeyword const type) -> std::size_t {

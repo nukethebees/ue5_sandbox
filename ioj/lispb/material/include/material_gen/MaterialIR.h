@@ -3,11 +3,11 @@
 #include <lispb/indices.h>
 #include <material_gen/Diagnostic.h>
 #include <material_gen/MaterialSettings.h>
-#include <material_gen/NamedNodes.h>
 #include <material_gen/Nodes.h>
 #include <material_gen/OutputNodes.h>
 #include <material_gen/Parameters.h>
 
+#include <expected>
 #include <string_view>
 #include <vector>
 namespace lispb {
@@ -25,7 +25,6 @@ struct MaterialIR {
     MaterialSettings settings;
     Parameters parameters;
     Nodes nodes;
-    NamedNodes bindings;
     OutputNodes outputs;
     std::vector<lispb::StringId> texture_dependencies;
 
@@ -33,6 +32,6 @@ struct MaterialIR {
     auto intern(std::string_view value) -> lispb::StringId;
 };
 
-auto validate(MaterialIR const& material) -> std::vector<Diagnostic>;
+auto validate(MaterialIR const& material) -> std::expected<void, Diagnostic>;
 
 }

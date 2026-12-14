@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <iterator>
@@ -110,11 +111,11 @@ auto analyze_material(lispb::Syntax& syntax,
                       lispb::FormId const declaration,
                       ProjectResolver& resolver,
                       material_synth::MaterialIR& material)
-    -> std::vector<material_synth::Diagnostic> {
-    auto diagnostics{material_synth::analyze_declaration(
+    -> std::expected<void, material_synth::Diagnostic> {
+    auto analysis{material_synth::analyze_declaration(
         syntax, source, declaration, {&resolver, resolve_texture}, material)};
-    if (!diagnostics.empty()) {
-        return diagnostics;
+    if (!analysis) {
+        return analysis;
     }
 
     auto const& nodes{material.nodes};
@@ -125,13 +126,14 @@ auto analyze_material(lispb::Syntax& syntax,
         auto const requested{material.text(nodes.shader_path(node))};
         if (!resolve_shader_include(resolver, requested)) {
             auto const span{nodes.span(node)};
-            diagnostics.push_back({std::string{material.text(span.path)},
-                                   span.line,
-                                   span.column,
-                                   std::format("unresolved shader include '{}'", requested)});
+            return std::unexpected{material_synth::Diagnostic{
+                std::string{material.text(span.path)},
+                span.line,
+                span.column,
+                std::format("unresolved shader include '{}'", requested)}};
         }
     }
-    return diagnostics;
+    return {};
 }
 
 } // namespace
@@ -142,7 +144,6 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
     auto const& settings{material.settings};
     auto const& parameters{material.parameters};
     auto const& nodes{material.nodes};
-    auto const& bindings{material.bindings};
     auto const& outputs{material.outputs};
     auto quoted = [&result](std::string_view const text) {
         result += '"';
@@ -254,11 +255,6 @@ auto lispb::dump_material_ir(material_synth::MaterialIR const& material) -> std:
         }
     }
 
-    for (auto const binding : bindings.handles()) {
-        write("binding {} node={}\n",
-              material.text(bindings.name[binding.value]),
-              bindings.node[binding.value].value);
-    }
     for (auto const output : outputs.handles()) {
         write("output {} node={}\n",
               to_serialized_string(outputs.kind[output.value]),
@@ -281,17 +277,13 @@ void lispb::analyze_material_declaration(lispb::Syntax& syntax,
     auto const project_root{fs::absolute(project_root_path).lexically_normal()};
     ProjectResolver resolver{.project_root = project_root};
     auto const analysis{analyze_material(syntax, source, declaration, resolver, material)};
-    if (!analysis.empty()) {
-        std::string diagnostics;
-        ioj::FormatWriter write{std::back_inserter(diagnostics)};
-        for (auto const& diagnostic : analysis) {
-            write("{}:{}:{}: error: {}\n",
-                  diagnostic.path,
-                  diagnostic.line,
-                  diagnostic.column,
-                  diagnostic.message);
-        }
-        throw std::runtime_error{diagnostics};
+    if (!analysis) {
+        auto const& diagnostic{analysis.error()};
+        throw std::runtime_error{std::format("{}:{}:{}: error: {}\n",
+                                             diagnostic.path,
+                                             diagnostic.line,
+                                             diagnostic.column,
+                                             diagnostic.message)};
     }
 
     result.dependencies.push_back(input);

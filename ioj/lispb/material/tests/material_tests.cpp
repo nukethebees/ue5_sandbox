@@ -13,7 +13,6 @@
 #include <material_gen/Diagnostic.h>
 #include <material_gen/Indices.h>
 #include <material_gen/MaterialIR.h>
-#include <material_gen/NamedNodes.h>
 #include <material_gen/NodeKind.h>
 #include <material_gen/Nodes.h>
 #include <material_gen/Parameters.h>
@@ -26,6 +25,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -61,16 +61,17 @@ struct AnalyzedMaterial {
         auto const file{sources.add(path, source)};
         auto const forms{syntax.forms(lispb::expand_source(syntax, file))};
         if (forms.size() != 1) {
-            ADD_FAILURE() << "expected one expanded material declaration";
+            status = std::unexpected{
+                Diagnostic{std::string{path}, 1, 1, "expected one expanded material declaration"}};
+            ADD_FAILURE() << status.error().message;
             return;
         }
-        diagnostics =
-            analyze_declaration(syntax, file, forms.front(), {nullptr, resolve}, material);
+        status = analyze_declaration(syntax, file, forms.front(), {nullptr, resolve}, material);
     }
 
     lispb::Strings strings;
     MaterialIR material{strings};
-    std::vector<Diagnostic> diagnostics;
+    std::expected<void, Diagnostic> status;
 };
 
 auto read(std::filesystem::path const& path) -> std::string {
@@ -88,7 +89,7 @@ TEST(MaterialFrontend, LowersUiGlowGoldenSourceWithStableHandles) {
     std::filesystem::path const source_path{
         "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"};
     AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
-    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    ASSERT_TRUE(result.status.has_value()) << result.status.error().message;
     auto const& material{result.material};
     auto const node_handles{material.nodes.handles()};
     EXPECT_EQ(material.text(material.settings.name), "M_UiGlowComposite");
@@ -121,7 +122,7 @@ TEST(MaterialFrontend, LowersVertexColourForProceduralRendererMaterials) {
         "(blend additive) (shading unlit) "
         "(usage particle-sprites) "
         "(emissive `(swizzle (vertex-color) rgb)))"};
-    ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
+    ASSERT_TRUE(analysis.status.has_value()) << analysis.status.error().message;
     auto const& material{analysis.material};
     auto const node_handles{material.nodes.handles()};
     auto const vertex_colour{std::ranges::find_if(node_handles, [&](NodeHandle node) {
@@ -137,7 +138,7 @@ TEST(CompiledMaterial, RoundTripsDeterministically) {
         "Plugins/SandboxUI/Source/SandboxUI/Private/materials/UiGlowComposite.lispb"};
     auto const source{read(source_path)};
     AnalyzedMaterial const analysis{source_path.generic_string(), source};
-    ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
+    ASSERT_TRUE(analysis.status.has_value()) << analysis.status.error().message;
     auto const source_bytes{
         std::span{reinterpret_cast<std::uint8_t const*>(source.data()), source.size()}};
     auto const relative_path{source_path.generic_string()};
@@ -167,13 +168,13 @@ TEST(CompiledMaterial, RejectsWrongVersionCorruptionAndTrailingData) {
         "source.scm",
         "(material M (asset \"/Game/Generated/Materials/M\") (domain ui) (blend additive) "
         "(emissive `(float3 1 1 1)))"};
-    ASSERT_TRUE(analysis.diagnostics.empty()) << analysis.diagnostics.front().message;
+    ASSERT_TRUE(analysis.status.has_value()) << analysis.status.error().message;
     auto artifact{serialize(analysis.material,
                             "source.scm",
                             "0000000000000000000000000000000000000000000000000000000000000000")};
     ASSERT_TRUE(artifact.has_value());
     auto wrong_version{*artifact};
-    wrong_version[8] = 6;
+    wrong_version[8] = 7;
     auto const rejected{deserialize(wrong_version)};
     ASSERT_FALSE(rejected);
     EXPECT_EQ(rejected.error(), "unsupported MaterialGen artifact version");
@@ -190,7 +191,7 @@ TEST(MaterialFrontend, LowersWorldSurfaceSettingsInstanceDataAndOpacity) {
     auto const module{project.find_module("world-soft-target-material")};
     ASSERT_TRUE(module.has_value());
     AnalyzedMaterial const result{source_path.generic_string(), compiler.expand(project, *module)};
-    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    ASSERT_TRUE(result.status.has_value()) << result.status.error().message;
     auto const& material{result.material};
     auto const node_handles{material.nodes.handles()};
     EXPECT_EQ(material.settings.domain, lispb::LanguageKeyword::surface);
@@ -273,27 +274,25 @@ TEST(MaterialFrontend, LowersTimeTrigDynamicVectorsAndNaryArithmetic) {
   (let tint `(float3 pulse offset 1.0))
   (emissive `(* tint Intensity 1.0 1.0))))"};
     AnalyzedMaterial const result{"pulse.scm", source};
-    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    ASSERT_TRUE(result.status.has_value()) << result.status.error().message;
     auto const& material{result.material};
 
-    auto const binding_ids{material.bindings.handles()};
-    auto const find_binding{[&](std::string_view const name) -> NodeHandle {
-        auto const binding{std::ranges::find_if(binding_ids, [&](NamedNodeId candidate) {
-            return material.text(material.bindings.name[candidate.value]) == name;
-        })};
-        EXPECT_NE(binding, binding_ids.end());
-        return material.bindings.node[(*binding).value];
-    }};
-
-    EXPECT_EQ(material.nodes.kind(find_binding("phase")), NodeKind::multiply);
-    EXPECT_EQ(material.nodes.kind(find_binding("pulse")), NodeKind::multiply);
-    EXPECT_EQ(material.nodes.kind(find_binding("offset")), NodeKind::cosine);
-    EXPECT_EQ(material.nodes.kind(find_binding("tint")), NodeKind::vector_constructor);
-    EXPECT_GT(node_count(material, NodeKind::time), 0);
-    EXPECT_GT(node_count(material, NodeKind::sine), 0);
     auto const emissive{material.outputs.node.front()};
     EXPECT_EQ(material.nodes.kind(emissive), NodeKind::multiply);
-    EXPECT_EQ(material.nodes.inputs(emissive).size(), 4);
+    auto const emissive_inputs{material.nodes.inputs(emissive)};
+    ASSERT_EQ(emissive_inputs.size(), 4);
+    auto const tint{emissive_inputs.front()};
+    ASSERT_EQ(material.nodes.kind(tint), NodeKind::vector_constructor);
+    auto const tint_inputs{material.nodes.inputs(tint)};
+    ASSERT_EQ(tint_inputs.size(), 3);
+    EXPECT_EQ(material.nodes.kind(tint_inputs[0]), NodeKind::multiply);
+    auto const offset{tint_inputs[1]};
+    ASSERT_EQ(material.nodes.kind(offset), NodeKind::cosine);
+    auto const offset_inputs{material.nodes.inputs(offset)};
+    ASSERT_EQ(offset_inputs.size(), 1);
+    EXPECT_EQ(material.nodes.kind(offset_inputs.front()), NodeKind::multiply);
+    EXPECT_GT(node_count(material, NodeKind::time), 0);
+    EXPECT_GT(node_count(material, NodeKind::sine), 0);
 }
 
 TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
@@ -315,19 +314,15 @@ TEST(MaterialFrontend, SupportsEveryNumericExpressionAndPropagatesTypes) {
   (emissive `(custom float3 ((Value float3 clipped) (Pixels float4 sampled))
               "return Value + Pixels.rgb * 0;"))))"};
     AnalyzedMaterial const result{"forms.scm", source};
-    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    ASSERT_TRUE(result.status.has_value()) << result.status.error().message;
     auto const& material{result.material};
     EXPECT_EQ(material.nodes.type(NodeHandle{2}), lispb::LanguageKeyword::float2);
     EXPECT_EQ(material.nodes.type(NodeHandle{3}), lispb::LanguageKeyword::float3);
     EXPECT_EQ(material.nodes.type(NodeHandle{4}), lispb::LanguageKeyword::float4);
-    auto const binding_ids{material.bindings.handles()};
-    auto const sampled{std::ranges::find_if(binding_ids, [&](NamedNodeId binding) {
-        return material.text(material.bindings.name[binding.value]) == "sampled";
-    })};
-    ASSERT_NE(sampled, binding_ids.end());
-    EXPECT_EQ(material.nodes.kind(material.bindings.node[(*sampled).value]), NodeKind::sample);
-    EXPECT_EQ(material.nodes.type(material.bindings.node[(*sampled).value]),
-              lispb::LanguageKeyword::float4);
+    auto const inputs{material.nodes.inputs(material.outputs.node.front())};
+    ASSERT_EQ(inputs.size(), 2);
+    EXPECT_EQ(material.nodes.kind(inputs[1]), NodeKind::sample);
+    EXPECT_EQ(material.nodes.type(inputs[1]), lispb::LanguageKeyword::float4);
 }
 
 TEST(MaterialFrontend, DirectEvaluatedAndMacroNumericConstantsAgree) {
@@ -343,21 +338,25 @@ TEST(MaterialFrontend, DirectEvaluatedAndMacroNumericConstantsAgree) {
   (emissive `(float3 direct evaluated generated)))
 )"};
     AnalyzedMaterial const result{"numbers.lispb", source};
-    ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+    ASSERT_TRUE(result.status.has_value()) << result.status.error().message;
     auto const& material{result.material};
-    ASSERT_EQ(material.bindings.node.size(), 4u);
-    for (auto const node : std::span{material.bindings.node}.first(3)) {
+    auto const components{material.nodes.inputs(material.outputs.node.front())};
+    ASSERT_EQ(components.size(), 3);
+    for (auto const node : components) {
         ASSERT_EQ(material.nodes.kind(node), NodeKind::constant);
         EXPECT_EQ(material.nodes.constant(node, 0), 16777216.);
     }
 
-    auto const vector{material.bindings.node.back()};
-    ASSERT_EQ(material.nodes.kind(vector), NodeKind::constant);
-    EXPECT_EQ(material.nodes.type(vector), lispb::LanguageKeyword::float4);
-    EXPECT_EQ(material.nodes.constant(vector, 0), 10.);
-    EXPECT_EQ(material.nodes.constant(vector, 1), -2.);
-    EXPECT_EQ(material.nodes.constant(vector, 2), 100.);
-    EXPECT_EQ(material.nodes.constant(vector, 3), 16777217.);
+    auto const handles{material.nodes.handles()};
+    auto const vector{std::ranges::find_if(handles, [&](NodeHandle node) {
+        return material.nodes.kind(node) == NodeKind::constant &&
+               material.nodes.type(node) == lispb::LanguageKeyword::float4;
+    })};
+    ASSERT_NE(vector, handles.end());
+    EXPECT_EQ(material.nodes.constant(*vector, 0), 10.);
+    EXPECT_EQ(material.nodes.constant(*vector, 1), -2.);
+    EXPECT_EQ(material.nodes.constant(*vector, 2), 100.);
+    EXPECT_EQ(material.nodes.constant(*vector, 3), 16777217.);
 }
 
 TEST(MaterialFrontend, RejectsInvalidNumericLiteralsInsideQuotedExpressions) {
@@ -385,7 +384,7 @@ TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderL
           experiments / "TacticalScan.lispb"}) {
         SCOPED_TRACE(source_path.generic_string());
         AnalyzedMaterial const result{source_path.generic_string(), read(source_path)};
-        ASSERT_TRUE(result.diagnostics.empty()) << result.diagnostics.front().message;
+        ASSERT_TRUE(result.status.has_value()) << result.status.error().message;
         auto const& material{result.material};
         EXPECT_TRUE(material.settings.flags.adopt_existing());
 
@@ -403,7 +402,7 @@ TEST(MaterialFrontend, LowersMigratedMaterialsToNativeScaffoldingAndTypedShaderL
         } else if (name == "ConstructionSpawn.lispb") {
             EXPECT_EQ(material.settings.blend_mode, lispb::LanguageKeyword::masked);
             EXPECT_GT(node_count(material, NodeKind::transform_position), 0);
-            EXPECT_TRUE(std::ranges::any_of(material.outputs.handles(), [&](NamedNodeId output) {
+            EXPECT_TRUE(std::ranges::any_of(material.outputs.handles(), [&](OutputId output) {
                 return material.outputs.kind[output.value] == lispb::LanguageKeyword::opacity_mask;
             }));
         } else if (name == "TacticalScan.lispb") {
@@ -423,15 +422,15 @@ TEST(MaterialIR, RejectsForgedForwardHandlesAndMalformedNodes) {
                        {},
                        std::array{NodeHandle{1}, NodeHandle{1}});
     material.outputs.append(lispb::LanguageKeyword::emissive, {0}, {});
-    EXPECT_FALSE(validate(material).empty());
+    EXPECT_FALSE(validate(material).has_value());
 }
 
 class MaterialFrontendFailure : public testing::TestWithParam<std::string_view> {};
 
 TEST_P(MaterialFrontendFailure, RejectsInvalidSource) {
     AnalyzedMaterial const result{"invalid.scm", GetParam()};
-    ASSERT_FALSE(result.diagnostics.empty());
-    auto const& diagnostic{result.diagnostics.front()};
+    ASSERT_FALSE(result.status.has_value());
+    auto const& diagnostic{result.status.error()};
     if (!diagnostic.path.empty()) {
         EXPECT_EQ(diagnostic.path, "invalid.scm");
     }
