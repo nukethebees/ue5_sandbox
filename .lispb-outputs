@@ -242,7 +242,7 @@ ioj/simulation/include/ioj/sim/fighters/navigation_counters.h	ioj-simulation-mod
 ioj/simulation/include/ioj/sim/fighters/navigation_records.h	ioj-simulation-model ioj_fighters_navigation_records	sandbox-code
 ioj/simulation/include/ioj/sim/fighters/phase_interface.h	facades fighters_phase_interface	sandbox-code
 ioj/simulation/include/ioj/sim/index_span.h	ioj-simulation-model ioj_index_span	sandbox-code
-ioj/simulation/include/ioj/sim/lasers/laser_entities.h	batch-game lasers_soa_entities	sandbox-code
+ioj/simulation/include/ioj/sim/lasers/laser_instances.h	batch-game lasers_soa_instances	sandbox-code
 ioj/simulation/include/ioj/sim/lasers/laser_spawn_requests.h	batch-game lasers_soa_spawn_requests	sandbox-code
 ioj/simulation/include/ioj/sim/lasers/phase_interface.h	facades lasers_phase_interface	sandbox-code
 ioj/simulation/include/ioj/sim/levels/change_points_events.h	level-definition level_runtime_events_change_points_events	sandbox-code

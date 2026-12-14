@@ -46,8 +46,8 @@ class ResolutionCommitInterface {
     ResolutionCommitInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void cleanup_entities(ResolutionCommitInputs const inputs) {
-        simulation_.cleanup_entities(inputs);
+    void cleanup_instances(ResolutionCommitInputs const inputs) {
+        simulation_.cleanup_instances(inputs);
     }
 
     void finish_action() { simulation_.finish_action(); }

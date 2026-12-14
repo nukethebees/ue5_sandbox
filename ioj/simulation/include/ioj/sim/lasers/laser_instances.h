@@ -18,7 +18,7 @@
 #include <cstdint>
 
 namespace ioj::sim::lasers {
-namespace laser_entities {
+namespace laser_instances {
 struct Schema;
 struct View;
 struct ConstView;
@@ -124,7 +124,7 @@ struct CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
-} // namespace laser_entities
+} // namespace laser_instances
 
 /* **************************************** */
 // Owner
@@ -139,10 +139,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // instigator_ids: EntityId
 // initial_lifetimes: float
 // spawn_times: float
-struct LaserEntities
+struct LaserInstances
     : soa_storage_detail::OwnerRowOperations<
-          LaserEntities,
-          soa::Owner<laser_entities::CompactView, laser_entities::CompactConstView>> {
+          LaserInstances,
+          soa::Owner<laser_instances::CompactView, laser_instances::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim::lasers
