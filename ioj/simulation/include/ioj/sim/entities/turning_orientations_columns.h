@@ -14,7 +14,7 @@
 #include <cstddef>
 
 namespace ioj::sim {
-namespace fixed_orientations_table {
+namespace turning_orientations_columns {
 struct Schema;
 struct View;
 struct ConstView;
@@ -27,12 +27,16 @@ using soa_storage_detail::ColumnReceiver;
 // Columns
 /* **************************************** */
 using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<quaternion4fs::Schema>>;
+    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
+                                      soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
+                                      float>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_orientations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_current(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto view_desired(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto fractions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -50,17 +54,28 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t orientations_xs_column{0ULL};
-    static constexpr std::size_t orientations_ys_column{1ULL};
-    static constexpr std::size_t orientations_zs_column{2ULL};
-    static constexpr std::size_t orientations_ws_column{3ULL};
+    static constexpr std::size_t current_xs_column{0ULL};
+    static constexpr std::size_t current_ys_column{1ULL};
+    static constexpr std::size_t current_zs_column{2ULL};
+    static constexpr std::size_t current_ws_column{3ULL};
+    static constexpr std::size_t desired_xs_column{4ULL};
+    static constexpr std::size_t desired_ys_column{5ULL};
+    static constexpr std::size_t desired_zs_column{6ULL};
+    static constexpr std::size_t desired_ws_column{7ULL};
+    static constexpr std::size_t fractions_column{8ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& orientations_view{source.view_orientations()};
-        return func(orientations_view.xs(),
-                    orientations_view.ys(),
-                    orientations_view.zs(),
-                    orientations_view.ws());
+        auto const& current_view{source.view_current()};
+        auto const& desired_view{source.view_desired()};
+        return func(current_view.xs(),
+                    current_view.ys(),
+                    current_view.zs(),
+                    current_view.ws(),
+                    desired_view.xs(),
+                    desired_view.ys(),
+                    desired_view.zs(),
+                    desired_view.ws(),
+                    source.fractions());
     }
 };
 
@@ -78,18 +93,20 @@ struct CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
-} // namespace fixed_orientations_table
+} // namespace turning_orientations_columns
 
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (1 logical, 4 physical):
-// orientations: ioj::Quaternion4f (4 x float)
-struct FixedOrientationsTable
+// Columns (3 logical, 9 physical):
+// current: ioj::Quaternion4f (4 x float)
+// desired: ioj::Quaternion4f (4 x float)
+// fractions: float
+struct TurningOrientationsColumns
     : soa_storage_detail::OwnerRowOperations<
-          FixedOrientationsTable,
-          soa::Owner<fixed_orientations_table::CompactView,
-                     fixed_orientations_table::CompactConstView>> {
+          TurningOrientationsColumns,
+          soa::Owner<turning_orientations_columns::CompactView,
+                     turning_orientations_columns::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

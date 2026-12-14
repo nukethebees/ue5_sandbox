@@ -221,12 +221,12 @@ ioj/simulation/include/ioj/sim/entities/entity_death_info.h	ioj-entity-death-inf
 ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h	ioj-entity-death-info ioj_entity_frame_changes	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_history.h	ioj-entity-history ioj_entity_history	sandbox-code
 ioj/simulation/include/ioj/sim/entities/entity_life_state.h	ioj-entity-life-state ioj_entity_life_state	sandbox-code
-ioj/simulation/include/ioj/sim/entities/fixed_orientations_table.h	batch-game fixed_orientations_table	sandbox-code
+ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h	batch-game fixed_orientations_columns	sandbox-code
 ioj/simulation/include/ioj/sim/entities/health_table.h	batch-game health_table	sandbox-code
-ioj/simulation/include/ioj/sim/entities/motion_table.h	batch-game motion_table	sandbox-code
-ioj/simulation/include/ioj/sim/entities/stationary_locations_table.h	batch-game stationary_locations_table	sandbox-code
+ioj/simulation/include/ioj/sim/entities/motion_columns.h	batch-game motion_columns	sandbox-code
+ioj/simulation/include/ioj/sim/entities/stationary_locations_columns.h	batch-game stationary_locations_columns	sandbox-code
 ioj/simulation/include/ioj/sim/entities/team_table.h	batch-game team_table	sandbox-code
-ioj/simulation/include/ioj/sim/entities/turning_orientations_table.h	batch-game turning_orientations_table	sandbox-code
+ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h	batch-game turning_orientations_columns	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h	timer-types timer_state	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/expr_handle.h	expression-handles expression_expr_handle	sandbox-code
 ioj/simulation/include/ioj/sim/expressions/latch_handle.h	latch-types latch_handle	sandbox-code

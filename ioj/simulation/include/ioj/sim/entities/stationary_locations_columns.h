@@ -14,7 +14,7 @@
 #include <cstddef>
 
 namespace ioj::sim {
-namespace stationary_locations_table {
+namespace stationary_locations_columns {
 struct Schema;
 struct View;
 struct ConstView;
@@ -74,18 +74,18 @@ struct CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
-} // namespace stationary_locations_table
+} // namespace stationary_locations_columns
 
 /* **************************************** */
 // Owner
 /* **************************************** */
 // Columns (1 logical, 3 physical):
 // locations: Vector3f (3 x float)
-struct StationaryLocationsTable
+struct StationaryLocationsColumns
     : soa_storage_detail::OwnerRowOperations<
-          StationaryLocationsTable,
-          soa::Owner<stationary_locations_table::CompactView,
-                     stationary_locations_table::CompactConstView>> {
+          StationaryLocationsColumns,
+          soa::Owner<stationary_locations_columns::CompactView,
+                     stationary_locations_columns::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim

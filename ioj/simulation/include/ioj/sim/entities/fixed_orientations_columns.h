@@ -3,18 +3,18 @@
 
 #pragma once
 
+#include "ioj/quaternion4fs.h"
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
 #include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
 #include "ioj/soa/storage.h"
-#include "ioj/vectors3f.h"
 
 #include <cstddef>
 
 namespace ioj::sim {
-namespace motion_table {
+namespace fixed_orientations_columns {
 struct Schema;
 struct View;
 struct ConstView;
@@ -27,14 +27,12 @@ using soa_storage_detail::ColumnReceiver;
 // Columns
 /* **************************************** */
 using Columns =
-    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      soa_storage_detail::NestedColumn<vectors3f::Schema>>;
+    soa_storage_detail::SchemaColumns<soa_storage_detail::NestedColumn<quaternion4fs::Schema>>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto view_orientations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
 };
 
 /* **************************************** */
@@ -52,22 +50,17 @@ struct View
 // Layout
 /* **************************************** */
 struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
-    static constexpr std::size_t locations_xs_column{0ULL};
-    static constexpr std::size_t locations_ys_column{1ULL};
-    static constexpr std::size_t locations_zs_column{2ULL};
-    static constexpr std::size_t velocities_xs_column{3ULL};
-    static constexpr std::size_t velocities_ys_column{4ULL};
-    static constexpr std::size_t velocities_zs_column{5ULL};
+    static constexpr std::size_t orientations_xs_column{0ULL};
+    static constexpr std::size_t orientations_ys_column{1ULL};
+    static constexpr std::size_t orientations_zs_column{2ULL};
+    static constexpr std::size_t orientations_ws_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& velocities_view{source.view_velocities()};
-        return func(locations_view.xs(),
-                    locations_view.ys(),
-                    locations_view.zs(),
-                    velocities_view.xs(),
-                    velocities_view.ys(),
-                    velocities_view.zs());
+        auto const& orientations_view{source.view_orientations()};
+        return func(orientations_view.xs(),
+                    orientations_view.ys(),
+                    orientations_view.zs(),
+                    orientations_view.ws());
     }
 };
 
@@ -85,18 +78,18 @@ struct CompactView
 };
 static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
-} // namespace motion_table
+} // namespace fixed_orientations_columns
 
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (2 logical, 6 physical):
-// locations: Vector3f (3 x float)
-// velocities: Vector3f (3 x float)
-struct MotionTable
+// Columns (1 logical, 4 physical):
+// orientations: ioj::Quaternion4f (4 x float)
+struct FixedOrientationsColumns
     : soa_storage_detail::OwnerRowOperations<
-          MotionTable,
-          soa::Owner<motion_table::CompactView, motion_table::CompactConstView>> {
+          FixedOrientationsColumns,
+          soa::Owner<fixed_orientations_columns::CompactView,
+                     fixed_orientations_columns::CompactConstView>> {
     using implementation_type::implementation_type;
 };
 } // namespace ioj::sim
