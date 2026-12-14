@@ -17,7 +17,7 @@ auto IntegerVarintSchemas::append() -> DeclarationHandle {
     cpp_projection.push_back({});
     name.push_back({});
     source.push_back({});
-    encoding.push_back(IntegerVarintEncoding::unsigned_varint);
+    encoding.push_back(lispb::LanguageKeyword::unsigned_);
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::integer_varint) << 24) |
                              (index + 1)};
 }

@@ -47,9 +47,9 @@ class BitLayoutResolver {
             if (is_packed_projection(graph_, type) ||
                 definition.kind() == TypeDefinitionKind::tagged_union ||
                 (definition.kind() == TypeDefinitionKind::record &&
-                 defs_.records.layout[definition] == lispb::LayoutKind::packed) ||
+                 defs_.records.layout[definition] == lispb::LanguageKeyword::packed) ||
                 (definition.kind() == TypeDefinitionKind::union_type &&
-                 defs_.unions.layout[definition] == lispb::LayoutKind::packed)) {
+                 defs_.unions.layout[definition] == lispb::LanguageKeyword::packed)) {
                 fail("Packed projection has no fixed-width encoding", type);
             }
             return result;
@@ -74,9 +74,9 @@ class BitLayoutResolver {
         }
         auto const definition{graph_.definition(type)};
         if (bits > 64 && ((definition.kind() == TypeDefinitionKind::record &&
-                           defs_.records.layout[definition] == lispb::LayoutKind::native) ||
+                           defs_.records.layout[definition] == lispb::LanguageKeyword::native) ||
                           (definition.kind() == TypeDefinitionKind::union_type &&
-                           defs_.unions.layout[definition] == lispb::LayoutKind::native))) {
+                           defs_.unions.layout[definition] == lispb::LanguageKeyword::native))) {
             return result;
         }
         if (is_packed_projection(graph_, type) && definition.kind() == TypeDefinitionKind::record) {
@@ -426,8 +426,7 @@ class BitLayoutResolver {
         }
         auto const is_union{definition.kind() == TypeDefinitionKind::union_type};
         auto const msb{definition.kind() == TypeDefinitionKind::record &&
-                       defs_.records.bit_order[definition] ==
-                           lispb::PackedBitOrder::most_significant_first};
+                       defs_.records.bit_order[definition] == lispb::LanguageKeyword::msb_first};
         std::uint32_t cursor{};
         std::vector<BitPlacementId> direct;
         for (auto const child : children_of(type)) {
@@ -572,7 +571,7 @@ class BitLayoutResolver {
             switch (root_kind) {
                 case TypeDefinitionKind::fixed_point:
                     names.insert({"decoded_value", "set_decoded_value", "try_encode_value"});
-                    if (defs_.fixed_points.form[root_definition] == lispb::FixedPointForm::range) {
+                    if (defs_.fixed_points.form[root_definition] == lispb::LanguageKeyword::range) {
                         names.insert({"value_minimum", "value_maximum"});
                     } else {
                         names.insert("value_fractional_bits");
@@ -696,7 +695,7 @@ class BitLayoutResolver {
                     add_name(name);
                 }
                 if (defs_.fixed_points.form[graph_.definition(value.type)] ==
-                    lispb::FixedPointForm::range) {
+                    lispb::LanguageKeyword::range) {
                     add_name(value.path + "_minimum");
                     add_name(value.path + "_maximum");
                 } else {
@@ -962,10 +961,10 @@ auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     auto const definition{graph.definition(type)};
     auto const& definitions{graph.definitions()};
     if (definition.kind() == TypeDefinitionKind::record) {
-        return definitions.records.layout[definition] == lispb::LayoutKind::packed;
+        return definitions.records.layout[definition] == lispb::LanguageKeyword::packed;
     }
     if (definition.kind() == TypeDefinitionKind::union_type) {
-        return definitions.unions.layout[definition] == lispb::LayoutKind::packed;
+        return definitions.unions.layout[definition] == lispb::LanguageKeyword::packed;
     }
     return definition.kind() == TypeDefinitionKind::tagged_union ||
            definition.kind() == TypeDefinitionKind::integer_scalar ||

@@ -2,9 +2,9 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 
 #include <cstdint>
 #include <optional>
@@ -21,7 +21,7 @@ struct SoaMemberSchemas {
     void clear();
 
     Column<StringId> name;
-    Column<SoaMemberKind> kind;
+    Column<lispb::LanguageKeyword> kind;
     Column<TypeRefId> type;
     Column<std::optional<StringId>> equivalent_member;
     Column<std::uint8_t> equivalent_accessor;

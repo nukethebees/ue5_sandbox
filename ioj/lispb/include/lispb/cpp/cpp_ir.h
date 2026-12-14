@@ -2,7 +2,6 @@
 
 #include <ioj/enum_array.h>
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/block_id.h>
@@ -77,7 +76,6 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/record_definition.h>
 #include <lispb/cpp/record_id.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/record_view.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_id.h>
@@ -85,6 +83,7 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp/variable_flags.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 
 #include <array>
 #include <concepts>
@@ -191,16 +190,16 @@ class CppIR {
     auto static_assertion(StringId condition, StringId message) -> NodeId;
     auto static_assertion(Expr condition, StringId message = {}) -> NodeId;
     auto assertion(Expr condition) -> NodeId;
-    auto access(Access value = Access::public_,
+    auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::public_,
                 AccessIndentation indentation = AccessIndentation::outdented) -> NodeId;
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
     auto forward_declaration(StringId name,
-                             RecordKind kind = RecordKind::struct_,
+                             lispb::LanguageKeyword kind = lispb::LanguageKeyword::struct_,
                              TemplateId declaration = {},
                              StringId export_specifier = {}) -> NodeId;
     auto friend_declaration(std::span<StringId const> names,
-                            RecordKind kind = RecordKind::class_,
+                            lispb::LanguageKeyword kind = lispb::LanguageKeyword::class_,
                             TemplateId declaration = {}) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;

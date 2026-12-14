@@ -17,7 +17,7 @@ auto UnionSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
     cpp_projection.push_back({});
-    layout.push_back(LayoutKind::native);
+    layout.push_back(lispb::LanguageKeyword::native);
     bits.push_back({});
     name.push_back({});
     alternatives.push_back({});

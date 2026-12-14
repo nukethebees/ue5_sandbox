@@ -2,8 +2,8 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/setting_device.h>
 
 #include <optional>
 
@@ -24,7 +24,7 @@ struct SettingSchemas {
     Column<StringId> category;
     Column<std::optional<StringId>> packed_storage;
     Column<TypeRefId> value_type;
-    Column<SettingDevice> device;
+    Column<lispb::LanguageKeyword> device;
     Column<SettingControlId> control;
 };
 

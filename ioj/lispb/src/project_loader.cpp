@@ -1,9 +1,8 @@
 #include <lispb/project_loader.h>
 
 #include <lispb/indices.h>
-#include <lispb/path_base.h>
+#include <lispb/language_keyword.h>
 #include <lispb/project.h>
-#include <lispb/project_property.h>
 #include <lispb/rooted_path.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
@@ -39,7 +38,7 @@ class ProjectAnalyzer {
     auto output_path(lispb::FormId form, std::string_view purpose) -> RootedPath;
     lispb::Syntax& syntax_;
 };
-using P = ProjectProperty;
+using P = lispb::LanguageKeyword;
 
 ProjectAnalyzer::ProjectAnalyzer(lispb::Syntax& syntax)
     : syntax_{syntax} {}
@@ -56,7 +55,7 @@ auto ProjectAnalyzer::names(FormId const form, std::string_view const purpose)
     return result;
 }
 auto ProjectAnalyzer::output_path(FormId form, std::string_view purpose) -> RootedPath {
-    auto const base{try_parse_serialized_path_base(syntax_.head(form))};
+    auto const base{syntax_.head_keyword(form)};
     if (!syntax_.is_list(form) || syntax_.children(form).size() != 2 || !base) {
         syntax_.fail(form,
                      std::format("{} must be (project-path ...) or (build-path ...)", purpose));
@@ -79,9 +78,8 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
         syntax_.fail(span, "project must contain exactly one 'lispb-project' form");
     }
 
-    Fields const project_fields{syntax_, syntax_.forms(forms).front(), "lispb-project", 0};
-    project_fields.validate({P::language_version, P::project_root, P::unreal_project_root},
-                            {"module"});
+    Fields const project_fields{syntax_, syntax_.forms(forms).front(), LanguageKeyword::project, 0};
+    project_fields.validate(is_project_properties, is_project_declarations);
     auto const version{project_fields.required(P::language_version)};
     if (syntax_.evaluator().integer(version, "language version") != SignedMagnitude{2}) {
         syntax_.fail(version, "unsupported Lispb language version; expected 2");
@@ -100,15 +98,13 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
     std::optional<DiagnosticId> first_error;
     for (auto const declaration : project_fields.declarations()) {
         try {
-            auto const head{syntax_.head(declaration)};
-            Fields const fields{syntax_, declaration, head, 2};
-            fields.validate(
-                {P::types, P::imports, P::output_root, P::artifact, P::material_artifacts});
+            Fields const fields{syntax_, declaration, LanguageKeyword::module, 2};
+            fields.validate(is_project_module_properties);
             auto const path{syntax_.text(fields.positional(1), "module source")};
             auto const module_name{syntax_.identifier(fields.positional(0), "module name")};
             auto source{std::filesystem::weakly_canonical(project.root / path)};
             StringId registry_name{};
-            RootedPath destination{PathBase::project, "."};
+            RootedPath destination{lispb::LanguageKeyword::project_path, "."};
             std::vector<StringId> dependencies;
             if (auto imports{fields.optional(P::imports)}) {
                 dependencies = names(*imports, "module imports");

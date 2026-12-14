@@ -65,7 +65,7 @@ auto RegisteredTypes::add_integer(bool const signedness,
     integer_codes.push_back(codes);
     return id;
 }
-auto RegisteredTypes::add_float_format(FloatingPointFormat const format) -> ExternalScalarId {
+auto RegisteredTypes::add_float_format(lispb::LanguageKeyword const format) -> ExternalScalarId {
     return {static_cast<std::uint32_t>(ExternalScalarKind::floating_point) << 24 |
             static_cast<std::uint32_t>(format)};
 }
@@ -76,9 +76,9 @@ auto RegisteredTypes::integer_index(ExternalScalarId const scalar) const -> std:
     return index;
 }
 
-auto RegisteredTypes::float_format(ExternalScalarId const scalar) -> FloatingPointFormat {
+auto RegisteredTypes::float_format(ExternalScalarId const scalar) -> lispb::LanguageKeyword {
     assert(scalar.kind() == ExternalScalarKind::floating_point);
-    return static_cast<FloatingPointFormat>(scalar.index());
+    return static_cast<lispb::LanguageKeyword>(scalar.index());
 }
 
 }

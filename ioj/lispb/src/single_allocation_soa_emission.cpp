@@ -17,8 +17,8 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
@@ -164,7 +164,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
         auto const& members{ctx.declarations.soa_members};
         std::vector<CppTypeId> types;
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            if (members.kind[member] == SoaMemberKind::nested) {
+            if (members.kind[member] == lispb::LanguageKeyword::nested) {
                 auto const child{ctx.for_declaration(schema).nested_declaration(member)};
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
@@ -191,7 +191,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
             auto const& members{ctx.declarations.soa_members};
             for (auto member : ctx.declarations.items(ctx.declarations.soas.members[current])) {
                 auto const name{ctx.text(members.name[member])};
-                if (members.kind[member] == SoaMemberKind::nested) {
+                if (members.kind[member] == lispb::LanguageKeyword::nested) {
                     auto const group{std::format("{}{}_view", prefix, name)};
                     body.add(variable("auto const&", group, member_call(receiver, "view_" + name)));
                     self(self,
@@ -223,8 +223,9 @@ class SingleAllocationEmitter : public CppIRBuilder {
         auto children{node_list()};
         std::size_t index{};
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            auto const name{(members.kind[member] == SoaMemberKind::nested ? "view_" : "") +
-                            ctx.text(members.name[member])};
+            auto const name{
+                (members.kind[member] == lispb::LanguageKeyword::nested ? "view_" : "") +
+                ctx.text(members.name[member])};
             auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
@@ -259,7 +260,7 @@ class SingleAllocationEmitter : public CppIRBuilder {
         -> std::vector<TypeDependencyId> {
         std::vector<TypeDependencyId> deps;
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            if (ctx.declarations.soa_members.kind[member] != SoaMemberKind::nested) {
+            if (ctx.declarations.soa_members.kind[member] != lispb::LanguageKeyword::nested) {
                 continue;
             }
             auto const child{ctx.for_declaration(schema).nested_declaration(member)};

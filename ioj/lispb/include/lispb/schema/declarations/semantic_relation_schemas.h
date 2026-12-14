@@ -1,9 +1,8 @@
 #pragma once
 
 #include <lispb/indexed_column.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/semantic_relation_kind.h>
-#include <lispb/schema/declarations/semantic_relation_unit.h>
 
 #include <optional>
 
@@ -18,9 +17,9 @@ struct SemanticRelationSchemas {
     [[nodiscard]] auto index(SemanticRelationId id) const -> std::uint32_t;
     void clear();
 
-    Column<SemanticRelationKind> kind;
+    Column<lispb::LanguageKeyword> kind;
     Column<TypeRefId> target;
-    Column<std::optional<SemanticRelationUnit>> unit;
+    Column<std::optional<lispb::LanguageKeyword>> unit;
 };
 
 }

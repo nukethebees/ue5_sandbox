@@ -15,7 +15,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
     cpp_projection.push_back({});
-    layout.push_back(LayoutKind::native);
+    layout.push_back(lispb::LanguageKeyword::native);
     bits.push_back({});
     invalid_value.push_back({});
     bit_order.push_back({});
@@ -32,7 +32,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     members.push_back({});
     groups.push_back({});
     export_specifier.push_back({});
-    comparison.push_back(RecordComparison::none);
+    comparison.push_back(lispb::LanguageKeyword::none);
     comparison_noexcept.push_back(false);
     functions.push_back({});
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::record) << 24) |

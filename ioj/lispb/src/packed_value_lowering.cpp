@@ -9,6 +9,7 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -16,7 +17,6 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_operator.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/enum_storage_requirement.h>
@@ -186,7 +186,7 @@ class PackedEmitter : public CppIRBuilder {
         }
         if (!private_functions_.empty()) {
             members.push_back(lines(2));
-            members.push_back(access(Access::private_));
+            members.push_back(access(lispb::LanguageKeyword::private_));
             members.push_back(lines(1));
             append(members, private_functions_);
         }
@@ -218,11 +218,12 @@ class PackedEmitter : public CppIRBuilder {
                                          .export_specifier = export_specifier,
                                          .dependencies = dependencies_})};
         context_.ir.set_scope_bindings(record_id, inherited);
-        return {forward_declaration(text(name_), RecordKind::struct_, {}, export_specifier),
-                namespace_node(text("detail"), detail_members),
-                record_id,
-                static_assertion(external_template_call(
-                    "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
+        return {
+            forward_declaration(text(name_), lispb::LanguageKeyword::struct_, {}, export_specifier),
+            namespace_node(text("detail"), detail_members),
+            record_id,
+            static_assertion(external_template_call(
+                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
     }
   private:
     auto scalar_owner() const -> bool { return !composite(graph_.definition(type_).kind()); }
@@ -519,10 +520,11 @@ class PackedEmitter : public CppIRBuilder {
             .flags = FunctionDefinition::constexpr_header_definition};
         return header_function(add_function(fn));
     }
-    void arithmetic_operator(IntegerScalarOperator op) {
-        using enum IntegerScalarOperator;
+    void arithmetic_operator(lispb::LanguageKeyword op) {
+
         auto const owner{type(name_)};
-        auto const plus{op == add || op == inc_pre || op == inc_post};
+        auto const plus{op == LanguageKeyword::add || op == LanguageKeyword::inc_pre ||
+                        op == LanguageKeyword::inc_post};
         auto const arithmetic{[&](Expr rhs) {
             return external_template_call(plus ? "ioj::packed::add" : "ioj::packed::subtract",
                                           "ioj/packed_value.h",
@@ -530,7 +532,7 @@ class PackedEmitter : public CppIRBuilder {
                                           {invoke("value"), rhs});
         }};
 
-        if (op == add || op == subtract) {
+        if (op == LanguageKeyword::add || op == LanguageKeyword::subtract) {
             auto const result{arithmetic(member_call(named("other"), "value"))};
             operators_.push_back(emit_function(plus ? "operator+" : "operator-",
                                                owner,
@@ -540,7 +542,7 @@ class PackedEmitter : public CppIRBuilder {
             return;
         }
 
-        auto const post{op == inc_post || op == dec_post};
+        auto const post{op == LanguageKeyword::inc_post || op == LanguageKeyword::dec_post};
         auto const self{unary(UnaryOperator::dereference, named("this"))};
         Nodes body;
         std::vector<FunctionParameterId> parameters;
@@ -1424,7 +1426,7 @@ class PackedEmitter : public CppIRBuilder {
         Expr maximum;
         Expr decode;
         Expr scale;
-        auto const range_form{fixed.form[row] == FixedPointForm::range};
+        auto const range_form{fixed.form[row] == lispb::LanguageKeyword::range};
         if (range_form) {
             auto const range{fixed.value_range[row]};
             auto const span{range.max - range.min};
@@ -1492,7 +1494,7 @@ class PackedEmitter : public CppIRBuilder {
                    fail_if(not_finite(named("scaled")))};
         auto const scaled{named("scaled")};
         auto const rounded{named("rounded")};
-        if (fixed.rounding[row] == FixedPointRounding::toward_zero) {
+        if (fixed.rounding[row] == lispb::LanguageKeyword::toward_zero) {
             body.push_back(variable("auto const", "rounded", call(std_types().trunc, {scaled})));
         } else {
             body.push_back(variable("auto", "rounded", call(std_types().floor, {scaled})));

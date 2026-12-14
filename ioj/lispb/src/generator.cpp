@@ -369,7 +369,7 @@ auto lower_schema_module(CppIR& ir,
                             if (!store.records.cpp_projection[value]) {
                                 return {};
                             }
-                            if (store.records.layout[value] == LayoutKind::packed) {
+                            if (store.records.layout[value] == lispb::LanguageKeyword::packed) {
                                 auto result{detail::lower_packed_value(
                                     ctx,
                                     value,
@@ -387,7 +387,7 @@ auto lower_schema_module(CppIR& ir,
                             if (!store.unions.cpp_projection[value]) {
                                 return {};
                             }
-                            if (store.unions.layout[value] == LayoutKind::packed) {
+                            if (store.unions.layout[value] == lispb::LanguageKeyword::packed) {
                                 return detail::lower_packed_value(
                                     ctx,
                                     value,

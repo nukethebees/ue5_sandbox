@@ -2,8 +2,8 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/setting_control_kind.h>
 
 #include <optional>
 
@@ -18,7 +18,7 @@ struct SettingControlSchemas {
     [[nodiscard]] auto index(SettingControlId id) const -> std::uint32_t;
     void clear();
 
-    Column<SettingControlKind> kind;
+    Column<lispb::LanguageKeyword> kind;
     Column<std::optional<StringId>> options_provider;
     Column<std::optional<StringId>> availability_provider;
     Column<std::optional<double>> minimum;

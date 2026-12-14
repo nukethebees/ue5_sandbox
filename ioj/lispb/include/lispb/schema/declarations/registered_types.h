@@ -1,8 +1,8 @@
 #pragma once
 
 #include <lispb/cpp/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/external_scalar_id.h>
-#include <lispb/schema/declarations/floating_point_format.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -30,10 +30,10 @@ class RegisteredTypes {
                      PackedIntegerValue maximum,
                      std::uint8_t width,
                      SchemaRange<PackedNamedCodeId> codes) -> ExternalScalarId;
-    static auto add_float_format(FloatingPointFormat format) -> ExternalScalarId;
+    static auto add_float_format(lispb::LanguageKeyword format) -> ExternalScalarId;
     // Require integer scalar metadata.
     auto integer_index(ExternalScalarId scalar) const -> std::uint32_t;
-    static auto float_format(ExternalScalarId scalar) -> FloatingPointFormat;
+    static auto float_format(ExternalScalarId scalar) -> lispb::LanguageKeyword;
     void clear();
 
     cpp::CppTypes& cpp_types;

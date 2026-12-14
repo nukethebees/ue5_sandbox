@@ -4,7 +4,6 @@
 #include "lowering_utils.h"
 #include <ioj/enum_traits.h>
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -16,9 +15,9 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
@@ -143,18 +142,18 @@ class FacadeLowering : public CppIRBuilder {
         auto public_nodes{node_list()};
         auto protected_nodes{node_list()};
         auto private_nodes{node_list()};
-        auto section = [&](Access visibility) -> NodeListBuilder& {
+        auto section = [&](lispb::LanguageKeyword visibility) -> NodeListBuilder& {
             switch (visibility) {
-                case Access::public_:
+                case lispb::LanguageKeyword::public_:
                     return public_nodes;
-                case Access::protected_:
+                case lispb::LanguageKeyword::protected_:
                     return protected_nodes;
-                case Access::private_:
+                case lispb::LanguageKeyword::private_:
                     return private_nodes;
             }
             std::unreachable();
         };
-        auto add_method = [&](Access visibility, FunctionId spec) {
+        auto add_method = [&](lispb::LanguageKeyword visibility, FunctionId spec) {
             section(visibility).add(header_function(spec), 2);
         };
         add_method(facades.bind_access[row], binding_id);
@@ -172,8 +171,8 @@ class FacadeLowering : public CppIRBuilder {
             private_nodes.add(friend_declaration(friend_names, facades.friend_kind[row]), 1);
         }
         auto class_nodes{node_list()};
-        std::optional<Access> last_access;
-        for (auto const visibility : ioj::EnumTraits<Access>::values) {
+        std::optional<lispb::LanguageKeyword> last_access;
+        for (auto const visibility : language_keyword_cpp_access_values) {
             auto const nodes{section(visibility).build()};
             if (!nodes.empty()) {
                 class_nodes.add(access(visibility, AccessIndentation::normal), 1).append(nodes);
@@ -191,7 +190,7 @@ class FacadeLowering : public CppIRBuilder {
 
         auto const declaration_node{
             add_record({.name = this->name(facades.name[row]),
-                        .kind = RecordKind::class_,
+                        .kind = lispb::LanguageKeyword::class_,
                         .children = class_nodes.build(),
                         .export_specifier = facades.export_specifier[row]})};
         auto definitions{node_list()};

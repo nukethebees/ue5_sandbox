@@ -1,9 +1,9 @@
 #pragma once
 #include <lispb/cpp/ir/range.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/syntax.h>
 #include <lispb/cpp/template_id.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 
 #include <vector>
 
@@ -16,7 +16,7 @@ struct Records {
     std::vector<TemplateId> template_declaration;
     std::vector<Expr> requires_clause;
     std::vector<StringId> export_specifier;
-    std::vector<RecordKind> record_kind;
+    std::vector<lispb::LanguageKeyword> record_kind;
     std::vector<Range> dependencies;
 };
 

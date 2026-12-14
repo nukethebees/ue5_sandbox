@@ -1,6 +1,7 @@
 #include "source_formatter.h"
 
 #include <lispb/diagnostics.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/reader.h>
@@ -76,9 +77,10 @@ auto configuration() -> Config {
     if (doc.roots.count != 1) {
         throw std::runtime_error{".lispb-format requires one format form"};
     }
-    lispb::Fields fields{doc.syntax, doc.syntax.forms(doc.roots).front(), "format", 0};
-    fields.validate({"line-length", "indent-width"});
-    auto number = [&](View name, unsigned& result) {
+    lispb::Fields fields{
+        doc.syntax, doc.syntax.forms(doc.roots).front(), LanguageKeyword::format, 0};
+    fields.validate(is_formatter_properties);
+    auto number = [&](LanguageKeyword name, unsigned& result) {
         if (auto const id{fields.optional(name)}) {
             if (doc.syntax.kind(*id) != TokenKind::integer) {
                 doc.syntax.fail(*id, "expected a positive integer");
@@ -91,8 +93,8 @@ auto configuration() -> Config {
             result = static_cast<unsigned>(value.magnitude);
         }
     };
-    number("line-length", config.width);
-    number("indent-width", config.indent);
+    number(LanguageKeyword::line_length, config.width);
+    number(LanguageKeyword::indent_width, config.indent);
     return config;
 }
 

@@ -1,9 +1,8 @@
 #pragma once
 
-#include <lispb/cpp/access.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
@@ -29,11 +28,11 @@ struct FacadeSchemas {
     Column<SchemaRange<StringId>> validation_lines;
     Column<SchemaRange<StringId>> validation_dependencies;
     Column<StringId> export_specifier;
-    Column<cpp::Access> bind_access;
-    Column<cpp::Access> method_access;
-    Column<cpp::Access> target_access;
+    Column<lispb::LanguageKeyword> bind_access;
+    Column<lispb::LanguageKeyword> method_access;
+    Column<lispb::LanguageKeyword> target_access;
     Column<SchemaRange<StringId>> friends;
-    Column<cpp::RecordKind> friend_kind;
+    Column<lispb::LanguageKeyword> friend_kind;
     Column<std::uint8_t> definitions_in_source;
     Column<std::uint8_t> reference_target;
 };

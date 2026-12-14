@@ -25,18 +25,8 @@ struct TypeRegistry;
 struct TypeBinding;
 struct ModuleHandle;
 struct ExternalScalarId;
-namespace cpp {
-enum class Access : std::uint8_t;
-}
-namespace cpp {
-enum class RecordKind : std::uint8_t;
-}
-enum class SchemaProperty : std::uint8_t;
-enum class NativeEnumHelper : std::uint8_t;
-enum class PackedBitOrder : std::uint8_t;
-enum class PackedByteOrder : std::uint8_t;
-enum class SemanticRelationUnit : std::uint8_t;
-enum class SettingDevice : std::uint8_t;
+namespace cpp {}
+namespace cpp {}
 
 struct ResolvedSettingsStorage {
     DeclarationHandle record;
@@ -49,29 +39,30 @@ class SchemaAnalyzer {
     auto analyze_module(Declarations& declarations, lispb::FormId form) -> ModuleHandle;
     auto analyze_type_definition(lispb::FormId form, TypeRegistry& registry) -> TypeBinding;
   private:
-    auto optional_text_id(lispb::Fields const& fields, SchemaProperty key)
+    auto optional_text_id(lispb::Fields const& fields, lispb::LanguageKeyword key)
         -> std::optional<lispb::StringId>;
     auto analyze_export_specifier(lispb::Fields const& fields) -> lispb::StringId;
-    auto optional_identifier(lispb::Fields const& fields, SchemaProperty key)
+    auto optional_identifier(lispb::Fields const& fields, lispb::LanguageKeyword key)
         -> std::optional<lispb::StringId>;
     auto text_id_list(lispb::FormId form, std::string_view purpose) -> std::vector<lispb::StringId>;
     auto identifier_list(lispb::FormId form, std::string_view purpose)
         -> std::vector<lispb::StringId>;
-    auto text_id_list_or(lispb::Fields const& fields, SchemaProperty key)
+    auto text_id_list_or(lispb::Fields const& fields, lispb::LanguageKeyword key)
         -> std::vector<lispb::StringId>;
-    auto identifier_list_or(lispb::Fields const& fields, SchemaProperty key)
+    auto identifier_list_or(lispb::Fields const& fields, lispb::LanguageKeyword key)
         -> std::vector<lispb::StringId>;
     auto unsigned_integer(lispb::FormId form, std::string_view purpose) -> std::uint64_t;
     auto packed_integer(lispb::FormId form, std::string_view purpose) -> PackedIntegerValue;
-    auto optional_text(lispb::Fields const& fields, SchemaProperty key)
+    auto optional_text(lispb::Fields const& fields, lispb::LanguageKeyword key)
         -> std::optional<std::string>;
-    auto cpp_lines_or(lispb::Fields const& fields, SchemaProperty key)
+    auto cpp_lines_or(lispb::Fields const& fields, lispb::LanguageKeyword key)
         -> std::vector<lispb::StringId>;
-    auto boolean_or(lispb::Fields const& fields, SchemaProperty key, bool fallback = false) -> bool;
+    auto boolean_or(lispb::Fields const& fields, lispb::LanguageKeyword key, bool fallback = false)
+        -> bool;
     auto analyze_type_ref(Declarations& declarations, lispb::FormId form) -> TypeRefId;
     auto analyze_initializer(Declarations& declarations,
                              lispb::Fields const& fields,
-                             SchemaProperty key) -> std::optional<SchemaInitializer>;
+                             lispb::LanguageKeyword key) -> std::optional<SchemaInitializer>;
     auto analyze_parameter(Declarations& declarations, lispb::FormId form) -> ParameterId;
     auto analyze_function(Declarations& declarations, lispb::FormId form, bool soa_owner = false)
         -> FunctionSchemaId;
@@ -79,11 +70,7 @@ class SchemaAnalyzer {
     auto analyze_soa(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_module_settings(Declarations& declarations, lispb::Fields const& fields)
         -> ModuleSettingsId;
-    auto analyze_native_enum_helper(lispb::FormId form) -> NativeEnumHelper;
     auto analyze_relation(Declarations& declarations, lispb::FormId form) -> SemanticRelationId;
-    auto analyze_semantic_relation_unit(lispb::FormId form) -> SemanticRelationUnit;
-    auto analyze_packed_byte_order(lispb::FormId form) -> PackedByteOrder;
-    auto analyze_packed_bit_order(lispb::FormId form) -> PackedBitOrder;
     auto analyze_reserved(Declarations& declarations, lispb::FormId form) -> ChildOccurrenceId;
     auto analyze_projections(Declarations& declarations, lispb::Fields const& owner)
         -> std::optional<CppProjection>;
@@ -93,14 +80,13 @@ class SchemaAnalyzer {
     auto analyze_enumerator(Declarations& declarations, lispb::Fields const& value) -> EnumeratorId;
     auto analyze_facade_target_storage(lispb::FormId form) -> bool;
     auto analyze_facade_access(lispb::Fields const& fields,
-                               SchemaProperty key,
-                               cpp::Access fallback) -> cpp::Access;
+                               lispb::LanguageKeyword key,
+                               lispb::LanguageKeyword fallback) -> lispb::LanguageKeyword;
     auto analyze_facade_method(Declarations& declarations,
                                lispb::FormId form,
-                               std::optional<cpp::Access> access = {}) -> FacadeMethodId;
-    auto analyze_facade_friend_kind(lispb::Fields const& fields) -> cpp::RecordKind;
+                               std::optional<lispb::LanguageKeyword> access = {}) -> FacadeMethodId;
+    auto analyze_facade_friend_kind(lispb::Fields const& fields) -> lispb::LanguageKeyword;
     auto analyze_facade(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
-    auto analyze_setting_device(lispb::FormId form) -> SettingDevice;
     auto analyze_control(Declarations& declarations, lispb::FormId form) -> SettingControlId;
     auto resolve_settings_storage(Declarations const& declarations,
                                   lispb::FormId form,

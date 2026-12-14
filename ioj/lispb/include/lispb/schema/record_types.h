@@ -1,8 +1,7 @@
 #pragma once
 
 #include <lispb/indexed_column.h>
-#include <lispb/schema/declarations/layout_kind.h>
-#include <lispb/schema/declarations/packed_bit_order.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
 #include <lispb/schema/type_definition_id.h>
@@ -22,11 +21,11 @@ struct RecordTypes {
     [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ChildOccurrenceId const>;
     void set_members(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
 
-    IndexedColumn<lispb::LayoutKind, Index> layout;
+    IndexedColumn<lispb::LanguageKeyword, Index> layout;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
-    IndexedColumn<lispb::PackedBitOrder, Index> bit_order;
+    IndexedColumn<lispb::LanguageKeyword, Index> bit_order;
     IndexedColumn<SemanticRange, Index> members;
     std::vector<ChildOccurrenceId> members_values;
 };

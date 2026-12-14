@@ -3,8 +3,7 @@
 #include <ioj/min_max.h>
 
 #include <lispb/indexed_column.h>
-#include <lispb/schema/declarations/fixed_point_form.h>
-#include <lispb/schema/declarations/fixed_point_rounding.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/type_definition_id.h>
 
 #include <cstdint>
@@ -17,11 +16,11 @@ struct FixedPointTypes {
     [[nodiscard]] auto append() -> TypeDefinitionId;
     [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
 
-    IndexedColumn<lispb::FixedPointForm, Index> form;
+    IndexedColumn<lispb::LanguageKeyword, Index> form;
     IndexedColumn<std::uint8_t, Index> signedness;
     IndexedColumn<std::uint32_t, Index> total_bits;
     IndexedColumn<std::uint32_t, Index> fractional_bits;
-    IndexedColumn<lispb::FixedPointRounding, Index> rounding;
+    IndexedColumn<lispb::LanguageKeyword, Index> rounding;
     IndexedColumn<ioj::MinMax<double>, Index> value_range;
 };
 

@@ -1,12 +1,12 @@
 #pragma once
 
-#include <lispb/path_base.h>
+#include <lispb/language_keyword.h>
 
 #include <filesystem>
 namespace lispb {
 
 struct RootedPath {
-    PathBase base{PathBase::project};
+    lispb::LanguageKeyword base{lispb::LanguageKeyword::project_path};
     std::filesystem::path path;
 };
 

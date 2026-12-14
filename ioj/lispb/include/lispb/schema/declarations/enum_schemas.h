@@ -2,12 +2,11 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
-#include <lispb/schema/declarations/enum_ordering.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/native_enum_helper.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/enum_signedness.h>
 
@@ -31,7 +30,7 @@ struct EnumSchemas {
     Column<std::optional<TypeRefId>> underlying_type;
     Column<SchemaRange<EnumeratorId>> values;
     Column<SchemaRange<EnumeratorId>> declared_values;
-    Column<EnumOrdering> ordering;
+    Column<lispb::LanguageKeyword> ordering;
     Column<SchemaRange<StringId>> group_order;
     Column<SchemaRange<StringId>> contiguous_groups;
     Column<std::optional<StringId>> count;
@@ -39,7 +38,7 @@ struct EnumSchemas {
     Column<schema::EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
     Column<std::uint8_t> native_api;
-    Column<SchemaRange<NativeEnumHelper>> helpers;
+    Column<SchemaRange<lispb::LanguageKeyword>> helpers;
 };
 
 }

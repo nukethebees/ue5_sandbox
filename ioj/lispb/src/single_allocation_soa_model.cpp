@@ -3,9 +3,9 @@
 #include "lowering_context.h"
 
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 
@@ -31,7 +31,7 @@ auto build_single_allocation_model(LoweringContext& ctx, DeclarationHandle schem
         auto const& members{ctx.declarations.soa_members};
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[current])) {
             auto const name{prefix + ctx.text(members.name[member])};
-            if (members.kind[member] == SoaMemberKind::nested) {
+            if (members.kind[member] == lispb::LanguageKeyword::nested) {
                 self(self, local.nested_declaration(member), name + "_");
             } else {
                 model.columns.push_back({name, local.resolve(members.type[member])});

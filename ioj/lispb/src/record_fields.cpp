@@ -1,9 +1,9 @@
 #include <lispb/schema/record_fields.h>
 
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/layout_kind.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -29,7 +29,7 @@ auto record_fields(TypeGraph const& graph,
     };
 
     for (auto const member : store.items(records.members[record])) {
-        if (children.kind[member] == lispb::ChildOccurrenceKind::reserved) {
+        if (children.kind[member] == lispb::LanguageKeyword::reserved) {
             continue;
         }
         if (children.member_visibility[member] == lispb::MemberVisibility::named) {
@@ -41,11 +41,11 @@ auto record_fields(TypeGraph const& graph,
         auto const& occurrences{graph.occurrences()};
         auto const type{occurrences.type[occurrence]};
         auto const nested{graph.source_declaration(type)};
-        if (records.layout[record] != lispb::LayoutKind::native || children.count[member] ||
+        if (records.layout[record] != lispb::LanguageKeyword::native || children.count[member] ||
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||
             nested.kind() != lispb::DeclarationKind::record ||
-            records.layout[nested] != lispb::LayoutKind::packed) {
+            records.layout[nested] != lispb::LanguageKeyword::packed) {
             throw std::invalid_argument{
                 std::format("Record '{}' field '{}': inline-members requires a single packed "
                             "record value inside a native record",
@@ -55,7 +55,7 @@ auto record_fields(TypeGraph const& graph,
 
         auto const nested_module{graph.module(type)};
         for (auto const leaf : store.items(records.members[nested])) {
-            if (children.kind[leaf] != lispb::ChildOccurrenceKind::reserved) {
+            if (children.kind[leaf] != lispb::LanguageKeyword::reserved) {
                 append({member, leaf, nested_module});
             }
         }

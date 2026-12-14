@@ -19,7 +19,7 @@ auto SettingSchemas::append() -> SettingId {
     category.push_back({});
     packed_storage.push_back({});
     value_type.push_back({});
-    device.push_back(SettingDevice::shared);
+    device.push_back(lispb::LanguageKeyword::shared);
     control.push_back({});
     return SettingId{index + 1};
 }

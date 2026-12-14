@@ -2,7 +2,6 @@
 
 #include <ioj/is_any.h>
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_types.h>
@@ -27,13 +26,13 @@
 #include <lispb/cpp/ir/range_storage.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_kind.h>
 #include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -250,7 +249,7 @@ auto CppIR::static_assertion(Expr condition, StringId message) -> NodeId {
     return ir_detail::node(NodeKind::static_assert_, index);
 }
 
-auto CppIR::access(Access value, AccessIndentation indentation) -> NodeId {
+auto CppIR::access(lispb::LanguageKeyword value, AccessIndentation indentation) -> NodeId {
     auto const index{access_specifier_nodes_.access.size()};
     access_specifier_nodes_.access.push_back(value);
     access_specifier_nodes_.indentation.push_back(indentation);
@@ -274,7 +273,7 @@ auto CppIR::include_dependencies() -> NodeId {
 }
 
 auto CppIR::forward_declaration(StringId name,
-                                RecordKind kind,
+                                lispb::LanguageKeyword kind,
                                 TemplateId declaration,
                                 StringId export_specifier) -> NodeId {
     auto const index{forward_declaration_nodes_.name.size()};
@@ -286,7 +285,7 @@ auto CppIR::forward_declaration(StringId name,
 }
 
 auto CppIR::friend_declaration(std::span<StringId const> names,
-                               RecordKind kind,
+                               lispb::LanguageKeyword kind,
                                TemplateId declaration) -> NodeId {
     auto const index{friend_declaration_nodes_.names.size()};
     friend_declaration_nodes_.names.push_back(

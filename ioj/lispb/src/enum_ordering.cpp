@@ -31,13 +31,13 @@ void order_enum_values(Declarations& declarations, DeclarationHandle const enume
     }
 
     auto const mode{enums.ordering[enumeration]};
-    if (mode == EnumOrdering::manual) {
+    if (mode == lispb::LanguageKeyword::manual) {
         return;
     }
 
     auto const requested{declarations.items(enums.group_order[enumeration])};
     std::vector<StringId> priorities{requested.begin(), requested.end()};
-    if (mode == EnumOrdering::priority) {
+    if (mode == lispb::LanguageKeyword::priority) {
         std::vector<StringId> seen;
         for (auto const group : priorities) {
             if (!std::ranges::contains(groups, group)) {
@@ -95,7 +95,7 @@ void order_enum_values(Declarations& declarations, DeclarationHandle const enume
     };
 
     auto ordered{arrange(priorities)};
-    if (mode == EnumOrdering::auto_) {
+    if (mode == lispb::LanguageKeyword::auto_) {
         auto score{fragmentation(ordered)};
         auto const group_count{priorities.size()};
         // Improve group priorities with deterministic swaps; retain stable member ties.

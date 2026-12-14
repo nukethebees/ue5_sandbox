@@ -21,11 +21,11 @@ auto FacadeSchemas::append() -> DeclarationHandle {
     validation_lines.push_back({});
     validation_dependencies.push_back({});
     export_specifier.push_back({});
-    bind_access.push_back(cpp::Access::public_);
-    method_access.push_back(cpp::Access::public_);
-    target_access.push_back(cpp::Access::private_);
+    bind_access.push_back(lispb::LanguageKeyword::public_);
+    method_access.push_back(lispb::LanguageKeyword::public_);
+    target_access.push_back(lispb::LanguageKeyword::private_);
     friends.push_back({});
-    friend_kind.push_back(cpp::RecordKind::class_);
+    friend_kind.push_back(lispb::LanguageKeyword::class_);
     definitions_in_source.push_back(false);
     reference_target.push_back(false);
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::facade) << 24) |

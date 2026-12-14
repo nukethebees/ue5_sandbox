@@ -13,7 +13,7 @@ auto SemanticRelationSchemas::index(SemanticRelationId id) const -> std::uint32_
 }
 auto SemanticRelationSchemas::append() -> SemanticRelationId {
     auto const index{static_cast<std::uint32_t>(kind.size())};
-    kind.push_back(SemanticRelationKind::references);
+    kind.push_back(lispb::LanguageKeyword::references);
     target.push_back({});
     unit.push_back({});
     return SemanticRelationId{index + 1};

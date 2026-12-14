@@ -16,12 +16,12 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/physical_type_use.h>
 #include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
@@ -67,7 +67,7 @@ class SoaApiLowering : public CppIRBuilder {
                     "SOA '{}' has no column '{}'", ctx.text(soas.name[current]), path[index])};
             }
             auto const member{*found};
-            bool const nested{columns.kind[member] == SoaMemberKind::nested};
+            bool const nested{columns.kind[member] == lispb::LanguageKeyword::nested};
             auto const name{(nested ? "view_" : "") + path[index]};
             auto const accessor{!receiver ? named(name)
                                 : pointer ? pointer_member_access(receiver, name)
@@ -202,7 +202,7 @@ class SoaApiLowering : public CppIRBuilder {
             std::vector<Syntax> args;
             for (auto member : ctx.declarations.items(soas.members[schema])) {
                 auto name{ctx.text(members.name[member])};
-                if (members.kind[member] == SoaMemberKind::nested) {
+                if (members.kind[member] == lispb::LanguageKeyword::nested) {
                     name = "view_" + name;
                 }
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
@@ -232,7 +232,7 @@ class SoaApiLowering : public CppIRBuilder {
         auto mapped = [&](auto&& self, DeclarationHandle current) -> bool {
             for (auto member : ctx.declarations.items(soas.members[current])) {
                 if (!members.equivalent_member[member] ||
-                    (members.kind[member] == SoaMemberKind::nested &&
+                    (members.kind[member] == lispb::LanguageKeyword::nested &&
                      !self(self, ctx.for_declaration(current).nested_declaration(member)))) {
                     return false;
                 }
@@ -251,7 +251,7 @@ class SoaApiLowering : public CppIRBuilder {
                     if (members.equivalent_accessor[member]) {
                         value = call(value);
                     }
-                    if (members.kind[member] == SoaMemberKind::nested) {
+                    if (members.kind[member] == lispb::LanguageKeyword::nested) {
                         self(self, ctx.for_declaration(current).nested_declaration(member), value);
                     } else {
                         values.push_back(value);

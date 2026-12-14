@@ -1,7 +1,7 @@
 #pragma once
 
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/child_occurrence_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -77,7 +77,7 @@ void visit_type_references(Declarations const& store,
         for (auto const child : store.items(items)) {
             auto location{role(category, columns.name[child], index++)};
             if constexpr (requires { columns.case_label; }) {
-                if (columns.kind[child] == ChildOccurrenceKind::reserved) {
+                if (columns.kind[child] == lispb::LanguageKeyword::reserved) {
                     continue;
                 }
             }

@@ -3,7 +3,6 @@
 #include "text_expectations.h"
 
 #include <lispb/compiler_storage.h>
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_file_flags.h>
@@ -24,11 +23,11 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/render_context.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
@@ -58,7 +57,7 @@ TEST_F(AstTest, NodeListBuilderComposesSectionsAndSpacing) {
         .add(ir_.instance_member(types_.intern("int32"), ir_.strings.intern("second")));
 
     NodeListBuilder builder{ir_};
-    auto nodes{builder.add(ir_.access(Access::public_), 1)
+    auto nodes{builder.add(ir_.access(lispb::LanguageKeyword::public_), 1)
                    .append(section.build())
                    .new_lines(2)
                    .add(ir_.instance_member(types_.intern("int32"), ir_.strings.intern("third")))
@@ -72,9 +71,9 @@ TEST_F(AstTest, RendersFriendDeclarations) {
     expect_rendered(ir_.friend_declaration(std::vector{ir_.strings.intern("FOwner"),
                                                        ir_.strings.intern("sim::LevelSim")}),
                     "friend class FOwner, sim::LevelSim;");
-    expect_rendered(
-        ir_.friend_declaration(std::vector{ir_.strings.intern("FValue")}, RecordKind::struct_),
-        "friend struct FValue;");
+    expect_rendered(ir_.friend_declaration(std::vector{ir_.strings.intern("FValue")},
+                                           lispb::LanguageKeyword::struct_),
+                    "friend struct FValue;");
 }
 
 TEST_F(AstTest, RendersComments) {
@@ -163,14 +162,17 @@ TEST_F(AstTest, TypedStmtsReportDependencies) {
 TEST_F(AstTest, RendersAccessSpecifiersWithExplicitIndentation) {
     auto const render_context{RenderContext{.indent_level = 1}};
 
-    EXPECT_EQ(renderer_.render(ir_.access(Access::public_), render_context), "  public:");
+    EXPECT_EQ(renderer_.render(ir_.access(lispb::LanguageKeyword::public_), render_context),
+              "  public:");
     EXPECT_EQ(
-        renderer_.render(ir_.access(Access::private_, AccessIndentation::normal), render_context),
+        renderer_.render(ir_.access(lispb::LanguageKeyword::private_, AccessIndentation::normal),
+                         render_context),
         "    private:");
     CppRenderer tab_renderer{ir_, "\t"};
-    EXPECT_EQ(tab_renderer.render(ir_.access(Access::private_, AccessIndentation::normal),
-                                  render_context),
-              "\tprivate:");
+    EXPECT_EQ(
+        tab_renderer.render(ir_.access(lispb::LanguageKeyword::private_, AccessIndentation::normal),
+                            render_context),
+        "\tprivate:");
 }
 
 TEST_F(AstTest, RendersBraceInitialisedTree) {
@@ -313,7 +315,7 @@ TEST_F(AstTest, RendersClassInheritanceAndMemberInitializers) {
         ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("TArg"))}))};
     auto const record{ir_.add_record(
         {.name = ir_.name("FDerived"),
-         .kind = RecordKind::class_,
+         .kind = lispb::LanguageKeyword::class_,
          .children =
              {ir_.instance_member(types_.std.int_, ir_.strings.intern("value"), ir_.literal(42)),
               ir_.constexpr_member(types_.std.int_, ir_.strings.intern("answer"), ir_.literal(42)),
@@ -321,8 +323,10 @@ TEST_F(AstTest, RendersClassInheritanceAndMemberInitializers) {
          .bases = {types_.intern("FBase")},
          .export_specifier = ir_.strings.intern("PROJECT_API")})};
     auto const rendered{CppRenderer{ir_}.render(record)};
-    auto const forward{ir_.forward_declaration(
-        ir_.strings.intern("FDerived"), RecordKind::class_, {}, ir_.strings.intern("PROJECT_API"))};
+    auto const forward{ir_.forward_declaration(ir_.strings.intern("FDerived"),
+                                               lispb::LanguageKeyword::class_,
+                                               {},
+                                               ir_.strings.intern("PROJECT_API"))};
     EXPECT_EQ(CppRenderer{ir_}.render(forward), "class PROJECT_API FDerived;");
 
     EXPECT_EQ(rendered,
@@ -438,7 +442,7 @@ TEST_F(AstTest, RendersConstrainedStructuresAndSpecialMembers) {
                       ir_.lines(1),
                       ir_.header_function(ir_.add_function(apply)),
                       ir_.lines(2),
-                      ir_.access(Access::private_)},
+                      ir_.access(lispb::LanguageKeyword::private_)},
          .template_declaration = ir_.template_declaration(
              {ir_.value_template_parameter(types_.std.int_, ir_.strings.intern("Capacity"))}),
          .requires_clause = ir_.parenthesized(
@@ -583,7 +587,8 @@ TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
         {.path = ir_.strings.intern("Example.cpp"),
          .nodes =
              {
-                 ir_.forward_declaration(ir_.strings.intern("FValue"), RecordKind::struct_),
+                 ir_.forward_declaration(ir_.strings.intern("FValue"),
+                                         lispb::LanguageKeyword::struct_),
                  ir_.lines(1),
                  ir_.using_declaration(ir_.strings.intern("Value"), types_.intern("FValue")),
              },
@@ -741,7 +746,7 @@ TEST_F(AstTest, OmitsImportsIntoTheirOwningNamespaceAndRetainsOtherImports) {
 
 TEST_F(AstTest, RetainsTypeStructureAndPoliciesAcrossCompositionAndDependencies) {
     auto const dependency{types_.dependency("a::Token", "Token.h")};
-    auto const registered{types_.add("a::Token", {dependency}, ParameterPassing::value)};
+    auto const registered{types_.add("a::Token", {dependency}, lispb::LanguageKeyword::value)};
     auto const named{types_.reference(registered)};
     auto const pointer{types_.decorate(named, "", " const*")};
     auto const array{types_.template_type(types_.std.array, {pointer, types_.intern("2")})};
@@ -752,12 +757,12 @@ TEST_F(AstTest, RetainsTypeStructureAndPoliciesAcrossCompositionAndDependencies)
     EXPECT_NE(emit(array).find("std::array<Token const*, 2> value{};"), std::string::npos);
     EXPECT_NE(emit(copied).find("Token const* value{};"), std::string::npos);
     EXPECT_EQ(types_.spelling(array), "std::array<a::Token const*, 2>");
-    EXPECT_EQ(types_.parameter_passing(copied), ParameterPassing::value);
+    EXPECT_EQ(types_.parameter_passing(copied), lispb::LanguageKeyword::value);
     EXPECT_EQ(collected_dependencies(ir_, ir_.variable(array, "value")),
               (std::vector{types_.dependency("std::array", "array"), dependency}));
     EXPECT_EQ(types_.template_type(types_.std.array, {pointer, types_.intern("2")}), array);
     EXPECT_EQ(types_.derive(named, types_.spelling(named)), named);
-    EXPECT_NE(named, types_.intern("a::Token", {dependency}, ParameterPassing::value));
+    EXPECT_NE(named, types_.intern("a::Token", {dependency}, lispb::LanguageKeyword::value));
     EXPECT_NE(emit(types_.intern("a::Token")).find("a::Token value{};"), std::string::npos);
 }
 

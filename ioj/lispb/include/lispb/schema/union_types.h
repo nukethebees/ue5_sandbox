@@ -1,7 +1,7 @@
 #pragma once
 
 #include <lispb/indexed_column.h>
-#include <lispb/schema/declarations/layout_kind.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
 #include <lispb/schema/type_definition_id.h>
@@ -22,7 +22,7 @@ struct UnionTypes {
         -> std::span<ChildOccurrenceId const>;
     void set_alternatives(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
 
-    IndexedColumn<lispb::LayoutKind, Index> layout;
+    IndexedColumn<lispb::LanguageKeyword, Index> layout;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<SemanticRange, Index> alternatives;

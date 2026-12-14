@@ -2,11 +2,11 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/quantization_clipping.h>
 
 #include <cstdint>
 #include <optional>
@@ -27,7 +27,7 @@ struct LinearQuantizedSchemas {
     Column<TypeRefId> source;
     Column<std::uint32_t> bit_width;
     Column<std::uint64_t> reserved_codes;
-    Column<QuantizationClipping> clipping;
+    Column<lispb::LanguageKeyword> clipping;
 };
 
 }

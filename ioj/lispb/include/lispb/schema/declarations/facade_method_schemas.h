@@ -1,8 +1,8 @@
 #pragma once
 
-#include <lispb/cpp/access.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 
@@ -26,7 +26,7 @@ struct FacadeMethodSchemas {
     Column<std::uint8_t> is_const;
     Column<std::uint8_t> is_noexcept;
     Column<std::optional<StringId>> target_name;
-    Column<std::optional<cpp::Access>> access;
+    Column<std::optional<lispb::LanguageKeyword>> access;
 };
 
 }

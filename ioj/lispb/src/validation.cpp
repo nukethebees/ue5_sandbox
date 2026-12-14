@@ -8,6 +8,7 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -20,14 +21,12 @@
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_encoding.h>
 #include <lispb/schema/declarations/integer_varint_schemas.h>
 #include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/native_enum_helper.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>
 #include <lispb/schema/declarations/optional_sentinel_schemas.h>
@@ -35,20 +34,16 @@
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/physical_type_form.h>
-#include <lispb/schema/declarations/record_comparison.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/schema_version.h>
-#include <lispb/schema/declarations/semantic_relation_kind.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 #include <lispb/schema/declarations/setting_category_schemas.h>
-#include <lispb/schema/declarations/setting_control_kind.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
@@ -392,7 +387,7 @@ class Validator {
                                     std::string const& ctx) {
         validate_type(declarations_.semantic_relations.target[relationship], ctx);
         auto const offset_relation{declarations_.semantic_relations.kind[relationship] ==
-                                   SemanticRelationKind::offset_into};
+                                   lispb::LanguageKeyword::offset_into};
         if (offset_relation != declarations_.semantic_relations.unit[relationship].has_value()) {
             throw std::invalid_argument{ctx + (offset_relation
                                                    ? " 'offset_into' requires an explicit unit"
@@ -726,17 +721,14 @@ class Validator {
             throw std::invalid_argument{std::format("{} helpers require native-api", enum_context)};
         }
         auto const helpers{declarations_.items(enums.helpers[schema])};
-        auto const helper_count{
-            ioj::enum_strings<NativeEnumHelper, ioj::Serialized>.offsets.size() - 1};
         for (auto const helper : helpers) {
-            if (std::to_underlying(helper) >= helper_count ||
-                std::ranges::count(helpers, helper) != 1) {
+            if (!is_schema_enum_helper(helper) || std::ranges::count(helpers, helper) != 1) {
                 throw std::invalid_argument{
                     std::format("{} has an invalid or duplicate helper", enum_context)};
             }
         }
-        if (std::ranges::contains(helpers, NativeEnumHelper::formatter) &&
-            !std::ranges::contains(helpers, NativeEnumHelper::to_string)) {
+        if (std::ranges::contains(helpers, lispb::LanguageKeyword::formatter) &&
+            !std::ranges::contains(helpers, lispb::LanguageKeyword::to_string)) {
             throw std::invalid_argument{
                 std::format("Enum '{}' formatter requires the to-string helper", name)};
         }
@@ -747,8 +739,8 @@ class Validator {
         std::vector<std::string> serialized_names;
         auto const enum_values{declarations_.items(enums.values[schema])};
         auto const value_count{enum_values.size()};
-        if (std::ranges::contains(helpers, NativeEnumHelper::cycle_next) ||
-            std::ranges::contains(helpers, NativeEnumHelper::cycle_previous)) {
+        if (std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_next) ||
+            std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_previous)) {
             if (value_count == (enums.count[schema] ? 1u : 0u) ||
                 domains.distinct_code_count[domain_row] != value_count) {
                 throw std::invalid_argument{std::format(
@@ -762,9 +754,9 @@ class Validator {
             }
         }
         auto const has_string_lookup{
-            std::ranges::contains(helpers, NativeEnumHelper::to_string) ||
-            std::ranges::contains(helpers, NativeEnumHelper::to_display_string) ||
-            std::ranges::contains(helpers, NativeEnumHelper::to_serialized_string)};
+            std::ranges::contains(helpers, lispb::LanguageKeyword::to_string) ||
+            std::ranges::contains(helpers, lispb::LanguageKeyword::to_display_string) ||
+            std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string)};
         if (has_string_lookup) {
             auto const valid_codes{domains.distinct_code_count[domain_row] == value_count && [&] {
                 for (std::size_t index{}; index < value_count; ++index) {
@@ -781,15 +773,15 @@ class Validator {
             }
         }
         auto const has_serialized_conversion{
-            std::ranges::contains(helpers, NativeEnumHelper::to_serialized_string) ||
-            std::ranges::contains(helpers, NativeEnumHelper::try_parse_serialized)};
+            std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string) ||
+            std::ranges::contains(helpers, lispb::LanguageKeyword::try_parse_serialized)};
         for (std::size_t index{}; index < value_count; ++index) {
             auto const value{enum_values[index]};
             require_identifier(text(enumerators.name[value]),
                                std::format("{} value name", enum_context));
             value_names.push_back(text(enumerators.name[value]));
             auto const code{domains.code(domain, index)};
-            if (enums.ordering[schema] != EnumOrdering::manual &&
+            if (enums.ordering[schema] != lispb::LanguageKeyword::manual &&
                 (!code || code->negative || code->magnitude != index)) {
                 throw std::invalid_argument{
                     std::format("{} value '{}' conflicts with its ordered zero-based code {}",
@@ -960,7 +952,7 @@ class Validator {
 
         auto const record_name{text(records.name[record])};
         std::vector<std::string> cpp_names{record_name};
-        if (records.layout[record] == LayoutKind::packed) {
+        if (records.layout[record] == lispb::LanguageKeyword::packed) {
             cpp_names.emplace_back("Base");
         }
         if (records.constraint_policy[record]) {
@@ -1005,12 +997,12 @@ class Validator {
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
         validate_export_specifier(records.export_specifier[record],
                                   std::format("{} export specifier", record_context));
-        if (records.layout[record] == LayoutKind::native && records.cpp_projection[record] &&
-            records.cpp_projection[record]->storage.value != 0) {
+        if (records.layout[record] == lispb::LanguageKeyword::native &&
+            records.cpp_projection[record] && records.cpp_projection[record]->storage.value != 0) {
             throw std::invalid_argument{
                 "Native record C++ projection cannot specify integer storage"};
         }
-        if (records.layout[record] == LayoutKind::packed &&
+        if (records.layout[record] == lispb::LanguageKeyword::packed &&
             (records.generate_member_names[record] || records.constraint_policy[record] ||
              !records.functions[record].empty())) {
             throw std::invalid_argument{
@@ -1019,7 +1011,8 @@ class Validator {
         }
         if (records.s7_tag[record]) {
             for (auto const path : schema::record_fields(graph_, module_, record)) {
-                if ((records.layout[record] == LayoutKind::packed || path.storage.value) &&
+                if ((records.layout[record] == lispb::LanguageKeyword::packed ||
+                     path.storage.value) &&
                     !members.s7[path.member].flags.exclude()) {
                     auto const occurrence{graph_.resolved(path.module, members.type[path.member])};
                     if (members.count[path.member] ||
@@ -1080,9 +1073,9 @@ class Validator {
             require_identifier(text(members.name[member]),
                                std::format("{} member name", record_context));
             member_names.push_back(text(members.name[member]));
-            if (members.kind[member] == ChildOccurrenceKind::reserved) {
-                if (records.layout[record] != LayoutKind::packed || !members.bits[member] ||
-                    *members.bits[member] == 0) {
+            if (members.kind[member] == lispb::LanguageKeyword::reserved) {
+                if (records.layout[record] != lispb::LanguageKeyword::packed ||
+                    !members.bits[member] || *members.bits[member] == 0) {
                     throw std::invalid_argument{std::format(
                         "{} reserved regions require a positive width and packed layout", ctx)};
                 }
@@ -1119,7 +1112,7 @@ class Validator {
                 throw std::invalid_argument{
                     std::format("{} :case is only valid on union alternatives", ctx)};
             }
-            if (records.layout[record] == LayoutKind::packed &&
+            if (records.layout[record] == lispb::LanguageKeyword::packed &&
                 (members.s7[member].minimum.kind != BoundKind::absent ||
                  members.s7[member].maximum.kind != BoundKind::absent)) {
                 throw std::invalid_argument{
@@ -1144,7 +1137,7 @@ class Validator {
             }
         }
         if (records.comparison_noexcept[record] &&
-            records.comparison[record] == RecordComparison::none) {
+            records.comparison[record] == lispb::LanguageKeyword::none) {
             throw std::invalid_argument{"Record comparison-noexcept requires a comparison"};
         }
         for (auto const member : declarations_.items(records.members[record])) {
@@ -1188,8 +1181,8 @@ class Validator {
     void validate_union(lispb::DeclarationHandle const& schema) {
         require_identifier(text(declarations_.unions.name[schema]), "Union name");
         auto const& unions{declarations_.unions};
-        if (unions.layout[schema] == LayoutKind::native && unions.cpp_projection[schema] &&
-            unions.cpp_projection[schema]->storage.value != 0) {
+        if (unions.layout[schema] == lispb::LanguageKeyword::native &&
+            unions.cpp_projection[schema] && unions.cpp_projection[schema]->storage.value != 0) {
             throw std::invalid_argument{
                 "Native union C++ projection cannot specify integer storage"};
         }
@@ -1361,7 +1354,8 @@ class Validator {
                                        ctx + " relationship");
             auto const relation_kind{
                 declarations_.semantic_relations.kind[*representations.relationship[scalar]]};
-            if (is_unsigned_index_relation(relation_kind) && representations.signedness[scalar]) {
+            if (is_schema_relation_unsigned_index_relation(relation_kind) &&
+                representations.signedness[scalar]) {
                 throw std::invalid_argument{
                     std::format("{} relationship '{:s}' requires an unsigned integer scalar",
                                 ctx,
@@ -1430,12 +1424,12 @@ class Validator {
         require_identifier(text(representations.name[representation]), "Integer varint name");
 
         auto const source{require_integer_domain(representations.source[representation], ctx)};
-        if (representations.encoding[representation] == IntegerVarintEncoding::unsigned_varint &&
+        if (representations.encoding[representation] == lispb::LanguageKeyword::unsigned_ &&
             integer_scalars.signedness[integer_scalars.index(source)]) {
             throw std::invalid_argument{
                 std::format("{} unsigned encoding requires an unsigned source", ctx)};
         }
-        if (representations.encoding[representation] != IntegerVarintEncoding::unsigned_varint &&
+        if (representations.encoding[representation] != lispb::LanguageKeyword::unsigned_ &&
             !integer_scalars.signedness[integer_scalars.index(source)]) {
             throw std::invalid_argument{
                 std::format("{} signed and zigzag encodings require a signed source", ctx)};
@@ -1457,7 +1451,7 @@ class Validator {
             throw std::invalid_argument{
                 std::format("{} total width must be in the range 1..64", ctx)};
         }
-        if (representations.form[representation] == FixedPointForm::binary_point) {
+        if (representations.form[representation] == lispb::LanguageKeyword::binary_point) {
             auto const maximum_fractional_bits{signedness ? total_bits - 1 : total_bits};
             if (fractional_bits > maximum_fractional_bits) {
                 throw std::invalid_argument{
@@ -1620,7 +1614,7 @@ class Validator {
                     declarations_.type_refs.name[members.type[member]] ==
                         *soas.field_mask_name[schema]) {
                     ++mask_storage_member_count;
-                    if (members.kind[member] != SoaMemberKind::array) {
+                    if (members.kind[member] != lispb::LanguageKeyword::array) {
                         throw std::invalid_argument{std::format(
                             "SOA '{}' field-mask storage must be an array member", schema_name)};
                     }
@@ -1639,7 +1633,7 @@ class Validator {
                             schema_name,
                             text(members.name[member]))};
                     }
-                    if (members.kind[member] != SoaMemberKind::array) {
+                    if (members.kind[member] != lispb::LanguageKeyword::array) {
                         throw std::invalid_argument{
                             std::format("SOA '{}' mask field '{}' must be an array member",
                                         schema_name,
@@ -1703,7 +1697,7 @@ class Validator {
                                 return members.name[member];
                             })};
                             if (found == declared.end() ||
-                                members.kind[*found] != SoaMemberKind::array) {
+                                members.kind[*found] != lispb::LanguageKeyword::array) {
                                 throw std::invalid_argument{std::format(
                                     "{} append column must name a direct array member: {}",
                                     ctx,
@@ -1766,7 +1760,7 @@ class Validator {
                             "Single-allocation leaf would generate reserved identifiers: {}",
                             flattened)};
                     }
-                    auto const accessor{members.kind[member] == SoaMemberKind::nested
+                    auto const accessor{members.kind[member] == lispb::LanguageKeyword::nested
                                             ? "view_" + text(members.name[member])
                                             : text(members.name[member])};
                     if (!accessors.insert(accessor).second) {
@@ -1779,7 +1773,7 @@ class Validator {
                             std::format("Member collides with compact view API: {}",
                                         text(members.name[member]))};
                     }
-                    if (members.kind[member] != SoaMemberKind::nested) {
+                    if (members.kind[member] != lispb::LanguageKeyword::nested) {
                         if (!flattened_names.insert(flattened).second) {
                             throw std::invalid_argument{std::format(
                                 "Single-allocation flattened leaf name collision: {}", flattened)};
@@ -1944,7 +1938,7 @@ class Validator {
             auto const has_range{controls.minimum[control].has_value() ||
                                  controls.maximum[control].has_value() ||
                                  controls.step[control].has_value()};
-            if (is_range(controls.kind[control])) {
+            if (is_schema_setting_control_range(controls.kind[control])) {
                 if (!controls.minimum[control].has_value() ||
                     !controls.maximum[control].has_value() || !controls.step[control].has_value()) {
                     throw std::invalid_argument{
@@ -1959,12 +1953,12 @@ class Validator {
                 throw std::invalid_argument{
                     std::format("{} non-range control has range values", setting_context)};
             }
-            if (controls.kind[control] == SettingControlKind::choice &&
+            if (controls.kind[control] == lispb::LanguageKeyword::choice &&
                 !controls.options_provider[control].has_value()) {
                 throw std::invalid_argument{
                     std::format("{} choice requires an options provider", setting_context)};
             }
-            if (controls.kind[control] == SettingControlKind::custom) {
+            if (controls.kind[control] == lispb::LanguageKeyword::custom) {
                 if (!controls.custom_row[control].has_value()) {
                     throw std::invalid_argument{
                         std::format("{} custom control requires custom_row", setting_context)};
@@ -1977,15 +1971,15 @@ class Validator {
             }
             auto const type{
                 std::string{types.cpp_types.spelling(resolved_type(settings.value_type[setting]))}};
-            if (controls.kind[control] == SettingControlKind::toggle && type != "bool") {
+            if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
                 throw std::invalid_argument{
                     std::format("{} toggle value type must be bool", setting_context)};
             }
-            if (controls.kind[control] == SettingControlKind::float_range && type != "float") {
+            if (controls.kind[control] == lispb::LanguageKeyword::float_range && type != "float") {
                 throw std::invalid_argument{
                     std::format("{} float range value type must be float", setting_context)};
             }
-            if (controls.kind[control] == SettingControlKind::integer_range &&
+            if (controls.kind[control] == lispb::LanguageKeyword::integer_range &&
                 type != "std::int32_t") {
                 throw std::invalid_argument{std::format(
                     "{} integer range value type must be std::int32_t", setting_context)};

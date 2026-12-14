@@ -19,7 +19,7 @@ auto LinearQuantizedSchemas::append() -> DeclarationHandle {
     source.push_back({});
     bit_width.push_back({});
     reserved_codes.push_back({});
-    clipping.push_back(QuantizationClipping::reject);
+    clipping.push_back(lispb::LanguageKeyword::reject);
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::linear_quantized) << 24) |
                              (index + 1)};
 }

@@ -6,8 +6,8 @@
 #include <lispb/complete_dependencies.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema.h>
 #include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -35,7 +35,6 @@
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>
 #include <lispb/schema/declarations/optional_sentinel_schemas.h>
-#include <lispb/schema/declarations/packed_bit_order.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -47,7 +46,6 @@
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
@@ -115,18 +113,18 @@ auto TypeGraph::strings() const -> Strings& {
 }
 
 auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
-    -> std::optional<lispb::cpp::RecordKind> {
+    -> std::optional<lispb::LanguageKeyword> {
     if (graph.origin(node) != TypeOrigin::declaration) {
         return std::nullopt;
     }
     switch (graph.definition(node).kind()) {
         case TypeDefinitionKind::union_type:
             return graph.declarations().unions.layout[graph.source_declaration(node)] ==
-                           lispb::LayoutKind::packed
-                     ? lispb::cpp::RecordKind::struct_
-                     : lispb::cpp::RecordKind::union_;
+                           lispb::LanguageKeyword::packed
+                     ? lispb::LanguageKeyword::struct_
+                     : lispb::LanguageKeyword::union_;
         case TypeDefinitionKind::facade:
-            return lispb::cpp::RecordKind::class_;
+            return lispb::LanguageKeyword::class_;
         case TypeDefinitionKind::soa:
             if (graph.strings().view(graph.cpp_spelling(node)).empty()) {
                 return std::nullopt;
@@ -140,7 +138,7 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         case TypeDefinitionKind::mini_float:
         case TypeDefinitionKind::optional_sentinel:
         case TypeDefinitionKind::optional_presence_bit:
-            return lispb::cpp::RecordKind::struct_;
+            return lispb::LanguageKeyword::struct_;
         default:
             return std::nullopt;
     }
@@ -604,17 +602,17 @@ class TypeGraphBuilder {
                                 emitted = emitted &&
                                           store_.records.cpp_projection[declaration].has_value() &&
                                           (store_.records.layout[declaration] !=
-                                               lispb::LayoutKind::packed ||
+                                               lispb::LanguageKeyword::packed ||
                                            role.category == lispb::TypeReferenceCategory::function);
                             } else if (declaration.kind() == lispb::DeclarationKind::tagged_union) {
                                 auto const dependency{graph_.occurrences().type[target]};
                                 emitted =
                                     !graph_.strings().view(graph_.cpp_spelling(dependency)).empty();
                             } else if (declaration.kind() == lispb::DeclarationKind::union_type) {
-                                emitted =
-                                    emitted &&
-                                    store_.unions.cpp_projection[declaration].has_value() &&
-                                    store_.unions.layout[declaration] != lispb::LayoutKind::packed;
+                                emitted = emitted &&
+                                          store_.unions.cpp_projection[declaration].has_value() &&
+                                          store_.unions.layout[declaration] !=
+                                              lispb::LanguageKeyword::packed;
                             } else if (declaration.kind() ==
                                            lispb::DeclarationKind::integer_scalar ||
                                        declaration.kind() ==
@@ -633,8 +631,8 @@ class TypeGraphBuilder {
                                 auto const soa{declaration};
                                 auto const member{
                                     store_.items(store_.soas.members[soa])[role.index]};
-                                emitted =
-                                    store_.soa_members.kind[member] != lispb::SoaMemberKind::nested;
+                                emitted = store_.soa_members.kind[member] !=
+                                          lispb::LanguageKeyword::nested;
                             }
                             if (emitted) {
                                 target = resolve_cpp_occurrence(target,
@@ -835,7 +833,7 @@ class TypeGraphBuilder {
                 points.total_bits[row] = schemas.total_bits[source];
                 points.fractional_bits[row] = schemas.fractional_bits[source];
                 points.rounding[row] = schemas.rounding[source];
-                if (schemas.form[source] == lispb::FixedPointForm::range) {
+                if (schemas.form[source] == lispb::LanguageKeyword::range) {
                     points.value_range[row] = {*schemas.minimum_value[source],
                                                *schemas.maximum_value[source]};
                 }
@@ -921,8 +919,7 @@ class TypeGraphBuilder {
                     auto const row{values.index(id)};
                     values.source[row] = child;
                     values.name[row] = authored.name[child];
-                    values.reserved[row] =
-                        authored.kind[child] == lispb::ChildOccurrenceKind::reserved;
+                    values.reserved[row] = authored.kind[child] == lispb::LanguageKeyword::reserved;
                     if (!values.reserved[row] && (!tagged || authored.type[child].value != 0)) {
                         values.semantic_type[row] = resolve_ref(authored.type[child], module_id);
                         if (!values.name[row].value) {
@@ -983,7 +980,7 @@ class TypeGraphBuilder {
                     definitions.records.invalid_raw_value[row] =
                         store_.records.invalid_value[source];
                     definitions.records.bit_order[row] = store_.records.bit_order[source].value_or(
-                        lispb::PackedBitOrder::least_significant_first);
+                        lispb::LanguageKeyword::lsb_first);
                     return id;
                 }
                 auto const id{definitions.unions.append()};
@@ -1062,7 +1059,7 @@ class TypeGraphBuilder {
             auto const module{graph_.module(type)};
             for (auto const member : store_.items(store_.soas.members[schema])) {
                 auto const row{members.index(member)};
-                if (members.kind[row] != lispb::SoaMemberKind::nested) {
+                if (members.kind[row] != lispb::LanguageKeyword::nested) {
                     continue;
                 }
                 auto const occurrence{graph_.resolved(module, members.type[row])};

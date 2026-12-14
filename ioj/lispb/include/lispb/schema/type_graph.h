@@ -2,8 +2,8 @@
 
 #include <lispb/complete_dependencies.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
@@ -142,7 +142,7 @@ class TypeGraph {
 
 auto resolve_type_graph(lispb::Manifest const& manifest) -> TypeGraph;
 auto forward_declaration_kind(TypeId node, TypeGraph const& graph)
-    -> std::optional<lispb::cpp::RecordKind>;
+    -> std::optional<lispb::LanguageKeyword>;
 auto uses_forward_declaration(ResolvedOccurrenceId reference,
                               TypeGraph const& graph,
                               lispb::TypeReferenceKind kind = lispb::TypeReferenceKind::ordinary)

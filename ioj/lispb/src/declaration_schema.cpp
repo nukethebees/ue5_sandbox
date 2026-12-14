@@ -2,9 +2,9 @@
 
 #include <ioj/ascii.h>
 
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/layout_kind.h>
 #include <lispb/strings.h>
 
 #include <cctype>
@@ -163,7 +163,7 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             if (declarations.records.constraint_policy[declaration]) {
                 return {id, strings.intern(name + "Value")};
             }
-            if (declarations.records.layout[declaration] == LayoutKind::packed) {
+            if (declarations.records.layout[declaration] == lispb::LanguageKeyword::packed) {
                 return packed_names();
             }
             return {id};
@@ -171,7 +171,7 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             if (!declarations.unions.cpp_projection[declaration]) {
                 return {};
             }
-            return declarations.unions.layout[declaration] == LayoutKind::packed
+            return declarations.unions.layout[declaration] == lispb::LanguageKeyword::packed
                      ? packed_names()
                      : std::vector<StringId>{id};
         case DeclarationKind::tagged_union:

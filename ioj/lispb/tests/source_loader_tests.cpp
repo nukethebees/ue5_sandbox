@@ -7,6 +7,7 @@
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema.h>
 #include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -16,40 +17,27 @@
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_rounding.h>
 #include <lispb/schema/declarations/fixed_point_schemas.h>
-#include <lispb/schema/declarations/floating_point_format.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_encoding.h>
 #include <lispb/schema/declarations/integer_varint_schemas.h>
 #include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/native_enum_helper.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>
 #include <lispb/schema/declarations/optional_sentinel_schemas.h>
-#include <lispb/schema/declarations/packed_bit_order.h>
-#include <lispb/schema/declarations/packed_byte_order.h>
-#include <lispb/schema/declarations/packed_field_kind.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/physical_type_form.h>
-#include <lispb/schema/declarations/quantization_clipping.h>
-#include <lispb/schema/declarations/record_comparison.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/semantic_relation_kind.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
-#include <lispb/schema/declarations/semantic_relation_unit.h>
-#include <lispb/schema/declarations/setting_control_kind.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
-#include <lispb/schema/declarations/setting_device.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
@@ -185,7 +173,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
               "");
     EXPECT_EQ(files_.store().initializers.integers[record_members.initializer[members[2]]->index],
               lispb::SignedMagnitude{7});
-    EXPECT_EQ(records.comparison[schema_row], RecordComparison::three_way);
+    EXPECT_EQ(records.comparison[schema_row], lispb::LanguageKeyword::three_way);
     ASSERT_EQ(records.functions[schema_row].size(), 2U);
     EXPECT_TRUE(store.functions.is_constexpr[store.items(records.functions[schema_row])[0]]);
     auto const output{files_.render(manifest).front().content};
@@ -826,7 +814,8 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     auto const& record{graph.definition(*find_test_type(graph, "example", "Values"))};
     auto const float_scalar{external_scalar_schema(manifest.types, "double")};
     ASSERT_TRUE(float_scalar);
-    EXPECT_EQ(RegisteredTypes::float_format(*float_scalar), FloatingPointFormat::ieee754_binary64);
+    EXPECT_EQ(RegisteredTypes::float_format(*float_scalar),
+              lispb::LanguageKeyword::ieee754_binary64);
     for (std::size_t index{1}; index < graph.definitions().records.members_of(record).size();
          ++index) {
         auto const& node{graph.occurrences().type[graph.occurrences().index(
@@ -1128,9 +1117,9 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
               "FHandle");
     ASSERT_TRUE(soa_members.relationship[member_row].has_value());
     auto const relation_row{semantic_relations.index(*soa_members.relationship[member_row])};
-    EXPECT_EQ(semantic_relations.kind[relation_row], SemanticRelationKind::offset_into);
+    EXPECT_EQ(semantic_relations.kind[relation_row], lispb::LanguageKeyword::offset_into);
     EXPECT_EQ(files_.text(store.type_refs.name[semantic_relations.target[relation_row]]), "FData");
-    EXPECT_EQ(semantic_relations.unit[relation_row], SemanticRelationUnit::elements);
+    EXPECT_EQ(semantic_relations.unit[relation_row], lispb::LanguageKeyword::elements);
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
@@ -1228,10 +1217,10 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     EXPECT_EQ(files_.text(packed_values.name[value_row]), "FighterState");
     EXPECT_EQ(files_.text(type_refs.name[packed_values.cpp_projection[value_row]->storage]),
               "std::uint32_t");
-    EXPECT_EQ(packed_values.byte_order[value_row], PackedByteOrder::big_endian);
-    EXPECT_EQ(packed_values.bit_order[value_row], PackedBitOrder::most_significant_first);
+    EXPECT_EQ(packed_values.byte_order[value_row], lispb::LanguageKeyword::big);
+    EXPECT_EQ(packed_values.bit_order[value_row], lispb::LanguageKeyword::msb_first);
     EXPECT_EQ(packed_values.invalid_value[value_row], std::uint64_t{0x7fffffff});
-    EXPECT_EQ(packed_values.layout[value_row], LayoutKind::packed);
+    EXPECT_EQ(packed_values.layout[value_row], lispb::LanguageKeyword::packed);
     ASSERT_EQ(packed_values.members[value_row].size(), 3);
     auto const& index{store.items(packed_values.members[value_row])[0]};
     auto const index_row{packed_fields.index(index)};
@@ -1252,7 +1241,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     EXPECT_TRUE(packed_named_codes.sentinel[invalid_row]);
     ASSERT_TRUE(packed_fields.relationship[index_row].has_value());
     EXPECT_EQ(semantic_relations.kind[*packed_fields.relationship[index_row]],
-              SemanticRelationKind::index_into);
+              lispb::LanguageKeyword::index_into);
     EXPECT_EQ(
         files_.text(
             type_refs.name[semantic_relations.target[*packed_fields.relationship[index_row]]]),
@@ -1471,7 +1460,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
         packed_named_codes.sentinel[store.items(integer_scalars.named_codes[scalar_row])[1]]);
     ASSERT_TRUE(integer_scalars.relationship[scalar_row].has_value());
     EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[scalar_row]],
-              SemanticRelationKind::index_into);
+              lispb::LanguageKeyword::index_into);
     EXPECT_EQ(
         files_.text(
             type_refs.name[semantic_relations.target[*integer_scalars.relationship[scalar_row]]]),
@@ -1481,9 +1470,9 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     auto const offset_row{integer_scalars.index(offset)};
     ASSERT_TRUE(integer_scalars.relationship[offset_row].has_value());
     EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset_row]],
-              SemanticRelationKind::offset_into);
+              lispb::LanguageKeyword::offset_into);
     EXPECT_EQ(semantic_relations.unit[*integer_scalars.relationship[offset_row]],
-              SemanticRelationUnit::bytes);
+              lispb::LanguageKeyword::bytes);
 }
 
 TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
@@ -1540,20 +1529,20 @@ TEST_F(SourceLoaderTest, ReadsPhysicalRepresentations) {
               "project::Health");
     EXPECT_EQ(linear_quantizeds.bit_width[representation_row], 8U);
     EXPECT_EQ(linear_quantizeds.reserved_codes[representation_row], 1U);
-    EXPECT_EQ(linear_quantizeds.clipping[representation_row], QuantizationClipping::clamp);
+    EXPECT_EQ(linear_quantizeds.clipping[representation_row], lispb::LanguageKeyword::clamp);
     auto const& varint{schema_at(manifest, 1, 1)};
     auto const varint_row{integer_varints.index(varint)};
     EXPECT_EQ(files_.text(integer_varints.name[varint_row]), "HealthVarint");
     EXPECT_EQ(files_.text(type_refs.name[integer_varints.source[varint_row]]), "project::Health");
-    EXPECT_EQ(integer_varints.encoding[varint_row], IntegerVarintEncoding::unsigned_varint);
+    EXPECT_EQ(integer_varints.encoding[varint_row], lispb::LanguageKeyword::unsigned_);
     auto const& fixed_point{schema_at(manifest, 1, 2)};
     auto const fixed_point_row{fixed_points.index(fixed_point)};
     EXPECT_EQ(files_.text(fixed_points.name[fixed_point_row]), "VelocityQ12_4");
-    EXPECT_EQ(fixed_points.form[fixed_point_row], FixedPointForm::range);
+    EXPECT_EQ(fixed_points.form[fixed_point_row], lispb::LanguageKeyword::range);
     EXPECT_FALSE(fixed_points.signedness[fixed_point_row]);
     EXPECT_EQ(fixed_points.total_bits[fixed_point_row], 16U);
     EXPECT_EQ(fixed_points.fractional_bits[fixed_point_row], 0U);
-    EXPECT_EQ(fixed_points.rounding[fixed_point_row], FixedPointRounding::toward_zero);
+    EXPECT_EQ(fixed_points.rounding[fixed_point_row], lispb::LanguageKeyword::toward_zero);
     EXPECT_EQ(fixed_points.minimum_value[fixed_point_row], -2.5);
     EXPECT_EQ(fixed_points.maximum_value[fixed_point_row], 3.750);
     auto const& mini_float{schema_at(manifest, 1, 3)};
@@ -1618,9 +1607,9 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto const schema_row{enums.index(schema)};
     EXPECT_EQ(enums.bit_width[schema_row], 3);
     EXPECT_EQ(enums.signedness[schema_row], schema::EnumSignedness::unsigned_);
-    EXPECT_TRUE(
-        std::ranges::equal(store.items(enums.helpers[schema_row]),
-                           std::array{NativeEnumHelper::to_string, NativeEnumHelper::traits}));
+    EXPECT_TRUE(std::ranges::equal(
+        store.items(enums.helpers[schema_row]),
+        std::array{lispb::LanguageKeyword::to_string, lispb::LanguageKeyword::traits}));
 }
 
 TEST_F(SourceLoaderTest, ReadsEnumWithoutCppBackingType) {
@@ -1786,7 +1775,7 @@ TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {
         record_members.relationship[store.items(records.members[trail_row])[0]].has_value());
     EXPECT_EQ(semantic_relations
                   .kind[*record_members.relationship[store.items(records.members[trail_row])[0]]],
-              SemanticRelationKind::contains);
+              lispb::LanguageKeyword::contains);
     EXPECT_EQ(files_.text(
                   type_refs.name[semantic_relations.target[*record_members.relationship[store.items(
                       records.members[trail_row])[0]]]]),
@@ -1945,15 +1934,15 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     auto const facade_row{facades.index(facade)};
     EXPECT_TRUE(facades.reference_target[facade_row]);
     EXPECT_TRUE(facades.definitions_in_source[facade_row]);
-    EXPECT_EQ(facades.target_access[facade_row], Access::protected_);
-    EXPECT_EQ(facades.bind_access[facade_row], Access::protected_);
-    EXPECT_EQ(facades.method_access[facade_row], Access::private_);
+    EXPECT_EQ(facades.target_access[facade_row], lispb::LanguageKeyword::protected_);
+    EXPECT_EQ(facades.bind_access[facade_row], lispb::LanguageKeyword::protected_);
+    EXPECT_EQ(facades.method_access[facade_row], lispb::LanguageKeyword::private_);
     auto const method_row{facade_methods.index(store.items(facades.methods[facade_row])[0])};
     EXPECT_EQ(files_.text(store.type_refs.suffix[facade_methods.return_type[method_row]]),
               " const&");
     EXPECT_EQ(files_.text(facade_methods.target_name[method_row]), "get_value");
     EXPECT_TRUE(facade_methods.is_const[method_row]);
-    EXPECT_EQ(facade_methods.access[method_row], Access::protected_);
+    EXPECT_EQ(facade_methods.access[method_row], lispb::LanguageKeyword::protected_);
     EXPECT_FALSE(facade_methods.access[store.items(facades.methods[facade_row])[1]]);
 }
 
@@ -2077,11 +2066,11 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     auto const module_row{settings_modules.index(module)};
     ASSERT_EQ(settings_modules.settings_list[module_row].size(), 1);
     EXPECT_EQ(settings.device[store.items(settings_modules.settings_list[module_row])[0]],
-              SettingDevice::keyboard_mouse);
+              lispb::LanguageKeyword::keyboard_mouse);
     EXPECT_EQ(
         setting_controls
             .kind[settings.control[store.items(settings_modules.settings_list[module_row])[0]]],
-        SettingControlKind::float_range);
+        lispb::LanguageKeyword::float_range);
     EXPECT_EQ(
         setting_controls
             .step[settings.control[store.items(settings_modules.settings_list[module_row])[0]]],
@@ -2126,7 +2115,7 @@ TEST_F(SourceLoaderTest, SettingsDeviceDefaultsToShared) {
     auto manifest{files_.load()};
     auto const module{manifest.modules.back()};
     EXPECT_EQ(store.settings.device[store.items(store.settings_modules.settings_list[module])[0]],
-              SettingDevice::shared);
+              lispb::LanguageKeyword::shared);
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {

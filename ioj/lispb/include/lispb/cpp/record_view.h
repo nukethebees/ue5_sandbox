@@ -8,7 +8,7 @@ namespace lispb::cpp {
 
 struct RecordView {
     Syntax name{};
-    RecordKind kind{RecordKind::struct_};
+    lispb::LanguageKeyword kind{lispb::LanguageKeyword::struct_};
     std::span<NodeId const> children;
     std::span<CppTypeId const> bases;
     TemplateId template_declaration{};

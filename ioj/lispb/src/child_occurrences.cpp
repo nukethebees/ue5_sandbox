@@ -11,7 +11,7 @@ auto ChildOccurrences::index(ChildOccurrenceId id) const -> std::uint32_t {
 }
 auto ChildOccurrences::append() -> ChildOccurrenceId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    kind.push_back(ChildOccurrenceKind::value);
+    kind.push_back(lispb::LanguageKeyword::value);
     member_visibility.push_back(MemberVisibility::named);
     name.push_back({});
     type.push_back({});

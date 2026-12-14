@@ -1,8 +1,8 @@
 #include "soa_body.h"
 
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/type_graph.h>
@@ -43,7 +43,7 @@ void validate_soa_body_columns(schema::TypeGraph const& graph,
                 }
                 auto const member{*found};
                 if (index + 1 < count) {
-                    if (decls.soa_members.kind[member] != SoaMemberKind::nested) {
+                    if (decls.soa_members.kind[member] != lispb::LanguageKeyword::nested) {
                         throw std::invalid_argument{std::format(
                             "SOA column path requires a resolved nested schema: {}", path[index])};
                     }

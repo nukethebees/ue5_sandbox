@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
@@ -11,7 +12,6 @@
 #include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_operator.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
 #include <lispb/schema/declarations/integer_varint_schemas.h>
 #include <lispb/schema/declarations/linear_quantized_schemas.h>
@@ -19,7 +19,6 @@
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_kind.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/native_enum_helper.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>
 #include <lispb/schema/declarations/optional_sentinel_schemas.h>
@@ -135,10 +134,8 @@ class Declarations {
             return facade_method_id_items_;
         } else if constexpr (std::same_as<Id, FunctionSchemaId>) {
             return function_schema_id_items_;
-        } else if constexpr (std::same_as<Id, IntegerScalarOperator>) {
-            return integer_scalar_operator_items_;
-        } else if constexpr (std::same_as<Id, NativeEnumHelper>) {
-            return native_enum_helper_items_;
+        } else if constexpr (std::same_as<Id, lispb::LanguageKeyword>) {
+            return keyword_items_;
         } else if constexpr (std::same_as<Id, PackedNamedCodeId>) {
             return packed_named_code_id_items_;
         } else if constexpr (std::same_as<Id, ParameterId>) {
@@ -172,8 +169,7 @@ class Declarations {
     std::vector<EnumeratorId> enumerator_id_items_;
     std::vector<FacadeMethodId> facade_method_id_items_;
     std::vector<FunctionSchemaId> function_schema_id_items_;
-    std::vector<IntegerScalarOperator> integer_scalar_operator_items_;
-    std::vector<NativeEnumHelper> native_enum_helper_items_;
+    std::vector<lispb::LanguageKeyword> keyword_items_;
     std::vector<PackedNamedCodeId> packed_named_code_id_items_;
     std::vector<ParameterId> parameter_id_items_;
     std::vector<RecordGroup> record_group_items_;

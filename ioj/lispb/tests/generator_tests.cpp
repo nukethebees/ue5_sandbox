@@ -8,10 +8,10 @@
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/schema.h>
@@ -308,7 +308,7 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     auto& store{ctx.storage.declarations};
     auto module{manifest.modules.front()};
     auto facade{store.items(store.normal_modules.declarations[module]).front()};
-    store.facades.friend_kind[facade] = RecordKind::struct_;
+    store.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
     store.normal_modules.declarations[module] = store.range({facade});
     manifest.modules.front() = module;
     auto const struct_files{render_test_manifest(ctx, manifest)};

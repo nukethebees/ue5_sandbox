@@ -2,7 +2,6 @@
 
 #include <ioj/is_any.h>
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -29,7 +28,6 @@
 #include <lispb/cpp/ir/range_storage.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/template_kind.h>
 #include <lispb/cpp/template_parameter_kind.h>
@@ -37,6 +35,7 @@
 #include <lispb/cpp_string.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -1036,7 +1035,7 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> std::vector<SymbolB
         ir_.struct_nodes_.template_declaration[index]) {
         return {};
     }
-    bool public_members{ir_.struct_nodes_.record_kind[index] == RecordKind::struct_};
+    bool public_members{ir_.struct_nodes_.record_kind[index] == lispb::LanguageKeyword::struct_};
     std::vector<SymbolBinding> members;
     for (auto const child : ir_.nodes(ir_.struct_nodes_.children[index])) {
         switch (child.kind()) {
@@ -1048,8 +1047,8 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> std::vector<SymbolB
                                    .declaring_scope = symbol.introduced_scope});
                 break;
             case NodeKind::access_specifier:
-                public_members =
-                    ir_.access_specifier_nodes_.access[child.index()] == Access::public_;
+                public_members = ir_.access_specifier_nodes_.access[child.index()] ==
+                                 lispb::LanguageKeyword::public_;
                 break;
             case NodeKind::using_declaration:
             case NodeKind::constexpr_member:

@@ -13,10 +13,10 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
-#include <lispb/schema/declarations/record_comparison.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/strings.h>
 
@@ -70,8 +70,8 @@ class RecordLowering : public CppIRBuilder {
                         2);
         }
 
-        if (records.comparison[row] != RecordComparison::none) {
-            auto const three_way{records.comparison[row] == RecordComparison::three_way};
+        if (records.comparison[row] != lispb::LanguageKeyword::none) {
+            auto const three_way{records.comparison[row] == lispb::LanguageKeyword::three_way};
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
                 .return_type = three_way ? intern_type("auto", {dependency("auto", "compare")})
@@ -88,7 +88,8 @@ class RecordLowering : public CppIRBuilder {
         for (auto function_id : ctx.declarations.items(records.functions[row])) {
             members.add(header_function(add_function(lower_schema_function(ctx, function_id))));
         }
-        if (records.comparison[row] != RecordComparison::none || !records.functions[row].empty()) {
+        if (records.comparison[row] != lispb::LanguageKeyword::none ||
+            !records.functions[row].empty()) {
             members.new_lines(2);
         }
         std::vector<EnumAccessorMember> keyed_members;

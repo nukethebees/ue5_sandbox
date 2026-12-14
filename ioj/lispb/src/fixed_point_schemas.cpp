@@ -16,11 +16,11 @@ auto FixedPointSchemas::append() -> DeclarationHandle {
     assert(index < 0x00fffffe);
     cpp_projection.push_back({});
     name.push_back({});
-    form.push_back(FixedPointForm::binary_point);
+    form.push_back(lispb::LanguageKeyword::binary_point);
     signedness.push_back({});
     total_bits.push_back({});
     fractional_bits.push_back({});
-    rounding.push_back(FixedPointRounding::nearest_even);
+    rounding.push_back(lispb::LanguageKeyword::nearest_even);
     minimum_value.push_back(std::nullopt);
     maximum_value.push_back(std::nullopt);
     return DeclarationHandle{(static_cast<std::uint32_t>(DeclarationKind::fixed_point) << 24) |

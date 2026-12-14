@@ -2,7 +2,6 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -15,16 +14,14 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/setting_category_schemas.h>
-#include <lispb/schema/declarations/setting_control_kind.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
-#include <lispb/schema/declarations/setting_device.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
@@ -162,28 +159,28 @@ class SettingsLowering : public CppIRBuilder {
         flush_token();
         return result;
     }
-    auto enum_name(SettingControlKind const value) -> std::string_view {
+    auto control_name(lispb::LanguageKeyword const value) -> std::string_view {
         switch (value) {
-            case SettingControlKind::toggle:
+            case lispb::LanguageKeyword::toggle:
                 return "Toggle";
-            case SettingControlKind::choice:
+            case lispb::LanguageKeyword::choice:
                 return "Choice";
-            case SettingControlKind::float_range:
+            case lispb::LanguageKeyword::float_range:
                 return "FloatRange";
-            case SettingControlKind::integer_range:
+            case lispb::LanguageKeyword::integer_range:
                 return "IntegerRange";
-            case SettingControlKind::custom:
+            case lispb::LanguageKeyword::custom:
                 return "Custom";
         }
         return "Custom";
     }
-    auto enum_name(SettingDevice const value) -> std::string_view {
+    auto device_name(lispb::LanguageKeyword const value) -> std::string_view {
         switch (value) {
-            case SettingDevice::shared:
+            case lispb::LanguageKeyword::shared:
                 return "Shared";
-            case SettingDevice::keyboard_mouse:
+            case lispb::LanguageKeyword::keyboard_mouse:
                 return "KeyboardMouse";
-            case SettingDevice::controller:
+            case lispb::LanguageKeyword::controller:
                 return "Controller";
         }
         return "Shared";
@@ -529,8 +526,8 @@ class SettingsLowering : public CppIRBuilder {
                 enum_value("GameSettingCategory",
                            title_case(ctx.text(setting_schemas.category[row]))),
                 enum_value("GameSettingValueType", setting_type_name(ctx, setting)),
-                enum_value("GameSettingDevice", enum_name(setting_schemas.device[row])),
-                enum_value("SettingControlKind", enum_name(controls.kind[control_row])),
+                enum_value("GameSettingDevice", device_name(setting_schemas.device[row])),
+                enum_value("SettingControlKind", control_name(controls.kind[control_row])),
                 enum_value("GameSettingOptionProvider",
                            options ? title_case(ctx.text(*options)) : "None"),
                 enum_value("GameSettingAvailabilityProvider",

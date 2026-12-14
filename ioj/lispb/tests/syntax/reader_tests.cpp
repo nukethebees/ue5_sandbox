@@ -1,6 +1,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/format_expansion.h>
-#include <lispb/schema/declarations/schema_property.h>
+#include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
@@ -47,6 +47,7 @@ TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     auto const forms{fixture.read("tokens", "import texture :output -0xFF 5f32 1.5 true")};
     EXPECT_EQ(syntax.keyword(forms[0]), LanguageKeyword::import_names);
     EXPECT_EQ(syntax.kind(forms[1]), TokenKind::symbol);
+    EXPECT_EQ(syntax.keyword(forms[1]), LanguageKeyword::texture);
     EXPECT_EQ(syntax.kind(forms[2]), TokenKind::attribute);
     ASSERT_EQ(syntax.kind(forms[3]), TokenKind::integer);
     EXPECT_EQ(syntax.literal_integer(forms[3]), SignedMagnitude::from_parts(true, 255));
@@ -348,14 +349,15 @@ TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
 TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Fixture fixture;
     auto const form{fixture.read("fixture.lispb", "(range :minimum 2 :maximum 5)").front()};
-    Fields fields{fixture.syntax, form, "range", 0};
+    Fields fields{fixture.syntax, form, LanguageKeyword::range, 0};
 
-    fields.validate({lispb::SchemaProperty::minimum, lispb::SchemaProperty::maximum});
+    fields.validate(is_schema_fixed_point_range_properties);
     EXPECT_EQ(fixture.syntax.evaluator().bounded_integer(
-                  fields.required(lispb::SchemaProperty::minimum), "minimum"),
+                  fields.required(lispb::LanguageKeyword::minimum), "minimum"),
               2);
-    EXPECT_EQ(fields.optional(lispb::SchemaProperty::maximum), fields.optional("maximum"));
-    EXPECT_FALSE(fields.optional(lispb::SchemaProperty::step));
+    EXPECT_EQ(fields.optional(lispb::LanguageKeyword::maximum),
+              std::optional{fixture.syntax.child(form, 4)});
+    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::step));
 }
 
 struct PropertyDiagnosticCase {
@@ -372,9 +374,9 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     Fixture fixture;
     auto const form{fixture.read("fixture.lispb", test.source).front()};
     try {
-        Fields fields{fixture.syntax, form, "range", 0};
-        fields.validate({lispb::SchemaProperty::minimum, lispb::SchemaProperty::maximum});
-        static_cast<void>(fields.required(lispb::SchemaProperty::minimum));
+        Fields fields{fixture.syntax, form, LanguageKeyword::range, 0};
+        fields.validate(is_schema_fixed_point_range_properties);
+        static_cast<void>(fields.required(lispb::LanguageKeyword::minimum));
         FAIL() << "Expected source error";
     } catch (SourceError const& error) {
         EXPECT_EQ(fixture.diagnostics.message(error.diagnostic()), test.message);

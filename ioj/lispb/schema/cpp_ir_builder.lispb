@@ -7,7 +7,8 @@
 (schema cpp_ir_builder
   :header "cpp_ir_builder.h"
   :namespace lispb::cpp
-  :prelude ("#include <lispb/cpp/cpp_types.h>" "#include <lispb/strings.h>")
+  :prelude ("#include <lispb/language_keyword.h>" "#include <lispb/cpp/cpp_types.h>"
+    "#include <lispb/strings.h>")
   (facade CppIRBuilder @cpp_ir ir_
     :target-storage reference
     :target-access private
@@ -19,19 +20,22 @@
         (:target-name "types.intern" (parameter spelling "std::string_view"))
         (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<ParameterPassing>" :default #cpp{std::nullopt}cpp#)))
+        ((parameter passing "std::optional<lispb::LanguageKeyword>"
+            :default #cpp{std::nullopt}cpp#)))
       (sequence-overloads named_type "CppTypeId"
         (:target-name "types.named" (parameter spelling "std::string_view"))
         (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<ParameterPassing>" :default #cpp{std::nullopt}cpp#)))
+        ((parameter passing "std::optional<lispb::LanguageKeyword>"
+            :default #cpp{std::nullopt}cpp#)))
       (sequence-overloads named_type "CppTypeId"
         (:target-name "types.named"
           (parameter spelling "std::string_view")
           (parameter origin "NameOrigin"))
         (parameter dependencies "std::span<TypeDependencyId const>" :default #cpp{{}}cpp#)
         (parameter dependencies "std::initializer_list<TypeDependencyId>")
-        ((parameter passing "std::optional<ParameterPassing>" :default #cpp{std::nullopt}cpp#)))
+        ((parameter passing "std::optional<lispb::LanguageKeyword>"
+            :default #cpp{std::nullopt}cpp#)))
       (method reference_type "CppTypeId"
         :target-name "types.reference"
         (parameter type "CppTypeId"))
@@ -180,7 +184,8 @@
         (parameter message "StringId" :default #cpp{{}}cpp#))
       (method assertion "NodeId" (parameter condition "Expr"))
       (method access "NodeId"
-        (parameter value "Access" :default #cpp{Access::public_}cpp#)
+        (parameter value "lispb::LanguageKeyword"
+          :default #cpp{lispb::LanguageKeyword::public_}cpp#)
         (parameter indentation "AccessIndentation" :default #cpp{AccessIndentation::outdented}cpp#))
       (method include "NodeId"
         (parameter path "StringId")
@@ -188,12 +193,12 @@
       (method include_dependencies "NodeId")
       (method forward_declaration "NodeId"
         (parameter name "StringId")
-        (parameter kind "RecordKind" :default #cpp{RecordKind::struct_}cpp#)
+        (parameter kind "lispb::LanguageKeyword" :default #cpp{lispb::LanguageKeyword::struct_}cpp#)
         (parameter declaration "TemplateId" :default #cpp{{}}cpp#)
         (parameter export_specifier "StringId" :default #cpp{{}}cpp#))
       (method friend_declaration "NodeId"
         (parameter names "std::span<StringId const>")
-        (parameter kind "RecordKind" :default #cpp{RecordKind::class_}cpp#)
+        (parameter kind "lispb::LanguageKeyword" :default #cpp{lispb::LanguageKeyword::class_}cpp#)
         (parameter declaration "TemplateId" :default #cpp{{}}cpp#))
       (method using_declaration "NodeId"
         (parameter name "StringId")

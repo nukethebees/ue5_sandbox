@@ -53,7 +53,7 @@ class RecordCodecLowering : public CppIRBuilder {
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
-        auto const packed{records.layout[record] == LayoutKind::packed};
+        auto const packed{records.layout[record] == lispb::LanguageKeyword::packed};
         auto fields{schema::record_fields(ctx.semantic, ctx.module, record)};
         auto const& members{ctx.declarations.child_occurrences};
         auto const projected{packed || std::ranges::any_of(fields, [](auto field) {

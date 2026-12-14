@@ -2,11 +2,11 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_operator.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_range.h>
 
@@ -31,7 +31,7 @@ struct IntegerScalarSchemas {
     Column<PackedIntegerValue> maximum_value;
     Column<std::optional<std::uint32_t>> bit_width;
     Column<SchemaRange<PackedNamedCodeId>> named_codes;
-    Column<SchemaRange<IntegerScalarOperator>> operators;
+    Column<SchemaRange<lispb::LanguageKeyword>> operators;
     Column<std::optional<SemanticRelationId>> relationship;
 };
 

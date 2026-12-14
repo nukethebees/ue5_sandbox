@@ -2,11 +2,11 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_kind.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_varint_encoding.h>
 
 #include <optional>
 
@@ -24,7 +24,7 @@ struct IntegerVarintSchemas {
     Column<StringId> name;
     Column<std::optional<CppProjection>> cpp_projection;
     Column<TypeRefId> source;
-    Column<IntegerVarintEncoding> encoding;
+    Column<lispb::LanguageKeyword> encoding;
 };
 
 }

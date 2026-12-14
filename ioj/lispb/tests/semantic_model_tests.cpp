@@ -5,6 +5,7 @@
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/schema.h>
@@ -13,13 +14,10 @@
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/fixed_point_rounding.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
-#include <lispb/schema/declarations/packed_bit_order.h>
-#include <lispb/schema/declarations/packed_field_kind.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/physical_type_form.h>
@@ -274,7 +272,7 @@ TEST(SemanticTypeGraph, ResolvesPhysicalRepresentationsAndDependencies) {
     EXPECT_EQ(fixed_points.total_bits[fixed_points.index(fixed_point_type)], 16U);
     EXPECT_EQ(fixed_points.fractional_bits[fixed_points.index(fixed_point_type)], 4U);
     EXPECT_EQ(fixed_points.rounding[fixed_points.index(fixed_point_type)],
-              lispb::FixedPointRounding::toward_zero);
+              lispb::LanguageKeyword::toward_zero);
     EXPECT_TRUE(graph.dependencies_of(*fixed_point).empty());
 
     auto const& optional_type{graph.definition(*optional)};
@@ -345,7 +343,7 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
     auto const header{*lispb::cpp::find_test_type(graph, "wire", "Header")};
     auto const& records{graph.definitions().records};
     auto const row{records.index(graph.definition(header))};
-    EXPECT_EQ(records.bit_order[row], lispb::PackedBitOrder::most_significant_first);
+    EXPECT_EQ(records.bit_order[row], lispb::LanguageKeyword::msb_first);
     ASSERT_EQ(graph.bit_layout(header).placements.size(), 1U);
     EXPECT_EQ(graph.bit_layout(header).placements[0].offset, 24U);
 }

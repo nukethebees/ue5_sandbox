@@ -2,12 +2,10 @@
 
 #include "enum_ordering.h"
 
-#include <lispb/cpp/access.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
-#include <lispb/cpp/parameter_passing.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/cpp_projection.h>
@@ -15,26 +13,11 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/external_scalar_id.h>
 #include <lispb/schema/declarations/external_scalar_kind.h>
-#include <lispb/schema/declarations/fixed_point_rounding.h>
-#include <lispb/schema/declarations/floating_point_format.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_operator.h>
-#include <lispb/schema/declarations/integer_varint_encoding.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/native_enum_helper.h>
-#include <lispb/schema/declarations/packed_bit_order.h>
-#include <lispb/schema/declarations/packed_byte_order.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/quantization_clipping.h>
-#include <lispb/schema/declarations/record_comparison.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/registered_types.h>
-#include <lispb/schema/declarations/schema_property.h>
-#include <lispb/schema/declarations/semantic_relation_kind.h>
-#include <lispb/schema/declarations/semantic_relation_unit.h>
-#include <lispb/schema/declarations/setting_control_kind.h>
-#include <lispb/schema/declarations/setting_device.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
@@ -63,24 +46,11 @@
 namespace lispb {
 using lispb::Fields;
 using lispb::FormId;
-using P = SchemaProperty;
+using P = lispb::LanguageKeyword;
 
 namespace {
-template <typename Enum>
-auto parse_keyword(lispb::Syntax const& syntax,
-                   FormId const form,
-                   std::string_view const purpose,
-                   std::optional<Enum> (*lookup)(std::string_view) noexcept) -> Enum {
-    auto const name{syntax.text(form, purpose)};
-    if (auto const value{lookup(name)}) {
-        return *value;
-    }
-
-    syntax.fail(form, std::format("unknown {} '{}'", purpose, name));
-}
-
 auto is_auto_width(lispb::Syntax const& syntax, FormId const form) -> bool {
-    return syntax.is_bare(form) && syntax.text(form) == "auto";
+    return syntax.is_bare(form) && syntax.keyword(form) == LanguageKeyword::auto_;
 }
 
 auto bounded_integer(lispb::Syntax& syntax,
@@ -103,10 +73,10 @@ auto bounded_integer(lispb::Syntax& syntax,
 SchemaAnalyzer::SchemaAnalyzer(lispb::Syntax& syntax)
     : syntax_{syntax} {}
 
-auto SchemaAnalyzer::optional_text_id(lispb::Fields const& fields, SchemaProperty const key)
+auto SchemaAnalyzer::optional_text_id(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::optional<lispb::StringId> {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     return value ? std::optional{syntax_.text_id(*value, name)} : std::nullopt;
 }
 
@@ -124,10 +94,11 @@ auto SchemaAnalyzer::analyze_export_specifier(lispb::Fields const& fields) -> li
     return result;
 }
 
-auto SchemaAnalyzer::optional_identifier(lispb::Fields const& fields, SchemaProperty const key)
+auto SchemaAnalyzer::optional_identifier(lispb::Fields const& fields,
+                                         lispb::LanguageKeyword const key)
     -> std::optional<lispb::StringId> {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     return value ? std::optional{syntax_.identifier(*value, name)} : std::nullopt;
 }
 
@@ -161,17 +132,18 @@ auto SchemaAnalyzer::identifier_list(lispb::FormId const form, std::string_view 
     return result;
 }
 
-auto SchemaAnalyzer::text_id_list_or(lispb::Fields const& fields, SchemaProperty const key)
+auto SchemaAnalyzer::text_id_list_or(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     return value ? text_id_list(*value, name) : std::vector<lispb::StringId>{};
 }
 
-auto SchemaAnalyzer::identifier_list_or(lispb::Fields const& fields, SchemaProperty const key)
+auto SchemaAnalyzer::identifier_list_or(lispb::Fields const& fields,
+                                        lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     return value ? identifier_list(*value, name) : std::vector<lispb::StringId>{};
 }
 
@@ -191,18 +163,18 @@ auto SchemaAnalyzer::packed_integer(lispb::FormId const form, std::string_view c
     return evaluator_.integer(form, purpose);
 }
 
-auto SchemaAnalyzer::optional_text(lispb::Fields const& fields, SchemaProperty const key)
+auto SchemaAnalyzer::optional_text(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::optional<std::string> {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     return !value.has_value() ? std::nullopt
                               : std::optional<std::string>{std::string{syntax_.text(*value, name)}};
 }
 
-auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, SchemaProperty const key)
+auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     if (!value.has_value()) {
         return {};
     }
@@ -211,7 +183,7 @@ auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, SchemaProperty co
         return text_id_list(*value, name);
     }
 
-    if (syntax_.tag(*value) != "cpp") {
+    if (syntax_.keyword(*value) != LanguageKeyword::cpp) {
         syntax_.fail(
             *value,
             std::format("{} requires a #cpp raw literal; got #{}", name, syntax_.tag(*value)));
@@ -225,10 +197,10 @@ auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, SchemaProperty co
 }
 
 auto SchemaAnalyzer::boolean_or(lispb::Fields const& fields,
-                                SchemaProperty const key,
+                                lispb::LanguageKeyword const key,
                                 bool const fallback) -> bool {
     auto const name{to_serialized_string(key)};
-    auto const value{fields.optional(name)};
+    auto const value{fields.optional(key)};
     return value ? syntax_.evaluator().boolean(*value, name) : fallback;
 }
 
@@ -238,8 +210,8 @@ auto SchemaAnalyzer::analyze_type_ref(Declarations& declarations, lispb::FormId 
     auto const record_id{records.append()};
     auto name_form{form};
     if (syntax_.is_list(form)) {
-        Fields const fields{syntax_, form, "type-ref", 1};
-        fields.validate({P::suffix, P::nested});
+        Fields const fields{syntax_, form, LanguageKeyword::type_ref, 1};
+        fields.validate(is_schema_type_ref_properties);
         name_form = fields.positional(0);
         records.suffix[record_id] = optional_text_id(fields, P::suffix).value_or(StringId{});
         records.nested[record_id] = optional_text_id(fields, P::nested);
@@ -253,7 +225,8 @@ auto SchemaAnalyzer::analyze_type_ref(Declarations& declarations, lispb::FormId 
 
 auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
                                          lispb::Fields const& fields,
-                                         SchemaProperty key) -> std::optional<SchemaInitializer> {
+                                         lispb::LanguageKeyword key)
+    -> std::optional<SchemaInitializer> {
     auto const form{fields.optional(key)};
     if (!form) {
         return {};
@@ -265,9 +238,10 @@ auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
         return SchemaInitializer{kind, index, syntax_.span(*form)};
     };
     if (syntax_.kind(*form) == lispb::TokenKind::raw_literal) {
-        auto const tag{key == P::s7_default ? "s7" : "cpp"};
-        if (syntax_.tag(*form) != tag) {
-            syntax_.fail(*form, std::format("expected a #{} initializer", tag));
+        auto const tag{key == P::s7_default ? LanguageKeyword::s7 : LanguageKeyword::cpp};
+        if (syntax_.keyword(*form) != tag) {
+            syntax_.fail(*form,
+                         std::format("expected a #{} initializer", to_serialized_string(tag)));
         }
         return add(InitializerKind::target, values.texts, syntax_.text_id(*form));
     }
@@ -292,8 +266,8 @@ auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
 }
 auto SchemaAnalyzer::analyze_parameter(Declarations& declarations, lispb::FormId const form)
     -> ParameterId {
-    Fields const fields{syntax_, form, "parameter", 2};
-    fields.validate({P::default_, P::pack});
+    Fields const fields{syntax_, form, LanguageKeyword::parameter, 2};
+    fields.validate(is_schema_parameter_properties);
     auto& records{declarations.parameters};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
@@ -307,21 +281,8 @@ auto SchemaAnalyzer::analyze_parameter(Declarations& declarations, lispb::FormId
 auto SchemaAnalyzer::analyze_function(Declarations& declarations,
                                       lispb::FormId const form,
                                       bool soa_owner) -> FunctionSchemaId {
-    Fields const fields{syntax_, form, syntax_.head(form), 2};
-    fields.validate({P::body,
-                     P::append_columns,
-                     P::dependencies,
-                     P::trailing_return_type,
-                     P::const_,
-                     P::noexcept_,
-                     P::static_,
-                     P::inline_,
-                     P::constexpr_,
-                     P::nodiscard,
-                     P::definition_in_source,
-                     P::template_parameters,
-                     P::requires_},
-                    {"parameter"});
+    Fields const fields{syntax_, form, *syntax_.head_keyword(form), 2};
+    fields.validate(is_schema_function_properties, is_schema_function_declarations);
     std::vector<ParameterId> parameters;
     for (auto const declaration : fields.declarations()) {
         parameters.push_back(analyze_parameter(declarations, declaration));
@@ -334,8 +295,10 @@ auto SchemaAnalyzer::analyze_function(Declarations& declarations,
 
     auto const is_static{boolean_or(fields, P::static_)};
     auto const is_const{
-        boolean_or(fields, P::const_, syntax_.head(form) == "view-function" && !is_static)};
-    if (syntax_.head(form) == "view-function" && !is_static && !is_const) {
+        boolean_or(fields,
+                   P::const_,
+                   syntax_.head_keyword(form) == LanguageKeyword::view_function && !is_static)};
+    if (syntax_.head_keyword(form) == LanguageKeyword::view_function && !is_static && !is_const) {
         syntax_.fail(
             form, "view-function must be const; use mutable-view-function for a mutable receiver");
     }
@@ -378,16 +341,11 @@ auto SchemaAnalyzer::analyze_function(Declarations& declarations,
 
 auto SchemaAnalyzer::analyze_member(Declarations& declarations, lispb::FormId const form)
     -> SoaMemberId {
-    Fields const fields{syntax_, form, "member", 3};
-    fields.validate({P::fixed_schema,
-                     P::mask_field,
-                     P::mask_dimensions,
-                     P::equivalent_member,
-                     P::equivalent_accessor},
-                    {"relation"});
+    Fields const fields{syntax_, form, LanguageKeyword::member, 3};
+    fields.validate(is_schema_soa_member_properties, is_schema_soa_member_declarations);
     auto const kind_name{syntax_.text(fields.positional(1), "member kind")};
-    auto const parsed_kind{try_parse_serialized_soa_member_kind(kind_name)};
-    if (!parsed_kind) {
+    auto const parsed_kind{syntax_.keyword(fields.positional(1))};
+    if (!parsed_kind || !is_schema_soa_member_kind(*parsed_kind)) {
         syntax_.fail(fields.positional(1), std::format("unknown SOA member kind '{}'", kind_name));
     }
 
@@ -440,29 +398,22 @@ auto SchemaAnalyzer::analyze_member(Declarations& declarations, lispb::FormId co
 
 auto SchemaAnalyzer::analyze_soa(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "struct", 1};
-    fields.validate({P::export_specifier,
-                     P::using_declarations,
-                     P::equivalent_type,
-                     P::equivalent_constructor,
-                     P::layout_only,
-                     P::field_mask_name,
-                     P::field_enum_name},
-                    {"member", "function", "view-function", "mutable-view-function"});
+    Fields const fields{syntax_, form, LanguageKeyword::struct_, 1};
+    fields.validate(is_schema_soa_properties, is_schema_soa_declarations);
 
     std::vector<SoaMemberId> members;
     std::vector<FunctionSchemaId> functions;
     std::vector<FunctionSchemaId> const_view_functions;
     std::vector<FunctionSchemaId> mutable_view_functions;
     for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head(declaration)};
-        if (head == "member") {
+        auto const head{syntax_.head_keyword(declaration)};
+        if (head == LanguageKeyword::member) {
             members.push_back(analyze_member(declarations, declaration));
-        } else if (head == "function") {
+        } else if (head == LanguageKeyword::function) {
             functions.push_back(analyze_function(declarations, declaration, true));
-        } else if (head == "view-function") {
+        } else if (head == LanguageKeyword::view_function) {
             const_view_functions.push_back(analyze_function(declarations, declaration));
-        } else if (head == "mutable-view-function") {
+        } else if (head == LanguageKeyword::mutable_view_function) {
             mutable_view_functions.push_back(analyze_function(declarations, declaration));
         }
     }
@@ -508,68 +459,31 @@ auto SchemaAnalyzer::analyze_module_settings(Declarations& declarations,
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_native_enum_helper(lispb::FormId const form) -> NativeEnumHelper {
-    auto const value{syntax_.text(form, "native enum helper")};
-    if (auto const parsed{try_parse_serialized_native_enum_helper(value)}) {
-        return *parsed;
-    }
-
-    syntax_.fail(form, std::format("unknown native enum helper '{}'", value));
-}
-
 auto SchemaAnalyzer::analyze_relation(Declarations& declarations, lispb::FormId const form)
     -> SemanticRelationId {
-    Fields const relation{syntax_, form, "relation", 2};
-    relation.validate({P::unit});
+    Fields const relation{syntax_, form, LanguageKeyword::relation, 2};
+    relation.validate(is_schema_relation_properties);
     auto const unit{relation.optional(P::unit)};
     auto& records{declarations.semantic_relations};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.kind[record_index] = parse_keyword(syntax_,
-                                               relation.positional(0),
-                                               "semantic relationship kind",
-                                               try_parse_serialized_semantic_relation_kind);
+    records.kind[record_index] =
+        syntax_.keyword(relation.positional(0), "semantic relationship kind", is_schema_relation);
     records.target[record_index] = analyze_type_ref(declarations, relation.positional(1));
-    records.unit[record_index] =
-        !unit.has_value() ? std::nullopt : std::optional{analyze_semantic_relation_unit(*unit)};
+    records.unit[record_index] = !unit.has_value()
+                                   ? std::nullopt
+                                   : std::optional{syntax_.keyword(
+                                         *unit, "semantic relation unit", is_schema_relation_unit)};
     return record_id;
-}
-
-auto SchemaAnalyzer::analyze_semantic_relation_unit(lispb::FormId const form)
-    -> SemanticRelationUnit {
-    auto const value{syntax_.text(form, "semantic relationship unit")};
-    if (auto const parsed{try_parse_serialized_semantic_relation_unit(value)}) {
-        return *parsed;
-    }
-
-    syntax_.fail(form, "semantic relationship unit must be 'elements' or 'bytes'");
-}
-
-auto SchemaAnalyzer::analyze_packed_byte_order(lispb::FormId const form) -> PackedByteOrder {
-    auto const value{syntax_.text(form, "packed byte order")};
-    if (auto const parsed{try_parse_serialized_packed_byte_order(value)}) {
-        return *parsed;
-    }
-
-    syntax_.fail(form, "packed byte order must be 'little' or 'big'");
-}
-
-auto SchemaAnalyzer::analyze_packed_bit_order(lispb::FormId const form) -> PackedBitOrder {
-    auto const value{syntax_.text(form, "packed bit order")};
-    if (auto const parsed{try_parse_serialized_packed_bit_order(value)}) {
-        return *parsed;
-    }
-
-    syntax_.fail(form, "packed bit order must be 'lsb-first' or 'msb-first'");
 }
 
 auto SchemaAnalyzer::analyze_reserved(Declarations& declarations, lispb::FormId const form)
     -> ChildOccurrenceId {
-    Fields const fields{syntax_, form, "reserved", 1};
-    fields.validate({P::bits});
+    Fields const fields{syntax_, form, LanguageKeyword::reserved, 1};
+    fields.validate(is_schema_reserved_properties);
     auto& children{declarations.child_occurrences};
     auto const child{children.append()};
-    children.kind[child] = ChildOccurrenceKind::reserved;
+    children.kind[child] = lispb::LanguageKeyword::reserved;
     children.name[child] = syntax_.identifier(fields.positional(0), "reserved region name");
     children.bits[child] = static_cast<std::uint32_t>(
         bounded_integer(syntax_, fields.required(P::bits), "reserved width", 1, 64));
@@ -581,7 +495,7 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations, lispb::Fiel
     std::optional<CppProjection> result;
     bool seen{};
     for (auto const form : owner.declarations()) {
-        if (!syntax_.is_list(form) || syntax_.head(form) != "projections") {
+        if (!syntax_.is_list(form) || syntax_.head_keyword(form) != LanguageKeyword::projections) {
             continue;
         }
 
@@ -589,18 +503,18 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations, lispb::Fiel
             syntax_.fail(form, "only one projections form is permitted");
         }
         seen = true;
-        Fields const projections{syntax_, form, "projections", 0};
-        projections.validate({}, {"cpp"});
+        Fields const projections{syntax_, form, LanguageKeyword::projections, 0};
+        projections.validate(nullptr, is_schema_projections_declarations);
         for (auto const projection : projections.declarations()) {
             if (result) {
                 syntax_.fail(projection, "only one C++ projection is permitted");
             }
 
-            Fields const cpp{syntax_, projection, "cpp", 0};
-            cpp.validate({P::storage});
+            Fields const cpp{syntax_, projection, LanguageKeyword::cpp, 0};
+            cpp.validate(is_schema_cpp_projection_properties);
             result.emplace();
             if (auto const storage{cpp.optional(P::storage)}) {
-                if (syntax_.text(*storage, "C++ storage") != "auto") {
+                if (syntax_.keyword(*storage) != LanguageKeyword::auto_) {
                     result->storage = analyze_type_ref(declarations, *storage);
                 }
             }
@@ -612,7 +526,7 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations, lispb::Fiel
 
 auto SchemaAnalyzer::analyze_enumerator(Declarations& declarations, Fields const& value)
     -> EnumeratorId {
-    value.validate({P::value, P::display_name, P::serialized_name, P::sentinel, P::groups});
+    value.validate(is_schema_enumerator_properties);
     auto& records{declarations.enumerators};
     auto const id{records.append()};
     records.name[id] = syntax_.identifier(value.positional(0), "enumerator name");
@@ -629,31 +543,22 @@ auto SchemaAnalyzer::analyze_enumerator(Declarations& declarations, Fields const
 auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
                                   lispb::FormId const form,
                                   std::vector<EnumeratorId> values) -> DeclarationHandle {
-    auto const has_underlying_type{syntax_.children(form).size() > 2 &&
-                                   syntax_.kind(syntax_.children(form)[2]) !=
-                                       lispb::TokenKind::attribute &&
-                                   (!syntax_.is_list(syntax_.children(form)[2]) ||
-                                    syntax_.head(syntax_.children(form)[2]) == "type-ref")};
-    Fields const fields{syntax_, form, syntax_.head(form), has_underlying_type ? 2U : 1U};
-    fields.validate({P::enum_array,
-                     P::count,
-                     P::native_api,
-                     P::helpers,
-                     P::bit_width,
-                     P::ordering,
-                     P::description,
-                     P::contiguous_groups,
-                     P::signed_},
-                    {"value", "projections"});
+    auto const has_underlying_type{
+        syntax_.children(form).size() > 2 &&
+        syntax_.kind(syntax_.children(form)[2]) != lispb::TokenKind::attribute &&
+        (!syntax_.is_list(syntax_.children(form)[2]) ||
+         syntax_.head_keyword(syntax_.children(form)[2]) == LanguageKeyword::type_ref)};
+    Fields const fields{syntax_, form, *syntax_.head_keyword(form), has_underlying_type ? 2U : 1U};
+    fields.validate(is_schema_enum_properties, is_schema_enum_declarations);
     auto const cpp_projection{analyze_projections(declarations, fields)};
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head(declaration) == "value") {
-            Fields const value{syntax_, declaration, "value", 1};
+        if (syntax_.head_keyword(declaration) == LanguageKeyword::value) {
+            Fields const value{syntax_, declaration, LanguageKeyword::value, 1};
             values.push_back(analyze_enumerator(declarations, value));
         }
     }
 
-    std::vector<NativeEnumHelper> helpers;
+    std::vector<lispb::LanguageKeyword> helpers;
     if (auto const list{fields.optional(P::helpers)}) {
         if (!syntax_.is_list(*list)) {
             syntax_.fail(*list, "helpers must be a list");
@@ -664,7 +569,7 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
         }
 
         for (auto const& child : syntax_.children(*list)) {
-            helpers.push_back(analyze_native_enum_helper(child));
+            helpers.push_back(syntax_.keyword(child, "enum helper", is_schema_enum_helper));
         }
     }
 
@@ -711,7 +616,7 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
     records.helpers[record_index] = declarations.range(helpers);
     if (auto const ordering{fields.optional(P::ordering)}) {
         if (syntax_.is_list(*ordering)) {
-            records.ordering[record_index] = EnumOrdering::priority;
+            records.ordering[record_index] = lispb::LanguageKeyword::priority;
             std::vector<StringId> groups;
             for (auto const group : syntax_.children(*ordering)) {
                 groups.push_back(syntax_.identifier(group, "ordering group"));
@@ -719,9 +624,8 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
 
             records.group_order[record_index] = declarations.range(groups);
         } else {
-            auto const mode{parse_keyword(
-                syntax_, *ordering, "enum ordering", try_parse_serialized_enum_ordering)};
-            if (mode == EnumOrdering::priority) {
+            auto const mode{syntax_.keyword(*ordering, "enum ordering", is_schema_enum_ordering)};
+            if (mode == lispb::LanguageKeyword::priority) {
                 syntax_.fail(*ordering, "group priority ordering requires a list");
             }
 
@@ -735,11 +639,11 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
 
 auto SchemaAnalyzer::analyze_facade_target_storage(lispb::FormId const form) -> bool {
     auto const value{std::string{syntax_.text(form, "facade target storage")}};
-    if (value == "pointer") {
+    if (syntax_.keyword(form) == LanguageKeyword::pointer) {
         return false;
     }
 
-    if (value == "reference") {
+    if (syntax_.keyword(form) == LanguageKeyword::reference) {
         return true;
     }
 
@@ -747,16 +651,18 @@ auto SchemaAnalyzer::analyze_facade_target_storage(lispb::FormId const form) -> 
 }
 
 auto SchemaAnalyzer::analyze_facade_access(lispb::Fields const& fields,
-                                           SchemaProperty const key,
-                                           cpp::Access const fallback) -> cpp::Access {
+                                           lispb::LanguageKeyword const key,
+                                           lispb::LanguageKeyword const fallback)
+    -> lispb::LanguageKeyword {
     auto const property{to_serialized_string(key)};
-    auto const form{fields.optional(property)};
+    auto const form{fields.optional(key)};
     if (!form) {
         return fallback;
     }
 
-    auto const value{cpp::try_parse_serialized_access(syntax_.text(*form, property))};
-    if (value) {
+    static_cast<void>(syntax_.text(*form, property));
+    auto const value{syntax_.keyword(*form)};
+    if (value && is_cpp_access(*value)) {
         return *value;
     }
 
@@ -765,10 +671,10 @@ auto SchemaAnalyzer::analyze_facade_access(lispb::Fields const& fields,
 
 auto SchemaAnalyzer::analyze_facade_method(Declarations& declarations,
                                            lispb::FormId const form,
-                                           std::optional<cpp::Access> const access)
+                                           std::optional<lispb::LanguageKeyword> const access)
     -> FacadeMethodId {
-    Fields const method{syntax_, form, "method", 2};
-    method.validate({P::const_, P::noexcept_, P::target_name}, {"parameter"});
+    Fields const method{syntax_, form, LanguageKeyword::method, 2};
+    method.validate(is_schema_facade_method_properties, is_schema_facade_method_declarations);
     std::vector<ParameterId> parameters;
     for (auto const parameter : method.declarations()) {
         parameters.push_back(analyze_parameter(declarations, parameter));
@@ -786,15 +692,15 @@ auto SchemaAnalyzer::analyze_facade_method(Declarations& declarations,
     return id;
 }
 
-auto SchemaAnalyzer::analyze_facade_friend_kind(lispb::Fields const& fields) -> cpp::RecordKind {
+auto SchemaAnalyzer::analyze_facade_friend_kind(lispb::Fields const& fields)
+    -> lispb::LanguageKeyword {
     auto const form{fields.optional(P::friend_kind)};
     if (!form) {
-        return cpp::RecordKind::class_;
+        return lispb::LanguageKeyword::class_;
     }
 
-    auto const kind{
-        parse_keyword(syntax_, *form, "friend kind", cpp::try_parse_serialized_record_kind)};
-    if (kind == cpp::RecordKind::union_) {
+    auto const kind{syntax_.keyword(*form, "friend kind", is_cpp_record_kind)};
+    if (kind == lispb::LanguageKeyword::union_) {
         syntax_.fail(*form, "facade friend_kind must be class or struct");
     }
 
@@ -803,29 +709,19 @@ auto SchemaAnalyzer::analyze_facade_friend_kind(lispb::Fields const& fields) -> 
 
 auto SchemaAnalyzer::analyze_facade(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "facade", 3};
-    fields.validate({P::validation,
-                     P::validation_dependencies,
-                     P::export_specifier,
-                     P::bind_access,
-                     P::method_access,
-                     P::target_access,
-                     P::friends,
-                     P::friend_kind,
-                     P::definitions_in_source,
-                     P::target_storage},
-                    {"method", "public", "protected", "private"});
+    Fields const fields{syntax_, form, LanguageKeyword::facade, 3};
+    fields.validate(is_schema_facade_properties, is_schema_facade_declarations);
     std::vector<FacadeMethodId> methods;
     for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head(declaration)};
-        if (head == "method") {
+        auto const head{syntax_.head_keyword(declaration)};
+        if (head == LanguageKeyword::method) {
             methods.push_back(analyze_facade_method(declarations, declaration));
             continue;
         }
 
-        auto const access{cpp::try_parse_serialized_access(head).value()};
-        Fields const group{syntax_, declaration, head, 0};
-        group.validate({}, {"method"});
+        auto const access{*head};
+        Fields const group{syntax_, declaration, *head, 0};
+        group.validate(nullptr, is_schema_facade_access_section_declarations);
         for (auto const method : group.declarations()) {
             methods.push_back(analyze_facade_method(declarations, method, access));
         }
@@ -850,11 +746,11 @@ auto SchemaAnalyzer::analyze_facade(Declarations& declarations, lispb::FormId co
         declarations.range(identifier_list_or(fields, P::validation_dependencies));
     records.export_specifier[record_index] = analyze_export_specifier(fields);
     records.bind_access[record_index] =
-        analyze_facade_access(fields, P::bind_access, cpp::Access::public_);
+        analyze_facade_access(fields, P::bind_access, lispb::LanguageKeyword::public_);
     records.method_access[record_index] =
-        analyze_facade_access(fields, P::method_access, cpp::Access::public_);
+        analyze_facade_access(fields, P::method_access, lispb::LanguageKeyword::public_);
     records.target_access[record_index] =
-        analyze_facade_access(fields, P::target_access, cpp::Access::private_);
+        analyze_facade_access(fields, P::target_access, lispb::LanguageKeyword::private_);
     records.friends[record_index] = declarations.range(text_id_list_or(fields, P::friends));
     records.friend_kind[record_index] = analyze_facade_friend_kind(fields);
     records.definitions_in_source[record_index] = boolean_or(fields, P::definitions_in_source);
@@ -862,31 +758,19 @@ auto SchemaAnalyzer::analyze_facade(Declarations& declarations, lispb::FormId co
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_setting_device(lispb::FormId const form) -> SettingDevice {
-    auto const value{syntax_.text(form, "setting device")};
-    if (auto const parsed{try_parse_serialized_setting_device(value)}) {
-        return *parsed;
-    }
-
-    syntax_.fail(form, std::format("unknown setting device '{}'", value));
-}
-
 auto SchemaAnalyzer::analyze_control(Declarations& declarations, lispb::FormId const form)
     -> SettingControlId {
-    Fields const fields{syntax_, form, "control", 1};
-    fields.validate(
-        {P::options_provider, P::availability_provider, P::min, P::max, P::step, P::custom_row});
-    auto const kind{parse_keyword(syntax_,
-                                  fields.positional(0),
-                                  "setting control kind",
-                                  try_parse_serialized_setting_control_kind)};
-    auto optional_number = [&](SchemaProperty const key) -> std::optional<double> {
+    Fields const fields{syntax_, form, LanguageKeyword::control, 1};
+    fields.validate(is_schema_control_properties);
+    auto const kind{
+        syntax_.keyword(fields.positional(0), "setting control kind", is_schema_setting_control)};
+    auto optional_number = [&](lispb::LanguageKeyword const key) -> std::optional<double> {
         auto const name{to_serialized_string(key)};
-        auto const value{fields.optional(name)};
+        auto const value{fields.optional(key)};
         if (!value) {
             return std::nullopt;
         }
-        if (kind == SettingControlKind::integer_range) {
+        if (kind == lispb::LanguageKeyword::integer_range) {
             return syntax_.evaluator().bounded_integer(*value, name);
         }
         return syntax_.evaluator().number(*value, name);
@@ -932,8 +816,8 @@ auto SchemaAnalyzer::analyze_setting(Declarations& declarations,
                                      lispb::FormId const form,
                                      DeclarationHandle storage,
                                      std::optional<StringId> scope) -> SettingId {
-    Fields const fields{syntax_, form, "setting", 2};
-    fields.validate({P::tooltip, P::category, P::device}, {"control"});
+    Fields const fields{syntax_, form, LanguageKeyword::setting, 2};
+    fields.validate(is_schema_setting_properties, is_schema_setting_declarations);
     if (fields.declarations().size() != 1) {
         syntax_.fail(form, "setting requires exactly one control declaration");
     }
@@ -986,8 +870,10 @@ auto SchemaAnalyzer::analyze_setting(Declarations& declarations,
 
     records.value_type[record_index] = children.type[*member];
     records.device[record_index] = fields.optional(P::device).has_value()
-                                     ? analyze_setting_device(*fields.optional(P::device))
-                                     : SettingDevice::shared;
+                                     ? syntax_.keyword(*fields.optional(P::device),
+                                                       "setting device",
+                                                       is_schema_setting_device)
+                                     : lispb::LanguageKeyword::shared;
     records.control[record_index] = analyze_control(declarations, fields.declarations().front());
     return record_id;
 }
@@ -1021,27 +907,8 @@ static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
 
 auto SchemaAnalyzer::analyze_record_member(Declarations& declarations, lispb::FormId const form)
     -> ChildOccurrenceId {
-    Fields const fields{syntax_, form, "member", 2};
-    fields.validate({P::count,
-                     P::enum_accessor,
-                     P::bits,
-                     P::tag,
-                     P::case_,
-                     P::default_,
-                     P::initializer,
-                     P::inline_members,
-                     P::s7_exclude,
-                     P::s7_default,
-                     P::s7_name,
-                     P::required,
-                     P::nonzero,
-                     P::positive,
-                     P::nonnegative,
-                     P::finite,
-                     P::nonempty,
-                     P::minimum,
-                     P::maximum},
-                    {"relation"});
+    Fields const fields{syntax_, form, LanguageKeyword::member, 2};
+    fields.validate(is_schema_record_member_properties, is_schema_record_member_declarations);
     auto const count{fields.optional(P::count)};
     std::optional<SemanticRelationId> relationship;
     for (auto const declaration : fields.declarations()) {
@@ -1106,7 +973,7 @@ auto SchemaAnalyzer::analyze_record_member(Declarations& declarations, lispb::Fo
     s7.flags.set_nonnegative(boolean_or(fields, P::nonnegative));
     s7.flags.set_finite(boolean_or(fields, P::finite));
     s7.flags.set_nonempty(boolean_or(fields, P::nonempty));
-    auto bound = [&](SchemaProperty key) -> S7Bound {
+    auto bound = [&](lispb::LanguageKeyword key) -> S7Bound {
         auto const operand{fields.optional(key)};
         if (!operand) {
             return {};
@@ -1136,30 +1003,12 @@ auto SchemaAnalyzer::analyze_record_member(Declarations& declarations, lispb::Fo
 
 auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "record", 1};
-    fields.validate({P::layout,
-                     P::bits,
-                     P::invalid_value,
-                     P::bit_order,
-                     P::byte_order,
-                     P::export_specifier,
-                     P::constraint_policy,
-                     P::comparison,
-                     P::comparison_noexcept,
-                     P::generate_member_names,
-                     P::generate_s7_reader,
-                     P::generate_s7_writer,
-                     P::s7_writer_includes,
-                     P::s7_tag,
-                     P::s7_positional,
-                     P::s7_constructor,
-                     P::s7_reader_includes},
-                    {"member", "group", "function", "reserved", "projections"});
-    auto comparison{RecordComparison::none};
+    Fields const fields{syntax_, form, LanguageKeyword::record, 1};
+    fields.validate(is_schema_record_properties, is_schema_record_declarations);
+    auto comparison{lispb::LanguageKeyword::none};
     if (auto const value{fields.optional(P::comparison)}) {
-        comparison = parse_keyword(
-            syntax_, *value, "record comparison", try_parse_serialized_record_comparison);
-        if (comparison == RecordComparison::none) {
+        comparison = syntax_.keyword(*value, "record comparison", is_schema_comparison);
+        if (comparison == lispb::LanguageKeyword::none) {
             syntax_.fail(*value, "expected equality or three-way");
         }
     }
@@ -1169,13 +1018,13 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     std::vector<RecordGroup> groups;
     members.reserve(fields.declarations().size());
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head(declaration) == "function") {
+        if (syntax_.head_keyword(declaration) == LanguageKeyword::function) {
             functions.push_back(analyze_function(declarations, declaration));
-        } else if (syntax_.head(declaration) == "reserved") {
+        } else if (syntax_.head_keyword(declaration) == LanguageKeyword::reserved) {
             members.push_back(analyze_reserved(declarations, declaration));
-        } else if (syntax_.head(declaration) == "member") {
+        } else if (syntax_.head_keyword(declaration) == LanguageKeyword::member) {
             members.push_back(analyze_record_member(declarations, declaration));
-        } else if (syntax_.head(declaration) == "group") {
+        } else if (syntax_.head_keyword(declaration) == LanguageKeyword::group) {
             auto const parts{syntax_.children(declaration)};
             if (parts.size() < 3) {
                 syntax_.fail(declaration, "expected (group Name member ...)");
@@ -1198,8 +1047,7 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     records.groups[record_index] = declarations.range(groups);
     records.cpp_projection[record_index] = analyze_projections(declarations, fields);
     if (auto const layout{fields.optional(P::layout)}) {
-        records.layout[record_index] =
-            parse_keyword(syntax_, *layout, "layout", try_parse_serialized_layout_kind);
+        records.layout[record_index] = syntax_.keyword(*layout, "layout", is_schema_layout);
     }
 
     if (auto const bits{fields.optional(P::bits)}) {
@@ -1212,11 +1060,12 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     }
 
     if (auto const order{fields.optional(P::bit_order)}) {
-        records.bit_order[record_index] = analyze_packed_bit_order(*order);
+        records.bit_order[record_index] = syntax_.keyword(*order, "bit order", is_schema_bit_order);
     }
 
     if (auto const order{fields.optional(P::byte_order)}) {
-        records.byte_order[record_index] = analyze_packed_byte_order(*order);
+        records.byte_order[record_index] =
+            syntax_.keyword(*order, "byte order", is_schema_byte_order);
     }
 
     records.export_specifier[record_index] = analyze_export_specifier(fields);
@@ -1245,15 +1094,17 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
 
 auto SchemaAnalyzer::analyze_union(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "union", 1, true};
-    fields.validate({P::layout, P::bits, P::export_specifier}, {"member", "case", "projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::union_, 1, true};
+    fields.validate(is_schema_union_properties, is_schema_union_declarations);
     std::vector<ChildOccurrenceId> alternatives;
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.is_list(declaration) && syntax_.head(declaration) == "projections") {
+        if (syntax_.is_list(declaration) &&
+            syntax_.head_keyword(declaration) == LanguageKeyword::projections) {
             continue;
         }
 
-        if (syntax_.is_list(declaration) && syntax_.head(declaration) == "member") {
+        if (syntax_.is_list(declaration) &&
+            syntax_.head_keyword(declaration) == LanguageKeyword::member) {
             alternatives.push_back(analyze_record_member(declarations, declaration));
             continue;
         }
@@ -1261,8 +1112,8 @@ auto SchemaAnalyzer::analyze_union(Declarations& declarations, lispb::FormId con
         auto& children{declarations.child_occurrences};
         auto const child{children.append()};
         if (syntax_.is_list(declaration)) {
-            Fields const alternative{syntax_, declaration, "case", 2};
-            alternative.validate({P::bits, P::count});
+            Fields const alternative{syntax_, declaration, LanguageKeyword::case_, 2};
+            alternative.validate(is_schema_union_case_properties);
             children.case_label[child] =
                 syntax_.identifier(alternative.positional(0), "case label");
             children.name[child] = *children.case_label[child];
@@ -1290,8 +1141,7 @@ auto SchemaAnalyzer::analyze_union(Declarations& declarations, lispb::FormId con
     records.export_specifier[record_id] = analyze_export_specifier(fields);
     records.cpp_projection[record_id] = analyze_projections(declarations, fields);
     if (auto const layout{fields.optional(P::layout)}) {
-        records.layout[record_id] =
-            parse_keyword(syntax_, *layout, "layout", try_parse_serialized_layout_kind);
+        records.layout[record_id] = syntax_.keyword(*layout, "layout", is_schema_layout);
     }
 
     if (auto const bits{fields.optional(P::bits)}) {
@@ -1304,10 +1154,11 @@ auto SchemaAnalyzer::analyze_union(Declarations& declarations, lispb::FormId con
 
 auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "tagged-union", 1};
-    fields.validate({P::layout, P::bits, P::export_specifier}, {"tag", "case", "projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::tagged_union, 1};
+    fields.validate(is_schema_tagged_union_properties, is_schema_tagged_union_declarations);
     if (auto const layout{fields.optional(P::layout)};
-        layout && syntax_.text(*layout, "tagged union layout") != "packed") {
+        layout && syntax_.keyword(*layout, "tagged union layout", is_schema_layout) !=
+                      LanguageKeyword::packed) {
         syntax_.fail(*layout, "tagged unions require packed layout");
     }
 
@@ -1325,22 +1176,23 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
     std::vector<ChildOccurrenceId> cases;
     std::vector<EnumeratorId> values;
     for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head(declaration)};
-        if (head == "tag") {
+        auto const head{syntax_.head_keyword(declaration)};
+        if (head == LanguageKeyword::tag) {
             if (tag_form) {
                 syntax_.fail(declaration, "tagged union has more than one tag");
             }
             tag_form = declaration;
             continue;
         }
-        if (head != "case") {
+        if (head != LanguageKeyword::case_) {
             continue;
         }
 
         auto const forms{syntax_.children(declaration)};
         auto const has_payload{forms.size() > 2 &&
                                syntax_.kind(forms[2]) != lispb::TokenKind::attribute};
-        Fields const alternative{syntax_, declaration, "case", has_payload ? 2U : 1U};
+        Fields const alternative{
+            syntax_, declaration, LanguageKeyword::case_, has_payload ? 2U : 1U};
         auto const value{analyze_enumerator(declarations, alternative)};
         values.push_back(value);
         auto& children{declarations.child_occurrences};
@@ -1384,9 +1236,8 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
 
 auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "integer-scalar", 1};
-    fields.validate({P::signed_, P::minimum, P::maximum, P::bit_width, P::operators},
-                    {"code", "relation", "projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::integer_scalar, 1};
+    fields.validate(is_schema_integer_scalar_properties, is_schema_integer_scalar_declarations);
 
     std::optional<std::uint32_t> bit_width;
     if (auto const width{fields.optional(P::bit_width)}) {
@@ -1400,11 +1251,11 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
     named_codes.reserve(fields.declarations().size());
     std::optional<SemanticRelationId> relationship;
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head(declaration) == "projections") {
+        if (syntax_.head_keyword(declaration) == LanguageKeyword::projections) {
             continue;
         }
 
-        if (syntax_.head(declaration) == "relation") {
+        if (syntax_.head_keyword(declaration) == LanguageKeyword::relation) {
             if (relationship.has_value()) {
                 syntax_.fail(declaration, "integer scalar may have only one relationship");
             }
@@ -1412,8 +1263,8 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
             continue;
         }
 
-        Fields const code{syntax_, declaration, "code", 1};
-        code.validate({P::value, P::sentinel});
+        Fields const code{syntax_, declaration, LanguageKeyword::code, 1};
+        code.validate(is_schema_integer_scalar_code_properties);
         {
             auto& records{declarations.packed_named_codes};
             auto const record_id{records.append()};
@@ -1427,16 +1278,14 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
         }
     }
 
-    std::vector<IntegerScalarOperator> operators;
+    std::vector<lispb::LanguageKeyword> operators;
     if (auto const list{fields.optional(P::operators)}) {
         if (!syntax_.is_list(*list)) {
             syntax_.fail(*list, "operators must be a list");
         }
         for (auto const item : syntax_.children(*list)) {
-            auto const op{parse_keyword(syntax_,
-                                        item,
-                                        "integer scalar operator",
-                                        try_parse_serialized_integer_scalar_operator)};
+            auto const op{
+                syntax_.keyword(item, "integer scalar operator", is_schema_scalar_operator)};
             if (std::ranges::contains(operators, op)) {
                 syntax_.fail(item, "duplicate integer scalar operator");
             }
@@ -1477,14 +1326,14 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
 
 auto SchemaAnalyzer::analyze_linear_quantized(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "linear-quantized", 1};
-    fields.validate({P::source, P::bits, P::reserved_codes, P::clipping}, {"projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::linear_quantized, 1};
+    fields.validate(is_schema_linear_quantized_properties, is_schema_linear_quantized_declarations);
 
-    auto clipping{QuantizationClipping::reject};
+    auto clipping{lispb::LanguageKeyword::reject};
     if (auto const value{fields.optional(P::clipping)}) {
-        auto const parsed{try_parse_serialized_quantization_clipping(
-            syntax_.text(*value, "linear quantization clipping policy"))};
-        if (!parsed) {
+        static_cast<void>(syntax_.text(*value, "linear quantization clipping policy"));
+        auto const parsed{syntax_.keyword(*value)};
+        if (!parsed || !is_schema_clipping(*parsed)) {
             syntax_.fail(*value, "linear quantization clipping must be reject or clamp");
         }
         clipping = *parsed;
@@ -1511,13 +1360,11 @@ auto SchemaAnalyzer::analyze_linear_quantized(Declarations& declarations, lispb:
 
 auto SchemaAnalyzer::analyze_integer_varint(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "integer-varint", 1};
-    fields.validate({P::source, P::encoding}, {"projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::integer_varint, 1};
+    fields.validate(is_schema_integer_varint_properties, is_schema_integer_varint_declarations);
 
-    auto const encoding{parse_keyword(syntax_,
-                                      fields.required(P::encoding),
-                                      "integer varint encoding",
-                                      try_parse_serialized_integer_varint_encoding)};
+    auto const encoding{syntax_.keyword(
+        fields.required(P::encoding), "integer varint encoding", is_schema_varint_encoding)};
 
     auto& records{declarations.integer_varints};
     auto const record_id{records.append()};
@@ -1531,24 +1378,24 @@ auto SchemaAnalyzer::analyze_integer_varint(Declarations& declarations, lispb::F
 
 auto SchemaAnalyzer::analyze_fixed_point(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "fixed-point", 1};
-    fields.validate({P::total_bits, P::form, P::rounding}, {"projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::fixed_point, 1};
+    fields.validate(is_schema_fixed_point_properties, is_schema_fixed_point_declarations);
 
     auto const total_bits{
         bounded_integer(syntax_, fields.required(P::total_bits), "fixed-point total width", 1, 64)};
     auto const representation{fields.required(P::form)};
-    auto const kind{try_parse_serialized_fixed_point_form(syntax_.head(representation))};
-    if (!kind) {
+    auto const kind{syntax_.head_keyword(representation)};
+    if (!kind || !is_schema_fixed_point_form(*kind)) {
         syntax_.fail(representation, "fixed-point form must be binary-point or range");
     }
 
-    Fields const form_fields{syntax_, representation, to_serialized_string(*kind), 0};
+    Fields const form_fields{syntax_, representation, *kind, 0};
 
-    auto rounding{FixedPointRounding::nearest_even};
+    auto rounding{lispb::LanguageKeyword::nearest_even};
     if (auto const value{fields.optional(P::rounding)}) {
-        auto const parsed{try_parse_serialized_fixed_point_rounding(
-            syntax_.text(*value, "fixed-point rounding policy"))};
-        if (!parsed) {
+        static_cast<void>(syntax_.text(*value, "fixed-point rounding policy"));
+        auto const parsed{syntax_.keyword(*value)};
+        if (!parsed || !is_schema_rounding(*parsed)) {
             syntax_.fail(*value, "fixed-point rounding must be nearest-even or toward-zero");
         }
         rounding = *parsed;
@@ -1561,8 +1408,8 @@ auto SchemaAnalyzer::analyze_fixed_point(Declarations& declarations, lispb::Form
     records.form[record_index] = *kind;
     records.total_bits[record_index] = static_cast<std::uint32_t>(total_bits);
     records.rounding[record_index] = rounding;
-    if (*kind == FixedPointForm::binary_point) {
-        form_fields.validate({P::signed_, P::fractional_bits}, {});
+    if (*kind == lispb::LanguageKeyword::binary_point) {
+        form_fields.validate(is_schema_binary_point_properties);
         records.signedness[record_index] =
             syntax_.evaluator().boolean(form_fields.required(P::signed_), "fixed-point signedness");
         records.fractional_bits[record_index] =
@@ -1572,8 +1419,8 @@ auto SchemaAnalyzer::analyze_fixed_point(Declarations& declarations, lispb::Form
                                                        0,
                                                        64));
     } else {
-        form_fields.validate({P::minimum, P::maximum}, {});
-        auto endpoint = [&](SchemaProperty key) -> double {
+        form_fields.validate(is_schema_fixed_point_range_properties);
+        auto endpoint = [&](lispb::LanguageKeyword key) -> double {
             auto const operand{form_fields.required(key)};
             auto const id{evaluator_.evaluate(operand)};
             if (evaluator_.is_float(id)) {
@@ -1596,9 +1443,8 @@ auto SchemaAnalyzer::analyze_fixed_point(Declarations& declarations, lispb::Form
 
 auto SchemaAnalyzer::analyze_mini_float(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "mini-float", 1};
-    fields.validate({P::sign_bits, P::exponent_bits, P::significand_bits, P::bias},
-                    {"projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::mini_float, 1};
+    fields.validate(is_schema_mini_float_properties, is_schema_mini_float_declarations);
 
     auto const sign_bits{
         bounded_integer(syntax_, fields.required(P::sign_bits), "mini-float sign width", 0, 1)};
@@ -1627,8 +1473,9 @@ auto SchemaAnalyzer::analyze_mini_float(Declarations& declarations, lispb::FormI
 
 auto SchemaAnalyzer::analyze_optional_sentinel(Declarations& declarations, lispb::FormId const form)
     -> DeclarationHandle {
-    Fields const fields{syntax_, form, "optional-sentinel", 1};
-    fields.validate({P::source, P::sentinel}, {"projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::optional_sentinel, 1};
+    fields.validate(is_schema_optional_sentinel_properties,
+                    is_schema_optional_sentinel_declarations);
 
     auto& records{declarations.optional_sentinels};
     auto const record_id{records.append()};
@@ -1643,8 +1490,9 @@ auto SchemaAnalyzer::analyze_optional_sentinel(Declarations& declarations, lispb
 
 auto SchemaAnalyzer::analyze_optional_presence_bit(Declarations& declarations,
                                                    lispb::FormId const form) -> DeclarationHandle {
-    Fields const fields{syntax_, form, "optional-presence-bit", 1};
-    fields.validate({P::source}, {"projections"});
+    Fields const fields{syntax_, form, LanguageKeyword::optional_presence_bit, 1};
+    fields.validate(is_schema_optional_presence_bit_properties,
+                    is_schema_optional_presence_bit_declarations);
 
     auto& records{declarations.optional_presence_bits};
     auto const record_id{records.append()};
@@ -1658,68 +1506,50 @@ auto SchemaAnalyzer::analyze_optional_presence_bit(Declarations& declarations,
 
 auto SchemaAnalyzer::analyze_normal_declaration(Declarations& declarations,
                                                 lispb::FormId const form) -> DeclarationHandle {
-    auto const head{syntax_.head(form)};
-    auto const kind{try_parse_serialized_declaration_kind(head)};
+    auto const head{syntax_.head_keyword(form)};
+    auto const kind{head};
     if (kind) {
         switch (*kind) {
-            case DeclarationKind::enumeration:
+            default:
+                break;
+            case LanguageKeyword::enum_:
                 return analyze_enum(declarations, form);
-            case DeclarationKind::integer_scalar:
+            case LanguageKeyword::integer_scalar:
                 return analyze_integer_scalar(declarations, form);
-            case DeclarationKind::linear_quantized:
+            case LanguageKeyword::linear_quantized:
                 return analyze_linear_quantized(declarations, form);
-            case DeclarationKind::integer_varint:
+            case LanguageKeyword::integer_varint:
                 return analyze_integer_varint(declarations, form);
-            case DeclarationKind::fixed_point:
+            case LanguageKeyword::fixed_point:
                 return analyze_fixed_point(declarations, form);
-            case DeclarationKind::mini_float:
+            case LanguageKeyword::mini_float:
                 return analyze_mini_float(declarations, form);
-            case DeclarationKind::optional_sentinel:
+            case LanguageKeyword::optional_sentinel:
                 return analyze_optional_sentinel(declarations, form);
-            case DeclarationKind::optional_presence_bit:
+            case LanguageKeyword::optional_presence_bit:
                 return analyze_optional_presence_bit(declarations, form);
-            case DeclarationKind::record:
+            case LanguageKeyword::record:
                 return analyze_record(declarations, form);
-            case DeclarationKind::union_type:
+            case LanguageKeyword::union_:
                 return analyze_union(declarations, form);
-            case DeclarationKind::tagged_union:
+            case LanguageKeyword::tagged_union:
                 return analyze_tagged_union(declarations, form);
-            case DeclarationKind::soa:
+            case LanguageKeyword::struct_:
                 return analyze_soa(declarations, form);
-            case DeclarationKind::facade:
+            case LanguageKeyword::facade:
                 return analyze_facade(declarations, form);
         }
     }
 
-    syntax_.fail(form, std::format("unknown normal module declaration '{}'", head));
+    syntax_.fail(form, std::format("unknown normal module declaration '{}'", syntax_.head(form)));
 }
 
 auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId const form)
     -> ModuleHandle {
-    auto const head{syntax_.head(form)};
-    if (head == "schema") {
-        Fields const fields{syntax_, form, head, 1};
-        fields.validate({P::header,
-                         P::source,
-                         P::header_include,
-                         P::namespace_,
-                         P::prelude,
-                         P::epilogue,
-                         P::s7_constructors},
-                        {"enum",
-                         "integer-scalar",
-                         "linear-quantized",
-                         "integer-varint",
-                         "fixed-point",
-                         "mini-float",
-                         "optional-sentinel",
-                         "optional-presence-bit",
-                         "record",
-                         "union",
-                         "tagged-union",
-                         "struct",
-                         "layout",
-                         "facade"});
+    auto const head{syntax_.head_keyword(form)};
+    if (head == LanguageKeyword::schema_module) {
+        Fields const fields{syntax_, form, *head, 1};
+        fields.validate(is_schema_schema_module_properties, is_schema_schema_module_declarations);
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};
         auto const module_index{modules.index(module)};
@@ -1748,16 +1578,10 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
         return module;
     }
 
-    if (head == "settings-module") {
-        Fields const fields{syntax_, form, head, 1};
-        fields.validate({P::header,
-                         P::source,
-                         P::header_include,
-                         P::namespace_,
-                         P::prelude,
-                         P::storage,
-                         P::export_specifier},
-                        {"category", "setting"});
+    if (head == LanguageKeyword::settings_module) {
+        Fields const fields{syntax_, form, *head, 1};
+        fields.validate(is_schema_settings_module_properties,
+                        is_schema_settings_module_declarations);
         auto const storage_form{fields.required(P::storage)};
         auto const storage_id{syntax_.identifier(storage_form, "settings storage record")};
         auto const* storage_ref{syntax_.reference_name(storage_form)};
@@ -1770,9 +1594,9 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
         for (auto const declaration_id : fields.declarations()) {
             try {
                 auto const declaration{declaration_id};
-                if (syntax_.head(declaration) == "category") {
-                    Fields const category{syntax_, declaration, "category", 2};
-                    category.validate({});
+                if (syntax_.head_keyword(declaration) == LanguageKeyword::category) {
+                    Fields const category{syntax_, declaration, LanguageKeyword::category, 2};
+                    category.validate();
                     {
                         auto& records{declarations.setting_categories};
                         auto const record_id{records.append()};
@@ -1814,10 +1638,9 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
         return record_id;
     }
 
-    if (head == "umbrella-module") {
-        Fields const fields{syntax_, form, head, 1};
-        fields.validate(
-            {P::header, P::source, P::header_include, P::namespace_, P::prelude, P::headers});
+    if (head == LanguageKeyword::umbrella_module) {
+        Fields const fields{syntax_, form, *head, 1};
+        fields.validate(is_schema_umbrella_module_properties);
         auto& records{declarations.umbrella_modules};
         auto const record_id{records.append()};
         auto const record_index{records.index(record_id)};
@@ -1827,14 +1650,14 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
         return record_id;
     }
 
-    syntax_.fail(form, std::format("unknown module declaration '{}'", head));
+    syntax_.fail(form, std::format("unknown module declaration '{}'", syntax_.head(form)));
 }
 
 auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, lispb::FormId const form)
     -> ExternalScalarId {
     auto& decls{registered.declarations};
-    Fields const fields{syntax_, form, "integer", 0};
-    fields.validate({P::signed_, P::bit_width, P::minimum, P::maximum}, {"code"});
+    Fields const fields{syntax_, form, LanguageKeyword::integer, 0};
+    fields.validate(is_schema_external_integer_properties, is_schema_external_integer_declarations);
     auto const width{syntax_.evaluator().bounded_integer(fields.required(P::bit_width),
                                                          "external integer bit width")};
     if (width < 1 || width > 64) {
@@ -1860,8 +1683,8 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, lispb
 
     std::vector<PackedNamedCodeId> named_codes;
     for (auto const declaration : fields.declarations()) {
-        Fields const code{syntax_, declaration, "code", 1};
-        code.validate({P::value, P::sentinel});
+        Fields const code{syntax_, declaration, LanguageKeyword::code, 1};
+        code.validate(is_schema_external_integer_code_properties);
         {
             auto& records{decls.packed_named_codes};
             auto const record_id{records.append()};
@@ -1882,8 +1705,8 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, lispb
 
 auto SchemaAnalyzer::analyze_type_definition(lispb::FormId const form, TypeRegistry& registry)
     -> TypeBinding {
-    Fields const fields{syntax_, form, "type", 1};
-    fields.validate({P::spelling, P::header, P::pass_by}, {"integer", "floating-point"});
+    Fields const fields{syntax_, form, LanguageKeyword::type, 1};
+    fields.validate(is_schema_type_definition_properties, is_schema_type_definition_declarations);
     ExternalScalarId semantics;
     auto& cpp_types{registry.cpp_types};
     auto const spelling{std::string{syntax_.text(fields.required(P::spelling), "type spelling")}};
@@ -1894,11 +1717,8 @@ auto SchemaAnalyzer::analyze_type_definition(lispb::FormId const form, TypeRegis
 
     auto const type{cpp_types.add(spelling, dependencies)};
     if (auto const pass_by{fields.optional(P::pass_by)}) {
-        cpp_types.set_parameter_passing(type,
-                                        parse_keyword(syntax_,
-                                                      *pass_by,
-                                                      "parameter passing",
-                                                      cpp::try_parse_serialized_parameter_passing));
+        cpp_types.set_parameter_passing(
+            type, syntax_.keyword(*pass_by, "parameter passing", is_cpp_parameter_passing));
     }
 
     for (auto const declaration : fields.declarations()) {
@@ -1906,16 +1726,13 @@ auto SchemaAnalyzer::analyze_type_definition(lispb::FormId const form, TypeRegis
             syntax_.fail(declaration, "type may have only one scalar description");
         }
 
-        if (syntax_.head(declaration) == "integer") {
+        if (syntax_.head_keyword(declaration) == LanguageKeyword::integer) {
             semantics = analyze_external_integer(registry.registered, declaration);
         } else {
-            Fields const float_fields{syntax_, declaration, "floating-point", 0};
-            float_fields.validate({P::format});
-            semantics = registry.registered.add_float_format(
-                parse_keyword(syntax_,
-                              float_fields.required(P::format),
-                              "floating-point format",
-                              try_parse_serialized_floating_point_format));
+            Fields const float_fields{syntax_, declaration, LanguageKeyword::floating_point, 0};
+            float_fields.validate(is_schema_external_float_properties);
+            semantics = registry.registered.add_float_format(syntax_.keyword(
+                float_fields.required(P::format), "floating-point format", is_schema_float_format));
         }
     }
 

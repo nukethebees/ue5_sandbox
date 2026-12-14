@@ -6,6 +6,7 @@
 #include <lispb/cpp/modules.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
@@ -13,36 +14,28 @@
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/fixed_point_rounding.h>
 #include <lispb/schema/declarations/fixed_point_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/integer_varint_encoding.h>
 #include <lispb/schema/declarations/integer_varint_schemas.h>
 #include <lispb/schema/declarations/linear_quantized_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/mini_float_schemas.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/native_enum_helper.h>
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/optional_presence_bit_schemas.h>
 #include <lispb/schema/declarations/optional_sentinel_schemas.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
-#include <lispb/schema/declarations/quantization_clipping.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/schema_version.h>
-#include <lispb/schema/declarations/semantic_relation_kind.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
-#include <lispb/schema/declarations/semantic_relation_unit.h>
 #include <lispb/schema/declarations/setting_category_schemas.h>
-#include <lispb/schema/declarations/setting_control_kind.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
@@ -286,7 +279,7 @@ auto plain_soa(CompilerTestContext& ctx, std::string name = "Data") -> lispb::De
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.kind[new_soa_members] = SoaMemberKind::array;
+                soa_members.kind[new_soa_members] = lispb::LanguageKeyword::array;
                 soa_members.type[new_soa_members] = make_test_type_ref(ctx, "int32");
             })});
     });
@@ -334,7 +327,7 @@ auto valid_linear_quantized_manifest(CompilerTestContext& ctx) -> Manifest {
 auto valid_integer_varint_manifest(
     CompilerTestContext& ctx,
     bool const signedness = false,
-    IntegerVarintEncoding const encoding = IntegerVarintEncoding::unsigned_varint) -> Manifest {
+    lispb::LanguageKeyword const encoding = lispb::LanguageKeyword::unsigned_) -> Manifest {
     auto const scalar{valid_integer_scalar_module(ctx)};
     auto& declarations{ctx.storage.declarations};
     auto& scalars{declarations.integer_scalars};
@@ -635,18 +628,18 @@ TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
 
 TEST(Validation, ValidatesMemberRelationshipUnits) {
     struct Case {
-        SemanticRelationKind kind;
-        std::optional<SemanticRelationUnit> unit;
+        lispb::LanguageKeyword kind;
+        std::optional<lispb::LanguageKeyword> unit;
         char const* diagnostic;
     };
     for (auto const soa : {false, true}) {
         for (auto const test :
-             {Case{SemanticRelationKind::references, std::nullopt, ""},
-              Case{SemanticRelationKind::offset_into, std::nullopt, "requires an explicit unit"},
-              Case{SemanticRelationKind::references,
-                   SemanticRelationUnit::elements,
+             {Case{lispb::LanguageKeyword::references, std::nullopt, ""},
+              Case{lispb::LanguageKeyword::offset_into, std::nullopt, "requires an explicit unit"},
+              Case{lispb::LanguageKeyword::references,
+                   lispb::LanguageKeyword::elements,
                    "unit is only valid for 'offset_into'"},
-              Case{SemanticRelationKind::offset_into, SemanticRelationUnit::bytes, ""}}) {
+              Case{lispb::LanguageKeyword::offset_into, lispb::LanguageKeyword::bytes, ""}}) {
             SCOPED_TRACE(soa);
             SCOPED_TRACE(test.diagnostic);
             CompilerTestContext ctx;
@@ -687,31 +680,34 @@ TEST(Validation, ValidatesMemberRelationshipUnits) {
 
 TEST(Validation, RequiresUnsignedIndexCountAndOffsetIntegerScalars) {
     struct Case {
-        SemanticRelationKind kind;
+        lispb::LanguageKeyword kind;
         bool signedness;
-        std::optional<SemanticRelationUnit> unit;
+        std::optional<lispb::LanguageKeyword> unit;
         char const* diagnostic;
     };
     for (auto const test :
-         {Case{SemanticRelationKind::index_into,
+         {Case{lispb::LanguageKeyword::index_into,
                true,
                std::nullopt,
                "requires an unsigned integer scalar"},
-          Case{SemanticRelationKind::count_of,
+          Case{lispb::LanguageKeyword::count_of,
                true,
                std::nullopt,
                "requires an unsigned integer scalar"},
-          Case{SemanticRelationKind::offset_into,
+          Case{lispb::LanguageKeyword::offset_into,
                true,
-               SemanticRelationUnit::bytes,
+               lispb::LanguageKeyword::bytes,
                "requires an unsigned integer scalar"},
-          Case{SemanticRelationKind::references, false, std::nullopt, ""},
-          Case{SemanticRelationKind::offset_into, false, std::nullopt, "requires an explicit unit"},
-          Case{SemanticRelationKind::index_into,
+          Case{lispb::LanguageKeyword::references, false, std::nullopt, ""},
+          Case{lispb::LanguageKeyword::offset_into,
                false,
-               SemanticRelationUnit::elements,
+               std::nullopt,
+               "requires an explicit unit"},
+          Case{lispb::LanguageKeyword::index_into,
+               false,
+               lispb::LanguageKeyword::elements,
                "unit is only valid for 'offset_into'"},
-          Case{SemanticRelationKind::offset_into, false, SemanticRelationUnit::bytes, ""}}) {
+          Case{lispb::LanguageKeyword::offset_into, false, lispb::LanguageKeyword::bytes, ""}}) {
         SCOPED_TRACE(test.diagnostic);
         CompilerTestContext ctx;
         auto const module{valid_integer_scalar_module(ctx)};
@@ -814,21 +810,21 @@ TEST(Validation, ValidatesIntegerVarintSourceAndSignedness) {
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, valid_integer_varint_manifest(ctx)));
     EXPECT_NO_THROW(lower_test_manifest(
-        ctx, valid_integer_varint_manifest(ctx, true, IntegerVarintEncoding::signed_varint)));
+        ctx, valid_integer_varint_manifest(ctx, true, lispb::LanguageKeyword::signed_)));
     EXPECT_NO_THROW(lower_test_manifest(
-        ctx, valid_integer_varint_manifest(ctx, true, IntegerVarintEncoding::zigzag_varint)));
+        ctx, valid_integer_varint_manifest(ctx, true, lispb::LanguageKeyword::zigzag)));
 
     EXPECT_THROW(
         lower_test_manifest(
-            ctx, valid_integer_varint_manifest(ctx, true, IntegerVarintEncoding::unsigned_varint)),
+            ctx, valid_integer_varint_manifest(ctx, true, lispb::LanguageKeyword::unsigned_)),
         std::invalid_argument);
     EXPECT_THROW(
         lower_test_manifest(
-            ctx, valid_integer_varint_manifest(ctx, false, IntegerVarintEncoding::signed_varint)),
+            ctx, valid_integer_varint_manifest(ctx, false, lispb::LanguageKeyword::signed_)),
         std::invalid_argument);
     EXPECT_THROW(
         lower_test_manifest(
-            ctx, valid_integer_varint_manifest(ctx, false, IntegerVarintEncoding::zigzag_varint)),
+            ctx, valid_integer_varint_manifest(ctx, false, lispb::LanguageKeyword::zigzag)),
         std::invalid_argument);
 
     auto manifest{valid_integer_varint_manifest(ctx)};
@@ -851,7 +847,7 @@ TEST(Validation, ValidatesIntegerVarintSourceAndSignedness) {
                 make_test_type_ref(ctx, "@scalars/DamageReason");
             linear_quantizeds.bit_width[new_linear_quantizeds] = 4;
             linear_quantizeds.reserved_codes[new_linear_quantizeds] = 0;
-            linear_quantizeds.clipping[new_linear_quantizeds] = QuantizationClipping::reject;
+            linear_quantizeds.clipping[new_linear_quantizeds] = lispb::LanguageKeyword::reject;
         }));
         return declarations.range(rows);
     }();
@@ -971,7 +967,7 @@ TEST(Validation, ValidatesMiniFloatEncodingAndEmitsNoPhysicalType) {
             points.signedness[new_fixed_points] = true;
             points.total_bits[new_fixed_points] = 16;
             points.fractional_bits[new_fixed_points] = 4;
-            points.rounding[new_fixed_points] = FixedPointRounding::nearest_even;
+            points.rounding[new_fixed_points] = lispb::LanguageKeyword::nearest_even;
         }));
         return declarations.range(rows);
     }();
@@ -1027,7 +1023,7 @@ TEST(Validation, ValidatesOptionalSentinelSourceAndCodeRole) {
             fixed_points.signedness[new_fixed_points] = false;
             fixed_points.total_bits[new_fixed_points] = 8;
             fixed_points.fractional_bits[new_fixed_points] = 0;
-            fixed_points.rounding[new_fixed_points] = FixedPointRounding::nearest_even;
+            fixed_points.rounding[new_fixed_points] = lispb::LanguageKeyword::nearest_even;
         }));
         return declarations.range(rows);
     }();
@@ -1090,13 +1086,14 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
     auto& declarations{ctx.storage.declarations};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
-    for (auto const& helpers : {std::vector{NativeEnumHelper::traits, NativeEnumHelper::traits},
-                                std::vector{static_cast<NativeEnumHelper>(999)},
-                                std::vector{NativeEnumHelper::to_serialized_string},
-                                std::vector{NativeEnumHelper::try_parse_serialized}}) {
+    for (auto const& helpers :
+         {std::vector{lispb::LanguageKeyword::traits, lispb::LanguageKeyword::traits},
+          std::vector{static_cast<lispb::LanguageKeyword>(999)},
+          std::vector{lispb::LanguageKeyword::to_serialized_string},
+          std::vector{lispb::LanguageKeyword::try_parse_serialized}}) {
         auto invalid{valid_native_enum_module(ctx)};
         enums.helpers[first_item(declarations, normal_modules.declarations[invalid])] =
-            declarations.range<NativeEnumHelper>(helpers);
+            declarations.range<lispb::LanguageKeyword>(helpers);
 
         declarations.enumerators
             .serialized_name[first_item(
@@ -1108,7 +1105,7 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
     }
     auto plain{valid_enum_module(ctx)};
     enums.helpers[first_item(declarations, normal_modules.declarations[plain])] =
-        declarations.range<lispb::NativeEnumHelper>({NativeEnumHelper::traits});
+        declarations.range<lispb::LanguageKeyword>({lispb::LanguageKeyword::traits});
 
     EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, plain)), std::invalid_argument);
     auto module{valid_native_enum_module(ctx)};
@@ -1485,7 +1482,7 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
             auto rows{std::vector(original_items.begin(), original_items.end())};
             rows.push_back(append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.kind[new_soa_members] = SoaMemberKind::array;
+                soa_members.kind[new_soa_members] = lispb::LanguageKeyword::array;
                 soa_members.type[new_soa_members] = make_test_type_ref(ctx, "float");
             }));
             return declarations.range(rows);
@@ -2213,9 +2210,9 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
     settings_schemas.category[setting] = ctx.storage.strings.intern("missing");
     expect_invalid_module(ctx, module);
     settings_schemas.category[setting] = ctx.storage.strings.intern("video");
-    kind = SettingControlKind::choice;
+    kind = lispb::LanguageKeyword::choice;
     expect_invalid_module(ctx, module);
-    kind = SettingControlKind::custom;
+    kind = lispb::LanguageKeyword::custom;
     expect_invalid_module(ctx, module);
 }
 
@@ -2269,7 +2266,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.kind[new_soa_members] = SoaMemberKind::array;
+                soa_members.kind[new_soa_members] = lispb::LanguageKeyword::array;
                 soa_members.type[new_soa_members] = make_test_type_ref(ctx, "int32");
             })});
     });

@@ -8,8 +8,8 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/cpp/record_kind.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
@@ -44,7 +44,7 @@ class UnionLowering : public CppIRBuilder {
                                              schemas.name[alternative_row]));
         }
         auto const created_record{add_record({.name = this->name(unions.name[row]),
-                                              .kind = RecordKind::union_,
+                                              .kind = lispb::LanguageKeyword::union_,
                                               .children = alternatives.build(),
                                               .export_specifier = unions.export_specifier[row]})};
         return created_record;

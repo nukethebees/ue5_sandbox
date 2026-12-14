@@ -7,9 +7,9 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/soa_member_kind.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
@@ -75,7 +75,7 @@ class SingleAllocationLowering : public CppIRBuilder {
         auto const& members{ctx.declarations.soa_members};
         for (auto member : ctx.declarations.items(soas.members[schema])) {
             auto label{indent + ctx.text(members.name[member]) + ":"};
-            if (members.kind[member] != SoaMemberKind::nested) {
+            if (members.kind[member] != lispb::LanguageKeyword::nested) {
                 result
                     .add(line_comment(std::format(
                         "{} {}", label, type_spelling(local.resolve(members.type[member])))))
@@ -89,7 +89,7 @@ class SingleAllocationLowering : public CppIRBuilder {
                 auto const fields{ctx.declarations.items(soas.members[child])};
                 std::string scalar;
                 for (auto field : fields) {
-                    if (members.kind[field] == SoaMemberKind::nested) {
+                    if (members.kind[field] == lispb::LanguageKeyword::nested) {
                         scalar.clear();
                         break;
                     }

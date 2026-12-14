@@ -20,7 +20,7 @@ auto EnumSchemas::append() -> DeclarationHandle {
     underlying_type.push_back({});
     values.push_back({});
     declared_values.push_back({});
-    ordering.push_back(EnumOrdering::manual);
+    ordering.push_back(lispb::LanguageKeyword::manual);
     group_order.push_back({});
     contiguous_groups.push_back({});
     count.push_back({});
