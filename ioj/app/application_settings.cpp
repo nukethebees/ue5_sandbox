@@ -24,11 +24,8 @@ void Application::apply_preferences() {
         return;
     }
     auto const& values{draft.pending()};
-    auto const& applied{draft.applied()};
     if (menu.transaction != SettingsTransaction::ConfirmDisplay &&
-        *category == GameSettingCategory::Video &&
-        (values.video.window_mode != applied.video.window_mode ||
-         values.video.resolution != applied.video.resolution)) {
+        *category == GameSettingCategory::Video && draft.has_display_edits()) {
         auto result{
             window_.preview({values.video.window_mode, values.video.resolution}, endpoint_)};
         if (!result) {

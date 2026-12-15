@@ -46,6 +46,28 @@ TEST(GameSettings, TracksCategoryResetAndCancellation) {
     EXPECT_FALSE(state.pending().controls.bit_options.invert_gamepad_pitch());
 }
 
+TEST(GameSettings, RunningDisplayPreservesPendingEdits) {
+    GameSettingsState applied;
+    applied.video.window_mode = GameWindowMode::Windowed;
+    applied.video.resolution = {1280, 720};
+    applied.audio.master_volume = 1.f;
+    GameSettingsEditState state;
+    state.begin(applied, applied);
+    ASSERT_TRUE(state.set_setting(GameSetting::MasterVolume, 0.5f));
+
+    ScreenResolution const desktop{1920, 1080};
+    state.set_running_display({GameWindowMode::Borderless, desktop});
+    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Video));
+    EXPECT_EQ(state.pending().video.window_mode, GameWindowMode::Borderless);
+    EXPECT_EQ(state.pending().video.resolution, desktop);
+    EXPECT_EQ(state.pending().audio.master_volume, 0.5f);
+
+    state.cancel();
+    EXPECT_EQ(state.pending().audio.master_volume, 1.f);
+    EXPECT_EQ(state.pending().video.window_mode, GameWindowMode::Borderless);
+    EXPECT_EQ(state.pending().video.resolution, desktop);
+}
+
 TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
     GameSettingsState applied;
     applied.video.resolution_scale = 73.f;

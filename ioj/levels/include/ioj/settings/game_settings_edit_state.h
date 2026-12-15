@@ -4,6 +4,7 @@
 #include <ioj/settings/game_setting_choice.h>
 #include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
+#include <ioj/settings/window_display_settings.h>
 
 #include <algorithm>
 #include <cassert>
@@ -65,6 +66,8 @@ struct BindingEdit {
 class GameSettingsEditState {
   public:
     void begin(GameSettingsState applied, GameSettingsState defaults);
+    auto has_display_edits() const -> bool;
+    void set_running_display(WindowDisplaySettings display);
     void cancel();
     template <typename T>
     auto set_setting(GameSetting setting, T value) -> bool {

@@ -85,6 +85,20 @@ void GameSettingsEditState::apply_graphics_preset(GameGraphicsPreset preset) {
     assign_members(quality, pending_.video);
 }
 
+auto GameSettingsEditState::has_display_edits() const -> bool {
+    return pending_.video.window_mode != applied_.video.window_mode ||
+           pending_.video.resolution != applied_.video.resolution;
+}
+
+void GameSettingsEditState::set_running_display(WindowDisplaySettings display) {
+    if (!has_display_edits()) {
+        pending_.video.window_mode = display.mode;
+        pending_.video.resolution = display.resolution;
+    }
+    applied_.video.window_mode = display.mode;
+    applied_.video.resolution = display.resolution;
+}
+
 void GameSettingsEditState::begin(GameSettingsState applied, GameSettingsState defaults) {
     binding_edit_ = {};
     applied.video.overall_quality = graphics_preset(applied);
