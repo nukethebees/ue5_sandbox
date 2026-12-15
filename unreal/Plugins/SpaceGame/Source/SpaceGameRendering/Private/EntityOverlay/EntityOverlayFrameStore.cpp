@@ -1,4 +1,4 @@
-#include "SandboxUI/EntityOverlay/EntityOverlayFrameStore.h"
+#include "SpaceGameRendering/EntityOverlay/EntityOverlayFrameStore.h"
 
 auto FEntityOverlayFrameStore::next() -> FEntityOverlayFrame& {
     return frames_.next();

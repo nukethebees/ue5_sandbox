@@ -1,12 +1,11 @@
 #pragma once
 
 #include "ioj/multi_buffer.h"
-
-#include "SandboxUI/EntityOverlay/EntityOverlayTypes.h"
+#include "SpaceGameRendering/EntityOverlay/EntityOverlayTypes.h"
 
 #include "Templates/SharedPointer.h"
 
-class SANDBOXUI_API FEntityOverlayFrameStore final {
+class SPACEGAMERENDERING_API FEntityOverlayFrameStore final {
   public:
     static constexpr int32 buffer_count{3};
 

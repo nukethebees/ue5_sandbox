@@ -1,4 +1,4 @@
-#include "EntityOverlayRenderer.h"
+#include "SpaceGameRendering/EntityOverlay/EntityOverlayRenderer.h"
 
 #include "CommonRenderResources.h"
 #include "GlobalShader.h"
@@ -62,11 +62,11 @@ class FEntityOverlayPS final : public FGlobalShader {
 };
 
 IMPLEMENT_GLOBAL_SHADER(FEntityOverlayVS,
-                        "/Plugin/SandboxUI/Private/EntityOverlay/EntityOverlay.usf",
+                        "/Plugin/SpaceGame/Private/EntityOverlay/EntityOverlay.usf",
                         "entity_overlay_vs",
                         SF_Vertex);
 IMPLEMENT_GLOBAL_SHADER(FEntityOverlayPS,
-                        "/Plugin/SandboxUI/Private/EntityOverlay/EntityOverlay.usf",
+                        "/Plugin/SpaceGame/Private/EntityOverlay/EntityOverlay.usf",
                         "entity_overlay_ps",
                         SF_Pixel);
 
@@ -183,39 +183,4 @@ void FEntityOverlayRenderer::render(FEntityOverlayFrameStoreConstPtr frame_store
         ioj::ui::entity_overlay::execute_graph(
             rhi_command_list, *frame, view, style, output_texture_rhi);
     });
-}
-
-auto measure_entity_overlay_gpu(FRHICommandListImmediate& rhi_command_list,
-                                FEntityOverlayFrame const& frame,
-                                FEntityOverlayView const& view,
-                                FEntityOverlayStyle const& style,
-                                FTextureRenderTargetResource* const output_resource)
-    -> TOptional<double> {
-    check(IsInRenderingThread());
-    if (!GSupportsTimestampRenderQueries || output_resource == nullptr) {
-        return {};
-    }
-
-    auto const output_texture_rhi{output_resource->GetRenderTargetTexture()};
-    if (!output_texture_rhi.IsValid()) {
-        return {};
-    }
-
-    auto const query_pool{RHICreateRenderQueryPool(RQT_AbsoluteTime, 2)};
-    auto start_query{query_pool->AllocateQuery()};
-    auto end_query{query_pool->AllocateQuery()};
-    rhi_command_list.EndRenderQuery(start_query.GetQuery());
-    ioj::ui::entity_overlay::execute_graph(
-        rhi_command_list, frame, view, style, output_texture_rhi);
-    rhi_command_list.EndRenderQuery(end_query.GetQuery());
-    rhi_command_list.ImmediateFlush(EImmediateFlushType::FlushRHIThread);
-
-    uint64 start_microseconds{0};
-    uint64 end_microseconds{0};
-    if (!RHIGetRenderQueryResult(start_query.GetQuery(), start_microseconds, true) ||
-        !RHIGetRenderQueryResult(end_query.GetQuery(), end_microseconds, true) ||
-        end_microseconds < start_microseconds) {
-        return {};
-    }
-    return static_cast<double>(end_microseconds - start_microseconds);
 }

@@ -13,18 +13,7 @@
 
 #include <vector>
 
-struct SANDBOXUI_API FEntityOverlaySourceView {
-    TConstArrayView<FVector3f> positions;
-    TConstArrayView<float> health_values;
-    TConstArrayView<float> world_radii;
-
-    [[nodiscard]] auto is_valid() const noexcept -> bool {
-        return ioj::ui::entity_overlay::source_sizes_match(
-            positions.Num(), health_values.Num(), world_radii.Num());
-    }
-};
-
-struct SANDBOXUI_API FEntityOverlayStyle {
+struct SPACEGAMERENDERING_API FEntityOverlayStyle {
     FVector2f bar_size_pixels{64.0f, 8.0f};
     FVector2f screen_offset_pixels{0.0f, -24.0f};
     float minimum_world_radius{100.0f};
@@ -37,7 +26,7 @@ struct SANDBOXUI_API FEntityOverlayStyle {
     FLinearColor fill_color{0.10f, 0.85f, 0.20f, 1.0f};
 };
 
-struct SANDBOXUI_API FEntityOverlayView {
+struct SPACEGAMERENDERING_API FEntityOverlayView {
     FVector3f camera_origin{FVector3f::ZeroVector};
     FMatrix44f view_projection{FMatrix44f::Identity};
     FIntRect view_rect{};
@@ -49,23 +38,6 @@ struct SANDBOXUI_API FEntityOverlayView {
     }
 };
 
-struct SANDBOXUI_API FEntityOverlayFrame {
+struct SPACEGAMERENDERING_API FEntityOverlayFrame {
     std::vector<ioj::ui::entity_overlay::Instance> instances;
-};
-
-class FEntityOverlayCollector {
-  public:
-    FEntityOverlayCollector() = default;
-
-    SANDBOXUI_API void begin(FVector3f origin,
-                             float maximum_range,
-                             std::vector<ioj::ui::entity_overlay::Instance>& output_instances);
-    [[nodiscard]] SANDBOXUI_API auto append(FEntityOverlaySourceView source) -> int32;
-
-    [[nodiscard]] auto invalid_health_count() const noexcept -> int32 {
-        return collector_.invalid_health_count();
-    }
-  private:
-    ioj::ui::entity_overlay::Collector collector_;
-    std::vector<ioj::ui::entity_overlay::Instance>* output_instances_{nullptr};
 };
