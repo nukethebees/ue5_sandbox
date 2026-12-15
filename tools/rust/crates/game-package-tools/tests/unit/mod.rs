@@ -42,16 +42,13 @@ impl Fixture {
         }
         write(&request.level_scripts.join("Nested/Scenario.scm"));
         for path in [
-            "Content/UI/DA_ui_data.uasset",
             "Plugins/SpaceGame/SpaceGame.uplugin",
             "Plugins/SandboxShaders/SandboxShaders.uplugin",
             "Plugins/SpaceGame/Content/Levels/GameRuntime.umap",
         ] {
             write(&request.project_root.join(path));
         }
-        let mut inventory = String::from(
-            "/SpaceGame/Levels/GameRuntime\n/Game/UI/DA_ui_data",
-        );
+        let mut inventory = String::from("/SpaceGame/Levels/GameRuntime");
         for directory in ASSET_DIRECTORIES {
             let asset = request.project_root.join(directory).join("Required.uasset");
             write(&asset);

@@ -1,5 +1,4 @@
 using UnrealBuildTool;
-using System.IO;
 
 public class SpaceGame : ModuleRules
 {
@@ -43,12 +42,6 @@ public class SpaceGame : ModuleRules
             "TraceLog",
             "Projects",
         });
-
-        string hiveIconDirectory = Path.Combine(PluginDirectory, "Resources", "UI", "Hive");
-        foreach (string hiveIcon in Directory.GetFiles(hiveIconDirectory, "*.svg"))
-        {
-            RuntimeDependencies.Add(hiveIcon);
-        }
 
         if (Target.Type == TargetType.Game)
         {

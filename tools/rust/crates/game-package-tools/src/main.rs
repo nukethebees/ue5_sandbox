@@ -11,7 +11,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const MAPS: [&str; 1] = ["/SpaceGame/Levels/GameRuntime"];
 
 const ASSET_DIRECTORIES: [&str; 4] = [
-    "Plugins/SpaceGame/Content/UI",
+    "Plugins/SpaceGame/Content/UI/InGame/WorldMarkers",
     "Plugins/SandboxShaders/Content/GpuStarfield",
     "Plugins/SandboxShaders/Content/Generated/Materials",
     "Plugins/SandboxShaders/Content/CelestialBackdrop",
@@ -160,7 +160,7 @@ fn verify_inventory(project: &Path, text: &str) -> Result<()> {
         }
     }
 
-    for package in MAPS.into_iter().chain(["/Game/UI/DA_ui_data"]) {
+    for package in MAPS {
         require_package(&inventory, package)?;
     }
 
