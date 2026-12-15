@@ -49,7 +49,7 @@ Use **Play Mission** in the editor or [launch a level directly](ioj/app/README.m
 - **Standalone game library** — `cmake --workflow --preset ioj-lean`
 - **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
 - **Game executable and Unreal DLL** - `cmake --build --preset development-editor --target ioj-game`
-- **Stage and launch the game** - `cmake --workflow --preset development-staged-game`, then `cmake --build --preset development-editor --target run-staged`. See the [Win64 host options](ioj/app/README.md)
+- **Stage the game** - `cmake --workflow --preset development-staged-game`. Use [a direct launch command](ioj/app/README.md) to play or observe a level.
 - **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](ioj/app/README.md#shipping-installer).
 - **Package the game** — `cmake --workflow --preset development-package`
 
