@@ -22,11 +22,7 @@ ASpaceShipGameMode::ASpaceShipGameMode() {
     PrimaryActorTick.bStartWithTickEnabled = false;
 }
 
-void ASpaceShipGameMode::InitGame(FString const& MapName,
-                                  FString const& Options,
-                                  FString& ErrorMessage) {
-    Super::InitGame(MapName, Options, ErrorMessage);
-}
+void ASpaceShipGameMode::InitializeHUDForPlayer_Implementation(APlayerController*) {}
 
 void ASpaceShipGameMode::StartPlay() {
     Super::StartPlay();

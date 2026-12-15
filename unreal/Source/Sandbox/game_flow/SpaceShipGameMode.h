@@ -9,7 +9,7 @@
 
 #include "SpaceShipGameMode.generated.h"
 
-class APawn;
+class APlayerController;
 
 namespace ioj {
 UCLASS()
@@ -18,7 +18,7 @@ class SANDBOX_API ASpaceShipGameMode : public ASandboxGameMode {
   public:
     ASpaceShipGameMode();
   protected:
-    void InitGame(FString const& MapName, FString const& Options, FString& ErrorMessage) override;
+    void InitializeHUDForPlayer_Implementation(APlayerController*) override;
     void StartPlay() override;
     void BeginPlay() override;
 };
