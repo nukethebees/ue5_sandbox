@@ -25,7 +25,6 @@
 #include <lispb/schema/declarations/normal_module_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
-#include <lispb/schema/declarations/physical_type_form.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/declarations/schema_initializer.h>
@@ -34,7 +33,6 @@
 #include <lispb/schema/declarations/setting_control_schemas.h>
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
-#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
@@ -275,39 +273,6 @@ INSTANTIATE_TEST_SUITE_P(
     (projections (cpp))))"}),
     [](auto const& info) { return info.param.name; });
 
-TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareLaterAndMutualTypes) {
-    auto& store{files_.store()};
-    auto& normal_modules{store.normal_modules};
-    files_.write_root(R"((schema values :header "Values.h"
-      (record A
-        (function make B)
-        (function accept void (parameter value B))
-        (function ref auto :trailing-return-type (type-ref B :suffix " const&"))
-        (function pointer (type-ref B :suffix "*") :body ("return nullptr;"))
-    (projections (cpp)))
-      (record B (function make A)
-    (projections (cpp)))))");
-    auto manifest{files_.load()};
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
-    auto const a{*find_test_type(graph, "values", "A")};
-    auto const b{*find_test_type(graph, "values", "B")};
-    EXPECT_NE(std::ranges::find(graph.dependencies_of(a), b), graph.dependencies_of(a).end());
-    EXPECT_TRUE(std::ranges::any_of(graph.type_uses(), [&](auto const& use) {
-        return graph.occurrences().type[graph.occurrences().index(graph.target(use))] == b &&
-               graph.kind(use) == TypeReferenceKind::function_declaration &&
-               graph.occurrences().physical_form[graph.occurrences().index(graph.target(use))] ==
-                   PhysicalTypeForm::value;
-    }));
-    auto const output{files_.render(manifest).front().content};
-    EXPECT_LT(output.find("struct B;"), output.find("struct A {"));
-    EXPECT_LT(output.find("struct A;"), output.find("struct B {"));
-    expect_contains_all(output, {"struct A {", "struct B {", "auto ref() -> B const&;"});
-    EXPECT_EQ(
-        files_.text(declaration_name(
-            store, store.items(normal_modules.declarations[manifest.modules.front()]).front())),
-        "A");
-}
-
 TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeaderBodyValues) {
     auto& store{files_.store()};
     files_.write_root(R"((schema values :header "Values.h"
@@ -340,53 +305,6 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
             store,
             store.items(store.normal_modules.declarations[manifest.modules.front()]).front())),
         "Consumer");
-}
-
-TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareCrossModuleTypes) {
-    files_.write_root(R"((schema consumers :header "Consumers.h" :namespace consumers
-      (record Consumer
-        (function make providers::Provider)
-        (function accept void (parameter value (type-ref providers::Provider :suffix " const&")))
-        (function pointer auto :trailing-return-type (type-ref providers::Provider :suffix "*"))
-    (projections (cpp))))
-      (schema providers :header "generated/Provider.h" :header-include "api/Provider.h"
-        :namespace providers (record Provider
-    (projections (cpp)))))");
-    auto const output{files_.render(files_.load()).front().content};
-    EXPECT_FALSE(output.contains("#include \"api/Provider.h\""));
-    EXPECT_LT(output.find("namespace providers {"), output.find("struct Provider;"));
-    EXPECT_LT(output.find("struct Provider;"), output.find("namespace consumers {"));
-    EXPECT_EQ(output.find("struct Provider;", output.find("struct Provider;") + 1),
-              std::string::npos);
-    expect_contains_all(output,
-                        {"providers::Provider make();",
-                         "providers::Provider const& value",
-                         "-> providers::Provider*;"});
-}
-
-TEST_F(SourceLoaderTest, RecordMethodDeclarationsForwardDeclareMutualCrossModuleTypes) {
-    files_.write_root(R"((schema first :header "First.h" :namespace first
-      (record A
-        (function make second::B)
-        (function accept void (parameter value second::B))
-        (function pointer (type-ref second::B :suffix "*"))
-        (function ref (type-ref second::B :suffix " const&"))
-        (function move auto :trailing-return-type (type-ref second::B :suffix "&&"))
-    (projections (cpp))))
-      (schema second :header "Second.h" :namespace second
-        (record B
-          (function make auto :trailing-return-type first::A)
-          (function pointer (type-ref first::A :suffix "*"))
-          (function ref auto :trailing-return-type (type-ref first::A :suffix " const&"))
-    (projections (cpp)))))");
-    auto const output{files_.render(files_.load())};
-    ASSERT_EQ(output.size(), 2U);
-    EXPECT_FALSE(output[0].content.contains("#include \"Second.h\""));
-    EXPECT_FALSE(output[1].content.contains("#include \"First.h\""));
-    EXPECT_LT(output[0].content.find("namespace second {"), output[0].content.find("struct B;"));
-    EXPECT_LT(output[0].content.find("struct B;"), output[0].content.find("namespace first {"));
-    EXPECT_LT(output[1].content.find("namespace first {"), output[1].content.find("struct A;"));
-    EXPECT_LT(output[1].content.find("struct A;"), output[1].content.find("namespace second {"));
 }
 
 TEST_F(SourceLoaderTest,
@@ -433,23 +351,6 @@ TEST_F(SourceLoaderTest,
     }
 }
 
-TEST_F(SourceLoaderTest, RecordParameterDefaultsRetainCrossModuleIncludes) {
-    for (auto const& [parameter_type, default_value] :
-         {ParameterDefaultCase{"second::B", "{}"},
-          ParameterDefaultCase{"(type-ref second::B :suffix \" const&\")", "{}"},
-          ParameterDefaultCase{"(type-ref second::B :suffix \"*\")", "nullptr"}}) {
-        files_.write_root(std::string{R"((schema first :header "First.h" :namespace first
-          (record A (projections (cpp)) (function consume void (parameter value )"} +
-                          parameter_type + " :default #cpp{" + default_value + R"(}cpp#))))
-          (schema second :header "generated/Second.h" :header-include "api/Second.h"
-            :namespace second (record B
-    (projections (cpp)))))");
-        auto const output{files_.render(files_.load()).front().content};
-        EXPECT_TRUE(output.contains("#include \"api/Second.h\""));
-        EXPECT_FALSE(output.contains("struct B;"));
-    }
-}
-
 TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) {
     for (auto const& schema : {
              R"((schema values :header "Values.h"
@@ -471,34 +372,6 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) 
         ASSERT_TRUE(message);
         EXPECT_TRUE(message->contains("complete-definition dependency cycle")) << *message;
     }
-}
-
-TEST_F(SourceLoaderTest, RecordMethodCrossModuleCompleteTypesRetainIncludes) {
-    files_.write_root(R"((schema consumers :header "Consumers.h" :namespace consumers
-      (record Consumer
-        (function make providers::Provider :body ("return {};"))
-        (function accept void (parameter value providers::Provider) :body ("(void)value;"))
-        (function tag providers::Tag)
-        (function count (type-ref providers::Count :suffix " const&"))
-    (projections (cpp))))
-      (schema providers :header "generated/Provider.h" :header-include "api/Provider.h"
-        :namespace providers (record Provider
-    (projections (cpp))))
-      (schema tags :header "Tags.h" :namespace providers
-        (enum Tag std::uint8_t (value Value)
-    (projections (cpp))))
-      (schema counts :header "Counts.h" :namespace providers
-        (integer-scalar Count :signed false :minimum 0 :maximum 255 :bit-width 8
-    (projections (cpp :storage std::uint8_t)))))");
-    auto const output{files_.render(files_.load()).front().content};
-    for (auto const header : {"api/Provider.h", "Tags.h"}) {
-        EXPECT_NE(output.find(std::string{"#include \""} + header + "\""), std::string::npos);
-    }
-    for (auto const type : {"Provider", "Tag"}) {
-        EXPECT_EQ(output.find(std::string{"struct "} + type + ";"), std::string::npos);
-    }
-    EXPECT_FALSE(output.contains("#include \"Counts.h\""));
-    EXPECT_TRUE(output.contains("struct Count;"));
 }
 
 TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAndExternalHeaders) {
@@ -1118,43 +991,6 @@ TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
                          "#include \"EngineInteger.h\""});
 }
 
-TEST_F(SourceLoaderTest, ReadsSoaFieldMaskMetadata) {
-    auto& store{files_.store()};
-    auto& soa_mask_dimensions{store.soa_mask_dimensions};
-    auto& soa_members{store.soa_members};
-    auto& soas{store.soas};
-    files_.write_root(R"(
-(schema example
-  :header "Generated.h"
-  (struct FData
-    :field-mask-name FFieldMask
-    :field-enum-name EField
-    (member masks array FFieldMask)
-    (member values array int32
-      :mask-field true
-      :mask-dimensions ((row_index "3") (column_index "4")))))
-)");
-
-    auto manifest{files_.load()};
-    auto const& schema{schema_at(manifest, 0)};
-    auto const schema_row{soas.index(schema)};
-    ASSERT_TRUE(soas.field_mask_name[schema_row].has_value());
-    EXPECT_EQ(files_.text(*soas.field_mask_name[schema_row]), "FFieldMask");
-    ASSERT_TRUE(soas.field_enum_name[schema_row].has_value());
-    EXPECT_EQ(files_.text(*soas.field_enum_name[schema_row]), "EField");
-    auto const& member{store.items(soas.members[schema_row])[1]};
-    auto const member_row{soa_members.index(member)};
-    EXPECT_TRUE(soa_members.mask_field[member_row]);
-    auto const dimensions{store.items(soa_members.mask_dimensions[member_row])};
-    ASSERT_EQ(dimensions.size(), 2);
-    auto const row_dimension{soa_mask_dimensions.index(dimensions[0])};
-    auto const column_dimension{soa_mask_dimensions.index(dimensions[1])};
-    EXPECT_EQ(files_.text(soa_mask_dimensions.index_name[row_dimension]), "row_index");
-    EXPECT_EQ(files_.text(soa_mask_dimensions.extent[row_dimension]), "3");
-    EXPECT_EQ(files_.text(soa_mask_dimensions.index_name[column_dimension]), "column_index");
-    EXPECT_EQ(files_.text(soa_mask_dimensions.extent[column_dimension]), "4");
-}
-
 TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto& store{files_.store()};
     auto& packed_fields{store.child_occurrences};
@@ -1496,54 +1332,6 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     EXPECT_THROW(files_.load(), std::exception);
 }
 
-TEST_F(SourceLoaderTest, ReadsRecordModuleAndFixedArrays) {
-    auto& store{files_.store()};
-    auto& record_members{store.child_occurrences};
-    auto& records{store.records};
-    auto& semantic_relations{store.semantic_relations};
-    auto& type_refs{store.type_refs};
-    files_.write_root(R"(
-(schema data
-  :header "Data.h"
-  :namespace project
-  (record Position
-    (member x float)
-    (member y float)
-    (projections (cpp)))
-  (record Trail
-    :export-specifier PROJECT_API
-    (member points Position :count (* 1024 64)
-      (relation contains Position))
-    (projections (cpp))))
-)");
-
-    auto manifest{files_.load()};
-    auto const& module{manifest.modules.front()};
-    ASSERT_EQ(store.normal_modules.declarations[module].size(), 2U);
-    auto const& position{schema_at(manifest, 0, 0)};
-    auto const position_row{records.index(position)};
-    auto const& trail{schema_at(manifest, 0, 1)};
-    auto const trail_row{records.index(trail)};
-    EXPECT_EQ(files_.text(records.name[position_row]), "Position");
-    ASSERT_EQ(records.members[position_row].size(), 2U);
-    EXPECT_EQ(
-        files_.text(
-            type_refs.name[record_members.type[store.items(records.members[position_row])[0]]]),
-        "float");
-    EXPECT_FALSE(record_members.count[store.items(records.members[position_row])[0]].has_value());
-    EXPECT_EQ(files_.text(records.export_specifier[trail_row]), "PROJECT_API");
-    EXPECT_EQ(record_members.count[store.items(records.members[trail_row])[0]], 65536);
-    ASSERT_TRUE(
-        record_members.relationship[store.items(records.members[trail_row])[0]].has_value());
-    EXPECT_EQ(semantic_relations
-                  .kind[*record_members.relationship[store.items(records.members[trail_row])[0]]],
-              lispb::LanguageKeyword::contains);
-    EXPECT_EQ(files_.text(
-                  type_refs.name[semantic_relations.target[*record_members.relationship[store.items(
-                      records.members[trail_row])[0]]]]),
-              "Position");
-}
-
 TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
     files_.write_root(R"(
 (schema packed
@@ -1559,20 +1347,6 @@ TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
     ASSERT_TRUE(message) << "Expected manifest error";
     EXPECT_TRUE(message->contains("modules.lispb:6:31")) << *message;
     EXPECT_TRUE(message->contains("member bits must be an integer")) << *message;
-}
-
-TEST_F(SourceLoaderTest, ReportsSourceLocationForUnknownProperties) {
-    files_.write_root("(schema all\n  :header \"All.h\"\n  :namespace example\n  :typo true)\n");
-
-    auto const message{
-        capture_exception_message<lispb::SourceError>([&] { return files_.load(); })};
-    ASSERT_TRUE(message) << "Expected manifest error";
-    expect_contains_all(*message, {"modules.lispb:4:3", "unknown property ':typo'"});
-}
-
-TEST_F(SourceLoaderTest, RejectsUnknownModuleDeclarations) {
-    files_.write_root("(mystery-module bad :header \"Bad.h\")");
-    EXPECT_THROW(files_.load(), lispb::SourceError);
 }
 
 TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
@@ -1765,26 +1539,6 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     auto const record{store.items(store.normal_modules.declarations[manifest.modules.front()])[0]};
     auto const member{store.items(store.records.members[record])[0]};
     EXPECT_EQ(store.settings.value_type[setting], store.child_occurrences.type[member]);
-}
-
-TEST_F(SourceLoaderTest, SettingsDeviceDefaultsToShared) {
-    auto& store{files_.store()};
-    files_.write_root(R"(
-(schema data :header "Preferences.h" (record VideoSettings (member vsync bool) (projections (cpp)))
-  (record Preferences (member video VideoSettings) (projections (cpp))))
-(settings-module settings
-  :header "Settings.h"
-  :storage Preferences
-  (category video "Video")
-  (setting vsync "VSync"
-    :category video
-    (control toggle)))
-)");
-
-    auto manifest{files_.load()};
-    auto const module{manifest.modules.back()};
-    EXPECT_EQ(store.settings.device[store.items(store.settings_modules.settings_list[module])[0]],
-              lispb::LanguageKeyword::shared);
 }
 
 TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {

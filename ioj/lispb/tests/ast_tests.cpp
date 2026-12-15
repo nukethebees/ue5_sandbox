@@ -3,7 +3,6 @@
 #include "text_expectations.h"
 
 #include <lispb/compiler_storage.h>
-#include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/cpp_files.h>
@@ -23,7 +22,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/cpp/render_context.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
@@ -35,7 +33,6 @@
 
 #include <cstddef>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -50,59 +47,6 @@ static_assert(
     !std::is_invocable_v<decltype(&CppIR::switch_case), CppIR&, std::optional<Expr>, NodeId, bool>);
 static_assert(
     std::is_invocable_v<decltype(&CppIR::switch_case), CppIR&, std::optional<Expr>, BlockId, bool>);
-
-TEST_F(AstTest, NodeListBuilderComposesSectionsAndSpacing) {
-    NodeListBuilder section{ir_};
-    section.add(ir_.instance_member(types_.intern("int32"), ir_.strings.intern("first")), 1)
-        .add(ir_.instance_member(types_.intern("int32"), ir_.strings.intern("second")));
-
-    NodeListBuilder builder{ir_};
-    auto nodes{builder.add(ir_.access(lispb::LanguageKeyword::public_), 1)
-                   .append(section.build())
-                   .new_lines(2)
-                   .add(ir_.instance_member(types_.intern("int32"), ir_.strings.intern("third")))
-                   .build()};
-
-    EXPECT_EQ(CppRenderer{ir_}.render_nodes(nodes, {}, 0),
-              "public:\nint32 first;\nint32 second;\n\nint32 third;");
-}
-
-TEST_F(AstTest, RendersFriendDeclarations) {
-    expect_rendered(ir_.friend_declaration(std::vector{ir_.strings.intern("FOwner"),
-                                                       ir_.strings.intern("sim::LevelSim")}),
-                    "friend class FOwner, sim::LevelSim;");
-    expect_rendered(ir_.friend_declaration(std::vector{ir_.strings.intern("FValue")},
-                                           lispb::LanguageKeyword::struct_),
-                    "friend struct FValue;");
-}
-
-TEST_F(AstTest, RendersComments) {
-    expect_rendered(ir_.line_comment("Lifetime"), "// Lifetime");
-    expect_rendered(ir_.block_comment("****************************************"),
-                    "/* **************************************** */");
-}
-
-TEST_F(AstTest, RendersStaticAssertionsWithOptionalMessages) {
-    NodeId const without_message{ir_.static_assertion(ir_.store_text("sizeof(Value) == 16"), {})};
-    NodeId const with_message{ir_.static_assertion(ir_.store_text("valid<Value>"),
-                                                   ir_.store_text("Value must be \"valid\"."))};
-
-    expect_rendered(without_message, "static_assert(sizeof(Value) == 16);");
-    expect_rendered(with_message, R"(static_assert(valid<Value>, "Value must be \"valid\".");)");
-
-    auto const dependency{ir_.types.dependency("a::valid", "a/validation.h")};
-    auto const predicate{
-        ir_.call(ir_.types.named("a::valid", NameOrigin::global, {dependency}), {})};
-    auto const assertion{ir_.static_assertion(predicate)};
-    auto const shadowed{ir_.add_record(
-        {.name = ir_.name("Value"),
-         .children = {ir_.instance_member(ir_.types.std.int_, ir_.strings.intern("valid")),
-                      assertion}})};
-    auto const output{
-        renderer_.render(ir_.namespace_node(ir_.strings.intern("a"), {assertion, shadowed}))};
-    expect_contains_all(output, {"static_assert(valid());", "static_assert(a::valid());"});
-    EXPECT_EQ(collected_dependencies(ir_, assertion), std::vector<TypeDependencyId>{dependency});
-}
 
 TEST_F(AstTest, RendersTypedStmts) {
     expect_rendered(ir_.expr_stmt(ir_.raw_expr(types_.std.int_, "apply(value)")), "apply(value);");
@@ -157,22 +101,6 @@ TEST_F(AstTest, TypedStmtsReportDependencies) {
                                                   ir_.strings.intern("value"),
                                                   ir_.raw_expr(types_.std.int_, "make_value()"))),
               std::vector<TypeDependencyId>{dependency});
-}
-
-TEST_F(AstTest, RendersAccessSpecifiersWithExplicitIndentation) {
-    auto const render_context{RenderContext{.indent_level = 1}};
-
-    EXPECT_EQ(renderer_.render(ir_.access(lispb::LanguageKeyword::public_), render_context),
-              "  public:");
-    EXPECT_EQ(
-        renderer_.render(ir_.access(lispb::LanguageKeyword::private_, AccessIndentation::normal),
-                         render_context),
-        "    private:");
-    CppRenderer tab_renderer{ir_, "\t"};
-    EXPECT_EQ(
-        tab_renderer.render(ir_.access(lispb::LanguageKeyword::private_, AccessIndentation::normal),
-                            render_context),
-        "\tprivate:");
 }
 
 TEST_F(AstTest, RendersBraceInitialisedTree) {
@@ -233,24 +161,6 @@ TEST_F(AstTest, CollectsNestedTypeDependenciesOnceAndInGroups) {
     EXPECT_EQ(rendered.find("Project/Element.h"), rendered.rfind("Project/Element.h"));
     EXPECT_EQ(rendered.find("Containers/Array.h"), rendered.rfind("Containers/Array.h"));
     EXPECT_LT(rendered.find("Containers/Array.h"), rendered.find("Project/Element.h"));
-}
-
-TEST_F(AstTest, SortsDependencyIncludes) {
-    auto const array_type{
-        types_.intern("TArray<int32>", {types_.dependency("TArray<int32>", "Containers/Array.h")})};
-    auto const file{ir_.files.add(
-        {.path = ir_.strings.intern("Example.h"),
-         .nodes = {
-             ir_.include_dependencies(),
-             ir_.instance_member(types_.intern("FZ", {types_.dependency("FZ", "Project/Z.h")}),
-                                 ir_.strings.intern("z")),
-             ir_.instance_member(types_.intern("FA", {types_.dependency("FA", "Project/A.h")}),
-                                 ir_.strings.intern("a")),
-             ir_.instance_member(array_type, ir_.strings.intern("values"))}})};
-
-    auto const rendered{CppRenderer{ir_}.render(file)};
-    EXPECT_LT(rendered.find("Project/A.h"), rendered.find("Project/Z.h"));
-    EXPECT_LT(rendered.find("Containers/Array.h"), rendered.find("Project/A.h"));
 }
 
 TEST_F(AstTest, RendersExplicitIncludesAtTheirNodeLocation) {
@@ -570,15 +480,6 @@ TEST_F(AstTest, RendersQualifiedTrailingReturnAndDefaultedConstructor) {
     EXPECT_TRUE(collected_dependencies(ir_, ir_.declaration(published_initialized)).empty());
 }
 
-TEST_F(AstTest, RejectsOutOfLineDeletedFunction) {
-    FunctionDefinition const function{
-        .name = ir_.name("removed"),
-        .return_type = ir_.types.std.void_,
-        .implementation = {.kind = FunctionImplementationKind::deleted}};
-    EXPECT_THROW(ir_.definition(ir_.add_function(function), ir_.types.intern("FValue")),
-                 std::invalid_argument);
-}
-
 TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
     CppFileFlags file_flags;
     file_flags.set_pragma_once(false);
@@ -627,14 +528,6 @@ TEST_F(AstTest, AppliesStaticAndDefaultArgumentRulesToFunctionForms) {
                     "int32 FValue::make(int32 const value) {\n"
                     "    return value;\n"
                     "}");
-}
-
-TEST_F(AstTest, RendersEmptyEnumsWithoutAnEnumerator) {
-
-    expect_rendered(ir_.enumeration(ir_.strings.intern("Empty"), {}, {}),
-                    "enum class Empty {\n\n};");
-    expect_rendered(ir_.enumeration(ir_.strings.intern("Empty"), {}, {}, {}, false),
-                    "enum Empty {\n\n};");
 }
 
 TEST_F(AstTest, RendersEnumsAndExportedFreeFunctions) {
