@@ -115,6 +115,7 @@ class Application {
     void dispatch_menu_work(ApplicationWork item);
     void dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level);
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
+    auto synchronize_resize() -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)
         -> ApplicationResult;

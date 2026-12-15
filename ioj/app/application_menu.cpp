@@ -203,6 +203,24 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
         apply_menu(std::move(*update));
     }
 }
+auto Application::synchronize_resize() -> ApplicationResult {
+    if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
+        return std::unexpected{
+            errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
+    }
+    if (!window_.has_preview()) {
+        auto const& video{settings_.applied().video};
+        menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
+    }
+    publish_settings();
+    auto const& menu{menu_.presentation()};
+    if (!window_.has_preview() && menu.screen == MenuScreen::Main &&
+        menu.page == MainMenuItem::Video) {
+        present_menu({menu.focus, MenuOperation::RefreshSettings});
+    }
+    return {};
+}
+
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 InputRoute route,
                                 auto on_action,
@@ -233,23 +251,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         }
         publish_settings();
     }
-    auto synchronize_resize = [&]() -> ApplicationResult {
-        if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
-            return std::unexpected{
-                errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
-        }
-        if (!window_.has_preview()) {
-            auto const& video{settings_.applied().video};
-            menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
-        }
-        publish_settings();
-        auto const& menu{menu_.presentation()};
-        if (!window_.has_preview() && menu.screen == MenuScreen::Main &&
-            menu.page == MainMenuItem::Video) {
-            present_menu({menu.focus, MenuOperation::RefreshSettings});
-        }
-        return {};
-    };
     if (window.viewport_changed()) {
         if (auto result{synchronize_resize()}; !result) {
             return result;
