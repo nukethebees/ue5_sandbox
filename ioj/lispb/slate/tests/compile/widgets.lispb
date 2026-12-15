@@ -1,6 +1,0 @@
-(widget-class CompileSmoke::Host
-  (function callback
-    (params (callback clicked))
-    (::CompileSmoke::Widget :OnClicked (callback clicked)))
-  (function member (params) (::CompileSmoke::Widget :OnClicked (method clicked)))
-  (function existing (params (existing child)) (existing child)))

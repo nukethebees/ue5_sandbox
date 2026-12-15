@@ -52,15 +52,9 @@ For record initializers and function parameter defaults, use a LispB scalar or a
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
-```lisp
-(defmacro square-preview (widget size)
-  `(SBox :WidthOverride ,size :HeightOverride ,size (existing ,widget)))
-```
-
 | Input | What to edit |
 | --- | --- |
 | Schema | Define a logical type. Add `(projections (cpp))` for an owning C++ type. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb) · [External scalar registry](../../lispb/schema/types.lispb) |
-| Slate | Declare the static widget tree and slots. Keep dynamic state and event handling in the host. |
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 

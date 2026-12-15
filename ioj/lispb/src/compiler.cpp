@@ -1,8 +1,6 @@
 #include <lispb/compiler.h>
 
 #include "schema_analysis.h"
-#include "slate/lowering.h"
-#include "slate/semantic_analysis.h"
 
 #include <lispb/generator.h>
 #include <lispb/language_keyword.h>
@@ -21,7 +19,6 @@
 #include <lispb/temporary_string_scope.h>
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <filesystem>
 #include <format>
@@ -122,13 +119,11 @@ void Compiler::reset_compilation() {
     stage_ = Stage::empty;
     storage_.diagnostics.clear();
     output_ = {};
-    declarations_.clear();
+    module_owners_.clear();
     lowered_.clear();
     files_.clear();
-    slate_sources_.clear();
     documentation_records_.clear();
     documentation_path_.clear();
-    slate_ = {};
     cpp_.clear();
     types_ = schema::TypeGraph{storage_.declarations, storage_.cpp_types};
     manifest_.modules.clear();
@@ -254,10 +249,7 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
             syntax.fail(form, "duplicate registry type");
         }
     }
-    std::vector<std::string> schema_owners;
     for (auto declaration : selected.declarations) {
-        auto const& path{project.source(declaration.module)};
-        auto input{path.lexically_relative(project.root)};
         auto form{syntax.evaluator().binding(declaration.binding).form};
         auto head{syntax.head(form)};
         if (syntax.head_keyword(form) == LanguageKeyword::type) {
@@ -275,28 +267,15 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
         if (!kind) {
             syntax.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
         }
-        switch (*kind) {
-            default:
-                syntax.fail(form, "expected a top-level declaration");
-            case LanguageKeyword::schema_module:
-            case LanguageKeyword::settings_module:
-                schema_owners.push_back(owner);
-                manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
-                break;
-            case LanguageKeyword::widget_class:
-                lispb::slate::analyze_declarations(syntax, syntax.range(std::array{form}), slate_);
-                declarations_.push_back({*kind, slate_sources_.size(), owner});
-                slate_sources_.push_back(input.generic_string());
-                break;
+        if (*kind != LanguageKeyword::schema_module && *kind != LanguageKeyword::settings_module) {
+            syntax.fail(form, "expected a top-level declaration");
         }
+        module_owners_.push_back(std::move(owner));
+        manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
     }
 
     if (!manifest_.modules.empty()) {
         types_ = schema::resolve_type_graph(manifest_);
-        for (std::size_t index{}; index < manifest_.modules.size(); ++index) {
-            declarations_.push_back(
-                {LanguageKeyword::schema_module, index, std::move(schema_owners[index])});
-        }
     }
 
     auto const documentation{project.documentation.view().resolve()};
@@ -335,28 +314,12 @@ void Compiler::lower() {
     cpp_.clear();
     files_.clear();
     lowered_.clear();
-    auto const count{declarations_.size()};
+    auto const count{manifest_.modules.size()};
     for (std::size_t owner{}; owner < count; ++owner) {
-        auto const& declaration{declarations_[owner]};
         auto const first{files_.size()};
-        switch (declaration.kind) {
-            case LanguageKeyword::widget_class:
-                files_.push_back(lispb::slate::lower(
-                    slate_sources_[declaration.index],
-                    storage_.sources,
-                    slate_,
-                    lispb::slate::DeclarationId{static_cast<std::uint32_t>(declaration.index)},
-                    cpp_));
-                break;
-            case LanguageKeyword::schema_module:
-                files_.append_range(lispb::cpp::schema_files(
-                    cpp_,
-                    lispb::cpp::lower_schema_module(
-                        cpp_, manifest_, types_, manifest_.modules[declaration.index])));
-                break;
-            default:
-                std::unreachable();
-        }
+        files_.append_range(lispb::cpp::schema_files(
+            cpp_,
+            lispb::cpp::lower_schema_module(cpp_, manifest_, types_, manifest_.modules[owner])));
         for (auto index{first}; index < files_.size(); ++index) {
             lowered_.push_back({index, owner});
         }
@@ -375,7 +338,7 @@ auto Compiler::generate() -> CompiledTarget& {
     for (auto const& artifact : lowered_) {
         auto& file{rendered[artifact.index]};
         compilation.add_text(std::move(file.path), std::move(file.content));
-        compilation.owners.push_back(declarations_[artifact.declaration].owner);
+        compilation.owners.push_back(module_owners_[artifact.declaration]);
     }
     if (!documentation_path_.empty()) {
         compilation.add_text(documentation_path_, scheme_reference(types_, documentation_records_));

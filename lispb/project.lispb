@@ -149,25 +149,4 @@
 
   (module ioj-soa-fixture "ioj/lispb/tests/soa/schema/fixture.lispb"
     :types soa-types
-    :output-root (project-path "ioj/lispb/tests/soa"))
-
-  (module slate-core-widgets
-    "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/CoreWidgets.lispb"
-    :output-root (project-path "unreal/Plugins/SandboxUI/Source/SandboxUI/Private/widgets/generated"))
-
-  (module slate-ui-showcase
-    "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/SandboxUIShowcase.lispb"
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SandboxUIExamples/Private/generated"))
-
-  (module slate-experiment-widgets
-    "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/ExperimentPanels.lispb"
-    :output-root (project-path
-      "unreal/Plugins/SandboxExperiments/Source/SbxUIExperiments/Private/Widgets/generated"))
-
-  (module slate-level-select
-    "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/SScriptLevelSelectView.lispb"
-    :output-root (project-path "unreal/Plugins/SpaceGame/Source/SpaceGameS7/Private/generated"))
-
-  (module slate-compile-fixture "ioj/lispb/slate/tests/compile/widgets.lispb"
-    :output-root (project-path "ioj/lispb/slate/tests/compile/generated")))
+    :output-root (project-path "ioj/lispb/tests/soa")))

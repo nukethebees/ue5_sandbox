@@ -87,18 +87,5 @@ class FormatterTests(unittest.TestCase):
         self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
         self.assertEqual(source.read_bytes(), b"(values 5.0f)\n")
 
-    def test_formatting_preserves_generated_widget(self):
-        (self.root / ".clang-format").write_text("BasedOnStyle: LLVM\n")
-        project = self.root / "project.lispb"
-        project.write_text('(lispb-project :language-version 2 :project-root "." '
-                           '(module widgets "widgets.lispb" '
-                           ':output-root (project-path "generated")))')
-        source = self.root / "widgets.lispb"
-        source.write_text('(widget-class Test::Widgets (function  empty (params) (::Test::Widget)))')
-        subprocess.check_call([EXECUTABLE, project, "--compile", "widgets"], cwd=self.root)
-        self.fmt(source)
-        subprocess.check_call([EXECUTABLE, project, "--check", "widgets"], cwd=self.root)
-
-
 if __name__ == "__main__":
     unittest.main()

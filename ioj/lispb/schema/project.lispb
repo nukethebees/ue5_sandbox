@@ -91,7 +91,6 @@
       (export_names "export" (reserved_macro_name file_form))
       (schema_module "schema" (reserved_macro_name declaration_form))
       (settings_module "settings-module" (reserved_macro_name declaration_form))
-      (widget_class "widget-class" (reserved_macro_name declaration_form slate_structural_form))
       (include "include" (reserved_macro_name))
       (project "lispb-project" (reserved_macro_name))
       (rest "&rest" (reserved_macro_name))
@@ -111,8 +110,8 @@
       (native "native" (schema_layout))
       (packed "packed" (schema_layout))
       (value "value"
-        (slate_parameter_role cpp_parameter_passing schema_enumerator_properties
-          schema_enum_declarations schema_integer_code_properties))
+        (cpp_parameter_passing schema_enumerator_properties schema_enum_declarations
+          schema_integer_code_properties))
       (reserved "reserved" (schema_record_declarations))
       (array "array" (schema_soa_member_kind))
       (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
@@ -260,7 +259,7 @@
       (ordering "ordering" (schema_enum_properties))
       (manual "manual" (schema_enum_ordering))
       (priority "priority" (schema_enum_ordering))
-      (auto_ "auto" (schema_enum_ordering slate_structural_form))
+      (auto_ "auto" (schema_enum_ordering))
       (dec_pre "dec-pre" (schema_scalar_operator))
       (to_string "to-string" (schema_enum_helper schema_enum_helper_string_conversion))
       (to_display_string "to-display-string"
@@ -281,18 +280,7 @@
       (shared "shared" (schema_setting_device))
       (keyboard_mouse "keyboard-mouse" (schema_setting_device))
       (controller "controller" (schema_setting_device))
-      (callback "callback" (slate_parameter_role slate_value_form))
-      (existing "existing" (slate_parameter_role slate_structural_form))
-      (function "function"
-        (slate_structural_form schema_soa_declarations schema_record_declarations))
-      (vbox "vbox" (slate_structural_form))
-      (hbox "hbox" (slate_structural_form))
-      (fill "fill" (slate_structural_form slate_horizontal_alignment slate_vertical_alignment))
-      (params "params" (slate_structural_form))
-      (weight "weight" (slate_slot_option))
-      (padding "padding" (slate_slot_option))
-      (halign "halign" (slate_slot_option))
-      (valign "valign" (slate_slot_option))
+      (function "function" (schema_soa_declarations schema_record_declarations))
       (parameter "parameter" (schema_callable_declarations)))
     (value class_ :value 320 :serialized-name "class" :groups (cpp_record_kind))
     (keyword-values
@@ -320,14 +308,7 @@
       (pointer "pointer" ())
       (reference "reference" ())
       (module_ "module" (project_declarations))
-      (loc "loc" (slate_value_form))
-      (method "method"
-        (slate_value_form schema_facade_declarations schema_facade_access_section_declarations))
-      (left "left" (slate_horizontal_alignment))
-      (right "right" (slate_horizontal_alignment))
-      (top "top" (slate_vertical_alignment))
-      (bottom "bottom" (slate_vertical_alignment))
-      (center "center" (slate_horizontal_alignment slate_vertical_alignment))
+      (method "method" (schema_facade_declarations schema_facade_access_section_declarations))
       (line_length "line-length" (formatter_properties))
       (indent_width "indent-width" (formatter_properties))
       (true_ "true" ())

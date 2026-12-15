@@ -103,7 +103,6 @@ add_custom_target(ioj-tests
   DEPENDS
     codegen-tests
     ioj-mimalloc-tests
-    slate-codegen-tests
     check-generated-code
 )
 set_property(TARGET ioj-tests PROPERTY FOLDER "Ioj/Tests")

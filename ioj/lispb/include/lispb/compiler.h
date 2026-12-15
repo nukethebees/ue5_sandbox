@@ -2,11 +2,9 @@
 #include <lispb/compiled_target.h>
 #include <lispb/compiler_storage.h>
 #include <lispb/cpp/cpp_ir.h>
-#include <lispb/language_keyword.h>
 #include <lispb/project_module_id.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/slate/document.h>
 
 #include <filesystem>
 #include <string>
@@ -31,19 +29,13 @@ class Compiler {
 
     enum class Stage : std::uint8_t { empty, analyzed, lowered };
 
-    struct DeclarationOutput {
-        LanguageKeyword kind;
-        std::size_t index;
-        std::string owner;
-    };
     struct LoweredFile {
         std::size_t index;
         std::size_t declaration;
     };
     Stage stage_{Stage::empty};
-    std::vector<DeclarationOutput> declarations_;
+    std::vector<std::string> module_owners_;
     std::vector<LoweredFile> lowered_;
-    std::vector<std::string> slate_sources_;
     std::vector<lispb::cpp::CppFileId> files_;
     std::vector<schema::TypeId> documentation_records_;
     std::filesystem::path documentation_path_;
@@ -52,7 +44,6 @@ class Compiler {
     lispb::Manifest manifest_;
     schema::TypeGraph types_;
     lispb::cpp::CppIR cpp_;
-    lispb::slate::Document slate_;
     CompiledTarget output_;
 };
 

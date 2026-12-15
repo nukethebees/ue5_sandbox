@@ -119,11 +119,6 @@ lispb_unity_group(sources
   src/syntax/sources.cpp
   src/syntax/syntax.cpp
 )
-lispb_unity_group(slate
-  src/slate/document.cpp
-  src/slate/semantic_analysis.cpp
-  src/slate/lowering.cpp
-)
 lispb_unity_group(project
   src/project.cpp
   src/project_loader.cpp
@@ -351,6 +346,5 @@ lispb_add_manifest_target(generate-code compile ${code_modules})
 lispb_add_manifest_target(check-generated-code check ${code_modules})
 
 
-add_subdirectory(slate)
 add_subdirectory(tests/soa)
 add_subdirectory(benchmarks/soa)
