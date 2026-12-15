@@ -22,8 +22,6 @@ public class SandboxEditorTests : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "UMG",
-            "UMGEditor",
             "UnrealEd",
             "AssetRegistry",
             "CQTest",

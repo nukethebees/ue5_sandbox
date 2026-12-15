@@ -10,10 +10,7 @@
 			"Type": "Runtime",
 			"LoadingPhase": "Default",
 			"AdditionalDependencies": [
-				"Engine",
-				"UMG",
-				"Slate",
-				"SlateCore"
+				"Engine"
 			]
 		},
 		{
@@ -442,10 +439,6 @@
 		},
 		{
 			"Name": "SandboxShaders",
-			"Enabled": true
-		},
-		{
-			"Name": "SandboxUI",
 			"Enabled": true
 		},
 		{

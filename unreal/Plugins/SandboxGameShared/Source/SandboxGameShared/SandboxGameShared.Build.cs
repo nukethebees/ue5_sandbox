@@ -21,9 +21,6 @@ public class SandboxGameShared : ModuleRules
             "DeveloperSettings",
             "Engine",
             "Niagara",
-            "Slate",
-            "SlateCore",
-            "UMG",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]

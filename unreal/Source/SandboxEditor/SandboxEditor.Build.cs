@@ -18,8 +18,6 @@ public class SandboxEditor : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "UMG",
-            "UMGEditor",
             "UnrealEd", // Must be public for class inheritance
             "EditorFramework" // Required by UnrealEd, must be public
         });
@@ -42,7 +40,6 @@ public class SandboxEditor : ModuleRules
             "RHI",
             "Sandbox", // Reference to runtime module
             "SandboxGameShared",
-            "SandboxUI",
             "SandboxShaders",
             "SpaceGame",
             "SpaceGameSimulation",

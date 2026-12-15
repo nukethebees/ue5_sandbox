@@ -32,13 +32,8 @@ public class Sandbox : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new string[] {
             "DeveloperSettings",
-            "InputCore",
             "Niagara",
-            "Slate",
-            "SlateCore",
             "TraceLog",
-            "UMG",
-            "SandboxUI",
         });
 
         if (Target.Type == TargetType.Game)

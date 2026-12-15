@@ -18,17 +18,13 @@ public class SpaceGameS7 : ModuleRules
             "SpaceGame",
             "SpaceGameSimulation",
             "SpaceGamePresentation",
-            "UMG",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "Engine",
-            "InputCore",
             "SandboxCore",
             "SandboxCoreEngine",
-            "Slate",
-            "SlateCore",
         });
 
     }

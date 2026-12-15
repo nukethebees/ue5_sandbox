@@ -21,7 +21,6 @@ public class SpaceGame : ModuleRules
             "SandboxISMC",
             "SandboxShaders",
             "Ioj",
-            "SandboxUI",
             "Core",
             "CoreUObject",
             "DeveloperSettings",
@@ -31,7 +30,6 @@ public class SpaceGame : ModuleRules
             "RenderCore",
             "SlateCore",
             "SpaceGameRendering",
-            "UMG",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[]

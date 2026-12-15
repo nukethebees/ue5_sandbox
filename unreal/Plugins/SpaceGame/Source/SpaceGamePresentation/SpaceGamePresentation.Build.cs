@@ -11,7 +11,7 @@ public class SpaceGamePresentation : ModuleRules
         CppStandard = CppStandardVersion.Latest;
         bAllowUETypesInNamespaces = true;
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
-        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Ioj", "SpaceGameSimulation", "SandboxCore", "SandboxCoreEngine", "SandboxGameShared", "SandboxISMC", "SandboxShaders", "SandboxUI", "SpaceGameRendering", "SlateCore", "UMG", "DeveloperSettings" });
-        PrivateDependencyModuleNames.AddRange(new string[] { "GameplayTags", "Niagara", "Slate", "RenderCore", "RHI", "Projects", "InputCore" });
+        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Ioj", "SpaceGameSimulation", "SandboxCore", "SandboxCoreEngine", "SandboxGameShared", "SandboxISMC", "SandboxShaders", "SpaceGameRendering", "DeveloperSettings" });
+        PrivateDependencyModuleNames.AddRange(new string[] { "Niagara", "RenderCore", "RHI", "Projects" });
     }
 }
