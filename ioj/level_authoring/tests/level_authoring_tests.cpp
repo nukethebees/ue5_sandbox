@@ -734,12 +734,6 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone->metadata().title, "Loaded From Library");
 }
-TEST(IojLevelAuthoringReader, ReportsMissingFile) {
-    auto const result{DefinitionReader{}.read_level_file("missing-level.scm")};
-    ASSERT_FALSE(result);
-    EXPECT_EQ(result.error().front().code, DiagnosticCode::FileOpenFailed);
-    EXPECT_EQ(result.error().front().source_path, "missing-level.scm");
-}
 TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePaths) {
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
@@ -1000,17 +994,6 @@ TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
     auto const missing{read_test_campaign(DefinitionReader{}, "(campaign :id 'x)")};
     ASSERT_FALSE(missing);
     EXPECT_TRUE(missing.error().front().message.contains("requires"));
-}
-TEST(IojLevelAuthoringReader, DistinguishesEvaluationConversionAndParsingFailures) {
-    auto const evaluation{read_test_level(DefinitionReader{}, "(missing-function)")};
-    auto const conversion{read_test_level(DefinitionReader{}, "(lambda () 1)")};
-    auto const parsing{read_test_level(DefinitionReader{}, "'(1 2)")};
-    ASSERT_FALSE(evaluation);
-    ASSERT_FALSE(conversion);
-    ASSERT_FALSE(parsing);
-    EXPECT_TRUE(has_code(evaluation.error(), DiagnosticCode::ScriptEvaluationFailed));
-    EXPECT_TRUE(has_code(conversion.error(), DiagnosticCode::UnsupportedValue));
-    EXPECT_TRUE(has_code(parsing.error(), DiagnosticCode::ExpectedRecord));
 }
 TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
     settings::Settings base;

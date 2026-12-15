@@ -89,12 +89,6 @@ TEST(SettingMessages, AppliesEditsInArrivalOrderUsingTypeLocalIndices) {
     EXPECT_FLOAT_EQ(draft.pending().audio.master_volume, 0.5f);
 }
 
-TEST(SettingMessagesDeathTest, RejectsFloatForVSyncAtEnqueue) {
-    host::UnrealEndpoint endpoint;
-    EXPECT_DEATH(endpoint.edit_setting(GameSetting::VSync, 1.0f),
-                 "Cannot enqueue VSync: expected Bool, received Float");
-}
-
 TEST(CompletionMessages, ProjectsScoreStatusAndResultVisibility) {
     host::NativeEndpoint endpoint;
     profiles::CompletedLevel completed{

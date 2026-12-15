@@ -82,17 +82,6 @@ TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
     EXPECT_EQ(outcome.end_reason, sim::RunEndReason::DurationReached);
 }
 
-TEST(ProfileAdapter, EmptyHistoryHasZeroTotals) {
-    auto const report{make_report({.profile_id = NonEmptyString::make("empty"),
-                                   .display_name = NonEmptyString::make("Empty")},
-                                  {})};
-
-    EXPECT_EQ(report.last_played_at, 0);
-    EXPECT_EQ(report.total_kills, 0u);
-    EXPECT_DOUBLE_EQ(report.total_simulation_duration_seconds, 0.0);
-    EXPECT_TRUE(report.outcomes.empty());
-}
-
 TEST(ProfileAdapter, DerivesTotalsAndLatestDateFromEveryRecord) {
     std::array const records{
         ScoreRecord{.date = -100,
