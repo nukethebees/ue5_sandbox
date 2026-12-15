@@ -323,11 +323,7 @@
   :header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
   :header-include "ioj/sim/player/player_event_kind.h"
   :namespace ioj::sim::player
-  (enum PlayerEventKind std::uint8_t
-    (value BoostStarted)
-    (value BoostStopped)
-    (value ShotFired)
-    (projections (cpp))))
+  (enum PlayerEventKind std::uint8_t (value BoostStarted) (value BoostStopped) (projections (cpp))))
 
 (export ioj_level_state ioj_simulation_phase ioj_tick_player_ship_state
   ioj_collision_trace_entity_filter ioj_fighters_navigation_records ioj_collision_cell_coord_bounds

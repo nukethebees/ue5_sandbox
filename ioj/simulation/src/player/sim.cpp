@@ -191,7 +191,6 @@ void Sim::apply_movement(ActionInputs const inputs) {
     }
     if (std::exchange(fire_requested_, false)) {
         materialize_fire_command(inputs);
-        inputs.events.push_back(PlayerEventKind::ShotFired);
     }
 }
 

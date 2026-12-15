@@ -4,7 +4,6 @@ target_include_directories(ioj
 )
 target_sources(ioj
   PRIVATE
-    src/audio_source_library.cpp
     src/soft_target.cpp
     src/entity_overlay.cpp
     src/explosions.cpp
