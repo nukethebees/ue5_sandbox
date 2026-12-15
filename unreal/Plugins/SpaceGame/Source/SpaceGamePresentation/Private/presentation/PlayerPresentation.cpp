@@ -9,7 +9,6 @@
 
 #include <Components/SceneComponent.h>
 #include <Components/StaticMeshComponent.h>
-#include <DrawDebugHelpers.h>
 #include <NiagaraComponent.h>
 
 namespace ioj {
@@ -62,21 +61,6 @@ void FPlayerPresentation::tick(presentation::PlayerFrame const& state,
         }
         boost_brake_state_ = action;
     }
-#if WITH_EDITORONLY_DATA
-    auto* const world{resources_.root->GetWorld()};
-    auto draw_direction = [world](FTransform const& transform, float distance) {
-        auto const start{transform.GetLocation()};
-        auto const end{start + transform.GetUnitAxis(EAxis::X) * distance};
-        DrawDebugLine(world, start, end, FColor::Green, false, 0.f, 0, 10.f);
-        return end;
-    };
-    if (resources_.debug_forward_socket_direction) {
-        draw_direction(to_unreal(state.middle_socket), 5000.f);
-    }
-    if (resources_.debug_forward_direction) {
-        draw_direction(to_unreal(state.transform), 5000.f);
-    }
-#endif
 }
 
 } // namespace ioj

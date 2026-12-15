@@ -10,7 +10,6 @@
 #include <Camera/CameraComponent.h>
 #include <Components/SceneComponent.h>
 #include <Components/StaticMeshComponent.h>
-#include <DrawDebugHelpers.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
@@ -129,13 +128,7 @@ auto ATestSpaceShip::get_collision_mesh() const -> UStaticMesh const* {
 // Presentation
 /* **************************************** */
 auto ATestSpaceShip::get_presentation_resources() const -> FPlayerPresentationResources {
-    FPlayerPresentationResources resources{
-        RootComponent, ship_mesh, boost_pulse, boost_engine_effect, space_dust};
-#if WITH_EDITORONLY_DATA
-    resources.debug_forward_socket_direction = debug_forward_socket_direction;
-    resources.debug_forward_direction = debug_forward_direction;
-#endif
-    return resources;
+    return {RootComponent, ship_mesh, boost_pulse, boost_engine_effect, space_dust};
 }
 
 #if !UE_BUILD_SHIPPING

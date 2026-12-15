@@ -94,13 +94,6 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     UPROPERTY(EditAnywhere, Category = "Sandbox|Niagara", meta = (AllowPrivateAccess))
     UNiagaraComponent* boost_engine_effect{nullptr};
 
-#if WITH_EDITORONLY_DATA
-    UPROPERTY(EditAnywhere, Category = "Debug", meta = (AllowPrivateAccess))
-    bool debug_forward_socket_direction{false};
-    UPROPERTY(EditAnywhere, Category = "Debug", meta = (AllowPrivateAccess))
-    bool debug_forward_direction{false};
-#endif
-
     struct PlayerSnapshot {
         FShipHealth health;
         FVector velocity;
