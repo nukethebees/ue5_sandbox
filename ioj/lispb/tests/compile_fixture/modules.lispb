@@ -322,13 +322,13 @@
   (enum EPlainFixture @standard_uint8
     :enum-array true
     :native-api true
-    :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits formatter)
+    :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
     (value First :serialized-name first)
     (value ReadableName :display-name "Readable Name" :serialized-name readable_name)
     (projections (cpp)))
   (enum ENameOnlyFixture std::int32_t
     :native-api true
-    :helpers (to-string try-parse-serialized formatter)
+    :helpers (to-string try-parse-serialized)
     (value First :serialized-name first)
     (value Second :serialized-name second)
     (projections (cpp)))

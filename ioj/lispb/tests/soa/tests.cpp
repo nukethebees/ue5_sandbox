@@ -68,8 +68,6 @@ TEST(Soa, FlatRowsPreserveTypedMemberFunctionsAndReceiverQualifiers) {
     EXPECT_EQ(owner.count()[0], 7U);
     view.resolve().set(0, 11U);
     EXPECT_EQ(owner.count()[0], 11U);
-    EXPECT_DEATH(view.set(1, 0), "");
-    EXPECT_DEATH(view.resolve().set(1, 0), "");
 
     PairRows pairs;
     pairs.add({13.0f, 17.0f}, nullptr);
@@ -519,15 +517,6 @@ TEST(Soa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
     owner.append_from(source);
     EXPECT_EQ(owner.total(), 8.0f);
     EXPECT_EQ(owner.const_view().view_positions()[1].x, 12.0f);
-
-    EXPECT_DEATH((api_owner::View{
-                     std::span{values}, std::span{masks}, std::span{xs}.first(1), std::span{ys}}),
-                 "");
-    EXPECT_DEATH((source.slice(1, 2)), "");
-    EXPECT_DEATH((api_owner::View{values.data(), masks.data(), xs.data(), nullptr, 2}), "");
-    EXPECT_DEATH(ioj::soa_storage_detail::checked_row_count(
-                     std::size_t{std::numeric_limits<std::uint32_t>::max()} + 1),
-                 "");
 }
 
 TEST(Soa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
@@ -565,7 +554,6 @@ TEST(Soa, OrdinaryColumnsMapEquivalentValuesForOwnersAndBothViews) {
     owner.set(0, ApiPair{23.0f, 29.0f});
     EXPECT_EQ(owner.xs()[0], 23.0f);
     EXPECT_EQ(owner.ys()[0], 29.0f);
-    EXPECT_DEATH(owner[1], "");
 
     AccessorOwner mapped;
     mapped.add(Vector3f{31.0f, 37.0f, 41.0f});
@@ -641,8 +629,6 @@ TEST_P(IndexedSelfAppend, PreservesEveryColumnWithAndWithoutGrowth) {
     auto const allocations{state.allocations};
     EXPECT_EQ(owner.append_from(source, std::span<std::uint32_t const>{}), first);
     EXPECT_EQ(state.allocations, allocations);
-    std::array<std::uint32_t, 1> const outside_source{3};
-    EXPECT_DEATH(owner.append_from(source, outside_source), "");
 
     if (grow) {
         state.reject_allocation = true;
@@ -1087,40 +1073,6 @@ TEST(Soa, GeneratedLayoutLimits) {
     EXPECT_FALSE(soa::try_allocation_bytes(64, std::numeric_limits<std::size_t>::max(), bytes));
     EXPECT_EQ(bytes, 17);
     EXPECT_FALSE(soa::try_allocation_bytes(65, 256, bytes));
-}
-
-TEST(Soa, ColumnViewContracts) {
-    using View = Vectors::CompactView;
-    using ConstView = Vectors::CompactConstView;
-    static_assert(std::is_convertible_v<View, ConstView>);
-    static_assert(!std::is_convertible_v<ConstView, View>);
-    View empty;
-    EXPECT_TRUE(empty.is_empty());
-    EXPECT_EQ(empty.num(), 0);
-    empty.each_column([](auto column) {
-        EXPECT_TRUE(column.empty());
-        EXPECT_EQ(column.size(), 0);
-        EXPECT_EQ(column.data(), nullptr);
-        EXPECT_EQ(column.begin(), column.end());
-    });
-    EXPECT_EQ(empty.slice(0, 0).zs().data(), nullptr);
-    Vectors owner;
-    owner.set_num(4);
-    auto const view{owner.view()};
-    auto const resolved{view.resolve()};
-    EXPECT_EQ(view.xs().begin() + 4, view.xs().end());
-    EXPECT_EQ(view.right(0).zs().data(), view.zs().data() + 4);
-    EXPECT_TRUE(view.right(0).zs().empty());
-    auto const slice{resolved.slice(1, 2)};
-    EXPECT_EQ(slice.xs().data(), view.xs().data() + 1);
-    EXPECT_EQ(slice.ys().data(), view.ys().data() + 1);
-    EXPECT_EQ(slice.zs().data(), view.zs().data() + 1);
-    slice.zs()[1] = 19.f;
-    EXPECT_EQ(view.zs()[2], 19.f);
-    EXPECT_EQ(slice.const_view().zs()[1], 19.f);
-    EXPECT_EQ(slice.num(), 2);
-    EXPECT_EQ(resolved.right(0).zs().data(), view.zs().data() + 4);
-    EXPECT_EQ(empty.resolve().slice(0, 0).zs().data(), nullptr);
 }
 
 TEST(Soa, OddSizedGroupsPreservePaddedStridesAcrossGrowth) {

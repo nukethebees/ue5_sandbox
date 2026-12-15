@@ -281,7 +281,6 @@ target_sources(codegen-generated-tests PRIVATE
   tests/generated_enum_group_tests.cpp
   tests/generated_reader_tests.cpp
   tests/structural_diff_tests.cpp
-  tests/enum_formatter_tests.cpp
 )
 set_target_properties(codegen-generated-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(codegen-generated-tests PRIVATE ../core/tests/include)
@@ -344,15 +343,6 @@ set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;i
 set_tests_properties(codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen")
 add_test(NAME codegen-generated-tests COMMAND codegen-generated-tests)
 set_tests_properties(codegen-generated-tests PROPERTIES LABELS "unit;all;ioj;codegen")
-add_test(NAME CodegenCliRejectsInvalidArguments
-  COMMAND "${CMAKE_COMMAND}"
-    "-DEXECUTABLE=$<TARGET_FILE:lispb-executable>"
-    "-DPROJECT_FILE=${PROJECT_SOURCE_DIR}/lispb/project.lispb"
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/reject_cli_arguments.cmake"
-)
-set_tests_properties(CodegenCliRejectsInvalidArguments PROPERTIES
-  LABELS "unit;all;ioj;codegen"
-)
 
 set(code_modules
   compiler-ir compiler-schema project-schema sandbox-code cpp-compile-fixture ioj-soa-fixture

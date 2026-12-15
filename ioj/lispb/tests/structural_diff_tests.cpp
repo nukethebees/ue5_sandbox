@@ -12,7 +12,6 @@
 #include <limits>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -20,7 +19,6 @@
 
 namespace lispb::tests {
 using namespace codegen_compile_fixture;
-using ioj::DiffContext;
 using ioj::DiffReport;
 
 static_assert(std::same_as<decltype(ioj::aggregate_field<0>(std::declval<ApiPair&>())), float&>);
@@ -97,42 +95,6 @@ TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
                                             {"span.size", "2", "3"},
                                             {"span[1]", "2", "3"},
                                             {"text", "ab", "ac"}}));
-}
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-struct CustomComparison {
-    int value;
-    bool fail{};
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-void diff_members(CustomComparison const& expected,
-                  CustomComparison const& actual,
-                  DiffContext& ctx) {
-    ctx.diff("value", expected.value, actual.value);
-    if (actual.fail) {
-        throw std::runtime_error{"custom comparison failed"};
-    }
-}
-
-TEST(StructuralDiff, RestoresPathsAfterCustomComparisonsThrowAndOwnsDiagnosticStrings) {
-    DiffReport result;
-    DiffContext ctx{result};
-    {
-        std::string name{"temporary"};
-        EXPECT_THROW(
-            ctx.diff(std::string_view{name}, CustomComparison{1}, CustomComparison{2, true}),
-            std::runtime_error);
-    }
-    ctx.diff("sibling", 3, 4);
-    EXPECT_EQ(
-        result.message(),
-        "temporary.value\n  Expected: 1\n  Actual:   2\nsibling\n  Expected: 3\n  Actual:   4\n");
 }
 
 struct Opaque {

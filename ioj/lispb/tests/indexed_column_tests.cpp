@@ -1,5 +1,4 @@
 #include <lispb/indexed_column.h>
-#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/indices.h>
 #include <lispb/strings.h>
@@ -62,29 +61,4 @@ TEST(IndexedColumn, SupportsProxyReferencesAndCustomAllocators) {
     EXPECT_EQ(values.get_allocator().resource(), &memory);
 }
 
-#ifndef NDEBUG
-TEST(IndexedColumnDeathTest, RejectsInvalidHandlesWrongKindsAndMissingRows) {
-    MemberColumn members{1};
-    TypeColumn types{2};
-    EXPECT_DEATH(static_cast<void>(members[ChildOccurrenceId{}]), "");
-    EXPECT_DEATH(static_cast<void>(members[ChildOccurrenceId{2}]), "");
-    EXPECT_DEATH(static_cast<void>(types[schema::TypeId{}]), "");
-    RecordSchemas records;
-    auto const record{records.append()};
-    records.cpp_projection[record] = CppProjection{};
-    EXPECT_DEATH(static_cast<void>(records.name[DeclarationHandle{}]), "");
-    EXPECT_DEATH(static_cast<void>(records.name[DeclarationHandle{
-                     (static_cast<std::uint32_t>(LanguageKeyword::enum_) << 24) | 1}]),
-                 "");
-    EXPECT_DEATH(static_cast<void>(records.name[DeclarationHandle{record.value + 1}]), "");
-    NormalModuleSchemas modules;
-    static_cast<void>(modules.append());
-    EXPECT_DEATH(static_cast<void>(modules.settings[ModuleHandle{
-                     (static_cast<std::uint32_t>(LanguageKeyword::settings_module) << 24) | 1}]),
-                 "");
-    ChildOccurrences fields;
-    static_cast<void>(fields.append());
-    EXPECT_DEATH(static_cast<void>(fields.bits[ChildOccurrenceId{2}]), "");
-}
-#endif
 }

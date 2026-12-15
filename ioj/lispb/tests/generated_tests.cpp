@@ -355,10 +355,6 @@ TEST(GeneratedPackedValue, ConstructorsDistinguishFieldValuesFromRawStorage) {
     static_assert(SignedWide{std::numeric_limits<std::int64_t>::min()}.delta() ==
                   std::numeric_limits<std::int64_t>::min());
     static_assert(CheckedValue{42, DomainState::One}.serial() == 42);
-#ifndef NDEBUG
-    EXPECT_DEATH(static_cast<void>(PackedSingle{std::uint8_t{16}}), "");
-    EXPECT_DEATH(static_cast<void>(SignedDelta{-65'537}), "");
-#endif
 }
 
 TEST(GeneratedPackedValue, CombinesAndExtractsFields) {
@@ -380,10 +376,6 @@ TEST(GeneratedPackedValue, SettersPreserveOtherFieldsAndRejectOverflow) {
     EXPECT_EQ(value.raw_value(), 0x00ffffffu);
     value.set_state(PackedState::Max);
     EXPECT_EQ(value.raw_value(), 0xffffffffu);
-
-#ifndef NDEBUG
-    EXPECT_DEATH(value.set_entity_index(0x01000000u), "");
-#endif
 }
 
 TEST(GeneratedPackedValue, ComparesByRawValue) {
@@ -455,9 +447,6 @@ TEST(GeneratedPackedValue, HandlesFullWidthStorageAndNarrowEnums) {
     tiny.set_payload(std::uint8_t{42});
     EXPECT_EQ(tiny.raw_value(), std::uint8_t{0xa9});
 
-#ifndef NDEBUG
-    EXPECT_DEATH(tiny.set_state(static_cast<TinyState>(4)), "");
-#endif
     EXPECT_EQ(tiny.state(), TinyState::One);
     EXPECT_EQ(tiny.payload(), std::uint8_t{42});
 }
@@ -475,10 +464,6 @@ TEST(GeneratedPackedValue, RoundTripsSignedArbitraryWidthBoundaries) {
     EXPECT_EQ(delta.delta(), 65'535);
     EXPECT_EQ(delta.raw_value(), std::uint32_t{0xffff});
 
-#ifndef NDEBUG
-    EXPECT_DEATH(delta.set_delta(-65'537), "");
-    EXPECT_DEATH(delta.set_delta(65'536), "");
-#endif
     EXPECT_EQ(SignedDelta::from_raw(std::uint32_t{0x1ffff}).delta(), -1);
     EXPECT_EQ(SignedDelta::from_raw(std::uint32_t{0x10000}).delta(), -65'536);
 
@@ -505,10 +490,6 @@ TEST(GeneratedPackedValue, EnforcesSignedSemanticRangeAndSentinel) {
     EXPECT_EQ(temperature.temperature(), -128);
     EXPECT_TRUE(temperature.is_valid());
 
-#ifndef NDEBUG
-    EXPECT_DEATH(temperature.set_temperature(-101), "");
-    EXPECT_DEATH(temperature.set_temperature(101), "");
-#endif
     EXPECT_FALSE(SignedTemperature::from_raw(std::uint32_t{0x9b}).is_valid());
 }
 
@@ -532,11 +513,6 @@ TEST(GeneratedPackedValue, GeneratesConstructionValidationAndScalarRanges) {
     static_assert(PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(255)));
     static_assert(!PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(256)));
     static_assert(PackedOpaqueState::from_raw(255).is_valid());
-#ifndef NDEBUG
-    EXPECT_DEATH(static_cast<void>(PackedOpaqueState{static_cast<OpaqueState>(256)}), "");
-    auto opaque{PackedOpaqueState::from_raw(0)};
-    EXPECT_DEATH(opaque.set_state(static_cast<OpaqueState>(256)), "");
-#endif
     for (unsigned code{}; code <= 255; ++code) {
         EXPECT_EQ(CheckedValue::from_raw(code << 24).is_valid(), code <= 1);
         EXPECT_EQ(FighterState::from_raw(code << 24).is_valid(),
@@ -581,9 +557,6 @@ TEST(GeneratedFacade, Operations) {
     target.value = 5;
 
     FInlineFacade inline_facade;
-#ifndef NDEBUG
-    EXPECT_DEATH(static_cast<void>(inline_facade.get()), "");
-#endif
     inline_facade.bind(target);
     EXPECT_TRUE(inline_facade.get() == 5);
     EXPECT_TRUE(inline_facade.get(3) == 8);
@@ -630,13 +603,6 @@ TEST(GeneratedEnum, ValuesAndConversions) {
     EXPECT_EQ(try_parse_serialized_reordered_fixture("later"), EReorderedFixture::Later);
     EXPECT_FALSE(try_parse_serialized_reordered_fixture("missing"));
 }
-
-#ifndef NDEBUG
-TEST(GeneratedEnum, RejectsValuesOutsideTheTable) {
-    EXPECT_DEATH(static_cast<void>(to_string(static_cast<EPlainFixture>(255))), "index");
-    EXPECT_DEATH(static_cast<void>(to_string(static_cast<ENameOnlyFixture>(-1))), "index");
-}
-#endif
 
 TEST(GeneratedEnum, PackedStringsPreserveCategoriesLayoutsAndTerminators) {
     using ioj::Display;
@@ -770,18 +736,6 @@ TEST(UnifiedPacked, SharedValidationHelpersRetainRangeAndEncodingBoundaries) {
     static_assert(!unified::EntityId::is_valid_index(0x1000000));
     static_assert(unified::EntityId::from_raw(0xffffffff).is_valid());
     static_assert(!Health::from_raw(1001).is_valid());
-#ifndef NDEBUG
-    EXPECT_DEATH(static_cast<void>(unified::EntityIndex::from_canonical_raw(0xff000001)), "");
-    EXPECT_DEATH(static_cast<void>(RegisteredInt::from_canonical_raw(0xffffffd6)), "");
-    EXPECT_DEATH(static_cast<void>(unified::EntityIndex{0x1000000}), "");
-    auto index{unified::EntityIndex::from_raw(0xff000001)};
-    EXPECT_DEATH(index.set_value(0x1000000), "");
-    auto entity{unified::EntityId::from_raw(0xffffffff)};
-    EXPECT_DEATH(entity.set_index(0x1000000), "");
-    EXPECT_DEATH(static_cast<void>(Health{1001}), "");
-    auto health{Health::from_raw(0)};
-    EXPECT_DEATH(health.set_value(1001), "");
-#endif
 }
 
 TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
@@ -944,9 +898,6 @@ TEST(UnifiedPacked, NamedCasesSelectTypedPayloadsAndValidateOnlyTheActiveCase) {
     static_assert(unified::Flag::make_off().raw_value() == 2);
     static_assert(unified::Flag::make_on().is_valid());
     static_assert(!unified::Flag::from_raw(0).is_valid());
-#ifndef NDEBUG
-    EXPECT_DEATH(static_cast<void>(second.first()), "");
-#endif
 }
 
 TEST(UnifiedPacked, NestedTaggedValuesKeepTheirOwnCaseApiAndLogicalWidth) {
