@@ -26,6 +26,11 @@
 	],
 	"Plugins": [
 		{
+			"Name": "SandboxEditorTools",
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
+		},
+		{
 			"Name": "SlateIM",
 			"Enabled": true,
 			"TargetAllowList": [ "Editor" ]
@@ -40,7 +45,8 @@
 		},
 		{
 			"Name": "ModelingToolsEditorMode",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "Water",
@@ -52,7 +58,8 @@
 		},
 		{
 			"Name": "FunctionalTestingEditor",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "N10XSourceCodeAccess",
@@ -163,7 +170,8 @@
 		},
 		{
 			"Name": "SlateInsights",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "UdpMessaging",
@@ -395,11 +403,13 @@
 		},
 		{
 			"Name": "PluginBrowser",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "EngineAssetDefinitions",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "ContentBrowserFileDataSource",
@@ -407,19 +417,23 @@
 		},
 		{
 			"Name": "ContentBrowserAssetDataSource",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "ContentBrowserClassDataSource",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "ContentBrowserAliasDataSource",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "PropertyAccessNode",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "CommonUI",
@@ -451,15 +465,18 @@
 		},
 		{
 			"Name": "AdvancedRenamer",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "TraceSourceFilters",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "NiagaraInsights",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "TraceUtilities",
@@ -467,7 +484,8 @@
 		},
 		{
 			"Name": "RenderTraceInsights",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "Fab",
@@ -478,7 +496,8 @@
 		},
 		{
 			"Name": "HDRIBackdrop",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "ExampleCustomDataInterface",
@@ -487,6 +506,7 @@
 		{
 			"Name": "InterchangeEditor",
 			"Enabled": true,
+			"TargetAllowList": [ "Editor" ],
 			"SupportedTargetPlatforms": [
 				"Win64",
 				"Linux",
@@ -496,6 +516,7 @@
 		{
 			"Name": "ProjectLauncher",
 			"Enabled": true,
+			"TargetAllowList": [ "Editor" ],
 			"SupportedTargetPlatforms": [
 				"Win64",
 				"Linux",
@@ -504,7 +525,8 @@
 		},
 		{
 			"Name": "CQTest",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		},
 		{
 			"Name": "CQTestEnhancedInput",

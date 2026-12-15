@@ -17,7 +17,8 @@
 	"Plugins": [
 		{
 			"Name": "SlateIM",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		}
 	],
 	"Modules": [
