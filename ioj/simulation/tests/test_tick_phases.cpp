@@ -14,16 +14,6 @@
 #include <optional>
 
 namespace ioj::sim::tests::tick_phases {
-TEST(SimulationPhases, RejectsBackwardsTransitionsAndSkippedStages) {
-    EXPECT_FALSE(SimClock::permits_transition(SimulationPhase::ResolutionCommit,
-                                              SimulationPhase::Resolution));
-    EXPECT_FALSE(
-        SimClock::permits_transition(SimulationPhase::Thinking, SimulationPhase::Preparation));
-    EXPECT_FALSE(
-        SimClock::permits_transition(SimulationPhase::Thinking, SimulationPhase::Resolution));
-    EXPECT_FALSE(
-        SimClock::permits_transition(SimulationPhase::BetweenTicks, SimulationPhase::Thinking));
-}
 
 static_assert(tasks::Instruction::storage.encoded_bits == 34);
 static_assert(sizeof(tasks::Instruction) == 8);

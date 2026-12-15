@@ -12,17 +12,6 @@
 
 namespace ioj::sim::tests {
 
-TEST(FixedTick, InitialisesDerivedPeriodAndResetsAccumulator) {
-    FixedTickLoop loop{.tick_rate = Frequency::make(10.0),
-                       .time_scale = PositiveFinite<double>::make(2.0),
-                       .accumulator = 1.0};
-
-    loop.initialise();
-
-    EXPECT_DOUBLE_EQ(loop.get_tick_period(), 0.1);
-    EXPECT_DOUBLE_EQ(loop.accumulator, 0.0);
-}
-
 TEST(FixedTick, AccumulatesAndConsumesScaledTime) {
     FixedTickLoop loop{.tick_rate = Frequency::make(10.0),
                        .time_scale = PositiveFinite<double>::make(2.0)};

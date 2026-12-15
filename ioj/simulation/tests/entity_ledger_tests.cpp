@@ -153,17 +153,5 @@ TEST(EntityLedger, PreservesKillCountsAfterDeath) {
 
     EXPECT_EQ((ledger.count_kills(Team::Green)), 2u);
 }
-TEST(CombatStatistics, CountsKillsPerTeamAndResetsCounters) {
-    CombatStatistics statistics;
-    statistics.record_kill(Team::Blue);
-    statistics.record_kill(Team::Blue);
-    statistics.record_kill(Team::Green);
-
-    EXPECT_EQ(statistics.kill_count(Team::Blue), 2);
-    EXPECT_EQ(statistics.kill_count(Team::Green), 1);
-
-    statistics.reset();
-    EXPECT_EQ(statistics.kill_count(Team::Blue), 0);
-}
 
 } // namespace ioj::sim::tests

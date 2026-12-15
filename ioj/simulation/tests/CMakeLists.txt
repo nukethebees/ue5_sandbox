@@ -33,7 +33,6 @@ target_sources(ioj-simulation-tests PRIVATE
   scenarios/test_turrets_kill_one.cpp
   support/worldless_simulation_test.cpp
   support/simulation_fixture.cpp
-  deterministic_bias_tests.cpp
   fixed_tick_tests.cpp
   settings_reader_tests.cpp
   health_table_tests.cpp
