@@ -41,13 +41,6 @@ constexpr std::array gamepad_axes{
     GamepadAxisKeys{PhysicalKey::GamepadLeftTriggerAxis, PhysicalKey::GamepadLeftTrigger},
     GamepadAxisKeys{PhysicalKey::GamepadRightTriggerAxis, PhysicalKey::GamepadRightTrigger},
 };
-constexpr std::array pointer_keys{
-    PhysicalKey::LeftMouseButton,
-    PhysicalKey::RightMouseButton,
-    PhysicalKey::MiddleMouseButton,
-    PhysicalKey::ThumbMouseButton,
-    PhysicalKey::ThumbMouseButton2,
-};
 
 }
 
@@ -135,13 +128,11 @@ auto observer_action(PhysicalKey key) -> std::optional<DigitalAction> {
 InputSystem::InputSystem(SDL_Window& window,
                          ControlsSettings const& controls,
                          ObserverSettings observer_settings,
-                         host::NativeEndpoint& endpoint,
                          std::pmr::memory_resource& memory)
     : controls_{controls}
     , observer_settings_{observer_settings}
     , devices_{window, memory}
     , physical_{devices_.state()}
-    , endpoint_{endpoint}
     , commands_{&memory}
     , ship_events_{&memory}
     , state_{memory}
@@ -166,14 +157,10 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
 auto InputSystem::poll() -> WindowInputEvents {
     state_.begin_frame();
     commands_.clear();
-    if (has_pending_events()) {
-        return {};
-    }
-    next_event_ = 0;
     return devices_.poll();
 }
 void InputSystem::map_pending_events() {
-    next_event_ = map_events(devices_.events(), next_event_);
+    map_events(devices_.events());
 }
 void InputSystem::release_context() {
     auto const first{state_.transitions.size()};
@@ -312,9 +299,6 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
     if (window_input_mode() == WindowInputMode::TextEntry && key != PhysicalKey::Tab &&
         key != PhysicalKey::Escape && key != PhysicalKey::Enter &&
         key != PhysicalKey::NumPadEnter && !is_gamepad_control(key)) {
-        using enum host::MenuKeyEventKind;
-        auto const kind{repeat ? Repeated : (down ? Pressed : Released)};
-        endpoint_.send_key(host::MenuKey{key, kind, physical_.modifiers});
         return;
     }
     if (repeat || edge == ButtonState::Released) {
@@ -357,16 +341,13 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
         }
     }
 }
-auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first) -> std::size_t {
-    auto const count{events.order.size()};
+void InputSystem::map_events(PhysicalInputBatch const& events) {
     auto const buttons{events.buttons.view()};
     auto const pointer_buttons{events.pointer_buttons.view()};
     auto const axes{events.axes.view()};
     auto const motions{events.motions.view()};
     auto const wheels{events.wheels.view()};
-    while (first < count) {
-        auto const initial_messages{endpoint_.size()};
-        auto const [kind, row]{events.order[first++]};
+    for (auto const [kind, row] : events.order) {
         switch (kind) {
             case PhysicalEventKind::Button:
                 apply_button(buttons.keys()[row],
@@ -375,22 +356,18 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
                              buttons.repeats()[row]);
                 break;
             case PhysicalEventKind::PointerButton:
-                apply_pointer_button(pointer_buttons.positions()[row],
-                                     pointer_buttons.keys()[row],
-                                     pointer_buttons.states()[row],
-                                     pointer_buttons.clicks()[row]);
+                apply_pointer_button(pointer_buttons.keys()[row], pointer_buttons.states()[row]);
                 break;
             case PhysicalEventKind::Axis:
                 apply_axis(axes.keys()[row], axes.positions()[row]);
                 break;
             case PhysicalEventKind::PointerMotion:
-                apply_motion(motions.positions()[row], motions.deltas()[row]);
+                apply_motion(motions.deltas()[row]);
                 break;
             case PhysicalEventKind::Wheel:
-                apply_wheel(wheels.positions()[row], wheels.steps()[row]);
+                apply_wheel(wheels.steps()[row]);
                 break;
             case PhysicalEventKind::Text:
-                apply_text(events.text[row]);
                 break;
             case PhysicalEventKind::FocusGained:
                 apply_focus(WindowFocus::Gained);
@@ -402,14 +379,7 @@ auto InputSystem::map_events(PhysicalInputBatch const& events, std::size_t first
                 apply_disconnect();
                 break;
         }
-        auto const same_slate_stream{
-            first < count && events.order[first].kind == kind &&
-            (kind == PhysicalEventKind::Text || kind == PhysicalEventKind::PointerMotion)};
-        if (endpoint_.size() != initial_messages && !same_slate_stream) {
-            break;
-        }
     }
-    return first;
 }
 void InputSystem::apply_button(PhysicalKey key,
                                host::Modifiers modifiers,
@@ -433,67 +403,25 @@ void InputSystem::apply_button(PhysicalKey key,
     }
 
     button(key, state, repeat);
-    auto const active_modifiers{physical_.modifiers};
-    if (window_input_mode() == WindowInputMode::TextEntry && key == PhysicalKey::BackSpace &&
-        state != ButtonState::Released && !active_modifiers.left_control() &&
-        !active_modifiers.right_control() && !active_modifiers.left_alt() &&
-        !active_modifiers.right_alt()) {
-        endpoint_.send_text(host::MenuText{"\b", active_modifiers});
-    }
 }
-void InputSystem::apply_text(std::string const& text) {
-    if (physical_.focus == WindowFocus::Gained &&
-        window_input_mode() == WindowInputMode::TextEntry) {
-        endpoint_.send_text(host::MenuText{text, physical_.modifiers});
-    }
-}
-void InputSystem::apply_pointer_button(Vector2f position,
-                                       PhysicalKey key,
-                                       ButtonState state,
-                                       std::uint8_t clicks) {
+void InputSystem::apply_pointer_button(PhysicalKey key, ButtonState state) {
     if (!physical_.track_button(key, state) || physical_.focus == WindowFocus::Lost) {
         return;
     }
     cursor_input_ = CursorInput::Pointer;
 
-    auto const found{std::ranges::find(game_input_tables::pointer_keys, key)};
-    assert(found != game_input_tables::pointer_keys.end());
-    auto const mask{
-        static_cast<std::uint8_t>(1u << (found - game_input_tables::pointer_keys.begin()))};
-    auto const captured{(pointer_capture_ & mask) != 0};
-    if (route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::BindingCapture &&
-        !captured) {
-        if (state == ButtonState::Pressed) {
-            commands_.push_back(InputCommand::make_capture(key));
-        }
-        return;
-    }
-    if ((route_.resume_available || route_.context == InputContext::Observer) &&
-        is_pause_button(controls_.bindings, key) && !captured) {
+    if (route_.context == InputContext::Menu &&
+        (menu_mode_ == MenuInputMode::BindingCapture ||
+         (route_.resume_available && is_pause_button(controls_.bindings, key)))) {
         button(key, state);
         return;
-    }
-    auto const down{state == ButtonState::Pressed};
-    auto const visible{window_input_mode() != WindowInputMode::RelativeMouse};
-    auto const camera_toggle{route_.context == InputContext::Observer &&
-                             key == PhysicalKey::RightMouseButton};
-    if ((down && visible && !camera_toggle) || (!down && captured)) {
-        auto action{host::PointerAction::Up};
-        if (down) {
-            pointer_capture_ |= mask;
-            action = clicks == 2 ? host::PointerAction::DoubleClick : host::PointerAction::Down;
-        } else {
-            pointer_capture_ &= ~mask;
-        }
-        endpoint_.send_pointer(
-            host::MenuPointer{action, key, position.x(), position.y(), 0.f, physical_.modifiers});
     }
     if (route_.context != InputContext::Menu &&
         !(route_.context == InputContext::Benchmark && key == PhysicalKey::LeftMouseButton)) {
         button(key, state);
     }
 }
-void InputSystem::apply_motion(Vector2f position, Vector2f delta) {
+void InputSystem::apply_motion(Vector2f delta) {
     if (physical_.focus == WindowFocus::Lost) {
         return;
     }
@@ -507,16 +435,9 @@ void InputSystem::apply_motion(Vector2f position, Vector2f delta) {
         auto& look{state_.axes_2d[Axis2DAction::ObserverLookDelta]};
         look.x() += delta.x();
         look.y() -= delta.y();
-    } else if (menu_mode_ != MenuInputMode::BindingCapture) {
-        endpoint_.send_pointer(host::MenuPointer{host::PointerAction::Move,
-                                                 PhysicalKey::Unbound,
-                                                 position.x(),
-                                                 position.y(),
-                                                 0.f,
-                                                 physical_.modifiers});
     }
 }
-void InputSystem::apply_wheel(Vector2f position, float steps) {
+void InputSystem::apply_wheel(float steps) {
     if (physical_.focus == WindowFocus::Lost) {
         return;
     }
@@ -532,12 +453,6 @@ void InputSystem::apply_wheel(Vector2f position, float steps) {
             }
             return;
         }
-        endpoint_.send_pointer(host::MenuPointer{host::PointerAction::Wheel,
-                                                 PhysicalKey::Unbound,
-                                                 position.x(),
-                                                 position.y(),
-                                                 steps,
-                                                 physical_.modifiers});
     } else if (route_.context == InputContext::Observer) {
         auto const step{observer_settings_.speed_step.get()};
         observer_.speed =
@@ -616,7 +531,6 @@ void InputSystem::apply_focus(WindowFocus focus) {
     release_context();
     flight_.reset(state_);
     physical_.modifiers = {};
-    pointer_capture_ = {};
 }
 void InputSystem::repeat_navigation(double seconds) {
     if (!devices_.focused()) {

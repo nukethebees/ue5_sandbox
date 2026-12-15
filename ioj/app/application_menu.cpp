@@ -240,9 +240,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         revert_display(host::ViewportOperation::Revert);
     }
 
-    if (window.keyboard_changed()) {
-        endpoint_.present_keyboard(input_.keyboard());
-    }
     if (window.display_changed() && menu_.presentation().screen == MenuScreen::Main &&
         menu_.presentation().page == MainMenuItem::Video) {
         if (auto result{window_.refresh_resolutions()}; !result) {
@@ -259,9 +256,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
     input_.synchronize(route, menu_.input_mode());
     input_.map_pending_events();
-    if (!input_.has_pending_events()) {
-        input_.repeat_navigation(seconds);
-    }
+    input_.repeat_navigation(seconds);
 
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
@@ -297,9 +292,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     }
 
     on_routed_input(seconds);
-    if (route.context == InputContext::Gameplay) {
-        endpoint_.present_steering(input_.steering());
-    }
     return {};
 }
 

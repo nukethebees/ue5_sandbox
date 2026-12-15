@@ -439,11 +439,6 @@
   :header "ioj/levels/include/ioj/input/input_actions.h"
   :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
-  (enum MenuKeyEventKind @ioj_uint8
-    (value Released)
-    (value Pressed)
-    (value Repeated)
-    (projections (cpp)))
   (enum PlayerAction @ioj_uint8
     :native-api true
     :helpers (traits)
@@ -454,15 +449,6 @@
     (value ToggleBenchmark)
     (value EndBenchmark)
     (projections (cpp)))
-  (enum PointerAction @ioj_uint8
-    :native-api true
-    :helpers (traits)
-    (value Move)
-    (value Down)
-    (value Up)
-    (value DoubleClick)
-    (value Wheel)
-    (projections (cpp)))
   (enum BenchmarkAction @ioj_uint8 (value ToggleSimulation) (value End) (projections (cpp)))
   (enum PauseMenuItem @ioj_uint8
     :native-api true
@@ -472,13 +458,6 @@
     (value Controls)
     (value LevelSelect)
     (value Quit)
-    (projections (cpp)))
-  (enum PauseWidgetEventKind @ioj_uint8
-    :native-api true
-    :helpers (traits)
-    (value Select)
-    (value Activate)
-    (value ContentFocused)
     (projections (cpp))))
 
 (schema input_command

@@ -98,7 +98,6 @@ Application::Application(ApplicationErrors& errors,
     , input_{*window_.sdl_window(),
              settings_.applied().controls,
              settings_.application().observer,
-             endpoint_,
              memory_}
     , scripts_directory_{std::move(scripts_directory)}
     , level_definitions_{&memory_}
@@ -114,7 +113,6 @@ auto Application::run(std::wstring const& engine_command_line,
     auto const capabilities{query_system_capabilities()};
     timings.mark("Query system capabilities");
     endpoint_.present_capabilities(capabilities);
-    endpoint_.present_keyboard(input_.keyboard());
     endpoint_.present_menu(menu_.presentation());
     publish_settings();
     host::UnrealMessages incoming{};
