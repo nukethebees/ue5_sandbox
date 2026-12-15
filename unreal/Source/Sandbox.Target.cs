@@ -14,6 +14,12 @@ public class SandboxTarget : TargetRules
         BuildEnvironment = TargetBuildEnvironment.Unique;
         LinkType = TargetLinkType.Monolithic;
         bShouldCompileAsDLL = true;
+        bCompileCEF3 = false;
+        bCompilePython = false;
+        bCompileRecast = false;
+        bCompileChaosVisualDebuggerSupport = false;
+        bCompileRewindDebuggerSupport = false;
+
         GlobalDefinitions.Add("UE_LIBRARY_ENABLED=1");
         ExtraModuleNames.AddRange(new[] { "Sandbox", "UELibrary" });
     }
