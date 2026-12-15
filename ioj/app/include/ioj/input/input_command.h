@@ -24,12 +24,13 @@ enum class InputCommandKind : InputCommandKindUnderlying {
     Action,
     Navigation,
     Capture,
+    ToggleFullscreen,
 };
 
 template <>
 inline constexpr MinMax<InputCommandKind> enum_range<InputCommandKind>{
     InputCommandKind::Action,
-    InputCommandKind::Capture,
+    InputCommandKind::ToggleFullscreen,
 };
 
 struct InputCommand;
@@ -62,7 +63,7 @@ struct InputCommand : detail::InputCommandBase {
 
     [[nodiscard]] static constexpr auto is_valid_kind(InputCommandKind const value) noexcept
         -> bool {
-        return value <= kind_layout.range.max;
+        return std::to_underlying(value) <= kind_layout.value_mask;
     }
     [[nodiscard]] static constexpr auto is_valid_action(host::PlayerAction const value) noexcept
         -> bool {
@@ -178,6 +179,11 @@ struct InputCommand : detail::InputCommandBase {
             packed_pack<decltype(capture_layout)>(capture_value)))};
         return result;
     }
+    [[nodiscard]] static constexpr auto make_toggle_fullscreen() noexcept -> InputCommand {
+        auto result{
+            from_raw(packed_pack<decltype(kind_layout)>(InputCommandKind::ToggleFullscreen))};
+        return result;
+    }
     [[nodiscard]] constexpr auto is_valid() const noexcept -> bool {
         if (!Base::is_valid()) {
             return false;
@@ -188,6 +194,8 @@ struct InputCommand : detail::InputCommandBase {
             case InputCommandKind::Capture:
                 return is_valid_capture(extract<decltype(capture_layout)>());
             case InputCommandKind::Navigation:
+
+            case InputCommandKind::ToggleFullscreen:
                 return true;
             default:
                 return false;
@@ -222,6 +230,7 @@ struct EnumTraits<InputCommandKind> {
         InputCommandKind::Action,
         InputCommandKind::Navigation,
         InputCommandKind::Capture,
+        InputCommandKind::ToggleFullscreen,
     };
 };
 
