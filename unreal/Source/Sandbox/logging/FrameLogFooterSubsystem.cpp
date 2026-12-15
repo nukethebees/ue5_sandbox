@@ -1,9 +1,10 @@
 #include "Sandbox/logging/FrameLogFooterSubsystem.h"
 
 #include "SandboxGameShared/utilities/macros/null_checks.hpp"
-#include <SpaceGame/UnrealEndpoint.h>
 
 #include "Misc/CoreDelegates.h"
+#include <Misc/CommandLine.h>
+#include <Misc/Parse.h>
 #include <Subsystems/SubsystemCollection.h>
 
 namespace ioj {
@@ -13,7 +14,7 @@ void UFrameLogFooterSubsystem::Initialize(FSubsystemCollectionBase& Collection) 
 #if !defined(UE_LIBRARY_ENABLED) || !UE_LIBRARY_ENABLED
     return;
 #else
-    if (!unreal_endpoint().settings().application.flags.frame_log_footer()) {
+    if (!FParse::Param(FCommandLine::Get(), TEXT("IojFrameLogFooter"))) {
         return;
     }
 

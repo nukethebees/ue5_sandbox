@@ -200,6 +200,9 @@ auto run_game(CliArgs args,
 
     auto arguments{
         engine_arguments(project_directory, settings.launch_display_mode(), args.user_directory)};
+    if (settings.application().flags.frame_log_footer()) {
+        arguments += L" -IojFrameLogFooter";
+    }
     if (args.command == CliCommand::Benchmark) {
         arguments += L" -NoConsole";
     }
