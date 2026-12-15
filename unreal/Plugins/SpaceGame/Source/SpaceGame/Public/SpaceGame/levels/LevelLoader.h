@@ -38,7 +38,7 @@ struct SPACEGAME_API FLevelLoadErrors {
 using FLevelLoadResult = std::expected<void, FLevelLoadErrors>;
 
 struct FLevelVisualLoad {
-    ASpaceGamePlayerController& controller;
+    APlayerController& controller;
 };
 
 struct FLevelActorLoadRequest {

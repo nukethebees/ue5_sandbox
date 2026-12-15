@@ -110,7 +110,7 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     UPROPERTY(EditAnywhere, Category = "Level")
     FCollisionGridConfig collision_grid;
 
-    UPROPERTY(EditAnywhere, Category = "UI", meta = (ShowOnlyInnerProperties))
+    UPROPERTY(EditAnywhere, Category = "Presentation", meta = (ShowOnlyInnerProperties))
     FEntityOverlaySettings entity_overlay;
 };
 

@@ -17,12 +17,12 @@ flowchart TD
         U[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
         O -->|world ready or released| U
         O -->|owns and ticks| H[Level presentation host]
-        H --> HUD[HUD and level visuals]
+        H --> Visuals[Level visuals and entity overlays]
         H --> R["SandboxISMC<br/>Fighter and laser rendering"]
-        U -->|presents menu state| UI[Menu widgets]
-        UI -->|menu selections and edits| U
+
     end
     SDL[SDL input] --> A
+    A --> Menu[Native menu navigation and settings]
     A <-->|Host API| U
 ```
 
@@ -57,7 +57,8 @@ flowchart LR
     end
     subgraph Unreal
         P -->|explosion packets| E[Explosion renderer]
-        P -->|HUD samples/changes| H[HUD manager/widgets]
+        Host --> Hex[Soft-target mesh instances]
+        Host --> Bars[Health bar shader] --> Canvas[Viewport canvas]
         P -->|pose/speed| C[Camera actor]
         P -->|spark bursts| S[Spark renderer]
         Sim -->|entity frames| Host[Presentation host]
@@ -82,7 +83,7 @@ Visual time freezes while paused unless the frame contains completed ticks.
 
 ```mermaid
 flowchart TD
-    Build[Construct ActiveLevel] --> Ready[Await world/initialization]
+    Command[Direct launch] --> World[GameRuntime ready] --> Build[Construct ActiveLevel] --> Ready[Await world/initialization]
     Ready --> Run[Present/advance]
     Ready -->|tick-zero completion| Final[Deliver final frame before releasing storage]
     Run -->|completion| Final
@@ -95,7 +96,7 @@ flowchart TD
     Stop --> Finish[Record result/finish presentation]
     Result --> Finish
     Finish --> Release[Destroy ActiveLevel/rewind arena]
-    Release --> Next[Return/replace/shutdown]
+    Release --> Next[Next benchmark run or shutdown]
 ```
 
 [Application failure handling](ioj/app/README.md#failure-handling).
@@ -126,7 +127,8 @@ flowchart TD
     Controls[default-controls.scm] --> Defaults
     Defaults[user-defaults.scm] -->|factory values| Personal[preferences.scm]
     Personal -->|personal overrides applied| Player[PlayerSettings]
-    Player --> Devices[Input, display and audio]
+    Player --> Devices[Input and display]
+    Player --> Volume[Stored volume settings]
 
     Sources["simulation.scm<br/>presentation.scm<br/>entity-definitions.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
     Shared --> Local[Authored level script]

@@ -25,7 +25,6 @@ public class SpaceGame : ModuleRules
             "CoreUObject",
             "DeveloperSettings",
             "Engine",
-            "GameplayTags",
             "InputCore",
             "RenderCore",
             "SlateCore",

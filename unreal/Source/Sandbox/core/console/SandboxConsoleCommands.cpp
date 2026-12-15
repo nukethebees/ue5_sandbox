@@ -68,7 +68,6 @@ static void cmd_sandbox_log(TArray<FString> const& args) {
     if (valid_verbosity) {
         set(LogSandboxFrameCount,
             LogSandbox,
-            LogSandboxController,
             LogSandboxSubsystem,
             LogSandboxGameMode,
             LogSandboxLearning);

@@ -42,7 +42,7 @@ Use the `debug-editor` target to wait for a debugger. Regenerate schema outputs 
 
 After changing preset definitions, rerun `python cmake/presets/generate.py`. Check the generated presets with `python cmake/presets/generate.py --check`. Edit Unreal modules in their `.Build.cs` files and targets in their `.Target.cs` files.
 
-Press **Play** in the editor to start the game. Controls are listed in the options menu.
+Use **Play Mission** in the editor or [launch a level directly](ioj/app/README.md).
 
 ## Other builds
 

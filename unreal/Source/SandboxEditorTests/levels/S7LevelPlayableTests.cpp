@@ -421,7 +421,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
                              }));
         if (observer) {
             auto const name{TEXT("RefreshPlay_") + FGuid::NewGuid().ToString(EGuidFormats::Digits)};
-            auto const package_name{TEXT("/Game/UI/") + name};
+            auto const package_name{TEXT("/SpaceGame/UI/InGame/WorldMarkers/") + name};
             auto* package{CreatePackage(*package_name)};
             auto* curve{NewObject<UCurveFloat>(package, *name, RF_Public | RF_Standalone)};
             curve->FloatCurve.AddKey(1.f, 2.f);
@@ -430,7 +430,7 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
             FSavePackageArgs save_args;
             save_args.TopLevelFlags = RF_Public | RF_Standalone;
             if (!TestRunner->TestTrue(
-                    TEXT("Save an asset in the project's cooked UI directory"),
+                    TEXT("Save an asset in the cooked world marker directory"),
                     UPackage::SavePackage(package, curve, *asset_file_, save_args))) {
                 return;
             }
@@ -441,8 +441,11 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
                 artifact_root = ioj::editor::repository_directory() / TEXT("out/game-package");
             }
 
-            cooked_asset_ = artifact_root / TEXT("Win64/cook/Windows/Sandbox/Content/UI") /
-                            (name + TEXT(".uasset"));
+            cooked_asset_ =
+                artifact_root /
+                TEXT(
+                    "Win64/cook/Windows/Sandbox/Plugins/SpaceGame/Content/UI/InGame/WorldMarkers") /
+                (name + TEXT(".uasset"));
             cook_process_ =
                 ioj::editor::start_development_cook(ioj::editor::CookAction::CookAndStage);
             if (!TestRunner->TestTrue(TEXT("Start incremental cook and stage"),
