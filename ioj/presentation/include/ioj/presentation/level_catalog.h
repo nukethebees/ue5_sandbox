@@ -34,6 +34,7 @@ struct LevelListing {
 #pragma clang diagnostic pop
 #endif
 struct LevelCatalog {
+    std::string error;
     std::vector<LevelListing> levels;
     std::vector<levels::CampaignDefinition> campaigns;
 };
