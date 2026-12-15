@@ -40,6 +40,7 @@ impl Fixture {
         ] {
             write(&request.package_root.join(path));
         }
+        fs::create_dir_all(request.project_root.join("Content")).unwrap();
         write(&request.level_scripts.join("Nested/Scenario.scm"));
         for path in [
             "Plugins/SpaceGame/SpaceGame.uplugin",
