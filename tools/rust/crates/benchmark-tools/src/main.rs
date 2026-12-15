@@ -46,25 +46,7 @@ fn dispatch_benchmark_command(args: &[String]) -> Result<()> {
         Command::SandboxIsmcRevisionAb(options) => {
             ismc::run_ismc_benchmark(&root()?, &options, &args[1..], true)
         }
-        Command::Spark(options) => {
-            unreal::run_unreal_benchmark(&root()?, unreal::Benchmark::Spark(options))
-        }
-
-        Command::Heatmap(options) => {
-            unreal::run_unreal_benchmark(&root()?, unreal::Benchmark::Heatmap(options))
-        }
-        Command::Radar3d(options) => {
-            unreal::run_unreal_benchmark(&root()?, unreal::Benchmark::Radar(options))
-        }
-        Command::Scatter3d(options) => {
-            unreal::run_unreal_benchmark(&root()?, unreal::Benchmark::Scatter(options))
-        }
-        Command::VolumeHeatmap3d(options) => {
-            unreal::run_unreal_benchmark(&root()?, unreal::Benchmark::VolumeHeatmap(options))
-        }
-        Command::EntityOverlay(options) => {
-            unreal::run_unreal_benchmark(&root()?, unreal::Benchmark::EntityOverlay(options))
-        }
+        Command::Spark(options) => unreal::run_spark_benchmark(&root()?, options),
     }
 }
 fn main() {

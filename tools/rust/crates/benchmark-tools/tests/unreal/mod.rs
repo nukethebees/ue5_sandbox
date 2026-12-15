@@ -3,10 +3,9 @@ use clap::Parser;
 
 #[test]
 fn moved_automation_keeps_defaults_and_failure_detection() {
-    let benchmark = Benchmark::Spark(SparkOptions::try_parse_from(["spark"]).unwrap());
-    let (spark, automation) = measurement_arguments(&benchmark);
-    assert_eq!(benchmark.editor().timeout_seconds, 1200);
-    assert!(automation);
+    let benchmark = SparkOptions::try_parse_from(["spark"]).unwrap();
+    let spark = measurement_arguments(&benchmark);
+    assert_eq!(benchmark.editor.timeout_seconds, 1200);
     assert!(
         !spark
             .iter()
@@ -33,16 +32,7 @@ fn moved_automation_keeps_defaults_and_failure_detection() {
     }
     validate_automation_log("TEST COMPLETE. EXIT CODE: 0").unwrap();
 
-    let benchmark =
-        Benchmark::EntityOverlay(SparkOptions::try_parse_from(["spark"]).unwrap().editor);
-    let (arguments, automation) = measurement_arguments(&benchmark);
-    assert!(!automation);
-    assert!(
-        !arguments
-            .iter()
-            .any(|arg| arg.to_ascii_lowercase().starts_with("-ddc"))
-    );
-    assert!(arguments.contains(&"-AllowCommandletRendering".into()));
+
 }
 
 #[test]

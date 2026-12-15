@@ -1,6 +1,4 @@
-use crate::cli::{
-    CommandletOptions, EditorOptions, HeatmapOptions, RadarOptions, ScatterOptions, SparkOptions,
-};
+use crate::cli::SparkOptions;
 use crate::support::*;
 use serde_json::Value;
 use std::{
@@ -92,146 +90,31 @@ fn validate_automation_log(log: &str) -> Result<()> {
     Ok(())
 }
 
-pub enum Benchmark {
-    Spark(SparkOptions),
-    Heatmap(HeatmapOptions),
-    Radar(RadarOptions),
-    Scatter(ScatterOptions),
-    VolumeHeatmap(EditorOptions),
-    EntityOverlay(EditorOptions),
-}
-
-impl Benchmark {
-    fn editor(&self) -> &EditorOptions {
-        match self {
-            Self::Spark(options) => &options.editor,
-            Self::Heatmap(options) => &options.common.editor,
-            Self::Radar(options) => &options.common.editor,
-            Self::Scatter(options) => &options.common.editor,
-            Self::VolumeHeatmap(options) | Self::EntityOverlay(options) => options,
-        }
-    }
-
-    fn name(&self) -> &'static str {
-        match self {
-            Self::Spark(_) => "spark",
-            Self::Heatmap(_) => "heatmap",
-            Self::Radar(_) => "radar-3d",
-            Self::Scatter(_) => "scatter-3d",
-            Self::VolumeHeatmap(_) => "volume-heatmap-3d",
-            Self::EntityOverlay(_) => "entity-overlay",
-        }
-    }
-}
-
-fn commandlet_arguments(
-    name: &str,
-    flag: &str,
-    values: &str,
-    options: &CommandletOptions,
-    warmup: u32,
-) -> Vec<String> {
-    vec![
-        format!("-run={name}"),
-        format!("-{flag}={values}"),
-        format!("-Warmup={}", options.warmup.unwrap_or(warmup)),
-        format!("-Iterations={}", options.iterations),
-        format!(
-            "-Output={}",
-            options
-                .output
-                .as_deref()
-                .unwrap_or(&format!("Saved/Benchmarks/{name}.csv"))
-        ),
+fn measurement_arguments(options: &SparkOptions) -> Vec<String> {
+    let mut command = vec![
+        "-ExecCmds=Automation Now; RunTests StartsWith:SandboxBenchmarks.SparkBenchmark; Quit".into(),
+        format!("-SandboxSparkBenchmarkSeconds={}", options.seconds),
         "-RenderOffscreen".into(),
-        "-AllowCommandletRendering".into(),
-    ]
-}
-
-fn measurement_arguments(benchmark: &Benchmark) -> (Vec<String>, bool) {
-    match benchmark {
-        Benchmark::Spark(options) => {
-            let mut command = vec![
-                "-ExecCmds=Automation Now; RunTests StartsWith:SandboxBenchmarks.SparkBenchmark; Quit".into(),
-                format!("-SandboxSparkBenchmarkSeconds={}", options.seconds),
-                "-RenderOffscreen".into(),
-                "-FullStdOutLogOutput".into(),
-            ];
-            for (flag, value) in [
-                ("Capacity", options.capacity),
-                ("SparksPerHit", options.sparks_per_hit),
-                ("ImpactsPerFrame", options.impacts_per_frame),
-                ("WarmupFrames", options.warmup_frames),
-            ] {
-                command.push(format!("-SandboxSparkBenchmark{flag}={value}"));
-            }
-            (command, true)
-        }
-        Benchmark::EntityOverlay(_) => (
-            [
-                "-run=EntityOverlayBenchmark",
-                "-RenderOffscreen",
-                "-AllowCommandletRendering",
-            ]
-            .map(str::to_owned)
-            .to_vec(),
-            false,
-        ),
-        Benchmark::VolumeHeatmap(_) => (
-            [
-                "-run=VolumeHeatmap3DBenchmark",
-                "-d3d12",
-                "-RenderOffscreen",
-                "-AllowCommandletRendering",
-            ]
-            .map(str::to_owned)
-            .to_vec(),
-            false,
-        ),
-        Benchmark::Heatmap(options) => (
-            commandlet_arguments(
-                "HeatmapBenchmark",
-                "Resolutions",
-                &options.resolutions,
-                &options.common,
-                10,
-            ),
-            false,
-        ),
-        Benchmark::Radar(options) => (
-            commandlet_arguments(
-                "Radar3DBenchmark",
-                "ContactCounts",
-                &options.contact_counts,
-                &options.common,
-                10,
-            ),
-            false,
-        ),
-        Benchmark::Scatter(options) => (
-            commandlet_arguments(
-                "Scatter3DBenchmark",
-                "PointCounts",
-                &options.point_counts,
-                &options.common,
-                20,
-            ),
-            false,
-        ),
+        "-FullStdOutLogOutput".into(),
+    ];
+    for (flag, value) in [
+        ("Capacity", options.capacity),
+        ("SparksPerHit", options.sparks_per_hit),
+        ("ImpactsPerFrame", options.impacts_per_frame),
+        ("WarmupFrames", options.warmup_frames),
+    ] {
+        command.push(format!("-SandboxSparkBenchmark{flag}={value}"));
     }
+    command
 }
 
-pub fn run_unreal_benchmark(root: &Path, benchmark: Benchmark) -> Result<()> {
-    let (arguments, automation) = measurement_arguments(&benchmark);
-    let options = benchmark.editor();
+pub fn run_spark_benchmark(root: &Path, benchmark: SparkOptions) -> Result<()> {
+    let arguments = measurement_arguments(&benchmark);
+    let options = &benchmark.editor;
     let settings = prepare_editor_build(
         root,
         options.build_dir.as_deref(),
-        if automation {
-            "development-editor"
-        } else {
-            "debug-game-editor"
-        },
+        "development-editor",
         options.skip_build,
     )?;
     let project = read_build_path(&settings, "project")?;
@@ -241,7 +124,7 @@ pub fn run_unreal_benchmark(root: &Path, benchmark: Benchmark) -> Result<()> {
         .args(arguments)
         .args(["-unattended", "-nop4", "-nosplash", "-nosound", "-stdout"])
         .current_dir(root);
-    let log = project.with_file_name("Saved").join("Benchmarks").join(format!("{}.log", benchmark.name()));
+    let log = project.with_file_name("Saved").join("Benchmarks").join("spark.log");
     let output = require_process_success(run_editor_with_timeout(
         &mut command,
         &log,
@@ -249,9 +132,7 @@ pub fn run_unreal_benchmark(root: &Path, benchmark: Benchmark) -> Result<()> {
     )?)?;
     let text = String::from_utf8_lossy(&output.stdout);
     print!("{text}");
-    if automation {
-        validate_automation_log(&text)?;
-    }
+    validate_automation_log(&text)?;
     Ok(())
 }
 

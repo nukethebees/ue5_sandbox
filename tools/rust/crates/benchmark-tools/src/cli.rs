@@ -43,14 +43,6 @@ pub enum Command {
     SandboxIsmcReport(IsmcReportOptions),
     /// Measure spark rendering through Unreal automation.
     Spark(SparkOptions),
-    Heatmap(HeatmapOptions),
-    #[command(name = "radar-3d")]
-    Radar3d(RadarOptions),
-    #[command(name = "scatter-3d")]
-    Scatter3d(ScatterOptions),
-    #[command(name = "volume-heatmap-3d")]
-    VolumeHeatmap3d(EditorOptions),
-    EntityOverlay(EditorOptions),
 }
 
 pub fn finite(min: f64, max: f64) -> impl Fn(&str) -> Result<f64, String> + Clone {
@@ -438,38 +430,4 @@ pub struct SparkOptions {
     pub impacts_per_frame: u32,
     #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u32).range(0..=i32::MAX as i64))]
     pub warmup_frames: u32,
-}
-
-#[derive(Args)]
-pub struct CommandletOptions {
-    #[command(flatten)]
-    pub editor: EditorOptions,
-    #[arg(long, value_parser = clap::value_parser!(u32).range(0..=i32::MAX as i64))]
-    pub warmup: Option<u32>,
-    #[arg(long, default_value_t = 100, value_parser = clap::value_parser!(u32).range(1..=i32::MAX as i64))]
-    pub iterations: u32,
-    #[arg(long)]
-    pub output: Option<String>,
-}
-
-#[derive(Args)]
-pub struct HeatmapOptions {
-    #[command(flatten)]
-    pub common: CommandletOptions,
-    #[arg(long, default_value = "32,64,128,256,512")]
-    pub resolutions: String,
-}
-#[derive(Args)]
-pub struct RadarOptions {
-    #[command(flatten)]
-    pub common: CommandletOptions,
-    #[arg(long, default_value = "32,128,256,512")]
-    pub contact_counts: String,
-}
-#[derive(Args)]
-pub struct ScatterOptions {
-    #[command(flatten)]
-    pub common: CommandletOptions,
-    #[arg(long, default_value = "1,64,1024,16384,65536")]
-    pub point_counts: String,
 }
