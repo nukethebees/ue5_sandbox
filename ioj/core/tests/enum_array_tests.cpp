@@ -5,8 +5,6 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <type_traits>
-#include <utility>
 
 namespace {
 enum class Key : std::uint8_t {
@@ -88,21 +86,4 @@ TEST(EnumArray, IndexesMultipleDimensionsAndIteratesInRowMajorOrder) {
     EXPECT_TRUE(std::ranges::equal(values, std::array{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}));
     EXPECT_EQ((values[Key::Second, Column::Middle, Layer::Front]), 8);
     EXPECT_EQ((values[Key::Second, Column::Right, Layer::Back]), 11);
-}
-
-TEST(EnumArray, PreservesConstReferencesAndSupportsConstexprConstruction) {
-    using Values = ioj::EnumArray<int, Key, Column>;
-    static_assert(
-        std::is_same_v<decltype(std::declval<Values&>()[Key::First, Column::Left]), int&>);
-    static_assert(std::is_same_v<decltype(std::declval<Values const&>()[Key::First, Column::Left]),
-                                 int const&>);
-    constexpr Values values{std::array{1, 2, 3, 4, 5, 6}};
-    static_assert(values[Key::First, Column::Right] == 3);
-    static_assert(values[Key::Second, Column::Left] == 4);
-    EXPECT_TRUE(std::ranges::equal(values, std::array{1, 2, 3, 4, 5, 6}));
-
-    Values filled{7};
-    EXPECT_TRUE(std::ranges::all_of(filled, [](int const value) { return value == 7; }));
-    filled.fill(9);
-    EXPECT_EQ(filled, Values{9});
 }

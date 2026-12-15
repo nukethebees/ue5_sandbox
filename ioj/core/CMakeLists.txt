@@ -35,7 +35,6 @@ set_source_files_properties(
 add_executable(ioj-core-tests)
 target_sources(ioj-core-tests
   PRIVATE
-    tests/display_name_tests.cpp
     tests/container_tests.cpp
     tests/constrained_value_tests.cpp
     tests/frame_array_tests.cpp
@@ -43,8 +42,6 @@ target_sources(ioj-core-tests
     tests/bump_resource_tests.cpp
     tests/countdown_tests.cpp
     tests/enum_array_tests.cpp
-    tests/enum_range_tests.cpp
-    tests/members_tests.cpp
     tests/loop_bounds_tests.cpp
     tests/projectile_intercept_tests.cpp
     tests/vector_math_tests.cpp

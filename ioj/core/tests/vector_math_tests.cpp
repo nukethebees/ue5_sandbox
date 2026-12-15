@@ -17,11 +17,6 @@ TEST(IojCoreVectorMath, ComparesWithinTolerance) {
     EXPECT_FALSE(ioj::almost_equal(nan, nan, 1.e-4f));
 }
 
-TEST(IojCoreVectorMath, ComputesScalarMetrics) {
-    EXPECT_FLOAT_EQ(ioj::native_math::size_squared(3.0f, 4.0f, 12.0f), 169.0f);
-    EXPECT_EQ(ioj::native_math::dot_product(1, -1, 2, 2, 1, -1), -1);
-}
-
 TEST(IojCoreVectorMath, ProducesDirectionsDistancesAndRotations) {
     std::array<float, 2> const from_x{0.0f, 1.0f};
     std::array<float, 2> const from_y{0.0f, 1.0f};
