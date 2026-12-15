@@ -5,7 +5,6 @@
 #include <ioj/host/messages.h>
 #include <ioj/levels/launch_options.h>
 #include <SandboxGameShared/utilities/actor_utils.h>
-#include <SpaceGame/levels/LevelCompletion.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
@@ -297,25 +296,6 @@ void ATestBatchOrchestrator::present_level(time_type const delta_seconds,
     }
 }
 
-void ATestBatchOrchestrator::finish_level(host::LevelCompletionView const& result) {
-    auto completion{make_level_completion(result.level)};
-    if (result.score_status != host::ScoreStatus::Unscored) {
-        completion.team_kills = result.level.player_team_kills;
-        completion.new_best_time = result.score_status == host::ScoreStatus::NewBest;
-    }
-
-    auto* const controller{
-        Cast<ASpaceGamePlayerController>(UGameplayStatics::GetPlayerController(GetWorld(), 0))};
-    if (IsValid(controller)) {
-        controller->finish_level();
-    }
-
-    release_level();
-
-    if (result.show_results && IsValid(controller)) {
-        controller->show_level_completion(completion);
-    }
-}
 /* **************************************** */
 // Editor commands
 /* **************************************** */

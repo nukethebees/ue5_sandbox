@@ -43,5 +43,5 @@ struct NativeEndpoint {
         outgoing_.order.push_back({kind, index});
     }
     NativeMessageStorage outgoing_;
-    MessageViews views_;
+};
 }

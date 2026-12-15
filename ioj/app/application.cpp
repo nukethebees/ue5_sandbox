@@ -375,7 +375,6 @@ auto Application::run_level_session(LaunchRequest request,
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
         ActiveLevel level{arena, request, std::move(*built), tick_zero_end_result};
-        bool show_results{};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             if (tick_zero_end_result) {
                 work_.complete_level(*tick_zero_end_result);
@@ -386,15 +385,10 @@ auto Application::run_level_session(LaunchRequest request,
                 phase_ = PresentationPhase::AwaitingWorld;
                 endpoint_.open_level();
             }
-            return run_level_turns(level,
-                                   request.direct,
-                                   benchmark,
-                                   incoming,
-                                   next_work,
-                                   previous_input,
-                                   show_results);
+            return run_level_turns(
+                level, request.direct, benchmark, incoming, next_work, previous_input);
         });
-        close_level(level, show_results, result);
+        close_level(level, result);
         return {};
     })};
     if (!constructed) {
@@ -402,7 +396,7 @@ auto Application::run_level_session(LaunchRequest request,
     }
     return result;
 }
-void Application::close_level(ActiveLevel& level, bool show_results, ApplicationResult& result) {
+void Application::close_level(ActiveLevel& level, ApplicationResult& result) {
     if (!result) {
         endpoint_.clear();
     }
@@ -415,7 +409,7 @@ void Application::close_level(ActiveLevel& level, bool show_results, Application
                                                 : sim::RunEndReason::WorldEnd);
         }
         assert(completed);
-        finish_level(simulation, *completed, show_results, result);
+        finish_level(simulation, *completed, result);
         return {};
     })};
     if (!finalized) {

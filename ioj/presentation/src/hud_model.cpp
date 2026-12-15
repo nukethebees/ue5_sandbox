@@ -90,13 +90,10 @@ auto HudModel::force_sample(sim::EntityCounts const& counts,
 void LevelPresentationSystems::initialize_hud(sim::HudSettings const settings, LevelFrame& frame) {
     hud_.configure(settings);
     hud_.initialise(frame.entity_counts, frame.player);
-    frame.hud = {&hud_.entity_count_data(), hud_.player_data() ? &*hud_.player_data() : nullptr};
 }
 
 void LevelPresentationSystems::update_hud(double const seconds, LevelFrame& frame) {
-    auto const changes{hud_.advance(seconds, frame.entity_counts, frame.player)};
-    frame.hud = {
-        &hud_.entity_count_data(), hud_.player_data() ? &*hud_.player_data() : nullptr, changes};
+    hud_.advance(seconds, frame.entity_counts, frame.player);
 }
 
 }

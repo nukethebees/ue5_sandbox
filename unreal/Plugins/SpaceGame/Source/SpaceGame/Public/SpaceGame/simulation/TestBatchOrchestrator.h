@@ -15,10 +15,6 @@ class UInstancedStaticMeshComponent;
 class UExplosionEffectRendererComponent;
 
 namespace ioj {
-namespace host {
-struct LevelCompletionView;
-}
-
 class UCollisionGridVisualizationComponent;
 class USandboxISMCComponent;
 class USparkRendererComponent;
@@ -41,7 +37,6 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     auto initialize_level(presentation::LevelInit const& level,
                           presentation::LevelFrame const& frame) -> FLevelLoadResult;
     void release_level();
-    void finish_level(host::LevelCompletionView const& result);
 
     /* **************************************** */
     // Level configuration
@@ -58,7 +53,6 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     auto get_state() const noexcept -> sim::LevelState { return status_.state; }
 
     auto has_level() const -> bool { return status_.state != sim::LevelState::Uninitialised; }
-    auto status() const -> presentation::LevelStatus const& { return status_; }
 
     /* **************************************** */
     // Player actor

@@ -159,8 +159,9 @@ auto Application::run_level_turns(ActiveLevel& level,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealMessages& incoming,
                                   std::size_t& next_work,
-                                  std::chrono::steady_clock::time_point& previous_input,
-                                  bool& show_results) -> ApplicationResult {
+                                  std::chrono::steady_clock::time_point& previous_input)
+    -> ApplicationResult {
+    bool final_frame_presented{};
     for (;;) {
         auto index{resolve_level(level.level_handle)};
         if (!index) {
@@ -184,8 +185,7 @@ auto Application::run_level_turns(ActiveLevel& level,
                     dispatch_level_menu_work(item, level);
                     break;
                 case LoopControl::Completed:
-                    if (show_results) {
-                        ++next_work;
+                    if (final_frame_presented) {
                         return {};
                     }
                     break;
@@ -234,7 +234,7 @@ auto Application::run_level_turns(ActiveLevel& level,
 
         auto const only_completion{work_.order.size() == 1 &&
                                    work_.order.front().kind() == LoopControl::Completed};
-        show_results = completed_frame && only_completion;
+        final_frame_presented = completed_frame;
         if (run_mode_ == RunMode::ExitWhenReady && phase_ == PresentationPhase::Presenting &&
             !completed_frame && (work_.order.empty() || only_completion)) {
             work_.order.push_back(ApplicationWork::make_ready());
@@ -278,15 +278,12 @@ void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
 }
 void Application::finish_level(sim::LevelSim& simulation,
                                sim::LevelResult const& result,
-                               bool show_results,
                                ApplicationResult& session_result) {
     auto const completed{bridge::completed_level(simulation, result)};
     auto const score{profiles::make_level_score(completed, profiles::current_timestamp())};
-    bool new_best_time{};
     if (run_mode_ != RunMode::Benchmark && score) {
         auto saved{profiles_.append_score_record(*score)};
         if (saved) {
-            new_best_time = *saved;
             profile_browser_.invalidate();
         } else {
             auto const error{errors_.add(ApplicationError::SaveScore, std::move(saved.error()))};
@@ -300,11 +297,7 @@ void Application::finish_level(sim::LevelSim& simulation,
 
     if (phase_ == PresentationPhase::Presenting) {
         phase_ = PresentationPhase::Released;
-        if (show_results) {
-            menu_.open(MenuScreen::Completion);
-        }
-        endpoint_.present_menu(menu_.presentation());
-        endpoint_.finish_level({completed, new_best_time, show_results});
+        endpoint_.finish_level();
     }
 }
 }

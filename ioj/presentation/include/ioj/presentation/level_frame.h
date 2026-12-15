@@ -3,7 +3,6 @@
 #include <ioj/gfx/explosion_frame_view.h>
 #include <ioj/presentation/agent_display_batch.h>
 #include <ioj/presentation/column_views.h>
-#include <ioj/presentation/hud_changes.h>
 #include <ioj/sim/entities/entity_frame_change.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -47,12 +46,6 @@ struct PlayerHudData {
     Transform3f aim_socket;
 };
 
-struct HudFrameView {
-    sim::EntityCounts const* counts{};
-    PlayerHudData const* player{};
-    HudChanges changes{};
-};
-
 struct LaserView {
     vectors3f::ConstView locations;
     quaternion4fs::ConstView rotations;
@@ -81,17 +74,9 @@ struct FrameEvents {
     std::span<sim::ExplosionEvent const> explosions{};
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct LevelStatus {
     sim::LevelState state{};
-    std::optional<sim::SimTick::value_type> ticks_remaining{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -118,7 +103,6 @@ struct LevelFrame {
     FrameEvents events;
     ExplosionFrameView explosions{};
     SparkFrameView sparks{};
-    HudFrameView hud{};
     ObserverCamera const* camera{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

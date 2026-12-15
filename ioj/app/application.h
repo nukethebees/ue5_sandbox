@@ -87,8 +87,8 @@ class Application {
                          simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealMessages& incoming,
                          std::size_t& next_work,
-                         std::chrono::steady_clock::time_point& previous_input,
-                         bool& show_results) -> ApplicationResult;
+                         std::chrono::steady_clock::time_point& previous_input)
+        -> ApplicationResult;
     auto run_benchmark_launch(LaunchRequest request,
                               CliArgs const& args,
                               std::size_t& run_index,
@@ -102,7 +102,7 @@ class Application {
                                 host::UnrealMessages& incoming,
                                 std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
-    void close_level(ActiveLevel& level, bool show_results, ApplicationResult& result);
+    void close_level(ActiveLevel& level, ApplicationResult& result);
     void prepare_level_frame(ActiveLevel& level, LevelIndex index);
     auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
         -> ApplicationResult;
@@ -146,7 +146,6 @@ class Application {
     void profile_action(MenuControl action);
     void finish_level(sim::LevelSim& simulation,
                       sim::LevelResult const& result,
-                      bool show_results,
                       ApplicationResult& session_result);
 
     ApplicationErrors& errors_;

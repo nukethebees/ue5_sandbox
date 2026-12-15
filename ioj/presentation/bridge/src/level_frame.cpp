@@ -123,7 +123,10 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     directions(Missile, storage.missile_directions);
     auto const bounds{level.spatial_query_manager().entity_collision_bounds()};
     presentation::LevelFrame frame{
-        .status = {.state = level.state(), .ticks_remaining = level.run_ticks_remaining()},
+        .status =
+            {
+                .state = level.state(),
+            },
         .agents = {{{CapitalShip,
                      tables.ids(CapitalShip),
                      vectors(tables.locations(CapitalShip)),
