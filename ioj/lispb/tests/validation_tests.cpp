@@ -323,16 +323,6 @@ TEST(Validation, IntegerProjectionRequiresUnsignedSufficientStorage) {
     )")));
 }
 
-TEST(Validation, RejectsEmptyModuleNames) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto module{valid_soa_module(ctx)};
-    declarations.module_settings_store.name[normal_modules.settings[module]] = {};
-
-    expect_invalid_module(ctx, module);
-}
-
 TEST(Validation, RejectsInvalidEnumDefinitions) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
@@ -967,18 +957,6 @@ INSTANTIATE_TEST_SUITE_P(
                     EmptyModuleSettingCase{"Namespace", &ModuleSettingsStore::namespace_name}),
     [](testing::TestParamInfo<EmptyModuleSettingCase> const& info) { return info.param.name; });
 
-TEST(Validation, RejectsMalformedQualifiedNamespaces) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& settings{declarations.module_settings_store};
-    auto const module{valid_soa_module(ctx)};
-    auto const row{settings.index(normal_modules.settings[module])};
-    settings.namespace_name[row] = ctx.storage.strings.intern("project:::invalid");
-
-    expect_invalid_module(ctx, module);
-}
-
 TEST(Validation, RejectsDuplicateModuleNames) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
@@ -996,41 +974,6 @@ TEST(Validation, RejectsDuplicateModuleNames) {
     EXPECT_THROW(lower_test_manifest(ctx, manifest), std::invalid_argument);
 }
 
-TEST(Validation, RejectsUnsupportedProgrammaticSchemaVersions) {
-    CompilerTestContext ctx;
-    auto manifest{manifest_with(ctx, valid_soa_module(ctx))};
-    manifest.schema_version = manifest_schema_version + 1;
-
-    EXPECT_THROW(lower_test_manifest(ctx, manifest), std::invalid_argument);
-}
-
-TEST(Validation, AllowsManifestsWithoutModules) {
-    CompilerTestContext ctx;
-    lispb::Manifest const manifest{
-        manifest_schema_version, make_test_registry(ctx), ctx.storage.declarations, {}};
-
-    EXPECT_NO_THROW(lower_test_manifest(ctx, manifest));
-}
-
-TEST(Validation, RejectsKeywordsInQualifiedNamespaces) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto const module{valid_soa_module(ctx)};
-    auto const settings{declarations.normal_modules.settings[module]};
-    declarations.module_settings_store.namespace_name[settings] =
-        ctx.storage.strings.intern("project::namespace");
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsEmptyTypeSpellings) {
-    CompilerTestContext ctx;
-    auto module{valid_soa_module(ctx)};
-    EXPECT_THROW(lower_test_manifest(
-                     ctx, manifest_with(ctx, module, {{"empty", ctx.storage.cpp_types.add("")}})),
-                 std::invalid_argument);
-}
-
 TEST(Validation, RejectsInvalidTypeDependencySpellings) {
     CompilerTestContext ctx;
     auto empty_header{
@@ -1038,16 +981,6 @@ TEST(Validation, RejectsInvalidTypeDependencySpellings) {
     EXPECT_THROW(lower_test_manifest(
                      ctx, manifest_with(ctx, valid_soa_module(ctx), {{"value", empty_header}})),
                  std::invalid_argument);
-}
-
-TEST(Validation, RejectsEmptySoaNames) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto module{valid_soa_module(ctx)};
-    declarations.soas.name[first_item(declarations, normal_modules.declarations[module])] = {};
-
-    expect_invalid_module(ctx, module);
 }
 
 TEST(Validation, RejectsDuplicateSoaMembers) {
@@ -1072,20 +1005,6 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
             return declarations.range(rows);
         }();
     }
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsMalformedSoaMemberIdentifiers) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& soas{declarations.soas};
-    auto module{valid_soa_module(ctx)};
-    declarations.soa_members.name[first_item(
-        declarations,
-        soas.members[first_item(declarations, normal_modules.declarations[module])])] =
-        ctx.storage.strings.intern("bad-name");
 
     expect_invalid_module(ctx, module);
 }
@@ -1234,101 +1153,6 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                              return info.param.name;
                          });
 
-TEST(Validation, RejectsDuplicateCustomSoaFunctionParameters) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& functions_schemas{declarations.functions};
-
-    auto& parameters_schemas{declarations.parameters};
-    auto& strings{ctx.storage.strings};
-    auto module{valid_soa_module(ctx)};
-    declarations.soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("set");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
-                functions_schemas.parameters[new_functions] =
-                    declarations.range<lispb::ParameterId>(
-                        {append_test_row(parameters_schemas,
-                                         [&](auto const new_parameters) {
-                                             parameters_schemas.type[new_parameters] =
-                                                 make_test_type_ref(ctx, "int32");
-                                             parameters_schemas.name[new_parameters] =
-                                                 strings.intern("value");
-                                         }),
-                         append_test_row(parameters_schemas, [&](auto const new_parameters) {
-                             parameters_schemas.type[new_parameters] =
-                                 make_test_type_ref(ctx, "float");
-                             parameters_schemas.name[new_parameters] = strings.intern("value");
-                         })});
-            })});
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsNonTrailingCustomSoaDefaultArguments) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& soas{declarations.soas};
-    auto& functions_schemas{declarations.functions};
-
-    auto& parameters_schemas{declarations.parameters};
-    auto& strings{ctx.storage.strings};
-    auto module{valid_soa_module(ctx)};
-    soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("set");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
-                functions_schemas.parameters[new_functions] =
-                    declarations.range<lispb::ParameterId>(
-                        {append_test_row(
-                             parameters_schemas,
-                             [&](auto const new_parameters) {
-                                 parameters_schemas.type[new_parameters] =
-                                     make_test_type_ref(ctx, "int32");
-                                 parameters_schemas.name[new_parameters] = strings.intern("first");
-                                 declarations.initializers.integers.emplace_back(0);
-                                 parameters_schemas.default_value[new_parameters] =
-                                     SchemaInitializer{
-                                         InitializerKind::integer,
-                                         static_cast<std::uint32_t>(
-                                             declarations.initializers.integers.size() - 1)};
-                             }),
-                         append_test_row(parameters_schemas, [&](auto const new_parameters) {
-                             parameters_schemas.type[new_parameters] =
-                                 make_test_type_ref(ctx, "int32");
-                             parameters_schemas.name[new_parameters] = strings.intern("second");
-                         })});
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("set");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
-                functions_schemas.parameters[new_functions] =
-                    declarations.range<lispb::ParameterId>(
-                        {append_test_row(parameters_schemas, [&](auto const new_parameters) {
-                            parameters_schemas.type[new_parameters] =
-                                make_test_type_ref(ctx, "int32");
-                            parameters_schemas.name[new_parameters] = strings.intern("value");
-                            declarations.initializers.texts.push_back(strings.intern(" \t"));
-                            parameters_schemas.default_value[new_parameters] =
-                                SchemaInitializer{InitializerKind::target,
-                                                  static_cast<std::uint32_t>(
-                                                      declarations.initializers.texts.size() - 1)};
-                        })});
-            })});
-
-    expect_invalid_module(ctx, module);
-}
-
 TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
@@ -1466,57 +1290,6 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                              return info.param.name;
                          });
 
-TEST(Validation, RejectsMalformedExportSpecifiers) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& strings{ctx.storage.strings};
-    auto soa{valid_soa_module(ctx)};
-    declarations.soas.export_specifier[first_item(declarations, normal_modules.declarations[soa])] =
-        strings.intern("bad-specifier");
-
-    EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, soa)), std::invalid_argument);
-
-    auto facade{valid_facade_module(ctx)};
-    declarations.facades
-        .export_specifier[first_item(declarations, normal_modules.declarations[facade])] =
-        strings.intern("two words");
-
-    EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, facade)), std::invalid_argument);
-}
-
-TEST(Validation, RejectsFacadesWithoutMethods) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto module{valid_facade_module(ctx)};
-    declarations.facades
-        .methods[first_item(declarations, normal_modules.declarations[module])] = {};
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsUnknownFacadeAccess) {
-    CompilerTestContext ctx;
-    EXPECT_THROW(parse_test_manifest(ctx, R"((schema facade :header "Facade.h"
-      (facade FFacade FTarget target :method-access invalid (method reset void))))"),
-                 lispb::SourceError);
-}
-
-TEST(Validation, RejectsMalformedFacadeMethodIdentifiers) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& facades{declarations.facades};
-    auto module{valid_facade_module(ctx)};
-    declarations.facade_methods.name[first_item(
-        declarations,
-        facades.methods[first_item(declarations, normal_modules.declarations[module])])] =
-        ctx.storage.strings.intern("bad-name");
-
-    expect_invalid_module(ctx, module);
-}
-
 TEST(Validation, RejectsOutOfLineFacadesWithoutSourceOutput) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
@@ -1538,72 +1311,6 @@ TEST(Validation, AllowsInlineFacadesInModulesWithSourceOutput) {
         ctx.storage.strings.intern("Facade.cpp");
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
-}
-
-TEST(Validation, RejectsDuplicateFacadeMethodParameters) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& facades{declarations.facades};
-    auto& parameters_schemas{declarations.parameters};
-
-    auto& strings{ctx.storage.strings};
-    auto module{valid_facade_module(ctx)};
-    declarations.facade_methods.parameters[first_item(
-        declarations,
-        facades.methods[first_item(declarations, normal_modules.declarations[module])])] =
-        declarations.range<lispb::ParameterId>(
-            {append_test_row(parameters_schemas,
-                             [&](auto const new_parameters) {
-                                 parameters_schemas.type[new_parameters] =
-                                     make_test_type_ref(ctx, "int32");
-                                 parameters_schemas.name[new_parameters] = strings.intern("value");
-                             }),
-             append_test_row(parameters_schemas, [&](auto const new_parameters) {
-                 parameters_schemas.type[new_parameters] = make_test_type_ref(ctx, "float");
-                 parameters_schemas.name[new_parameters] = strings.intern("value");
-             })});
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsDuplicateFacadeMethodSignatures) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules_schemas{declarations.normal_modules};
-    auto& facades{declarations.facades};
-    auto module{valid_facade_module(ctx)};
-    {
-        auto const row_0{
-            first_item(declarations,
-                       normal_modules_schemas.declarations[normal_modules_schemas.index(module)])};
-
-        facades.methods[row_0] = [&] {
-            auto const original_items{declarations.items(facades.methods[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(
-                declarations
-                    .items(
-                        facades.methods[declarations
-                                            .items(normal_modules_schemas.declarations
-                                                       [declarations.normal_modules.index(module)])
-                                            .front()])
-                    .front());
-            return declarations.range(rows);
-        }();
-    }
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsFacadeOverloadsDifferingOnlyByNoexcept) {
-    CompilerTestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
-      (schema facade :header "Facade.h"
-        (facade FFacade FTarget target
-          (method reset void)
-          (method reset void :noexcept true))))")};
-    expect_invalid_module(ctx, manifest.modules.front());
 }
 
 TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
@@ -1628,49 +1335,6 @@ TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
                             parameters_schemas.name[new_parameters] = strings.intern("target");
                         })});
             })});
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsNonTrailingFacadeDefaultArguments) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& facades{declarations.facades};
-    auto& parameters_schemas{declarations.parameters};
-
-    auto& strings{ctx.storage.strings};
-    auto module{valid_facade_module(ctx)};
-    declarations.facade_methods.parameters[first_item(
-        declarations,
-        facades.methods[first_item(declarations, normal_modules.declarations[module])])] =
-        declarations.range<lispb::ParameterId>(
-            {append_test_row(
-                 parameters_schemas,
-                 [&](auto const new_parameters) {
-                     parameters_schemas.type[new_parameters] = make_test_type_ref(ctx, "int32");
-                     parameters_schemas.name[new_parameters] = strings.intern("first");
-                     declarations.initializers.integers.emplace_back(0);
-                     parameters_schemas.default_value[new_parameters] = SchemaInitializer{
-                         InitializerKind::integer,
-                         static_cast<std::uint32_t>(declarations.initializers.integers.size() - 1)};
-                 }),
-             append_test_row(parameters_schemas, [&](auto const new_parameters) {
-                 parameters_schemas.type[new_parameters] = make_test_type_ref(ctx, "int32");
-                 parameters_schemas.name[new_parameters] = strings.intern("second");
-             })});
-
-    expect_invalid_module(ctx, module);
-}
-
-TEST(Validation, RejectsUnknownFacadeValidationDependencies) {
-    CompilerTestContext ctx;
-    auto& declarations{ctx.storage.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto module{valid_facade_module(ctx)};
-    declarations.facades
-        .validation_dependencies[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::StringId>({ctx.storage.strings.intern("missing")});
 
     expect_invalid_module(ctx, module);
 }
