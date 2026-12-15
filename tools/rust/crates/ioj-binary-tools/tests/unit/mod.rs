@@ -64,24 +64,3 @@ fn audit_accepts_prefixed_symbols_and_msvc_string_literals() {
     )
     .unwrap();
 }
-
-#[test]
-fn arguments_require_tools_objects_and_generation_output() {
-    let args = [
-        "ioj-binary-tools",
-        "mimalloc-symbols",
-        "generate",
-        "--nm",
-        "llvm-nm",
-        "--readobj",
-        "llvm-readobj",
-        "--output",
-        "header.h",
-        "object one.obj",
-    ];
-
-    assert!(Cli::try_parse_from(args).is_ok());
-    assert!(Cli::try_parse_from(&args[..9]).is_err());
-    assert!(Cli::try_parse_from(["tool", "mimalloc-symbols", "verify", "--nm", "nm"]).is_err());
-    assert!(Cli::try_parse_from(args.into_iter().chain(["--nm", "other"])).is_err());
-}

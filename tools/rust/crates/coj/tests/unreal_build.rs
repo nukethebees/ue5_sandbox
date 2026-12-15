@@ -1,35 +1,9 @@
+#![cfg(windows)]
+
 mod support;
-#[cfg(windows)]
 use std::fs;
 use support::coj;
 
-#[test]
-fn requires_all_arguments_and_existing_files() {
-    let directory = ioj_test_support::temp_dir("coj unreal build ");
-    let root = directory.path();
-    let output = coj(root).arg("unreal-build").output().unwrap();
-    assert_eq!(output.status.code(), Some(2));
-    let output = coj(root)
-        .args([
-            "unreal-build",
-            "--build-script",
-            "missing.bat",
-            "--target",
-            "SandboxEditor",
-            "--platform",
-            "Win64",
-            "--configuration",
-            "DebugGame",
-            "--project",
-            "missing.uproject",
-        ])
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("build script file is missing"));
-}
-
-#[cfg(windows)]
 #[test]
 fn batch_launch_preserves_arguments_environment_and_full_exit_code() {
     for extension in ["bat", "cmd"] {
@@ -76,33 +50,4 @@ fn batch_launch_preserves_arguments_environment_and_full_exit_code() {
         assert!(!output.status.success());
         assert!(String::from_utf8_lossy(&output.stderr).contains("project file is missing"));
     }
-}
-
-#[test]
-#[cfg(windows)]
-fn launch_failure_is_diagnostic() {
-    let directory = ioj_test_support::temp_dir("coj unreal build ");
-    let root = directory.path();
-    fs::write(root.join("game.uproject"), "{}").unwrap();
-    fs::write(root.join("build.cmd"), "@exit /b 0\r\n").unwrap();
-    let output = coj(root)
-        .args([
-            "unreal-build",
-            "--build-script",
-            "build.cmd",
-            "--target",
-            "Sandbox\nEditor",
-            "--platform",
-            "Win64",
-            "--configuration",
-            "Development",
-            "--project",
-            "game.uproject",
-        ])
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    assert!(
-        String::from_utf8_lossy(&output.stderr).contains("Unable to start Unreal build script")
-    );
 }

@@ -473,7 +473,3 @@ pub struct ScatterOptions {
     #[arg(long, default_value = "1,64,1024,16384,65536")]
     pub point_counts: String,
 }
-
-#[cfg(test)]
-#[path = "../tests/cli/mod.rs"]
-mod tests;

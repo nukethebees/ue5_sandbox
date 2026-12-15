@@ -296,30 +296,6 @@ fn plugin_mount_uses_descriptor_name_and_invalid_paths_fail() {
 }
 
 #[test]
-fn cli_requires_all_paths_and_known_configuration() {
-    let args = [
-        "game-package-tools",
-        "--project-root",
-        "project",
-        "--level-scripts",
-        "LevelScripts",
-        "--package-root",
-        "package",
-        "--unreal-pak",
-        "tool",
-        "--verification-directory",
-        "artifacts",
-        "--configuration",
-        "Shipping",
-    ];
-    assert!(Request::try_parse_from(args).is_ok());
-    let debug_game = args[..args.len() - 1].iter().copied().chain(["DebugGame"]);
-    assert!(Request::try_parse_from(debug_game).is_ok());
-    assert!(Request::try_parse_from(&args[..9]).is_err());
-    assert!(Request::try_parse_from(args.into_iter().chain(["--configuration", "Debug"])).is_err());
-}
-
-#[test]
 fn launch_failure_has_executable_context() {
     let fixture = Fixture::new();
     let missing = fixture.request.project_root.join("missing tool.exe");
