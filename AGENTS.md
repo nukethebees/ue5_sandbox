@@ -64,16 +64,14 @@ changes. Persistent non-owning dependencies require explicit approval.
 * Format changed C++ and LispB with the prepared `coj format-files <path-to-lispb> --changed`.
   Use the worktree's built `coj` and the LispB executable selected by CMake for that worktree.
   Avoid `coj format --changed` while it invokes the CMake build workflow.
-* Create tests only when explicitly asked. Keep automated tests/fixtures separate from production.
-* Do not add low-value tests.
-* Make test suites concise and focus on high-value checks
-* Do not add production data members solely for tests/benchmarks.
-  Keep test state in fixtures and pass inputs/output collectors explicitly.
-* Manual UI testing requires an explicit request, including accessibility driving or temporary scripts.
-  Existing automated UI tests may run normally. Never use screenshots, recordings or image validation.
-* Run static analysis only when requested or changing its tooling; ASAN only when explicitly requested.
 
-## Planning and execution
+# Testing
+* Only propose high-value tests. Adding no tests is acceptable. Testing should be lean and high value.
+* Do not add production data members for tests/benchmarks.
+* Do not manually test UIs.
+* Run static analysis only when requested or changing its tooling.
+
+# Planning and execution
 
 - Follow `PLANS.md` when planning and implementing changes.
 - Save approved plans to `.local/plans/` before implementation.
