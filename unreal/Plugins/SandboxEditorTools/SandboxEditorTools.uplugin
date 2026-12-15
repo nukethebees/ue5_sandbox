@@ -16,7 +16,7 @@
 	"Installed": false,
 	"Plugins": [
 		{
-			"Name": "SandboxUI",
+			"Name": "SlateIM",
 			"Enabled": true
 		}
 	],

@@ -4,7 +4,7 @@
 
 #include "Modules/ModuleManager.h"
 
-class SSandboxEditorToolsMainPanel;
+class FSandboxToolsPanel;
 class SDockTab;
 class FSpawnTabArgs;
 
@@ -17,5 +17,5 @@ class FSandboxEditorToolsModule : public IModuleInterface {
 
     inline static FName tab_name{TEXT("SandboxEditorTabPanel")};
 
-    TSharedPtr<SSandboxEditorToolsMainPanel> main_panel{nullptr};
+    TSharedPtr<FSandboxToolsPanel> main_panel{nullptr};
 };

@@ -43,14 +43,13 @@ public class SandboxEditorTools : ModuleRules
                 "EditorStyle",
                 "Engine",
                 "PropertyEditor",
-                "SandboxUI",
+                "SlateIM",
                 "Slate",
                 "SlateCore",
                 "ToolMenus",
                 "ToolWidgets",
                 "UnrealEd",
                 "WorkspaceMenuStructure",
-                "InputCore", // For SVectorInputBox.h
             }
             );
 
