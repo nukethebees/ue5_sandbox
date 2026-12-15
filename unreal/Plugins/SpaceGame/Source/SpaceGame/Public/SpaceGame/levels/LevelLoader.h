@@ -1,6 +1,5 @@
 #pragma once
 
-#include <ioj/levels/control_context.h>
 #include <ioj/presentation/level_frame.h>
 
 #include <CoreMinimal.h>
@@ -8,10 +7,10 @@
 #include <expected>
 #include <optional>
 
+class APlayerController;
 class UWorld;
 
 namespace ioj {
-class ASpaceGamePlayerController;
 class ATestSpaceShip;
 class USpaceGameLevelConfig;
 
@@ -40,7 +39,6 @@ using FLevelLoadResult = std::expected<void, FLevelLoadErrors>;
 
 struct FLevelVisualLoad {
     ASpaceGamePlayerController& controller;
-    levels::ControlContext control_context;
 };
 
 struct FLevelActorLoadRequest {

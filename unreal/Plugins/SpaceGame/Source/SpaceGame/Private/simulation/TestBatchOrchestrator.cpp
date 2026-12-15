@@ -5,7 +5,6 @@
 #include <ioj/host/messages.h>
 #include <ioj/levels/launch_options.h>
 #include <SandboxGameShared/utilities/actor_utils.h>
-#include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -20,7 +19,7 @@
 #include <CoreGlobals.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
-#include <Kismet/GameplayStatics.h>
+#include <GameFramework/PlayerController.h>
 #include <Misc/Paths.h>
 #include <SandboxISMCComponent.h>
 
@@ -78,7 +77,7 @@ void ATestBatchOrchestrator::PostLoad() {
 void ATestBatchOrchestrator::report_world_ready() {
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
     if (!HasActorBegunPlay() || !IsValid(level_config) ||
-        !IsValid(Cast<ASpaceGamePlayerController>(GetWorld()->GetFirstPlayerController()))) {
+        !IsValid(GetWorld()->GetFirstPlayerController())) {
         unreal_endpoint().level_initialized(
             "Level world is missing its configuration or player controller");
         return;
@@ -171,11 +170,10 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
 
     std::optional<FLevelVisualLoad> visual;
     if (is_presentation_enabled()) {
-        auto* const controller{
-            Cast<ASpaceGamePlayerController>(UGameplayStatics::GetPlayerController(world, 0))};
+        auto* const controller{world->GetFirstPlayerController()};
         if (!IsValid(controller)) {
             return fail(ELevelLoadErrorCode::MissingInfrastructure,
-                        TEXT("Authored level requires a space-game player controller"));
+                        TEXT("Authored level requires a player controller"));
         }
 
         if (!presentation_host_.components().is_valid()) {
@@ -183,7 +181,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
                         TEXT("Orchestrator simulation infrastructure is incomplete"));
         }
 
-        visual.emplace(*controller, level.setup.control_context);
+        visual.emplace(*controller);
     }
 
     auto loaded{FLevelLoader::load({.world = *world,
@@ -226,14 +224,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
         explosion_renderer_->submit(level.explosion_configurations, {});
         if (IsValid(player_ship) && !frame.camera) {
             visual->controller.Possess(player_ship);
-        }
-    }
-
-    if (!is_presentation_enabled()) {
-        auto* controller{Cast<ASpaceGamePlayerController>(GetWorld()->GetFirstPlayerController())};
-        if (!IsValid(controller) || !controller->activate_run_controls()) {
-            return fail(ELevelLoadErrorCode::MissingInfrastructure,
-                        TEXT("Failed to activate simulation-only run controls"));
         }
     }
 

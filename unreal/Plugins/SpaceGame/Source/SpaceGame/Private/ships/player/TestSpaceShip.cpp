@@ -78,8 +78,6 @@ void ATestSpaceShip::clear_player_frame() {
 }
 
 void ATestSpaceShip::handle_simulation_death() {
-    auto player_ship_died{MoveTemp(on_player_ship_died)};
-    player_ship_died.ExecuteIfBound();
     Destroy();
 }
 

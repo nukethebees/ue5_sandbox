@@ -22,8 +22,6 @@ namespace ioj {
 class USpaceDustComponent;
 class ATestBatchOrchestrator;
 
-DECLARE_DELEGATE(FOnPlayerShipDied);
-
 UCLASS()
 class SPACEGAME_API ATestSpaceShip : public APawn {
     GENERATED_BODY()
@@ -55,8 +53,6 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     auto is_alive() const noexcept -> bool;
 
     auto get_collision_mesh() const -> UStaticMesh const*;
-
-    FOnPlayerShipDied on_player_ship_died;
 
     /* **************************************** */
     // Presentation

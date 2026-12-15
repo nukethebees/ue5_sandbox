@@ -5,17 +5,20 @@
 #include <sbx/memory_resource.h>
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
+#include <ioj/presentation/observer_camera.h>
 #include <SpaceGame/settings/GameVideoSettings.h>
-#include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 
 #include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxCoreEngine/TransformConversion.h>
 
+#include <Camera/CameraActor.h>
 #include <Engine/Engine.h>
 #include <Engine/GameInstance.h>
 #include <Engine/GameViewportClient.h>
 #include <Engine/World.h>
+#include <GameFramework/PlayerController.h>
 #include <Kismet/GameplayStatics.h>
 #include <UnrealEngine.h>
 
@@ -53,8 +56,6 @@ void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
 void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
-    auto* const player{world ? Cast<ASpaceGamePlayerController>(world->GetFirstPlayerController())
-                             : nullptr};
     for (auto const [kind, index] : messages.order) {
         using enum host::NativeMessageKind;
         switch (kind) {
@@ -81,8 +82,11 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             }
             case Frame: {
                 auto const& frame{messages.frames[index]};
-                if (frame.frame.camera && player) {
-                    player->present_viewer_camera(*frame.frame.camera);
+                if (frame.frame.camera) {
+                    auto* const controller{world->GetFirstPlayerController()};
+                    if (auto* camera{Cast<ACameraActor>(controller->GetViewTarget())}) {
+                        camera->SetActorTransform(to_unreal(frame.frame.camera->transform));
+                    }
                 }
                 level_world_->present_level(frame.seconds, frame.frame);
                 break;

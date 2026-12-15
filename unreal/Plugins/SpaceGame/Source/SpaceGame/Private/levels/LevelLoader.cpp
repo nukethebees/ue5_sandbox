@@ -2,7 +2,6 @@
 
 #include <ioj/expected.h>
 #include <ioj/presentation/observer_camera.h>
-#include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
@@ -70,10 +69,9 @@ auto spawn_player(UWorld& world,
 }
 
 auto spawn_initial_camera(UWorld& world,
-                          ASpaceGamePlayerController& player_controller,
+                          APlayerController& player_controller,
                           presentation::ObserverCamera const& initial_camera,
-                          FLevelLoadErrors& result,
-                          levels::ControlContext const control_context) -> bool {
+                          FLevelLoadErrors& result) -> bool {
     auto const transform{to_unreal(initial_camera.transform)};
     auto* const camera{
         world.SpawnActorDeferred<ACameraActor>(ACameraActor::StaticClass(), transform)};
@@ -91,16 +89,7 @@ auto spawn_initial_camera(UWorld& world,
         return false;
     }
 
-    if (!player_controller.activate_viewer_camera(*camera, control_context, initial_camera.speed)) {
-        if (IsValid(camera)) {
-            camera->Destroy();
-        }
-        add_error(result,
-                  ELevelLoadErrorCode::MissingInfrastructure,
-                  TEXT("Failed to activate the viewer camera"));
-        return false;
-    }
-
+    player_controller.SetViewTarget(camera);
     return true;
 }
 
@@ -159,8 +148,7 @@ auto FLevelLoader::load(FLevelActorLoadRequest const& request) -> FLevelLoadResu
     }
 
     if (request.camera &&
-        !spawn_initial_camera(
-            world, visual->controller, *request.camera, errors, visual->control_context)) {
+        !spawn_initial_camera(world, visual->controller, *request.camera, errors)) {
         return result;
     }
     return {};
