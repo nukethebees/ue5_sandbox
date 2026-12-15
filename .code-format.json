@@ -13,7 +13,6 @@
     "unreal/Plugins/SandboxISMC",
     "unreal/Plugins/SandboxMaterialExprs",
     "unreal/Plugins/SandboxShaders",
-    "unreal/Plugins/SandboxUI",
     "unreal/Plugins/SpaceGame"
   ],
   "Extensions": [

@@ -16,7 +16,6 @@ pub(super) struct Arguments {
 enum Operation {
     ResaveAssets,
     GenerateScriptedLevelAssets,
-    GenerateSlateDslSmokeAsset,
     GenerateWorldSoftTargetAssets,
 }
 
@@ -65,7 +64,6 @@ pub fn run(args: Arguments) -> Result<i32, String> {
     let commandlet = match args.operation {
         Operation::ResaveAssets => "ResavePackages",
         Operation::GenerateScriptedLevelAssets => "GenerateScriptedLevelAssets",
-        Operation::GenerateSlateDslSmokeAsset => "GenerateSlateDslSmokeAsset",
         Operation::GenerateWorldSoftTargetAssets => "GenerateWorldSoftTargetAssets",
     };
     let build = args

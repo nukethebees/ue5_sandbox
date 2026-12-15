@@ -4,7 +4,7 @@ Set `UE_ROOT` to the patched source tree so the compilation database includes th
 
 ```powershell
 cmake --preset win-x64-clangcl-debug-tidy
-cmake --build out/build/win-x64-clangcl-debug/clang-tidy --target slate-generated-compile-tests sbx-mimalloc-prefix-header
+cmake --build out/build/win-x64-clangcl-debug/clang-tidy --target sbx-mimalloc-prefix-header
 coj tidy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy
 ```
 

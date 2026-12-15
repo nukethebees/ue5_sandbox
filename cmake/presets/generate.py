@@ -167,7 +167,6 @@ def make_ioj_document() -> dict[str, Any]:
             "codegen", "ioj",
             "lispb",
             "codegen-tests",
-            "slate-codegen-tests",
             "check-generated-code",
         ),
         build("generate-code", "ioj", "generate-code"),
@@ -262,8 +261,8 @@ def make_unreal_document() -> dict[str, Any]:
     game_targets = {"shipping": "ioj-game", "shipping-benchmarking": "stage"}
     document["configurePresets"] = configure_presets
     document["buildPresets"] = [
-        build("generate-worktree-code-debug-game", "debug-game-editor", "generate-code", "generate-slate-code"),
-        build("generate-worktree-code-development", "development-editor", "generate-code", "generate-slate-code"),
+        build("generate-worktree-code-debug-game", "debug-game-editor", "generate-code"),
+        build("generate-worktree-code-development", "development-editor", "generate-code"),
         *(build(name, name, game_targets.get(name, "editor")) for name in unreal_names),
         build("debug-game-unit-prerequisites", "debug-game-editor", "unreal-unit-tests"),
         build("debug-game-tool-tests-build", "debug-game-editor", "developer-tools-build"),

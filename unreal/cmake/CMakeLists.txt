@@ -1,10 +1,3 @@
-add_custom_target(unreal-generated-inputs
-  DEPENDS
-    check-generated-code
-    check-generated-slate-code
-)
-set_property(TARGET unreal-generated-inputs PROPERTY FOLDER "Sandbox/Unreal/Dependencies")
-
 add_unreal_target(editor SandboxEditor)
 if(UE_CONFIGURATION STREQUAL "Development")
   set(game_binary_name "${IOJ_GAME_TARGET}")
@@ -16,7 +9,7 @@ set(game_import_library "${game_binary_directory}/${game_binary_name}.lib")
 set(IOJ_GAME_DLL_NAME "${game_binary_name}.dll")
 set(game_dll "${game_binary_directory}/${IOJ_GAME_DLL_NAME}")
 add_unreal_target(game ${IOJ_GAME_TARGET} BYPRODUCTS "${game_import_library}" "${game_dll}")
-add_dependencies(editor ioj unreal-generated-inputs)
+add_dependencies(editor ioj check-generated-code)
 add_dependencies(game ioj check-generated-code)
 set_property(TARGET editor PROPERTY FOLDER "Sandbox/Unreal/Build")
 set_property(TARGET game PROPERTY FOLDER "Sandbox/Unreal/Build")

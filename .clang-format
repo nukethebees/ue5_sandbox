@@ -61,9 +61,6 @@ MainIncludeChar: Any
 # libraries, external libraries/platform headers, then the standard library.
 # Match paths, not quote style: first-party headers also use angle brackets.
 IncludeCategories:
-  # Slate expansions require their widget definitions to be included first.
-  - Regex: '\.slate\.generated\.h[">]$'
-    Priority: 99
   # UHT includes are bare filenames and must come last. Qualified LispB
   # generated headers are ordinary project dependencies.
   - Regex: '^"[^/"]+\.generated\.h"$'
@@ -71,7 +68,7 @@ IncludeCategories:
   - Regex: '^["<](ioj/|SpaceGame[^/]*[/\.]|ShooterGame[^/]*/|Sandbox(GameShared|Editor|Tests)?/)'
     Priority: 1
     CaseSensitive: true
-  - Regex: '^["<](sandbox/|sbx/|codegen/|lispb/|kernel_codegen/|slate_codegen/|Sandbox(Core|CoreEngine|UI|UIExamples|Shaders|Celestials)/|Sbx(ShadersExperiments|UIExperiments)/)'
+  - Regex: '^["<](sandbox/|sbx/|codegen/|lispb/|kernel_codegen/|Sandbox(Core|CoreEngine|Shaders|Celestials)/|SbxShadersExperiments/)'
     Priority: 2
     CaseSensitive: true
   # Winsock2 precedes Windows.h, which precedes SDK extensions such as sddl.h.

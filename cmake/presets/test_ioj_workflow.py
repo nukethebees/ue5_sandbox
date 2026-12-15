@@ -389,7 +389,7 @@ cmake_language(DEFER CALL check_simulation_policy)
             entries = json.loads((build_directory / "compile_commands.json").read_text())
             for target, first_party_cpp in (
                 ("ioj", True), ("ioj-app-input-tests", True),
-                ("ioj-ismc-highway-avx2", True), ("slate-generated-compile-tests", True),
+                ("ioj-ismc-highway-avx2", True),
                 ("sandbox-s7-third-party", True), ("gtest", False), ("ioj-mimalloc-prefix-probe", False),
                 ("ioj-mimalloc-implementation", False),
                 ("policy-c-consumer", False), ("policy-consumer", False),

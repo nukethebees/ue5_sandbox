@@ -66,8 +66,7 @@ full = os.environ['EXPECTED_SCOPE'] == 'ioj'
 for sep in ('/', '\\'):
     def selected(relative):
         return pattern.search(f'{ioj}/{relative}'.replace('/', sep)) is not None
-    for path in ('lispb/src/a.cpp', 'lispb/slate/tests/compile/main.cpp'):
-        assert selected(path), path
+    assert selected('lispb/src/a.cpp')
     for path in ('core_extra/a.cpp', 'lispb_extra/a.cpp', 'app/main.cpp',
                  'core/src/generated/example.cpp', 's7/third_party/s7_sandbox.cpp'):
         assert selected(path) == full, path
