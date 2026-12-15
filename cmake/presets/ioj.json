@@ -355,7 +355,7 @@
           "label": "^ioj-simulation$"
         },
         "exclude": {
-          "label": "soak|compile-contract"
+          "label": "soak"
         }
       }
     },

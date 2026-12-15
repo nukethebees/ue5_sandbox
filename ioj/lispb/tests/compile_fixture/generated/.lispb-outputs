@@ -18,7 +18,6 @@ ReaderDependency_reader.h	cpp-compile-fixture reader_dependency_fixture	cpp-comp
 Records.h	cpp-compile-fixture records_fixture	cpp-compile-fixture
 Records_reader.h	cpp-compile-fixture records_fixture	cpp-compile-fixture
 ReferenceFacade.h	cpp-compile-fixture reference_facade_fixture	cpp-compile-fixture
-RestrictionRows.h	cpp-compile-fixture restriction_fixture	cpp-compile-fixture
 ScalarValues.h	cpp-compile-fixture scalar_fixture	cpp-compile-fixture
 SignatureDefinitions.cpp	cpp-compile-fixture signature_definitions	cpp-compile-fixture
 SignatureDefinitions.h	cpp-compile-fixture signature_definitions	cpp-compile-fixture
@@ -29,5 +28,3 @@ SignatureSecond.h	cpp-compile-fixture signature_second	cpp-compile-fixture
 SourceFacade.cpp	cpp-compile-fixture source_facade_fixture	cpp-compile-fixture
 SourceFacade.h	cpp-compile-fixture source_facade_fixture	cpp-compile-fixture
 UnifiedPacked.h	cpp-compile-fixture unified_packed_fixture	cpp-compile-fixture
-UnsupportedReader.h	cpp-compile-fixture unsupported_reader_fixture	cpp-compile-fixture
-UnsupportedReader_reader.h	cpp-compile-fixture unsupported_reader_fixture	cpp-compile-fixture

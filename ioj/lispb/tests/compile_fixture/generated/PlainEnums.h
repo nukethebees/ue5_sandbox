@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/enum_formatter.h"
 #include "ioj/enum_strings.h"
 #include "ioj/min_max.h"
 #include "ioj/parse_enum.h"
@@ -164,25 +163,11 @@ inline constexpr auto enum_strings<codegen_compile_fixture::EPlainFixture, Displ
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EPlainFixture, Serialized>{
     PackedStrings{"first\000readable_name", std::array<std::uint8_t, 3>{0, 6, 20}}};
-} // namespace ioj
-namespace std {
-template <>
-struct formatter<::codegen_compile_fixture::EPlainFixture>
-    : ioj::EnumFormatter<::codegen_compile_fixture::EPlainFixture> {};
-} // namespace std
 
-namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::ENameOnlyFixture, Name>{
     PackedStrings{"First\000Second", std::array<std::uint8_t, 3>{0, 6, 13}}};
-} // namespace ioj
-namespace std {
-template <>
-struct formatter<::codegen_compile_fixture::ENameOnlyFixture>
-    : ioj::EnumFormatter<::codegen_compile_fixture::ENameOnlyFixture> {};
-} // namespace std
 
-namespace ioj {
 template <>
 inline constexpr auto enum_strings<codegen_compile_fixture::EReorderedFixture, Name>{
     PackedStrings{"First\000Second\000Later", std::array<std::uint8_t, 4>{0, 6, 13, 19}}};
