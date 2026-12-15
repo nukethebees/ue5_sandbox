@@ -224,6 +224,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
             IsValid(player_ship)
                 ? TOptional<FPlayerPresentationResources>{player_ship->get_presentation_resources()}
                 : NullOpt,
+            level.setup.control_context,
             audio->facade(),
             level.static_bounds,
             level.radii,

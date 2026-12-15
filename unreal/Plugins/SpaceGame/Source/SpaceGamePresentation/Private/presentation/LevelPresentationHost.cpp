@@ -62,6 +62,7 @@ void FLevelPresentationHost::configure_collision_grid(
 
 void FLevelPresentationHost::initialise(FLevelVisualConfig config,
                                         TOptional<FPlayerPresentationResources> player,
+                                        levels::ControlContext context,
                                         FGameAudioFacade audio,
                                         presentation::world_aabbs::ConstView static_bounds,
                                         sim::EntityTypeRadii const& radii,
@@ -82,16 +83,12 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame, audio);
     components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
-    hud_manager_.initialise(frame.agents,
-                            frame.hud,
-                            frame.player,
-                            radii,
-                            presentation_->config,
-                            components_.soft_targets);
+    overlay_.initialise(radii, presentation_->config, components_.soft_targets, context);
+    overlay_.update(components_.soft_targets, frame, 0.f);
 }
 
 void FLevelPresentationHost::reset() {
-    hud_manager_.deactivate();
+    overlay_ = {};
     presentation_.Reset();
 
     check(components_.is_valid());
@@ -115,7 +112,7 @@ void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame cons
     }
 
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
-    hud_manager_.advance(dt, frame.agents, frame.hud, frame.player);
+    overlay_.update(components_.soft_targets, frame, static_cast<float>(dt));
     if (!frame.events.ticks.empty()) {
         update_instances(*components_.mines, frame.mine_locations);
         update_instances(*components_.missiles, frame.missile_locations, frame.missile_directions);

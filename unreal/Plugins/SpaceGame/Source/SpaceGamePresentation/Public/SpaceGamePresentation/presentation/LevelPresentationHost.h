@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/presentation/level_init.h>
-#include <SpaceGamePresentation/presentation/HUDManager.h>
+#include <SpaceGamePresentation/presentation/EntityOverlayPresentation.h>
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 #include <SpaceGamePresentation/simulation/CollisionGridVisualizationComponent.h>
 
@@ -20,6 +20,7 @@ class SPACEGAMEPRESENTATION_API FLevelPresentationHost {
     void configure_collision_grid(TOptional<FCollisionGridVisualizationSettings> settings);
     void initialise(FLevelVisualConfig config,
                     TOptional<FPlayerPresentationResources> player,
+                    levels::ControlContext context,
                     FGameAudioFacade audio,
                     presentation::world_aabbs::ConstView static_bounds,
                     sim::EntityTypeRadii const& radii,
@@ -28,11 +29,13 @@ class SPACEGAMEPRESENTATION_API FLevelPresentationHost {
     void tick(double dt, presentation::LevelFrame const& frame);
 
     auto components() const -> FLevelPresentationComponents const& { return components_; }
-    auto get_hud_manager() -> FHUDManager& { return hud_manager_; }
+    void draw_overlay(FCanvas& canvas, TObjectPtr<UTextureRenderTarget2D>& output) const {
+        overlay_.draw(canvas, output);
+    }
 
   private:
     FLevelPresentationComponents components_;
-    FHUDManager hud_manager_;
+    FEntityOverlayPresentation overlay_;
     TOptional<FLevelPresentation> presentation_;
 };
 

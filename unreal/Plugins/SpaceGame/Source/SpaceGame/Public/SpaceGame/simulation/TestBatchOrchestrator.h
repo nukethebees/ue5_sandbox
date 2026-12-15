@@ -68,7 +68,9 @@ class SPACEGAME_API ATestBatchOrchestrator : public AActor {
     /* **************************************** */
     // Events, results, and presentation
     /* **************************************** */
-    auto get_hud_manager() noexcept -> FHUDManager& { return presentation_host_.get_hud_manager(); }
+    void draw_overlay(FCanvas& canvas, TObjectPtr<UTextureRenderTarget2D>& output) const {
+        presentation_host_.draw_overlay(canvas, output);
+    }
   protected:
     /* **************************************** */
     // Actor lifecycle
