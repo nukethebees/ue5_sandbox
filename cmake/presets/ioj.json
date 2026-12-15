@@ -293,7 +293,6 @@
       "targets": [
         "lispb",
         "codegen-tests",
-        "slate-codegen-tests",
         "check-generated-code"
       ]
     },

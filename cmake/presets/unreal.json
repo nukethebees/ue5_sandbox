@@ -86,16 +86,14 @@
       "name": "generate-worktree-code-debug-game",
       "configurePreset": "debug-game-editor",
       "targets": [
-        "generate-code",
-        "generate-slate-code"
+        "generate-code"
       ]
     },
     {
       "name": "generate-worktree-code-development",
       "configurePreset": "development-editor",
       "targets": [
-        "generate-code",
-        "generate-slate-code"
+        "generate-code"
       ]
     },
     {

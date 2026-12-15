@@ -11,26 +11,6 @@
 #include <cstdint>
 
 namespace ioj::host {
-using MenuKeyEventKindUnderlying = std::uint8_t;
-
-// Logical bit width: 2.
-enum class MenuKeyEventKind : MenuKeyEventKindUnderlying {
-    Released,
-    Pressed,
-    Repeated,
-};
-
-} // namespace ioj::host
-
-namespace ioj {
-template <>
-inline constexpr MinMax<host::MenuKeyEventKind> enum_range<host::MenuKeyEventKind>{
-    host::MenuKeyEventKind::Released,
-    host::MenuKeyEventKind::Repeated,
-};
-} // namespace ioj
-
-namespace ioj::host {
 using PlayerActionUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
@@ -50,28 +30,6 @@ template <>
 inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
     host::PlayerAction::OpenPause,
     host::PlayerAction::EndBenchmark,
-};
-} // namespace ioj
-
-namespace ioj::host {
-using PointerActionUnderlying = std::uint8_t;
-
-// Logical bit width: 3.
-enum class PointerAction : PointerActionUnderlying {
-    Move,
-    Down,
-    Up,
-    DoubleClick,
-    Wheel,
-};
-
-} // namespace ioj::host
-
-namespace ioj {
-template <>
-inline constexpr MinMax<host::PointerAction> enum_range<host::PointerAction>{
-    host::PointerAction::Move,
-    host::PointerAction::Wheel,
 };
 } // namespace ioj
 
@@ -162,26 +120,6 @@ inline constexpr MinMax<host::PauseMenuItem> enum_range<host::PauseMenuItem>{
     host::PauseMenuItem::Resume,
     host::PauseMenuItem::Quit,
 };
-} // namespace ioj
-
-namespace ioj::host {
-using PauseWidgetEventKindUnderlying = std::uint8_t;
-
-// Logical bit width: 2.
-enum class PauseWidgetEventKind : PauseWidgetEventKindUnderlying {
-    Select,
-    Activate,
-    ContentFocused,
-};
-
-} // namespace ioj::host
-
-namespace ioj {
-template <>
-inline constexpr MinMax<host::PauseWidgetEventKind> enum_range<host::PauseWidgetEventKind>{
-    host::PauseWidgetEventKind::Select,
-    host::PauseWidgetEventKind::ContentFocused,
-};
 
 template <>
 struct EnumTraits<host::PlayerAction> {
@@ -196,17 +134,6 @@ struct EnumTraits<host::PlayerAction> {
 };
 
 template <>
-struct EnumTraits<host::PointerAction> {
-    static constexpr std::array values{
-        host::PointerAction::Move,
-        host::PointerAction::Down,
-        host::PointerAction::Up,
-        host::PointerAction::DoubleClick,
-        host::PointerAction::Wheel,
-    };
-};
-
-template <>
 struct EnumTraits<host::PauseMenuItem> {
     static constexpr std::array values{
         host::PauseMenuItem::Resume,
@@ -214,15 +141,6 @@ struct EnumTraits<host::PauseMenuItem> {
         host::PauseMenuItem::Controls,
         host::PauseMenuItem::LevelSelect,
         host::PauseMenuItem::Quit,
-    };
-};
-
-template <>
-struct EnumTraits<host::PauseWidgetEventKind> {
-    static constexpr std::array values{
-        host::PauseWidgetEventKind::Select,
-        host::PauseWidgetEventKind::Activate,
-        host::PauseWidgetEventKind::ContentFocused,
     };
 };
 

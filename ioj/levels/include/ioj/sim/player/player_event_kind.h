@@ -10,11 +10,10 @@
 namespace ioj::sim::player {
 using PlayerEventKindUnderlying = std::uint8_t;
 
-// Logical bit width: 2.
+// Logical bit width: 1.
 enum class PlayerEventKind : PlayerEventKindUnderlying {
     BoostStarted,
     BoostStopped,
-    ShotFired,
 };
 
 } // namespace ioj::sim::player
@@ -23,6 +22,6 @@ namespace ioj {
 template <>
 inline constexpr MinMax<sim::player::PlayerEventKind> enum_range<sim::player::PlayerEventKind>{
     sim::player::PlayerEventKind::BoostStarted,
-    sim::player::PlayerEventKind::ShotFired,
+    sim::player::PlayerEventKind::BoostStopped,
 };
 } // namespace ioj

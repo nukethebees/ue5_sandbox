@@ -35,7 +35,6 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     export_names,
     schema_module,
     settings_module,
-    widget_class,
     include,
     project,
     rest,
@@ -204,17 +203,7 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     shared,
     keyboard_mouse,
     controller,
-    callback,
-    existing,
     function,
-    vbox,
-    hbox,
-    fill,
-    params,
-    weight,
-    padding,
-    halign,
-    valign,
     parameter,
     class_ = 320,
     const_ref,
@@ -239,13 +228,7 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     pointer,
     reference,
     module_,
-    loc,
     method,
-    left,
-    right,
-    top,
-    bottom,
-    center,
     line_length,
     indent_width,
     true_,
@@ -300,9 +283,6 @@ using ioj::to_serialized_string;
                     if (value == "let") {
                         return LanguageKeyword::let_binding;
                     }
-                    if (value == "loc") {
-                        return LanguageKeyword::loc;
-                    }
                     return std::nullopt;
                 }
                 case 'm': {
@@ -317,9 +297,6 @@ using ioj::to_serialized_string;
                 case 't': {
                     if (value == "tag") {
                         return LanguageKeyword::tag;
-                    }
-                    if (value == "top") {
-                        return LanguageKeyword::top;
                     }
                     return std::nullopt;
                 }
@@ -360,24 +337,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'f': {
-                    if (value == "fill") {
-                        return LanguageKeyword::fill;
-                    }
-                    return std::nullopt;
-                }
-                case 'h': {
-                    if (value == "hbox") {
-                        return LanguageKeyword::hbox;
-                    }
-                    return std::nullopt;
-                }
-                case 'l': {
-                    if (value == "left") {
-                        return LanguageKeyword::left;
-                    }
-                    return std::nullopt;
-                }
                 case 'n': {
                     if (value == "none") {
                         return LanguageKeyword::none;
@@ -408,12 +367,6 @@ using ioj::to_serialized_string;
                 case 'u': {
                     if (value == "unit") {
                         return LanguageKeyword::unit;
-                    }
-                    return std::nullopt;
-                }
-                case 'v': {
-                    if (value == "vbox") {
-                        return LanguageKeyword::vbox;
                     }
                     return std::nullopt;
                 }
@@ -472,12 +425,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'r': {
-                    if (value == "right") {
-                        return LanguageKeyword::right;
-                    }
-                    return std::nullopt;
-                }
                 case 't': {
                     if (value == "types") {
                         return LanguageKeyword::types;
@@ -497,21 +444,12 @@ using ioj::to_serialized_string;
         }
         case 6ULL: {
             switch (static_cast<unsigned char>(value[0ULL])) {
-                case 'b': {
-                    if (value == "bottom") {
-                        return LanguageKeyword::bottom;
-                    }
-                    return std::nullopt;
-                }
                 case 'c': {
                     if (value == "choice") {
                         return LanguageKeyword::choice;
                     }
                     if (value == "custom") {
                         return LanguageKeyword::custom;
-                    }
-                    if (value == "center") {
-                        return LanguageKeyword::center;
                     }
                     return std::nullopt;
                 }
@@ -554,9 +492,6 @@ using ioj::to_serialized_string;
                 case 'h': {
                     if (value == "header") {
                         return LanguageKeyword::header;
-                    }
-                    if (value == "halign") {
-                        return LanguageKeyword::halign;
                     }
                     return std::nullopt;
                 }
@@ -605,9 +540,6 @@ using ioj::to_serialized_string;
                 case 'p': {
                     if (value == "packed") {
                         return LanguageKeyword::packed;
-                    }
-                    if (value == "params") {
-                        return LanguageKeyword::params;
                     }
                     if (value == "public") {
                         return LanguageKeyword::public_;
@@ -687,18 +619,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'v': {
-                    if (value == "valign") {
-                        return LanguageKeyword::valign;
-                    }
-                    return std::nullopt;
-                }
-                case 'w': {
-                    if (value == "weight") {
-                        return LanguageKeyword::weight;
-                    }
-                    return std::nullopt;
-                }
                 default: {
                     return std::nullopt;
                 }
@@ -761,35 +681,19 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'p': {
-                    switch (static_cast<unsigned char>(value[1ULL])) {
-                        case 'a': {
-                            if (value == "pass-by") {
-                                return LanguageKeyword::pass_by;
-                            }
-                            if (value == "padding") {
-                                return LanguageKeyword::padding;
-                            }
-                            return std::nullopt;
-                        }
-                        case 'o': {
-                            if (value == "pointer") {
-                                return LanguageKeyword::pointer;
-                            }
-                            return std::nullopt;
-                        }
-                        case 'r': {
-                            if (value == "prelude") {
-                                return LanguageKeyword::prelude;
-                            }
-                            if (value == "private") {
-                                return LanguageKeyword::private_;
-                            }
-                            return std::nullopt;
-                        }
-                        default: {
-                            return std::nullopt;
-                        }
+                    if (value == "pass-by") {
+                        return LanguageKeyword::pass_by;
                     }
+                    if (value == "prelude") {
+                        return LanguageKeyword::prelude;
+                    }
+                    if (value == "private") {
+                        return LanguageKeyword::private_;
+                    }
+                    if (value == "pointer") {
+                        return LanguageKeyword::pointer;
+                    }
+                    return std::nullopt;
                 }
                 case 's': {
                     if (value == "s7-name") {
@@ -838,9 +742,6 @@ using ioj::to_serialized_string;
                     if (value == "category") {
                         return LanguageKeyword::category;
                     }
-                    if (value == "callback") {
-                        return LanguageKeyword::callback;
-                    }
                     return std::nullopt;
                 }
                 case 'd': {
@@ -858,9 +759,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "elements") {
                         return LanguageKeyword::elements;
-                    }
-                    if (value == "existing") {
-                        return LanguageKeyword::existing;
                     }
                     return std::nullopt;
                 }
@@ -1213,12 +1111,6 @@ using ioj::to_serialized_string;
                     }
                     return std::nullopt;
                 }
-                case 'w': {
-                    if (value == "widget-class") {
-                        return LanguageKeyword::widget_class;
-                    }
-                    return std::nullopt;
-                }
                 default: {
                     return std::nullopt;
                 }
@@ -1529,7 +1421,7 @@ using ioj::to_serialized_string;
     }
 }
 
-inline constexpr std::array<LanguageKeyword, 22ULL> language_keyword_reserved_macro_name_values{
+inline constexpr std::array<LanguageKeyword, 21ULL> language_keyword_reserved_macro_name_values{
     LanguageKeyword::add,           LanguageKeyword::subtract,
     LanguageKeyword::multiply,      LanguageKeyword::divide,
     LanguageKeyword::quote,         LanguageKeyword::quasiquote,
@@ -1539,8 +1431,8 @@ inline constexpr std::array<LanguageKeyword, 22ULL> language_keyword_reserved_ma
     LanguageKeyword::definition,    LanguageKeyword::macro,
     LanguageKeyword::import_names,  LanguageKeyword::export_names,
     LanguageKeyword::schema_module, LanguageKeyword::settings_module,
-    LanguageKeyword::widget_class,  LanguageKeyword::include,
-    LanguageKeyword::project,       LanguageKeyword::rest,
+    LanguageKeyword::include,       LanguageKeyword::project,
+    LanguageKeyword::rest,
 };
 
 [[nodiscard]] constexpr auto is_reserved_macro_name(LanguageKeyword const value) noexcept -> bool {
@@ -1577,33 +1469,15 @@ inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_file_form_va
     return value >= LanguageKeyword::definition && value <= LanguageKeyword::export_names;
 }
 
-inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_declaration_form_values{
+inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_declaration_form_values{
     LanguageKeyword::schema_module,
     LanguageKeyword::settings_module,
-    LanguageKeyword::widget_class,
     LanguageKeyword::type,
 };
 
 [[nodiscard]] constexpr auto is_declaration_form(LanguageKeyword const value) noexcept -> bool {
-    return (value >= LanguageKeyword::schema_module && value <= LanguageKeyword::widget_class) ||
+    return (value >= LanguageKeyword::schema_module && value <= LanguageKeyword::settings_module) ||
            value == LanguageKeyword::type;
-}
-
-inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_slate_structural_form_values{
-    LanguageKeyword::widget_class,
-    LanguageKeyword::auto_,
-    LanguageKeyword::existing,
-    LanguageKeyword::function,
-    LanguageKeyword::vbox,
-    LanguageKeyword::hbox,
-    LanguageKeyword::fill,
-    LanguageKeyword::params,
-};
-
-[[nodiscard]] constexpr auto is_slate_structural_form(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::widget_class || value == LanguageKeyword::auto_ ||
-           (value >= LanguageKeyword::existing && value <= LanguageKeyword::params);
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_project_properties_values{
@@ -1674,17 +1548,6 @@ inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_schema_layou
 
 [[nodiscard]] constexpr auto is_schema_layout(LanguageKeyword const value) noexcept -> bool {
     return value >= LanguageKeyword::native && value <= LanguageKeyword::packed;
-}
-
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_slate_parameter_role_values{
-    LanguageKeyword::value,
-    LanguageKeyword::callback,
-    LanguageKeyword::existing,
-};
-
-[[nodiscard]] constexpr auto is_slate_parameter_role(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::value ||
-           (value >= LanguageKeyword::callback && value <= LanguageKeyword::existing);
 }
 
 inline constexpr std::array<LanguageKeyword, 2ULL> language_keyword_cpp_parameter_passing_values{
@@ -2484,17 +2347,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_setti
     return value >= LanguageKeyword::shared && value <= LanguageKeyword::controller;
 }
 
-inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_slate_value_form_values{
-    LanguageKeyword::callback,
-    LanguageKeyword::loc,
-    LanguageKeyword::method,
-};
-
-[[nodiscard]] constexpr auto is_slate_value_form(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::callback ||
-           (value >= LanguageKeyword::loc && value <= LanguageKeyword::method);
-}
-
 inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_schema_soa_declarations_values{
     LanguageKeyword::function,
     LanguageKeyword::member,
@@ -2506,45 +2358,6 @@ inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_schema_soa_d
     -> bool {
     return value == LanguageKeyword::function ||
            (value >= LanguageKeyword::member && value <= LanguageKeyword::mutable_view_function);
-}
-
-inline constexpr std::array<LanguageKeyword, 4ULL>
-    language_keyword_slate_horizontal_alignment_values{
-        LanguageKeyword::fill,
-        LanguageKeyword::left,
-        LanguageKeyword::right,
-        LanguageKeyword::center,
-};
-
-[[nodiscard]] constexpr auto is_slate_horizontal_alignment(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::fill ||
-           (value >= LanguageKeyword::left && value <= LanguageKeyword::right) ||
-           value == LanguageKeyword::center;
-}
-
-inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_slate_vertical_alignment_values{
-    LanguageKeyword::fill,
-    LanguageKeyword::top,
-    LanguageKeyword::bottom,
-    LanguageKeyword::center,
-};
-
-[[nodiscard]] constexpr auto is_slate_vertical_alignment(LanguageKeyword const value) noexcept
-    -> bool {
-    return value == LanguageKeyword::fill ||
-           (value >= LanguageKeyword::top && value <= LanguageKeyword::center);
-}
-
-inline constexpr std::array<LanguageKeyword, 4ULL> language_keyword_slate_slot_option_values{
-    LanguageKeyword::weight,
-    LanguageKeyword::padding,
-    LanguageKeyword::halign,
-    LanguageKeyword::valign,
-};
-
-[[nodiscard]] constexpr auto is_slate_slot_option(LanguageKeyword const value) noexcept -> bool {
-    return value >= LanguageKeyword::weight && value <= LanguageKeyword::valign;
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
@@ -2690,7 +2503,6 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::export_names,
             lispb::LanguageKeyword::schema_module,
             lispb::LanguageKeyword::settings_module,
-            lispb::LanguageKeyword::widget_class,
             lispb::LanguageKeyword::include,
             lispb::LanguageKeyword::project,
             lispb::LanguageKeyword::rest,
@@ -2859,17 +2671,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::shared,
             lispb::LanguageKeyword::keyboard_mouse,
             lispb::LanguageKeyword::controller,
-            lispb::LanguageKeyword::callback,
-            lispb::LanguageKeyword::existing,
             lispb::LanguageKeyword::function,
-            lispb::LanguageKeyword::vbox,
-            lispb::LanguageKeyword::hbox,
-            lispb::LanguageKeyword::fill,
-            lispb::LanguageKeyword::params,
-            lispb::LanguageKeyword::weight,
-            lispb::LanguageKeyword::padding,
-            lispb::LanguageKeyword::halign,
-            lispb::LanguageKeyword::valign,
             lispb::LanguageKeyword::parameter,
             lispb::LanguageKeyword::class_,
             lispb::LanguageKeyword::const_ref,
@@ -2894,13 +2696,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::pointer,
             lispb::LanguageKeyword::reference,
             lispb::LanguageKeyword::module_,
-            lispb::LanguageKeyword::loc,
             lispb::LanguageKeyword::method,
-            lispb::LanguageKeyword::left,
-            lispb::LanguageKeyword::right,
-            lispb::LanguageKeyword::top,
-            lispb::LanguageKeyword::bottom,
-            lispb::LanguageKeyword::center,
             lispb::LanguageKeyword::line_length,
             lispb::LanguageKeyword::indent_width,
             lispb::LanguageKeyword::true_,
@@ -2909,8 +2705,8 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
         PackedStrings{
             "+\000-\000*\000/\000quote\000quasiquote\000unquote\000unquote-splicing\000let\000for/"
             "list\000splice\000gensym\000define\000defmacro\000import\000export\000schema\000settin"
-            "gs-module\000widget-class\000include\000lispb-project\000&rest\000project-"
-            "path\000language-version\000project-root\000types\000imports\000output-"
+            "gs-module\000include\000lispb-project\000&rest\000project-path\000language-"
+            "version\000project-root\000types\000imports\000output-"
             "root\000artifact\000enum\000integer-scalar\000record\000struct\000facade\000tagged-"
             "union\000native\000packed\000value\000reserved\000array\000nested\000ieee754-"
             "binary16\000ieee754-binary32\000ieee754-"
@@ -2943,32 +2739,29 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "serialized\000traits\000formatter\000cycle-next\000cycle-"
             "previous\000elements\000bytes\000little\000big\000lsb-first\000msb-"
             "first\000shared\000keyboard-"
-            "mouse\000controller\000callback\000existing\000function\000vbox\000hbox\000fill\000par"
-            "ams\000weight\000padding\000halign\000valign\000parameter\000class\000const-"
+            "mouse\000controller\000function\000parameter\000class\000const-"
             "ref\000public\000protected\000private\000type\000type-ref\000member\000view-"
             "function\000mutable-view-"
             "function\000projections\000cpp\000s7\000relation\000control\000setting\000group\000cod"
-            "e\000integer\000floating-"
-            "point\000pointer\000reference\000module\000loc\000method\000left\000right\000top\000bo"
-            "ttom\000center\000line-length\000indent-width\000true\000false",
-            std::array<std::uint16_t, 234>{
+            "e\000integer\000floating-point\000pointer\000reference\000module\000method\000line-"
+            "length\000indent-width\000true\000false",
+            std::array<std::uint16_t, 217>{
                 0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
-                93,   100,  107,  114,  130,  143,  151,  165,  171,  184,  201,  214,  220,  228,
-                240,  249,  254,  269,  276,  283,  290,  303,  310,  317,  323,  332,  338,  345,
-                362,  379,  396,  403,  408,  417,  427,  434,  441,  453,  467,  474,  485,  494,
-                506,  520,  529,  539,  549,  560,  571,  586,  608,  620,  630,  640,  645,  650,
-                661,  670,  675,  689,  700,  720,  726,  736,  754,  760,  771,  779,  800,  822,
-                835,  842,  854,  867,  878,  898,  921,  939,  955,  972,  988,  1004, 1011, 1024,
-                1031, 1043, 1051, 1070, 1089, 1108, 1130, 1137, 1152, 1160, 1170, 1182, 1189, 1204,
-                1218, 1225, 1237, 1253, 1264, 1268, 1276, 1290, 1294, 1302, 1312, 1323, 1333, 1342,
-                1351, 1363, 1371, 1388, 1396, 1405, 1413, 1422, 1431, 1440, 1455, 1471, 1482, 1493,
-                1501, 1515, 1534, 1541, 1550, 1566, 1573, 1582, 1589, 1594, 1602, 1609, 1613, 1625,
-                1640, 1654, 1674, 1682, 1703, 1708, 1727, 1738, 1762, 1767, 1774, 1792, 1801, 1808,
-                1817, 1822, 1830, 1840, 1858, 1879, 1900, 1907, 1917, 1928, 1943, 1952, 1958, 1965,
-                1969, 1979, 1989, 1996, 2011, 2022, 2031, 2040, 2049, 2054, 2059, 2064, 2071, 2078,
-                2086, 2093, 2100, 2110, 2116, 2126, 2133, 2143, 2151, 2156, 2165, 2172, 2186, 2208,
-                2220, 2224, 2227, 2236, 2244, 2252, 2258, 2263, 2271, 2286, 2294, 2304, 2311, 2315,
-                2322, 2327, 2333, 2337, 2344, 2351, 2363, 2376, 2381, 2387},
+                93,   100,  107,  114,  130,  138,  152,  158,  171,  188,  201,  207,  215,  227,
+                236,  241,  256,  263,  270,  277,  290,  297,  304,  310,  319,  325,  332,  349,
+                366,  383,  390,  395,  404,  414,  421,  428,  440,  454,  461,  472,  481,  493,
+                507,  516,  526,  536,  547,  558,  573,  595,  607,  617,  627,  632,  637,  648,
+                657,  662,  676,  687,  707,  713,  723,  741,  747,  758,  766,  787,  809,  822,
+                829,  841,  854,  865,  885,  908,  926,  942,  959,  975,  991,  998,  1011, 1018,
+                1030, 1038, 1057, 1076, 1095, 1117, 1124, 1139, 1147, 1157, 1169, 1176, 1191, 1205,
+                1212, 1224, 1240, 1251, 1255, 1263, 1277, 1281, 1289, 1299, 1310, 1320, 1329, 1338,
+                1350, 1358, 1375, 1383, 1392, 1400, 1409, 1418, 1427, 1442, 1458, 1469, 1480, 1488,
+                1502, 1521, 1528, 1537, 1553, 1560, 1569, 1576, 1581, 1589, 1596, 1600, 1612, 1627,
+                1641, 1661, 1669, 1690, 1695, 1714, 1725, 1749, 1754, 1761, 1779, 1788, 1795, 1804,
+                1809, 1817, 1827, 1845, 1866, 1887, 1894, 1904, 1915, 1930, 1939, 1945, 1952, 1956,
+                1966, 1976, 1983, 1998, 2009, 2018, 2028, 2034, 2044, 2051, 2061, 2069, 2074, 2083,
+                2090, 2104, 2126, 2138, 2142, 2145, 2154, 2162, 2170, 2176, 2181, 2189, 2204, 2212,
+                2222, 2229, 2236, 2248, 2261, 2266, 2272},
         },
     },
 };

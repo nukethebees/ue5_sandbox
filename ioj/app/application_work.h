@@ -30,8 +30,6 @@ enum class ApplicationError : ApplicationErrorUnderlying {
     TickEngine,
     ShutdownEngine,
     CriticalEngineFailure,
-    PresentMainMenu,
-    PresentPause,
     LoadCatalog,
     LoadLevel,
     InitializeLevel,
@@ -392,12 +390,11 @@ template <>
 inline constexpr auto enum_strings<ApplicationError, Name>{
     PackedStrings{
         "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchro"
-        "nizeViewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000Pr"
-        "esentMainMenu\000PresentPause\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLev"
-        "elWorld\000AwaitReadiness\000ApplySettings\000SaveSettings\000SaveProfile\000SaveScore\000"
-        "UnexpectedException",
-        std::array<std::uint16_t, 23>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148, 164,
-                                      177, 189, 199, 215, 233, 248, 262, 275, 287, 297, 317},
+        "nizeViewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000Lo"
+        "adCatalog\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000ApplyS"
+        "ettings\000SaveSettings\000SaveProfile\000SaveScore\000UnexpectedException",
+        std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
+                                      160, 170, 186, 204, 219, 233, 246, 258, 268, 288},
     },
 };
 } // namespace ioj
