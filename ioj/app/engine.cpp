@@ -17,11 +17,12 @@ auto engine_arguments(std::filesystem::path const& project_directory,
                       LaunchDisplayMode mode,
                       std::filesystem::path const& user_directory) -> std::wstring {
     auto const project{paths::project_file(project_directory)};
-    auto arguments{std::format(L"\"{}\" /SpaceGame/Levels/MainMenu -game -windowed -NoGamepad",
-                               project.native())};
+    auto arguments{
+        std::format(L"\"{}\" /SpaceGame/Levels/MainMenu -game -windowed -NoGamepad -nosound",
+                    project.native())};
 
     if (mode == LaunchDisplayMode::Headless) {
-        arguments += L" -RenderOffScreen -nullrhi -nosound -nosplash -unattended";
+        arguments += L" -RenderOffScreen -nullrhi -nosplash -unattended";
     } else {
         arguments += L" -UELibraryWindowActivation";
     }
