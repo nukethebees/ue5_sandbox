@@ -8,10 +8,7 @@ use std::{
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-const MAPS: [&str; 2] = [
-    "/SpaceGame/Levels/MainMenu",
-    "/SpaceGame/Levels/GameRuntime",
-];
+const MAPS: [&str; 1] = ["/SpaceGame/Levels/GameRuntime"];
 
 const ASSET_DIRECTORIES: [&str; 4] = [
     "Plugins/SpaceGame/Content/UI",

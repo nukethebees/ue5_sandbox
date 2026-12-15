@@ -95,13 +95,6 @@ foreach(target IN ITEMS launch-editor debug-editor)
   )
 endforeach()
 
-add_custom_target(run-staged
-  COMMAND "${IOJ_GAME_STAGE_EXECUTABLE}"
-  WORKING_DIRECTORY "${IOJ_GAME_STAGE_DIRECTORY}"
-  USES_TERMINAL
-  VERBATIM
-)
-
 set(IOJ_UNIT_AUTOMATION_FILTERS
   SandboxEditor.Authoring
   Sandbox.UnitTests

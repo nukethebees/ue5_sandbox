@@ -117,9 +117,9 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
-        "Exit after the menu or level is ready (headless by default)");
+        "Exit after the level is ready (headless by default)");
 
-    app.require_subcommand(0, 1);
+    app.require_subcommand(1, 1);
     auto* const reset{app.add_subcommand("reset", "Delete selected player data and exit")
                           ->fallthrough()
                           ->require_subcommand(1, 2)};

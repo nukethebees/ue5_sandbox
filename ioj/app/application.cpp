@@ -65,14 +65,6 @@ auto lifecycle_result(host::UnrealMessageKind kind, ApplicationErrors& errors)
         case CriticalError:
             return std::unexpected{errors.add(ApplicationError::CriticalEngineFailure,
                                               "Unreal reported a critical error")};
-        case MainMenuFailed:
-            return std::unexpected{
-                errors.add(ApplicationError::PresentMainMenu,
-                           "Unreal could not initialize the main menu. See the game log.")};
-        case PausePresentationFailed:
-            return std::unexpected{
-                errors.add(ApplicationError::PresentPause,
-                           "Could not update the pause presentation. See the game log.")};
         default:
             return {};
     }
@@ -95,7 +87,6 @@ Application::Application(ApplicationErrors& errors,
                          PlayerSettings settings,
                          profiles::ProfileManager profiles,
                          std::filesystem::path scripts_directory,
-                         std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                          RunMode run_mode)
     : errors_{errors}
     , memory_{memory}
@@ -110,7 +101,6 @@ Application::Application(ApplicationErrors& errors,
              endpoint_,
              memory_}
     , scripts_directory_{std::move(scripts_directory)}
-    , initial_catalog_{std::move(initial_catalog)}
     , level_definitions_{&memory_}
     , level_source_paths_{&memory_}
     , run_mode_{run_mode} {
@@ -167,82 +157,20 @@ auto Application::run(std::wstring const& engine_command_line,
 /* **************************************** */
 auto Application::consume_reply(host::UnrealMessages const& incoming,
                                 host::UnrealMessageHandle handle) -> ApplicationResult {
-    auto const& menu{menu_.presentation()};
     auto const index{handle.index};
     using enum host::UnrealMessageKind;
     switch (handle.kind) {
-        case MainMenuReady:
-            if (phase_ == PresentationPhase::Starting || phase_ == PresentationPhase::Returning) {
-                phase_ = PresentationPhase::MainMenu;
-            }
+        case LevelWorldReady:
+            phase_ = PresentationPhase::Initializing;
             break;
+        case LevelWorldReleased:
+            phase_ = PresentationPhase::Released;
+            break;
+        case LevelInitialized:
+            return std::unexpected{errors_.add(ApplicationError::InitializeLevel,
+                                               std::string{incoming.level_results[index]})};
         case ExitRequested:
             work_.order.push_back(ApplicationWork::make_quit());
-            break;
-        case Hit:
-            if (auto update{menu_.activate(incoming.hits[index].copy(),
-                                           settings_.view(),
-                                           window_.supported_resolutions())}) {
-                apply_menu(std::move(*update));
-            }
-            break;
-        case PauseInteraction: {
-            auto const event{incoming.pause_events[index]};
-            if (menu.screen != MenuScreen::Pause) {
-                break;
-            }
-            switch (event.kind) {
-                case host::PauseWidgetEventKind::Activate:
-                    if (!menu.navigation_blocked()) {
-                        request_navigation(MenuDestination::make_pause_item(event.item));
-                    }
-                    break;
-                case host::PauseWidgetEventKind::Select:
-                    if (menu_.select_pause_item(event.item)) {
-                        endpoint_.present_menu(menu);
-                    }
-                    break;
-                case host::PauseWidgetEventKind::ContentFocused:
-                    if (!menu.navigation_blocked() &&
-                        menu.focus.kind == MenuTarget::Kind::PauseItem) {
-                        menu_.select(menu_.primary_target(settings_.view()));
-                        endpoint_.present_menu(menu);
-                    }
-                    break;
-            }
-            break;
-        }
-        case Setting: {
-            if (!menu.navigation_blocked() && incoming.with_setting_value(handle, [&](auto value) {
-                    return settings_.view().set_setting(menu_.settings_draft(),
-                                                        handle.setting,
-                                                        value,
-                                                        window_.supported_resolutions());
-                })) {
-                menu_.select(handle.setting);
-                present_menu({menu.focus, MenuOperation::RefreshSettings});
-            }
-            break;
-        }
-        case EditText: {
-            auto const& edit{incoming.edits[index]};
-            if (auto update{menu_.edit_text(edit.control, std::string{edit.value})}) {
-                present_menu(std::move(*update));
-            }
-            break;
-        }
-        case RefreshCatalog:
-            if (work_.launches.empty() &&
-                (phase_ == PresentationPhase::Starting || phase_ == PresentationPhase::MainMenu ||
-                 phase_ == PresentationPhase::Returning)) {
-                publish_catalog();
-            }
-            break;
-        case RefreshProfiles:
-            profile_action(MenuControl::RefreshProfiles);
-            break;
-        case ResetTestProfile:
-            profile_action(MenuControl::ResetProfile);
             break;
         case ViewportApplied:
             if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
@@ -261,14 +189,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             }
             break;
         }
-        case LevelInitialized:
-        case LevelWorldReady:
-        case LevelWorldReleased:
-        case Action:
-            break;
-        case MainMenuFailed:
         case CriticalError:
-        case PausePresentationFailed:
             return lifecycle_result(handle.kind, errors_);
     }
     return {};
@@ -277,14 +198,6 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
 void Application::show_error(ApplicationError reason, std::string message) {
     auto const error{errors_.add(reason, std::move(message))};
     endpoint_.show_error(errors_.message(error));
-}
-
-void Application::open_main_menu(std::string error) {
-    menu_.open(MenuScreen::Main, !menu_.presentation().selected_level.empty());
-    endpoint_.present_menu(menu_.presentation());
-    readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
-    phase_ = PresentationPhase::Returning;
-    endpoint_.open_menu(std::move(error));
 }
 
 /* **************************************** */
@@ -296,120 +209,85 @@ auto Application::run_application_session(CliArgs const& args,
     memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, memory_};
     timings.mark("Allocate level arena");
     auto previous_input{std::chrono::steady_clock::now()};
-    bool startup{true};
     std::size_t benchmark_index{};
-    bool direct_launch_pending{args.command != CliCommand::Menu};
-
-    for (;;) {
-        for (auto const handle : incoming.order) {
-            if (auto result{consume_reply(incoming, handle)}; !result) {
-                return result;
-            }
+    for (auto const handle : incoming.order) {
+        if (auto result{consume_reply(incoming, handle)}; !result) {
+            return result;
         }
-
-        if (startup || direct_launch_pending) {
-            auto const quitting{
-                std::ranges::contains(work_.order, LoopControl::Quit, &ApplicationWork::kind)};
-            if (!quitting) {
-                if (startup) {
-                    initial_catalog_.reset();
-                    timings.mark("Consume initial engine replies");
-                }
-                auto result{startup ? start_presentation() : queue_direct_launch(args)};
-                if (!result) {
-                    return result;
-                }
-            }
-            if (!startup) {
-                direct_launch_pending = false;
-            }
-        }
-
-        if (!startup) {
-            if (auto result{process_input(previous_input)}; !result) {
-                return result;
-            }
-        }
-        if (!startup && run_mode_ == RunMode::ExitWhenReady &&
-            phase_ == PresentationPhase::MainMenu && work_.order.empty()) {
-            std::println("Ready: MainMenu");
-            return {};
-        }
-
-        std::size_t next_work{};
-        while (next_work < work_.order.size()) {
-            auto const item{work_.order[next_work++]};
-            if (auto result{check_probe_transition(item)}; !result) {
-                return result;
-            }
-            switch (item.kind()) {
-                case LoopControl::Launch: {
-                    auto const request{work_.launches[item.launch().value()]};
-                    if (args.command == CliCommand::Benchmark) {
-                        auto finished{run_benchmark_launch(request,
-                                                           args,
-                                                           benchmark_index,
-                                                           arena,
-                                                           incoming,
-                                                           next_work,
-                                                           previous_input)};
-                        if (!finished) {
-                            return std::unexpected{finished.error()};
-                        }
-                        if (*finished) {
-                            return {};
-                        }
-                    } else if (auto result{run_level_session(
-                                   request, nullptr, arena, incoming, next_work, previous_input)};
-                               !result) {
-                        return result;
-                    }
-                    break;
-                }
-                case LoopControl::ReturnToMainMenu:
-                    open_main_menu();
-                    break;
-                case LoopControl::RecoverToMainMenu:
-                    open_main_menu(errors_.message(item.recover_to_main_menu()));
-                    break;
-                case LoopControl::Quit:
-                case LoopControl::Ready:
-                    return {};
-                case LoopControl::CloseSettingsPrompt:
-                case LoopControl::Navigate:
-                    dispatch_menu_work(item);
-                    break;
-                case LoopControl::Completed:
-                    break;
-            }
-        }
-        work_.finish_batch();
-
-        if (phase_ == PresentationPhase::Returning &&
-            std::chrono::steady_clock::now() >= readiness_deadline_) {
-            return std::unexpected{
-                errors_.add(ApplicationError::PresentMainMenu,
-                            "Timed out waiting to return to the main menu. See the game log.")};
-        }
-
-        if (startup) {
-            timings.mark("Prepare initial menu presentation");
+    }
+    timings.mark("Consume initial engine replies");
+    if (work_.order.empty()) {
+        if (auto result{start_presentation()}; !result) {
+            return result;
         }
         window_.queue_activations(endpoint_);
         if (auto result{tick_presentation(incoming)}; !result) {
             return result;
         }
-        if (startup) {
-            timings.mark("First Unreal tick");
-            timings.report();
-            startup = false;
+        timings.mark("First Unreal tick");
+        timings.report();
+        for (auto const handle : incoming.order) {
+            if (auto result{consume_reply(incoming, handle)}; !result) {
+                return result;
+            }
+        }
+        if (work_.order.empty()) {
+            if (auto result{queue_direct_launch(args)}; !result) {
+                return result;
+            }
         }
     }
+
+    std::size_t next_work{};
+    while (next_work < work_.order.size()) {
+        auto const item{work_.order[next_work++]};
+        if (auto result{check_probe_transition(item)}; !result) {
+            return result;
+        }
+        switch (item.kind()) {
+            case LoopControl::Launch: {
+                auto const request{work_.launches[item.launch().value()]};
+                if (args.command == CliCommand::Benchmark) {
+                    auto finished{run_benchmark_launch(request,
+                                                       args,
+                                                       benchmark_index,
+                                                       arena,
+                                                       incoming,
+                                                       next_work,
+                                                       previous_input)};
+                    if (!finished) {
+                        return std::unexpected{finished.error()};
+                    }
+                    if (*finished) {
+                        return {};
+                    }
+                } else if (auto result{run_level_session(
+                               request, nullptr, arena, incoming, next_work, previous_input)};
+                           !result) {
+                    return result;
+                }
+                break;
+            }
+            case LoopControl::RecoverToMainMenu:
+                return std::unexpected{item.recover_to_main_menu()};
+            case LoopControl::ReturnToMainMenu:
+            case LoopControl::Quit:
+            case LoopControl::Ready:
+                return {};
+            case LoopControl::CloseSettingsPrompt:
+            case LoopControl::Navigate:
+                dispatch_menu_work(item);
+                break;
+            case LoopControl::Completed:
+                break;
+        }
+    }
+    return {};
 }
 auto Application::start_presentation() -> ApplicationResult {
-    if (phase_ != PresentationPhase::MainMenu) {
+    if (phase_ != PresentationPhase::Initializing) {
         return std::unexpected{
-            errors_.add(ApplicationError::PresentMainMenu,
+            errors_.add(ApplicationError::InitializeLevel,
                         "Unreal did not initialize a playable world. See the game log.")};
     }
 
@@ -516,8 +394,10 @@ auto Application::run_level_session(LaunchRequest request,
             menu_.begin_level();
             endpoint_.present_menu(menu_.presentation());
             readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
-            phase_ = PresentationPhase::AwaitingWorld;
-            endpoint_.open_level();
+            if (phase_ != PresentationPhase::Initializing) {
+                phase_ = PresentationPhase::AwaitingWorld;
+                endpoint_.open_level();
+            }
             return run_level_turns(level,
                                    request.direct,
                                    benchmark,

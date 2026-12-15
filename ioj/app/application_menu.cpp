@@ -404,10 +404,8 @@ void Application::apply_menu(MenuUpdate update) {
 void Application::publish_catalog() {
     auto const& scripts_directory{scripts_directory_};
     clear_levels();
-    auto initial{std::move(initial_catalog_)};
     auto const catalog_path{paths::catalog(scripts_directory)};
-    auto loaded{initial ? std::move(*initial)
-                        : levels::authoring::DefinitionReader{}.read_root_file(catalog_path)};
+    auto loaded{levels::authoring::DefinitionReader{}.read_root_file(catalog_path)};
     auto const directory{path_to_utf8(scripts_directory)};
     if (!loaded) {
         menu_.clear_catalog();

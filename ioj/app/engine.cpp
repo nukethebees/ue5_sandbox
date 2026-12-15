@@ -18,7 +18,7 @@ auto engine_arguments(std::filesystem::path const& project_directory,
                       std::filesystem::path const& user_directory) -> std::wstring {
     auto const project{paths::project_file(project_directory)};
     auto arguments{
-        std::format(L"\"{}\" /SpaceGame/Levels/MainMenu -game -windowed -NoGamepad -nosound",
+        std::format(L"\"{}\" /SpaceGame/Levels/GameRuntime -game -windowed -NoGamepad -nosound",
                     project.native())};
 
     if (mode == LaunchDisplayMode::Headless) {

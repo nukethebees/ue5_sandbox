@@ -16,7 +16,7 @@
 #include <string>
 
 namespace ioj {
-enum class CliCommand : std::uint8_t { Menu, Play, Observe, Benchmark, Reset };
+enum class CliCommand : std::uint8_t { Play, Observe, Benchmark, Reset };
 
 enum class PlayerReset : std::uint8_t { Preferences, Profiles };
 
@@ -34,7 +34,7 @@ struct ObserveArgs {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct CliArgs {
-    CliCommand command{CliCommand::Menu};
+    CliCommand command{CliCommand::Play};
     PlayArgs play;
     ObserveArgs observe;
     simulation_benchmark::BenchmarkOptions benchmark;

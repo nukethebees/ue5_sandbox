@@ -51,7 +51,6 @@ class Application {
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
-                std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog,
                 RunMode run_mode);
     Application(Application const&) = delete;
     Application(Application&&) = delete;
@@ -64,12 +63,10 @@ class Application {
 
     enum class PresentationPhase : std::uint8_t {
         Starting,
-        MainMenu,
         AwaitingWorld,
         Initializing,
         Presenting,
         Released,
-        Returning
     };
 
     auto run_application_session(CliArgs const& args,
@@ -149,7 +146,6 @@ class Application {
     auto level_source_paths() const -> std::span<std::string const> { return level_source_paths_; }
     void publish_profiles();
     void profile_action(MenuControl action);
-    void open_main_menu(std::string error = {});
     void finish_level(sim::LevelSim& simulation,
                       sim::LevelResult const& result,
                       bool show_results,
@@ -168,7 +164,6 @@ class Application {
     PresentationPhase phase_{PresentationPhase::Starting};
     std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
-    std::unique_ptr<levels::authoring::CatalogReadResult> initial_catalog_;
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
     std::pmr::vector<std::string> level_source_paths_;
     std::uint16_t level_generation_{};

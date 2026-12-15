@@ -41,8 +41,6 @@
     (value TickEngine)
     (value ShutdownEngine)
     (value CriticalEngineFailure)
-    (value PresentMainMenu)
-    (value PresentPause)
     (value LoadCatalog)
     (value LoadLevel)
     (value InitializeLevel)
