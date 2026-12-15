@@ -16,6 +16,7 @@
 #include <ioj/paths.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/settings/game_settings_edit_state.h>
+#include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
 
@@ -232,12 +233,27 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         }
         publish_settings();
     }
-    if (window.viewport_changed()) {
+    auto synchronize_resize = [&]() -> ApplicationResult {
         if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
         }
+        if (!window_.has_preview()) {
+            auto const& video{settings_.applied().video};
+            menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
+        }
         publish_settings();
+        auto const& menu{menu_.presentation()};
+        if (!window_.has_preview() && menu.screen == MenuScreen::Main &&
+            menu.page == MainMenuItem::Video) {
+            present_menu({menu.focus, MenuOperation::RefreshSettings});
+        }
+        return {};
+    };
+    if (window.viewport_changed()) {
+        if (auto result{synchronize_resize()}; !result) {
+            return result;
+        }
     }
 
     input_.synchronize(route, menu_.input_mode());
@@ -249,6 +265,21 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
         switch (command.kind()) {
+            case InputCommandKind::ToggleFullscreen: {
+                if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||
+                    menu_.presentation().transaction != SettingsTransaction::Editing ||
+                    window_.has_preview() || menu_.settings_draft().has_display_edits()) {
+                    break;
+                }
+                if (auto result{window_.toggle_fullscreen()}; !result) {
+                    show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
+                    break;
+                }
+                if (auto result{synchronize_resize()}; !result) {
+                    return result;
+                }
+                break;
+            }
             case InputCommandKind::Action:
                 on_action(command.action());
                 break;

@@ -45,6 +45,7 @@ class Window {
     auto show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult;
     auto synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
         -> PlatformResult;
+    auto toggle_fullscreen() -> PlatformResult;
     auto preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint) -> PlatformResult;
     auto revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
         -> PlatformResult;

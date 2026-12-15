@@ -101,6 +101,14 @@ auto Window::synchronize(host::NativeEndpoint& endpoint, host::ViewportOperation
     return {};
 }
 
+auto Window::toggle_fullscreen() -> PlatformResult {
+    auto const fullscreen{(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0};
+    if (!SDL_SetWindowFullscreen(window_, !fullscreen) || !SDL_SyncWindow(window_)) {
+        return std::unexpected{std::string{SDL_GetError()}};
+    }
+    return {};
+}
+
 auto Window::configure(WindowDisplaySettings requested)
     -> std::expected<WindowDisplaySettings, std::string> {
     bool const fullscreen{requested.mode != GameWindowMode::Windowed};

@@ -167,6 +167,7 @@ TEST(ProfileMessages, PublishesFilenameListAndOnlyTheSelectedReport) {
 class SdlPlayerInput : public ::testing::Test {
   protected:
     PlayerMenu menu_;
+    int fullscreen_toggles_{};
     host::NativeEndpoint endpoint_;
     host::UnrealEndpoint unreal_;
     host::tests::Presentation presentation_;
@@ -200,6 +201,9 @@ class SdlPlayerInput : public ::testing::Test {
         input.map_pending_events();
         for (auto const& command : input.commands()) {
             switch (command.kind()) {
+                case InputCommandKind::ToggleFullscreen:
+                    ++fullscreen_toggles_;
+                    break;
                 case InputCommandKind::Action: {
                     auto const action{command.action()};
                     view.actions.push_back(action);
@@ -299,6 +303,29 @@ class SdlPlayerInput : public ::testing::Test {
     ControlsSettings settings_{};
     SDL_Window* window_{};
 };
+
+TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
+    ioj::testing::set_bindings(settings_.bindings,
+                               {{FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::Enter}});
+    InputSystem input{*window_, settings_, {}, endpoint_};
+    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_LALT);
+    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
+    frame(input);
+    EXPECT_EQ(fullscreen_toggles_, 1);
+    EXPECT_TRUE(presentation_.commands.empty());
+
+    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN);
+    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
+    frame(input);
+    EXPECT_EQ(presentation_.commands, std::vector{MenuCommand::Accept});
+
+    presentation_.route = {InputContext::Gameplay};
+    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_RALT);
+    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
+    frame(input);
+    EXPECT_EQ(fullscreen_toggles_, 2);
+    EXPECT_TRUE(input.ship_input().events.empty());
+}
 
 TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     ioj::testing::set_bindings(

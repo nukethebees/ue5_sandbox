@@ -491,6 +491,7 @@
     (case Action @player_host_actions/PlayerAction)
     (case Navigation @game_input_actions/MenuCommand)
     (case Capture @physical_key/PhysicalKey)
+    (case ToggleFullscreen)
     (projections (cpp))))
 
 (schema window_input_events

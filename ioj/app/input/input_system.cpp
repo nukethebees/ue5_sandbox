@@ -418,6 +418,13 @@ void InputSystem::apply_button(PhysicalKey key,
     if (!is_gamepad_control(key)) {
         physical_.modifiers = modifiers;
     }
+    if (state == ButtonState::Pressed && !repeat && physical_.focus == WindowFocus::Gained &&
+        (key == PhysicalKey::Enter || key == PhysicalKey::NumPadEnter) &&
+        (modifiers.left_alt() || modifiers.right_alt()) &&
+        !(route_.context == InputContext::Menu && menu_mode_ == MenuInputMode::BindingCapture)) {
+        commands_.push_back(InputCommand::make_toggle_fullscreen());
+        return;
+    }
     if (!physical_.track_button(key, state, repeat) || physical_.focus == WindowFocus::Lost) {
         return;
     }
