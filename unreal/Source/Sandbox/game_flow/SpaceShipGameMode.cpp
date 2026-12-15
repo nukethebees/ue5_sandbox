@@ -9,11 +9,15 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include <GameFramework/PlayerController.h>
 
 namespace ioj {
 class AShipPostProcessing;
 
 ASpaceShipGameMode::ASpaceShipGameMode() {
+    PlayerControllerClass = APlayerController::StaticClass();
+    DefaultPawnClass = nullptr;
+    HUDClass = nullptr;
     PrimaryActorTick.bCanEverTick = false;
     PrimaryActorTick.bStartWithTickEnabled = false;
 }

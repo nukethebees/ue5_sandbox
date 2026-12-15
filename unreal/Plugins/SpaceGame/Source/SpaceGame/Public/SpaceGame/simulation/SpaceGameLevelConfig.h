@@ -18,7 +18,6 @@ namespace ioj {
 class ATestCapitalShipProxy;
 class ATestStaticTurretsProxy;
 class ATestSpaceShip;
-class ASpaceGamePlayerController;
 class USpaceGameLevelConfig;
 
 namespace s7_level_config {
@@ -35,9 +34,6 @@ struct SPACEGAME_API FScenarioClassConfig {
     GENERATED_BODY()
 
     FScenarioClassConfig();
-
-    UPROPERTY(EditAnywhere, Category = "Classes")
-    TSubclassOf<ASpaceGamePlayerController> player_controller_class{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Classes")
     TSubclassOf<ATestSpaceShip> player_ship_class{nullptr};

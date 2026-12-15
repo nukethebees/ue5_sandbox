@@ -9,6 +9,7 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/sim/levels/level_validation.h>
 #include <Sandbox/environment/effects/ShipPostProcessing.h>
+#include <Sandbox/game_flow/SpaceShipGameMode.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 
@@ -19,18 +20,11 @@
 #include <Engine/Level.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
-#include <GameFramework/GameModeBase.h>
 #include <GameFramework/WorldSettings.h>
 #include <ScopedTransaction.h>
 #include <UObject/StrongObjectPtr.h>
 
 namespace ioj::editor {
-namespace s7_level_playable_setup_detail {
-inline constexpr TCHAR game_mode_class_path[]{
-    TEXT("/Game/GameModes/BP_SpaceShipGameMode.BP_SpaceShipGameMode_C")};
-
-}
-
 auto validate_playable_s7_definition(levels::LevelDefinition const& definition,
                                      USpaceGameLevelConfig const& resources)
     -> S7AuthoringResult<void> {
@@ -61,12 +55,6 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
     if (!GEditor || !IsValid(world) || world->GetCurrentLevel() != &level ||
         !IsValid(world_settings) || document.GetLevel() != &level) {
         return ioj::err<Result>(TEXT("The current editor level is unavailable."));
-    }
-
-    auto* const game_mode_class{
-        LoadClass<AGameModeBase>(nullptr, s7_level_playable_setup_detail::game_mode_class_path)};
-    if (!IsValid(game_mode_class)) {
-        return ioj::err<Result>(TEXT("The Space Ship game mode asset is unavailable."));
     }
 
     ATestBatchOrchestrator* orchestrator{};
@@ -158,7 +146,7 @@ auto set_up_playable_s7_level(ULevel& level, AS7LevelAuthoringDocument& document
     }
 
     world_settings->Modify();
-    world_settings->DefaultGameMode = game_mode_class;
+    world_settings->DefaultGameMode = ASpaceShipGameMode::StaticClass();
     new_orchestrator->Modify();
     new_orchestrator->clear_player_ship();
     new_orchestrator->set_level_config(*document.level_config);
