@@ -78,3 +78,4 @@ changes. Persistent non-owning dependencies require explicit approval.
 - Maintain an ordered implementation checklist.
 - Do not deviate from approved plans.
 - After context compaction or session resumption, reread `AGENTS.md`, `PLANS.md` and the active plan. Reconcile progress against the working tree before continuing.
+- Do not use sub-agents unless asked
