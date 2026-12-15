@@ -10,7 +10,6 @@
 #include <SpaceGame/ui/main_menu/OptionsWidget.h>
 #include <SpaceGame/ui/PauseMenuWidget.h>
 #include <SpaceGame/UnrealEndpoint.h>
-#include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/actor_utils.h>
@@ -108,17 +107,6 @@ void ASpaceGamePlayerController::OnPossess(APawn* const in_pawn) {
 }
 void ASpaceGamePlayerController::attach_ship(Pawn& ship) {
     ship.on_player_ship_died.BindUObject(this, &ThisClass::on_player_ship_died);
-
-    auto* const game_instance{GetGameInstance()};
-    auto* const game{IsValid(game_instance) ? game_instance->GetSubsystem<UGameAudio>() : nullptr};
-    if (IsValid(game)) {
-        game->start_player_ship_ambience();
-    } else {
-        UE_LOG(LogSandboxController,
-               Warning,
-               TEXT("ASpaceGamePlayerController::attach_ship: Game subsystem is unavailable; "
-                    "player ship ambience will not play."));
-    }
 }
 void ASpaceGamePlayerController::activate_ship_control() {
     if (lifecycle_ != Lifecycle::Playing || !can_activate_gameplay_control() ||
@@ -138,12 +126,6 @@ void ASpaceGamePlayerController::OnUnPossess() {
     Super::OnUnPossess();
 }
 void ASpaceGamePlayerController::detach_ship() {
-    auto* const game_instance{GetGameInstance()};
-    auto* const game{IsValid(game_instance) ? game_instance->GetSubsystem<UGameAudio>() : nullptr};
-    if (IsValid(game)) {
-        game->stop_player_ship_ambience();
-    }
-
     if (auto* const ship{Cast<Pawn>(GetPawn())}; IsValid(ship)) {
         ship->on_player_ship_died.Unbind();
     }

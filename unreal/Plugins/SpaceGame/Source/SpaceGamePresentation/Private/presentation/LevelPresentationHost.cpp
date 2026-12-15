@@ -63,7 +63,6 @@ void FLevelPresentationHost::configure_collision_grid(
 void FLevelPresentationHost::initialise(FLevelVisualConfig config,
                                         TOptional<FPlayerPresentationResources> player,
                                         levels::ControlContext context,
-                                        FGameAudioFacade audio,
                                         presentation::world_aabbs::ConstView static_bounds,
                                         sim::EntityTypeRadii const& radii,
                                         presentation::LevelFrame const& frame) {
@@ -80,7 +79,7 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     update_instances(*components_.mines, frame.mine_locations);
     update_instances(*components_.missiles, frame.missile_locations, frame.missile_directions);
     components_.sparks->initialise(config.presentation.gpu_sparks);
-    presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame, audio);
+    presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame);
     components_.collision_grid->set_static_bounds(static_bounds);
     components_.collision_grid->update_entity_bounds(frame.entity_bounds);
     overlay_.initialise(radii, presentation_->config, components_.soft_targets, context);

@@ -12,10 +12,8 @@ namespace ioj {
 FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& components,
                                        FLevelVisualConfig visual_config,
                                        TOptional<FPlayerPresentationResources> player_resources,
-                                       presentation::LevelFrame const& frame,
-                                       FGameAudioFacade audio)
+                                       presentation::LevelFrame const& frame)
     : config{MoveTemp(visual_config)}
-    , audio_{audio}
     , team_colours_{make_team_colours(config.presentation.team_colours)}
     , explosions_{*components.explosions}
     , sparks_{*components.sparks}
@@ -47,12 +45,6 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
     lasers.begin_play_presentation(frame.lasers, config.laser_instance_reserve);
 }
 
-void FLevelPresentation::play_death_audio(presentation::FrameEvents const& events) {
-    for (auto const location : events.death_locations) {
-        audio_.play_entity_death(FVector{to_unreal(location)});
-    }
-}
-
 void FLevelPresentation::tick(presentation::LevelFrame const& frame) {
     SANDBOX_PROFILE_SCOPE("FLevelPresentation::tick");
     explosions_.submit({}, frame.explosions);
@@ -62,12 +54,6 @@ void FLevelPresentation::tick(presentation::LevelFrame const& frame) {
         return;
     }
 
-    for (auto const event : frame.events.player) {
-        if (event == sim::player::PlayerEventKind::ShotFired) {
-            audio_.play_player_laser();
-        }
-    }
-    play_death_audio(frame.events);
     if (player_.IsSet()) {
         player_->tick(*frame.player, frame.events.player);
     }

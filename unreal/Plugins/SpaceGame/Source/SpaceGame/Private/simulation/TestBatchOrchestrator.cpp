@@ -8,7 +8,6 @@
 #include <SpaceGame/levels/LevelCompletion.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
-#include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -20,7 +19,6 @@
 #include "Logging/LogVerbosity.h"
 #include <Components/InstancedStaticMeshComponent.h>
 #include <CoreGlobals.h>
-#include <Engine/GameInstance.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <Kismet/GameplayStatics.h>
@@ -212,8 +210,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
         }
     }
 
-    auto* const audio{GetGameInstance()->GetSubsystem<UGameAudio>()};
-    check(audio);
     status_ = frame.status;
     grid_ = level.grid;
     collision_visualization_ = level.setup.presentation.collision_visualization;
@@ -225,7 +221,6 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
                 ? TOptional<FPlayerPresentationResources>{player_ship->get_presentation_resources()}
                 : NullOpt,
             level.setup.control_context,
-            audio->facade(),
             level.static_bounds,
             level.radii,
             frame);

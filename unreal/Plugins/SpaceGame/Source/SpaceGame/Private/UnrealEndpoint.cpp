@@ -12,7 +12,6 @@
 #include <SpaceGame/ui/main_menu/LevelSelectWidget.h>
 #include <SpaceGame/ui/main_menu/MainMenuWidget.h>
 #include <SpaceGame/ui/save_game/SaveGameViewerWidget.h>
-#include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h>
 
 #include <sandbox/profiling/scope.h>
@@ -53,14 +52,6 @@ auto apply_preferences(host::ApplySettings const& edit) -> std::string {
         if (auto result{FGameVideoSettings{}.apply_quality(edit.values.video)}; !result) {
             return result.error();
         }
-    } else if (edit.category == GameSettingCategory::Audio) {
-        auto* audio{
-            GEngine->GameViewport->GetWorld()->GetGameInstance()->GetSubsystem<UGameAudio>()};
-        check(audio);
-        audio->set_master_volume(edit.values.audio.master_volume);
-        audio->set_music_volume(edit.values.audio.music_volume);
-        audio->set_sfx_volume(edit.values.audio.sfx_volume);
-        audio->set_ui_volume(edit.values.audio.ui_volume);
     }
     return {};
 }

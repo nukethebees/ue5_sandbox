@@ -1,6 +1,5 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
-#include <SpaceGamePresentation/audio/GameAudio.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
 #include <SpaceGamePresentation/presentation/FighterPresentation.h>
@@ -35,8 +34,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     FLevelPresentation(FLevelPresentationComponents const& components,
                        FLevelVisualConfig config,
                        TOptional<FPlayerPresentationResources> player_resources,
-                       presentation::LevelFrame const& frame,
-                       FGameAudioFacade audio);
+                       presentation::LevelFrame const& frame);
     FLevelPresentation(FLevelPresentation const&) = delete;
     FLevelPresentation(FLevelPresentation&&) = delete;
     auto operator=(FLevelPresentation const&) -> FLevelPresentation& = delete;
@@ -45,9 +43,6 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     void tick(presentation::LevelFrame const& frame);
     FLevelVisualConfig const config;
   private:
-    void play_death_audio(presentation::FrameEvents const& events);
-
-    FGameAudioFacade audio_;
     FTeamColours const team_colours_;
     UExplosionEffectRendererComponent& explosions_;
     USparkRendererComponent& sparks_;
