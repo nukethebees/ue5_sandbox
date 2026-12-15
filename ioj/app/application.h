@@ -130,12 +130,10 @@ class Application {
     void open_menu_page(MainMenuItem page);
     void resume_from_pause(ActiveLevel& level);
     void apply_menu(MenuUpdate update);
-    void present_menu(MenuUpdate update);
     void apply_preferences();
     void revert_display(host::ViewportOperation operation);
-    void finish_preferences(host::SettingsAppliedView reply);
+    void finish_preferences(GameSettingCategory category, host::SettingsAppliedView reply);
     void show_error(ApplicationError reason, std::string message);
-    void publish_settings();
     void publish_catalog();
     void clear_levels();
     auto append_level(levels::LevelDefinition&& definition, std::string path) -> LevelHandle;

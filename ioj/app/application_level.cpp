@@ -106,11 +106,6 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                                     "Level world was released unexpectedly"));
                 }
                 break;
-            case Action:
-                if (phase_ == PresentationPhase::Presenting) {
-                    handle_action(incoming.actions[index], level);
-                }
-                break;
             case LevelInitialized: {
                 if (phase_ != PresentationPhase::Initializing &&
                     phase_ != PresentationPhase::AwaitingWorld) {

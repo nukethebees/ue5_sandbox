@@ -1,9 +1,7 @@
 #include "app/application.h"
 #include "app/application_errors.h"
 #include "app/application_work.h"
-#include "app/native_endpoint.h"
 #include <ioj/menu/player_menu.h>
-#include <ioj/presentation/profile_view.h>
 #include <ioj/profiles/create_profile_result.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/sample_profile_records.h>
@@ -33,7 +31,6 @@ void Application::profile_action(MenuControl action) {
             if (result == Result::succeeded) {
                 menu_.select_profile_page(ProfilePage::Browse);
             }
-            endpoint_.profile_result(result);
             break;
         }
         case MenuControl::ActivateProfile:
@@ -83,30 +80,19 @@ void Application::publish_profiles() {
     auto const profile_ids{profiles_.profile_ids()};
     auto const& active_profile_id{profiles_.active_profile_id()};
     menu_.replace_profiles(std::vector(std::from_range, profile_ids), active_profile_id);
-    presentation::ProfilePresentation view{
-        .active_profile_id = active_profile_id,
-        .profile_ids = std::vector(std::from_range, profile_ids),
-        .report = {},
-        .error = {},
-    };
     if (!menu.selected_profile_id.empty()) {
         if (auto report{profile_browser_.load_profile_report(profiles_, menu.selected_profile_id)};
             !report) {
             std::println(stderr, "{}", report.error());
-            view.error = std::move(report.error());
         }
     }
-    if (auto const* report{profile_browser_.loaded_profile_report()}) {
-        view.report = *report;
-    }
     std::vector<std::string> outcome_ids;
-    if (view.report && view.report->metadata.profile_id.ref() == menu.selected_profile_id) {
-        for (auto const& row : view.report->outcomes) {
+    if (auto const* report{profile_browser_.loaded_profile_report()};
+        report && report->metadata.profile_id.ref() == menu.selected_profile_id) {
+        for (auto const& row : report->outcomes) {
             outcome_ids.push_back(row.outcome_id);
         }
     }
     menu_.replace_outcomes(std::move(outcome_ids));
-    endpoint_.present_menu(menu);
-    endpoint_.present_profiles(std::move(view));
 }
 }

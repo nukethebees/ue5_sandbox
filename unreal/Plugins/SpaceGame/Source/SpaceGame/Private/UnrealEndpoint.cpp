@@ -1,6 +1,5 @@
 #include "SpaceGame/UnrealEndpoint.h"
 
-#include "input/HostInput.h"
 #include <ioj/host/game_host_api.h>
 
 #include <sbx/memory_resource.h>
@@ -9,10 +8,6 @@
 #include <SpaceGame/settings/GameVideoSettings.h>
 #include <SpaceGame/ships/player/SpaceGamePlayerController.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
-#include <SpaceGame/ui/main_menu/LevelSelectWidget.h>
-#include <SpaceGame/ui/main_menu/MainMenuWidget.h>
-#include <SpaceGame/ui/save_game/SaveGameViewerWidget.h>
-#include <SpaceGamePresentation/presentation/widgets/BenchmarkHudWidget.h>
 
 #include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/strings.h>
@@ -21,10 +16,7 @@
 #include <Engine/GameInstance.h>
 #include <Engine/GameViewportClient.h>
 #include <Engine/World.h>
-#include <HAL/IConsoleManager.h>
 #include <Kismet/GameplayStatics.h>
-#include <Misc/App.h>
-#include <Misc/MessageDialog.h>
 #include <UnrealEngine.h>
 
 #include <algorithm>
@@ -40,18 +32,9 @@ auto unreal_endpoint() -> host::UnrealEndpoint& {
 }
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 namespace {
-#if !UE_BUILD_SHIPPING
-FAutoConsoleCommand reset_profile_command{
-    TEXT("spacegame_reset_test_profile"),
-    TEXT("Replaces the dedicated Test Profile and activates it."),
-    FConsoleCommandDelegate::CreateLambda([] { unreal_endpoint().reset_test_profile(); })};
-#endif
-
 auto apply_preferences(host::ApplySettings const& edit) -> std::string {
-    if (edit.category == GameSettingCategory::Video) {
-        if (auto result{FGameVideoSettings{}.apply_quality(edit.values.video)}; !result) {
-            return result.error();
-        }
+    if (auto result{FGameVideoSettings{}.apply_quality(edit.values)}; !result) {
+        return result.error();
     }
     return {};
 }
@@ -75,84 +58,6 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
     for (auto const [kind, index] : messages.order) {
         using enum host::NativeMessageKind;
         switch (kind) {
-            case Key:
-                host::present_input(messages.keys[index]);
-                break;
-            case Text:
-                host::present_input(messages.texts[index]);
-                break;
-            case Pointer:
-                host::present_input(messages.pointers[index]);
-                break;
-            case Menu: {
-                auto const& message{messages.menus[index]};
-                menu_ = message.state.copy();
-                if (player) {
-                    player->present_menu(message);
-                }
-                break;
-            }
-            case OpenPause:
-                if (!player || !player->open_pause()) {
-                    send(UnrealMessageKind::PausePresentationFailed);
-                }
-                break;
-            case ClosePause:
-                if (!player || !player->close_pause(messages.resume_contexts[index])) {
-                    send(UnrealMessageKind::PausePresentationFailed);
-                }
-                break;
-            case Benchmark:
-                if (auto* hud{player->get_benchmark_hud()}) {
-                    hud->select_button(messages.benchmark_selections[index]);
-                }
-                break;
-            case Steering: {
-                TOptional<FVector2D> position;
-                if (auto direction{messages.steering[index]}) {
-                    position.Emplace(direction->x(), direction->y());
-                }
-                player->present_steering(position);
-                break;
-            }
-            case Keyboard:
-                std::ranges::copy(messages.keyboards[index].names, keyboard_.names.begin());
-                break;
-            case Capabilities:
-                capabilities_ = messages.capabilities[index].copy();
-                break;
-            case Settings: {
-                auto const& update{messages.settings[index]};
-                settings_ = update.values;
-                resolutions_.assign(update.resolutions.begin(), update.resolutions.end());
-                break;
-            }
-            case Catalog:
-                if (auto* main{player ? player->main_menu() : nullptr}) {
-                    if (auto* widget{main->level_select()}) {
-                        widget->present_catalog(messages.catalogs[index]);
-                        menu_error_.clear();
-                    }
-                }
-                break;
-            case Profiles:
-                if (auto* main{player ? player->main_menu() : nullptr}) {
-                    if (auto* widget{main->save_game_viewer()}) {
-                        widget->present_profiles(messages.profiles[index]);
-                    }
-                }
-                break;
-            case ProfileResult:
-                if (auto* main{player ? player->main_menu() : nullptr}) {
-                    if (auto* widget{main->save_game_viewer()}) {
-                        widget->show_create_result(messages.profile_results[index]);
-                    }
-                }
-                break;
-            case OpenMenu:
-                menu_error_ = messages.errors[index];
-                UGameplayStatics::OpenLevel(world, TEXT("/SpaceGame/Levels/MainMenu"));
-                break;
             case OpenLevel:
                 UGameplayStatics::OpenLevel(world, TEXT("/SpaceGame/Levels/GameRuntime"));
                 break;
@@ -170,22 +75,12 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                     UE_LOG(LogTemp, Error, TEXT("%s"), *message);
                     level_world_->release_level();
                     error = to_string(message);
-                } else if (auto* hud{player->get_benchmark_hud()}) {
-                    hud->present_status(init.frame.status);
                 }
                 level_initialized(std::move(error));
                 break;
             }
             case Frame: {
                 auto const& frame{messages.frames[index]};
-                auto const& previous{level_world_->status()};
-                auto const& status{frame.frame.status};
-                if (previous.state != status.state ||
-                    previous.ticks_remaining != status.ticks_remaining) {
-                    if (auto* hud{player->get_benchmark_hud()}) {
-                        hud->present_status(status);
-                    }
-                }
                 if (frame.frame.camera && player) {
                     player->present_viewer_camera(*frame.frame.camera);
                 }
@@ -193,15 +88,14 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 break;
             }
             case Finish: {
-                auto const& result{messages.completions[index]};
                 if (level_world_ && level_world_->has_level()) {
-                    level_world_->finish_level(result);
+                    level_world_->release_level();
                 }
                 break;
             }
             case ApplySettings: {
                 auto const& edit{messages.preferences[index]};
-                settings_applied({edit.operation, edit.category, apply_preferences(edit)});
+                settings_applied({edit.operation, apply_preferences(edit)});
                 break;
             }
             case Viewport: {
@@ -213,14 +107,6 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 auto const& event{messages.activations[index]};
                 UELibrary_WndProc(
                     static_cast<HWND>(event.window), event.message, event.wp, event.lp);
-                break;
-            }
-            case Error: {
-                auto const message{FText::FromString(to_fstring(messages.errors[index]))};
-                UE_LOG(LogTemp, Error, TEXT("%s"), *message.ToString());
-                if (!FApp::IsUnattended() && !GIsAutomationTesting) {
-                    FMessageDialog::Open(EAppMsgType::Ok, message);
-                }
                 break;
             }
         }

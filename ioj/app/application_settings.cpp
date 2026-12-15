@@ -8,7 +8,9 @@
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings.h>
 
+#include <cstdio>
 #include <expected>
+#include <print>
 #include <string>
 #include <utility>
 
@@ -37,16 +39,14 @@ void Application::apply_preferences() {
         } else {
             menu_.set_transaction(SettingsTransaction::Saving);
         }
-        present_menu({menu.focus, MenuOperation::Focus});
         return;
     }
     menu_.set_transaction(SettingsTransaction::Saving);
-    endpoint_.present_menu(menu);
     if (*category == GameSettingCategory::Video) {
-        endpoint_.apply_settings({host::PreferenceOperation::Save, *category, values});
+        endpoint_.apply_settings({host::PreferenceOperation::Save, values.video});
         return;
     }
-    finish_preferences({host::PreferenceOperation::Save, *category, {}});
+    finish_preferences(*category, {host::PreferenceOperation::Save, {}});
 }
 void Application::revert_display(host::ViewportOperation operation) {
     auto result{window_.revert_preview(endpoint_, operation)};
@@ -57,7 +57,6 @@ void Application::revert_display(host::ViewportOperation operation) {
         menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
         menu_.restart_display_deadline();
     }
-    present_menu({menu_.presentation().focus, MenuOperation::RefreshSettings});
 }
 auto Application::finish_viewport(host::ViewportResult result) -> ApplicationResult {
     using enum host::ViewportOperation;
@@ -79,7 +78,6 @@ auto Application::finish_viewport(host::ViewportResult result) -> ApplicationRes
             }
             menu_.restart_display_deadline();
             menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
-            present_menu({menu_.presentation().focus, MenuOperation::Focus});
             break;
         case Revert:
         case Rollback:
@@ -94,12 +92,12 @@ auto Application::finish_viewport(host::ViewportResult result) -> ApplicationRes
                 menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
                 menu_.restart_display_deadline();
             }
-            present_menu({menu_.presentation().focus, MenuOperation::RefreshSettings});
             break;
     }
     return {};
 }
-void Application::finish_preferences(host::SettingsAppliedView reply) {
+void Application::finish_preferences(GameSettingCategory category,
+                                     host::SettingsAppliedView reply) {
     auto& draft{menu_.settings_draft()};
     if (reply.operation == host::PreferenceOperation::Restore) {
         if (!reply.error.empty()) {
@@ -107,7 +105,6 @@ void Application::finish_preferences(host::SettingsAppliedView reply) {
         }
         return;
     }
-    auto const category{reply.category};
     auto const& values{draft.pending()};
     auto const& original{draft.applied()};
     ApplicationResult result;
@@ -133,10 +130,9 @@ void Application::finish_preferences(host::SettingsAppliedView reply) {
             revert_display(host::ViewportOperation::Rollback);
         }
         if (category == GameSettingCategory::Video) {
-            endpoint_.apply_settings({host::PreferenceOperation::Restore, category, original});
+            endpoint_.apply_settings({host::PreferenceOperation::Restore, original.video});
         }
-        endpoint_.show_error(errors_.message(result.error()));
-        present_menu({menu_.presentation().focus, MenuOperation::RefreshSettings});
+        std::println(stderr, "{}", errors_.message(result.error()));
     } else {
         switch (category) {
             case GameSettingCategory::Video:
@@ -153,12 +149,9 @@ void Application::finish_preferences(host::SettingsAppliedView reply) {
             default:
                 break;
         }
-        publish_settings();
         draft.begin(settings_.view().applied_values, settings_.view().defaults);
         work_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
     }
 }
-void Application::publish_settings() {
-    endpoint_.present_settings({settings_.view(), window_.supported_resolutions()});
-}
+
 }

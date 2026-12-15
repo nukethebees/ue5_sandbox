@@ -19,7 +19,6 @@
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
-#include <ioj/system_capabilities.h>
 
 #include <sandbox/profiling/scope.h>
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
@@ -110,13 +109,7 @@ auto Application::run(std::wstring const& engine_command_line,
                       CliArgs const& args,
                       StartupTimings& timings) -> ApplicationResult {
     endpoint_.clear();
-    auto const capabilities{query_system_capabilities()};
-    timings.mark("Query system capabilities");
-    endpoint_.present_capabilities(capabilities);
-    endpoint_.present_menu(menu_.presentation());
-    publish_settings();
     host::UnrealMessages incoming{};
-    timings.mark("Publish initial presentation state");
     if (auto result{start_engine(
             window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
         !result) {
@@ -183,7 +176,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
                         errors_.add(ApplicationError::ApplySettings, std::string{reply.error})};
                 }
             } else {
-                finish_preferences(reply);
+                finish_preferences(GameSettingCategory::Video, reply);
             }
             break;
         }
@@ -195,7 +188,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
 
 void Application::show_error(ApplicationError reason, std::string message) {
     auto const error{errors_.add(reason, std::move(message))};
-    endpoint_.show_error(errors_.message(error));
+    std::println(stderr, "{}", errors_.message(error));
 }
 
 /* **************************************** */
@@ -289,15 +282,13 @@ auto Application::start_presentation() -> ApplicationResult {
                         "Unreal did not initialize a playable world. See the game log.")};
     }
 
-    endpoint_.apply_settings({host::PreferenceOperation::Startup,
-                              GameSettingCategory::Video,
-                              settings_.view().applied_values});
+    endpoint_.apply_settings(
+        {host::PreferenceOperation::Startup, settings_.view().applied_values.video});
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         if (auto result{window_.show(settings_, endpoint_)}; !result) {
             return std::unexpected{
                 errors_.add(ApplicationError::ConfigureWindow, std::move(result.error()))};
         }
-        publish_settings();
     }
     return {};
 }
@@ -334,7 +325,7 @@ void Application::dispatch_menu_work(ApplicationWork item) {
     } else {
         assert(item.kind() == LoopControl::CloseSettingsPrompt);
         if (menu_.presentation().transaction == SettingsTransaction::Closing) {
-            present_menu(menu_.close_settings_prompt(item.close_settings_prompt()));
+            menu_.close_settings_prompt(item.close_settings_prompt());
         }
     }
 }
@@ -390,7 +381,6 @@ auto Application::run_level_session(LaunchRequest request,
                 work_.complete_level(*tick_zero_end_result);
             }
             menu_.begin_level();
-            endpoint_.present_menu(menu_.presentation());
             readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
             if (phase_ != PresentationPhase::Initializing) {
                 phase_ = PresentationPhase::AwaitingWorld;

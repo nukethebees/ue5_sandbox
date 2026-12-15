@@ -27,7 +27,9 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
+#include <print>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -64,9 +66,6 @@ auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
     }
     return menu_route();
 }
-void Application::present_menu(MenuUpdate update) {
-    endpoint_.present_menu(menu_.presentation(), std::move(update));
-}
 void Application::open_pause(ActiveLevel& level) {
     if (menu_.presentation().screen != MenuScreen::Closed ||
         level.simulation.state() == sim::LevelState::Stopped) {
@@ -77,9 +76,6 @@ void Application::open_pause(ActiveLevel& level) {
     if (level.simulation.requested_state() == sim::LevelState::Running) {
         level.simulation.pause();
     }
-
-    endpoint_.present_menu(menu_.presentation());
-    endpoint_.open_pause();
 }
 void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
     auto const& menu{menu_.presentation()};
@@ -94,7 +90,7 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
             }
             break;
         case BenchmarkNext:
-            endpoint_.select_benchmark(menu_.next_benchmark_action());
+            menu_.next_benchmark_action();
             break;
         case BenchmarkActivate:
             handle_action(menu_.selected_benchmark_action() == host::BenchmarkAction::End
@@ -116,7 +112,6 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
 }
 void Application::request_navigation(MenuDestination destination) {
     if (menu_.confirm_navigation(destination)) {
-        present_menu({menu_.presentation().focus, MenuOperation::Focus});
         return;
     }
 
@@ -133,17 +128,13 @@ void Application::open_menu_page(MainMenuItem page) {
             show_error(ApplicationError::SynchronizeViewport, std::move(result.error()));
             return;
         }
-        publish_settings();
     }
 
     menu_.select_page(page);
-    present_menu({page, MenuOperation::Activate});
 }
 void Application::resume_from_pause(ActiveLevel& level) {
     level.resume();
     menu_.open(MenuScreen::Closed);
-    endpoint_.present_menu(menu_.presentation());
-    endpoint_.close_pause(level.control_context());
 }
 void Application::dispatch_navigation(MenuDestination destination) {
     auto const screen{menu_.presentation().screen};
@@ -170,7 +161,7 @@ void Application::dispatch_navigation(MenuDestination destination) {
         case Controls:
         case Audio:
             menu_.select_page(item == Audio ? MainMenuItem::Audio : MainMenuItem::Controls);
-            present_menu(menu_.select(menu_.primary_target(settings_.view())));
+            menu_.select(menu_.primary_target(settings_.view()));
             break;
         case LevelSelect:
             work_.order.push_back(ApplicationWork::make_return_to_main_menu());
@@ -184,7 +175,6 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
     auto& draft{menu_.settings_draft()};
     if (draft.binding_edit().prompt != BindingPrompt::Closed) {
         draft.navigate_binding(navigation);
-        present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
         return;
     }
 
@@ -192,11 +182,8 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
     if (menu.screen == MenuScreen::Pause &&
         (menu.focus.kind == MenuTarget::Kind::PauseItem || navigation == MenuCommand::Back) &&
         !menu.navigation_blocked()) {
-        auto const before{menu.focus};
         if (auto item{menu_.navigate_pause(navigation)}) {
             request_navigation(MenuDestination::make_pause_item(*item));
-        } else if (before != menu.focus) {
-            present_menu({menu.focus, MenuOperation::Focus});
         }
     } else if (auto update{
                    menu_.navigate(navigation, settings_.view(), window_.supported_resolutions())}) {
@@ -211,12 +198,6 @@ auto Application::synchronize_resize() -> ApplicationResult {
     if (!window_.has_preview()) {
         auto const& video{settings_.applied().video};
         menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
-    }
-    publish_settings();
-    auto const& menu{menu_.presentation()};
-    if (!window_.has_preview() && menu.screen == MenuScreen::Main &&
-        menu.page == MainMenuItem::Video) {
-        present_menu({menu.focus, MenuOperation::RefreshSettings});
     }
     return {};
 }
@@ -246,7 +227,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
         }
-        publish_settings();
     }
     if (window.viewport_changed()) {
         if (auto result{synchronize_resize()}; !result) {
@@ -282,7 +262,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
             case InputCommandKind::Capture: {
                 auto& draft{menu_.settings_draft()};
                 draft.capture_binding(command.capture());
-                present_menu({draft.binding_edit().mapping, MenuOperation::BindingPrompt});
                 break;
             }
             case InputCommandKind::Navigation:
@@ -322,7 +301,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 void Application::apply_menu(MenuUpdate update) {
     auto const& menu{menu_.presentation()};
     if (update.operation != MenuOperation::Activate) {
-        present_menu(std::move(update));
         return;
     }
     auto const& target{update.target};
@@ -338,7 +316,6 @@ void Application::apply_menu(MenuUpdate update) {
         publish_profiles();
     }
     if (target.kind != MenuTarget::Kind::Control) {
-        present_menu(std::move(update));
         return;
     }
     using enum MenuControl;
@@ -385,7 +362,6 @@ void Application::apply_menu(MenuUpdate update) {
             profile_action(target.control());
             break;
         default:
-            present_menu(std::move(update));
             break;
     }
 }
@@ -398,12 +374,11 @@ void Application::publish_catalog() {
     clear_levels();
     auto const catalog_path{paths::catalog(scripts_directory)};
     auto loaded{levels::authoring::DefinitionReader{}.read_root_file(catalog_path)};
-    auto const directory{path_to_utf8(scripts_directory)};
     if (!loaded) {
         menu_.clear_catalog();
         auto const error{
             errors_.add(ApplicationError::LoadCatalog, levels::format_diagnostics(loaded.error()))};
-        endpoint_.present_catalog({directory, errors_.message(error), {}, {}});
+        std::println(stderr, "{}", errors_.message(error));
         return;
     }
 
@@ -415,7 +390,7 @@ void Application::publish_catalog() {
         menu_.clear_catalog();
         auto const error{errors_.add(ApplicationError::LoadCatalog,
                                      "Too many unlocked levels (maximum 65535).")};
-        endpoint_.present_catalog({directory, errors_.message(error), {}, {}});
+        std::println(stderr, "{}", errors_.message(error));
         return;
     }
     std::vector<CatalogControl> entries;
@@ -440,7 +415,6 @@ void Application::publish_catalog() {
         }
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
-    endpoint_.present_menu(menu_.presentation());
 
     level_definitions_.reserve(count);
     level_source_paths_.reserve(count);
@@ -452,7 +426,5 @@ void Application::publish_catalog() {
             append_level(std::move(*loaded->levels[i].definition), row.path);
         }
     }
-    rows.directory = directory;
-    endpoint_.present_catalog(std::move(rows));
 }
 }
