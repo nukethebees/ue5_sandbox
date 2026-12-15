@@ -110,7 +110,6 @@ temp_notes/
 # Assets
 /unreal/Content/Purchased
 UltraDynamicSky/
-/unreal/Plugins/SpaceGame/Content/Audio/Generated/
 /unreal/Content/__ExternalActors__
 /unreal/Content/__ExternalObjects__
 /LevelScripts/Settings/user-settings.scm

@@ -15,7 +15,6 @@ pub(super) struct Arguments {
 #[derive(Clone, ValueEnum)]
 enum Operation {
     ResaveAssets,
-    ImportGameAudio,
     GenerateScriptedLevelAssets,
     GenerateSlateDslSmokeAsset,
     GenerateWorldSoftTargetAssets,
@@ -65,7 +64,6 @@ pub fn run(args: Arguments) -> Result<i32, String> {
     let root = crate::worktree_root()?;
     let commandlet = match args.operation {
         Operation::ResaveAssets => "ResavePackages",
-        Operation::ImportGameAudio => "ImportGameAudio",
         Operation::GenerateScriptedLevelAssets => "GenerateScriptedLevelAssets",
         Operation::GenerateSlateDslSmokeAsset => "GenerateSlateDslSmokeAsset",
         Operation::GenerateWorldSoftTargetAssets => "GenerateWorldSoftTargetAssets",

@@ -176,13 +176,7 @@ fn verify_inventory(project: &Path, text: &str) -> Result<()> {
         }
     }
 
-    let audio = project.join("Plugins/SpaceGame/Content/Audio/Generated");
-    let mut directories: Vec<_> = ASSET_DIRECTORIES.iter().map(|s| project.join(s)).collect();
-    if audio.is_dir() {
-        directories.push(audio);
-    }
-
-    for directory in directories {
+    for directory in ASSET_DIRECTORIES.iter().map(|s| project.join(s)) {
         for asset in files(&directory, "uasset", true)? {
             require_package(&inventory, &unreal_path(project, &asset)?)?;
         }

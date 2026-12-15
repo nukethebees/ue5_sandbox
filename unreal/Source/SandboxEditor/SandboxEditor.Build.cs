@@ -29,7 +29,6 @@ public class SandboxEditor : ModuleRules
         {
             "AssetRegistry", // For scanning data assets
             "AssetTools",
-            "AudioEditor",
             "BlueprintEditorLibrary",
             "BlueprintGraph", // Required by UnrealEd
             "DesktopPlatform",

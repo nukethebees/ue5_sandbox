@@ -210,7 +210,7 @@ fn staged_paths_case_and_separators_are_accepted() {
 }
 
 #[test]
-fn unexpected_maps_and_generated_audio() {
+fn unexpected_maps() {
     let fixture = Fixture::new();
     write(
         &fixture
@@ -226,24 +226,6 @@ fn unexpected_maps_and_generated_audio() {
             .contains("Unexpected project map")
     );
     fixture.verify().unwrap();
-    write(
-        &fixture
-            .request
-            .project_root
-            .join("Plugins/SpaceGame/Content/Audio/Generated/Audio.uasset"),
-    );
-    assert!(
-        fixture
-            .verify()
-            .unwrap_err()
-            .to_string()
-            .contains("/SpaceGame/Audio/Generated/Audio")
-    );
-    verify_inventory(
-        &fixture.request.project_root,
-        &format!("{}\n/SpaceGame/Audio/Generated/Audio", fixture.inventory),
-    )
-    .unwrap();
 }
 
 #[test]
