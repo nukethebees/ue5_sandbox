@@ -72,3 +72,11 @@ changes. Persistent non-owning dependencies require explicit approval.
 * Manual UI testing requires an explicit request, including accessibility driving or temporary scripts.
   Existing automated UI tests may run normally. Never use screenshots, recordings or image validation.
 * Run static analysis only when requested or changing its tooling; ASAN only when explicitly requested.
+
+## Planning and execution
+
+- Follow `PLANS.md` when planning and implementing changes.
+- Save approved plans to `.local/plans/` before implementation.
+- Maintain an ordered implementation checklist.
+- Do not deviate from approved plans.
+- After context compaction or session resumption, reread `AGENTS.md`, `PLANS.md` and the active plan. Reconcile progress against the working tree before continuing.
