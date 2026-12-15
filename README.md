@@ -58,7 +58,7 @@ Editor builds, cooking, and automation share Unreal's local Zen derived data cac
 ## Tests
 
 - **Simulation suite** — `cmake --workflow --preset ioj-simulation-tests`
-- **Full standalone suite**, including soak and compile contracts — `cmake --workflow --preset ioj-tests`
+- **Full standalone suite**, including soak — `cmake --workflow --preset ioj-tests`
 - **Developer tools** — `cmake --workflow --preset tool-tests`
 - **Unreal unit tests** — `cmake --workflow --preset debug-game-unit-tests`
 - **All editor automation** with an existing editor build — `ctest --preset debug-game-all-unreal-tests`
@@ -67,7 +67,7 @@ For a focused simulation run:
 
 ```powershell
 cmake --build --preset ioj --target ioj-simulation-tests
-ctest --test-dir out/build/ioj -L '^ioj-simulation$' -LE 'soak|compile-contract' --output-on-failure
+ctest --test-dir out/build/ioj -L '^ioj-simulation$' -LE 'soak' --output-on-failure
 ```
 
 ### Build coordination

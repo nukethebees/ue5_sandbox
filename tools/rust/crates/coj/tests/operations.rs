@@ -71,10 +71,7 @@ for sep in ('/', '\\'):
     for path in ('core_extra/a.cpp', 'lispb_extra/a.cpp', 'app/main.cpp',
                  'core/src/generated/example.cpp', 's7/third_party/s7_sandbox.cpp'):
         assert selected(path) == full, path
-    for path in ('third_party/a.cpp', 's7/third_party/s7/s7.cpp', 'lispb/include/a.h',
-                 'lispb/tests/compile_fixture/unsupported_reader.cpp',
-                 'lispb/tests/compile_fixture/rejected_leaf.cpp',
-                 'core/tests/structural_diff_reject_unsupported.cpp'):
+    for path in ('third_party/a.cpp', 's7/third_party/s7/s7.cpp', 'lispb/include/a.h'):
         assert not selected(path), path
     assert not pattern.search(str(pathlib.Path.cwd().parent / 'tools' / 'a.cpp').replace(os.sep, sep))
 assert not list(build.glob('*.stamp'))

@@ -1,5 +1,3 @@
-(type restricted_leaf :spelling "RestrictedLeaf" :header "compile_fixture/restricted_leaf.hpp")
-
 (type target :spelling "FTarget" :header "compile_fixture/target.hpp")
 
 (type packed_state

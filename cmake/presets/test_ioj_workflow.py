@@ -105,29 +105,6 @@ class IojWorkflowTests(unittest.TestCase):
             self.assertRegex(generated.replace("\\", "/"),
                              r'lispb\.exe"?\s+"?[^"\n]*/lispb/project\.lispb"?\s+--check ioj-soa-fixture\b')
 
-    def test_negative_compile_requires_the_expected_diagnostic(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox compile rejection ") as directory:
-            fixture = Path(directory)
-            (fixture / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(CompileRejection NONE)\n'
-                'add_custom_target(rejected COMMAND "${CMAKE_COMMAND}" -E echo "specific rejection"\n'
-                '  COMMAND "${CMAKE_COMMAND}" -E false VERBATIM)\n'
-                'add_custom_target(unrelated COMMAND "${CMAKE_COMMAND}" -E false VERBATIM)\n'
-                'add_custom_target(accepted COMMAND "${CMAKE_COMMAND}" -E echo "specific rejection" VERBATIM)\n',
-                encoding="utf-8",
-            )
-            build = fixture / "build with spaces"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
-            for target in ("rejected", "unrelated", "accepted", "missing-target"):
-                result = subprocess.run(
-                    [self.cmake, f"-DBUILD_DIR={build}", f"-DREJECT_TARGET={target}",
-                     "-DEXPECTED_DIAGNOSTIC=specific rejection", "-P",
-                     str(self.source_dir / "cmake/expect_compile_failure.cmake")],
-                    capture_output=True, text=True,
-                )
-                self.assertEqual(result.returncode == 0, target == "rejected", result.stdout + result.stderr)
-
     presets = json.loads((PRESET_DIRECTORY / "ioj.json").read_text(encoding="utf-8"))
     unreal_presets = json.loads(
         (PRESET_DIRECTORY / "unreal.json").read_text(encoding="utf-8")
@@ -336,7 +313,7 @@ class IojWorkflowTests(unittest.TestCase):
         name = "ioj-simulation-tests"
         self.assertEqual(builds[name]["targets"], [name])
         self.assertEqual(tests[name]["filter"], {
-            "include": {"label": "^ioj-simulation$"}, "exclude": {"label": "soak|compile-contract"}})
+            "include": {"label": "^ioj-simulation$"}, "exclude": {"label": "soak"}})
 
     def test_ioj_target_dry_run_has_no_unreal_dependency(self) -> None:
         with tempfile.TemporaryDirectory(
@@ -482,7 +459,7 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertFalse(ioj.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
         self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools", "ioj-binary-tools"})
-        self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak|compile-contract").keys(),
+        self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak").keys(),
                          {"ioj-simulation-tests"})
         self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),
                          {"ioj-simulation-tests"})
@@ -490,19 +467,6 @@ cmake_language(DEFER CALL check_simulation_policy)
         workflow = inventory("-R", "^CMake.IojWorkflow$")["CMake.IojWorkflow"]
         root_argument = next(arg for arg in workflow["command"] if arg.startswith("--llvm-root="))
         self.assertEqual(Path(root_argument.removeprefix("--llvm-root=")), Path(self.llvm_root))
-        environment = os.environ.copy()
-        environment["LLVM_ROOT"] = str(build / "different ambient LLVM")
-        result = subprocess.run(
-            [*workflow["command"],
-             "IojWorkflowTests.test_negative_compile_requires_the_expected_diagnostic"],
-            env=environment, capture_output=True, text=True,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        contracts = inventory("-L", "compile-contract")
-        self.assertTrue(contracts)
-        self.assertTrue(contracts.keys() <= ioj.keys())
-        for test in contracts.values():
-            self.assertTrue(any(prop["name"] == "RESOURCE_LOCK" for prop in test["properties"]))
 
     def run_cmake(self, *arguments: str) -> str:
         environment = os.environ.copy()

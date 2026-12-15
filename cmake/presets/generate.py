@@ -180,7 +180,7 @@ def make_ioj_document() -> dict[str, Any]:
         test(
             "ioj-simulation-tests", "ioj",
             {"label": "^ioj-simulation$"},
-            exclude={"label": "soak|compile-contract"},
+            exclude={"label": "soak"},
         ),
         *(test(name, name, {"label": "^all$"}) for name in variant_names),
         test("codegen-tests", "ioj", {"label": "codegen"}),

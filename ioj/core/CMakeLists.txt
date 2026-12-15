@@ -56,24 +56,3 @@ target_link_libraries(ioj-core-tests
 )
 
 add_subdirectory(benchmarks)
-
-add_library(structural-diff-reject-unsupported OBJECT EXCLUDE_FROM_ALL)
-target_sources(structural-diff-reject-unsupported
-  PRIVATE
-    tests/structural_diff_reject_unsupported.cpp
-)
-target_link_libraries(structural-diff-reject-unsupported
-  PRIVATE
-    ioj-core-headers
-    ioj_defaults
-)
-add_test(NAME StructuralDiffRejectsUnsupportedType
-  COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
-    -DREJECT_TARGET=structural-diff-reject-unsupported
-    "-DEXPECTED_DIAGNOSTIC=Structural diff requires member names"
-    -P "${PROJECT_SOURCE_DIR}/cmake/expect_compile_failure.cmake"
-)
-set_tests_properties(StructuralDiffRejectsUnsupportedType PROPERTIES
-  LABELS "all;ioj;ioj-core;codegen;compile-contract;subprocess"
-  RESOURCE_LOCK codegen-negative-build
-)

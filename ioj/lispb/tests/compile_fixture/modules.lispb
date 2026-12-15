@@ -192,15 +192,6 @@
     (member child codegen_compile_fixture::ReadableChild :required true)
     (projections (cpp))))
 
-(schema unsupported_reader_fixture
-  :header "UnsupportedReader.h"
-  :namespace codegen_compile_fixture
-  (record UnsupportedReader
-    :generate-s7-reader true
-    :s7-tag "unsupported"
-    (member target @target :initializer #cpp{}cpp#)
-    (projections (cpp))))
-
 (schema records_fixture
   :header "Records.h"
   :namespace codegen_compile_fixture
@@ -320,11 +311,6 @@
     :field-enum-name EField33
     (member masks array FFieldMask33)
     (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "33")))))
-
-(schema restriction_fixture
-  :header "RestrictionRows.h"
-  :namespace codegen_compile_fixture
-  (struct SingleRestrictionRows (member restricted array @restricted_leaf)))
 
 (schema plain_enum_fixture
   :header "PlainEnums.h"

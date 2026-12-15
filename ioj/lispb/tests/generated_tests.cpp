@@ -7,7 +7,6 @@
 #include "PlainEnums.h"
 #include "Records.h"
 #include "ReferenceFacade.h"
-#include "RestrictionRows.h"
 #include "ScalarValues.h"
 #include "SignatureDefinitions.h"
 #include "SourceFacade.h"
