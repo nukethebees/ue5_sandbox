@@ -413,10 +413,9 @@ auto Application::start_presentation() -> ApplicationResult {
                         "Unreal did not initialize a playable world. See the game log.")};
     }
 
-    for (auto category : {GameSettingCategory::Video, GameSettingCategory::Audio}) {
-        endpoint_.apply_settings(
-            {host::PreferenceOperation::Startup, category, settings_.view().applied_values});
-    }
+    endpoint_.apply_settings({host::PreferenceOperation::Startup,
+                              GameSettingCategory::Video,
+                              settings_.view().applied_values});
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         if (auto result{window_.show(settings_, endpoint_)}; !result) {
             return std::unexpected{

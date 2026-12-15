@@ -42,7 +42,7 @@ void Application::apply_preferences() {
     }
     menu_.set_transaction(SettingsTransaction::Saving);
     endpoint_.present_menu(menu);
-    if (*category == GameSettingCategory::Video || *category == GameSettingCategory::Audio) {
+    if (*category == GameSettingCategory::Video) {
         endpoint_.apply_settings({host::PreferenceOperation::Save, *category, values});
         return;
     }
@@ -132,7 +132,7 @@ void Application::finish_preferences(host::SettingsAppliedView reply) {
         if (category == GameSettingCategory::Video && window_.has_preview()) {
             revert_display(host::ViewportOperation::Rollback);
         }
-        if (category == GameSettingCategory::Video || category == GameSettingCategory::Audio) {
+        if (category == GameSettingCategory::Video) {
             endpoint_.apply_settings({host::PreferenceOperation::Restore, category, original});
         }
         endpoint_.show_error(errors_.message(result.error()));
