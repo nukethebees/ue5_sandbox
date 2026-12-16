@@ -12,11 +12,19 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ScoreRecord> : RecordReader<profiles::ScoreRecord> {
-    static constexpr std::array<std::size_t, 1> required{1ULL};
+    static constexpr std::array<std::size_t, 7> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL};
 
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.level_name = take.template operator()<1ULL>()};
+            return value_type{
+                .date = take.template operator()<0ULL>(),
+                .level_name = take.template operator()<1ULL>(),
+                .team = take.template operator()<2ULL>(),
+                .outcome = take.template operator()<3ULL>(),
+                .end_reason = take.template operator()<4ULL>(),
+                .kills = take.template operator()<5ULL>(),
+                .time_seconds = take.template operator()<6ULL>(),
+            };
         });
     }
 };

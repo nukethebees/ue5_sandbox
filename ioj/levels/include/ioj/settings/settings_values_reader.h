@@ -20,8 +20,27 @@
 #include "ioj/sim/player/player_sim_config_reader.h"
 #include "ioj/sim/turrets/turret_sim_config_reader.h"
 
+#include <array>
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::SettingsValues> : RecordReader<settings::SettingsValues> {};
+struct TypeReader<settings::SettingsValues> : RecordReader<settings::SettingsValues> {
+    static constexpr std::array<std::size_t, 15> required{0ULL,
+                                                          1ULL,
+                                                          2ULL,
+                                                          3ULL,
+                                                          4ULL,
+                                                          5ULL,
+                                                          6ULL,
+                                                          7ULL,
+                                                          8ULL,
+                                                          9ULL,
+                                                          10ULL,
+                                                          11ULL,
+                                                          12ULL,
+                                                          13ULL,
+                                                          14ULL};
+};
 
 } // namespace ioj::s7

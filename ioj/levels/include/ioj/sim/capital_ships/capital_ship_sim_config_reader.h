@@ -7,11 +7,14 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/capital_ships/capital_ship_sim_config.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::CapitalShipSimConfig> : RecordReader<sim::CapitalShipSimConfig> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {

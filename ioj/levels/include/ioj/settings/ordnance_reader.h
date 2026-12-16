@@ -6,14 +6,23 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/ordnance.h"
 
+#include <array>
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::Explosion> : RecordReader<settings::Explosion> {};
+struct TypeReader<settings::Explosion> : RecordReader<settings::Explosion> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+};
 
 template <>
-struct TypeReader<settings::Mines> : RecordReader<settings::Mines> {};
+struct TypeReader<settings::Mines> : RecordReader<settings::Mines> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+};
 
 template <>
-struct TypeReader<settings::Missiles> : RecordReader<settings::Missiles> {};
+struct TypeReader<settings::Missiles> : RecordReader<settings::Missiles> {
+    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 3ULL};
+};
 
 } // namespace ioj::s7

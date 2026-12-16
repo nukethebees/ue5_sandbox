@@ -8,11 +8,14 @@
 #include "ioj/settings/capital_presentation.h"
 #include "ioj/settings/explosion_effect_reader.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::CapitalPresentation> : RecordReader<settings::CapitalPresentation> {
+    static constexpr std::array<std::size_t, 5> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {

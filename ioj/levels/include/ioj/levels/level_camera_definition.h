@@ -30,7 +30,7 @@ struct RecordSchema<levels::LevelCameraDefinition> {
     static constexpr std::string_view tag{"camera"};
 
     static constexpr std::array<std::string_view, 3> field_names{
-        "look-at",
+        "target-entity-ids",
         "offset-direction",
         "distance",
     };

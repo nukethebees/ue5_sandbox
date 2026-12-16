@@ -11,7 +11,7 @@
 
 namespace ioj::levels::authoring {
 struct UnlockInput {
-    LevelId level{};
+    LevelId level_id{};
 };
 } // namespace ioj::levels::authoring
 namespace ioj::s7 {

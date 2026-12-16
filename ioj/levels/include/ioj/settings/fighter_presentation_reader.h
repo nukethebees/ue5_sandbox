@@ -7,8 +7,13 @@
 #include "ioj/settings/explosion_effect_reader.h"
 #include "ioj/settings/fighter_presentation.h"
 
+#include <array>
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::FighterPresentation> : RecordReader<settings::FighterPresentation> {};
+struct TypeReader<settings::FighterPresentation> : RecordReader<settings::FighterPresentation> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+};
 
 } // namespace ioj::s7

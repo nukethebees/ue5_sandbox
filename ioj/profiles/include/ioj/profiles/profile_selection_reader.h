@@ -12,11 +12,14 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSelection> : RecordReader<profiles::ProfileSelection> {
-    static constexpr std::array<std::size_t, 1> required{1ULL};
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
 
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.active_profile_id = take.template operator()<1ULL>()};
+            return value_type{
+                .version = take.template operator()<0ULL>(),
+                .active_profile_id = take.template operator()<1ULL>(),
+            };
         });
     }
 };

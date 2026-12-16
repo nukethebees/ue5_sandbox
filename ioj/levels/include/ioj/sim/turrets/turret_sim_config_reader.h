@@ -8,11 +8,14 @@
 #include "ioj/sim/lasers/laser_weapon_sim_config_reader.h"
 #include "ioj/sim/turrets/turret_sim_config.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::TurretSimConfig> : RecordReader<sim::TurretSimConfig> {
+    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 3ULL, 4ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {

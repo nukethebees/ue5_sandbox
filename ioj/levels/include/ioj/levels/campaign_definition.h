@@ -25,6 +25,6 @@ template <>
 struct RecordSchema<levels::CampaignDefinition> {
     static constexpr std::string_view tag{"campaign"};
 
-    static constexpr std::array<std::string_view, 3> field_names{"id", "title", "levels"};
+    static constexpr std::array<std::string_view, 3> field_names{"id", "title", "level-ids"};
 };
 } // namespace ioj::s7

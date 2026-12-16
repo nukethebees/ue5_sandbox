@@ -6,8 +6,13 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/entity_limits.h"
 
+#include <array>
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::EntityLimits> : RecordReader<settings::EntityLimits> {};
+struct TypeReader<settings::EntityLimits> : RecordReader<settings::EntityLimits> {
+    static constexpr std::array<std::size_t, 6> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL};
+};
 
 } // namespace ioj::s7

@@ -9,11 +9,15 @@
 #include "ioj/settings/entity_overlay.h"
 #include "ioj/settings/soft_target_reader.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::EntityOverlay> : RecordReader<settings::EntityOverlay> {
+    static constexpr std::array<std::size_t, 10> required{
+        0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 9ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I >= 2ULL && I <= 8ULL) {

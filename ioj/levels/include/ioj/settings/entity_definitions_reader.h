@@ -7,15 +7,19 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/entity_definitions.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::CapitalShipDefinition>
-    : RecordReader<settings::CapitalShipDefinition> {};
+struct TypeReader<settings::CapitalShipDefinition> : RecordReader<settings::CapitalShipDefinition> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+};
 
 template <>
 struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDefinition> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -25,6 +29,8 @@ struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDef
 };
 
 template <>
-struct TypeReader<settings::EntityDefinitions> : RecordReader<settings::EntityDefinitions> {};
+struct TypeReader<settings::EntityDefinitions> : RecordReader<settings::EntityDefinitions> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+};
 
 } // namespace ioj::s7

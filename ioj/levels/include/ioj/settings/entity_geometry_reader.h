@@ -7,8 +7,14 @@
 #include "ioj/settings/entity_geometry.h"
 #include "ioj/settings/geometry_shapes_reader.h"
 
+#include <array>
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::EntityGeometry> : RecordReader<settings::EntityGeometry> {};
+struct TypeReader<settings::EntityGeometry> : RecordReader<settings::EntityGeometry> {
+    static constexpr std::array<std::size_t, 12> required{
+        0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 9ULL, 10ULL, 11ULL};
+};
 
 } // namespace ioj::s7

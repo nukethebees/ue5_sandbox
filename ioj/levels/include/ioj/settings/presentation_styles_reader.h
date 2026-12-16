@@ -8,14 +8,19 @@
 #include "ioj/s7/srgb_colour_reader.h"
 #include "ioj/settings/presentation_styles.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::TeamColours> : RecordReader<settings::TeamColours> {};
+struct TypeReader<settings::TeamColours> : RecordReader<settings::TeamColours> {
+    static constexpr std::array<std::size_t, 6> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL};
+};
 
 template <>
 struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I <= 1ULL) {
@@ -27,6 +32,8 @@ struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor>
 template <>
 struct TypeReader<settings::CollisionVisualization>
     : RecordReader<settings::CollisionVisualization> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {

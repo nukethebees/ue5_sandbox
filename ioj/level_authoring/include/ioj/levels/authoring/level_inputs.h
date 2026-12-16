@@ -29,7 +29,7 @@ namespace ioj::levels::authoring {
 struct LevelInput {
     LevelId id{};
     std::string title{};
-    std::string description{};
+    std::string description{""};
     std::optional<float> par_time{};
     std::vector<ioj::levels::authoring::UnlockInput> unlock{};
     EntityId player{};

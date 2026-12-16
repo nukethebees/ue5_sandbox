@@ -8,11 +8,14 @@
 #include "ioj/settings/laser_presentation.h"
 #include "ioj/settings/spark_settings_reader.h"
 
+#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::LaserPresentation> : RecordReader<settings::LaserPresentation> {
+    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
+
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I >= 1ULL && I <= 2ULL) {

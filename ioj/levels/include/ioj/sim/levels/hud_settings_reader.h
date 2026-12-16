@@ -6,8 +6,13 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/levels/hud_settings.h"
 
+#include <array>
+#include <cstddef>
+
 namespace ioj::s7 {
 template <>
-struct TypeReader<sim::HudSettings> : RecordReader<sim::HudSettings> {};
+struct TypeReader<sim::HudSettings> : RecordReader<sim::HudSettings> {
+    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
+};
 
 } // namespace ioj::s7

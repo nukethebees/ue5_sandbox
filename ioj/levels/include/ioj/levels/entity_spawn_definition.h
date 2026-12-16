@@ -31,7 +31,7 @@ struct EntitySpawnDefinition {
     Team team{};
     Vector3f position{};
     Rotator3d rotation{};
-    ioj::NonNegativeFinite<double> spawn_time_seconds{};
+    ioj::NonNegativeFinite<double> spawn_time_seconds{0};
     std::optional<ioj::settings::PositiveHealth> health{};
     std::optional<ioj::NonNegative<std::int32_t>> laser_damage{};
     std::optional<ioj::NonNegativeFinite<float>> initial_spawn_delay{};
@@ -49,7 +49,7 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "team",
         "position",
         "rotation",
-        "spawn-at",
+        "spawn-time-seconds",
         "health",
         "laser-damage",
         "initial-spawn-delay",

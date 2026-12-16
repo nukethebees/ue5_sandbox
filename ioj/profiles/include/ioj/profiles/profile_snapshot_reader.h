@@ -14,11 +14,15 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSnapshot> : RecordReader<profiles::ProfileSnapshot> {
-    static constexpr std::array<std::size_t, 1> required{1ULL};
+    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
 
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
-            return value_type{.metadata = take.template operator()<1ULL>()};
+            return value_type{
+                .version = take.template operator()<0ULL>(),
+                .metadata = take.template operator()<1ULL>(),
+                .score_records = take.template operator()<2ULL>(),
+            };
         });
     }
 };
