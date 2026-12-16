@@ -11,21 +11,36 @@ Import units for physical quantities. The engine reads centimetres and seconds. 
 
 Keep level logic in `LevelName/LevelName.scm` beside its `editor-config.scm`. Save the linked map or use **Export Scene** to write placements, viewpoint and static collision to that file. Script-only levels can supply the same boxes, for example `:static-collision (list (world-aabb :min #(0 0 0) :max #(100 200 80)))`. Both corners use world coordinates.
 
-New levels import a private copy of the editor scene as `level-definition`. The generated script sets its settings and logic directly. Leave the settings branches empty to use the current game defaults, or add an override where it belongs. This example changes only fighter laser damage.
+Import constructors from `Libraries/constructors.scm`. Standalone levels must supply `:settings` using the shared settings or a modified copy.
+
+```scheme
+(import "Libraries/constructors.scm" level entity)
+(import "Settings/level-defaults.scm" game-settings)
+(export level-definition)
+(define level-definition
+  (level :id 'example :title "Example" :settings game-settings :player 'pilot
+    :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))))
+```
+
+Editor scenes import the same settings. New editable files re-export a private copy of the scene.
 
 ```scheme
 (import "Example/editor-config.scm" (scene level-definition))
-(import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
-
-(record-set! level-definition :settings
-  (copy-with game-settings
-    (:fighters (:laser (:damage 20)))))
-
-(record-set! level-definition :logic (logic))
 ```
 
-Constructors fill schema defaults and require fields that have no default. `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
+To override fighter laser damage, replace those two forms with the following.
+
+```scheme
+(import "Example/editor-config.scm" scene)
+(import "Libraries/records.scm" copy-with)
+(export level-definition)
+(define level-definition
+  (copy-with scene
+    (:settings (:fighters (:laser (:damage 20))))))
+```
+
+Constructors fill schema defaults and require fields that have no default. `(copy-with value ...)` makes an independent deep copy. A replacement can be any ordinary expression. Import `record-ref` and `record-set!` from `Libraries/records.scm`. Use `(record-ref config :fighters :laser :damage)` to read a nested value and `(record-set! config :fighters :laser :damage 40)` to mutate it. Getters expose the stored value. Constructors and setters copy replacement data, and `(deep-copy value)` independently copies a value without overriding it.
 
 Use Scheme vectors for coordinates, directions and rotations. A literal such as `#(1 2 3)` holds constants. Use `(vector x y z)` for computed components. Entity collections and camera target IDs use lists.
 
@@ -53,11 +68,11 @@ Run a saved level headlessly:
 
 Browse the [Scheme settings reference](Settings/REFERENCE.md) for field types and enum values.
 
-Use `(colour "#FF00FF")` for sRGB colours. A final byte specifies alpha, as in `(colour "#FF00FF80")`. Six-digit colours are opaque.
+Import `colour` from `Libraries/records.scm`. Use `(colour "#FF00FF")` for sRGB colours. A final byte specifies alpha, as in `(colour "#FF00FF80")`. Six-digit colours are opaque.
 
-- Set process and debug flags in [application.scm](Settings/application.scm).
+- Set process flags and the required observer settings in [application.scm](Settings/application.scm).
 - Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm).
-- Set shared capital and turret properties in [entity-definitions.scm](Settings/entity-definitions.scm). To enable socket launches, set `:launch-point-pattern "launch_point_%d"` on the capital definition, add matching sockets to its mesh, then run **Tools → Export Entity Geometry**. Indices are unpadded and may have gaps. Fighters launch along each socket’s local +X axis in numeric order, subject to the live-fighter allowance. Omitting the pattern selects the six-fighter column.
+- Set shared capital and turret properties in [entity-definitions.scm](Settings/entity-definitions.scm). To enable socket launches, set `:launch-point-pattern "launch_point_%d"` on the capital definition, add matching sockets to its mesh, then run **Tools → Export Entity Geometry**. Indices are unpadded and may have gaps. Fighters launch along each socket’s local +X axis in numeric order, subject to the live-fighter allowance. An empty pattern selects the six-fighter column.
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm). Edit personal overrides in `Settings/preferences.scm` or use **Options → Apply**. Packaged games store overrides under the local application settings directory in `IsleOfJebbers/Config/`.
 - Reset a category in **Options**, then **Apply**. Controls saves key overrides in the same preferences file.
 
@@ -65,6 +80,7 @@ Factory bindings live in [default-controls.scm](Settings/default-controls.scm). 
 
 ```scheme
 (export preferences)
+(import "Libraries/records.scm" copy-with)
 (import "Settings/user-defaults.scm" (preferences defaults))
 (define preferences
   (copy-with defaults

@@ -62,10 +62,12 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 ```lisp
 (record Weapon :generate-s7-reader true :s7-tag "weapon"
-  (member damage float :initializer 5f32 :s7-default "5" :nonnegative true)
+  (member damage float :initializer 5f32 :s7-default 5 :nonnegative true)
   (member count int :required true)
   (projections (cpp)))
 ```
+
+The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm) through the artifact inventory. Import each constructor by name. An enum with `:s7-tag` defines a keyword constructor with fields in enum order using serialized names, as in `FlightMapping`. C++ initializers apply only to native construction. Enable writers explicitly for serialized records.
 
 The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The constructor resolves field keywords against the schema and rejects unknown or duplicate names. Each instance is a vector with the tag in slot zero followed by every serialized field in schema order. The native reader checks the tag, arity, field types and constraints. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 

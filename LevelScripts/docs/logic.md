@@ -1,8 +1,11 @@
 # Level logic
 
-Declare expressions and rules inside one `:logic (logic ...)` block. Scheme builds the rules at load time. The simulation samples them after deaths each tick.
+Omit `:logic` for an empty rule set. Import the macro and the operations you use from `Libraries/logic.scm`. Declare expressions and rules inside one `:logic (logic ...)` block. Scheme builds the rules at load time. The simulation samples them after deaths each tick.
 
 ```scheme
+(import "Libraries/logic.scm" logic timer initially start-timer on timer-elapsed stop)
+
+;; Inside the level constructor
 :logic (logic
   (define deadline (timer))
   (initially (start-timer deadline 30))
