@@ -105,33 +105,30 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
 }
 
 Compiler::Compiler()
-    : manifest_{lispb::manifest_schema_version,
-                lispb::TypeRegistry{storage_.registered_types},
-                storage_.declarations,
-                {}}
-    , types_{storage_.declarations, storage_.cpp_types}
-    , cpp_{storage_.strings, storage_.cpp_types} {}
+    : manifest_{
+          lispb::manifest_schema_version, lispb::TypeRegistry{registered_types}, declarations, {}}
+    , types_{declarations, cpp_types} {}
 
 void Compiler::reset_compilation() {
     stage_ = Stage::empty;
-    storage_.diagnostics.clear();
+    diagnostics.clear();
     output_ = {};
     module_owners_.clear();
     lowered_.clear();
     files_.clear();
     documentation_records_.clear();
     documentation_path_.clear();
-    cpp_.clear();
-    types_ = schema::TypeGraph{storage_.declarations, storage_.cpp_types};
+    ir.clear();
+    types_ = schema::TypeGraph{declarations, cpp_types};
     manifest_.modules.clear();
     manifest_.types.clear();
-    storage_.registered_types.clear();
-    storage_.declarations.clear();
-    storage_.syntax.clear();
-    storage_.sources.clear_expansions();
-    storage_.strings.reset_temporary();
-    storage_.cpp_types.clear();
-    storage_.sources.refresh();
+    registered_types.clear();
+    declarations.clear();
+    syntax.clear();
+    sources.clear_expansions();
+    strings.reset_temporary();
+    cpp_types.clear();
+    sources.refresh();
 }
 
 namespace {
@@ -234,9 +231,8 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
 
 auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> CompiledTarget& {
     reset_compilation();
-    TemporaryStringScope temporary_strings{storage_.strings};
+    TemporaryStringScope temporary_strings{strings};
     auto const output{project.output_path(target)};
-    auto& syntax{storage_.syntax};
     auto selected{evaluate_entry(syntax, project, target)};
     SchemaAnalyzer schemas{syntax};
     for (auto declaration : selected.registry) {
@@ -268,7 +264,7 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
             syntax.fail(form, "expected a top-level declaration");
         }
         module_owners_.push_back(std::move(owner));
-        manifest_.modules.push_back(schemas.analyze_module(storage_.declarations, form));
+        manifest_.modules.push_back(schemas.analyze_module(declarations, form));
     }
 
     if (!manifest_.modules.empty()) {
@@ -307,8 +303,8 @@ void Compiler::lower() {
         throw std::logic_error{"Lowering requires a successfully analyzed entry"};
     }
     stage_ = Stage::analyzed;
-    TemporaryStringScope temporary_strings{storage_.strings};
-    cpp_.clear();
+    TemporaryStringScope temporary_strings{strings};
+    ir.clear();
     files_.clear();
     lowered_.clear();
     auto const count{manifest_.modules.size()};
@@ -316,7 +312,7 @@ void Compiler::lower() {
         auto const module{manifest_.modules[owner]};
         auto const first{files_.size()};
         files_.append_range(lispb::cpp::schema_files(
-            cpp_, lispb::cpp::lower_schema_module(cpp_, manifest_, types_, module)));
+            ir, lispb::cpp::lower_schema_module(ir, manifest_, types_, module)));
         for (auto index{first}; index < files_.size(); ++index) {
             lowered_.push_back({index, owner});
         }
@@ -328,8 +324,8 @@ auto Compiler::generate() -> CompiledTarget& {
     if (stage_ != Stage::lowered) {
         throw std::logic_error{"Generation requires a successfully lowered entry"};
     }
-    TemporaryStringScope temporary_strings{storage_.strings};
-    auto rendered{lispb::cpp::render_files(cpp_, files_)};
+    TemporaryStringScope temporary_strings{strings};
+    auto rendered{lispb::cpp::render_files(ir, files_)};
     lispb::cpp::format_files(rendered, output_.publication.path_base);
     Compilation compilation;
     for (auto const& artifact : lowered_) {
@@ -345,7 +341,7 @@ auto Compiler::generate() -> CompiledTarget& {
             schemas.s7_constructors[schemas.index(module)]) {
             auto const settings{schemas.settings[schemas.index(module)]};
             auto const path{manifest_.declarations.module_settings_store.header[settings]};
-            compilation.add_text(storage_.strings.view(path), cpp::scheme_constructors(types_));
+            compilation.add_text(strings.view(path), cpp::scheme_constructors(types_));
             compilation.owners.push_back(module_owners_[owner]);
         }
     }

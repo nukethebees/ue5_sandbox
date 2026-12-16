@@ -8,7 +8,6 @@
 #include "record_reader_lowering.h"
 
 #include <lispb/compilation.h>
-#include <lispb/compiler_storage.h>
 #include <lispb/complete_dependencies.h>
 #include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/cpp_files.h>

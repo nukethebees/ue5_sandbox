@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 namespace lispb {
-struct CompilerStorage;
 struct Compilation;
 struct Manifest;
 namespace schema {
