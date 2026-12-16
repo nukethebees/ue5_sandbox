@@ -130,8 +130,8 @@ auto analyze_project(Sources& sources,
                 auto const parts{forms.children(*artifact)};
                 auto record_names{names(sources, tokens, forms, parts[1], "root record tags")};
                 lispb::HandleRange range{
-                    static_cast<std::uint32_t>(project.documentation_record_names.size()),
-                    static_cast<std::uint32_t>(roots.size())};
+                    static_cast<std::uint32_t>(project.documentation_roots.size()),
+                    static_cast<std::uint32_t>(record_names.size())};
                 project.documentation.add(
                     target, forms.text_id(sources, tokens, parts[0], "documentation path"), range);
                 project.documentation_roots.append_range(record_names);

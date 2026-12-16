@@ -157,7 +157,7 @@ auto Evaluator::spelling(ValueId id) const -> std::string {
 }
 auto Evaluator::syntax_value(FormId form) -> ValueId {
     quoted_forms_.push_back(form);
-    return append(ValueKind::sources, tokens, forms, form, quoted_forms_.size() - 1);
+    return append(ValueKind::syntax, form, quoted_forms_.size() - 1);
 }
 auto Evaluator::evaluate(Sources& sources,
                          Tokens& tokens,
@@ -291,7 +291,7 @@ auto Evaluator::evaluate(Sources& sources,
                             ? operand
                             : expand(sources, tokens, forms, operand, 1, scope);
             quoted_forms_.push_back(result);
-            return append(ValueKind::sources, tokens, forms, form, quoted_forms_.size() - 1);
+            return append(ValueKind::syntax, form, quoted_forms_.size() - 1);
         }
         case LanguageKeyword::unquote:
             fail(sources, tokens, forms, form, "unquote outside quasiquote");

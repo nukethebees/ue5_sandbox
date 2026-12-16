@@ -54,11 +54,9 @@ auto Forms::add_list(Tokens const& tokens,
                      SourceSpan const closing) -> FormId {
     assert(tokens.kind(token) == TokenKind::left_parenthesis);
     auto const child_range{range(children)};
-    auto const id{FormId{count()}};
-    form_tokens_.push_back(token);
-    form_children_.push_back(child_range);
-    form_ends_.push_back(closing.end_offset);
-    form_expansions_.push_back(closing.expansion);
+    auto const id{add_leaf(tokens, token, closing.expansion)};
+    form_children_[id.value] = child_range;
+    form_ends_[id.value] = closing.end_offset;
     return id;
 }
 
