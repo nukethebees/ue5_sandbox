@@ -33,6 +33,7 @@ changes. Persistent non-owning dependencies require explicit approval.
 * Run one simple shell command per invocation. 
 * Report additions, deletions and net changes separately for handwritten/generated files.
 * Answer maintainer questions and any issues concisely in a task's final response.
+* Don't commit test code with non-test code
 
 # Documentation
 
