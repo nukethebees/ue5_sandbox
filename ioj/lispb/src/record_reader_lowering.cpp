@@ -69,7 +69,6 @@ class RecordCodecLowering : public CppIRBuilder {
 
         std::vector<std::string> keys;
         std::vector<Syntax> names;
-        std::vector<Syntax> required;
         std::vector<Syntax> absent;
         bool needs_construction{};
         for (auto const& path : fields) {
@@ -85,9 +84,6 @@ class RecordCodecLowering : public CppIRBuilder {
                     "S7 field names must contain lowercase letters, digits or hyphens"};
             }
             keys.push_back(key);
-            if (path.kind == schema::ArgumentKind::required && !positional) {
-                required.push_back(literal(names.size()));
-            }
             if (path.default_value.kind == InitializerKind::target &&
                 ctx.text(ctx.declarations.initializers.texts[path.default_value.index]) ==
                     ":none") {
@@ -129,9 +125,6 @@ class RecordCodecLowering : public CppIRBuilder {
         auto declarations{node_list()};
         if (!absent.empty()) {
             declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
-        }
-        if (!required.empty()) {
-            declarations.add(array_member("required", std_types().size_t, required), 2);
         }
         if (auto const checks{field_checks(ctx, fields)}) {
             emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));

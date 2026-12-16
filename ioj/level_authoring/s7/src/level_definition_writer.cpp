@@ -2,13 +2,11 @@
 
 #include <ioj/levels/authoring/identifier_writer.h>
 #include <ioj/levels/entity_spawn_definition.h>
-#include <ioj/levels/entity_spawn_definition_reader.h>
 #include <ioj/s7/writer.h>
 #include <ioj/settings/entity_geometry.h>
 
 #include <lispb/syntax/sexpr_renderer.h>
 
-#include <algorithm>
 #include <format>
 #include <string_view>
 
@@ -33,10 +31,7 @@ auto entity_form(s7::SExprIR& ir, EntitySpawnDefinition const& entity) -> s7::Ex
     EntitySpawnDefinition const defaults{};
     s7::for_each_record_field(
         [&](std::string_view name, auto const& value, auto const& original) {
-            auto const required{std::ranges::any_of(
-                s7::TypeReader<EntitySpawnDefinition>::required,
-                [name](auto index) { return Schema::field_names[index] == name; })};
-            if (required || value != original) {
+            if (name == "archetype" || name == "team" || name == "position" || value != original) {
                 using s7::write;
                 form.field(name, write(ir, value));
             }
