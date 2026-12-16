@@ -38,7 +38,6 @@ auto start_engine(Window& window,
 
 auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
     -> PlatformResult;
-auto tick_engine(host::NativeEndpoint& endpoint,
-                 host::MenuFrame menu,
-                 host::UnrealMessages& incoming) -> PlatformResult;
+auto tick_engine(host::NativeEndpoint& endpoint, ImDrawData* menu, host::UnrealMessages& incoming)
+    -> PlatformResult;
 }

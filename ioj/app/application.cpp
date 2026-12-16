@@ -10,7 +10,6 @@
 #include "app/startup_timings.h"
 #include "app/window.h"
 #include <ioj/expected.h>
-#include <ioj/host/menu_frame.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
@@ -333,7 +332,7 @@ auto Application::start_presentation() -> ApplicationResult {
 }
 auto Application::tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult {
     SANDBOX_PROFILE_SCOPE("Application::tick_presentation");
-    host::MenuFrame frame{};
+    ImDrawData* frame{};
     if (run_mode_ == RunMode::Play &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         auto const screen{menu_.presentation().screen};

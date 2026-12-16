@@ -11,7 +11,7 @@ namespace ioj::host {
 struct NativeEndpoint {
     explicit NativeEndpoint(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : outgoing_{memory} {}
-    auto messages(MenuFrame menu = {}) -> NativeMessages {
+    auto messages(ImDrawData* menu = nullptr) -> NativeMessages {
         return outgoing_.with_columns(
             [menu](auto const&... columns) -> NativeMessages { return {columns..., menu}; });
     }

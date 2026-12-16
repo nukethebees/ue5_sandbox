@@ -34,9 +34,8 @@ auto start_engine(Window& window,
     return {};
 }
 
-auto tick_engine(host::NativeEndpoint& endpoint,
-                 host::MenuFrame menu,
-                 host::UnrealMessages& incoming) -> PlatformResult {
+auto tick_engine(host::NativeEndpoint& endpoint, ImDrawData* menu, host::UnrealMessages& incoming)
+    -> PlatformResult {
     auto const status{IojGame_Tick(endpoint.messages(menu), incoming)};
     endpoint.clear();
     if (status != 0) {

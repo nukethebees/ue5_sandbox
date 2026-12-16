@@ -1,6 +1,5 @@
 #pragma once
 
-#include <ioj/host/menu_frame.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
 #include <ioj/settings/video_settings.h>
@@ -8,6 +7,8 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+
+struct ImDrawData;
 
 namespace ioj::host {
 struct LevelInitialization {
@@ -71,7 +72,8 @@ struct NativeMessages {
     std::span<ApplySettings const> preferences;
     std::span<ViewportUpdate const> viewports;
     std::span<WindowActivation const> activations;
-    MenuFrame menu{};
+    // Borrowed from the native ImGui context for this host tick only.
+    ImDrawData* menu{};
 };
 enum class UnrealMessageKind : std::uint8_t {
     Applied,
