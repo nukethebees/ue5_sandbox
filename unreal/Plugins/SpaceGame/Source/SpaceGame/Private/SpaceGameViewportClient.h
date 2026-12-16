@@ -1,12 +1,10 @@
 #pragma once
 
-#include <ioj/host/menu_frame.h>
-
-#include <Engine/EngineTypes.h>
 #include <Engine/GameViewportClient.h>
 
 #include "SpaceGameViewportClient.generated.h"
 
+struct ImDrawData;
 class UTexture2D;
 class UTextureRenderTarget2D;
 
@@ -14,7 +12,7 @@ UCLASS()
 class USpaceGameViewportClient : public UGameViewportClient {
     GENERATED_BODY()
   public:
-    void submit_menu(ioj::host::MenuFrame const& frame);
+    void submit_menu(ImDrawData const* data);
     void Draw(FViewport* viewport, FCanvas* canvas) override;
 
   private:
@@ -23,5 +21,6 @@ class USpaceGameViewportClient : public UGameViewportClient {
 
     UPROPERTY(Transient)
     TObjectPtr<UTexture2D> menu_atlas_;
-    TArray<FCanvasUVTri> menu_triangles_;
+
+    ImDrawData const* menu_draw_data_{};
 };

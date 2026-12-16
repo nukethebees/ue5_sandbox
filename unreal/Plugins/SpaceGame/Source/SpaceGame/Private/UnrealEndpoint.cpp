@@ -21,7 +21,9 @@
 #include <Engine/World.h>
 #include <GameFramework/PlayerController.h>
 #include <Kismet/GameplayStatics.h>
+#include <Misc/ScopeExit.h>
 #include <UnrealEngine.h>
+#include <UObject/WeakObjectPtrTemplates.h>
 
 #include <algorithm>
 #define UELIBRARY_DLL_EXPORT
@@ -56,9 +58,6 @@ void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
 }
 void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
-    if (auto* game_viewport{Cast<USpaceGameViewportClient>(viewport)}) {
-        game_viewport->submit_menu(messages.menu);
-    }
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     for (auto const [kind, index] : messages.order) {
         using enum host::NativeMessageKind;
@@ -146,6 +145,18 @@ int IojGame_Start(void* instance,
 int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
+
+    TWeakObjectPtr<USpaceGameViewportClient> const viewport{
+        Cast<USpaceGameViewportClient>(GEngine ? GEngine->GameViewport.Get() : nullptr)};
+    if (auto* client{viewport.Get()}) {
+        client->submit_menu(native.menu);
+    }
+    ON_SCOPE_EXIT {
+        if (auto* client{viewport.Get()}) {
+            client->submit_menu(nullptr);
+        }
+    };
+
     {
         SANDBOX_PROFILE_SCOPE("IojGame_Tick::receive");
         endpoint.receive(native);
