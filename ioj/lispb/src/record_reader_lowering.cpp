@@ -55,14 +55,12 @@ class RecordCodecLowering : public CppIRBuilder {
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
         auto const packed{records.layout[record] == lispb::LanguageKeyword::packed};
-        auto fields{schema::record_fields(ctx.semantic, ctx.module, record)};
+        auto const& fields{
+            ctx.semantic.definitions().records.arguments[ctx.semantic.definition(type)]};
         auto const& members{ctx.declarations.child_occurrences};
         auto const projected{packed || std::ranges::any_of(fields, [](auto field) {
                                  return field.storage.value != 0;
                              })};
-        std::erase_if(fields, [&](auto path) {
-            return (packed || path.storage.value) && members.s7[path.member].flags.exclude();
-        });
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
         auto schema{node_list()};
@@ -74,7 +72,7 @@ class RecordCodecLowering : public CppIRBuilder {
         std::vector<Syntax> required;
         std::vector<Syntax> absent;
         bool needs_construction{};
-        for (auto const path : fields) {
+        for (auto const& path : fields) {
             auto const field{path.member};
             auto const& options{members.s7[field]};
             if (options.flags.exclude()) {
@@ -82,23 +80,24 @@ class RecordCodecLowering : public CppIRBuilder {
                 continue;
             }
 
-            auto const key{field_name(ctx, field)};
+            auto const key{schema::scheme_field_name(ctx.semantic, field)};
             if (key.empty() || !std::ranges::all_of(key, ioj::is_lowercase_symbol_character)) {
                 throw std::invalid_argument{
                     "S7 field names must contain lowercase letters, digits or hyphens"};
             }
             keys.push_back(key);
-            if (options.flags.required() && !positional) {
+            if (path.required && !positional) {
                 required.push_back(literal(names.size()));
             }
-            if (options.default_expression.kind == InitializerKind::target &&
-                ctx.text(ctx.declarations.initializers.texts[options.default_expression.index]) ==
+            if (path.default_value.kind == InitializerKind::target &&
+                ctx.text(ctx.declarations.initializers.texts[path.default_value.index]) ==
                     ":none") {
                 absent.push_back(literal(names.size()));
             }
             names.push_back(string_literal(key));
-            needs_construction = needs_construction ||
-                                 (!packed && !path.storage.value && !members.initializer[field]);
+            needs_construction =
+                needs_construction || (!packed && !path.storage.value &&
+                                       members.initializer[field].kind == InitializerKind::absent);
         }
 
         std::ranges::sort(keys);
@@ -140,7 +139,7 @@ class RecordCodecLowering : public CppIRBuilder {
             declarations.add(*checks, 2);
         }
         if (needs_construction) {
-            declarations.add(construction(ctx, fields, positional), 2);
+            declarations.add(construction(ctx, fields), 2);
         }
         auto const reader{add_record({
             .name = template_id(name("TypeReader"), {type_reference(value_type)}),
@@ -182,7 +181,7 @@ class RecordCodecLowering : public CppIRBuilder {
   private:
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
-                    std::span<schema::RecordFieldPath const> fields,
+                    std::span<schema::RecordArgument const> fields,
                     bool packed) -> CppTypeId {
         auto const& members{ctx.declarations.child_occurrences};
         auto const descriptor{[&](std::string_view type) {
@@ -191,7 +190,7 @@ class RecordCodecLowering : public CppIRBuilder {
                 symbol, NameOrigin::global, {dependency(symbol, "ioj/s7/record_projection.h")});
         }};
         std::vector<CppTypeId> descriptors;
-        for (auto const path : fields) {
+        for (auto const& path : fields) {
             auto const member{path.member};
             auto const storage{path.storage};
             auto const field{members.name[member]};
@@ -224,16 +223,6 @@ class RecordCodecLowering : public CppIRBuilder {
             return literal(*packed_integer_as_signed(bound.integer));
         }
         return literal(bound.integer.magnitude);
-    }
-    auto field_name(LoweringContext& ctx, ChildOccurrenceId const member) -> std::string {
-        auto const& members{ctx.declarations.child_occurrences};
-        auto const row{members.index(member)};
-        if (members.s7[row].name.value) {
-            return ctx.text(members.s7[row].name);
-        }
-        auto name{ctx.text(members.name[row])};
-        std::ranges::replace(name, '_', '-');
-        return name;
     }
     auto constraint_arguments(LoweringContext& ctx, ChildOccurrenceId field)
         -> std::vector<Syntax> {
@@ -274,7 +263,7 @@ class RecordCodecLowering : public CppIRBuilder {
             template_type(std_types().array, {type, intern_type(std::to_string(values.size()))})};
         return constexpr_member(array_type, store_text(name), init_list(values));
     }
-    auto field_checks(LoweringContext& ctx, std::span<schema::RecordFieldPath const> fields)
+    auto field_checks(LoweringContext& ctx, std::span<schema::RecordArgument const> fields)
         -> std::optional<NodeId> {
         struct RuleGroup {
             S7FieldOptions options;
@@ -338,9 +327,8 @@ class RecordCodecLowering : public CppIRBuilder {
                 {value_template_parameter(std_types().size_t, store_text("I"))}),
         }));
     }
-    auto construction(LoweringContext& ctx,
-                      std::span<schema::RecordFieldPath const> fields,
-                      bool positional) -> NodeId {
+    auto construction(LoweringContext& ctx, std::span<schema::RecordArgument const> fields)
+        -> NodeId {
         auto const& members{ctx.declarations.child_occurrences};
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};
@@ -349,8 +337,7 @@ class RecordCodecLowering : public CppIRBuilder {
             auto const storage{fields[index].storage};
             auto const field{fields[index].member};
             auto const& options{members.s7[field]};
-            if (!storage.value && !options.flags.exclude() &&
-                (positional || options.flags.required())) {
+            if (!storage.value && !options.flags.exclude()) {
                 initializers.push_back(designated_initializer(
                     members.name[field],
                     template_call(member_name(named("take"), "template operator()"),

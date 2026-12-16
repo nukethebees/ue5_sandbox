@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 
+#include <string>
 #include <vector>
 
 namespace lispb {
@@ -27,6 +28,8 @@ struct RecordArgument : RecordFieldPath {
     SchemaInitializer default_value;
     bool required{};
 };
+
+auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) -> std::string;
 
 auto resolve_record_arguments(TypeGraph const& graph,
                               TypeRegistry const& types,

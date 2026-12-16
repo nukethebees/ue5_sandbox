@@ -68,6 +68,12 @@ auto record_fields(TypeGraph const& graph,
     return result;
 }
 
+auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) -> std::string {
+    std::string name{graph.strings().view(graph.declarations().child_occurrences.name[member])};
+    std::ranges::replace(name, '_', '-');
+    return name;
+}
+
 auto resolve_record_arguments(TypeGraph const& graph,
                               TypeRegistry const& types,
                               ModuleHandle module,

@@ -15,14 +15,6 @@
 #include <utility>
 
 namespace ioj::s7 {
-template <typename T, std::size_t Index>
-constexpr auto constructor_field() -> bool {
-    if constexpr (requires { TypeReader<T>::required; }) {
-        return std::ranges::contains(TypeReader<T>::required, Index);
-    }
-    return false;
-}
-
 template <typename T, typename Visit>
 void decode_record(DecodeContext context, Visit visit) {
     using Schema = RecordSchema<T>;
@@ -62,20 +54,9 @@ auto read_staged_record(DecodeContext context, Make make, std::optional<Fields>.
     auto result{make([&]<std::size_t index> { return take_field(staged...[index]); })};
     static constexpr auto const& [... indices]{field_indices<sizeof...(Fields)>};
     template for (constexpr auto index : {indices...}) {
-        if constexpr (!Schema::field_names[index].empty()) {
-            auto& field{staged...[index]};
-            if constexpr (requires {
-                              Schema::template Field<index>::set(result, take_field(field));
-                          }) {
-                if (field) {
-                    Schema::template Field<index>::set(result, take_field(field));
-                }
-            } else if constexpr (!requires { requires Schema::positional; } &&
-                                 !constructor_field<T, index>()) {
-                if (field) {
-                    record_field<index>(result) = take_field(field);
-                }
-            }
+        auto& field{staged...[index]};
+        if constexpr (requires { Schema::template Field<index>::set(result, take_field(field)); }) {
+            Schema::template Field<index>::set(result, take_field(field));
         }
     }
     return result;

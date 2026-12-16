@@ -237,25 +237,26 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
         } else {
-            for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
+            for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
                 auto const field{path.member};
                 auto const& options{members.s7[field]};
                 if (options.flags.exclude()) {
                     continue;
                 }
 
-                auto key{text(options.name.value ? options.name : members.name[field])};
-                if (!options.name.value) {
-                    std::ranges::replace(key, '_', '-');
-                }
+                auto const key{schema::scheme_field_name(graph, field)};
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-                auto const value{options.default_expression};
+                if (path.required) {
+                    defaults += " #f";
+                    continue;
+                }
+                auto const value{path.default_value};
                 auto const& payloads{store.initializers};
                 std::string expression;
                 switch (value.kind) {
                     case InitializerKind::absent:
-                        defaults += " #f";
-                        continue;
+                    case InitializerKind::type_default:
+                        std::unreachable();
                     case InitializerKind::target:
                         expression = text(payloads.texts[value.index]);
                         break;

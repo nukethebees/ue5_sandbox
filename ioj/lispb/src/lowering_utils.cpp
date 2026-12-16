@@ -178,6 +178,8 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
             return ir.literal(index != 0);
         case InitializerKind::string:
             return ir.string_literal(values.texts[index]);
+        case InitializerKind::type_default:
+            return ir.init_list({});
         case InitializerKind::target:
             return ir.authored_fragment(values.texts[index]);
     }

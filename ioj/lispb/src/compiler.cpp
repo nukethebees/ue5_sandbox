@@ -68,17 +68,14 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
         result += "\n## `";
         result += strings.view(store.records.s7_projection[record]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
-        for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
+        for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
             auto const member{path.member};
             auto const& options{fields.s7[member]};
             if (options.flags.exclude()) {
                 continue;
             }
 
-            std::string key{strings.view(options.name.value ? options.name : fields.name[member])};
-            if (!options.name.value) {
-                std::replace(key.begin(), key.end(), '_', '-');
-            }
+            auto const key{schema::scheme_field_name(graph, member)};
 
             auto const occurrence{graph.resolved(path.module, fields.type[member])};
             auto const member_type{graph.occurrences().type[occurrence]};
