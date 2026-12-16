@@ -72,6 +72,30 @@ void main_menu_buttons(ApplicationQueue& work) {
         work.order.push_back(ApplicationWork::make_quit());
     }
 }
+
+void main_menu(ImVec2 display, ApplicationQueue& work) {
+    constexpr auto flags{ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
+                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav};
+    ImGui::SetNextWindowPos({0.f, 0.f});
+    ImGui::SetNextWindowSize(display);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
+    if (ImGui::Begin("Main Menu", nullptr, flags)) {
+        main_menu_buttons(work);
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+}
+
+void pause_menu(ImVec2 display) {
+    constexpr auto flags{ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
+                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoScrollbar};
+    ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
+    ImGui::SetNextWindowSize({std::min(display.x, 400.f), std::min(display.y, 240.f)});
+    ImGui::Begin("Pause", nullptr, flags);
+    ImGui::End();
+}
 }
 
 void MenuUi::DestroyContext::operator()(ImGuiContext* context) const {
@@ -119,20 +143,12 @@ auto MenuUi::draw(MenuScreen screen,
     process_imgui_input(io, events, pixel_density);
     ImGui::NewFrame();
 
-    auto const main_menu{screen == MenuScreen::Main};
-    auto flags{ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-               ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav};
-    if (!main_menu) {
-        flags |= ImGuiWindowFlags_NoMouseInputs | ImGuiWindowFlags_NoScrollbar;
+    if (screen == MenuScreen::Main) {
+        main_menu(io.DisplaySize, work);
+    } else {
+        pause_menu(io.DisplaySize);
     }
 
-    auto const display{io.DisplaySize};
-    ImGui::SetNextWindowPos({display.x * 0.5f, display.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({std::min(display.x, 400.f), std::min(display.y, 240.f)});
-    if (ImGui::Begin(main_menu ? "Main Menu" : "Pause", nullptr, flags) && main_menu) {
-        main_menu_buttons(work);
-    }
-    ImGui::End();
     ImGui::Render();
     return ImGui::GetDrawData();
 }

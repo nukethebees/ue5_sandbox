@@ -59,13 +59,12 @@ TEST(MenuUi, ClosingClearsPreviousFrame) {
     EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work), nullptr);
 }
 
-TEST(MenuUi, WindowRemainsCenteredAfterResize) {
+TEST(MenuUi, WindowLayoutsFollowViewportSize) {
     MenuUi ui;
     PhysicalInputBatch const events;
     ApplicationQueue work;
-    for (auto const size :
-         {ScreenResolution{1280, 720}, ScreenResolution{1920, 1080}, ScreenResolution{320, 180}}) {
-        auto const* frame{ui.draw(MenuScreen::Main, size, events, 1.f, work)};
+    auto const verify = [&](MenuScreen screen, ScreenResolution size, ScreenResolution expected) {
+        auto const* frame{ui.draw(screen, size, events, 1.f, work)};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         auto left{static_cast<float>(size.width)};
@@ -91,8 +90,14 @@ TEST(MenuUi, WindowRemainsCenteredAfterResize) {
         }
         EXPECT_NEAR((left + right) * 0.5, size.width * 0.5, 1.0);
         EXPECT_NEAR((top + bottom) * 0.5, size.height * 0.5, 1.0);
-        EXPECT_NEAR(right - left, std::min(size.width, 400), 2.f);
-        EXPECT_NEAR(bottom - top, std::min(size.height, 240), 2.f);
+        EXPECT_NEAR(right - left, expected.width, 2.f);
+        EXPECT_NEAR(bottom - top, expected.height, 2.f);
+    };
+
+    for (auto const size :
+         {ScreenResolution{1280, 720}, ScreenResolution{1920, 1080}, ScreenResolution{320, 180}}) {
+        verify(MenuScreen::Main, size, size);
+        verify(MenuScreen::Pause, size, {std::min(size.width, 400), std::min(size.height, 240)});
     }
     EXPECT_EQ(ui.draw(MenuScreen::Main, {}, events, 1.f, work), nullptr);
 }
