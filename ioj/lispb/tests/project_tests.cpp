@@ -6,6 +6,7 @@
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/tokens.h>
 
 #include <gtest/gtest.h>
@@ -25,7 +26,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     (projections (cpp)))))");
 
     Compiler compiler;
-    auto const project{load_project(compiler.syntax(), files.path("project.lispb"))};
+    auto const project{load_project(compiler.sources(), files.path("project.lispb"))};
     auto const target{*project.find_module("test")};
     auto const compile_text{[&] {
         auto const& output{compiler.compile(project, target).compilation};
@@ -36,9 +37,11 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     files.write("values.lispb", R"((schema values :header "Values.h" (record After
     (projections (cpp)))))");
     auto const changed{compile_text()};
+    auto const form_count{compiler.forms().count()};
     auto const token_count{compiler.tokens().count()};
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
+    EXPECT_EQ(compiler.forms().count(), form_count);
     EXPECT_EQ(compiler.tokens().count(), token_count);
     EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
 
@@ -66,7 +69,10 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     )");
 
     Compiler compiler;
-    auto project{load_project(compiler.syntax(), files.path("project.lispb"))};
+    auto const path{files.path("project.lispb")};
+    auto const first{load_project(compiler.sources(), path)};
+    auto const project{load_project(compiler.sources(), path)};
+    EXPECT_EQ(first.find_module("mixed"), project.find_module("mixed"));
     auto const target{*project.find_module("mixed")};
     EXPECT_THROW(compiler.lower(), std::logic_error);
     auto& output{compiler.analyze(project, target)};

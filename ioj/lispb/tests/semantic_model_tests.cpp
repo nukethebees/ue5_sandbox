@@ -52,7 +52,7 @@ TEST(SemanticTypeGraph, ResolvesProductionProject) {
     Compiler compiler;
     auto const project_root{
         std::filesystem::path{IOJ_CODEGEN_SOURCE_DIR}.parent_path().parent_path()};
-    auto const project{load_project(compiler.syntax(), project_root / "lispb/project.lispb")};
+    auto const project{load_project(compiler.sources(), project_root / "lispb/project.lispb")};
     compiler.analyze(project, *project.find_module("sandbox-code"));
     auto const& graph{compiler.types()};
     ASSERT_FALSE(std::ranges::empty(graph.types()));

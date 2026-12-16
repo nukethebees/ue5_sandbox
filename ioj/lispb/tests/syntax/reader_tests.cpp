@@ -5,12 +5,12 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/lexer.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
 #include <lispb/syntax/token_range.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
@@ -32,10 +32,10 @@ struct Fixture {
     lispb::Diagnostics diagnostics{strings};
     Sources sources{strings, diagnostics};
     Tokens tokens;
-    Syntax syntax{sources, tokens};
+    Forms forms;
 
     auto read(std::string_view path, std::string_view source) -> std::span<FormId const> {
-        return syntax.forms(read_forms(syntax, sources.add(path, source)));
+        return forms.items(read_forms(sources, tokens, forms, sources.add(path, source)));
     }
 
     auto lex_source(std::string_view path, std::string_view source) -> TokenRange {
@@ -45,26 +45,29 @@ struct Fixture {
 
 TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     Fixture fixture;
-    auto& syntax{fixture.syntax};
-    auto const forms{fixture.read("tokens", "import record :header -0xFF 5f32 1.5 true")};
-    EXPECT_EQ(syntax.keyword(forms[0]), LanguageKeyword::import_names);
-    EXPECT_EQ(syntax.kind(forms[1]), TokenKind::symbol);
-    EXPECT_EQ(syntax.keyword(forms[1]), LanguageKeyword::record);
-    EXPECT_EQ(syntax.kind(forms[2]), TokenKind::attribute);
-    ASSERT_EQ(syntax.kind(forms[3]), TokenKind::integer);
-    EXPECT_EQ(syntax.literal_integer(forms[3]), SignedMagnitude::from_parts(true, 255));
-    EXPECT_EQ(syntax.text(forms[3]), "-0xFF");
-    EXPECT_EQ(syntax.span(forms[3]).end_offset - syntax.span(forms[3]).offset, 5u);
-    ASSERT_EQ(syntax.kind(forms[4]), TokenKind::float32);
-    EXPECT_EQ(syntax.literal_float32(forms[4]), 5.f);
-    ASSERT_EQ(syntax.kind(forms[5]), TokenKind::float64);
-    EXPECT_EQ(syntax.literal_float64(forms[5]), 1.5);
-    EXPECT_EQ(syntax.kind(forms[6]), TokenKind::boolean);
+    auto const& forms{fixture.forms};
+    auto const& tokens{fixture.tokens};
+    auto const roots{fixture.read("tokens", "import record :header -0xFF 5f32 1.5 true")};
+    EXPECT_EQ(tokens.keyword(forms.token(roots[0])), LanguageKeyword::import_names);
+    EXPECT_EQ(tokens.kind(forms.token(roots[1])), TokenKind::symbol);
+    EXPECT_EQ(tokens.keyword(forms.token(roots[1])), LanguageKeyword::record);
+    EXPECT_EQ(tokens.kind(forms.token(roots[2])), TokenKind::attribute);
+    ASSERT_EQ(tokens.kind(forms.token(roots[3])), TokenKind::integer);
+    EXPECT_EQ(tokens.literal_integer(forms.token(roots[3])),
+              SignedMagnitude::from_parts(true, 255));
+    EXPECT_EQ(tokens.text(fixture.strings, forms.token(roots[3])), "-0xFF");
+    EXPECT_EQ(forms.span(tokens, roots[3]).end_offset - forms.span(tokens, roots[3]).offset, 5u);
+    ASSERT_EQ(tokens.kind(forms.token(roots[4])), TokenKind::float32);
+    EXPECT_EQ(tokens.literal_float32(forms.token(roots[4])), 5.f);
+    ASSERT_EQ(tokens.kind(forms.token(roots[5])), TokenKind::float64);
+    EXPECT_EQ(tokens.literal_float64(forms.token(roots[5])), 1.5);
+    EXPECT_EQ(tokens.kind(forms.token(roots[6])), TokenKind::boolean);
 }
 
 TEST(Lexer, ReadsSignedIntegersInEachRadix) {
     Fixture fixture;
-    auto const& syntax{fixture.syntax};
+    auto const& forms{fixture.forms};
+    auto const& tokens{fixture.tokens};
     auto const maximum{std::numeric_limits<std::uint64_t>::max()};
     struct Case {
         std::string_view spelling;
@@ -84,16 +87,17 @@ TEST(Lexer, ReadsSignedIntegersInEachRadix) {
           Case{"-0B1010", -10},
           Case{"18446744073709551615", maximum},
           Case{"-0xFFFFFFFFFFFFFFFF", SignedMagnitude::from_parts(true, maximum)}}) {
-        auto const form{fixture.read(test.spelling, test.spelling).front()};
-        ASSERT_EQ(syntax.kind(form), TokenKind::integer) << test.spelling;
-        EXPECT_EQ(syntax.literal_integer(form), test.value) << test.spelling;
-        EXPECT_EQ(syntax.text(form), test.spelling);
+        auto const token{forms.token(fixture.read(test.spelling, test.spelling).front())};
+        ASSERT_EQ(tokens.kind(token), TokenKind::integer) << test.spelling;
+        EXPECT_EQ(tokens.literal_integer(token), test.value) << test.spelling;
+        EXPECT_EQ(tokens.text(fixture.strings, token), test.spelling);
     }
 }
 
 TEST(Lexer, ReadsDecimalAndScientificFloat32Literals) {
     Fixture fixture;
-    auto const& syntax{fixture.syntax};
+    auto const& forms{fixture.forms};
+    auto const& tokens{fixture.tokens};
     struct Case {
         std::string_view spelling;
         float value;
@@ -108,9 +112,9 @@ TEST(Lexer, ReadsDecimalAndScientificFloat32Literals) {
                              Case{"16777217f32", 16777216.f},
                              Case{"1e-45f32", std::numeric_limits<float>::denorm_min()},
                              Case{"-0f32", -0.f}}) {
-        auto const form{fixture.read(test.spelling, test.spelling).front()};
-        ASSERT_EQ(syntax.kind(form), TokenKind::float32) << test.spelling;
-        auto const value{syntax.literal_float32(form)};
+        auto const token{forms.token(fixture.read(test.spelling, test.spelling).front())};
+        ASSERT_EQ(tokens.kind(token), TokenKind::float32) << test.spelling;
+        auto const value{tokens.literal_float32(token)};
         EXPECT_EQ(value, test.value) << test.spelling;
         EXPECT_EQ(std::signbit(value), std::signbit(test.value)) << test.spelling;
     }
@@ -118,7 +122,8 @@ TEST(Lexer, ReadsDecimalAndScientificFloat32Literals) {
 
 TEST(Lexer, ReadsDecimalAndScientificFloat64Literals) {
     Fixture fixture;
-    auto const& syntax{fixture.syntax};
+    auto const& forms{fixture.forms};
+    auto const& tokens{fixture.tokens};
     struct Case {
         std::string_view spelling;
         double value;
@@ -135,9 +140,9 @@ TEST(Lexer, ReadsDecimalAndScientificFloat64Literals) {
                              Case{"5e-324f64", std::numeric_limits<double>::denorm_min()},
                              Case{"-0e0", -0.},
                              Case{"-0f64", -0.}}) {
-        auto const form{fixture.read(test.spelling, test.spelling).front()};
-        ASSERT_EQ(syntax.kind(form), TokenKind::float64) << test.spelling;
-        auto const value{syntax.literal_float64(form)};
+        auto const token{forms.token(fixture.read(test.spelling, test.spelling).front())};
+        ASSERT_EQ(tokens.kind(token), TokenKind::float64) << test.spelling;
+        auto const value{tokens.literal_float64(token)};
         EXPECT_EQ(value, test.value) << test.spelling;
         EXPECT_EQ(std::signbit(value), std::signbit(test.value)) << test.spelling;
     }
@@ -187,10 +192,11 @@ TEST(Lexer, RejectsOutOfRangeNumericLiterals) {
 
 TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     Fixture fixture;
-    auto& evaluator{fixture.syntax.evaluator()};
-    auto const forms{fixture.read("scalars", R"(false (let ((text "true")) text))")};
-    auto const boolean{evaluator.evaluate(forms[0])};
-    auto const string{evaluator.evaluate(forms[1])};
+    Evaluator evaluator;
+    auto const roots{fixture.read("scalars", R"(false (let ((text "true")) text))")};
+    auto const boolean{
+        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[0])};
+    auto const string{evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[1])};
     ASSERT_EQ(boolean.kind(), ValueKind::boolean);
     EXPECT_FALSE(evaluator.boolean(boolean));
     ASSERT_EQ(string.kind(), ValueKind::string);
@@ -199,70 +205,86 @@ TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
 
 TEST(SemanticEvaluation, FloatLiteralsRoundAtTheirOwnPrecisionAfterEachOperation) {
     Fixture fixture;
-    auto& evaluator{fixture.syntax.evaluator()};
-    auto const forms{fixture.read("precision",
+    Evaluator evaluator;
+    auto const roots{fixture.read("precision",
                                   "(+ 16777216f32 1e0f32 1f32) (+ 16777216f64 1e0 1.) "
                                   "(+ 010 -0b11 0xff) (- 0f32) (/ -0f64 1e0)")};
-    auto const float32_sum{evaluator.evaluate(forms[0])};
-    auto const float64_sum{evaluator.evaluate(forms[1])};
+    auto const float32_sum{
+        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[0])};
+    auto const float64_sum{
+        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[1])};
     ASSERT_EQ(float32_sum.kind(), ValueKind::float32);
     ASSERT_EQ(float64_sum.kind(), ValueKind::float64);
     EXPECT_EQ(evaluator.float32(float32_sum), 16777216.f);
     EXPECT_EQ(evaluator.float64(float64_sum), 16777218.0);
-    EXPECT_EQ(evaluator.integer(evaluator.evaluate(forms[2])), SignedMagnitude{262});
-    EXPECT_TRUE(std::signbit(evaluator.float32(evaluator.evaluate(forms[3]))));
-    EXPECT_TRUE(std::signbit(evaluator.float64(evaluator.evaluate(forms[4]))));
+    EXPECT_EQ(evaluator.integer(
+                  evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[2])),
+              SignedMagnitude{262});
+    EXPECT_TRUE(std::signbit(evaluator.float32(
+        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[3]))));
+    EXPECT_TRUE(std::signbit(evaluator.float64(
+        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[4]))));
 }
 
 TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues) {
     Fixture fixture;
-    auto& syntax{fixture.syntax};
+    auto const& forms{fixture.forms};
+    auto const& tokens{fixture.tokens};
     auto const file{fixture.sources.add("numeric-macro", R"(
         (defmacro numbers ()
           `(values ,(+ 010 -0b11) ,(+ 16777216f32 1f32) ,(- 1e-100f64) ,(- 0f32) ,(- 0.0)))
         (numbers)
     )")};
-    auto const expansion{expand_source(syntax, file)};
-    auto const original{syntax.forms(expansion).front()};
-    auto const formatted{format_expansion(syntax, expansion)};
+    Evaluator evaluator;
+    auto const expansion{
+        expand_source(fixture.sources, fixture.tokens, fixture.forms, evaluator, file)};
+    auto const original{forms.items(expansion).front()};
+    auto const formatted{format_expansion(fixture.strings, tokens, forms, expansion)};
     EXPECT_TRUE(formatted.contains("f32"));
     EXPECT_FALSE(formatted.contains("f64"));
     auto const reread{fixture.read("round-trip", formatted).front()};
-    auto const children{syntax.children(reread)};
+    auto const children{forms.children(reread)};
     ASSERT_EQ(children.size(), 6u);
     for (std::size_t index{1}; index < children.size(); ++index) {
-        auto const literal{syntax.child(original, index)};
-        ASSERT_EQ(syntax.kind(children[index]), syntax.kind(literal));
-        EXPECT_NE(syntax.span(literal).expansion.value, 0u);
-        EXPECT_EQ(syntax.scalar_spelling(children[index]), syntax.scalar_spelling(literal));
+        auto const literal{forms.child(original, index)};
+        ASSERT_EQ(tokens.kind(forms.token(children[index])), tokens.kind(forms.token(literal)));
+        EXPECT_NE(forms.span(tokens, literal).expansion.value, 0u);
+        EXPECT_EQ(tokens.scalar_spelling(forms.token(children[index])),
+                  tokens.scalar_spelling(forms.token(literal)));
     }
-    EXPECT_EQ(syntax.literal_integer(children[1]), SignedMagnitude{7});
-    EXPECT_EQ(syntax.literal_float32(children[2]), 16777216.f);
-    EXPECT_EQ(syntax.literal_float64(children[3]), -1e-100);
-    EXPECT_TRUE(std::signbit(syntax.literal_float32(children[4])));
-    EXPECT_TRUE(std::signbit(syntax.literal_float64(children[5])));
+    EXPECT_EQ(tokens.literal_integer(forms.token(children[1])), SignedMagnitude{7});
+    EXPECT_EQ(tokens.literal_float32(forms.token(children[2])), 16777216.f);
+    EXPECT_EQ(tokens.literal_float64(forms.token(children[3])), -1e-100);
+    EXPECT_TRUE(std::signbit(tokens.literal_float32(forms.token(children[4]))));
+    EXPECT_TRUE(std::signbit(tokens.literal_float64(forms.token(children[5]))));
 }
 
 TEST(SemanticEvaluation, RejectsNumericBindingNames) {
     Fixture fixture;
-    auto& evaluator{fixture.syntax.evaluator()};
+    Evaluator evaluator;
     auto const form{fixture.read("bad-binding", "(let ((010 2)) 010)").front()};
-    EXPECT_THROW(evaluator.evaluate(form), SourceError);
+    EXPECT_THROW(evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form),
+                 SourceError);
 }
 TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     Fixture fixture;
     auto form = fixture.read("nested", "(+ 1 (* 2 3))").front();
-    Evaluator evaluator{fixture.syntax};
-    auto result = evaluator.evaluate(form);
+    Evaluator evaluator;
+    auto result = evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form);
     EXPECT_EQ(evaluator.integer(result), SignedMagnitude{7});
     EXPECT_EQ(evaluator.origin(result), form);
     auto templ = fixture.read("template", "`(/ input ,(* 2 4))").front();
-    auto expanded = evaluator.quoted(evaluator.evaluate(templ));
-    auto const literal{fixture.syntax.child(expanded, 2)};
-    ASSERT_EQ(fixture.syntax.kind(literal), TokenKind::integer);
-    EXPECT_EQ(fixture.syntax.literal_integer(literal), SignedMagnitude{8});
-    EXPECT_EQ(evaluator.integer(evaluator.evaluate(literal)), SignedMagnitude{8});
-    EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(fixture.syntax.child(templ, 1), 2)),
+    auto expanded =
+        evaluator.quoted(evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, templ));
+    auto const literal{fixture.forms.child(expanded, 2)};
+    ASSERT_EQ(fixture.tokens.kind(fixture.forms.token(literal)), TokenKind::integer);
+    EXPECT_EQ(fixture.tokens.literal_integer(fixture.forms.token(literal)), SignedMagnitude{8});
+    EXPECT_EQ(evaluator.integer(
+                  evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, literal)),
+              SignedMagnitude{8});
+    EXPECT_EQ(fixture.forms.head(fixture.strings,
+                                 fixture.tokens,
+                                 fixture.forms.child(fixture.forms.child(templ, 1), 2)),
               "unquote");
 }
 TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
@@ -273,17 +295,21 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
         (bind-many (bind-many) a b)
         (bind-many ignored)
     )")};
-    auto& syntax{fixture.syntax};
-    auto roots{syntax.forms(expand_forms(syntax, read_forms(syntax, file)))};
+    auto const& forms{fixture.forms};
+    auto const& tokens{fixture.tokens};
+    Evaluator evaluator;
+    auto const parsed{read_forms(fixture.sources, fixture.tokens, fixture.forms, file)};
+    auto roots{forms.items(
+        expand_forms(fixture.sources, fixture.tokens, fixture.forms, evaluator, parsed))};
     ASSERT_EQ(roots.size(), 2u);
-    auto first{syntax.children(roots[0])};
-    auto second{syntax.children(roots[1])};
+    auto first{forms.children(roots[0])};
+    auto second{forms.children(roots[1])};
     ASSERT_EQ(first.size(), 5u);
     ASSERT_EQ(second.size(), 3u);
-    EXPECT_EQ(syntax.identifier(first[1]), syntax.identifier(first[4]));
-    EXPECT_NE(syntax.identifier(first[1]), syntax.identifier(second[1]));
-    EXPECT_EQ(syntax.text(first[2]), "a");
-    EXPECT_EQ(syntax.text(first[3]), "b");
+    EXPECT_EQ(tokens.identifier(forms.token(first[1])), tokens.identifier(forms.token(first[4])));
+    EXPECT_NE(tokens.identifier(forms.token(first[1])), tokens.identifier(forms.token(second[1])));
+    EXPECT_EQ(tokens.text(fixture.strings, forms.token(first[2])), "a");
+    EXPECT_EQ(tokens.text(fixture.strings, forms.token(first[3])), "b");
 }
 TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
     for (auto input : {"(+ 4. 1)",
@@ -297,8 +323,12 @@ TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
                        ",4",
                        "(+ 1 'x)"}) {
         Fixture fixture;
-        Evaluator evaluator{fixture.syntax};
-        EXPECT_THROW(evaluator.evaluate(fixture.read("invalid", input).front()), SourceError);
+        Evaluator evaluator;
+        EXPECT_THROW(evaluator.evaluate(fixture.sources,
+                                        fixture.tokens,
+                                        fixture.forms,
+                                        fixture.read("invalid", input).front()),
+                     SourceError);
     }
 }
 
@@ -319,26 +349,34 @@ TEST(SemanticEvaluation, FoldsHomogeneousOperandsLeftToRight) {
                       Case{"(/ 4. 2.0)", "2.0"},
                       Case{"(* -18446744073709551615 -1)", "18446744073709551615"}}) {
         Fixture fixture;
-        auto& evaluator = fixture.syntax.evaluator();
+        Evaluator evaluator;
         EXPECT_EQ(
-            evaluator.spelling(evaluator.evaluate(fixture.read("arithmetic", test.input).front())),
+            evaluator.spelling(evaluator.evaluate(fixture.sources,
+                                                  fixture.tokens,
+                                                  fixture.forms,
+                                                  fixture.read("arithmetic", test.input).front())),
             test.result);
     }
 }
 TEST(SemanticEvaluation, NestedQuasiquotePreservesInnerUnquote) {
     Fixture fixture;
     auto form = fixture.read("nested", "`(a `(b ,(+ 1 2)) ,(quote c))").front();
-    auto& evaluator = fixture.syntax.evaluator();
-    auto outer = evaluator.quoted(evaluator.evaluate(form));
-    EXPECT_EQ(fixture.syntax.text(fixture.syntax.child(outer, 2)), "c");
-    auto inner = fixture.syntax.child(fixture.syntax.child(outer, 1), 1);
-    EXPECT_EQ(fixture.syntax.head(fixture.syntax.child(inner, 1)), "unquote");
+    Evaluator evaluator;
+    auto outer =
+        evaluator.quoted(evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form));
+    EXPECT_EQ(
+        fixture.tokens.text(fixture.strings, fixture.forms.token(fixture.forms.child(outer, 2))),
+        "c");
+    auto inner = fixture.forms.child(fixture.forms.child(outer, 1), 1);
+    EXPECT_EQ(fixture.forms.head(fixture.strings, fixture.tokens, fixture.forms.child(inner, 1)),
+              "unquote");
 }
 TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
     Fixture fixture;
     auto form = fixture.read("types", "(+ 1 (/ 8. 2.))").front();
     try {
-        fixture.syntax.evaluator().evaluate(form);
+        Evaluator evaluator;
+        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form);
         FAIL() << "expected a type error";
     } catch (SourceError const& e) {
         auto span = fixture.diagnostics.span(e.diagnostic());
@@ -352,15 +390,20 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Fixture fixture;
     auto const form{
         fixture.read("fixture.lispb", "(integer-scalar :minimum 2 :maximum 5)").front()};
-    Fields fields{fixture.syntax, form, LanguageKeyword::integer_scalar, 0};
+    Fields fields{
+        fixture.sources, fixture.tokens, fixture.forms, form, LanguageKeyword::integer_scalar, 0};
 
-    fields.validate(is_schema_integer_scalar_properties);
-    EXPECT_EQ(fixture.syntax.evaluator().bounded_integer(
-                  fields.required(lispb::LanguageKeyword::minimum), "minimum"),
+    fields.validate(
+        fixture.sources, fixture.tokens, fixture.forms, is_schema_integer_scalar_properties);
+    Evaluator evaluator;
+    auto const minimum{
+        fields.required(fixture.sources, fixture.tokens, fixture.forms, LanguageKeyword::minimum)};
+    EXPECT_EQ(evaluator.bounded_integer(
+                  fixture.sources, fixture.tokens, fixture.forms, minimum, "minimum"),
               2);
-    EXPECT_EQ(fields.optional(lispb::LanguageKeyword::maximum),
-              std::optional{fixture.syntax.child(form, 4)});
-    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::step));
+    EXPECT_EQ(fields.optional(fixture.tokens, fixture.forms, lispb::LanguageKeyword::maximum),
+              std::optional{fixture.forms.child(form, 4)});
+    EXPECT_FALSE(fields.optional(fixture.tokens, fixture.forms, lispb::LanguageKeyword::step));
 }
 
 struct PropertyDiagnosticCase {
@@ -377,9 +420,16 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     Fixture fixture;
     auto const form{fixture.read("fixture.lispb", test.source).front()};
     try {
-        Fields fields{fixture.syntax, form, LanguageKeyword::integer_scalar, 0};
-        fields.validate(is_schema_integer_scalar_properties);
-        static_cast<void>(fields.required(lispb::LanguageKeyword::minimum));
+        Fields fields{fixture.sources,
+                      fixture.tokens,
+                      fixture.forms,
+                      form,
+                      LanguageKeyword::integer_scalar,
+                      0};
+        fields.validate(
+            fixture.sources, fixture.tokens, fixture.forms, is_schema_integer_scalar_properties);
+        static_cast<void>(fields.required(
+            fixture.sources, fixture.tokens, fixture.forms, lispb::LanguageKeyword::minimum));
         FAIL() << "Expected source error";
     } catch (SourceError const& error) {
         EXPECT_EQ(fixture.diagnostics.message(error.diagnostic()), test.message);
@@ -408,28 +458,33 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(SexprReader, ReadsNestedFormsAndPreservesSpans) {
     Fixture fixture;
-    auto const forms{fixture.read("fixture.scm", "(outer\n  (inner value))")};
-    ASSERT_EQ(forms.size(), 1);
-    EXPECT_EQ(fixture.syntax.head(forms[0]), "outer");
-    ASSERT_EQ(fixture.syntax.children(forms[0]).size(), 2);
-    EXPECT_EQ(fixture.syntax.head(fixture.syntax.children(forms[0])[1]), "inner");
-    auto const location{
-        fixture.sources.location(fixture.syntax.token_span(fixture.syntax.children(forms[0])[1]))};
+    auto const roots{fixture.read("fixture.scm", "(outer\n  (inner value))")};
+    ASSERT_EQ(roots.size(), 1);
+    EXPECT_EQ(fixture.forms.head(fixture.strings, fixture.tokens, roots[0]), "outer");
+    ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
+    EXPECT_EQ(
+        fixture.forms.head(fixture.strings, fixture.tokens, fixture.forms.children(roots[0])[1]),
+        "inner");
+    auto const location{fixture.sources.location(
+        fixture.forms.token_span(fixture.tokens, fixture.forms.children(roots[0])[1]))};
     EXPECT_EQ(location.path, "fixture.scm");
     EXPECT_EQ(location.line, 2);
     EXPECT_EQ(location.column, 3);
-    EXPECT_EQ(fixture.sources.location(fixture.syntax.closing_span(forms[0])).column, 16);
-    EXPECT_EQ(fixture.syntax.span(forms[0]).end_offset, 23);
+    EXPECT_EQ(fixture.sources.location(fixture.forms.closing_span(fixture.tokens, roots[0])).column,
+              16);
+    EXPECT_EQ(fixture.forms.span(fixture.tokens, roots[0]).end_offset, 23);
 }
 
 TEST(SexprReader, ReadsEscapedStrings) {
     Fixture fixture;
-    auto const forms{fixture.read("fixture.scm", R"((value "line\n\"quoted\""))")};
-    ASSERT_EQ(forms.size(), 1);
-    ASSERT_EQ(fixture.syntax.children(forms[0]).size(), 2);
-    EXPECT_EQ(fixture.syntax.kind(fixture.syntax.children(forms[0])[1]), TokenKind::string);
-    EXPECT_EQ(fixture.syntax.text(fixture.syntax.children(forms[0])[1]), "line\n\"quoted\"");
-    EXPECT_EQ(fixture.syntax.span(fixture.syntax.children(forms[0])[1]).end_offset, 25);
+    auto const roots{fixture.read("fixture.scm", R"((value "line\n\"quoted\""))")};
+    ASSERT_EQ(roots.size(), 1);
+    ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
+    auto const child{fixture.forms.child(roots[0], 1)};
+    auto const token{fixture.forms.token(child)};
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::string);
+    EXPECT_EQ(fixture.tokens.text(fixture.strings, token), "line\n\"quoted\"");
+    EXPECT_EQ(fixture.forms.span(fixture.tokens, child).end_offset, 25);
 }
 
 TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
@@ -439,11 +494,11 @@ TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
     // Braces in comments are opaque: { }
     use(path);
 }}cpp#))lisp"};
-    auto const forms{fixture.read("fixture.lispb", source)};
+    auto const roots{fixture.read("fixture.lispb", source)};
 
-    ASSERT_EQ(forms.size(), 1);
-    ASSERT_EQ(fixture.syntax.children(forms[0]).size(), 2);
-    auto const token{fixture.syntax.token(fixture.syntax.children(forms[0])[1])};
+    ASSERT_EQ(roots.size(), 1);
+    ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
+    auto const token{fixture.forms.token(fixture.forms.children(roots[0])[1])};
     EXPECT_EQ(fixture.tokens.kind(token), TokenKind::raw_literal);
     EXPECT_EQ(fixture.tokens.tag(fixture.strings, token), "cpp");
     EXPECT_EQ(fixture.tokens.text(fixture.strings, token),
@@ -456,16 +511,17 @@ TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
 
 TEST(SexprReader, PreservesRawLiteralWhitespaceAndSupportsGenericTags) {
     Fixture fixture;
-    auto const forms{fixture.read("fixture.lispb", "#hlsl{\r\n  return Value;\r\n}hlsl#")};
+    auto const roots{fixture.read("fixture.lispb", "#hlsl{\r\n  return Value;\r\n}hlsl#")};
 
-    ASSERT_EQ(forms.size(), 1);
-    EXPECT_EQ(fixture.syntax.kind(forms[0]), TokenKind::raw_literal);
-    EXPECT_EQ(fixture.syntax.tag(forms[0]), "hlsl");
-    EXPECT_EQ(fixture.syntax.text(forms[0]), "\r\n  return Value;\r\n");
+    ASSERT_EQ(roots.size(), 1);
+    EXPECT_EQ(fixture.tokens.kind(fixture.forms.token(roots[0])), TokenKind::raw_literal);
+    EXPECT_EQ(fixture.tokens.tag(fixture.strings, fixture.forms.token(roots[0])), "hlsl");
+    EXPECT_EQ(fixture.tokens.text(fixture.strings, fixture.forms.token(roots[0])),
+              "\r\n  return Value;\r\n");
 
     auto const empty{fixture.read("fixture.lispb", "#cpp{}cpp#")};
     ASSERT_EQ(empty.size(), 1);
-    EXPECT_TRUE(fixture.syntax.text(empty[0]).empty());
+    EXPECT_TRUE(fixture.tokens.text(fixture.strings, fixture.forms.token(empty[0])).empty());
 }
 
 TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {

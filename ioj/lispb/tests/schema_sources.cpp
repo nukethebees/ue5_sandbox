@@ -8,12 +8,13 @@
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/fields.h>
+#include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/tokens.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -30,18 +31,24 @@
 namespace lispb {
 auto load_type_registry(lispb::Compiler& compiler, std::filesystem::path const& root)
     -> LoadedTypeRegistry {
-    auto& syntax{compiler.syntax()};
+    auto& sources{compiler.sources()};
+    auto& tokens{compiler.tokens()};
+    auto& forms{compiler.forms()};
+    Evaluator evaluator;
     LoadedTypeRegistry result{.types = TypeRegistry{compiler.registered_types()}, .sources = {}};
-    auto const file{compiler.sources().load(std::filesystem::weakly_canonical(root))};
-    auto forms{lispb::expand_source(syntax, file)};
+    auto const file{sources.load(std::filesystem::weakly_canonical(root))};
+    auto roots{lispb::expand_source(sources, tokens, forms, evaluator, file)};
     result.sources.push_back(file);
-    SchemaAnalyzer schema{syntax};
-    for (std::uint32_t index{}; index < forms.count; ++index) {
-        auto form{syntax.forms(forms)[index]};
-        auto [name, type]{schema.analyze_type_definition(form, result.types)};
+    SchemaAnalyzer schema;
+    for (std::uint32_t index{}; index < roots.count; ++index) {
+        auto form{forms.items(roots)[index]};
+        auto [name, type]{
+            schema.analyze_type_definition(sources, tokens, forms, evaluator, form, result.types)};
         if (!result.types.bind(name, type)) {
-            syntax.fail(form,
-                        std::format("duplicate type definition '{}'", syntax.strings().view(name)));
+            forms.fail(sources,
+                       tokens,
+                       form,
+                       std::format("duplicate type definition '{}'", sources.strings().view(name)));
         }
     }
     return result;
@@ -49,15 +56,19 @@ auto load_type_registry(lispb::Compiler& compiler, std::filesystem::path const& 
 
 auto analyze_module_source(lispb::Compiler& compiler, lispb::SourceFileId const file)
     -> std::vector<ModuleHandle> {
-    auto& syntax{compiler.syntax()};
-    SchemaAnalyzer schema{syntax};
+    auto& sources{compiler.sources()};
+    auto& tokens{compiler.tokens()};
+    auto& forms{compiler.forms()};
+    Evaluator evaluator;
+    SchemaAnalyzer schema;
     std::vector<ModuleHandle> result;
-    auto const forms{lispb::expand_source(syntax, file)};
+    auto const roots{lispb::expand_source(sources, tokens, forms, evaluator, file)};
     std::optional<DiagnosticId> first_error;
-    for (std::uint32_t index{}; index < forms.count; ++index) {
-        auto const form{syntax.forms(forms)[index]};
+    for (std::uint32_t index{}; index < roots.count; ++index) {
+        auto const form{forms.items(roots)[index]};
         try {
-            result.push_back(schema.analyze_module(compiler.declarations(), form));
+            result.push_back(schema.analyze_module(
+                sources, tokens, forms, evaluator, compiler.declarations(), form));
         } catch (lispb::SourceError const& error) {
             if (!first_error) {
                 first_error = error.diagnostic();
