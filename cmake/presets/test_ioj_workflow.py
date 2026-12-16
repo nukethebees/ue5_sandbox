@@ -297,14 +297,14 @@ class IojWorkflowTests(unittest.TestCase):
             "^developer-tool$",
         )
         self.assertEqual(
-            unreal_test_presets["debug-game-tests"]["filter"]["include"]["label"],
+            unreal_test_presets["unreal-debug-game-tests"]["filter"]["include"]["label"],
             "^all$",
         )
         self.assertEqual(
-            unreal_test_presets["debug-game-full-tests"]["filter"]["include"]["label"],
+            unreal_test_presets["unreal-debug-game-full-tests"]["filter"]["include"]["label"],
             "^(all|developer-tool)$",
         )
-        self.assertEqual(unreal_test_presets["debug-game-unit-tests"]["filter"]["exclude"]["label"],
+        self.assertEqual(unreal_test_presets["unreal-debug-game-unit-tests"]["filter"]["exclude"]["label"],
                          "^developer-tool$")
 
     def test_simulation_workflow_builds_and_runs_the_simulation_suite(self) -> None:

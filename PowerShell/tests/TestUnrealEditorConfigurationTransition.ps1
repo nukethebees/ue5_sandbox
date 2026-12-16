@@ -35,9 +35,9 @@ function Invoke-ModuleLoadSmoke {
 
 Push-Location -LiteralPath $project_root
 try {
-    Invoke-ModuleLoadSmoke 'debug-game-editor'
-    Invoke-ModuleLoadSmoke 'development-editor'
-    Invoke-ModuleLoadSmoke 'debug-game-editor'
+    Invoke-ModuleLoadSmoke 'unreal-debug-game-editor'
+    Invoke-ModuleLoadSmoke 'unreal-development-editor'
+    Invoke-ModuleLoadSmoke 'unreal-debug-game-editor'
 } finally {
     Pop-Location
 }
