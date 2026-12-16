@@ -24,6 +24,7 @@ ioj/levels/include/ioj/gfx/starfield_settings.h	s7-starfield-settings starfield_
 ioj/levels/include/ioj/gfx/starfield_settings_reader.h	s7-starfield-settings starfield_settings	sandbox-code
 ioj/levels/include/ioj/input/input_actions.h	player-input player_host_actions	sandbox-code
 ioj/levels/include/ioj/input/logical/actions.h	player-input game_input_actions	sandbox-code
+ioj/levels/include/ioj/input/logical/flight_bindings.h	player-input flight_bindings	sandbox-code
 ioj/levels/include/ioj/input/logical/flight_mapping.h	player-input flight_mapping	sandbox-code
 ioj/levels/include/ioj/input/physical/button_state.h	player-input physical_button_state	sandbox-code
 ioj/levels/include/ioj/input/physical/modifiers.h	player-input input_modifiers	sandbox-code

@@ -15,6 +15,7 @@ using TypeDefinitionKindUnderlying = std::uint8_t;
 enum class TypeDefinitionKind : TypeDefinitionKindUnderlying {
     external,
     enumeration,
+    enum_array,
     integer_scalar,
     record,
     soa,
@@ -22,14 +23,16 @@ enum class TypeDefinitionKind : TypeDefinitionKindUnderlying {
     tagged_union,
 };
 
-inline constexpr std::array<TypeDefinitionKind, 3ULL> type_definition_kind_aggregate_values{
+inline constexpr std::array<TypeDefinitionKind, 4ULL> type_definition_kind_aggregate_values{
+    TypeDefinitionKind::enum_array,
     TypeDefinitionKind::record,
     TypeDefinitionKind::soa,
     TypeDefinitionKind::tagged_union,
 };
 
 [[nodiscard]] constexpr auto is_aggregate(TypeDefinitionKind const value) noexcept -> bool {
-    return (value >= TypeDefinitionKind::record && value <= TypeDefinitionKind::soa) ||
+    return value == TypeDefinitionKind::enum_array ||
+           (value >= TypeDefinitionKind::record && value <= TypeDefinitionKind::soa) ||
            value == TypeDefinitionKind::tagged_union;
 }
 

@@ -3,6 +3,5 @@
 
 #pragma once
 
-#include "ioj/settings/binding_value_schema.h"
 #include "ioj/settings/controls_settings.h"
 #include <ioj/s7/writer.h>
