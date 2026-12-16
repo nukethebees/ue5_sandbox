@@ -41,7 +41,7 @@ auto main(int const argc, char const* const* const argv) -> int {
             throw std::invalid_argument{std::format("Unknown action: {}", action)};
         }
 
-        auto const project{lispb::load_project(compiler.syntax(), argv[1])};
+        auto const project{lispb::load_project(compiler.sources(), argv[1])};
         auto const selected{project.find_module(argv[3])};
         if (!selected) {
             throw std::invalid_argument{std::format("Unknown Lispb module: {}", argv[3])};

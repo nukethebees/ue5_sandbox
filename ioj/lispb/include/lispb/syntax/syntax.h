@@ -3,7 +3,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/reference_name.h>
@@ -44,9 +43,6 @@ class Syntax {
     auto text(FormId form, std::string_view purpose) const -> std::string_view;
     auto text_id(FormId form, std::string_view purpose) const -> StringId;
     auto identifier(FormId form, std::string_view purpose) const -> StringId;
-    auto macro_definition(FormId form) const -> MacroDefinition;
-    auto evaluator() const -> Evaluator const& { return evaluator_; }
-    auto evaluator() -> Evaluator& { return evaluator_; }
     [[nodiscard]] auto keyword(FormId id) const -> std::optional<LanguageKeyword> {
         return tokens_.keyword(token(id));
     }
@@ -108,7 +104,6 @@ class Syntax {
     [[nodiscard]] auto child(FormId id, std::size_t index) const -> FormId;
     [[nodiscard]] auto range(std::span<FormId const> ids) -> HandleRange;
 
-    [[nodiscard]] auto fresh_symbol(SourceSpan span) -> FormId;
     [[nodiscard]] auto add_leaf(TokenId token, ExpansionId expansion = {}) -> FormId;
     [[nodiscard]] auto add_list(TokenId token, std::span<FormId const> children, SourceSpan closing)
         -> FormId;
@@ -117,10 +112,8 @@ class Syntax {
     void cache_forms(SourceFileId file, HandleRange forms);
     void clear();
   private:
-    Evaluator evaluator_{*this};
     Sources* sources_;
     Tokens& tokens_;
-    std::uint64_t next_symbol_{};
     std::vector<TokenId> form_tokens_;
     std::vector<HandleRange> form_children_;
     std::vector<std::uint32_t> form_ends_;

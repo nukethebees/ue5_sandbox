@@ -2,6 +2,7 @@
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_span.h>
 #include <lispb/value_id.h>
 
 #include <array>
@@ -43,17 +44,16 @@ struct FileBinding {
 
 class Evaluator {
   public:
-    explicit Evaluator(Syntax& syntax)
-        : syntax_{syntax} {}
-    void clear();
-    auto bind(SourceFileId file, StringId name, BindingKind kind, FormId form) -> BindingId;
-    void bind_macro(SourceFileId file, StringId name, FormId form, MacroDefinition definition);
+    auto bind(Syntax& syntax, SourceFileId file, StringId name, BindingKind kind, FormId form)
+        -> BindingId;
+    void bind_macro(
+        Syntax& syntax, SourceFileId file, StringId name, FormId form, MacroDefinition definition);
     auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
-    void import(SourceFileId file, BindingId id, FormId at);
+    void import(Syntax& syntax, SourceFileId file, BindingId id, FormId at);
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
-    auto resolve(BindingId id) -> ValueId;
-    auto evaluate(FormId form, EvaluationScope const& scope = {}) -> ValueId;
+    auto resolve(Syntax& syntax, BindingId id) -> ValueId;
+    auto evaluate(Syntax& syntax, FormId form, EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
     auto origin(ValueId id) const -> FormId {
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];
@@ -68,18 +68,21 @@ class Evaluator {
     auto boolean(ValueId id) const -> bool;
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
-    auto integer(FormId form, std::string_view purpose) -> SignedMagnitude;
-    auto boolean(FormId form, std::string_view purpose) -> bool;
-    auto bounded_integer(FormId form, std::string_view purpose) -> int;
-    auto number(FormId form, std::string_view purpose) -> double;
+    auto integer(Syntax& syntax, FormId form, std::string_view purpose) -> SignedMagnitude;
+    auto boolean(Syntax& syntax, FormId form, std::string_view purpose) -> bool;
+    auto bounded_integer(Syntax& syntax, FormId form, std::string_view purpose) -> int;
+    auto number(Syntax& syntax, FormId form, std::string_view purpose) -> double;
     auto spelling(ValueId id) const -> std::string;
   private:
-    auto collect(FormId form, EvaluationScope const& scope) -> ValueId;
-    auto materialize(FormId form, ValueId value) -> FormId;
+    auto collect(Syntax& syntax, FormId form, EvaluationScope const& scope) -> ValueId;
+    auto materialize(Syntax& syntax, FormId form, ValueId value) -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
-    auto expand(FormId form, unsigned depth, EvaluationScope const& scope) -> FormId;
-    [[noreturn]] void fail(FormId form, std::string_view message) const;
-    Syntax& syntax_;
+    auto expand(Syntax& syntax, FormId form, unsigned depth, EvaluationScope const& scope)
+        -> FormId;
+    [[noreturn]] void fail(Syntax& syntax, FormId form, std::string_view message) const;
+    auto fresh_symbol(Syntax& syntax, SourceSpan span) -> FormId;
+
+    std::uint64_t next_symbol_{};
     unsigned macro_depth_{};
     std::vector<FileBinding> definitions_;
     std::map<BindingId, MacroDefinition> macros_;

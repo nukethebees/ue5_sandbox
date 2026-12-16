@@ -5,14 +5,12 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/lexer.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -133,15 +131,6 @@ auto Syntax::scalar_spelling(FormId id) const -> std::string {
     }
 }
 
-auto Syntax::fresh_symbol(SourceSpan const span) -> FormId {
-    auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
-    auto properties{classify_word(spelling)};
-    properties.spelling.set_macro_name(false);
-    auto& store{strings()};
-    auto const text{store.intern(spelling)};
-    return add_leaf(tokens_.add(store, TokenKind::symbol, text, span, {}, 0, properties.spelling));
-}
-
 auto Syntax::reference_name(FormId form) const -> ReferenceName const* {
     return tokens_.reference_name(token(form));
 }
@@ -173,8 +162,6 @@ auto Syntax::form_count() const -> std::uint32_t {
 }
 
 void Syntax::clear() {
-    evaluator_.clear();
-    next_symbol_ = 0;
     form_tokens_.assign(1, {});
     form_children_.assign(1, {});
     form_ends_.assign(1, 0);
@@ -195,39 +182,6 @@ void Syntax::cache_forms(SourceFileId const file, HandleRange const forms) {
         file_forms_.resize(static_cast<std::size_t>(file.value) + 1);
     }
     file_forms_[file.value] = forms;
-}
-
-auto Syntax::macro_definition(FormId form) const -> MacroDefinition {
-    if (children(form).size() != 4 || !is_bare(child(form, 1)) || !is_list(child(form, 2))) {
-        fail(form, "expected (defmacro name (parameters...) expression)");
-    }
-    if (!is_macro_name(child(form, 1))) {
-        fail(form, "macro name must start with a lowercase letter and not name a built-in form");
-    }
-    MacroDefinition result;
-    auto parameters{children(child(form, 2))};
-    for (std::size_t i{}; i < parameters.size(); ++i) {
-        bool variadic{keyword(parameters[i]) == LanguageKeyword::rest};
-        if (variadic) {
-            if (i + 2 != parameters.size()) {
-                fail(form, "&rest requires one final parameter");
-            }
-            ++i;
-        }
-        auto parameter{parameters[i]};
-        auto id{identifier(parameter)};
-        if (!is_bare(parameter) || keyword(parameter) == LanguageKeyword::rest ||
-            std::ranges::contains(result.parameters, id)) {
-            fail(parameter, "invalid or duplicate macro parameter");
-        }
-        if (variadic) {
-            result.rest = id;
-        } else {
-            result.parameters.push_back(id);
-        }
-    }
-    result.body = child(form, 3);
-    return result;
 }
 
 void Syntax::fail(FormId form, std::string_view message) const {

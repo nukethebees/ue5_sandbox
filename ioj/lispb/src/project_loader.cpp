@@ -12,6 +12,7 @@
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
+#include <lispb/syntax/tokens.h>
 
 #include <filesystem>
 #include <format>
@@ -28,7 +29,8 @@ namespace {
 class ProjectAnalyzer {
   public:
     explicit ProjectAnalyzer(lispb::Syntax& syntax);
-    auto analyze(lispb::SourceFileId file,
+    auto analyze(Evaluator& evaluator,
+                 lispb::SourceFileId file,
                  lispb::HandleRange forms,
                  std::filesystem::path const& project_path) -> Project;
   private:
@@ -65,7 +67,8 @@ auto ProjectAnalyzer::output_path(FormId form, std::string_view purpose) -> std:
     return value;
 }
 
-auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
+auto ProjectAnalyzer::analyze(Evaluator& evaluator,
+                              lispb::SourceFileId file,
                               lispb::HandleRange forms,
                               std::filesystem::path const& project_path) -> Project {
     if (forms.count != 1 ||
@@ -78,7 +81,7 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
     Fields const project_fields{syntax_, syntax_.forms(forms).front(), LanguageKeyword::project, 0};
     project_fields.validate(is_project_properties, is_project_declarations);
     auto const version{project_fields.required(P::language_version)};
-    if (syntax_.evaluator().integer(version, "language version") != SignedMagnitude{2}) {
+    if (evaluator.integer(syntax_, version, "language version") != SignedMagnitude{2}) {
         syntax_.fail(version, "unsupported Lispb language version; expected 2");
     }
 
@@ -146,11 +149,13 @@ auto ProjectAnalyzer::analyze(lispb::SourceFileId file,
 
 }
 
-auto load_project(Syntax& syntax, std::filesystem::path const& path) -> Project {
+auto load_project(Sources& sources, std::filesystem::path const& path) -> Project {
     auto const project_path{std::filesystem::absolute(path).lexically_normal()};
-    auto const file{syntax.sources().load(project_path)};
-    auto const forms{expand_source(syntax, file)};
-    auto project{ProjectAnalyzer{syntax}.analyze(file, forms, project_path)};
-    return project;
+    auto const file{sources.load(project_path)};
+    Tokens tokens;
+    Syntax syntax{sources, tokens};
+    Evaluator evaluator;
+    auto const forms{expand_source(syntax, evaluator, file)};
+    return ProjectAnalyzer{syntax}.analyze(evaluator, file, forms, project_path);
 }
 }

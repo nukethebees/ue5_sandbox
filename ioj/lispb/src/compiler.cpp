@@ -143,9 +143,10 @@ struct EntryForms {
     std::vector<SelectedDeclaration> registry;
 };
 
-auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModuleId entry)
-    -> EntryForms {
-    auto& evaluator{syntax.evaluator()};
+auto evaluate_entry(lispb::Syntax& syntax,
+                    Evaluator& evaluator,
+                    Project const& project,
+                    ProjectModuleId entry) -> EntryForms {
     std::vector<lispb::HandleRange> exports(project.module_count());
     std::vector<lispb::BindingId> exported;
     std::map<lispb::BindingId, ProjectModuleId> owners;
@@ -190,14 +191,14 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
                                                 project.module_name(*provider),
                                                 syntax.strings().view(name)));
                     }
-                    evaluator.import(file, *found, requested);
+                    evaluator.import(syntax, file, *found, requested);
                     select(*found);
                 }
             } else {
                 body.push_back(form);
             }
         }
-        auto forms{lispb::expand_forms(syntax, syntax.range(body))};
+        auto forms{lispb::expand_forms(syntax, evaluator, syntax.range(body))};
         for (std::size_t index{}; index < forms.count; ++index) {
             auto form{syntax.forms(forms)[index]};
             auto head{syntax.head(form)};
@@ -206,7 +207,7 @@ auto evaluate_entry(lispb::Syntax& syntax, Project const& project, ProjectModule
                 syntax.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
             }
             auto name{syntax.identifier(syntax.child(form, 1), "declaration name")};
-            auto id{evaluator.bind(file, name, lispb::BindingKind::declaration, form)};
+            auto id{evaluator.bind(syntax, file, name, lispb::BindingKind::declaration, form)};
             owners.emplace(id, module);
             select(id);
         }
@@ -234,29 +235,31 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
     reset_compilation();
     TemporaryStringScope temporary_strings{strings_};
     auto const output{project.output_path(target)};
-    auto selected{evaluate_entry(syntax_, project, target)};
-    SchemaAnalyzer schemas{syntax_};
+    Evaluator evaluator;
+    auto selected{evaluate_entry(syntax_, evaluator, project, target)};
+    SchemaAnalyzer schemas;
     for (auto declaration : selected.registry) {
-        auto form{syntax_.evaluator().binding(declaration.binding).form};
-        auto [name, type]{schemas.analyze_type_definition(form, manifest_.types)};
+        auto form{evaluator.binding(declaration.binding).form};
+        auto [name,
+              type]{schemas.analyze_type_definition(syntax_, evaluator, form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
             syntax_.fail(form, "duplicate registry type");
         }
     }
     for (auto declaration : selected.declarations) {
-        auto form{syntax_.evaluator().binding(declaration.binding).form};
+        auto form{evaluator.binding(declaration.binding).form};
         auto head{syntax_.head(form)};
         if (syntax_.head_keyword(form) == LanguageKeyword::type) {
             if (!std::ranges::contains(
                     selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
-                schemas.analyze_type_definition(form, manifest_.types);
+                schemas.analyze_type_definition(syntax_, evaluator, form, manifest_.types);
             }
             continue;
         }
-        auto owner{std::format(
-            "{} {}",
-            project.module_name(declaration.module),
-            syntax_.strings().view(syntax_.evaluator().binding(declaration.binding).name))};
+        auto owner{
+            std::format("{} {}",
+                        project.module_name(declaration.module),
+                        syntax_.strings().view(evaluator.binding(declaration.binding).name))};
         auto const kind{syntax_.head_keyword(form)};
         if (!kind) {
             syntax_.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
@@ -265,7 +268,8 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
             syntax_.fail(form, "expected a top-level declaration");
         }
         module_owners_.push_back(std::move(owner));
-        manifest_.modules.push_back(schemas.analyze_module(declarations_, form));
+        manifest_.modules.push_back(
+            schemas.analyze_module(syntax_, evaluator, declarations_, form));
     }
 
     if (!manifest_.modules.empty()) {

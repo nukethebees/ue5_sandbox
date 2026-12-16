@@ -6,8 +6,8 @@
 
 namespace lispb {
 
-auto expand_source(Syntax& syntax, SourceFileId file) -> HandleRange {
-    return expand_forms(syntax, read_forms(syntax, file));
+auto expand_source(Syntax& syntax, Evaluator& evaluator, SourceFileId file) -> HandleRange {
+    return expand_forms(syntax, evaluator, read_forms(syntax, file));
 }
 
 auto read_forms(Syntax& syntax, SourceFileId const file) -> HandleRange {

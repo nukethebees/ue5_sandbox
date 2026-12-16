@@ -21,6 +21,7 @@
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/source_error.h>
@@ -54,11 +55,12 @@ auto is_auto_width(lispb::Syntax const& syntax, FormId const form) -> bool {
 }
 
 auto bounded_integer(lispb::Syntax& syntax,
+                     Evaluator& evaluator,
                      FormId const form,
                      std::string_view const purpose,
                      int const minimum,
                      int const maximum) -> int {
-    auto const value{syntax.evaluator().bounded_integer(form, purpose)};
+    auto const value{evaluator.bounded_integer(syntax, form, purpose)};
     if (value < minimum || value > maximum) {
         syntax.fail(
             syntax.span(form),
@@ -70,157 +72,178 @@ auto bounded_integer(lispb::Syntax& syntax,
 }
 }
 
-SchemaAnalyzer::SchemaAnalyzer(lispb::Syntax& syntax)
-    : syntax_{syntax} {}
-
-auto SchemaAnalyzer::optional_text_id(lispb::Fields const& fields, lispb::LanguageKeyword const key)
+auto SchemaAnalyzer::optional_text_id(Syntax& syntax,
+                                      lispb::Fields const& fields,
+                                      lispb::LanguageKeyword const key)
     -> std::optional<lispb::StringId> {
     auto const value{fields.optional(key)};
-    return value ? std::optional{syntax_.text_id(*value, to_serialized_string(key))} : std::nullopt;
+    return value ? std::optional{syntax.text_id(*value, to_serialized_string(key))} : std::nullopt;
 }
 
-auto SchemaAnalyzer::analyze_export_specifier(lispb::Fields const& fields) -> lispb::StringId {
+auto SchemaAnalyzer::analyze_export_specifier(Syntax& syntax, lispb::Fields const& fields)
+    -> lispb::StringId {
     auto const value{fields.optional(P::export_specifier)};
     if (!value) {
         return {};
     }
 
-    auto const result{syntax_.identifier(*value, "export specifier")};
+    auto const result{syntax.identifier(*value, "export specifier")};
     if (result.value == 0) {
-        syntax_.fail(*value, "export specifier cannot be empty");
+        syntax.fail(*value, "export specifier cannot be empty");
     }
 
     return result;
 }
 
-auto SchemaAnalyzer::optional_identifier(lispb::Fields const& fields,
+auto SchemaAnalyzer::optional_identifier(Syntax& syntax,
+                                         lispb::Fields const& fields,
                                          lispb::LanguageKeyword const key)
     -> std::optional<lispb::StringId> {
     auto const value{fields.optional(key)};
-    return value ? std::optional{syntax_.identifier(*value, to_serialized_string(key))}
+    return value ? std::optional{syntax.identifier(*value, to_serialized_string(key))}
                  : std::nullopt;
 }
 
-auto SchemaAnalyzer::text_id_list(lispb::FormId const form, std::string_view const purpose)
-    -> std::vector<lispb::StringId> {
-    if (!syntax_.is_list(form)) {
-        syntax_.fail(form, std::format("{} must be a list", purpose));
+auto SchemaAnalyzer::text_id_list(Syntax& syntax,
+                                  lispb::FormId const form,
+                                  std::string_view const purpose) -> std::vector<lispb::StringId> {
+    if (!syntax.is_list(form)) {
+        syntax.fail(form, std::format("{} must be a list", purpose));
     }
 
     std::vector<lispb::StringId> result;
-    result.reserve(syntax_.children(form).size());
-    for (auto const child : syntax_.children(form)) {
-        result.push_back(syntax_.text_id(child, purpose));
+    result.reserve(syntax.children(form).size());
+    for (auto const child : syntax.children(form)) {
+        result.push_back(syntax.text_id(child, purpose));
     }
 
     return result;
 }
 
-auto SchemaAnalyzer::identifier_list(lispb::FormId const form, std::string_view const purpose)
+auto SchemaAnalyzer::identifier_list(Syntax& syntax,
+                                     lispb::FormId const form,
+                                     std::string_view const purpose)
     -> std::vector<lispb::StringId> {
-    if (!syntax_.is_list(form)) {
-        syntax_.fail(form, std::format("{} must be a list", purpose));
+    if (!syntax.is_list(form)) {
+        syntax.fail(form, std::format("{} must be a list", purpose));
     }
 
     std::vector<lispb::StringId> result;
-    result.reserve(syntax_.children(form).size());
-    for (auto const child : syntax_.children(form)) {
-        result.push_back(syntax_.identifier(child, purpose));
+    result.reserve(syntax.children(form).size());
+    for (auto const child : syntax.children(form)) {
+        result.push_back(syntax.identifier(child, purpose));
     }
 
     return result;
 }
 
-auto SchemaAnalyzer::text_id_list_or(lispb::Fields const& fields, lispb::LanguageKeyword const key)
+auto SchemaAnalyzer::text_id_list_or(Syntax& syntax,
+                                     lispb::Fields const& fields,
+                                     lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
     auto const value{fields.optional(key)};
-    return value ? text_id_list(*value, to_serialized_string(key)) : std::vector<lispb::StringId>{};
-}
-
-auto SchemaAnalyzer::identifier_list_or(lispb::Fields const& fields,
-                                        lispb::LanguageKeyword const key)
-    -> std::vector<lispb::StringId> {
-    auto const value{fields.optional(key)};
-    return value ? identifier_list(*value, to_serialized_string(key))
+    return value ? text_id_list(syntax, *value, to_serialized_string(key))
                  : std::vector<lispb::StringId>{};
 }
 
-auto SchemaAnalyzer::unsigned_integer(lispb::FormId const form, std::string_view const purpose)
-    -> std::uint64_t {
-    auto const value{evaluator_.integer(form, purpose)};
+auto SchemaAnalyzer::identifier_list_or(Syntax& syntax,
+                                        lispb::Fields const& fields,
+                                        lispb::LanguageKeyword const key)
+    -> std::vector<lispb::StringId> {
+    auto const value{fields.optional(key)};
+    return value ? identifier_list(syntax, *value, to_serialized_string(key))
+                 : std::vector<lispb::StringId>{};
+}
+
+auto SchemaAnalyzer::unsigned_integer(Syntax& syntax,
+                                      Evaluator& evaluator,
+                                      lispb::FormId const form,
+                                      std::string_view const purpose) -> std::uint64_t {
+    auto const value{evaluator.integer(syntax, form, purpose)};
     if (value.negative) {
-        syntax_.fail(
-            syntax_.span(form),
+        syntax.fail(
+            syntax.span(form),
             std::format("{} requires a nonnegative integer, got -{}", purpose, value.magnitude));
     }
     return value.magnitude;
 }
 
-auto SchemaAnalyzer::packed_integer(lispb::FormId const form, std::string_view const purpose)
-    -> PackedIntegerValue {
-    return evaluator_.integer(form, purpose);
+auto SchemaAnalyzer::packed_integer(Syntax& syntax,
+                                    Evaluator& evaluator,
+                                    lispb::FormId const form,
+                                    std::string_view const purpose) -> PackedIntegerValue {
+    return evaluator.integer(syntax, form, purpose);
 }
 
-auto SchemaAnalyzer::optional_text(lispb::Fields const& fields, lispb::LanguageKeyword const key)
-    -> std::optional<std::string> {
+auto SchemaAnalyzer::optional_text(Syntax& syntax,
+                                   lispb::Fields const& fields,
+                                   lispb::LanguageKeyword const key) -> std::optional<std::string> {
     auto const value{fields.optional(key)};
     return !value.has_value() ? std::nullopt
                               : std::optional<std::string>{
-                                    std::string{syntax_.text(*value, to_serialized_string(key))}};
+                                    std::string{syntax.text(*value, to_serialized_string(key))}};
 }
 
-auto SchemaAnalyzer::cpp_lines_or(lispb::Fields const& fields, lispb::LanguageKeyword const key)
+auto SchemaAnalyzer::cpp_lines_or(Syntax& syntax,
+                                  lispb::Fields const& fields,
+                                  lispb::LanguageKeyword const key)
     -> std::vector<lispb::StringId> {
     auto const value{fields.optional(key)};
     if (!value.has_value()) {
         return {};
     }
 
-    if (syntax_.kind(*value) != lispb::TokenKind::raw_literal) {
-        return text_id_list(*value, to_serialized_string(key));
+    if (syntax.kind(*value) != lispb::TokenKind::raw_literal) {
+        return text_id_list(syntax, *value, to_serialized_string(key));
     }
 
-    if (syntax_.keyword(*value) != LanguageKeyword::cpp) {
-        syntax_.fail(*value,
-                     std::format("{} requires a #cpp raw literal; got #{}",
-                                 to_serialized_string(key),
-                                 syntax_.tag(*value)));
+    if (syntax.keyword(*value) != LanguageKeyword::cpp) {
+        syntax.fail(*value,
+                    std::format("{} requires a #cpp raw literal; got #{}",
+                                to_serialized_string(key),
+                                syntax.tag(*value)));
     }
 
-    if (syntax_.text(*value).empty()) {
+    if (syntax.text(*value).empty()) {
         return {};
     }
 
-    return {syntax_.text_id(*value)};
+    return {syntax.text_id(*value)};
 }
 
-auto SchemaAnalyzer::boolean_or(lispb::Fields const& fields,
+auto SchemaAnalyzer::boolean_or(Syntax& syntax,
+                                Evaluator& evaluator,
+                                lispb::Fields const& fields,
                                 lispb::LanguageKeyword const key,
                                 bool const fallback) -> bool {
     auto const value{fields.optional(key)};
-    return value ? syntax_.evaluator().boolean(*value, to_serialized_string(key)) : fallback;
+    return value ? evaluator.boolean(syntax, *value, to_serialized_string(key)) : fallback;
 }
 
-auto SchemaAnalyzer::analyze_type_ref(Declarations& declarations, lispb::FormId const form)
-    -> TypeRefId {
+auto SchemaAnalyzer::analyze_type_ref(Syntax& syntax,
+                                      Declarations& declarations,
+                                      lispb::FormId const form) -> TypeRefId {
     auto& records{declarations.type_refs};
     auto const record_id{records.append()};
     auto name_form{form};
-    if (syntax_.is_list(form)) {
-        Fields const fields{syntax_, form, LanguageKeyword::type_ref, 1};
+    if (syntax.is_list(form)) {
+        Fields const fields{syntax, form, LanguageKeyword::type_ref, 1};
         fields.validate(is_schema_type_ref_properties);
         name_form = fields.positional(0);
-        records.suffix[record_id] = optional_text_id(fields, P::suffix).value_or(StringId{});
-        records.nested[record_id] = optional_text_id(fields, P::nested);
+        records.suffix[record_id] =
+            optional_text_id(syntax, fields, P::suffix).value_or(StringId{});
+        records.nested[record_id] = optional_text_id(syntax, fields, P::nested);
     }
-    records.name[record_id] = syntax_.identifier(name_form, "type reference");
-    if (auto const* reference{syntax_.reference_name(name_form)}) {
+    records.name[record_id] = syntax.identifier(name_form, "type reference");
+    if (auto const* reference{syntax.reference_name(name_form)}) {
         records.logical_names.emplace(record_id, *reference);
     }
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
+auto SchemaAnalyzer::analyze_initializer(Syntax& syntax,
+                                         Evaluator& evaluator,
+                                         Declarations& declarations,
                                          lispb::Fields const& fields,
                                          lispb::LanguageKeyword context)
     -> std::optional<SchemaInitializer> {
@@ -232,145 +255,157 @@ auto SchemaAnalyzer::analyze_initializer(Declarations& declarations,
     auto const add = [&](InitializerKind kind, auto& column, auto value) {
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
-        return SchemaInitializer{kind, index, syntax_.span(*form)};
+        return SchemaInitializer{kind, index, syntax.span(*form)};
     };
-    if (syntax_.kind(*form) == lispb::TokenKind::raw_literal) {
+    if (syntax.kind(*form) == lispb::TokenKind::raw_literal) {
         auto const tag{context == P::s7 ? LanguageKeyword::s7 : LanguageKeyword::cpp};
-        if (syntax_.keyword(*form) != tag) {
-            syntax_.fail(*form,
-                         std::format("expected a #{} initializer", to_serialized_string(tag)));
+        if (syntax.keyword(*form) != tag) {
+            syntax.fail(*form,
+                        std::format("expected a #{} initializer", to_serialized_string(tag)));
         }
         if (context == P::s7 &&
-            syntax_.text(*form).find_first_not_of(" \t\r\n") == std::string_view::npos) {
-            syntax_.fail(*form, "expected a Scheme default expression");
+            syntax.text(*form).find_first_not_of(" \t\r\n") == std::string_view::npos) {
+            syntax.fail(*form, "expected a Scheme default expression");
         }
-        return add(InitializerKind::target, values.texts, syntax_.text_id(*form));
+        return add(InitializerKind::target, values.texts, syntax.text_id(*form));
     }
-    auto const id{evaluator_.evaluate(*form)};
+    auto const id{evaluator.evaluate(syntax, *form)};
     switch (id.kind()) {
         case lispb::ValueKind::integer:
-            return add(InitializerKind::integer, values.integers, evaluator_.integer(id));
+            return add(InitializerKind::integer, values.integers, evaluator.integer(id));
         case lispb::ValueKind::float32:
-            return add(InitializerKind::float32, values.float32_values, evaluator_.float32(id));
+            return add(InitializerKind::float32, values.float32_values, evaluator.float32(id));
         case lispb::ValueKind::float64:
-            return add(InitializerKind::float64, values.float64_values, evaluator_.float64(id));
+            return add(InitializerKind::float64, values.float64_values, evaluator.float64(id));
         case lispb::ValueKind::string:
-            return add(InitializerKind::string, values.texts, evaluator_.string(id));
+            return add(InitializerKind::string, values.texts, evaluator.string(id));
         case lispb::ValueKind::boolean:
             return SchemaInitializer{InitializerKind::boolean,
-                                     static_cast<std::uint32_t>(evaluator_.boolean(id)),
-                                     syntax_.span(*form)};
+                                     static_cast<std::uint32_t>(evaluator.boolean(id)),
+                                     syntax.span(*form)};
         case lispb::ValueKind::syntax:
-            if (context == P::member && syntax_.is_bare(evaluator_.quoted(id)) &&
-                syntax_.keyword(evaluator_.quoted(id)) == P::default_) {
-                return SchemaInitializer{InitializerKind::type_default, 0, syntax_.span(*form)};
+            if (context == P::member && syntax.is_bare(evaluator.quoted(id)) &&
+                syntax.keyword(evaluator.quoted(id)) == P::default_) {
+                return SchemaInitializer{InitializerKind::type_default, 0, syntax.span(*form)};
             }
-            syntax_.fail(*form,
-                         context == P::s7 ? "expected a scalar initializer or #s7 expression"
-                                          : "expected a scalar initializer or #cpp expression");
+            syntax.fail(*form,
+                        context == P::s7 ? "expected a scalar initializer or #s7 expression"
+                                         : "expected a scalar initializer or #cpp expression");
     }
     std::unreachable();
 }
-auto SchemaAnalyzer::analyze_parameter(Declarations& declarations, lispb::FormId const form)
-    -> ParameterId {
-    Fields const fields{syntax_, form, LanguageKeyword::parameter, 2};
+auto SchemaAnalyzer::analyze_parameter(Syntax& syntax,
+                                       Evaluator& evaluator,
+                                       Declarations& declarations,
+                                       lispb::FormId const form) -> ParameterId {
+    Fields const fields{syntax, form, LanguageKeyword::parameter, 2};
     fields.validate(is_schema_parameter_properties);
     auto& records{declarations.parameters};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.type[record_index] = analyze_type_ref(declarations, fields.positional(1));
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "parameter name");
-    records.default_value[record_index] = analyze_initializer(declarations, fields, P::parameter);
-    records.is_pack[record_index] = boolean_or(fields, P::pack);
+    records.type[record_index] = analyze_type_ref(syntax, declarations, fields.positional(1));
+    records.name[record_index] = syntax.identifier(fields.positional(0), "parameter name");
+    records.default_value[record_index] =
+        analyze_initializer(syntax, evaluator, declarations, fields, P::parameter);
+    records.is_pack[record_index] = boolean_or(syntax, evaluator, fields, P::pack);
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_function(Declarations& declarations,
+auto SchemaAnalyzer::analyze_function(Syntax& syntax,
+                                      Evaluator& evaluator,
+                                      Declarations& declarations,
                                       lispb::FormId const form,
                                       bool soa_owner) -> FunctionSchemaId {
-    Fields const fields{syntax_, form, *syntax_.head_keyword(form), 2};
+    Fields const fields{syntax, form, *syntax.head_keyword(form), 2};
     fields.validate(is_schema_function_properties, is_schema_callable_declarations);
     std::vector<ParameterId> parameters;
     for (auto const declaration : fields.declarations()) {
-        parameters.push_back(analyze_parameter(declarations, declaration));
+        parameters.push_back(analyze_parameter(syntax, evaluator, declarations, declaration));
     }
 
     std::optional<TypeRefId> trailing_return_type;
     if (auto const value{fields.optional(P::trailing_return_type)}) {
-        trailing_return_type = analyze_type_ref(declarations, *value);
+        trailing_return_type = analyze_type_ref(syntax, declarations, *value);
     }
 
-    auto const is_static{boolean_or(fields, P::static_)};
+    auto const is_static{boolean_or(syntax, evaluator, fields, P::static_)};
     auto const is_const{
-        boolean_or(fields,
+        boolean_or(syntax,
+                   evaluator,
+                   fields,
                    P::const_,
-                   syntax_.head_keyword(form) == LanguageKeyword::view_function && !is_static)};
-    if (syntax_.head_keyword(form) == LanguageKeyword::view_function && !is_static && !is_const) {
-        syntax_.fail(
+                   syntax.head_keyword(form) == LanguageKeyword::view_function && !is_static)};
+    if (syntax.head_keyword(form) == LanguageKeyword::view_function && !is_static && !is_const) {
+        syntax.fail(
             form, "view-function must be const; use mutable-view-function for a mutable receiver");
     }
 
-    auto body_lines{cpp_lines_or(fields, P::body)};
+    auto body_lines{cpp_lines_or(syntax, fields, P::body)};
     if (fields.optional(P::body).has_value() && body_lines.empty()) {
         body_lines.emplace_back();
     }
 
     if (fields.optional(P::append_columns) && !soa_owner) {
-        syntax_.fail(form, "append-columns requires an owning SOA function");
+        syntax.fail(form, "append-columns requires an owning SOA function");
     }
 
     auto& records{declarations.functions};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "function name");
-    records.return_type[record_index] = analyze_type_ref(declarations, fields.positional(1));
+    records.name[record_index] = syntax.identifier(fields.positional(0), "function name");
+    records.return_type[record_index] =
+        analyze_type_ref(syntax, declarations, fields.positional(1));
     records.parameters[record_index] = declarations.range(parameters);
     records.body_lines[record_index] = declarations.range(body_lines);
     if (fields.optional(P::append_columns)) {
         records.append_columns[record_index] =
-            declarations.range(identifier_list_or(fields, P::append_columns));
+            declarations.range(identifier_list_or(syntax, fields, P::append_columns));
     }
 
     records.dependencies[record_index] =
-        declarations.range(identifier_list_or(fields, P::dependencies));
+        declarations.range(identifier_list_or(syntax, fields, P::dependencies));
     records.trailing_return_type[record_index] = trailing_return_type;
     records.is_const[record_index] = is_const;
-    records.is_noexcept[record_index] = boolean_or(fields, P::noexcept_);
+    records.is_noexcept[record_index] = boolean_or(syntax, evaluator, fields, P::noexcept_);
     records.is_static[record_index] = is_static;
-    records.is_inline[record_index] = boolean_or(fields, P::inline_);
-    records.definition_in_source[record_index] = boolean_or(fields, P::definition_in_source);
-    records.template_parameters[record_index] = optional_text_id(fields, P::template_parameters);
-    records.requires_clause[record_index] = optional_text_id(fields, P::requires_);
-    records.is_constexpr[record_index] = boolean_or(fields, P::constexpr_);
-    records.is_nodiscard[record_index] = boolean_or(fields, P::nodiscard);
+    records.is_inline[record_index] = boolean_or(syntax, evaluator, fields, P::inline_);
+    records.definition_in_source[record_index] =
+        boolean_or(syntax, evaluator, fields, P::definition_in_source);
+    records.template_parameters[record_index] =
+        optional_text_id(syntax, fields, P::template_parameters);
+    records.requires_clause[record_index] = optional_text_id(syntax, fields, P::requires_);
+    records.is_constexpr[record_index] = boolean_or(syntax, evaluator, fields, P::constexpr_);
+    records.is_nodiscard[record_index] = boolean_or(syntax, evaluator, fields, P::nodiscard);
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_member(Declarations& declarations, lispb::FormId const form)
-    -> SoaMemberId {
-    Fields const fields{syntax_, form, LanguageKeyword::member, 3};
+auto SchemaAnalyzer::analyze_member(Syntax& syntax,
+                                    Evaluator& evaluator,
+                                    Declarations& declarations,
+                                    lispb::FormId const form) -> SoaMemberId {
+    Fields const fields{syntax, form, LanguageKeyword::member, 3};
     fields.validate(is_schema_soa_member_properties, is_schema_member_declarations);
     auto const kind{
-        syntax_.keyword(fields.positional(1), "SOA member kind", is_schema_soa_member_kind)};
+        syntax.keyword(fields.positional(1), "SOA member kind", is_schema_soa_member_kind)};
     std::vector<SoaMaskDimensionId> mask_dimensions;
     if (auto const dimensions{fields.optional(P::mask_dimensions)}) {
-        if (!syntax_.is_list(*dimensions)) {
-            syntax_.fail(*dimensions, "mask-dimensions must be a list");
+        if (!syntax.is_list(*dimensions)) {
+            syntax.fail(*dimensions, "mask-dimensions must be a list");
         }
 
-        for (auto const& dimension : syntax_.children(*dimensions)) {
-            if (!syntax_.is_list(dimension) || syntax_.children(dimension).size() != 2) {
-                syntax_.fail(dimension,
-                             "mask dimension must contain an index name and extent expression");
+        for (auto const& dimension : syntax.children(*dimensions)) {
+            if (!syntax.is_list(dimension) || syntax.children(dimension).size() != 2) {
+                syntax.fail(dimension,
+                            "mask dimension must contain an index name and extent expression");
             }
             {
                 auto& records{declarations.soa_mask_dimensions};
                 auto const record_id{records.append()};
                 auto const record_index{records.index(record_id)};
                 records.index_name[record_index] =
-                    syntax_.identifier(syntax_.children(dimension)[0], "mask dimension index name");
+                    syntax.identifier(syntax.children(dimension)[0], "mask dimension index name");
                 records.extent[record_index] =
-                    syntax_.text_id(syntax_.children(dimension)[1], "mask dimension extent");
+                    syntax.text_id(syntax.children(dimension)[1], "mask dimension extent");
                 mask_dimensions.push_back(record_id);
             }
         }
@@ -379,28 +414,32 @@ auto SchemaAnalyzer::analyze_member(Declarations& declarations, lispb::FormId co
     std::optional<SemanticRelationId> relationship;
     for (auto const declaration : fields.declarations()) {
         if (relationship.has_value()) {
-            syntax_.fail(declaration, "SOA member may have only one relationship");
+            syntax.fail(declaration, "SOA member may have only one relationship");
         }
-        relationship = analyze_relation(declarations, declaration);
+        relationship = analyze_relation(syntax, declarations, declaration);
     }
 
     auto& records{declarations.soa_members};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "member name");
+    records.name[record_index] = syntax.identifier(fields.positional(0), "member name");
     records.kind[record_index] = kind;
-    records.type[record_index] = analyze_type_ref(declarations, fields.positional(2));
-    records.equivalent_member[record_index] = optional_identifier(fields, P::equivalent_member);
-    records.equivalent_accessor[record_index] = boolean_or(fields, P::equivalent_accessor);
-    records.mask_field[record_index] = boolean_or(fields, P::mask_field);
+    records.type[record_index] = analyze_type_ref(syntax, declarations, fields.positional(2));
+    records.equivalent_member[record_index] =
+        optional_identifier(syntax, fields, P::equivalent_member);
+    records.equivalent_accessor[record_index] =
+        boolean_or(syntax, evaluator, fields, P::equivalent_accessor);
+    records.mask_field[record_index] = boolean_or(syntax, evaluator, fields, P::mask_field);
     records.mask_dimensions[record_index] = declarations.range(mask_dimensions);
     records.relationship[record_index] = relationship;
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_soa(Declarations& declarations, lispb::FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::struct_, 1};
+auto SchemaAnalyzer::analyze_soa(Syntax& syntax,
+                                 Evaluator& evaluator,
+                                 Declarations& declarations,
+                                 lispb::FormId const form) -> DeclarationHandle {
+    Fields const fields{syntax, form, LanguageKeyword::struct_, 1};
     fields.validate(is_schema_soa_properties, is_schema_soa_declarations);
 
     std::vector<SoaMemberId> members;
@@ -408,91 +447,102 @@ auto SchemaAnalyzer::analyze_soa(Declarations& declarations, lispb::FormId const
     std::vector<FunctionSchemaId> const_view_functions;
     std::vector<FunctionSchemaId> mutable_view_functions;
     for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head_keyword(declaration)};
+        auto const head{syntax.head_keyword(declaration)};
         if (head == LanguageKeyword::member) {
-            members.push_back(analyze_member(declarations, declaration));
+            members.push_back(analyze_member(syntax, evaluator, declarations, declaration));
         } else if (head == LanguageKeyword::function) {
-            functions.push_back(analyze_function(declarations, declaration, true));
+            functions.push_back(
+                analyze_function(syntax, evaluator, declarations, declaration, true));
         } else if (head == LanguageKeyword::view_function) {
-            const_view_functions.push_back(analyze_function(declarations, declaration));
+            const_view_functions.push_back(
+                analyze_function(syntax, evaluator, declarations, declaration));
         } else if (head == LanguageKeyword::mutable_view_function) {
-            mutable_view_functions.push_back(analyze_function(declarations, declaration));
+            mutable_view_functions.push_back(
+                analyze_function(syntax, evaluator, declarations, declaration));
         }
     }
 
     std::optional<TypeRefId> equivalent_type;
     if (auto const value{fields.optional(P::equivalent_type)}) {
-        equivalent_type = analyze_type_ref(declarations, *value);
+        equivalent_type = analyze_type_ref(syntax, declarations, *value);
     }
 
     auto& records{declarations.soas};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "struct name");
+    records.name[record_index] = syntax.identifier(fields.positional(0), "struct name");
     records.members[record_index] = declarations.range(members);
-    records.export_specifier[record_index] = analyze_export_specifier(fields);
+    records.export_specifier[record_index] = analyze_export_specifier(syntax, fields);
     records.functions[record_index] = declarations.range(functions);
     records.mutable_view_functions[record_index] = declarations.range(mutable_view_functions);
     records.using_declarations[record_index] =
-        declarations.range(text_id_list_or(fields, P::using_declarations));
+        declarations.range(text_id_list_or(syntax, fields, P::using_declarations));
     records.equivalent_type[record_index] = equivalent_type;
     records.equivalent_constructor[record_index] =
-        optional_text_id(fields, P::equivalent_constructor);
-    records.layout_only[record_index] = boolean_or(fields, P::layout_only);
-    records.field_mask_name[record_index] = optional_identifier(fields, P::field_mask_name);
-    records.field_enum_name[record_index] = optional_identifier(fields, P::field_enum_name);
+        optional_text_id(syntax, fields, P::equivalent_constructor);
+    records.layout_only[record_index] = boolean_or(syntax, evaluator, fields, P::layout_only);
+    records.field_mask_name[record_index] = optional_identifier(syntax, fields, P::field_mask_name);
+    records.field_enum_name[record_index] = optional_identifier(syntax, fields, P::field_enum_name);
     records.const_view_functions[record_index] = declarations.range(const_view_functions);
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_module_settings(Declarations& declarations,
+auto SchemaAnalyzer::analyze_module_settings(Syntax& syntax,
+                                             Declarations& declarations,
                                              lispb::Fields const& fields) -> ModuleSettingsId {
-    auto const source{optional_text_id(fields, P::source)};
+    auto const source{optional_text_id(syntax, fields, P::source)};
     auto& records{declarations.module_settings_store};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "module name");
-    records.header[record_index] = optional_text_id(fields, P::header).value_or(StringId{});
+    records.name[record_index] = syntax.identifier(fields.positional(0), "module name");
+    records.header[record_index] = optional_text_id(syntax, fields, P::header).value_or(StringId{});
     records.source[record_index] = source;
-    records.header_include[record_index] = optional_text_id(fields, P::header_include);
-    records.namespace_name[record_index] = optional_identifier(fields, P::namespace_);
-    records.prelude_lines[record_index] = declarations.range(cpp_lines_or(fields, P::prelude));
-    records.epilogue_lines[record_index] = declarations.range(cpp_lines_or(fields, P::epilogue));
+    records.header_include[record_index] = optional_text_id(syntax, fields, P::header_include);
+    records.namespace_name[record_index] = optional_identifier(syntax, fields, P::namespace_);
+    records.prelude_lines[record_index] =
+        declarations.range(cpp_lines_or(syntax, fields, P::prelude));
+    records.epilogue_lines[record_index] =
+        declarations.range(cpp_lines_or(syntax, fields, P::epilogue));
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_relation(Declarations& declarations, lispb::FormId const form)
-    -> SemanticRelationId {
-    Fields const relation{syntax_, form, LanguageKeyword::relation, 2};
+auto SchemaAnalyzer::analyze_relation(Syntax& syntax,
+                                      Declarations& declarations,
+                                      lispb::FormId const form) -> SemanticRelationId {
+    Fields const relation{syntax, form, LanguageKeyword::relation, 2};
     relation.validate(is_schema_relation_properties);
     auto const unit{relation.optional(P::unit)};
     auto& records{declarations.semantic_relations};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
     records.kind[record_index] =
-        syntax_.keyword(relation.positional(0), "semantic relationship kind", is_schema_relation);
-    records.target[record_index] = analyze_type_ref(declarations, relation.positional(1));
+        syntax.keyword(relation.positional(0), "semantic relationship kind", is_schema_relation);
+    records.target[record_index] = analyze_type_ref(syntax, declarations, relation.positional(1));
     records.unit[record_index] = !unit.has_value()
                                    ? std::nullopt
-                                   : std::optional{syntax_.keyword(
+                                   : std::optional{syntax.keyword(
                                          *unit, "semantic relation unit", is_schema_relation_unit)};
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_reserved(Declarations& declarations, lispb::FormId const form)
-    -> ChildOccurrenceId {
-    Fields const fields{syntax_, form, LanguageKeyword::reserved, 1};
+auto SchemaAnalyzer::analyze_reserved(Syntax& syntax,
+                                      Evaluator& evaluator,
+                                      Declarations& declarations,
+                                      lispb::FormId const form) -> ChildOccurrenceId {
+    Fields const fields{syntax, form, LanguageKeyword::reserved, 1};
     fields.validate(is_schema_reserved_properties);
     auto& children{declarations.child_occurrences};
     auto const child{children.append()};
     children.kind[child] = lispb::LanguageKeyword::reserved;
-    children.name[child] = syntax_.identifier(fields.positional(0), "reserved region name");
+    children.name[child] = syntax.identifier(fields.positional(0), "reserved region name");
     children.bits[child] = static_cast<std::uint32_t>(
-        bounded_integer(syntax_, fields.required(P::bits), "reserved width", 1, 64));
+        bounded_integer(syntax, evaluator, fields.required(P::bits), "reserved width", 1, 64));
     return child;
 }
 
-auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
+auto SchemaAnalyzer::analyze_projections(Syntax& syntax,
+                                         Evaluator& evaluator,
+                                         Declarations& declarations,
                                          lispb::Fields const& owner,
                                          DeclarationHandle declaration)
     -> std::optional<CppProjection> {
@@ -500,56 +550,56 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
     std::optional<CppProjection> result;
     bool seen{};
     for (auto const form : owner.declarations()) {
-        if (!syntax_.is_list(form) || syntax_.head_keyword(form) != LanguageKeyword::projections) {
+        if (!syntax.is_list(form) || syntax.head_keyword(form) != LanguageKeyword::projections) {
             continue;
         }
 
         if (seen) {
-            syntax_.fail(form, "only one projections form is permitted");
+            syntax.fail(form, "only one projections form is permitted");
         }
         seen = true;
-        Fields const projections{syntax_, form, LanguageKeyword::projections, 0};
+        Fields const projections{syntax, form, LanguageKeyword::projections, 0};
         projections.validate(nullptr, is_schema_projections_declarations);
         for (auto const projection : projections.declarations()) {
-            if (syntax_.head_keyword(projection) == LanguageKeyword::s7) {
+            if (syntax.head_keyword(projection) == LanguageKeyword::s7) {
                 if (kind != LanguageKeyword::record && kind != LanguageKeyword::enum_array) {
-                    syntax_.fail(projection, "S7 projection is not supported on this declaration");
+                    syntax.fail(projection, "S7 projection is not supported on this declaration");
                 }
                 auto& slot{kind == LanguageKeyword::record
                                ? declarations.records.s7_projection[declaration]
                                : declarations.enum_arrays.s7_projection[declaration]};
                 if (slot) {
-                    syntax_.fail(projection, "only one S7 projection is permitted");
+                    syntax.fail(projection, "only one S7 projection is permitted");
                 }
 
-                Fields const fields{syntax_, projection, LanguageKeyword::s7, 0};
+                Fields const fields{syntax, projection, LanguageKeyword::s7, 0};
                 fields.validate(kind == LanguageKeyword::enum_array
                                     ? is_schema_s7_array_properties
                                     : is_schema_s7_projection_properties);
                 auto& s7{slot.emplace()};
-                s7.tag = syntax_.text_id(fields.required(P::tag), "S7 record tag");
+                s7.tag = syntax.text_id(fields.required(P::tag), "S7 record tag");
                 if (kind == LanguageKeyword::enum_array) {
                     continue;
                 }
 
-                s7.positional = boolean_or(fields, P::positional);
-                s7.constructor = boolean_or(fields, P::constructor, true);
+                s7.positional = boolean_or(syntax, evaluator, fields, P::positional);
+                s7.constructor = boolean_or(syntax, evaluator, fields, P::constructor, true);
                 s7.reader_includes =
-                    declarations.range(text_id_list_or(fields, P::reader_includes));
+                    declarations.range(text_id_list_or(syntax, fields, P::reader_includes));
                 continue;
             }
 
             if (result) {
-                syntax_.fail(projection, "only one C++ projection is permitted");
+                syntax.fail(projection, "only one C++ projection is permitted");
             }
 
-            Fields const cpp{syntax_, projection, LanguageKeyword::cpp, 0};
+            Fields const cpp{syntax, projection, LanguageKeyword::cpp, 0};
             cpp.validate(kind == LanguageKeyword::enum_array ? nullptr
                                                              : is_schema_cpp_projection_properties);
             result.emplace();
             if (auto const storage{cpp.optional(P::storage)}) {
-                if (syntax_.keyword(*storage) != LanguageKeyword::auto_) {
-                    result->storage = analyze_type_ref(declarations, *storage);
+                if (syntax.keyword(*storage) != LanguageKeyword::auto_) {
+                    result->storage = analyze_type_ref(syntax, declarations, *storage);
                 }
             }
         }
@@ -558,73 +608,79 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
     return result;
 }
 
-auto SchemaAnalyzer::analyze_enumerator(Declarations& declarations, Fields const& value)
-    -> EnumeratorId {
+auto SchemaAnalyzer::analyze_enumerator(Syntax& syntax,
+                                        Evaluator& evaluator,
+                                        Declarations& declarations,
+                                        Fields const& value) -> EnumeratorId {
     value.validate(is_schema_enumerator_properties);
     auto& records{declarations.enumerators};
     auto const id{records.append()};
-    records.name[id] = syntax_.identifier(value.positional(0), "enumerator name");
+    records.name[id] = syntax.identifier(value.positional(0), "enumerator name");
     if (auto const operand{value.optional(P::value)}) {
-        records.initializer[id] = evaluator_.integer(*operand, "enum value");
+        records.initializer[id] = evaluator.integer(syntax, *operand, "enum value");
     }
-    records.display_name[id] = optional_text_id(value, P::display_name);
-    records.serialized_name[id] = optional_text_id(value, P::serialized_name);
-    records.sentinel[id] = boolean_or(value, P::sentinel);
-    records.groups[id] = declarations.range(identifier_list_or(value, P::groups));
+    records.display_name[id] = optional_text_id(syntax, value, P::display_name);
+    records.serialized_name[id] = optional_text_id(syntax, value, P::serialized_name);
+    records.sentinel[id] = boolean_or(syntax, evaluator, value, P::sentinel);
+    records.groups[id] = declarations.range(identifier_list_or(syntax, value, P::groups));
     return id;
 }
 
-auto SchemaAnalyzer::analyze_enum_array(Declarations& declarations, FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::enum_array, 1};
+auto SchemaAnalyzer::analyze_enum_array(Syntax& syntax,
+                                        Evaluator& evaluator,
+                                        Declarations& declarations,
+                                        FormId const form) -> DeclarationHandle {
+    Fields const fields{syntax, form, LanguageKeyword::enum_array, 1};
     fields.validate(is_schema_enum_array_properties, is_schema_enum_array_declarations);
 
     auto& arrays{declarations.enum_arrays};
     auto const id{arrays.append()};
-    arrays.name[id] = syntax_.identifier(fields.positional(0), "enum-array name");
-    arrays.cpp_projection[id] = analyze_projections(declarations, fields, id);
-    arrays.index_type[id] = analyze_type_ref(declarations, fields.required(P::index));
-    arrays.value_type[id] = analyze_type_ref(declarations, fields.required(P::value));
+    arrays.name[id] = syntax.identifier(fields.positional(0), "enum-array name");
+    arrays.cpp_projection[id] = analyze_projections(syntax, evaluator, declarations, fields, id);
+    arrays.index_type[id] = analyze_type_ref(syntax, declarations, fields.required(P::index));
+    arrays.value_type[id] = analyze_type_ref(syntax, declarations, fields.required(P::value));
     return id;
 }
 
-auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
+auto SchemaAnalyzer::analyze_enum(Syntax& syntax,
+                                  Evaluator& evaluator,
+                                  Declarations& declarations,
                                   lispb::FormId const form,
                                   std::vector<EnumeratorId> values) -> DeclarationHandle {
     auto const has_underlying_type{
-        syntax_.children(form).size() > 2 &&
-        syntax_.kind(syntax_.children(form)[2]) != lispb::TokenKind::attribute &&
-        (!syntax_.is_list(syntax_.children(form)[2]) ||
-         syntax_.head_keyword(syntax_.children(form)[2]) == LanguageKeyword::type_ref)};
-    Fields const fields{syntax_, form, *syntax_.head_keyword(form), has_underlying_type ? 2U : 1U};
+        syntax.children(form).size() > 2 &&
+        syntax.kind(syntax.children(form)[2]) != lispb::TokenKind::attribute &&
+        (!syntax.is_list(syntax.children(form)[2]) ||
+         syntax.head_keyword(syntax.children(form)[2]) == LanguageKeyword::type_ref)};
+    Fields const fields{syntax, form, *syntax.head_keyword(form), has_underlying_type ? 2U : 1U};
     fields.validate(is_schema_enum_properties, is_schema_enum_declarations);
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head_keyword(declaration) == LanguageKeyword::value) {
-            Fields const value{syntax_, declaration, LanguageKeyword::value, 1};
-            values.push_back(analyze_enumerator(declarations, value));
+        if (syntax.head_keyword(declaration) == LanguageKeyword::value) {
+            Fields const value{syntax, declaration, LanguageKeyword::value, 1};
+            values.push_back(analyze_enumerator(syntax, evaluator, declarations, value));
         }
     }
 
     std::vector<lispb::LanguageKeyword> helpers;
     if (auto const list{fields.optional(P::helpers)}) {
-        if (!syntax_.is_list(*list)) {
-            syntax_.fail(*list, "helpers must be a list");
+        if (!syntax.is_list(*list)) {
+            syntax.fail(*list, "helpers must be a list");
         }
 
-        if (!boolean_or(fields, P::native_api)) {
-            syntax_.fail(*list, "helpers requires :native-api true");
+        if (!boolean_or(syntax, evaluator, fields, P::native_api)) {
+            syntax.fail(*list, "helpers requires :native-api true");
         }
 
-        for (auto const& child : syntax_.children(*list)) {
-            helpers.push_back(syntax_.keyword(child, "enum helper", is_schema_enum_helper));
+        for (auto const& child : syntax.children(*list)) {
+            helpers.push_back(syntax.keyword(child, "enum helper", is_schema_enum_helper));
         }
     }
 
     std::optional<std::uint8_t> bit_width;
     if (auto const value{fields.optional(P::bit_width)}) {
-        auto const parsed{unsigned_integer(*value, "enum bit width")};
+        auto const parsed{unsigned_integer(syntax, evaluator, *value, "enum bit width")};
         if (parsed == 0 || parsed > 64) {
-            syntax_.fail(*value, "enum bit width must be between 1 and 64 bits");
+            syntax.fail(*value, "enum bit width must be between 1 and 64 bits");
         }
 
         bit_width = static_cast<std::uint8_t>(parsed);
@@ -633,47 +689,49 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
     auto& records{declarations.enums};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "enum name");
-    records.description[record_index] = optional_text_id(fields, P::description);
+    records.name[record_index] = syntax.identifier(fields.positional(0), "enum name");
+    records.description[record_index] = optional_text_id(syntax, fields, P::description);
     if (auto const description{fields.optional(P::description)}) {
-        auto const text{syntax_.text(*description, "enum description")};
+        auto const text{syntax.text(*description, "enum description")};
         if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
-            syntax_.fail(fields.positional(0), "enum description must fit on one comment line");
+            syntax.fail(fields.positional(0), "enum description must fit on one comment line");
         }
     }
 
     records.underlying_type[record_index] =
-        has_underlying_type ? std::optional{analyze_type_ref(declarations, fields.positional(1))}
-                            : std::nullopt;
+        has_underlying_type
+            ? std::optional{analyze_type_ref(syntax, declarations, fields.positional(1))}
+            : std::nullopt;
     records.values[record_index] = declarations.range(values);
     records.contiguous_groups[record_index] =
-        declarations.range(identifier_list_or(fields, P::contiguous_groups));
-    records.count[record_index] = optional_identifier(fields, P::count);
-    records.cpp_projection[record_index] = analyze_projections(declarations, fields, record_id);
+        declarations.range(identifier_list_or(syntax, fields, P::contiguous_groups));
+    records.count[record_index] = optional_identifier(syntax, fields, P::count);
+    records.cpp_projection[record_index] =
+        analyze_projections(syntax, evaluator, declarations, fields, record_id);
     records.bit_width[record_index] = bit_width;
     records.signedness[record_index] = schema::EnumSignedness::unspecified;
     if (auto const signedness{fields.optional(P::signed_)}) {
-        records.signedness[record_index] = syntax_.evaluator().boolean(*signedness, "signed")
+        records.signedness[record_index] = evaluator.boolean(syntax, *signedness, "signed")
                                              ? schema::EnumSignedness::signed_
                                              : schema::EnumSignedness::unsigned_;
     }
 
-    records.enum_array[record_index] = boolean_or(fields, P::enum_array);
-    records.native_api[record_index] = boolean_or(fields, P::native_api);
+    records.enum_array[record_index] = boolean_or(syntax, evaluator, fields, P::enum_array);
+    records.native_api[record_index] = boolean_or(syntax, evaluator, fields, P::native_api);
     records.helpers[record_index] = declarations.range(helpers);
     if (auto const ordering{fields.optional(P::ordering)}) {
-        if (syntax_.is_list(*ordering)) {
+        if (syntax.is_list(*ordering)) {
             records.ordering[record_index] = lispb::LanguageKeyword::priority;
             std::vector<StringId> groups;
-            for (auto const group : syntax_.children(*ordering)) {
-                groups.push_back(syntax_.identifier(group, "ordering group"));
+            for (auto const group : syntax.children(*ordering)) {
+                groups.push_back(syntax.identifier(group, "ordering group"));
             }
 
             records.group_order[record_index] = declarations.range(groups);
         } else {
-            auto const mode{syntax_.keyword(*ordering, "enum ordering", is_schema_enum_ordering)};
+            auto const mode{syntax.keyword(*ordering, "enum ordering", is_schema_enum_ordering)};
             if (mode == lispb::LanguageKeyword::priority) {
-                syntax_.fail(*ordering, "group priority ordering requires a list");
+                syntax.fail(*ordering, "group priority ordering requires a list");
             }
 
             records.ordering[record_index] = mode;
@@ -684,117 +742,128 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_facade_target_storage(lispb::FormId const form) -> bool {
-    auto const value{std::string{syntax_.text(form, "facade target storage")}};
-    if (syntax_.keyword(form) == LanguageKeyword::pointer) {
+auto SchemaAnalyzer::analyze_facade_target_storage(Syntax& syntax, lispb::FormId const form)
+    -> bool {
+    auto const value{std::string{syntax.text(form, "facade target storage")}};
+    if (syntax.keyword(form) == LanguageKeyword::pointer) {
         return false;
     }
 
-    if (syntax_.keyword(form) == LanguageKeyword::reference) {
+    if (syntax.keyword(form) == LanguageKeyword::reference) {
         return true;
     }
 
-    syntax_.fail(form, std::format("expected 'pointer' or 'reference'; got '{}'", value));
+    syntax.fail(form, std::format("expected 'pointer' or 'reference'; got '{}'", value));
 }
 
-auto SchemaAnalyzer::analyze_facade_access(lispb::Fields const& fields,
+auto SchemaAnalyzer::analyze_facade_access(Syntax& syntax,
+                                           lispb::Fields const& fields,
                                            lispb::LanguageKeyword const key,
                                            lispb::LanguageKeyword const fallback)
     -> lispb::LanguageKeyword {
     auto const form{fields.optional(key)};
-    return form ? syntax_.keyword(*form, to_serialized_string(key), is_cpp_access) : fallback;
+    return form ? syntax.keyword(*form, to_serialized_string(key), is_cpp_access) : fallback;
 }
 
-auto SchemaAnalyzer::analyze_facade_method(Declarations& declarations,
+auto SchemaAnalyzer::analyze_facade_method(Syntax& syntax,
+                                           Evaluator& evaluator,
+                                           Declarations& declarations,
                                            lispb::FormId const form,
                                            std::optional<lispb::LanguageKeyword> const access)
     -> FacadeMethodId {
-    Fields const method{syntax_, form, LanguageKeyword::method, 2};
+    Fields const method{syntax, form, LanguageKeyword::method, 2};
     method.validate(is_schema_facade_method_properties, is_schema_callable_declarations);
     std::vector<ParameterId> parameters;
     for (auto const parameter : method.declarations()) {
-        parameters.push_back(analyze_parameter(declarations, parameter));
+        parameters.push_back(analyze_parameter(syntax, evaluator, declarations, parameter));
     }
 
     auto& records{declarations.facade_methods};
     auto const id{records.append()};
-    records.name[id] = syntax_.identifier(method.positional(0), "facade method name");
-    records.return_type[id] = analyze_type_ref(declarations, method.positional(1));
+    records.name[id] = syntax.identifier(method.positional(0), "facade method name");
+    records.return_type[id] = analyze_type_ref(syntax, declarations, method.positional(1));
     records.parameters[id] = declarations.range(parameters);
-    records.is_const[id] = boolean_or(method, P::const_);
-    records.is_noexcept[id] = boolean_or(method, P::noexcept_);
-    records.target_name[id] = optional_identifier(method, P::target_name);
+    records.is_const[id] = boolean_or(syntax, evaluator, method, P::const_);
+    records.is_noexcept[id] = boolean_or(syntax, evaluator, method, P::noexcept_);
+    records.target_name[id] = optional_identifier(syntax, method, P::target_name);
     records.access[id] = access;
     return id;
 }
 
-auto SchemaAnalyzer::analyze_facade_friend_kind(lispb::Fields const& fields)
+auto SchemaAnalyzer::analyze_facade_friend_kind(Syntax& syntax, lispb::Fields const& fields)
     -> lispb::LanguageKeyword {
     auto const form{fields.optional(P::friend_kind)};
     if (!form) {
         return lispb::LanguageKeyword::class_;
     }
 
-    return syntax_.keyword(*form, "friend kind", is_cpp_record_kind);
+    return syntax.keyword(*form, "friend kind", is_cpp_record_kind);
 }
 
-auto SchemaAnalyzer::analyze_facade(Declarations& declarations, lispb::FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::facade, 3};
+auto SchemaAnalyzer::analyze_facade(Syntax& syntax,
+                                    Evaluator& evaluator,
+                                    Declarations& declarations,
+                                    lispb::FormId const form) -> DeclarationHandle {
+    Fields const fields{syntax, form, LanguageKeyword::facade, 3};
     fields.validate(is_schema_facade_properties, is_schema_facade_declarations);
     std::vector<FacadeMethodId> methods;
     for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head_keyword(declaration)};
+        auto const head{syntax.head_keyword(declaration)};
         if (head == LanguageKeyword::method) {
-            methods.push_back(analyze_facade_method(declarations, declaration));
+            methods.push_back(analyze_facade_method(syntax, evaluator, declarations, declaration));
             continue;
         }
 
         auto const access{*head};
-        Fields const group{syntax_, declaration, *head, 0};
+        Fields const group{syntax, declaration, *head, 0};
         group.validate(nullptr, is_schema_facade_access_section_declarations);
         for (auto const method : group.declarations()) {
-            methods.push_back(analyze_facade_method(declarations, method, access));
+            methods.push_back(
+                analyze_facade_method(syntax, evaluator, declarations, method, access));
         }
     }
 
     auto reference_target{false};
     if (auto const value{fields.optional(P::target_storage)}) {
-        reference_target = analyze_facade_target_storage(*value);
+        reference_target = analyze_facade_target_storage(syntax, *value);
     }
 
     auto& records{declarations.facades};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "facade name");
-    records.target_type[record_index] = analyze_type_ref(declarations, fields.positional(1));
+    records.name[record_index] = syntax.identifier(fields.positional(0), "facade name");
+    records.target_type[record_index] =
+        analyze_type_ref(syntax, declarations, fields.positional(1));
     records.target_member_name[record_index] =
-        syntax_.identifier(fields.positional(2), "facade target member name");
+        syntax.identifier(fields.positional(2), "facade target member name");
     records.methods[record_index] = declarations.range(methods);
     records.validation_lines[record_index] =
-        declarations.range(cpp_lines_or(fields, P::validation));
+        declarations.range(cpp_lines_or(syntax, fields, P::validation));
     records.validation_dependencies[record_index] =
-        declarations.range(identifier_list_or(fields, P::validation_dependencies));
-    records.export_specifier[record_index] = analyze_export_specifier(fields);
+        declarations.range(identifier_list_or(syntax, fields, P::validation_dependencies));
+    records.export_specifier[record_index] = analyze_export_specifier(syntax, fields);
     records.bind_access[record_index] =
-        analyze_facade_access(fields, P::bind_access, lispb::LanguageKeyword::public_);
+        analyze_facade_access(syntax, fields, P::bind_access, lispb::LanguageKeyword::public_);
     records.method_access[record_index] =
-        analyze_facade_access(fields, P::method_access, lispb::LanguageKeyword::public_);
+        analyze_facade_access(syntax, fields, P::method_access, lispb::LanguageKeyword::public_);
     records.target_access[record_index] =
-        analyze_facade_access(fields, P::target_access, lispb::LanguageKeyword::private_);
-    records.friends[record_index] = declarations.range(text_id_list_or(fields, P::friends));
-    records.friend_kind[record_index] = analyze_facade_friend_kind(fields);
-    records.definitions_in_source[record_index] = boolean_or(fields, P::definitions_in_source);
+        analyze_facade_access(syntax, fields, P::target_access, lispb::LanguageKeyword::private_);
+    records.friends[record_index] = declarations.range(text_id_list_or(syntax, fields, P::friends));
+    records.friend_kind[record_index] = analyze_facade_friend_kind(syntax, fields);
+    records.definitions_in_source[record_index] =
+        boolean_or(syntax, evaluator, fields, P::definitions_in_source);
     records.reference_target[record_index] = reference_target;
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_control(Declarations& declarations, lispb::FormId const form)
-    -> SettingControlId {
-    Fields const fields{syntax_, form, LanguageKeyword::control, 1};
+auto SchemaAnalyzer::analyze_control(Syntax& syntax,
+                                     Evaluator& evaluator,
+                                     Declarations& declarations,
+                                     lispb::FormId const form) -> SettingControlId {
+    Fields const fields{syntax, form, LanguageKeyword::control, 1};
     fields.validate(is_schema_control_properties);
     auto const kind{
-        syntax_.keyword(fields.positional(0), "setting control kind", is_schema_setting_control)};
+        syntax.keyword(fields.positional(0), "setting control kind", is_schema_setting_control)};
     auto optional_number = [&](lispb::LanguageKeyword const key) -> std::optional<double> {
         auto const value{fields.optional(key)};
         if (!value) {
@@ -802,25 +871,26 @@ auto SchemaAnalyzer::analyze_control(Declarations& declarations, lispb::FormId c
         }
         auto const name{to_serialized_string(key)};
         if (kind == lispb::LanguageKeyword::integer_range) {
-            return syntax_.evaluator().bounded_integer(*value, name);
+            return evaluator.bounded_integer(syntax, *value, name);
         }
-        return syntax_.evaluator().number(*value, name);
+        return evaluator.number(syntax, *value, name);
     };
     auto& records{declarations.setting_controls};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
     records.kind[record_index] = kind;
-    records.options_provider[record_index] = optional_text_id(fields, P::options_provider);
+    records.options_provider[record_index] = optional_text_id(syntax, fields, P::options_provider);
     records.availability_provider[record_index] =
-        optional_text_id(fields, P::availability_provider);
+        optional_text_id(syntax, fields, P::availability_provider);
     records.minimum[record_index] = optional_number(P::min);
     records.maximum[record_index] = optional_number(P::max);
     records.step[record_index] = optional_number(P::step);
-    records.custom_row[record_index] = optional_text_id(fields, P::custom_row);
+    records.custom_row[record_index] = optional_text_id(syntax, fields, P::custom_row);
     return record_id;
 }
 
-auto SchemaAnalyzer::resolve_settings_storage(Declarations const& declarations,
+auto SchemaAnalyzer::resolve_settings_storage(Syntax& syntax,
+                                              Declarations const& declarations,
                                               lispb::FormId form,
                                               StringId storage,
                                               std::optional<StringId> scope)
@@ -840,46 +910,48 @@ auto SchemaAnalyzer::resolve_settings_storage(Declarations const& declarations,
         }
     }
 
-    syntax_.fail(form, "Declare the settings storage record before the settings module");
+    syntax.fail(form, "Declare the settings storage record before the settings module");
 }
 
-auto SchemaAnalyzer::analyze_setting(Declarations& declarations,
+auto SchemaAnalyzer::analyze_setting(Syntax& syntax,
+                                     Evaluator& evaluator,
+                                     Declarations& declarations,
                                      lispb::FormId const form,
                                      DeclarationHandle storage,
                                      std::optional<StringId> scope) -> SettingId {
-    Fields const fields{syntax_, form, LanguageKeyword::setting, 2};
+    Fields const fields{syntax, form, LanguageKeyword::setting, 2};
     fields.validate(is_schema_setting_properties, is_schema_setting_declarations);
     if (fields.declarations().size() != 1) {
-        syntax_.fail(form, "setting requires exactly one control declaration");
+        syntax.fail(form, "setting requires exactly one control declaration");
     }
 
     auto& records{declarations.settings};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "setting name");
-    records.label[record_index] = syntax_.text_id(fields.positional(1), "setting label");
-    records.tooltip[record_index] = optional_text_id(fields, P::tooltip);
+    records.name[record_index] = syntax.identifier(fields.positional(0), "setting name");
+    records.label[record_index] = syntax.text_id(fields.positional(1), "setting label");
+    records.tooltip[record_index] = optional_text_id(syntax, fields, P::tooltip);
     records.category[record_index] =
-        syntax_.identifier(fields.required(P::category), "setting category");
+        syntax.identifier(fields.required(P::category), "setting category");
     auto const groups{declarations.items(declarations.records.members[storage])};
     auto const& children{declarations.child_occurrences};
     auto const group{std::ranges::find(groups,
                                        records.category[record_index],
                                        [&](ChildOccurrenceId id) { return children.name[id]; })};
     if (group == groups.end()) {
-        syntax_.fail(form, "Setting category has no matching state record member");
+        syntax.fail(form, "Setting category has no matching state record member");
     }
 
     auto const group_type{declarations.type_refs.unprefixed(children.type[*group])};
     auto const category_record{
-        resolve_settings_storage(declarations, form, group_type, scope).record};
+        resolve_settings_storage(syntax, declarations, form, group_type, scope).record};
     std::optional<ChildOccurrenceId> member;
     auto bind = [&](ChildOccurrenceId field, std::optional<StringId> packed_storage) {
         if (children.name[field] != records.name[record_index]) {
             return;
         }
         if (member) {
-            syntax_.fail(form, "Setting matches multiple state record members");
+            syntax.fail(form, "Setting matches multiple state record members");
         }
         member = field;
         records.packed_storage[record_index] = packed_storage;
@@ -887,7 +959,8 @@ auto SchemaAnalyzer::analyze_setting(Declarations& declarations,
     for (auto const field : declarations.items(declarations.records.members[category_record])) {
         if (children.member_visibility[field] == MemberVisibility::inline_members) {
             auto const type{declarations.type_refs.unprefixed(children.type[field])};
-            auto const nested{resolve_settings_storage(declarations, form, type, scope).record};
+            auto const nested{
+                resolve_settings_storage(syntax, declarations, form, type, scope).record};
             for (auto const logical : declarations.items(declarations.records.members[nested])) {
                 bind(logical, children.name[field]);
             }
@@ -896,16 +969,17 @@ auto SchemaAnalyzer::analyze_setting(Declarations& declarations,
         }
     }
     if (!member) {
-        syntax_.fail(form, "Setting has no matching state record member");
+        syntax.fail(form, "Setting has no matching state record member");
     }
 
     records.value_type[record_index] = children.type[*member];
     records.device[record_index] = fields.optional(P::device).has_value()
-                                     ? syntax_.keyword(*fields.optional(P::device),
-                                                       "setting device",
-                                                       is_schema_setting_device)
+                                     ? syntax.keyword(*fields.optional(P::device),
+                                                      "setting device",
+                                                      is_schema_setting_device)
                                      : lispb::LanguageKeyword::shared;
-    records.control[record_index] = analyze_control(declarations, fields.declarations().front());
+    records.control[record_index] =
+        analyze_control(syntax, evaluator, declarations, fields.declarations().front());
     return record_id;
 }
 
@@ -936,101 +1010,105 @@ static auto bound_exceeds(S7Bound minimum, S7Bound maximum) -> bool {
              : compare_integer_to_float(maximum.integer, minimum.float64) < 0;
 }
 
-auto SchemaAnalyzer::analyze_record_member(Declarations& declarations,
+auto SchemaAnalyzer::analyze_record_member(Syntax& syntax,
+                                           Evaluator& evaluator,
+                                           Declarations& declarations,
                                            lispb::FormId const form,
                                            bool packed,
                                            bool projected) -> ChildOccurrenceId {
-    Fields const fields{syntax_, form, LanguageKeyword::member, 2};
+    Fields const fields{syntax, form, LanguageKeyword::member, 2};
     fields.validate(is_schema_record_member_properties, is_schema_member_declarations);
     auto const count{fields.optional(P::count)};
     std::optional<SemanticRelationId> relationship;
     std::optional<bool> exclude;
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head_keyword(declaration) == P::s7) {
+        if (syntax.head_keyword(declaration) == P::s7) {
             if (!projected) {
-                syntax_.fail(declaration, "member s7 requires an S7 projection");
+                syntax.fail(declaration, "member s7 requires an S7 projection");
             }
             if (exclude) {
-                syntax_.fail(declaration, "only one member s7 form is permitted");
+                syntax.fail(declaration, "only one member s7 form is permitted");
             }
-            Fields const options{syntax_, declaration, P::s7, 0};
+            Fields const options{syntax, declaration, P::s7, 0};
             options.validate(is_schema_member_s7_properties);
-            exclude = evaluator_.boolean(options.required(P::exclude), "exclude");
+            exclude = evaluator.boolean(syntax, options.required(P::exclude), "exclude");
             continue;
         }
         if (relationship) {
-            syntax_.fail(declaration, "member may have only one relationship");
+            syntax.fail(declaration, "member may have only one relationship");
         }
-        relationship = analyze_relation(declarations, declaration);
+        relationship = analyze_relation(syntax, declarations, declaration);
     }
 
     auto& records{declarations.child_occurrences};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "record member name");
-    records.type[record_index] = analyze_type_ref(declarations, fields.positional(1));
-    records.count[record_index] =
-        !count.has_value()
-            ? std::nullopt
-            : std::optional<std::uint64_t>{unsigned_integer(*count, "record member count")};
+    records.name[record_index] = syntax.identifier(fields.positional(0), "record member name");
+    records.type[record_index] = analyze_type_ref(syntax, declarations, fields.positional(1));
+    records.count[record_index] = !count.has_value()
+                                    ? std::nullopt
+                                    : std::optional<std::uint64_t>{unsigned_integer(
+                                          syntax, evaluator, *count, "record member count")};
     records.relationship[record_index] = relationship;
     if (auto const key{fields.optional(P::enum_accessor)}) {
-        if (!syntax_.is_list(*key) || syntax_.children(*key).size() != 2) {
-            syntax_.fail(*key, "expected :enum-accessor (@Enum Enumerator)");
+        if (!syntax.is_list(*key) || syntax.children(*key).size() != 2) {
+            syntax.fail(*key, "expected :enum-accessor (@Enum Enumerator)");
         }
 
-        auto const parts{syntax_.children(*key)};
-        if (syntax_.is_list(parts[0]) || !syntax_.reference_name(parts[0])) {
-            syntax_.fail(parts[0], "expected a Lispb @enum reference");
+        auto const parts{syntax.children(*key)};
+        if (syntax.is_list(parts[0]) || !syntax.reference_name(parts[0])) {
+            syntax.fail(parts[0], "expected a Lispb @enum reference");
         }
         records.enum_accessor[record_index] =
-            EnumAccessorKey{analyze_type_ref(declarations, parts[0]),
-                            syntax_.identifier(parts[1], "accessor enumerator")};
+            EnumAccessorKey{analyze_type_ref(syntax, declarations, parts[0]),
+                            syntax.identifier(parts[1], "accessor enumerator")};
     }
     if (auto const bits{fields.optional(P::bits)}) {
-        if (!is_auto_width(syntax_, *bits)) {
-            records.bits[record_index] =
-                static_cast<std::uint32_t>(bounded_integer(syntax_, *bits, "member bits", 1, 64));
+        if (!is_auto_width(syntax, *bits)) {
+            records.bits[record_index] = static_cast<std::uint32_t>(
+                bounded_integer(syntax, evaluator, *bits, "member bits", 1, 64));
         }
     }
 
     if (packed) {
         if (auto const value{fields.optional(P::default_)}) {
-            records.packed_default[record_id] = packed_integer(*value, "member default");
+            records.packed_default[record_id] =
+                packed_integer(syntax, evaluator, *value, "member default");
         }
-    } else if (auto const value{analyze_initializer(declarations, fields, P::member)}) {
+    } else if (auto const value{
+                   analyze_initializer(syntax, evaluator, declarations, fields, P::member)}) {
         records.initializer[record_id] = *value;
     }
 
-    if (boolean_or(fields, P::inline_members)) {
+    if (boolean_or(syntax, evaluator, fields, P::inline_members)) {
         if (exclude) {
-            syntax_.fail(form, "member s7 requires a named field");
+            syntax.fail(form, "member s7 requires a named field");
         }
         records.member_visibility[record_id] = MemberVisibility::inline_members;
     }
 
     auto& s7{records.s7[record_id]};
     s7.flags.set_exclude(exclude.value_or(false));
-    s7.flags.set_nonzero(boolean_or(fields, P::nonzero));
-    s7.flags.set_positive(boolean_or(fields, P::positive));
-    s7.flags.set_nonnegative(boolean_or(fields, P::nonnegative));
-    s7.flags.set_finite(boolean_or(fields, P::finite));
-    s7.flags.set_nonempty(boolean_or(fields, P::nonempty));
+    s7.flags.set_nonzero(boolean_or(syntax, evaluator, fields, P::nonzero));
+    s7.flags.set_positive(boolean_or(syntax, evaluator, fields, P::positive));
+    s7.flags.set_nonnegative(boolean_or(syntax, evaluator, fields, P::nonnegative));
+    s7.flags.set_finite(boolean_or(syntax, evaluator, fields, P::finite));
+    s7.flags.set_nonempty(boolean_or(syntax, evaluator, fields, P::nonempty));
     auto bound = [&](lispb::LanguageKeyword key) -> S7Bound {
         auto const operand{fields.optional(key)};
         if (!operand) {
             return {};
         }
-        auto const id{evaluator_.evaluate(*operand)};
-        if (evaluator_.is_float(id)) {
-            return {.kind = BoundKind::float64, .float64 = evaluator_.float_as_double(id)};
+        auto const id{evaluator.evaluate(syntax, *operand)};
+        if (evaluator.is_float(id)) {
+            return {.kind = BoundKind::float64, .float64 = evaluator.float_as_double(id)};
         }
         if (id.kind() != lispb::ValueKind::integer) {
-            syntax_.fail(*operand, "expected a numeric bound");
+            syntax.fail(*operand, "expected a numeric bound");
         }
-        auto const integer{evaluator_.integer(id)};
+        auto const integer{evaluator.integer(id)};
         if (integer.negative && !packed_integer_as_signed(integer)) {
-            syntax_.fail(*operand, "S7 integer bound is below the signed 64-bit range");
+            syntax.fail(*operand, "S7 integer bound is below the signed 64-bit range");
         }
         return {.kind = BoundKind::integer, .integer = integer};
     };
@@ -1038,21 +1116,23 @@ auto SchemaAnalyzer::analyze_record_member(Declarations& declarations,
     s7.maximum = bound(P::maximum);
     if (s7.minimum.kind != BoundKind::absent && s7.maximum.kind != BoundKind::absent &&
         bound_exceeds(s7.minimum, s7.maximum)) {
-        syntax_.fail(form, "S7 field minimum exceeds maximum");
+        syntax.fail(form, "S7 field minimum exceeds maximum");
     }
 
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::record, 1};
+auto SchemaAnalyzer::analyze_record(Syntax& syntax,
+                                    Evaluator& evaluator,
+                                    Declarations& declarations,
+                                    lispb::FormId const form) -> DeclarationHandle {
+    Fields const fields{syntax, form, LanguageKeyword::record, 1};
     fields.validate(is_schema_record_properties, is_schema_record_declarations);
     auto comparison{lispb::LanguageKeyword::none};
     if (auto const value{fields.optional(P::comparison)}) {
-        comparison = syntax_.keyword(*value, "record comparison", is_schema_comparison);
+        comparison = syntax.keyword(*value, "record comparison", is_schema_comparison);
         if (comparison == lispb::LanguageKeyword::none) {
-            syntax_.fail(*value, "expected equality or three-way");
+            syntax.fail(*value, "expected equality or three-way");
         }
     }
 
@@ -1062,58 +1142,60 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     auto& records{declarations.records};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "record name");
-    records.cpp_projection[record_index] = analyze_projections(declarations, fields, record_id);
+    records.name[record_index] = syntax.identifier(fields.positional(0), "record name");
+    records.cpp_projection[record_index] =
+        analyze_projections(syntax, evaluator, declarations, fields, record_id);
     if (auto const layout{fields.optional(P::layout)}) {
-        records.layout[record_index] = syntax_.keyword(*layout, "layout", is_schema_layout);
+        records.layout[record_index] = syntax.keyword(*layout, "layout", is_schema_layout);
     }
     auto const packed{records.layout[record_id] == P::packed};
     auto const projected{records.s7_projection[record_id].has_value()};
 
     members.reserve(fields.declarations().size());
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head_keyword(declaration) == LanguageKeyword::function) {
-            functions.push_back(analyze_function(declarations, declaration));
-        } else if (syntax_.head_keyword(declaration) == LanguageKeyword::reserved) {
-            members.push_back(analyze_reserved(declarations, declaration));
-        } else if (syntax_.head_keyword(declaration) == LanguageKeyword::member) {
-            members.push_back(analyze_record_member(declarations, declaration, packed, projected));
-        } else if (syntax_.head_keyword(declaration) == P::constructor) {
+        if (syntax.head_keyword(declaration) == LanguageKeyword::function) {
+            functions.push_back(analyze_function(syntax, evaluator, declarations, declaration));
+        } else if (syntax.head_keyword(declaration) == LanguageKeyword::reserved) {
+            members.push_back(analyze_reserved(syntax, evaluator, declarations, declaration));
+        } else if (syntax.head_keyword(declaration) == LanguageKeyword::member) {
+            members.push_back(analyze_record_member(
+                syntax, evaluator, declarations, declaration, packed, projected));
+        } else if (syntax.head_keyword(declaration) == P::constructor) {
             if (!projected) {
-                syntax_.fail(declaration, "constructor requires an S7 projection");
+                syntax.fail(declaration, "constructor requires an S7 projection");
             }
             auto& constructor{records.constructor[record_id]};
             if (constructor.mode != ConstructorMode::inferred) {
-                syntax_.fail(declaration, "duplicate record constructor");
+                syntax.fail(declaration, "duplicate record constructor");
             }
-            auto const arguments{syntax_.children(declaration).subspan(1)};
-            if (arguments.size() == 1 && syntax_.is_bare(arguments.front()) &&
-                syntax_.keyword(arguments.front()) == P::all) {
+            auto const arguments{syntax.children(declaration).subspan(1)};
+            if (arguments.size() == 1 && syntax.is_bare(arguments.front()) &&
+                syntax.keyword(arguments.front()) == P::all) {
                 constructor.mode = ConstructorMode::all;
                 continue;
             }
             std::vector<StringId> names;
             for (auto const argument : arguments) {
-                auto const name{syntax_.identifier(argument, "constructor argument")};
+                auto const name{syntax.identifier(argument, "constructor argument")};
                 if (std::ranges::contains(names, name)) {
-                    syntax_.fail(argument, "duplicate constructor argument");
+                    syntax.fail(argument, "duplicate constructor argument");
                 }
                 names.push_back(name);
             }
             constructor.mode = ConstructorMode::listed;
             constructor.arguments = declarations.range(names);
-        } else if (syntax_.head_keyword(declaration) == LanguageKeyword::group) {
-            auto const parts{syntax_.children(declaration)};
+        } else if (syntax.head_keyword(declaration) == LanguageKeyword::group) {
+            auto const parts{syntax.children(declaration)};
             if (parts.size() < 3) {
-                syntax_.fail(declaration, "expected (group Name member ...)");
+                syntax.fail(declaration, "expected (group Name member ...)");
             }
 
             std::vector<StringId> names;
             for (auto const member : parts.subspan(2)) {
-                names.push_back(syntax_.identifier(member, "record group member"));
+                names.push_back(syntax.identifier(member, "record group member"));
             }
             groups.push_back(
-                {syntax_.identifier(parts[1], "record group name"), declarations.range(names)});
+                {syntax.identifier(parts[1], "record group name"), declarations.range(names)});
         }
     }
 
@@ -1121,60 +1203,66 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     records.groups[record_index] = declarations.range(groups);
 
     if (auto const bits{fields.optional(P::bits)}) {
-        records.bits[record_index] =
-            static_cast<std::uint32_t>(bounded_integer(syntax_, *bits, "record bits", 1, 64));
+        records.bits[record_index] = static_cast<std::uint32_t>(
+            bounded_integer(syntax, evaluator, *bits, "record bits", 1, 64));
     }
 
     if (auto const invalid{fields.optional(P::invalid_value)}) {
-        records.invalid_value[record_index] = unsigned_integer(*invalid, "invalid value");
+        records.invalid_value[record_index] =
+            unsigned_integer(syntax, evaluator, *invalid, "invalid value");
     }
 
     if (auto const order{fields.optional(P::bit_order)}) {
-        records.bit_order[record_index] = syntax_.keyword(*order, "bit order", is_schema_bit_order);
+        records.bit_order[record_index] = syntax.keyword(*order, "bit order", is_schema_bit_order);
     }
 
     if (auto const order{fields.optional(P::byte_order)}) {
         records.byte_order[record_index] =
-            syntax_.keyword(*order, "byte order", is_schema_byte_order);
+            syntax.keyword(*order, "byte order", is_schema_byte_order);
     }
 
-    records.export_specifier[record_index] = analyze_export_specifier(fields);
+    records.export_specifier[record_index] = analyze_export_specifier(syntax, fields);
     records.comparison[record_index] = comparison;
-    records.comparison_noexcept[record_index] = boolean_or(fields, P::comparison_noexcept);
-    records.constraint_policy[record_index] = optional_identifier(fields, P::constraint_policy);
-    records.generate_member_names[record_index] = boolean_or(fields, P::generate_member_names);
+    records.comparison_noexcept[record_index] =
+        boolean_or(syntax, evaluator, fields, P::comparison_noexcept);
+    records.constraint_policy[record_index] =
+        optional_identifier(syntax, fields, P::constraint_policy);
+    records.generate_member_names[record_index] =
+        boolean_or(syntax, evaluator, fields, P::generate_member_names);
     records.functions[record_index] = declarations.range(functions);
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::tagged_union, 1};
+auto SchemaAnalyzer::analyze_tagged_union(Syntax& syntax,
+                                          Evaluator& evaluator,
+                                          Declarations& declarations,
+                                          FormId const form) -> DeclarationHandle {
+    Fields const fields{syntax, form, LanguageKeyword::tagged_union, 1};
     fields.validate(is_schema_tagged_union_properties, is_schema_tagged_union_declarations);
     if (auto const layout{fields.optional(P::layout)};
-        layout && syntax_.keyword(*layout, "tagged union layout", is_schema_layout) !=
+        layout && syntax.keyword(*layout, "tagged union layout", is_schema_layout) !=
                       LanguageKeyword::packed) {
-        syntax_.fail(*layout, "tagged unions require packed layout");
+        syntax.fail(*layout, "tagged unions require packed layout");
     }
 
     auto& unions{declarations.tagged_unions};
     auto const id{unions.append()};
-    unions.name[id] = syntax_.identifier(fields.positional(0), "tagged union name");
-    unions.cpp_projection[id] = analyze_projections(declarations, fields, id);
-    unions.export_specifier[id] = analyze_export_specifier(fields);
+    unions.name[id] = syntax.identifier(fields.positional(0), "tagged union name");
+    unions.cpp_projection[id] = analyze_projections(syntax, evaluator, declarations, fields, id);
+    unions.export_specifier[id] = analyze_export_specifier(syntax, fields);
     if (auto const bits{fields.optional(P::bits)}) {
-        unions.bits[id] =
-            static_cast<std::uint32_t>(bounded_integer(syntax_, *bits, "tagged union bits", 1, 64));
+        unions.bits[id] = static_cast<std::uint32_t>(
+            bounded_integer(syntax, evaluator, *bits, "tagged union bits", 1, 64));
     }
 
     std::optional<FormId> tag_form;
     std::vector<ChildOccurrenceId> cases;
     std::vector<EnumeratorId> values;
     for (auto const declaration : fields.declarations()) {
-        auto const head{syntax_.head_keyword(declaration)};
+        auto const head{syntax.head_keyword(declaration)};
         if (head == LanguageKeyword::tag) {
             if (tag_form) {
-                syntax_.fail(declaration, "tagged union has more than one tag");
+                syntax.fail(declaration, "tagged union has more than one tag");
             }
             tag_form = declaration;
             continue;
@@ -1183,30 +1271,31 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
             continue;
         }
 
-        auto const forms{syntax_.children(declaration)};
+        auto const forms{syntax.children(declaration)};
         auto const has_payload{forms.size() > 2 &&
-                               syntax_.kind(forms[2]) != lispb::TokenKind::attribute};
+                               syntax.kind(forms[2]) != lispb::TokenKind::attribute};
         Fields const alternative{
-            syntax_, declaration, LanguageKeyword::case_, has_payload ? 2U : 1U};
-        auto const value{analyze_enumerator(declarations, alternative)};
+            syntax, declaration, LanguageKeyword::case_, has_payload ? 2U : 1U};
+        auto const value{analyze_enumerator(syntax, evaluator, declarations, alternative)};
         values.push_back(value);
         auto& children{declarations.child_occurrences};
         auto const child{children.append()};
         children.name[child] = declarations.enumerators.name[value];
         if (has_payload) {
-            children.type[child] = analyze_type_ref(declarations, alternative.positional(1));
+            children.type[child] =
+                analyze_type_ref(syntax, declarations, alternative.positional(1));
         }
         cases.push_back(child);
     }
 
     if (cases.empty()) {
-        syntax_.fail(form, "tagged union requires at least one case");
+        syntax.fail(form, "tagged union requires at least one case");
     }
     unions.case_values[id] = declarations.range(values);
     auto& enums{declarations.enums};
     DeclarationHandle tag{};
     if (tag_form) {
-        tag = analyze_enum(declarations, *tag_form, std::move(values));
+        tag = analyze_enum(syntax, evaluator, declarations, *tag_form, std::move(values));
     } else {
         tag = enums.append();
         enums.name[tag] = declarations.strings().intern(
@@ -1228,15 +1317,18 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
     return id;
 }
 
-auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::FormId const form)
-    -> DeclarationHandle {
-    Fields const fields{syntax_, form, LanguageKeyword::integer_scalar, 1};
+auto SchemaAnalyzer::analyze_integer_scalar(Syntax& syntax,
+                                            Evaluator& evaluator,
+                                            Declarations& declarations,
+                                            lispb::FormId const form) -> DeclarationHandle {
+    Fields const fields{syntax, form, LanguageKeyword::integer_scalar, 1};
     fields.validate(is_schema_integer_scalar_properties, is_schema_integer_scalar_declarations);
 
     std::optional<std::uint32_t> bit_width;
     if (auto const width{fields.optional(P::bit_width)}) {
-        if (!is_auto_width(syntax_, *width)) {
-            auto const parsed{bounded_integer(syntax_, *width, "integer scalar bit width", 1, 64)};
+        if (!is_auto_width(syntax, *width)) {
+            auto const parsed{
+                bounded_integer(syntax, evaluator, *width, "integer scalar bit width", 1, 64)};
             bit_width = static_cast<std::uint32_t>(parsed);
         }
     }
@@ -1245,43 +1337,43 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
     named_codes.reserve(fields.declarations().size());
     std::optional<SemanticRelationId> relationship;
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head_keyword(declaration) == LanguageKeyword::projections) {
+        if (syntax.head_keyword(declaration) == LanguageKeyword::projections) {
             continue;
         }
 
-        if (syntax_.head_keyword(declaration) == LanguageKeyword::relation) {
+        if (syntax.head_keyword(declaration) == LanguageKeyword::relation) {
             if (relationship.has_value()) {
-                syntax_.fail(declaration, "integer scalar may have only one relationship");
+                syntax.fail(declaration, "integer scalar may have only one relationship");
             }
-            relationship = analyze_relation(declarations, declaration);
+            relationship = analyze_relation(syntax, declarations, declaration);
             continue;
         }
 
-        Fields const code{syntax_, declaration, LanguageKeyword::code, 1};
+        Fields const code{syntax, declaration, LanguageKeyword::code, 1};
         code.validate(is_schema_integer_code_properties);
         {
             auto& records{declarations.packed_named_codes};
             auto const record_id{records.append()};
             auto const record_index{records.index(record_id)};
             records.name[record_index] =
-                syntax_.identifier(code.positional(0), "integer scalar code name");
-            records.value[record_index] =
-                packed_integer(code.required(P::value), "integer scalar code value");
-            records.sentinel[record_index] = boolean_or(code, P::sentinel);
+                syntax.identifier(code.positional(0), "integer scalar code name");
+            records.value[record_index] = packed_integer(
+                syntax, evaluator, code.required(P::value), "integer scalar code value");
+            records.sentinel[record_index] = boolean_or(syntax, evaluator, code, P::sentinel);
             named_codes.push_back(record_id);
         }
     }
 
     std::vector<lispb::LanguageKeyword> operators;
     if (auto const list{fields.optional(P::operators)}) {
-        if (!syntax_.is_list(*list)) {
-            syntax_.fail(*list, "operators must be a list");
+        if (!syntax.is_list(*list)) {
+            syntax.fail(*list, "operators must be a list");
         }
-        for (auto const item : syntax_.children(*list)) {
+        for (auto const item : syntax.children(*list)) {
             auto const op{
-                syntax_.keyword(item, "integer scalar operator", is_schema_scalar_operator)};
+                syntax.keyword(item, "integer scalar operator", is_schema_scalar_operator)};
             if (std::ranges::contains(operators, op)) {
-                syntax_.fail(item, "duplicate integer scalar operator");
+                syntax.fail(item, "duplicate integer scalar operator");
             }
             operators.push_back(op);
         }
@@ -1290,13 +1382,13 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
     auto& records{declarations.integer_scalars};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
-    records.name[record_index] = syntax_.identifier(fields.positional(0), "integer scalar name");
-    auto const signedness{boolean_or(fields, P::signed_)};
+    records.name[record_index] = syntax.identifier(fields.positional(0), "integer scalar name");
+    auto const signedness{boolean_or(syntax, evaluator, fields, P::signed_)};
     records.signedness[record_index] = signedness;
     auto const minimum_form{fields.optional(P::minimum)};
     auto const maximum_form{fields.optional(P::maximum)};
     if (!bit_width && (!minimum_form || !maximum_form)) {
-        syntax_.fail(form, "integer scalar requires :bit-width or both :minimum and :maximum");
+        syntax.fail(form, "integer scalar requires :bit-width or both :minimum and :maximum");
     }
 
     auto const width{bit_width.value_or(64)};
@@ -1304,66 +1396,72 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
     auto const maximum{magnitude_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
                                             : (std::uint64_t{1} << magnitude_bits) - 1};
     records.minimum_value[record_index] =
-        minimum_form ? packed_integer(*minimum_form, "integer scalar minimum")
+        minimum_form ? packed_integer(syntax, evaluator, *minimum_form, "integer scalar minimum")
                      : PackedIntegerValue::from_parts(
                            signedness, signedness ? std::uint64_t{1} << magnitude_bits : 0);
     records.maximum_value[record_index] =
-        maximum_form ? packed_integer(*maximum_form, "integer scalar maximum")
+        maximum_form ? packed_integer(syntax, evaluator, *maximum_form, "integer scalar maximum")
                      : PackedIntegerValue{maximum};
     records.bit_width[record_index] = bit_width;
     records.named_codes[record_index] = declarations.range(named_codes);
     records.operators[record_index] = declarations.range(operators);
     records.relationship[record_index] = relationship;
-    records.cpp_projection[record_index] = analyze_projections(declarations, fields, record_id);
+    records.cpp_projection[record_index] =
+        analyze_projections(syntax, evaluator, declarations, fields, record_id);
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_normal_declaration(Declarations& declarations,
+auto SchemaAnalyzer::analyze_normal_declaration(Syntax& syntax,
+                                                Evaluator& evaluator,
+                                                Declarations& declarations,
                                                 lispb::FormId const form) -> DeclarationHandle {
-    auto const head{syntax_.head_keyword(form)};
+    auto const head{syntax.head_keyword(form)};
     auto const kind{head};
     if (kind) {
         switch (*kind) {
             default:
                 break;
             case LanguageKeyword::enum_:
-                return analyze_enum(declarations, form);
+                return analyze_enum(syntax, evaluator, declarations, form);
             case LanguageKeyword::enum_array:
-                return analyze_enum_array(declarations, form);
+                return analyze_enum_array(syntax, evaluator, declarations, form);
             case LanguageKeyword::integer_scalar:
-                return analyze_integer_scalar(declarations, form);
+                return analyze_integer_scalar(syntax, evaluator, declarations, form);
             case LanguageKeyword::record:
-                return analyze_record(declarations, form);
+                return analyze_record(syntax, evaluator, declarations, form);
             case LanguageKeyword::tagged_union:
-                return analyze_tagged_union(declarations, form);
+                return analyze_tagged_union(syntax, evaluator, declarations, form);
             case LanguageKeyword::struct_:
-                return analyze_soa(declarations, form);
+                return analyze_soa(syntax, evaluator, declarations, form);
             case LanguageKeyword::facade:
-                return analyze_facade(declarations, form);
+                return analyze_facade(syntax, evaluator, declarations, form);
         }
     }
 
-    syntax_.fail(form, std::format("unknown normal module declaration '{}'", syntax_.head(form)));
+    syntax.fail(form, std::format("unknown normal module declaration '{}'", syntax.head(form)));
 }
 
-auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId const form)
-    -> ModuleHandle {
-    auto const head{syntax_.head_keyword(form)};
+auto SchemaAnalyzer::analyze_module(Syntax& syntax,
+                                    Evaluator& evaluator,
+                                    Declarations& declarations,
+                                    lispb::FormId const form) -> ModuleHandle {
+    auto const head{syntax.head_keyword(form)};
     if (head == LanguageKeyword::schema_module) {
-        Fields const fields{syntax_, form, *head, 1};
+        Fields const fields{syntax, form, *head, 1};
         fields.validate(is_schema_schema_module_properties, is_schema_schema_module_declarations);
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};
         auto const module_index{modules.index(module)};
-        modules.settings[module_index] = analyze_module_settings(declarations, fields);
-        modules.s7_constructors[module_index] = boolean_or(fields, P::s7_constructors);
+        modules.settings[module_index] = analyze_module_settings(syntax, declarations, fields);
+        modules.s7_constructors[module_index] =
+            boolean_or(syntax, evaluator, fields, P::s7_constructors);
         std::vector<DeclarationHandle> module_declarations;
         std::optional<DiagnosticId> first_error;
         for (auto const declaration_id : fields.declarations()) {
             try {
                 auto const declaration{declaration_id};
                 module_declarations.push_back(
-                    analyze_normal_declaration(declarations, declaration));
+                    analyze_normal_declaration(syntax, evaluator, declarations, declaration));
             } catch (lispb::SourceError const& error) {
                 if (!first_error) {
                     first_error = error.diagnostic();
@@ -1373,7 +1471,7 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
 
         if (first_error) {
             throw lispb::SourceError{
-                syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
+                syntax.sources().diagnostics(), syntax.sources(), *first_error};
         }
 
         modules.declarations[module_index] = declarations.range(module_declarations);
@@ -1381,37 +1479,43 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
     }
 
     if (head == LanguageKeyword::settings_module) {
-        Fields const fields{syntax_, form, *head, 1};
+        Fields const fields{syntax, form, *head, 1};
         fields.validate(is_schema_settings_module_properties,
                         is_schema_settings_module_declarations);
         auto const storage_form{fields.required(P::storage)};
-        auto const storage_id{syntax_.identifier(storage_form, "settings storage record")};
-        auto const* storage_ref{syntax_.reference_name(storage_form)};
+        auto const storage_id{syntax.identifier(storage_form, "settings storage record")};
+        auto const* storage_ref{syntax.reference_name(storage_form)};
         auto const storage{storage_ref ? storage_ref->spelling : storage_id};
-        auto const [state, owner]{resolve_settings_storage(
-            declarations, form, storage, optional_identifier(fields, P::namespace_))};
+        auto const [state, owner]{
+            resolve_settings_storage(syntax,
+                                     declarations,
+                                     form,
+                                     storage,
+                                     optional_identifier(syntax, fields, P::namespace_))};
         std::vector<SettingCategoryId> categories;
         std::vector<SettingId> settings;
         std::optional<DiagnosticId> first_error;
         for (auto const declaration_id : fields.declarations()) {
             try {
                 auto const declaration{declaration_id};
-                if (syntax_.head_keyword(declaration) == LanguageKeyword::category) {
-                    Fields const category{syntax_, declaration, LanguageKeyword::category, 2};
+                if (syntax.head_keyword(declaration) == LanguageKeyword::category) {
+                    Fields const category{syntax, declaration, LanguageKeyword::category, 2};
                     category.validate();
                     {
                         auto& records{declarations.setting_categories};
                         auto const record_id{records.append()};
                         auto const record_index{records.index(record_id)};
                         records.name[record_index] =
-                            syntax_.identifier(category.positional(0), "category name");
+                            syntax.identifier(category.positional(0), "category name");
                         records.label[record_index] =
-                            syntax_.text_id(category.positional(1), "category label");
+                            syntax.text_id(category.positional(1), "category label");
                         categories.push_back(record_id);
                     }
                 } else {
                     settings.push_back(
-                        analyze_setting(declarations,
+                        analyze_setting(syntax,
+                                        evaluator,
+                                        declarations,
                                         declaration,
                                         state,
                                         declarations.module_settings_store.namespace_name[owner]));
@@ -1425,37 +1529,39 @@ auto SchemaAnalyzer::analyze_module(Declarations& declarations, lispb::FormId co
 
         if (first_error) {
             throw lispb::SourceError{
-                syntax_.sources().diagnostics(), syntax_.sources(), *first_error};
+                syntax.sources().diagnostics(), syntax.sources(), *first_error};
         }
 
         auto& records{declarations.settings_modules};
         auto const record_id{records.append()};
         auto const record_index{records.index(record_id)};
-        records.settings[record_index] = analyze_module_settings(declarations, fields);
+        records.settings[record_index] = analyze_module_settings(syntax, declarations, fields);
         records.storage_module[record_index] = owner;
         records.state_name[record_index] = storage;
-        records.export_specifier[record_index] = analyze_export_specifier(fields);
+        records.export_specifier[record_index] = analyze_export_specifier(syntax, fields);
         records.categories[record_index] = declarations.range(categories);
         records.settings_list[record_index] = declarations.range(settings);
         return record_id;
     }
 
-    syntax_.fail(form, std::format("unknown module declaration '{}'", syntax_.head(form)));
+    syntax.fail(form, std::format("unknown module declaration '{}'", syntax.head(form)));
 }
 
-auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, lispb::FormId const form)
-    -> ExternalScalarId {
+auto SchemaAnalyzer::analyze_external_integer(Syntax& syntax,
+                                              Evaluator& evaluator,
+                                              RegisteredTypes& registered,
+                                              lispb::FormId const form) -> ExternalScalarId {
     auto& decls{registered.declarations};
-    Fields const fields{syntax_, form, LanguageKeyword::integer, 0};
+    Fields const fields{syntax, form, LanguageKeyword::integer, 0};
     fields.validate(is_schema_external_integer_properties, is_schema_external_integer_declarations);
-    auto const width{syntax_.evaluator().bounded_integer(fields.required(P::bit_width),
-                                                         "external integer bit width")};
+    auto const width{evaluator.bounded_integer(
+        syntax, fields.required(P::bit_width), "external integer bit width")};
     if (width < 1 || width > 64) {
-        syntax_.fail(form, "external integer bit width must be in the range 1..64");
+        syntax.fail(form, "external integer bit width must be in the range 1..64");
     }
 
     auto const signedness{
-        syntax_.evaluator().boolean(fields.required(P::signed_), "external integer signedness")};
+        evaluator.boolean(syntax, fields.required(P::signed_), "external integer signedness")};
     auto const magnitude{std::uint64_t{1} << (width - 1)};
     auto const maximum{signedness    ? magnitude - 1
                        : width == 64 ? (std::numeric_limits<std::uint64_t>::max)()
@@ -1464,24 +1570,26 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, lispb
                                   : PackedIntegerValue{0}};
     auto maximum_value{PackedIntegerValue{maximum}};
     if (auto const minimum{fields.optional(P::minimum)}) {
-        minimum_value = packed_integer(*minimum, "external integer minimum");
+        minimum_value = packed_integer(syntax, evaluator, *minimum, "external integer minimum");
     }
 
     if (auto const maximum_form{fields.optional(P::maximum)}) {
-        maximum_value = packed_integer(*maximum_form, "external integer maximum");
+        maximum_value =
+            packed_integer(syntax, evaluator, *maximum_form, "external integer maximum");
     }
 
     std::vector<PackedNamedCodeId> named_codes;
     for (auto const declaration : fields.declarations()) {
-        Fields const code{syntax_, declaration, LanguageKeyword::code, 1};
+        Fields const code{syntax, declaration, LanguageKeyword::code, 1};
         code.validate(is_schema_integer_code_properties);
         {
             auto& records{decls.packed_named_codes};
             auto const record_id{records.append()};
             auto const record_index{records.index(record_id)};
-            records.name[record_index] = syntax_.identifier(code.positional(0), "code name");
-            records.value[record_index] = packed_integer(code.required(P::value), "code value");
-            records.sentinel[record_index] = boolean_or(code, P::sentinel);
+            records.name[record_index] = syntax.identifier(code.positional(0), "code name");
+            records.value[record_index] =
+                packed_integer(syntax, evaluator, code.required(P::value), "code value");
+            records.sentinel[record_index] = boolean_or(syntax, evaluator, code, P::sentinel);
             named_codes.push_back(record_id);
         }
     }
@@ -1493,56 +1601,60 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, lispb
                                   decls.range(named_codes));
 }
 
-auto SchemaAnalyzer::analyze_type_definition(lispb::FormId const form, TypeRegistry& registry)
-    -> TypeBinding {
-    Fields const fields{syntax_, form, LanguageKeyword::type, 1};
+auto SchemaAnalyzer::analyze_type_definition(Syntax& syntax,
+                                             Evaluator& evaluator,
+                                             lispb::FormId const form,
+                                             TypeRegistry& registry) -> TypeBinding {
+    Fields const fields{syntax, form, LanguageKeyword::type, 1};
     fields.validate(is_schema_type_definition_properties, is_schema_type_definition_declarations);
     ExternalScalarId semantics;
     SchemaInitializer s7_default;
     auto& cpp_types{registry.cpp_types};
-    auto const spelling{std::string{syntax_.text(fields.required(P::spelling), "type spelling")}};
+    auto const spelling{std::string{syntax.text(fields.required(P::spelling), "type spelling")}};
     std::vector<cpp::TypeDependencyId> dependencies;
-    if (auto const header{optional_text(fields, P::header)}) {
+    if (auto const header{optional_text(syntax, fields, P::header)}) {
         dependencies.push_back(cpp_types.dependency(spelling, *header));
     }
 
     auto const type{cpp_types.add(spelling, dependencies)};
     if (auto const pass_by{fields.optional(P::pass_by)}) {
         cpp_types.set_parameter_passing(
-            type, syntax_.keyword(*pass_by, "parameter passing", is_cpp_parameter_passing));
+            type, syntax.keyword(*pass_by, "parameter passing", is_cpp_parameter_passing));
     }
 
     for (auto const declaration : fields.declarations()) {
-        if (syntax_.head_keyword(declaration) == P::s7) {
+        if (syntax.head_keyword(declaration) == P::s7) {
             if (s7_default.kind != InitializerKind::absent) {
-                syntax_.fail(declaration, "only one type s7 form is permitted");
+                syntax.fail(declaration, "only one type s7 form is permitted");
             }
-            Fields const options{syntax_, declaration, P::s7, 0};
+            Fields const options{syntax, declaration, P::s7, 0};
             options.validate(is_schema_type_s7_properties);
-            auto const value{analyze_initializer(registry.declarations, options, P::s7)};
+            auto const value{
+                analyze_initializer(syntax, evaluator, registry.declarations, options, P::s7)};
             if (!value) {
-                syntax_.fail(declaration, "type s7 requires :default");
+                syntax.fail(declaration, "type s7 requires :default");
             }
             s7_default = *value;
             continue;
         }
         if (semantics.kind() != ExternalScalarKind::none) {
-            syntax_.fail(declaration, "type may have only one scalar description");
+            syntax.fail(declaration, "type may have only one scalar description");
         }
 
-        if (syntax_.head_keyword(declaration) == LanguageKeyword::integer) {
-            semantics = analyze_external_integer(registry.registered, declaration);
+        if (syntax.head_keyword(declaration) == LanguageKeyword::integer) {
+            semantics =
+                analyze_external_integer(syntax, evaluator, registry.registered, declaration);
         } else {
-            Fields const float_fields{syntax_, declaration, LanguageKeyword::floating_point, 0};
+            Fields const float_fields{syntax, declaration, LanguageKeyword::floating_point, 0};
             float_fields.validate(is_schema_external_float_properties);
-            semantics = registry.registered.add_float_format(syntax_.keyword(
+            semantics = registry.registered.add_float_format(syntax.keyword(
                 float_fields.required(P::format), "floating-point format", is_schema_float_format));
         }
     }
 
     auto const id{registry.registered.append(type, semantics)};
     registry.registered.s7_defaults[registry.registered.index(id)] = s7_default;
-    return {syntax_.identifier(fields.positional(0), "type name"), id};
+    return {syntax.identifier(fields.positional(0), "type name"), id};
 }
 
 }
