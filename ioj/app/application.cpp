@@ -438,11 +438,6 @@ auto Application::run_level_session(LaunchRequest request,
                 work_.complete_level(*tick_zero_end_result);
             }
             menu_.begin_level();
-            readiness_deadline_ = std::chrono::steady_clock::now() + readiness_timeout;
-            if (phase_ != PresentationPhase::Initializing) {
-                phase_ = PresentationPhase::AwaitingWorld;
-                endpoint_.open_level();
-            }
             return run_level_turns(level,
                                    level_sources_[index->value()],
                                    request.direct,

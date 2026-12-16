@@ -64,8 +64,6 @@ class Application {
     auto run(std::wstring const& engine_command_line, CliArgs const& args, StartupTimings& timings)
         -> ApplicationResult;
   private:
-    static constexpr std::chrono::minutes readiness_timeout{2};
-
     enum class PresentationPhase : std::uint8_t {
         Starting,
         AwaitingWorld,
@@ -168,7 +166,6 @@ class Application {
     host::NativeEndpoint endpoint_;
     InputSystem input_;
     PresentationPhase phase_{PresentationPhase::Starting};
-    std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
     std::pmr::vector<s7::S7FileIndex> level_sources_;

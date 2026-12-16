@@ -170,6 +170,13 @@ auto Application::run_level_turns(ActiveLevel& level,
                                   std::size_t& next_work,
                                   std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
+    constexpr std::chrono::minutes readiness_timeout{2};
+    auto const readiness_deadline{std::chrono::steady_clock::now() + readiness_timeout};
+    if (phase_ != PresentationPhase::Initializing) {
+        phase_ = PresentationPhase::AwaitingWorld;
+        endpoint_.open_level();
+    }
+
     auto const source_path{path_to_utf8(sources_.path(source))};
     bool final_frame_presented{};
     for (;;) {
@@ -217,7 +224,7 @@ auto Application::run_level_turns(ActiveLevel& level,
 
         if ((phase_ == PresentationPhase::AwaitingWorld ||
              phase_ == PresentationPhase::Initializing) &&
-            std::chrono::steady_clock::now() >= readiness_deadline_) {
+            std::chrono::steady_clock::now() >= readiness_deadline) {
             work_.recover_to_main_menu(
                 errors_.add(ApplicationError::AwaitReadiness,
                             "Timed out waiting for level readiness. See the game log."));
