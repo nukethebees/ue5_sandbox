@@ -17,7 +17,7 @@
 
 namespace ioj {
 namespace {
-void main_menu_input(ImGuiIO& io, PhysicalInputBatch const& events, float pixel_density) {
+void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pixel_density) {
     auto const buttons{events.pointer_buttons.view()};
     auto const motions{events.motions.view()};
     auto const wheels{events.wheels.view()};
@@ -116,12 +116,10 @@ auto MenuUi::draw(MenuScreen screen,
     }
     previous_frame_ = now;
 
-    auto const main_menu{screen == MenuScreen::Main};
-    if (main_menu) {
-        main_menu_input(io, events, pixel_density);
-    }
-
+    process_imgui_input(io, events, pixel_density);
     ImGui::NewFrame();
+
+    auto const main_menu{screen == MenuScreen::Main};
     auto flags{ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav};
     if (!main_menu) {

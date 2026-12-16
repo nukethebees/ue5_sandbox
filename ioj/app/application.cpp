@@ -338,13 +338,16 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         auto const screen{menu_.presentation().screen};
         ScreenResolution size{};
-        if ((screen == MenuScreen::Main || screen == MenuScreen::Pause) &&
-            !SDL_GetWindowSizeInPixels(window_.sdl_window(), &size.width, &size.height)) {
-            return std::unexpected{
-                errors_.add(ApplicationError::SynchronizeViewport, SDL_GetError())};
+        float pixel_density{1.f};
+        if (screen == MenuScreen::Main || screen == MenuScreen::Pause) {
+            auto* const window{window_.sdl_window()};
+            if (!SDL_GetWindowSizeInPixels(window, &size.width, &size.height)) {
+                return std::unexpected{
+                    errors_.add(ApplicationError::SynchronizeViewport, SDL_GetError())};
+            }
+            pixel_density = SDL_GetWindowPixelDensity(window);
         }
-        auto const pixel_density{
-            screen == MenuScreen::Main ? SDL_GetWindowPixelDensity(window_.sdl_window()) : 1.f};
+
         frame = menu_ui_.draw(screen, size, input_.events(), pixel_density, work_);
     }
     if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
