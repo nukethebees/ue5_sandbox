@@ -10,7 +10,6 @@
 #include "app/startup_timings.h"
 #include "app/window.h"
 #include <ioj/expected.h>
-#include <ioj/files.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
@@ -433,11 +432,7 @@ auto Application::run_level_session(LaunchRequest request,
     ApplicationResult result;
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        ActiveLevel level{arena,
-                          request,
-                          path_to_utf8(sources_.path(level_sources_[index->value()])),
-                          std::move(*built),
-                          tick_zero_end_result};
+        ActiveLevel level{arena, request, std::move(*built), tick_zero_end_result};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             if (tick_zero_end_result) {
                 work_.complete_level(*tick_zero_end_result);
@@ -448,8 +443,13 @@ auto Application::run_level_session(LaunchRequest request,
                 phase_ = PresentationPhase::AwaitingWorld;
                 endpoint_.open_level();
             }
-            return run_level_turns(
-                level, request.direct, benchmark, incoming, next_work, previous_input);
+            return run_level_turns(level,
+                                   level_sources_[index->value()],
+                                   request.direct,
+                                   benchmark,
+                                   incoming,
+                                   next_work,
+                                   previous_input);
         });
         close_level(level, result);
         return {};

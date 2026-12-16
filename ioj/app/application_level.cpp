@@ -3,6 +3,7 @@
 #include "app/cli_args.h"
 #include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_frame.h>
+#include <ioj/files.h>
 #include <ioj/host/messages.h>
 #include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -21,6 +22,7 @@
 #include <format>
 #include <print>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace ioj {
@@ -154,12 +156,14 @@ void Application::dispatch_level_menu_work(ApplicationWork item, ActiveLevel& le
 }
 
 auto Application::run_level_turns(ActiveLevel& level,
+                                  s7::S7FileIndex source,
                                   bool direct,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealMessages& incoming,
                                   std::size_t& next_work,
                                   std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
+    auto const source_path{path_to_utf8(sources_.path(source))};
     bool final_frame_presented{};
     for (;;) {
         auto index{resolve_level(level.level_handle)};
@@ -193,7 +197,7 @@ auto Application::run_level_turns(ActiveLevel& level,
                     menu_.remember_level(level.simulation.level_metadata().id.value);
                     return {};
                 case LoopControl::Ready:
-                    std::println("Ready: {}", level.source_path);
+                    std::println("Ready: {}", source_path);
                     return {};
                 case LoopControl::Quit:
                 case LoopControl::Launch:
@@ -218,7 +222,7 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
         SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(endpoint_);
-        prepare_level_frame(level, *index);
+        prepare_level_frame(level, *index, source_path);
         auto const completed_frame{phase_ == PresentationPhase::Presenting &&
                                    work_.has_level_result()};
         if (auto result{tick_presentation(incoming)}; !result) {
@@ -240,12 +244,14 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
     }
 }
-void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
+void Application::prepare_level_frame(ActiveLevel& level,
+                                      LevelIndex index,
+                                      std::string_view source_path) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
         auto const& definition{level_definitions()[index.value()]};
         auto const setup{
-            bridge::make_level_presentation_setup(definition, level.source_path, level.options)};
+            bridge::make_level_presentation_setup(definition, source_path, level.options)};
         auto init{bridge::level_init(setup, simulation)};
         auto frame{bridge::level_frame(simulation, level.frame_storage)};
         level.presentation.initialize(definition,

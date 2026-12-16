@@ -33,6 +33,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ioj {
@@ -89,6 +90,7 @@ class Application {
                            std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
+                         s7::S7FileIndex source,
                          bool direct,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealMessages& incoming,
@@ -109,7 +111,7 @@ class Application {
                                 std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     void close_level(ActiveLevel& level, ApplicationResult& result);
-    void prepare_level_frame(ActiveLevel& level, LevelIndex index);
+    void prepare_level_frame(ActiveLevel& level, LevelIndex index, std::string_view source_path);
     auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
         -> ApplicationResult;
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
