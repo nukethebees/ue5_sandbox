@@ -56,7 +56,8 @@ auto first_wave_history(LevelSim const& simulation, std::uint32_t count, Team te
 
 TEST(DefendCapital, BothTeamsLeaveTheirLaunchSlotsToAttackTheOpposingObjective) {
     auto const path{script_root() / "defend_capital/defend_capital.scm"};
-    auto const level{levels::authoring::DefinitionReader{script_root()}.read_level_file(path)};
+    auto const level{levels::authoring::tests::load_level(
+        levels::authoring::DefinitionReader{script_root()}, path)};
     ASSERT_TRUE(level) << levels::format_diagnostics(level.error());
 
     auto built{make_level_simulation_init_data(*level, {}, {})};
@@ -170,10 +171,9 @@ TEST_P(DefendCapitalOutcome, AwardsVictoryOnTheDecidingTick) {
     auto const& scenario{GetParam()};
     // Keep the live level rules but isolate their inputs from incidental combat.
     auto const level{ioj::levels::authoring::tests::read_test_level(
-        levels::authoring::DefinitionReader{script_root()},
         R"(
       (copy-with original
-        (:settings (settings :tick (tick :tick-rate 1)))
+        (:settings (:tick (:tick-rate 1)))
         (:static-collision (list))
         (:entities (list
           (entity :id 'playership :archetype 'player-fighter :team 'blue :position #(0 10000 0))

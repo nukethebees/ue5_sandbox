@@ -12,7 +12,7 @@
 namespace ioj::levels::authoring::decoding_tests {
 namespace {
 constexpr char valid_camera_level[]{R"(
-(level
+(level :settings game-settings
   :id 'camera-example
   :title "Camera Example"
   :camera (camera
@@ -26,7 +26,7 @@ constexpr char valid_camera_level[]{R"(
       :position #(1000 0 0) :rotation #(0 180 0))))
 )"};
 constexpr char scheduled_level[]{R"(
-(level
+(level :settings game-settings
   :id 'scheduled-example
   :title "Scheduled Example"
   :camera (camera :look-at '(hero) :distance 1000 :offset-direction #(-1 0 0))
@@ -40,8 +40,7 @@ constexpr char scheduled_level[]{R"(
 }
 
 TEST(S7LevelDefinition, DecodesScheduledSpawnsAndRules) {
-    auto const result{
-        ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, scheduled_level)};
+    auto const result{ioj::levels::authoring::tests::read_test_level(scheduled_level)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_EQ(result->entities()[1].spawn_time_seconds, 1.25);
     ASSERT_EQ(result->logic().expressions[0].kind(), ExprKind::EntityDestroyed);
@@ -50,8 +49,8 @@ TEST(S7LevelDefinition, DecodesScheduledSpawnsAndRules) {
 }
 
 TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
-    auto const result{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
-      (level :id 'player-level :title "Player Level" :par-time 75.5 :player 'player
+    auto const result{ioj::levels::authoring::tests::read_test_level(R"(
+      (level :settings game-settings :id 'player-level :title "Player Level" :par-time 75.5 :player 'player
         :logic (logic (on :when (entity-destroyed 'enemy) :do (win 'blue)))
         :entities (list
           (entity :id 'player :archetype 'player-fighter :team 'blue
@@ -72,20 +71,20 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
 }
 
 TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
-    auto const result{
-        ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, valid_camera_level)};
+    auto const result{ioj::levels::authoring::tests::read_test_level(valid_camera_level)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_TRUE(result->player_entity_id().empty());
     EXPECT_FALSE(result->metadata().par_time_seconds);
     std::optional<LevelCameraDefinition> const expected{
         {{EntityId{"blue-capital"}, EntityId{"red-capital"}}, {-1., -1., .5}, 10000.}};
     EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, expected, result->camera());
-    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, settings::Settings{}, result->settings());
+    EXPECT_PRED_FORMAT2(
+        ioj::testing::structurally_equal, tests::load_settings().value(), result->settings());
 }
 
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
-    auto const result{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
-      (level :id 'race :title "Race" :player 'player
+    auto const result{ioj::levels::authoring::tests::read_test_level(R"(
+      (level :settings game-settings :id 'race :title "Race" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0)))
         :logic (logic
           (let* ((deadline (timer))
@@ -116,7 +115,7 @@ TEST(S7LevelDefinition, DecodesDeclarativeUnlockCriteria) {
     std::string source{scheduled_level};
     source.insert(source.size() - 2,
                   " :unlock (list (level-completed 'first-level) (level-completed 'second-level))");
-    auto const result{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, source)};
+    auto const result{ioj::levels::authoring::tests::read_test_level(source)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     std::array const expected{LevelId{"first-level"}, LevelId{"second-level"}};
     EXPECT_TRUE(std::ranges::equal(result->unlock_level_ids(), expected));

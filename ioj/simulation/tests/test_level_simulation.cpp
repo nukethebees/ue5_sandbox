@@ -86,9 +86,8 @@ auto make_scheduled_battle() -> SimulationScenario {
     auto data{make_battle_config()};
     data.runtime.capital_ships.max_health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.clock_settings.tick_rate = Frequency::make(10.0);
-    auto definition{
-        ioj::levels::authoring::tests::read_test_level(levels::authoring::DefinitionReader{}, R"(
-        (level :id 'scheduled-battle :title "Scheduled Battle"
+    auto definition{ioj::levels::authoring::tests::read_test_level(R"(
+        (level :settings game-settings :id 'scheduled-battle :title "Scheduled Battle"
           :camera (camera :look-at '(hero) :offset-direction #(-1 0 0) :distance 1000)
           :entities (list
             (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-1000 0 0))
@@ -145,10 +144,7 @@ void kill_enemy(LevelSim& simulation) {
 /* **************************************** */
 
 TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeometry) {
-    auto const root{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts"};
-    auto settings{levels::authoring::DefinitionReader{root}
-                      .read_settings_file(root / "Settings/level-defaults.scm")
-                      .value()};
+    auto settings{levels::authoring::tests::load_settings().value()};
     settings.tick.tick_rate = Frequency::make(30.);
     settings.fighters.speed = 1234.f;
     auto definition{levels::LevelDefinition::make(
@@ -214,9 +210,8 @@ TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
 }
 
 TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
-    auto definition{
-        ioj::levels::authoring::tests::read_test_level(levels::authoring::DefinitionReader{}, R"(
-      (level :id 'geometry :title "Geometry"
+    auto definition{ioj::levels::authoring::tests::read_test_level(R"(
+      (level :settings game-settings :id 'geometry :title "Geometry"
         :camera (camera :look-at '(capital) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue
                                :position #(2000000 0 0) :spawn-at 5))))")};

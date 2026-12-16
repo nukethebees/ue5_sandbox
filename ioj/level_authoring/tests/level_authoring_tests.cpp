@@ -24,7 +24,6 @@
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/sources.h>
-#include <ioj/s7/writer.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
@@ -35,7 +34,6 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/settings.h>
-#include <ioj/settings/settings_values_writer.h> // IWYU pragma: keep
 #include <ioj/settings/window_display_settings.h>
 #include <ioj/testing/files.h>
 #include <ioj/testing/flight_bindings.h>
@@ -67,7 +65,15 @@ using ioj::testing::structurally_equal;
 using ioj::testing::write_files;
 namespace {
 auto module_source(std::string_view name, std::string_view value) -> std::string {
-    return std::format("(export {0})\n(define {0} {1})\n", name, value);
+    std::string imports;
+    if (name == "game-settings") {
+        imports = settings_imports;
+    } else if (name == "level-definition") {
+        imports = level_imports;
+    } else if (name == "catalog" || name == "campaign") {
+        imports = std::format("(import \"Libraries/constructors.scm\" ({0} make-{0}))\n", name);
+    }
+    return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
 auto make_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDefinitionComponents {
     LevelDefinitionComponents result{
@@ -89,7 +95,7 @@ auto has_code(Diagnostics const& errors, DiagnosticCode const code) -> bool {
                                [code](Diagnostic const& error) { return error.code == code; });
 }
 auto minimal_source() -> std::string {
-    return R"((level :id 'test :title "Test" :player 'player
+    return R"((level :settings game-settings :id 'test :title "Test" :player 'player
       :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
         :position #(0 0 0) :rotation #(0 0 0)))))";
 }
@@ -101,7 +107,7 @@ class TemporaryLevelDirectory {
             std::filesystem::temp_directory_path() /
             std::filesystem::path{std::format(
                 L"level-\u03bb-{}", std::chrono::steady_clock::now().time_since_epoch().count())};
-        std::filesystem::create_directories(path_ / "Libraries");
+        copy_script_modules(path_);
     }
     ~TemporaryLevelDirectory() {
         std::error_code ignored;
@@ -261,6 +267,7 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
     std::filesystem::create_directories(ini.parent_path());
     auto const personal_source{[](std::string_view overrides) {
         return std::format(
+            "(import \"Libraries/records.scm\" copy-with)\n"
             "(import \"Settings/user-defaults.scm\" (preferences base))\n"
             "(export preferences)\n(define preferences (copy-with base (:controls ({}))))",
             overrides);
@@ -291,12 +298,6 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     auto const settings{directory.path() / "Settings"};
     auto const defaults{settings / "user-defaults.scm"};
     auto const path{settings / "preferences.scm"};
-    std::filesystem::create_directories(settings);
-    std::filesystem::copy_file(
-        std::filesystem::path{IOJ_LEVEL_SCRIPTS} / "Settings/user-defaults.scm", defaults);
-    std::filesystem::copy_file(std::filesystem::path{IOJ_LEVEL_SCRIPTS} /
-                                   "Settings/default-controls.scm",
-                               settings / "default-controls.scm");
     auto const read{
         [&] { return read_user_settings(sources, directory.path(), path, {1920, 1080}); }};
     auto const initial{read()};
@@ -315,6 +316,7 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
 
     std::filesystem::rename(defaults, settings / "original.scm");
     ASSERT_TRUE(write_files({{defaults, R"(
+      (import "Libraries/records.scm" copy-with)
       (import "Settings/original.scm" (preferences base))
       (export preferences)
       (define preferences (copy-with base
@@ -344,21 +346,21 @@ TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
     ASSERT_TRUE(write_files({{path, module_source("game-settings", R"((copy-with
-      (settings :starfield (starfield
-        :generation (generation :star-count 42 :random-seed -7)
-        :star (star :scale 2 :size-multiplier 3 :global-brightness 4
-                    :colour-variation-strength 5 :parallax-strength 6)
-        :galactic-band (galactic-band :strength 7 :width-degrees 8)
-        :stellar-cluster (stellar-cluster :strength 9 :width-degrees 10)
-        :dust-lane (dust-lane :strength 11 :width-degrees 12 :irregularity 13)
-        :bright-star (bright-star :fraction 14 :size-multiplier 15
-                                 :brightness-multiplier 16 :shape-strength 17)
-        :twinkle (twinkle :strength 18 :speed 19)
-        :galactic-haze (galactic-haze :strength 20 :width-degrees 21)
-        :galactic-core (galactic-core :strength 22 :width-degrees 23)
-        :nebular-knot (nebular-knot :strength 24 :size-degrees 25)))
+      (copy-with base (:starfield
+        (:generation (:star-count 42) (:random-seed -7))
+        (:star (:scale 2) (:size-multiplier 3) (:global-brightness 4)
+               (:colour-variation-strength 5) (:parallax-strength 6))
+        (:galactic-band (:strength 7) (:width-degrees 8))
+        (:stellar-cluster (:strength 9) (:width-degrees 10))
+        (:dust-lane (:strength 11) (:width-degrees 12) (:irregularity 13))
+        (:bright-star (:fraction 14) (:size-multiplier 15)
+                      (:brightness-multiplier 16) (:shape-strength 17))
+        (:twinkle (:strength 18) (:speed 19))
+        (:galactic-haze (:strength 20) (:width-degrees 21))
+        (:galactic-core (:strength 22) (:width-degrees 23))
+        (:nebular-knot (:strength 24) (:size-degrees 25))))
       (:starfield (:star (:scale 1)))))")}}));
-    auto const result{DefinitionReader{}.read_settings_file(path)};
+    auto const result{load_settings(path)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     starfield::Settings const expected{.generation = {42, -7},
                                        .star = {starfield::Settings{}.star.scale, 3, 4, 5, 6},
@@ -374,11 +376,10 @@ TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
 }
 
 TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
-    settings::Settings initial;
+    auto initial{load_settings().value()};
     initial.presentation.entity_overlay.maximum_range = 4000;
-    auto const source{read_test_settings(DefinitionReader{},
-                                         R"(
-      (copy-with (settings) (:presentation
+    auto const source{read_test_settings(R"(
+      (copy-with base (:presentation
         (:player-ship (:boost-effect-colour-intensity 75))
         (:entity-overlay (:maximum-range 4000) (:bar-size-pixels #(32 6))
           (:inset-pixels 0.5) (:maximum-inset-height-ratio 0.3)
@@ -397,23 +398,23 @@ TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
 }
 
-TEST(IojSettings, RecordTagsRegisterConstructorsWithoutHandwrittenBindings) {
-    auto const source{R"(
-      (settings :presentation (presentation
-        :entity-overlay (entity-overlay
-          :inset-pixels 0.5 :soft-target (soft-target :opacity 0.5)))))"};
-    DefinitionReader const reader;
-    auto const settings{read_test_settings(reader, source)};
-    ASSERT_TRUE(settings) << format_diagnostics(settings.error());
-    settings::Settings const expected{
-        .presentation = {
-            .entity_overlay = {.inset_pixels = 0.5f, .soft_target = {.opacity = 0.5f}}}};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, *settings);
+TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
+    s7::S7Sources sources;
+    ModuleFixture missing{"value", "(catalog)"};
+    auto const result{
+        DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, missing.path(), "value")};
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().front().code, DiagnosticCode::ScriptEvaluationFailed);
+    EXPECT_FALSE(read_test_level(R"((level :id 'missing :title "Missing"))"));
+    ModuleFixture incomplete{
+        "value", "(settings)", R"((import "Libraries/constructors.scm" settings))"};
+    EXPECT_FALSE(
+        DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, incomplete.path(), "value"));
 }
 
 TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
-    auto const result{read_test_settings(DefinitionReader{}, R"(
-        (copy-with (settings) (:fighters (:health #t))
+    auto const result{read_test_settings(R"(
+        (copy-with base (:fighters (:health #t))
                               (:presentation (:entity-overlay (:maximum-range #t)))))")};
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error().size(), 2u) << format_diagnostics(result.error());
@@ -421,8 +422,7 @@ TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
 
 TEST(IojSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
     for (auto const value : {"3", "#f", "'(1 2)", "'( :entity-overlay )"}) {
-        EXPECT_FALSE(read_test_settings(DefinitionReader{},
-                                        std::format("(settings :presentation {})", value)))
+        EXPECT_FALSE(read_test_settings(std::format("(copy-with base (:presentation {}))", value)))
             << value;
     }
 
@@ -432,28 +432,25 @@ TEST(IojSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
         std::string_view path;
     };
     for (auto const& test :
-         {Case{":entity-overlay (entity-overlay :unknown 3)",
-               DiagnosticCode::ScriptEvaluationFailed,
-               "$"},
-          Case{":entity-overlay (entity-overlay :maximum-range #t)",
+         {Case{"(:entity-overlay (:unknown 3))", DiagnosticCode::ScriptEvaluationFailed, "$"},
+          Case{"(:entity-overlay (:maximum-range #t))",
                DiagnosticCode::InvalidType,
                "presentation.entity-overlay.maximum-range"},
-          Case{":entity-overlay (entity-overlay :maximum-range 1 :maximum-range 2)",
+          Case{"(:entity-overlay (:maximum-range 1) (:maximum-range 2))",
                DiagnosticCode::ScriptEvaluationFailed,
                "$"},
-          Case{":gpu-sparks (gpu-sparks :capacity 1.5)",
+          Case{"(:gpu-sparks (:capacity 1.5))",
                DiagnosticCode::InvalidNumber,
                "presentation.gpu-sparks.capacity"},
-          Case{":turrets (turrets-presentation :debug-status-text-offset #(1 2 1e100))",
+          Case{"(:turrets (:debug-status-text-offset #(1 2 1e100)))",
                DiagnosticCode::InvalidNumber,
                "presentation.turrets.debug-status-text-offset[2]"},
-          Case{":entity-overlay (entity-overlay :bar-size-pixels #(1 +inf.0))",
+          Case{"(:entity-overlay (:bar-size-pixels #(1 +inf.0)))",
                DiagnosticCode::InvalidNumber,
                "presentation.entity-overlay.bar-size-pixels"}}) {
         SCOPED_TRACE(test.fields);
-        auto const result{read_test_settings(
-            DefinitionReader{},
-            std::format("(settings :presentation (presentation {}))", test.fields))};
+        auto const result{
+            read_test_settings(std::format("(copy-with base (:presentation {}))", test.fields))};
         ASSERT_FALSE(result);
         ASSERT_FALSE(result.error().empty());
         EXPECT_EQ(result.error().front().code, test.code);
@@ -469,17 +466,16 @@ TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
         DiagnosticCode code;
         std::string_view field;
     };
-    for (auto const& test :
-         {Case{"(star :missing 1)", DiagnosticCode::ScriptEvaluationFailed, "$"},
-          Case{"(star :scale 1e100)", DiagnosticCode::InvalidNumber, "star.scale"},
-          Case{"(star :scale 0)", DiagnosticCode::InvalidNumber, "star.scale"}}) {
+    for (auto const& test : {Case{"(:missing 1)", DiagnosticCode::ScriptEvaluationFailed, "$"},
+                             Case{"(:scale 1e100)", DiagnosticCode::InvalidNumber, "star.scale"},
+                             Case{"(:scale 0)", DiagnosticCode::InvalidNumber, "star.scale"}}) {
         SCOPED_TRACE(test.section);
         ASSERT_TRUE(
             write_files({{path,
                           module_source("game-settings",
-                                        std::format("(settings :starfield (starfield :star {}))",
+                                        std::format("(copy-with base (:starfield (:star {})))",
                                                     test.section))}}));
-        auto const result{DefinitionReader{}.read_settings_file(path)};
+        auto const result{load_settings(path)};
         ASSERT_FALSE(result);
         ASSERT_EQ(result.error().size(), 1u);
         EXPECT_EQ(result.error().front().code, test.code);
@@ -490,25 +486,16 @@ TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
 }
 
 TEST(IojSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
-    auto const root{std::filesystem::path{IOJ_LEVEL_SCRIPTS}};
-    auto shipped{DefinitionReader{root}.read_settings_file(root / "Settings/level-defaults.scm")};
+    auto shipped{load_settings()};
     ASSERT_TRUE(shipped) << format_diagnostics(shipped.error());
 
-    TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
-    ASSERT_TRUE(
-        write_files({{path, module_source("game-settings", R"((settings :starfield (starfield
-      :star (copy-with (star :scale 2 :size-multiplier 3) (:scale 1)))))")}}));
-    auto result{DefinitionReader{}.read_settings_file(path)};
+    auto result{read_test_settings("(copy-with base (:starfield (:star (:size-multiplier 3))))")};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
-    starfield::Settings expected;
+    auto expected{shipped->starfield};
     expected.star.size_multiplier = 3.f;
     EXPECT_PRED_FORMAT2(structurally_equal, expected, result->starfield);
 
-    ASSERT_TRUE(
-        write_files({{path, module_source("game-settings", R"((settings :starfield (starfield
-      :star (copy-with (star :scale 1) (:scale 0)))))")}}));
-    result = DefinitionReader{}.read_settings_file(path);
+    result = read_test_settings("(copy-with base (:starfield (:star (:scale 0))))");
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error().front().node_path, "starfield.star.scale");
 }
@@ -516,19 +503,18 @@ TEST(IojSettings, ReadsShippedStarfieldSettingsAndValidatesEachNestedLayer) {
 TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "settings.scm"};
-    for (auto source :
-         {"(settings :starfield (starfield :star (star :scale 1 :scale 2)))",
-          "(settings :starfield (starfield :star (star :scale)))",
-          "(settings :starfield (starfield :star (twinkle :strength 1)))",
-          "(settings :starfield (starfield :star (star :global-brightness +inf.0)))",
-          "(settings :starfield (starfield :generation (generation :star-count 0)))",
-          "(settings :starfield (starfield :generation (generation :star-count 1000001)))",
-          "(settings :starfield (starfield :bright-star (bright-star :size-multiplier -1)))",
-          "(settings :starfield (starfield :galactic-band (galactic-band :width-degrees 91)))",
-          "(settings :starfield (starfield :nebular-knot (nebular-knot :size-degrees 0)))"}) {
+    for (auto source : {"(copy-with base (:starfield (:star (:scale 1) (:scale 2))))",
+                        "(copy-with base (:starfield (:star (:scale 1 2))))",
+                        "(copy-with base (:starfield (:star (twinkle :strength 1 :speed 1))))",
+                        "(copy-with base (:starfield (:star (:global-brightness +inf.0))))",
+                        "(copy-with base (:starfield (:generation (:star-count 0))))",
+                        "(copy-with base (:starfield (:generation (:star-count 1000001))))",
+                        "(copy-with base (:starfield (:bright-star (:size-multiplier -1))))",
+                        "(copy-with base (:starfield (:galactic-band (:width-degrees 91))))",
+                        "(copy-with base (:starfield (:nebular-knot (:size-degrees 0))))"}) {
         SCOPED_TRACE(source);
         ASSERT_TRUE(write_files({{path, module_source("game-settings", source)}}));
-        auto result{DefinitionReader{}.read_settings_file(path)};
+        auto result{load_settings(path)};
         ASSERT_FALSE(result);
         EXPECT_FALSE(result.error().empty());
         EXPECT_EQ(result.error().front().source_path, path);
@@ -552,12 +538,11 @@ TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
 
 TEST(IojLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
     auto const read{[](std::string_view const value) {
-        return read_test_level(DefinitionReader{},
-                               std::format(
-                                   R"((level :id 'integer :title "Integer" :player 'player
+        return read_test_level(std::format(
+            R"((level :settings game-settings :id 'integer :title "Integer" :player 'player
               :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
                 :position #(0 0 0) :health {}))))",
-                                   value));
+            value));
     }};
 
     auto const valid{read("2147483647.0")};
@@ -570,14 +555,13 @@ TEST(IojLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
 }
 
 TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
-    auto const level{read_test_level(DefinitionReader{}, R"(
+    auto const level{read_test_level(R"(
       (let ((distance (* 2 500)))
         (level :id 'generated-records :title "Generated records"
           :camera (camera :look-at '(capital) :distance distance :offset-direction #(-1 0 1))
           :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue :position #(0 0 0)))
-          :settings (copy-with
-            (settings :fighters (fighters :speed 9000)
-                      :collision-grid (collision-grid :cell-size #(5000 5000 5000)))
+          :settings (copy-with game-settings
+            (:collision-grid (:cell-size #(5000 5000 5000)))
             (:fighters (:speed 2000)))
           :logic (logic
             (define delay (timer))
@@ -585,7 +569,9 @@ TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
             (on :when (timer-elapsed delay) :do (list (change-points 'red -3) (win 'blue)))))))")};
     ASSERT_TRUE(level) << format_diagnostics(level.error());
     std::optional<LevelCameraDefinition> const camera{{{EntityId{"capital"}}, {-1, 0, 1}, 1000}};
-    settings::Settings const expected{.collision_grid = {.cell_size = {5000, 5000, 5000}}};
+    auto expected{load_settings().value()};
+    expected.fighters.speed = 2000;
+    expected.collision_grid.cell_size = {5000, 5000, 5000};
     EXPECT_PRED_FORMAT2(structurally_equal, camera, level->camera());
     EXPECT_PRED_FORMAT2(structurally_equal, expected, level->settings());
     ASSERT_EQ(level->logic().rules.size(), 1u);
@@ -599,7 +585,7 @@ TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
 }
 
 TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
-    auto const ast{read_test_value(DefinitionReader{}, R"((level :id 'typed :title "Typed"
+    auto const ast{read_test_value(R"((level :settings game-settings :id 'typed :title "Typed"
       :entities (list (entity :archetype 'capital-ship :team 'blue :position #(1 2 3)))
       :logic (logic (on :when (entity-destroyed 'missing) :do (win 'blue)))))")};
     ASSERT_TRUE(ast);
@@ -613,23 +599,21 @@ TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
 }
 
 TEST(IojLevelAuthoringReader, RejectsForeignHandlesAndRestoresLogicScope) {
-    DefinitionReader reader;
     for (auto const body :
          {"(define saved #f) (logic (set! saved (all-of))) (logic (on :when saved :do (stop)))",
           "(logic (on :when 0 :do (stop)))",
           "(logic (on :when (timer) :do (stop)))",
           "(entity-destroyed 'player)"}) {
-        EXPECT_FALSE(read_test_level(reader, body));
+        EXPECT_FALSE(read_test_level(body));
     }
 
-    EXPECT_TRUE(read_test_level(reader, minimal_source()));
+    EXPECT_TRUE(read_test_level(minimal_source()));
 }
 
 TEST(IojLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
     auto const read{[](std::string_view value) {
-        return read_test_level(DefinitionReader{},
-                               std::format(R"(
-          (level :id 'floats :title "Floats" :player 'player
+        return read_test_level(std::format(R"(
+          (level :settings game-settings :id 'floats :title "Floats" :player 'player
             :entities (list
               (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
               (entity :id 'capital :archetype 'capital-ship :team 'blue :position #(100 0 0)
@@ -678,7 +662,7 @@ TEST(IojLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
         SCOPED_TRACE(test.logic);
         auto source{minimal_source()};
         source.insert(source.size() - 1, std::format(" :logic {}", test.logic));
-        auto const result{read_test_level(DefinitionReader{}, source)};
+        auto const result{read_test_level(source)};
         ASSERT_FALSE(result);
         EXPECT_TRUE(std::ranges::any_of(result.error(), [&](auto const& error) {
             return error.node_path.starts_with(test.path);
@@ -699,7 +683,7 @@ TEST(IojLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedback
     for (auto const& test : cases) {
         auto source{minimal_source()};
         source.insert(source.size() - 1, std::format(" :logic {}", test.graph));
-        auto const result{read_test_level(DefinitionReader{}, source)};
+        auto const result{read_test_level(source)};
         ASSERT_FALSE(result);
         EXPECT_TRUE(has_code(result.error(), DiagnosticCode::InvalidLogicStructure));
         EXPECT_EQ(result.error().front().node_path, test.path);
@@ -719,7 +703,7 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
          "(import \"Libraries/metadata.scm\" benchmark-title)\n" +
              module_source("level-definition", source)},
     }));
-    auto const result{DefinitionReader::for_level(path).read_level_file(path)};
+    auto const result{load_level(DefinitionReader::for_level(path), path)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_EQ(result->metadata().title, "Loaded From Library");
 
@@ -728,16 +712,16 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     DefinitionReader const reader{directory.path()};
     auto const draft{module_source("benchmark-title", "\"Draft Title\"")};
     s7::ModuleInput module{directory.path() / "Libraries" / "metadata.scm", draft};
-    auto preview{reader.read_level_file(nested, &module)};
+    auto preview{load_level(reader, nested, &module)};
     ASSERT_TRUE(preview) << format_diagnostics(preview.error());
     EXPECT_TRUE(module.imported);
     EXPECT_EQ(preview->metadata().title, "Draft Title");
-    auto saved{reader.read_level_file(nested)};
+    auto saved{load_level(reader, nested)};
     ASSERT_TRUE(saved) << format_diagnostics(saved.error());
     EXPECT_EQ(saved->metadata().title, "Loaded From Library");
 
     module.path = path;
-    auto standalone{reader.read_level_file(nested, &module)};
+    auto standalone{load_level(reader, nested, &module)};
     ASSERT_TRUE(standalone) << format_diagnostics(standalone.error());
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone->metadata().title, "Loaded From Library");
@@ -746,14 +730,14 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
-    settings::Settings base;
+    auto base{load_settings().value()};
     base.fighters.speed = 7300.f;
     base.collision_grid.cell_size = {1e8f, 1e8f, 1e8f};
     auto source{minimal_source()};
     source.replace(source.find("\"Test\""), 6, "shared-title");
-    source.insert(source.size() - 1, R"(
-      :settings (settings :fighters (fighters :speed 7300) :collision-grid
-        (collision-grid :cell-size #(100000000 100000000 100000000) :level-size #(2000000000 2000000000 2000000000))))");
+    source.replace(
+        source.find("game-settings"), 13, R"((copy-with game-settings (:fighters (:speed 7300))
+        (:collision-grid (:cell-size #(100000000 100000000 100000000)) (:level-size #(2000000000 2000000000 2000000000)))))");
     auto const title_import{R"((import "metadata.scm" (title shared-title)))"};
     auto const level{title_import + module_source("level-definition", source)};
     ASSERT_TRUE(write_files({
@@ -767,11 +751,11 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
         {root / "campaign.scm",
          title_import +
              module_source("campaign",
-                           "(campaign :id 'shared :title shared-title :levels '(test))")},
+                           "(make-campaign :id 'shared :title shared-title :levels '(test))")},
         {root / "catalog.scm",
          module_source(
              "catalog",
-             R"((catalog :levels '("first.scm" "broken.scm" "second.scm" "../outside.scm" 42 "missing.scm")
+             R"((make-catalog :levels '("first.scm" "broken.scm" "second.scm" "../outside.scm" 42 "missing.scm")
           :campaigns '("campaign.scm")))")},
     }));
     auto const catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
@@ -781,9 +765,10 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     ASSERT_EQ(entries.size(), 6u);
     ASSERT_EQ(levels.definitions.size(), 2u);
     ASSERT_EQ(levels.diagnostics.size(), 4u);
-    ASSERT_EQ(sources.size(), 6u);
+    auto const captured{sources.size()};
+    ASSERT_EQ(captured, 15u);
     ASSERT_TRUE(sources.insert(root / "metadata.scm", module_source("title", "\"Shared\"")));
-    EXPECT_EQ(sources.size(), 6u);
+    EXPECT_EQ(sources.size(), captured);
     ASSERT_TRUE(entries[0].succeeded());
     EXPECT_EQ(sources.source(entries[0].source), level);
     EXPECT_EQ(levels.definitions[entries[0].index].metadata().title, "Shared");
@@ -817,7 +802,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
 
     ASSERT_TRUE(
         write_files({{root / "variation.scm",
-                      module_source("catalog", "(catalog :levels (list \"second.scm\"))")}}));
+                      module_source("catalog", "(make-catalog :levels (list \"second.scm\"))")}}));
     auto const variation{DefinitionReader{}.read_root_file(sources, root / "variation.scm")};
     ASSERT_TRUE(variation);
     ASSERT_EQ(variation->levels.definitions.size(), 1u);
@@ -833,8 +818,8 @@ TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
     ASSERT_FALSE(evaluation);
     EXPECT_EQ(evaluation.error().front().code, DiagnosticCode::ScriptEvaluationFailed);
     EXPECT_EQ(evaluation.error().front().source_path, root);
-    ASSERT_TRUE(
-        write_files({{root, module_source("catalog", "(catalog :levels 42 :unexpected #t)")}}));
+    ASSERT_TRUE(write_files(
+        {{root, module_source("catalog", "(make-catalog :levels 42 :unexpected #t)")}}));
     auto const grammar{DefinitionReader{}.read_root_file(sources, root)};
     ASSERT_FALSE(grammar);
     EXPECT_TRUE(grammar.error().front().message.contains("unexpected"));
@@ -856,21 +841,20 @@ TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     EXPECT_TRUE(missing.error().system_error);
 }
 TEST(IojLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
-    DefinitionReader reader;
     auto const result{read_test_campaign(
-        reader, R"((campaign :id 'first-campaign :title "First Campaign" :levels '(alpha beta)))")};
+        R"((campaign :id 'first-campaign :title "First Campaign" :levels '(alpha beta)))")};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     CampaignDefinition const expected{
         CampaignId{"first-campaign"}, "First Campaign", {LevelId{"alpha"}, LevelId{"beta"}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *result);
     auto const duplicate{read_test_campaign(
-        reader, R"((campaign :id 'campaign :title "Duplicate" :levels '(alpha alpha)))")};
+        R"((campaign :id 'campaign :title "Duplicate" :levels '(alpha alpha)))")};
     ASSERT_FALSE(duplicate);
     EXPECT_TRUE(has_code(duplicate.error(), DiagnosticCode::DuplicateCampaignLevel));
 }
 TEST(IojLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations) {
     auto source{minimal_source()};
-    auto const result{read_test_level(DefinitionReader{}, source)};
+    auto const result{read_test_level(source)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_EQ(participating_team_count(*result), 1u);
     ASSERT_EQ(result->entities().size(), 1u);
@@ -878,7 +862,8 @@ TEST(IojLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations) {
     EXPECT_EQ(result->entities().front().archetype, EntityArchetype::PlayerFighter);
 }
 TEST(IojLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
-    auto const source{R"((level :id 'defaults :title "Defaults" :player 'player
+    auto const source{
+        R"((level :settings game-settings :id 'defaults :title "Defaults" :player 'player
       :entities (list
         (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
         (entity :archetype 'capital-ship :team 'red :position #(1 2 3))
@@ -892,7 +877,7 @@ TEST(IojLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
                                          EntityId{"red-static-turret-0"},
                                          EntityId{"red-capital-ship-2"},
                                          EntityId{"blue-static-turret-0"}};
-    auto const result{read_test_level(DefinitionReader{}, source)};
+    auto const result{read_test_level(source)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     ASSERT_EQ(result->entities().size(), expected.size());
     auto const count{expected.size()};
@@ -913,12 +898,13 @@ TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDup
                                   ":rotation #(0 0)",
                                   ":rotation #(0 bad 0)",
                                   ":rotation #(0 +inf.0 0)"}) {
-        auto const source{std::format(R"((level :id 'invalid :title "Invalid" :player 'player
+        auto const source{std::format(
+            R"((level :settings game-settings :id 'invalid :title "Invalid" :player 'player
           :entities (list
             (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
             (entity :archetype 'static-turret :team 'red :position #(1 2 3) {}))))",
-                                      properties)};
-        EXPECT_FALSE(read_test_level(DefinitionReader{}, source)) << properties;
+            properties)};
+        EXPECT_FALSE(read_test_level(source)) << properties;
     }
 }
 TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
@@ -929,7 +915,7 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
         ASSERT_TRUE(write_files({{root / std::format("{}.scm", name),
                                   module_source("level-definition",
                                                 std::format(R"(
-          (level :id '{} :title "Generated" :player 'player
+          (level :settings game-settings :id '{} :title "Generated" :player 'player
             :entities (list
               (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
               (entity :archetype 'static-turret :team 'red :position #(1 2 3)))))",
@@ -938,7 +924,7 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
 
     ASSERT_TRUE(write_files(
         {{root / "catalog.scm",
-          module_source("catalog", R"((catalog :levels '("first.scm" "second.scm")))")}}));
+          module_source("catalog", R"((make-catalog :levels '("first.scm" "second.scm")))")}}));
     auto const catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
     ASSERT_EQ(catalog->levels.definitions.size(), 2u);
@@ -949,7 +935,7 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
 }
 TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
     auto const result{
-        read_test_level(DefinitionReader{}, R"((level :id 'formation :title "Formation"
+        read_test_level(R"((level :settings game-settings :id 'formation :title "Formation"
       :camera (camera :look-at '(flagship-0 flagship-1) :distance 1000 :offset-direction #(-1 0 0))
       :entities (append
         (map (lambda (index)
@@ -989,13 +975,13 @@ TEST(IojLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
     auto source{minimal_source()};
     source.replace(source.find("'player-fighter"), 15, "'unknown-ship");
     source.replace(source.find(":team 'blue"), 11, ":team 'unknown-team");
-    auto const result{read_test_level(DefinitionReader{}, source)};
+    auto const result{read_test_level(source)};
     ASSERT_FALSE(result);
     EXPECT_TRUE(has_code(result.error(), DiagnosticCode::UnsupportedArchetype));
     EXPECT_TRUE(has_code(result.error(), DiagnosticCode::UnsupportedTeam));
 }
 TEST(IojLevelAuthoringReader, ReportsIndependentMalformedProperties) {
-    auto const result{read_test_level(DefinitionReader{}, R"((level
+    auto const result{read_test_level(R"((level :settings game-settings
       :id 17 :title 'not-text
       :entities (list (entity :id 4 :team 6 :archetype 7
         :position #(a b c) :rotation #(x y z) :spawn-at 'bad))))")};
@@ -1011,15 +997,15 @@ TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
                               "'(level :id x :title \"X\")",
                               "(level 'id 'x :title \"X\")",
                               "(campaign :id 'x :title \"X\")"}) {
-        EXPECT_FALSE(read_test_level(DefinitionReader{}, source)) << source;
+        EXPECT_FALSE(read_test_level(source)) << source;
     }
 
-    auto const missing{read_test_campaign(DefinitionReader{}, "(campaign :id 'x)")};
+    auto const missing{read_test_campaign("(campaign :id 'x)")};
     ASSERT_FALSE(missing);
     EXPECT_TRUE(missing.error().front().message.contains("requires"));
 }
 TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
-    settings::Settings base;
+    auto base{load_settings().value()};
     base.fighters.speed = 7000.f;
     base.collision_grid.cell_size = {2500.f, 2500.f, 10000.f};
     for (int mask{}; mask < 4; ++mask) {
@@ -1036,28 +1022,30 @@ TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
         }
 
         auto authored{minimal_source()};
-        authored.insert(authored.size() - 1,
-                        std::format(R"( :settings (copy-with
-                (settings :fighters (fighters :speed 7000)
-                  :collision-grid (collision-grid :cell-size #(2500 2500 10000)))
+        authored.replace(authored.find("game-settings"),
+                         13,
+                         std::format(R"((copy-with
+                (copy-with game-settings (:fighters (:speed 7000))
+                  (:collision-grid (:cell-size #(2500 2500 10000))))
                 (:collision-grid{})))",
-                                    fields));
-        auto const definition{read_test_level(DefinitionReader{}, authored)};
+                                     fields));
+        auto const definition{read_test_level(authored)};
         ASSERT_TRUE(definition) << format_diagnostics(definition.error());
         EXPECT_PRED_FORMAT2(structurally_equal, expected, definition->settings());
     }
 }
 TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimensions) {
     for (auto const grid :
-         {"(collision-grid :cell-size #(0 1 1))",
-          "(collision-grid :level-size '(+nan.0 1 1))",
-          "(collision-grid :level-size #(2000 2000 2000) :cell-size #(0.00001 0.00001 0.00001))",
-          "(collision-grid :cell-size #(1 1 1) :cell-size #(2 2 2))",
-          "(collision-grid :unknown '(1 1 1))"}) {
+         {"(:cell-size #(0 1 1))",
+          "(:level-size '(+nan.0 1 1))",
+          "(:level-size #(2000 2000 2000)) (:cell-size #(0.00001 0.00001 0.00001))",
+          "(:cell-size #(1 1 1)) (:cell-size #(2 2 2))",
+          "(:unknown '(1 1 1))"}) {
         auto source{minimal_source()};
-        source.insert(source.size() - 1,
-                      std::format(" :settings (settings :collision-grid {})", grid));
-        EXPECT_FALSE(read_test_level(DefinitionReader{}, source)) << grid;
+        source.replace(source.find("game-settings"),
+                       13,
+                       std::format("(copy-with game-settings (:collision-grid {}))", grid));
+        EXPECT_FALSE(read_test_level(source)) << grid;
     }
 }
 
@@ -1149,8 +1137,7 @@ TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
     }
 
     auto const benchmark_path{root / "Batch_benchmark/Batch_benchmark.scm"};
-    auto const benchmark{
-        DefinitionReader::for_level(benchmark_path).read_level_file(benchmark_path)};
+    auto const benchmark{load_level(DefinitionReader::for_level(benchmark_path), benchmark_path)};
     ASSERT_TRUE(benchmark) << format_diagnostics(benchmark.error());
     EXPECT_FALSE(catalog->levels.definitions.empty());
     EXPECT_FALSE(catalog->campaigns.definitions.empty());

@@ -12,18 +12,13 @@
 
 namespace ioj::sim::tests {
 namespace {
-auto level_reader() -> levels::authoring::DefinitionReader {
-    return levels::authoring::DefinitionReader{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} /
-                                               "LevelScripts"};
-}
-
 TEST(MineAuthoring, ExpandsFieldAndCapsAtCapacity) {
-    auto const definition{levels::authoring::tests::read_test_level(level_reader(), R"(
+    auto const definition{levels::authoring::tests::read_test_level(R"(
       (level :id 'mines-test :title "Mines"
         :player 'pilot
         :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))
-        :settings (settings :entity-geometry (entity-geometry
-            :mine (mesh-bounds :centre #(0 0 0) :half-extents #(5 5 5))))
+        :settings (copy-with game-settings (:entity-geometry
+            (:mine (:centre #(0 0 0)) (:half-extents #(5 5 5)))))
         :mines (list (mine :position #(5000 0 0)))
         :minefields (list
           (minefield :position #(10000 0 0) :shape 'box :half-extents #(16 5 5) :count 5)
@@ -36,16 +31,13 @@ TEST(MineAuthoring, ExpandsFieldAndCapsAtCapacity) {
 }
 
 void expect_fighter_kill_from_objective(std::string_view const win_condition) {
-    auto const definition{ioj::levels::authoring::tests::read_test_level(
-        level_reader(),
-        std::format(R"(
+    auto const definition{
+        ioj::levels::authoring::tests::read_test_level(std::format(R"(
       (level :id 'fighter-kill :title "Fighter kill"
         :camera (camera :look-at '(blue-capital) :offset-direction #(-1 0 0) :distance 1000)
-        :settings (settings
-          :entity-geometry geometry
-          :fighters (fighters
-            :max-live-auto-spawned-fighters 2
-            :laser (laser :damage 100 :projectile-speed 40000 :max-distance 40000)))
+        :settings (copy-with game-settings
+          (:fighters (:max-live-auto-spawned-fighters 2)
+            (:laser (:damage 100) (:projectile-speed 40000) (:max-distance 40000))))
         :entities (list
           (entity :id 'blue-capital :archetype 'capital-ship :team 'blue
             :position #(-20000 0 0) :initial-spawn-delay 0 :spawn-cooldown 60)
@@ -54,8 +46,7 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
         :logic (logic
           (define target-dead (entity-destroyed 'red-capital))
           (on :when {} :do (win 'blue)))))",
-                    win_condition),
-        R"((import "Settings/entity-geometry.scm" (entity-geometry geometry)))")};
+                                                                   win_condition))};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
@@ -93,8 +84,8 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
 }
 
 TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReferences) {
-    auto const definition{ioj::levels::authoring::tests::read_test_level(level_reader(), R"(
-      (level :id 'reserves :title "Reserves"
+    auto const definition{ioj::levels::authoring::tests::read_test_level(R"(
+      (level :settings game-settings :id 'reserves :title "Reserves"
         :camera (camera :look-at '(hero) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-20000 0 0) :initial-spawn-delay 60)
@@ -152,9 +143,7 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnceAndPreserveDeathReference
 }
 
 TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEntityReferences) {
-    auto definition{ioj::levels::authoring::tests::read_test_level(
-        level_reader(),
-        R"(
+    auto definition{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'authored-spawns :title "Authored spawns"
         :settings game-settings
         :camera (camera :look-at '(wing) :offset-direction #(-1 0 0) :distance 1000)
@@ -165,8 +154,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverridesAndResolveDelayedEnt
             :position #(20000 0 0) :spawn-at 0.1 :health 234 :laser-damage 17)
           (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0)))
         :logic (logic
-          (on :when (entity-destroyed 'target) :do (win 'blue)))))",
-        R"((import "Settings/level-defaults.scm" game-settings))")};
+          (on :when (entity-destroyed 'target) :do (win 'blue)))))")};
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};

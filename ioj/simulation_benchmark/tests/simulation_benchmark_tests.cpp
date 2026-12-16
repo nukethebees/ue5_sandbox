@@ -1,3 +1,5 @@
+#include "../../level_authoring/tests/module_fixture.h"
+
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
@@ -17,17 +19,20 @@ class TemporaryFile final {
   public:
     TemporaryFile() {
         auto const suffix{std::chrono::steady_clock::now().time_since_epoch().count()};
-        path_ = std::filesystem::temp_directory_path() /
-                ("sandbox-benchmark-cli-" + std::to_string(suffix) + ".scm");
+        directory_ = std::filesystem::temp_directory_path() /
+                     ("sandbox-benchmark-cli-" + std::to_string(suffix));
+        path_ = directory_ / "Test/Test.scm";
+        std::filesystem::create_directories(path_.parent_path());
         std::ofstream{path_} << "(level)";
     }
     ~TemporaryFile() {
         std::error_code ignored{};
-        std::filesystem::remove(path_, ignored);
+        std::filesystem::remove_all(directory_, ignored);
     }
 
     auto path() const -> std::filesystem::path const& { return path_; }
   private:
+    std::filesystem::path directory_{};
     std::filesystem::path path_{};
 };
 
@@ -201,8 +206,11 @@ TEST(SimulationBenchmarkJson, EmitsStableSchemaAndEscapesStrings) {
 
 TEST(SimulationBenchmarkRunner, RejectsPlayerBoundsOutsideTheCollisionGrid) {
     TemporaryFile file;
-    std::ofstream{file.path()} << R"((export level-definition)
-        (define level-definition (level :id 'outside :title "Outside" :player 'pilot
+    levels::authoring::tests::copy_script_modules(file.path().parent_path().parent_path());
+    std::ofstream{file.path()} << R"((import "Libraries/constructors.scm" level entity)
+        (import "Settings/level-defaults.scm" game-settings)
+        (export level-definition)
+        (define level-definition (level :settings game-settings :id 'outside :title "Outside" :player 'pilot
             :entities (list (entity :id 'pilot :archetype 'player-fighter
                                     :team 'blue :position #(100000000 0 0))))))";
     auto result{run_benchmark({.level_path = file.path(), .simulated_seconds = 0.01})};

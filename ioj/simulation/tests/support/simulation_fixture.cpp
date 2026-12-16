@@ -1,17 +1,14 @@
 #include "simulation_fixture.h"
 
-#include <ioj/levels/authoring/definition_reader.h>
+#include "../../../level_authoring/tests/module_fixture.h"
 #include <ioj/sim/levels/simulation_settings.h>
 
-#include <filesystem>
 #include <stdexcept>
 
 namespace ioj::sim::tests {
 auto make_fixture() -> SimulationFixture {
     static auto const settings{[] {
-        auto const script_root{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts"};
-        auto const loaded{levels::authoring::DefinitionReader{script_root}.read_settings_file(
-            script_root / "Settings/level-defaults.scm")};
+        auto const loaded{levels::authoring::tests::load_settings()};
         if (!loaded) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

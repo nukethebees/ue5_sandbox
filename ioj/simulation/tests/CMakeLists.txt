@@ -45,5 +45,6 @@ ioj_test(ioj-simulation-tests ioj-simulation)
 
 target_compile_definitions(ioj-simulation-tests
   PRIVATE
+    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
     IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )

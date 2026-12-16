@@ -12,20 +12,19 @@
 
 namespace ioj::sim::tests {
 using ioj::testing::structurally_equal;
-using levels::authoring::DefinitionReader;
+using levels::authoring::tests::load_settings;
 
 TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) {
-    settings::Settings const defaults;
+    auto const defaults{load_settings().value()};
     auto const source{
-        ioj::levels::authoring::tests::read_test_settings(DefinitionReader{},
-                                                          std::format(R"(
+        ioj::levels::authoring::tests::read_test_settings(std::format(R"(
       (copy-with
-        (settings :fighters (fighters :speed 9000 :laser (laser :damage 17 :max-distance 50000))
-                  :turrets (turrets :laser (laser :damage 23)))
+        (copy-with base (:fighters (:speed 9000) (:laser (:damage 17) (:max-distance 50000)))
+                  (:turrets (:laser (:damage 23))))
         (:fighters (:speed {}) (:laser (:damage 31)))))",
                                                                       defaults.fighters.speed))};
     ASSERT_TRUE(source);
-    settings::Settings expected;
+    auto expected{defaults};
     expected.fighters.laser.damage = 31;
     expected.fighters.laser.max_distance = ::ioj::PositiveFinite<float>::make(50000);
     expected.turrets.laser.damage = 23;
@@ -34,13 +33,13 @@ TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) 
 }
 
 TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
-    auto source{levels::authoring::tests::read_test_settings(DefinitionReader{}, R"(
-      (settings
-        :entity-definitions (entity-definitions
-          :capital-ship (capital-ship-definition :launch-point-pattern "launch_point_%d")
-          :turret (turret-definition :fire-point #(20 0 30)))
-        :entity-geometry (entity-geometry :fighter-launch-points (list
-          (launch-point :position #(100 200 300) :direction #(0 1 0))))))")};
+    auto source{levels::authoring::tests::read_test_settings(R"(
+      (copy-with base
+        (:entity-definitions
+          (:capital-ship (:launch-point-pattern "launch_point_%d"))
+          (:turret (:fire-point #(20 0 30))))
+        (:entity-geometry (:fighter-launch-points (list
+          (launch-point :position #(100 200 300) :direction #(0 1 0)))))))")};
     ASSERT_TRUE(source) << levels::format_diagnostics(source.error());
     ASSERT_TRUE(validate_settings(*source));
     LevelSimInitData data;
@@ -59,22 +58,13 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     EXPECT_EQ(data.column_launch_count, 6u);
 }
 
-TEST(SimulationSettingsReader, PreservesBaseFileCompatibilityAndLevelLogic) {
-    auto const root{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts"};
-    auto const base{
-        DefinitionReader{root}.read_settings_file(root / "Settings/level-defaults.scm")};
+TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {
+    auto const base{load_settings()};
     ASSERT_TRUE(base);
     EXPECT_EQ(base->fighters.speed, 4500);
     EXPECT_EQ(base->fighters.laser.damage, 10);
 
-    auto const base_values{
-        DefinitionReader{root}.read_settings_file(root / "Settings/level-defaults.scm")};
-    ASSERT_TRUE(base_values);
-    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization) -- Independent mutation snapshot.
-    auto const original{*base_values};
-    auto const level{ioj::levels::authoring::tests::read_test_level(
-        DefinitionReader{root},
-        R"(
+    auto const level{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'settings-logic :title "Settings and logic" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
                                :position #(0 0 0)))
@@ -82,60 +72,51 @@ TEST(SimulationSettingsReader, PreservesBaseFileCompatibilityAndLevelLogic) {
         :logic (logic
           (define delay (timer))
           (initially (start-timer delay 5))
-          (on :when (timer-elapsed delay) :do (win 'blue)))))",
-        R"((import "Settings/level-defaults.scm" game-settings))")};
+          (on :when (timer-elapsed delay) :do (win 'blue)))))")};
     ASSERT_TRUE(level) << level.error().front().message;
-    auto const logic{level->logic()};
+
     ASSERT_TRUE(validate_settings(level->settings()));
-    auto expected{*base_values};
+    auto expected{*base};
     expected.fighters.laser.damage = 77;
     EXPECT_PRED_FORMAT2(structurally_equal, expected, level->settings());
-    EXPECT_EQ(level->logic(), logic);
-
-    for (auto const field : {"", ":settings (settings)"}) {
-        SCOPED_TRACE(field);
-        auto const inherited{ioj::levels::authoring::tests::read_test_level(DefinitionReader{},
-                                                                            std::format(R"(
-          (level :id 'inherited :title "Inherited" :player 'player {}
+    EXPECT_EQ(level->logic().timer_count, 1);
+    EXPECT_EQ(level->logic().rules.size(), 1u);
+    auto const inherited{ioj::levels::authoring::tests::read_test_level(R"(
+          (level :id 'inherited :title "Inherited" :player 'player :settings game-settings
             :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
-                                   :position #(0 0 0)))))",
-                                                                                        field))};
-        ASSERT_TRUE(inherited) << levels::format_diagnostics(inherited.error());
-        EXPECT_PRED_FORMAT2(structurally_equal, settings::Settings{}, inherited->settings());
-    }
-    EXPECT_FALSE(ioj::levels::authoring::tests::read_test_level(DefinitionReader{},
-                                                                "(level :title \"Missing id\")"));
+                                   :position #(0 0 0)))))")};
+    ASSERT_TRUE(inherited) << levels::format_diagnostics(inherited.error());
+    EXPECT_PRED_FORMAT2(structurally_equal, *base, inherited->settings());
+    EXPECT_TRUE(inherited->logic().rules.empty());
     EXPECT_FALSE(ioj::levels::authoring::tests::read_test_settings(
-        DefinitionReader{},
-        "(settings :fighters (fighters :speed 1 :laser (laser :damage 'invalid)))"));
-    EXPECT_PRED_FORMAT2(structurally_equal, original, *base_values);
+        "(copy-with base (:fighters (:laser (:damage 'invalid))))"));
 }
 
 TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings) {
-    settings::Settings base;
+    auto base{load_settings().value()};
     base.fighters.speed = 7300.f;
     base.collision_grid.level_size = {80000.f, 60000.f, 40000.f};
     base.collision_grid.damage_per_overlap_detection = ioj::Positive<std::int32_t>{75};
     auto const original{base};
-    auto const level{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
+    auto const level{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'grid :title "Grid" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
                                :position #(0 0 0)))
         :settings (copy-with
-          (settings :fighters (fighters :speed 7300)
-            :collision-grid (collision-grid :level-size #(80000 60000 40000)
-                                           :damage-per-overlap-detection 75))
+          (copy-with game-settings (:fighters (:speed 7300))
+            (:collision-grid (:level-size #(80000 60000 40000))
+                             (:damage-per-overlap-detection 75)))
           (:collision-grid (:cell-size #(5000 5000 20000))))))")};
     ASSERT_TRUE(level) << levels::format_diagnostics(level.error());
     EXPECT_PRED_FORMAT2(structurally_equal, original, level->settings());
     EXPECT_PRED_FORMAT2(structurally_equal, original, base);
     ASSERT_TRUE(validate_settings(level->settings()));
 
-    auto const legacy{ioj::levels::authoring::tests::read_test_level(DefinitionReader{}, R"(
+    auto const legacy{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'grid :title "Grid" :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
                                :position #(0 0 0)))
-        :collision-grid (collision-grid :cell-size #(5000 5000 20000))))")};
+        :settings game-settings :collision-grid (record-ref game-settings :collision-grid)))")};
     ASSERT_FALSE(legacy);
     EXPECT_EQ(legacy.error().front().code, levels::DiagnosticCode::ScriptEvaluationFailed);
 }
@@ -148,25 +129,23 @@ TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationEr
     };
     using enum levels::DiagnosticCode;
     for (auto const& test :
-         {Case{"(settings :fighters (fighters :fire-point-distance 1))",
-               ScriptEvaluationFailed,
-               "$"},
-          Case{"(settings :fighters (fighters :speed 'fast))", InvalidType, "fighters.speed"},
-          Case{"(settings :fighters (fighters :speed 1e100))", InvalidNumber, "fighters.speed"},
-          Case{"(settings :fighters (fighters :health 1.5))", InvalidNumber, "fighters.health"},
-          Case{"(settings :fighters (fighters :health -1))", InvalidType, "fighters.health"},
-          Case{"(settings :collision-grid (collision-grid :damage-per-overlap-detection 0))",
+         {Case{
+              "(copy-with base (:fighters (:fire-point-distance 1)))", ScriptEvaluationFailed, "$"},
+          Case{"(copy-with base (:fighters (:speed 'fast)))", InvalidType, "fighters.speed"},
+          Case{"(copy-with base (:fighters (:speed 1e100)))", InvalidNumber, "fighters.speed"},
+          Case{"(copy-with base (:fighters (:health 1.5)))", InvalidNumber, "fighters.health"},
+          Case{"(copy-with base (:fighters (:health -1)))", InvalidType, "fighters.health"},
+          Case{"(copy-with base (:collision-grid (:damage-per-overlap-detection 0)))",
                InvalidNumber,
                "collision-grid.damage-per-overlap-detection"},
-          Case{"(settings :collision-grid (collision-grid :damage-per-overlap-detection -1))",
+          Case{"(copy-with base (:collision-grid (:damage-per-overlap-detection -1)))",
                InvalidNumber,
                "collision-grid.damage-per-overlap-detection"},
-          Case{"(settings :tick (tick :time-scale 0))", InvalidNumber, "tick.time-scale"},
-          Case{"(settings :tick (tick :tick-rate 0))", InvalidNumber, "tick.tick-rate"},
-          Case{"(settings :tick (tick :tick-rate -1))", InvalidNumber, "tick.tick-rate"}}) {
+          Case{"(copy-with base (:tick (:time-scale 0)))", InvalidNumber, "tick.time-scale"},
+          Case{"(copy-with base (:tick (:tick-rate 0)))", InvalidNumber, "tick.tick-rate"},
+          Case{"(copy-with base (:tick (:tick-rate -1)))", InvalidNumber, "tick.tick-rate"}}) {
         SCOPED_TRACE(test.source);
-        auto const source{
-            ioj::levels::authoring::tests::read_test_settings(DefinitionReader{}, test.source)};
+        auto const source{ioj::levels::authoring::tests::read_test_settings(test.source)};
         auto const resolved{source.and_then(sim::validate_settings)};
         ASSERT_FALSE(resolved);
         ASSERT_FALSE(resolved.error().empty());

@@ -3,7 +3,6 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/s7/reader.h>
-#include <ioj/settings/settings_values_writer.h>
 #include <ioj/testing/files.h>
 
 #include <gtest/gtest.h>
@@ -15,14 +14,14 @@ namespace ioj::levels::authoring::tests {
 namespace {
 template <typename T>
 auto decode_record(std::string_view source) -> T {
-    auto const ast{read_test_value(DefinitionReader{}, source).value()};
+    auto const ast{read_test_value(source).value()};
     return s7::read<T>(s7::Reader{ast}, ast.root, "record").value();
 }
 }
 
 TEST(SchemeRecords, NestedDataHasIndependentValueSemantics) {
     EXPECT_TRUE(decode_record<bool>(R"(
-      (let* ((original (settings)) (second (settings))
+      (let* ((original game-settings) (second (deep-copy game-settings))
              (argument (list (vector (string-copy "hello"))))
              (level-data (catalog :levels argument))
              (cloned (deep-copy level-data)))
@@ -38,8 +37,8 @@ TEST(SchemeRecords, NestedDataHasIndependentValueSemantics) {
 TEST(SchemeRecords, RecursiveOverridesEvaluateOnceInOrder) {
     EXPECT_TRUE(decode_record<bool>(R"(
       (let* ((count 0) (next (lambda () (set! count (+ count 1)) count))
-             (laser-value (laser :damage 42))
-             (source (settings))
+             (laser-value (copy-with (record-ref game-settings :fighters :laser) (:damage 42)))
+             (source game-settings)
              (result (copy-with (begin (next) source)
                        (:tick)
                        (:fighters (:speed (next)) (:laser laser-value))
@@ -58,17 +57,17 @@ TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
     for (auto source : {"(level :title \"Missing id\")",
                         "(catalog :levels #f :levels ())",
                         "(catalog :levels :none :levels ())",
-                        "(copy-with (settings) (:bad))",
-                        "(copy-with (settings) (:tick (:missing)))",
-                        "(copy-with (settings) (:tick) (:tick))",
-                        "(copy-with (settings) (:tick (:time-scale 1) 3))",
-                        "(copy-with (settings) (:tick 1 2))",
-                        "(copy-with (settings) :tick 2)",
-                        "(record-ref (laser) :damage :missing)",
-                        "(record-set! (laser) :other 1)",
+                        "(copy-with game-settings (:bad))",
+                        "(copy-with game-settings (:tick (:missing)))",
+                        "(copy-with game-settings (:tick) (:tick))",
+                        "(copy-with game-settings (:tick (:time-scale 1) 3))",
+                        "(copy-with game-settings (:tick 1 2))",
+                        "(copy-with game-settings :tick 2)",
+                        "(record-ref (record-ref game-settings :fighters :laser) :damage :missing)",
+                        "(record-set! (record-ref game-settings :fighters :laser) :other 1)",
                         "(let ((v (vector 0))) (vector-set! v 0 v) (deep-copy v))",
                         "(deep-copy (lambda () 1))"}) {
-        EXPECT_FALSE(read_test_value(DefinitionReader{}, source)) << source;
+        EXPECT_FALSE(read_test_value(source)) << source;
     }
 }
 
@@ -96,8 +95,8 @@ TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) 
       (let* ((position (vector 1 2 3))
              (entity-value (entity :position position :team 'blue :archetype 'fighter))
              (items (list entity-value))
-             (first (level :entities items :title "Example" :id 'example))
-             (second (level :id 'second :title "Second")))
+             (first (level :settings game-settings :entities items :title "Example" :id 'example))
+             (second (level :settings game-settings :id 'second :title "Second")))
         (record-set! second :entities (record-ref first :entities))
         (vector-set! position 0 42)
         (record-set! entity-value :team 'red)
@@ -121,7 +120,8 @@ TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
     std::filesystem::create_directories(directory);
     auto const scene{directory / "editor-config.scm"};
     ASSERT_TRUE(testing::write_files({{scene, source}}));
-    auto const ast{DefinitionReader{directory}.read_script_file(scene, "scene")};
+    s7::S7Sources sources;
+    auto const ast{DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, scene, "scene")};
     ASSERT_TRUE(ast) << format_diagnostics(ast.error());
     auto const decoded{read_level_input(*ast, ast->root)};
     ASSERT_TRUE(decoded);
@@ -135,43 +135,49 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
         std::filesystem::temp_directory_path() /
         std::format("ioj-level-{}", std::chrono::steady_clock::now().time_since_epoch().count())};
     std::filesystem::create_directories(directory / "Example");
-    std::filesystem::create_directories(directory / "Settings");
+    copy_script_modules(directory);
     auto const entry{directory / "Example/Example.scm"};
     auto const scene{directory / "Example/editor-config.scm"};
-    auto const defaults{directory / "Settings/level-defaults.scm"};
     auto const source{emit_editable_level_source("Example/editor-config.scm")};
-    ASSERT_TRUE(testing::write_files(
-        {{entry, source},
-         {scene, R"(
-      (export scene) (define scene (level :id 'example :title "Example"
-        :camera (camera :look-at '(ship) :distance 500 :offset-direction #(0 0 1))
-        :entities (list (entity :id 'ship :archetype 'capital-ship :team 'blue :position #(0 0 0))))))"},
-         {defaults, "(export game-settings) (define game-settings (settings))"}}));
+    EXPECT_EQ(source,
+              "(import \"Example/editor-config.scm\" (scene level-definition))\n(export "
+              "level-definition)\n");
+    LevelInput input{};
+    input.id = LevelId{"example"};
+    input.title = "Example";
+    input.player = EntityId{"ship"};
+    input.entities.push_back(
+        {.id = input.player, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});
+    ASSERT_TRUE(testing::write_files({{entry, source}, {scene, emit_editor_level_source(input)}}));
     DefinitionReader reader{directory};
-    auto const first{reader.read_level_file(entry)};
+    auto const first{load_level(reader, entry)};
     ASSERT_TRUE(first) << format_diagnostics(first.error());
-    EXPECT_TRUE(s7::equivalent(first->settings(), settings::Settings{}));
-    auto edited{source};
-    auto const branch{edited.find("(:laser)")};
-    ASSERT_NE(branch, std::string::npos);
-    edited.erase(branch, 8);
-    ASSERT_TRUE(testing::write_files({{entry, edited}}));
-    auto const pruned{reader.read_level_file(entry)};
-    ASSERT_TRUE(pruned) << format_diagnostics(pruned.error());
-    EXPECT_TRUE(s7::equivalent(pruned->settings(), first->settings()));
-    edited.insert(branch, "(:laser (:damage 77))");
-    ASSERT_TRUE(testing::write_files({{entry, edited}, {defaults, R"(
-      (export game-settings) (define game-settings (copy-with (settings) (:fighters (:health 99)))))"}}));
-    auto const next{reader.read_level_file(entry)};
+    EXPECT_EQ(first->settings().fighters.speed, 4500);
+
+    auto const defaults{directory / "Settings/level-defaults.scm"};
+    std::filesystem::rename(defaults, directory / "Settings/original.scm");
+    ASSERT_TRUE(testing::write_files({{entry, R"(
+      (import "Example/editor-config.scm" scene)
+      (import "Libraries/records.scm" copy-with)
+      (export level-definition)
+      (define level-definition (copy-with scene (:settings (:fighters (:speed 7300))))))"},
+                                      {defaults, R"(
+      (import "Settings/original.scm" (game-settings base))
+      (import "Libraries/records.scm" copy-with)
+      (export game-settings)
+      (define game-settings (copy-with base (:fighters (:health 99)))))"}}));
+    auto const next{load_level(reader, entry)};
     ASSERT_TRUE(next) << format_diagnostics(next.error());
-    EXPECT_EQ(next->settings().player_ship.laser.damage, 77);
+    EXPECT_EQ(next->settings().fighters.speed, 7300);
     EXPECT_EQ(next->settings().fighters.health.ref().value(), 99);
 
-    auto const original{read_test_level(reader, "original-scene", R"(
+    auto const original{load_level(reader,
+                                   ModuleFixture{"level-definition", "original-scene", R"(
       (import "Example/Example.scm" (level-definition edited-level))
-      (import "Example/editor-config.scm" (scene original-scene)))")};
+      (import "Example/editor-config.scm" (scene original-scene)))"}
+                                       .path())};
     ASSERT_TRUE(original) << format_diagnostics(original.error());
-    EXPECT_TRUE(s7::equivalent(original->settings(), settings::Settings{}));
+    EXPECT_EQ(original->settings().fighters.speed, 4500);
     std::filesystem::remove_all(directory);
 }
 }
