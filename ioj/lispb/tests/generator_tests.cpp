@@ -43,16 +43,25 @@ auto generated_target(std::vector<GeneratedFile> files,
                       std::filesystem::path const& project_root,
                       std::filesystem::path const& output_root) -> CompiledTarget {
     format_files(files, project_root);
-    CompiledTarget target;
+
+    std::map<std::string, std::string> entry_registries{};
+    entry_registries.emplace("fixture", "");
+
+    CompiledTarget target{
+        .publication =
+            {
+                .path_base = project_root,
+                .output_root = output_root,
+                .entry = "fixture",
+                .entry_registries = std::move(entry_registries),
+            },
+    };
+
     for (auto const& file : files) {
         target.compilation.add_text(file.path, file.content);
         target.compilation.owners.push_back(file.path.generic_string());
     }
 
-    target.publication.path_base = project_root;
-    target.publication.output_root = output_root;
-    target.publication.entry = "fixture";
-    target.publication.entry_registries.emplace("fixture", "");
     return target;
 }
 
