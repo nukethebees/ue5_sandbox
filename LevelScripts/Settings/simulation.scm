@@ -1,3 +1,5 @@
+(import "Libraries/constructors.scm" entity-limits mines explosion missiles tick player-ship laser
+  laser-projectiles capital-ships fighters attack-distance-band turrets collision-grid)
 (export default-entity-limits default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid default-mines default-missiles)
 
 (import "Libraries/units.scm" q Hz m/s m/s^2 deg/s s deg km ms m)
@@ -70,6 +72,8 @@
   (fighters
     :max-live-auto-spawned-fighters 2000
     :fire-dot-product-threshold 0.95
+    :attack-distance-band (attack-distance-band
+      :minimum-ratio 0.4 :desired-ratio 0.5 :maximum-ratio 0.6)
     :speed (q 45 m/s)
     :turn-speed-unitless 1
     :avoidance-clear-update-frequency (q 2 Hz)

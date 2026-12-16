@@ -1,3 +1,4 @@
+(import "Libraries/constructors.scm" settings)
 (export game-settings)
 
 (import "Settings/simulation.scm"

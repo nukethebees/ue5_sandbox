@@ -1,5 +1,7 @@
+(import "Libraries/constructors.scm" (entity-geometry make-entity-geometry) mesh-bounds
+  attachment-transform)
 (export entity-geometry)
-(define entity-geometry (entity-geometry
+(define entity-geometry (make-entity-geometry
   :player-ship (mesh-bounds
     :centre (float-vector
       -96.9977035522461

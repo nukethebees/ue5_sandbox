@@ -1,3 +1,5 @@
+(import "Libraries/constructors.scm" level camera entity)
+(import "Libraries/records.scm" copy-with)
 (import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
 

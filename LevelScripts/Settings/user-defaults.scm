@@ -1,3 +1,4 @@
+(import "Libraries/constructors.scm" user-settings video-settings audio-settings)
 (export preferences)
 (import "Settings/default-controls.scm" default-controls)
 

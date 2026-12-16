@@ -1,3 +1,10 @@
+(import "Libraries/constructors.scm" hud explosion-effect presentation team-colours aiming-cursor
+  collision-visualization gpu-sparks player-ship-presentation space-dust
+  laser-projectiles-presentation impact-sparks spark-range turrets-presentation
+  fighters-presentation capital-ships-presentation entity-overlay soft-target starfield generation
+  star galactic-band stellar-cluster dust-lane bright-star twinkle galactic-haze galactic-core
+  nebular-knot)
+(import "Libraries/records.scm" copy-with colour)
 (export default-hud default-presentation default-starfield)
 
 (import "Libraries/units.scm" q ms m km m/s^2 cm m/s s)
@@ -6,6 +13,20 @@
   (hud
     :player-status-update-period (q 250 ms)
     :entity-count-update-period (q 250 ms)))
+
+(define default-explosion
+  (explosion-effect
+    :radius (q 24 m)
+    :duration (q 800 ms)
+    :colour #(0.18116424 0.65140564 1)
+    :intensity 20
+    :outer-wave-multiplier 1
+    :glare-strength 0.2
+    :inner-size-multiplier 1
+    :inner-expansion-speed 1))
+
+(define capital-explosion
+  (copy-with default-explosion (:inner-size-multiplier 2) (:outer-wave-multiplier 2)))
 
 (define default-presentation
   (presentation
@@ -32,6 +53,7 @@
     :player-ship (player-ship-presentation
       :engine-colour (colour "#0000FF")
       :space-dust (space-dust
+        :enabled #t
         :particle-count 96
         :random-seed 1337
         :volume-dimensions (vector (q 160 m) (q 120 m) (q 80 m))
@@ -46,10 +68,9 @@
         :maximum-streak-pixels 24
         :volume-edge-fade-fraction 0.15)
       :boost-effect-colour-intensity 75
-      :death-explosion (explosion-effect :radius (q 25 m) :duration (q 1.2 s) :colour #(0.18116424 0.65140564 1)
-                                 :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
-    :mine-explosion (explosion-effect :radius (q 50 m) :duration (q 1 s))
-    :missile-explosion (explosion-effect :radius (q 30 m) :duration (q 800 ms))
+      :death-explosion (copy-with default-explosion (:radius (q 25 m)) (:duration (q 1.2 s))))
+    :mine-explosion (copy-with default-explosion (:radius (q 50 m)) (:duration (q 1 s)))
+    :missile-explosion (copy-with default-explosion (:radius (q 30 m)))
     :laser-projectiles (laser-projectiles-presentation
       :impact-sparks (impact-sparks
         :count 16
@@ -63,21 +84,17 @@
       :max-cull-distance (q 500 m))
     :turrets (turrets-presentation
       :debug-status-text-offset (vector 0 0 (q 5 m))
-      :death-explosion (explosion-effect :radius (q 20 m) :duration (q 1 s) :colour #(0.18116424 0.65140564 1)
-                               :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+      :death-explosion (copy-with default-explosion (:radius (q 20 m)) (:duration (q 1 s))))
     :fighters (fighters-presentation
-      :death-explosion (explosion-effect :radius (q 24 m) :duration (q 800 ms) :colour #(0.18116424 0.65140564 1)
-                               :intensity 20 :outer-wave-multiplier 1 :glare-strength 0.2))
+      :death-explosion default-explosion)
     :capital-ships (capital-ships-presentation
       :n-small-explosions 18
       :time-between-explosions (/ (q 500 ms) 17)
       :large-explosion-delay (q 150 ms)
-      :small-death-explosion (explosion-effect :radius (q 16 m) :duration (q 450 ms) :colour #(0.18116424 0.65140564 1)
-                                     :inner-size-multiplier 2 :inner-expansion-speed 1
-                                     :intensity 20 :outer-wave-multiplier 2 :glare-strength 0.12)
-      :main-death-explosion (explosion-effect :radius (q 240 m) :duration (q 10 s) :colour #(0.18116424 0.65140564 1)
-                                    :inner-size-multiplier 2 :inner-expansion-speed 1
-                                    :intensity 20 :outer-wave-multiplier 2 :glare-strength 1))
+      :small-death-explosion (copy-with capital-explosion
+        (:radius (q 16 m)) (:duration (q 450 ms)) (:glare-strength 0.12))
+      :main-death-explosion (copy-with capital-explosion
+        (:radius (q 240 m)) (:duration (q 10 s)) (:glare-strength 1)))
     :entity-overlay (entity-overlay
       :background-colour (colour "#272727D9")
       :fill-colour (colour "#59ED7C")

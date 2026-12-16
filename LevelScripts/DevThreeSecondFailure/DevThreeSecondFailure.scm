@@ -1,9 +1,10 @@
+(import "Libraries/constructors.scm" level entity)
+(import "Libraries/logic.scm" logic win-race entity-kills-reached any-of destroy-any level-delay)
 (import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
 
 (import "Libraries/units.scm" q s)
 
-(import "Libraries/logic.scm" destroy-any level-delay win-race)
 (define level-definition
   (level :settings game-settings
     :id 'dev-three-second-failure

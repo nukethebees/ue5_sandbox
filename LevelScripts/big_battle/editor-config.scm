@@ -1,8 +1,11 @@
+(import "Libraries/constructors.scm" level entity)
+(import "Settings/level-defaults.scm" game-settings)
 (export scene)
 (define scene (level
   :id 'big-battle
   :title "big_battle"
   :description ""
+  :settings game-settings
   :player 'bp-testspaceship
   :static-collision (list)
   :entities (list

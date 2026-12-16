@@ -1,8 +1,11 @@
+(import "Libraries/constructors.scm" level world-aabb entity)
+(import "Settings/level-defaults.scm" game-settings)
 (export scene)
 (define scene (level
   :id 'defend-capital
   :title "defend_capital"
   :description ""
+  :settings game-settings
   :player 'playership
   :static-collision (list
     (world-aabb

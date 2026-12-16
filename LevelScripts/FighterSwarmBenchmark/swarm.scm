@@ -1,3 +1,5 @@
+(import "Libraries/constructors.scm" entity camera level)
+(import "Libraries/records.scm" copy-with)
 (import "Libraries/formations.scm" entities-at positions-in-grid)
 (import "Libraries/units.scm" q km m)
 (import "Settings/level-defaults.scm" game-settings)

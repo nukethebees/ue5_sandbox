@@ -1,3 +1,4 @@
+(import "Libraries/constructors.scm" application observer)
 (export app-settings)
 
 (import "Libraries/units.scm" q m/s)

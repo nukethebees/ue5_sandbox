@@ -1,3 +1,4 @@
+(import "Libraries/constructors.scm" entity)
 (export entities-at positions-in-grid)
 
 (define (entities-at archetype team rotation positions)

@@ -1,15 +1,16 @@
+(import "Libraries/records.scm" copy-with)
+(import "Libraries/logic.scm" logic entity-destroyed on change-points)
 (export level-definition)
 
 (import "Libraries/units.scm" q km)
 
 (import "big_battle/editor-config.scm" scene)
-(import "Settings/level-defaults.scm" game-settings)
 
 (define level-definition
   (copy-with scene
-    (:settings (copy-with game-settings
+    (:settings
       (:collision-grid
-        (:level-size (vector (q 50 km) (q 50 km) (q 5 km))))))
+        (:level-size (vector (q 50 km) (q 50 km) (q 5 km)))))
     (:logic (logic
       (define blue-flagship-destroyed
         (entity-destroyed 'capitalship-blue-0))

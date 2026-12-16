@@ -1,3 +1,4 @@
+(import "Libraries/constructors.scm" entity level camera)
 (import "Settings/level-defaults.scm" game-settings)
 (export benchmark-fleet-level)
 

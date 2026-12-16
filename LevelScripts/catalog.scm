@@ -1,7 +1,8 @@
+(import "Libraries/constructors.scm" (catalog make-catalog))
 (export catalog)
 
 (define catalog
-  (catalog
+  (make-catalog
     :levels '(
       "Batch_benchmark/Batch_benchmark.scm"
       "big_battle/big_battle.scm"
