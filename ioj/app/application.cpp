@@ -212,9 +212,7 @@ auto Application::run_application_session(CliArgs const& args,
     }
     timings.mark("Consume initial engine replies");
     if (work_.order.empty()) {
-        if (args.command != CliCommand::MainMenu) {
-            menu_.open(MenuScreen::Closed);
-        }
+        menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
         if (auto result{start_presentation()}; !result) {
             return result;
         }
@@ -229,10 +227,7 @@ auto Application::run_application_session(CliArgs const& args,
                 return result;
             }
         }
-        if (work_.order.empty()) {
-            if (args.command == CliCommand::MainMenu) {
-                return run_main_menu(incoming, previous_input);
-            }
+        if (work_.order.empty() && args.command != CliCommand::MainMenu) {
             if (auto result{queue_direct_launch(args)}; !result) {
                 return result;
             }
@@ -240,7 +235,15 @@ auto Application::run_application_session(CliArgs const& args,
     }
 
     std::size_t next_work{};
-    while (next_work < work_.order.size()) {
+    while (next_work < work_.order.size() || menu_.presentation().screen == MenuScreen::Main) {
+        if (next_work == work_.order.size()) {
+            work_.finish_batch();
+            next_work = 0;
+            if (auto result{run_main_menu(incoming, previous_input)}; !result) {
+                return result;
+            }
+        }
+
         auto const item{work_.order[next_work++]};
         if (auto result{check_probe_transition(item)}; !result) {
             return result;
@@ -274,8 +277,7 @@ auto Application::run_application_session(CliArgs const& args,
             case LoopControl::ReturnToMainMenu:
                 if (next_work == work_.order.size() &&
                     settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
-                    work_.finish_batch();
-                    return run_main_menu(incoming, previous_input);
+                    menu_.open(MenuScreen::Main);
                 }
                 break;
             case LoopControl::Quit:
@@ -294,7 +296,6 @@ auto Application::run_application_session(CliArgs const& args,
 auto Application::run_main_menu(host::UnrealMessages& incoming,
                                 std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
-    menu_.open(MenuScreen::Main);
     while (work_.order.empty()) {
         if (auto result{process_input(previous_input)}; !result) {
             return result;

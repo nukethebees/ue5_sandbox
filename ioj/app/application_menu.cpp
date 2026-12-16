@@ -123,13 +123,6 @@ void Application::open_menu_page(MainMenuItem page) {
         return;
     }
 
-    if (page == MainMenuItem::Video) {
-        if (auto result{window_.refresh_resolutions()}; !result) {
-            show_error(ApplicationError::SynchronizeViewport, std::move(result.error()));
-            return;
-        }
-    }
-
     menu_.select_page(page);
 }
 void Application::resume_from_pause(ActiveLevel& level) {
