@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <stdexcept>
 
 namespace lispb {
 namespace {
@@ -54,6 +55,30 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
 }
 
+TEST(Compiler, RejectsUnknownDocumentationRootDuringGeneration) {
+    test_support::TemporaryProject files{"compiler", "unknown-root"};
+    files.write("project.lispb", R"(
+        (lispb-project :language-version 2 :project-root "."
+          (module test "values.lispb" :artifact ("REFERENCE.md" (missing))))
+    )");
+    files.write("values.lispb", R"(
+        (schema values :header "Values.h" (record Value (projections (cpp))))
+    )");
+
+    Compiler compiler;
+    auto const project{load_project(compiler.sources(), files.path("project.lispb"))};
+    auto const target{*project.find_module("test")};
+    compiler.analyze(project, target);
+    compiler.lower();
+
+    try {
+        compiler.generate(project, target);
+        FAIL() << "Expected generation to reject the unknown documentation root";
+    } catch (std::invalid_argument const& error) {
+        EXPECT_STREQ(error.what(), "Unknown documentation root: missing");
+    }
+}
+
 TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     test_support::TemporaryProject files{"compiler", "mixed"};
     files.write("macros.lispb", "(defmacro keep (value) value) (export keep)");
@@ -76,17 +101,17 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     auto const target{*project.find_module("mixed")};
     EXPECT_THROW(compiler.lower(), std::logic_error);
     auto& output{compiler.analyze(project, target)};
-    EXPECT_THROW(compiler.generate(), std::logic_error);
+    EXPECT_THROW(compiler.generate(project, target), std::logic_error);
     EXPECT_TRUE(output.compilation.artifacts.empty());
     compiler.lower();
     EXPECT_TRUE(output.compilation.artifacts.empty());
-    compiler.generate();
+    compiler.generate(project, target);
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     publish(output.compilation, output.publication);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
     EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
     compiler.lower();
-    compiler.generate();
+    compiler.generate(project, target);
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(compare_artifacts(output.compilation, output.publication).status,
               ArtifactStatus::current);
