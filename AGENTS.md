@@ -31,9 +31,10 @@ changes. Persistent non-owning dependencies require explicit approval.
   validation once for the whole task, never per commit. Format and commit generated changes
   together. Rebuild or rerun checks only as needed to verify fixes.
 * Run one simple shell command per invocation. 
-* Report lines added, deleted and net change for the full task diff in three categories.
-  Use handwritten non-test, generated non-test and tests. Count each line once.
-  Tests include handwritten and generated tests, fixtures, test helpers and test-only build files.
+* Report lines added, deleted and net change for the full task diff, including an overall total.
+  Break down handwritten and generated non-test changes separately by language.
+  Report all tests together, including handwritten and generated tests, fixtures, test helpers
+  and test-only build files. Count each changed line once.
 * Answer maintainer questions and any issues concisely in a task's final response.
 * Don't commit test code with non-test code
 
