@@ -603,6 +603,7 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
                                              : schema::EnumSignedness::unsigned_;
     }
 
+    records.s7_tag[record_index] = optional_text_id(fields, P::s7_tag);
     records.enum_array[record_index] = boolean_or(fields, P::enum_array);
     records.native_api[record_index] = boolean_or(fields, P::native_api);
     records.helpers[record_index] = declarations.range(helpers);

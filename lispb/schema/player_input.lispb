@@ -392,6 +392,7 @@
   :header-include "ioj/input/logical/flight_mapping.h"
   :namespace ioj
   (enum FlightMapping @ioj_uint8
+    :s7-tag "flight-bindings"
     :enum-array true
     :native-api true
     :helpers (traits to-serialized-string)

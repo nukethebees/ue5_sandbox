@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <span>
+#include <string>
 #include <vector>
 namespace lispb {
 struct CompilerStorage;
@@ -16,6 +17,7 @@ class TypeGraph;
 }
 namespace lispb::cpp {
 class CppIR;
+auto scheme_constructors(schema::TypeGraph const& graph) -> std::string;
 auto lower_schema_module(CppIR& ir,
                          Manifest& manifest,
                          schema::TypeGraph const& graph,

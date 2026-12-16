@@ -178,8 +178,10 @@
     (member unlock @input_unlocks :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (member player @input_entity_id :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
     (member camera @input_camera :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
-    (member settings @input_settings :initializer #cpp{}cpp# :s7-default #s7{(settings)}s7#)
-    (member logic @input_logic :initializer #cpp{}cpp# :s7-default #s7{(logic)}s7#)
+    (member settings @input_settings :initializer #cpp{}cpp# :required true)
+    (member logic @input_logic
+      :initializer #cpp{}cpp#
+      :s7-default #s7{(ioj-logic-record () () 0 () () ())}s7#)
     (member static_collision @static_collision_boxes :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (member mines @input_mines :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (member minefields @input_minefields :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
@@ -192,10 +194,7 @@
     (member campaigns @catalog_paths :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (projections (cpp))))
 
-(schema s7_constructors
-  :header "ioj/s7/data/include/ioj/s7/record_constructors.h"
-  :namespace ioj::s7
-  :s7-constructors true)
+(schema s7_constructors :header "LevelScripts/Libraries/constructors.scm" :s7-constructors true)
 
 (export logic_payloads positional_inputs entity_spawn_definition mine_placements level_inputs
   s7_constructors)

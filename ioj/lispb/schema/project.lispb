@@ -230,7 +230,7 @@
       (s7_name "s7-name" (schema_record_member_properties))
       (s7_positional "s7-positional" (schema_record_properties))
       (s7_reader_includes "s7-reader-includes" (schema_record_properties))
-      (s7_tag "s7-tag" (schema_record_properties))
+      (s7_tag "s7-tag" (schema_record_properties schema_enum_properties))
       (sentinel "sentinel" (schema_enumerator_properties schema_integer_code_properties))
       (serialized_name "serialized-name" (schema_enumerator_properties))
       (source "source"

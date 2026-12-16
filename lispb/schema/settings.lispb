@@ -96,7 +96,7 @@
     :generate-s7-reader true
     :s7-tag "application"
     (member flags @ApplicationFlags :inline-members true :initializer #cpp{}cpp#)
-    (member observer @ObserverSettings :initializer #cpp{}cpp# :s7-default #s7{(observer)}s7#)
+    (member observer @ObserverSettings :initializer #cpp{}cpp# :required true)
     (projections (cpp))))
 
 (schema video_settings

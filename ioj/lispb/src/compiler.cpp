@@ -316,10 +316,10 @@ void Compiler::lower() {
     lowered_.clear();
     auto const count{manifest_.modules.size()};
     for (std::size_t owner{}; owner < count; ++owner) {
+        auto const module{manifest_.modules[owner]};
         auto const first{files_.size()};
         files_.append_range(lispb::cpp::schema_files(
-            cpp_,
-            lispb::cpp::lower_schema_module(cpp_, manifest_, types_, manifest_.modules[owner])));
+            cpp_, lispb::cpp::lower_schema_module(cpp_, manifest_, types_, module)));
         for (auto index{first}; index < files_.size(); ++index) {
             lowered_.push_back({index, owner});
         }
@@ -339,6 +339,18 @@ auto Compiler::generate() -> CompiledTarget& {
         auto& file{rendered[artifact.index]};
         compilation.add_text(std::move(file.path), std::move(file.content));
         compilation.owners.push_back(module_owners_[artifact.declaration]);
+    }
+    auto const& schemas{manifest_.declarations.normal_modules};
+    auto const count{manifest_.modules.size()};
+    for (std::size_t owner{}; owner < count; ++owner) {
+        auto const module{manifest_.modules[owner]};
+        if (module.kind() == LanguageKeyword::schema_module &&
+            schemas.s7_constructors[schemas.index(module)]) {
+            auto const settings{schemas.settings[schemas.index(module)]};
+            auto const path{manifest_.declarations.module_settings_store.header[settings]};
+            compilation.add_text(storage_.strings.view(path), cpp::scheme_constructors(types_));
+            compilation.owners.push_back(module_owners_[owner]);
+        }
     }
     if (!documentation_path_.empty()) {
         compilation.add_text(documentation_path_, scheme_reference(types_, documentation_records_));

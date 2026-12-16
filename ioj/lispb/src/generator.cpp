@@ -14,7 +14,6 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/modules.h>
@@ -174,64 +173,97 @@ class ModuleLowering : public CppIRBuilder {
         }
         return {.header_prefix = prefix.build(), .header = decls.build()};
     }
-    auto lower_s7_constructors(detail::LoweringContext& ctx) -> detail::DeclarationEmission {
-        auto const& records{ctx.declarations.records};
-        std::map<std::string, schema::TypeId> tags;
-        std::set<std::string> functions{
-            "copy-with", "record-ref", "record-set!", "deep-copy", "import", "export"};
-        for (auto const type : ctx.semantic.types()) {
-            auto const record{ctx.semantic.source_declaration(type)};
-            if (!record.value || record.kind() != LanguageKeyword::record ||
-                !records.s7_tag[record]) {
-                continue;
-            }
-            auto const tag{ctx.text(*records.s7_tag[record])};
-            if (tag.empty() ||
-                tag.find_first_not_of(
-                    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_?!") !=
-                    std::string::npos ||
-                (tag.front() >= '0' && tag.front() <= '9')) {
-                throw std::invalid_argument{std::format("Invalid S7 constructor tag '{}'", tag)};
-            }
-            if (!tags.emplace(tag, type).second) {
-                throw std::invalid_argument{std::format("Duplicate S7 record tag '{}'", tag)};
-            }
-            if (records.s7_constructor[record]) {
-                if (!functions.insert(tag).second) {
-                    throw std::invalid_argument{
-                        std::format("Duplicate S7 record function '{}'", tag)};
-                }
+};
+
+} // namespace
+
+auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
+    auto const& store{graph.declarations()};
+    auto const& records{store.records};
+    auto const& enums{store.enums};
+    auto const text{[&](StringId id) { return std::string{graph.strings().view(id)}; }};
+    std::map<std::string, schema::TypeId> tags;
+    std::set<std::string> functions{"ioj-constructor",
+                                    "ioj-logic-record",
+                                    "copy-with",
+                                    "record-ref",
+                                    "record-set!",
+                                    "deep-copy",
+                                    "import",
+                                    "export"};
+    for (auto const type : graph.types()) {
+        auto const record{graph.source_declaration(type)};
+        if (!record.value) {
+            continue;
+        }
+        auto const is_enum{record.kind() == LanguageKeyword::enum_};
+        if (!is_enum && record.kind() != LanguageKeyword::record) {
+            continue;
+        }
+        auto const name{is_enum ? enums.s7_tag[record] : records.s7_tag[record]};
+        if (!name) {
+            continue;
+        }
+        auto const tag{text(*name)};
+        if (tag.empty() ||
+            tag.find_first_not_of(
+                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_?!") !=
+                std::string::npos ||
+            (tag.front() >= '0' && tag.front() <= '9')) {
+            throw std::invalid_argument{std::format("Invalid S7 constructor tag '{}'", tag)};
+        }
+        if (!tags.emplace(tag, type).second) {
+            throw std::invalid_argument{std::format("Duplicate S7 record tag '{}'", tag)};
+        }
+        if (is_enum || records.s7_constructor[record]) {
+            if (!functions.insert(tag).second) {
+                throw std::invalid_argument{std::format("Duplicate S7 record function '{}'", tag)};
             }
         }
-        std::string source;
-        auto const& members{ctx.declarations.child_occurrences};
-        for (auto const& [tag, type] : tags) {
-            auto const record{ctx.semantic.source_declaration(type)};
-            std::string fields;
-            std::string defaults;
-            bool has_defaults{};
-            for (auto const path :
-                 schema::record_fields(ctx.semantic, ctx.semantic.module(type), record)) {
+    }
+    std::string exports;
+    std::string source;
+    auto const& members{store.child_occurrences};
+    for (auto const& [tag, type] : tags) {
+        auto const record{graph.source_declaration(type)};
+        std::string fields;
+        std::string defaults;
+        bool has_defaults{};
+        auto const is_enum{record.kind() == LanguageKeyword::enum_};
+        if (is_enum) {
+            for (auto const value : store.items(enums.values[record])) {
+                auto const key{text(store.enumerators.serialized_name[value].value_or(
+                    store.enumerators.name[value]))};
+                if (key.empty() ||
+                    key.find_first_not_of(
+                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
+                        std::string::npos) {
+                    throw std::invalid_argument{std::format("Invalid S7 field name '{}'", key)};
+                }
+                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+            }
+        } else {
+            for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
                 auto const field{path.member};
                 auto const& options{members.s7[field]};
                 if (options.flags.exclude()) {
                     continue;
                 }
 
-                auto key{ctx.text(options.name.value ? options.name : members.name[field])};
+                auto key{text(options.name.value ? options.name : members.name[field])};
                 if (!options.name.value) {
                     std::ranges::replace(key, '_', '-');
                 }
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
                 auto const value{options.default_expression};
-                auto const& payloads{ctx.declarations.initializers};
+                auto const& payloads{store.initializers};
                 std::string expression;
                 switch (value.kind) {
                     case InitializerKind::absent:
                         defaults += " #f";
                         continue;
                     case InitializerKind::target:
-                        expression = ctx.text(payloads.texts[value.index]);
+                        expression = text(payloads.texts[value.index]);
                         break;
                     case InitializerKind::integer:
                         expression = lispb::to_string(payloads.integers[value.index]);
@@ -248,7 +280,7 @@ class ModuleLowering : public CppIRBuilder {
                         break;
                     case InitializerKind::string:
                         expression = "\"";
-                        for (auto const c : ctx.text(payloads.texts[value.index])) {
+                        for (auto const c : text(payloads.texts[value.index])) {
                             if (c == '"' || c == '\\') {
                                 expression += '\\';
                             }
@@ -260,31 +292,25 @@ class ModuleLowering : public CppIRBuilder {
                 has_defaults = true;
                 defaults += std::format(" (lambda () {})", expression);
             }
-            auto const constructor{
-                std::format("(ioj-constructor :{} #({}) {}{})",
-                            tag,
-                            fields,
-                            records.s7_positional[record] ? "#t" : "#f",
-                            has_defaults ? std::format(" (vector{})", defaults) : "")};
-            source += records.s7_constructor[record]
-                        ? std::format("(define {} {})\n", tag, constructor)
-                        : constructor + "\n";
         }
-        auto body{node_list()};
-        body.add(return_stmt(ctx.ir.raw_string_literal(source)));
-        FunctionDefinition const function{
-            .name = this->name("s7_record_constructors"),
-            .return_type = std_types().string_view,
-            .return_syntax = ReturnSyntax::trailing,
-            .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
-            .flags = FunctionDefinition::constexpr_header_definition};
-        auto decls{node_list()};
-        decls.add(header_function(add_function(function)));
-        return {.header = decls.build()};
+        auto const constructor{
+            std::format("(ioj-constructor :{} #({}) {}{})",
+                        tag,
+                        fields,
+                        !is_enum && records.s7_positional[record] ? "#t" : "#f",
+                        has_defaults ? std::format(" (vector{})", defaults) : "")};
+        if (is_enum || records.s7_constructor[record]) {
+            exports += " " + tag;
+            source += std::format("(define {} {})\n", tag, constructor);
+        } else {
+            source += constructor + "\n";
+        }
     }
-};
-
-} // namespace
+    return ";; Generated by LispB. Do not edit.\n"
+           "(import \"Libraries/records.scm\" ioj-constructor ioj-logic-record)\n\n"
+           "(export" +
+           exports + ")\n\n" + source;
+}
 
 auto lower_schema_module(CppIR& ir,
                          Manifest& manifest,
@@ -299,7 +325,11 @@ auto lower_schema_module(CppIR& ir,
     switch (module.kind()) {
         case lispb::LanguageKeyword::schema_module: {
 
-            auto const settings{store.normal_modules.settings[store.normal_modules.index(module)]};
+            auto const index{store.normal_modules.index(module)};
+            if (store.normal_modules.s7_constructors[index]) {
+                return {};
+            }
+            auto const settings{store.normal_modules.settings[index]};
             auto const decls{store.expanded_declarations(module)};
             std::vector<detail::DeclarationEmission> emissions;
             emissions.reserve(decls.size() + 1);
@@ -353,9 +383,6 @@ auto lower_schema_module(CppIR& ir,
                             std::unreachable();
                     }
                 }());
-            }
-            if (store.normal_modules.s7_constructors[store.normal_modules.index(module)]) {
-                emissions.push_back(emitter.lower_s7_constructors(ctx));
             }
             auto lowered{detail::assemble_module(ctx, settings, emissions)};
             result.insert(result.end(),

@@ -19,6 +19,7 @@ auto EnumSchemas::append() -> DeclarationHandle {
     cpp_projection.push_back({});
     name.push_back({});
     description.push_back({});
+    s7_tag.push_back({});
     underlying_type.push_back({});
     values.push_back({});
     declared_values.push_back({});
@@ -38,6 +39,7 @@ void EnumSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
                                  name,
                                  description,
+                                 s7_tag,
                                  underlying_type,
                                  values,
                                  declared_values,
