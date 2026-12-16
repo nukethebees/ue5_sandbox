@@ -43,7 +43,7 @@ Both builders use the same wing layout. `grid` builds a list of positions and ma
 
 Use `ioj.exe benchmark --level <path> --seconds <N>` in a staged game. Choose `--display-mode windowed` or `borderless` to measure the rendered battle. Choose `headless` to run the fixed-step simulation. Durations are simulated seconds, rounded up to whole ticks after warmup. Each measured run writes one JSON result to standard output.
 
-With an existing Development cook, `cmake --workflow --preset shipping-benchmarking` stages an instrumented Shipping game under `Win64/ShippingBenchmarking/stage` in the game artifact directory. The preset enables Tracy, GPU profiling and game logging. Use the Development build for Unreal Insights startup captures (`--startup-trace <file.utrace>`). Build only the engine-free runner with `cmake --workflow --preset ioj-headless`.
+With an existing Development cook, `cmake --workflow --preset unreal-shipping-benchmarking` stages an instrumented Shipping game under `Win64/ShippingBenchmarking/stage` in the game artifact directory. The preset enables Tracy, GPU profiling and game logging. Use the Development build for Unreal Insights startup captures (`--startup-trace <file.utrace>`). Build only the engine-free runner with `cmake --workflow --preset ioj-headless`.
 
 ## Capture a native Tracy trace
 

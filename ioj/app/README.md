@@ -1,8 +1,8 @@
 # Isle of Jebbers game for Windows
 
-Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development game and stage its content with `cmake --workflow --preset development-staged-game`. Use **Play Mission** in the editor to launch the current level.
+Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development game and stage its content with `cmake --workflow --preset unreal-development-staged-game`. Use **Play Mission** in the editor to launch the current level.
 
-**Refresh & Play** cooks and stages edited content with the existing Development game. After changing C++, close the editor and rerun `cmake --workflow --preset development-staged-game` to rebuild the editor and game.
+**Refresh & Play** cooks and stages edited content with the existing Development game. After changing C++, close the editor and rerun `cmake --workflow --preset unreal-development-staged-game` to rebuild the editor and game.
 
 Run `ioj.exe` to open the main menu. Click a button on the left to select a page or click **Quit** to exit. Page contents are not yet displayed. You can close or resize the window and toggle fullscreen.
 
@@ -33,10 +33,10 @@ Application owns failure details and cleanup.
 
 ## Shipping installer
 
-Build a current cook with `cmake --workflow --preset development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset shipping-installer`. This rebuilds the Shipping game, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.
+Build a current cook with `cmake --workflow --preset unreal-development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset unreal-shipping-installer`. This rebuilds the Shipping game, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.
 
 For a release, set the version in the root CMake `project()`, create the matching annotated `v<version>` tag on the approved commit, and build the installer from that clean checkout.
 
-For a local copy of the verified runtime, run `cmake --install out/build/shipping --component Game --prefix "C:/path/to/empty/directory"` after building the Shipping package.
+For a local copy of the verified runtime, run `cmake --install out/build/unreal-shipping --component Game --prefix "C:/path/to/empty/directory"` after building the Shipping package.
 
 Setup defaults to `%ProgramFiles%\NukeTheBees\IOJ` and adds **Isle of Jebbers** to the Start menu. Each Windows account keeps its profiles, score history and active selection in `%LOCALAPPDATA%\Sandbox\Saved\SaveGames`. Personal preferences are in `%LOCALAPPDATA%\IsleOfJebbers\Config\preferences.scm`. These files survive upgrades and uninstall.

@@ -34,8 +34,8 @@ Initialize submodules in a fresh checkout. Generate the local presets, then buil
 ```powershell
 git submodule update --init --recursive
 python cmake/presets/generate.py
-cmake --preset debug-game-editor
-cmake --build --preset debug-game-editor --target launch-editor
+cmake --preset unreal-debug-game-editor
+cmake --build --preset unreal-debug-game-editor --target launch-editor
 ```
 
 Use the `debug-editor` target to wait for a debugger. Regenerate schema outputs with `cmake --workflow --preset generate-code` after schema changes.
@@ -48,10 +48,10 @@ Use **Play Mission** in the editor or [launch a level directly](ioj/app/README.m
 
 - **Standalone game library** — `cmake --workflow --preset ioj-lean`
 - **Visual Studio project files** — `& "$env:UE_ROOT/Engine/Build/BatchFiles/GenerateProjectFiles.bat" "-Project=$PWD/unreal/Sandbox.uproject" -Game -WaitMutex`. Select `DebugGame Editor` and `Win64`.
-- **Game executable and Unreal DLL** - `cmake --build --preset development-editor --target ioj-game`
-- **Stage the game** - `cmake --workflow --preset development-staged-game`. Use [a direct launch command](ioj/app/README.md) to play or observe a level.
-- **Build the Windows installer** - `cmake --workflow --preset shipping-installer` packages a current Development cook. See the [Shipping installer instructions](ioj/app/README.md#shipping-installer).
-- **Package the game** — `cmake --workflow --preset development-package`
+- **Game executable and Unreal DLL** - `cmake --build --preset unreal-development-editor --target ioj-game`
+- **Stage the game** - `cmake --workflow --preset unreal-development-staged-game`. Use [a direct launch command](ioj/app/README.md) to play or observe a level.
+- **Build the Windows installer** - `cmake --workflow --preset unreal-shipping-installer` packages a current Development cook. See the [Shipping installer instructions](ioj/app/README.md#shipping-installer).
+- **Package the game** — `cmake --workflow --preset unreal-development-package`
 
 Editor builds, cooking, and automation share Unreal's local Zen derived data cache. Keep it between builds.
 
@@ -60,8 +60,8 @@ Editor builds, cooking, and automation share Unreal's local Zen derived data cac
 - **Simulation suite** — `cmake --workflow --preset ioj-simulation-tests`
 - **Full standalone suite**, including soak — `cmake --workflow --preset ioj-tests`
 - **Developer tools** — `cmake --workflow --preset tool-tests`
-- **Unreal unit tests** — `cmake --workflow --preset debug-game-unit-tests`
-- **All editor automation** with an existing editor build — `ctest --preset debug-game-all-unreal-tests`
+- **Unreal unit tests** — `cmake --workflow --preset unreal-debug-game-unit-tests`
+- **All editor automation** with an existing editor build — `ctest --preset unreal-debug-game-all-unreal-tests`
 
 For a focused simulation run:
 
