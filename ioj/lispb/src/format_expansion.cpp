@@ -2,6 +2,7 @@
 
 #include <lispb/cpp_string.h>
 #include <lispb/syntax/syntax.h>
+#include <lispb/token_kind.h>
 
 #include <cstddef>
 #include <string>
@@ -19,27 +20,27 @@ void format_form(Syntax const& syntax,
                  std::size_t const indent,
                  std::string& output) {
     if (!syntax.is_list(form)) {
-        auto const token{syntax.token(form)};
-        if (syntax.kind(token) == TokenKind::raw_literal) {
+        auto const kind{syntax.kind(form)};
+        if (kind == TokenKind::raw_literal) {
             output += '#';
-            output += syntax.tag(token);
+            output += syntax.tag(form);
             output += '{';
-            output += syntax.text(token);
+            output += syntax.text(form);
             output += '}';
-            output += syntax.tag(token);
+            output += syntax.tag(form);
             output += '#';
-        } else if (syntax.kind(token) == TokenKind::attribute) {
+        } else if (kind == TokenKind::attribute) {
             output += ':';
-            output += syntax.text(token);
-        } else if (syntax.kind(token) == TokenKind::string) {
+            output += syntax.text(form);
+        } else if (kind == TokenKind::string) {
             output += '"';
-            output += lispb::cpp::escape_cpp_string(syntax.text(token));
+            output += lispb::cpp::escape_cpp_string(syntax.text(form));
             output += '"';
-        } else if (!syntax.text_id(token).value &&
-                   (syntax.is_number(form) || syntax.kind(token) == TokenKind::boolean)) {
+        } else if (!syntax.text_id(form).value &&
+                   (syntax.is_number(form) || kind == TokenKind::boolean)) {
             output += syntax.scalar_spelling(form);
         } else {
-            output += syntax.text(token);
+            output += syntax.text(form);
         }
         return;
     }

@@ -3,6 +3,8 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/syntax.h>
+#include <lispb/syntax/tokens.h>
+#include <lispb/token_kind.h>
 
 #include <algorithm>
 #include <cassert>
@@ -408,21 +410,23 @@ auto Evaluator::collect(FormId form, EvaluationScope const& scope) -> ValueId {
     return syntax_value(syntax_.add_list(syntax_.token(form), results, syntax_.closing_span(form)));
 }
 auto Evaluator::materialize(FormId form, ValueId value) -> FormId {
+    auto& tokens{syntax_.tokens()};
+    auto& strings{syntax_.strings()};
     auto const span{syntax_.span(form)};
     auto literal = [&](TokenKind kind, std::uint32_t payload) {
-        return syntax_.add_leaf(syntax_.add_token(kind, {}, span, {}, payload));
+        return syntax_.add_leaf(tokens.add(strings, kind, {}, span, {}, payload));
     };
     switch (value.kind()) {
         case ValueKind::syntax:
             return quoted(value);
         case ValueKind::string:
-            return syntax_.add_leaf(syntax_.add_token(TokenKind::string, string(value), span));
+            return syntax_.add_leaf(tokens.add(strings, TokenKind::string, string(value), span));
         case ValueKind::integer:
-            return literal(TokenKind::integer, syntax_.store_literal(integer(value)));
+            return literal(TokenKind::integer, tokens.store_literal(integer(value)));
         case ValueKind::float32:
-            return literal(TokenKind::float32, syntax_.store_literal(float32(value)));
+            return literal(TokenKind::float32, tokens.store_literal(float32(value)));
         case ValueKind::float64:
-            return literal(TokenKind::float64, syntax_.store_literal(float64(value)));
+            return literal(TokenKind::float64, tokens.store_literal(float64(value)));
         case ValueKind::boolean:
             return literal(TokenKind::boolean, boolean(value));
     }

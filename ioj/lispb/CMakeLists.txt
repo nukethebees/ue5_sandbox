@@ -121,6 +121,7 @@ lispb_unity_group(sources
   src/syntax/source_location.cpp
   src/syntax/sources.cpp
   src/syntax/syntax.cpp
+  src/syntax/tokens.cpp
 )
 lispb_unity_group(project
   src/project.cpp

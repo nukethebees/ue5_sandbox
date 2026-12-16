@@ -5,12 +5,12 @@
 namespace lispb {
 
 class Sources;
-struct TokenTag;
+class Tokens;
 class Syntax;
 struct ExpansionTag;
 
 using SourceFileId = Index<Sources>;
-using TokenId = Index<TokenTag>;
+using TokenId = Index<Tokens>;
 using FormId = Index<Syntax>;
 using ExpansionId = Index<ExpansionTag>;
 

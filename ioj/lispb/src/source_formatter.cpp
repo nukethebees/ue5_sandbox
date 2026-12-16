@@ -9,6 +9,7 @@
 #include <lispb/syntax/source_location.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
+#include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -54,7 +55,8 @@ struct Document {
     Strings strings;
     Diagnostics diagnostics{strings};
     lispb::Sources sources{strings, diagnostics};
-    lispb::Syntax syntax{strings, sources};
+    lispb::Tokens tokens;
+    lispb::Syntax syntax{sources, tokens};
     lispb::SourceFileId file;
     lispb::HandleRange roots;
 };

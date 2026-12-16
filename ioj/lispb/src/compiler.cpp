@@ -125,6 +125,7 @@ void Compiler::reset_compilation() {
     registered_types_.clear();
     declarations_.clear();
     syntax_.clear();
+    tokens_.clear();
     sources_.clear_expansions();
     strings_.reset_temporary();
     cpp_types_.clear();

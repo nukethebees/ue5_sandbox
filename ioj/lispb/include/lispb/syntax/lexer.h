@@ -8,7 +8,8 @@
 #include <string_view>
 
 namespace lispb {
-class Syntax;
+class Sources;
+class Tokens;
 
 struct WordClassification {
     WordSpelling spelling;
@@ -16,6 +17,6 @@ struct WordClassification {
 };
 
 [[nodiscard]] auto classify_word(std::string_view text) -> WordClassification;
-[[nodiscard]] auto lex(Syntax& syntax, SourceFileId file) -> TokenRange;
+[[nodiscard]] auto lex(Sources& sources, Tokens& tokens, SourceFileId file) -> TokenRange;
 
 }
