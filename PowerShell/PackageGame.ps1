@@ -59,29 +59,29 @@ function Configure-PackagePreset {
 Push-Location -LiteralPath $project_root
 try {
     if (-not $SkipTests) {
-        Invoke-CMake @('--preset', 'debug-game-editor')
-        Invoke-CMake @('--build', '--preset', 'debug-game-editor', '--verbose')
-        Invoke-CTest @('--preset', 'debug-game-tests')
+        Invoke-CMake @('--preset', 'unreal-debug-game-editor')
+        Invoke-CMake @('--build', '--preset', 'unreal-debug-game-editor', '--verbose')
+        Invoke-CTest @('--preset', 'unreal-debug-game-tests')
     }
 
-    Configure-PackagePreset 'development-editor'
+    Configure-PackagePreset 'unreal-development-editor'
     if ($Configuration -eq 'Development') {
         foreach ($preset in @(
-            'development-game',
-            'development-cook',
-            'development-stage',
-            'development-archive',
-            'development-verify-package')) {
+            'unreal-development-game',
+            'unreal-development-cook',
+            'unreal-development-stage',
+            'unreal-development-archive',
+            'unreal-development-verify-package')) {
             Invoke-CMake @('--build', '--preset', $preset, '--verbose')
         }
     } else {
-        Invoke-CMake @('--build', '--preset', 'development-cook', '--verbose')
-        Configure-PackagePreset 'shipping'
+        Invoke-CMake @('--build', '--preset', 'unreal-development-cook', '--verbose')
+        Configure-PackagePreset 'unreal-shipping'
         foreach ($preset in @(
-            'shipping',
-            'shipping-stage',
-            'shipping-archive',
-            'shipping-verify-package')) {
+            'unreal-shipping',
+            'unreal-shipping-stage',
+            'unreal-shipping-archive',
+            'unreal-shipping-verify-package')) {
             Invoke-CMake @('--build', '--preset', $preset, '--verbose')
         }
     }

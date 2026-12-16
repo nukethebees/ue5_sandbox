@@ -68,7 +68,7 @@ pub fn run(args: Arguments) -> Result<i32, String> {
     };
     let build = args
         .build_dir
-        .unwrap_or_else(|| root.join("out/build/debug-game-editor"));
+        .unwrap_or_else(|| root.join("out/build/unreal-debug-game-editor"));
     let build = std::path::absolute(build).map_err(|e| e.to_string())?;
     let code = build_targets(&root, &build, &["editor"])?;
     if code != 0 {

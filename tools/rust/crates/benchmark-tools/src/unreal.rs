@@ -114,7 +114,7 @@ pub fn run_spark_benchmark(root: &Path, benchmark: SparkOptions) -> Result<()> {
     let settings = prepare_editor_build(
         root,
         options.build_dir.as_deref(),
-        "development-editor",
+        "unreal-development-editor",
         options.skip_build,
     )?;
     let project = read_build_path(&settings, "project")?;

@@ -8,7 +8,7 @@ if(check_inputs)
     if(NOT EXISTS "${input}")
       message(FATAL_ERROR
         "Missing Development app input '${input}'. Close the editor and run "
-        "'cmake --workflow --preset development-staged-game' before using Refresh & Play.")
+        "'cmake --workflow --preset unreal-development-staged-game' before using Refresh & Play.")
     endif()
   endforeach()
   return()

@@ -82,8 +82,9 @@ auto prepare_staged_level(AS7LevelAuthoringDocument& document) -> S7AuthoringRes
     return s7_level_path(document);
 }
 auto start_development_cook(CookAction action) -> TUniquePtr<FMonitoredProcess> {
-    auto const* preset{action == CookAction::CookOnly ? TEXT("development-cook-only")
-                                                      : TEXT("development-editor-cook-and-stage")};
+    auto const* preset{action == CookAction::CookOnly
+                           ? TEXT("unreal-development-cook-only")
+                           : TEXT("unreal-development-editor-cook-and-stage")};
     auto process{
         MakeUnique<FMonitoredProcess>(TEXT("cmake.exe"),
                                       FString::Printf(TEXT("--workflow --preset %s"), preset),
