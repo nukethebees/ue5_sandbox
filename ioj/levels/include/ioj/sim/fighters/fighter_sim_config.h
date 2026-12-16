@@ -89,4 +89,7 @@ struct RecordSchema<sim::FighterSimConfig> {
         "los-check-buffer",
     };
 };
+
+template <>
+struct TypeReader<sim::FighterSimConfig>;
 } // namespace ioj::s7

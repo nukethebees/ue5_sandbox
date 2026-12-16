@@ -93,4 +93,7 @@ struct RecordSchema<levels::Minefield> {
         "count",
     };
 };
+
+template <>
+struct TypeReader<levels::Minefield>;
 } // namespace ioj::s7

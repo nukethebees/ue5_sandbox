@@ -33,4 +33,7 @@ struct RecordSchema<settings::TurretPresentation> {
         "debug-status-text-offset",
     };
 };
+
+template <>
+struct TypeReader<settings::TurretPresentation>;
 } // namespace ioj::s7

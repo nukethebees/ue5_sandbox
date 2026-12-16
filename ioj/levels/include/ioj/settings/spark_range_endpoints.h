@@ -25,4 +25,7 @@ struct RecordSchema<presentation::SparkRangeEndpoints> {
 
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
 };
+
+template <>
+struct TypeReader<presentation::SparkRangeEndpoints>;
 } // namespace ioj::s7

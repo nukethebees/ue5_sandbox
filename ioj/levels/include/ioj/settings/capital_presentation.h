@@ -42,4 +42,7 @@ struct RecordSchema<settings::CapitalPresentation> {
         "main-death-explosion",
     };
 };
+
+template <>
+struct TypeReader<settings::CapitalPresentation>;
 } // namespace ioj::s7

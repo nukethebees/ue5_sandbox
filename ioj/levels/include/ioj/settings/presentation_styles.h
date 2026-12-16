@@ -71,9 +71,15 @@ struct RecordSchema<settings::AimingCursor> {
 };
 
 template <>
+struct TypeReader<settings::AimingCursor>;
+
+template <>
 struct RecordSchema<settings::CollisionVisualization> {
     static constexpr std::string_view tag{"collision-visualization"};
 
     static constexpr std::array<std::string_view, 2> field_names{"line-thickness", "line-colour"};
 };
+
+template <>
+struct TypeReader<settings::CollisionVisualization>;
 } // namespace ioj::s7

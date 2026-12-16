@@ -35,4 +35,7 @@ struct RecordSchema<settings::LaserPresentation> {
         "max-cull-distance",
     };
 };
+
+template <>
+struct TypeReader<settings::LaserPresentation>;
 } // namespace ioj::s7

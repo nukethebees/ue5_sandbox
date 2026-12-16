@@ -58,4 +58,7 @@ struct RecordSchema<settings::EntityOverlay> {
         "soft-target",
     };
 };
+
+template <>
+struct TypeReader<settings::EntityOverlay>;
 } // namespace ioj::s7

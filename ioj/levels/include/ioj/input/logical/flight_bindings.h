@@ -34,3 +34,8 @@ struct RecordSchema<FlightBindings> : EnumArrayProjection<FlightMapping> {
     };
 };
 } // namespace ioj::s7
+
+namespace ioj::s7 {
+template <>
+struct TypeReader<FlightBindings>;
+}

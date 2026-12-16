@@ -162,4 +162,7 @@ struct RecordSchema<VideoSettings>
         "shading-quality",
     };
 };
+
+template <>
+struct TypeReader<VideoSettings>;
 } // namespace ioj::s7

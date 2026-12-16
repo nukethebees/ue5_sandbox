@@ -52,6 +52,9 @@ struct RecordSchema<settings::TurretDefinition> {
 };
 
 template <>
+struct TypeReader<settings::TurretDefinition>;
+
+template <>
 struct RecordSchema<settings::EntityDefinitions> {
     static constexpr std::string_view tag{"entity-definitions"};
 

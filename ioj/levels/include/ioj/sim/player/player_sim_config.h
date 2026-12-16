@@ -102,4 +102,7 @@ struct RecordSchema<sim::PlayerSimConfig> {
         "laser-trigger-mode",
     };
 };
+
+template <>
+struct TypeReader<sim::PlayerSimConfig>;
 } // namespace ioj::s7

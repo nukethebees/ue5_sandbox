@@ -33,4 +33,7 @@ struct RecordSchema<profiles::ProfileSnapshot> {
         "score-records",
     };
 };
+
+template <>
+struct TypeReader<profiles::ProfileSnapshot>;
 } // namespace ioj::s7

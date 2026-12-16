@@ -70,6 +70,9 @@ struct RecordSchema<presentation::SparkRendererSettings> {
 };
 
 template <>
+struct TypeReader<presentation::SparkRendererSettings>;
+
+template <>
 struct RecordSchema<presentation::SparkBurstStyle> {
     static constexpr std::string_view tag{"impact-sparks"};
 
@@ -83,4 +86,7 @@ struct RecordSchema<presentation::SparkBurstStyle> {
         "streak-time",
     };
 };
+
+template <>
+struct TypeReader<presentation::SparkBurstStyle>;
 } // namespace ioj::s7

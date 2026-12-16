@@ -43,4 +43,7 @@ struct RecordSchema<profiles::ScoreRecord> {
         "time-seconds",
     };
 };
+
+template <>
+struct TypeReader<profiles::ScoreRecord>;
 } // namespace ioj::s7

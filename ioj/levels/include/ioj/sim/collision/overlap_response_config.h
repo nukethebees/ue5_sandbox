@@ -36,4 +36,7 @@ struct RecordSchema<sim::OverlapResponseConfig> {
         "cell-size",
     };
 };
+
+template <>
+struct TypeReader<sim::OverlapResponseConfig>;
 } // namespace ioj::s7

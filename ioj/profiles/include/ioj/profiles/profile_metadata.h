@@ -30,4 +30,7 @@ struct RecordSchema<profiles::ProfileMetadata> {
         "created-at",
     };
 };
+
+template <>
+struct TypeReader<profiles::ProfileMetadata>;
 } // namespace ioj::s7

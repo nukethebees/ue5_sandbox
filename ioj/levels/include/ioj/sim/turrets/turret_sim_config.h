@@ -44,4 +44,7 @@ struct RecordSchema<sim::TurretSimConfig> {
         "max-health",
     };
 };
+
+template <>
+struct TypeReader<sim::TurretSimConfig>;
 } // namespace ioj::s7

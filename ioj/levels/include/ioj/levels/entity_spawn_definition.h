@@ -56,6 +56,9 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "spawn-cooldown",
     };
 };
+
+template <>
+struct TypeReader<levels::EntitySpawnDefinition>;
 } // namespace ioj::s7
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

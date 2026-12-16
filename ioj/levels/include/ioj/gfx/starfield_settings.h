@@ -158,6 +158,9 @@ struct RecordSchema<starfield::GenerationSettings> {
 };
 
 template <>
+struct TypeReader<starfield::GenerationSettings>;
+
+template <>
 struct RecordSchema<starfield::StarSettings> {
     static constexpr std::string_view tag{"star"};
 
@@ -171,6 +174,9 @@ struct RecordSchema<starfield::StarSettings> {
 };
 
 template <>
+struct TypeReader<starfield::StarSettings>;
+
+template <>
 struct RecordSchema<starfield::GalacticBandSettings> {
     static constexpr std::string_view tag{"galactic-band"};
 
@@ -178,11 +184,17 @@ struct RecordSchema<starfield::GalacticBandSettings> {
 };
 
 template <>
+struct TypeReader<starfield::GalacticBandSettings>;
+
+template <>
 struct RecordSchema<starfield::StellarClusterSettings> {
     static constexpr std::string_view tag{"stellar-cluster"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
+
+template <>
+struct TypeReader<starfield::StellarClusterSettings>;
 
 template <>
 struct RecordSchema<starfield::DustLaneSettings> {
@@ -194,6 +206,9 @@ struct RecordSchema<starfield::DustLaneSettings> {
         "irregularity",
     };
 };
+
+template <>
+struct TypeReader<starfield::DustLaneSettings>;
 
 template <>
 struct RecordSchema<starfield::BrightStarSettings> {
@@ -208,11 +223,17 @@ struct RecordSchema<starfield::BrightStarSettings> {
 };
 
 template <>
+struct TypeReader<starfield::BrightStarSettings>;
+
+template <>
 struct RecordSchema<starfield::TwinkleSettings> {
     static constexpr std::string_view tag{"twinkle"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "speed"};
 };
+
+template <>
+struct TypeReader<starfield::TwinkleSettings>;
 
 template <>
 struct RecordSchema<starfield::GalacticHazeSettings> {
@@ -222,6 +243,9 @@ struct RecordSchema<starfield::GalacticHazeSettings> {
 };
 
 template <>
+struct TypeReader<starfield::GalacticHazeSettings>;
+
+template <>
 struct RecordSchema<starfield::GalacticCoreSettings> {
     static constexpr std::string_view tag{"galactic-core"};
 
@@ -229,11 +253,17 @@ struct RecordSchema<starfield::GalacticCoreSettings> {
 };
 
 template <>
+struct TypeReader<starfield::GalacticCoreSettings>;
+
+template <>
 struct RecordSchema<starfield::NebularKnotSettings> {
     static constexpr std::string_view tag{"nebular-knot"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "size-degrees"};
 };
+
+template <>
+struct TypeReader<starfield::NebularKnotSettings>;
 
 template <>
 struct RecordSchema<starfield::Settings> {

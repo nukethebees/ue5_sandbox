@@ -55,6 +55,9 @@ struct RecordSchema<settings::FighterLaunchPoint> {
 };
 
 template <>
+struct TypeReader<settings::FighterLaunchPoint>;
+
+template <>
 struct RecordSchema<settings::AttachmentTransform> {
     static constexpr std::string_view tag{"attachment-transform"};
 

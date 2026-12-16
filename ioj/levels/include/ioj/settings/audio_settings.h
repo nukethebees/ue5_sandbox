@@ -37,4 +37,7 @@ struct RecordSchema<AudioSettings> {
         "ui-volume",
     };
 };
+
+template <>
+struct TypeReader<AudioSettings>;
 } // namespace ioj::s7

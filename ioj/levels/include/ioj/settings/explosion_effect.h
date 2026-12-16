@@ -50,4 +50,7 @@ struct RecordSchema<settings::ExplosionEffect> {
         "intensity",
     };
 };
+
+template <>
+struct TypeReader<settings::ExplosionEffect>;
 } // namespace ioj::s7

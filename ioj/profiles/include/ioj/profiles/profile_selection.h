@@ -26,4 +26,7 @@ struct RecordSchema<profiles::ProfileSelection> {
 
     static constexpr std::array<std::string_view, 2> field_names{"version", "active-profile-id"};
 };
+
+template <>
+struct TypeReader<profiles::ProfileSelection>;
 } // namespace ioj::s7

@@ -40,4 +40,7 @@ struct RecordSchema<settings::PlayerPresentation> {
         "boost-effect-colour-intensity",
     };
 };
+
+template <>
+struct TypeReader<settings::PlayerPresentation>;
 } // namespace ioj::s7

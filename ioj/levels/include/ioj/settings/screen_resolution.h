@@ -26,4 +26,7 @@ struct RecordSchema<ScreenResolution> {
 
     static constexpr bool positional{true};
 };
+
+template <>
+struct TypeReader<ScreenResolution>;
 } // namespace ioj::s7

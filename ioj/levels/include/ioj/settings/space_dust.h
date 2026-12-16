@@ -121,4 +121,7 @@ struct RecordSchema<SpaceDustTuning>
         "volume-edge-fade-fraction",
     };
 };
+
+template <>
+struct TypeReader<SpaceDustTuning>;
 } // namespace ioj::s7

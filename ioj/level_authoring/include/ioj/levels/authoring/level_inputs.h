@@ -70,6 +70,9 @@ struct RecordSchema<levels::authoring::LevelInput> {
 };
 
 template <>
+struct TypeReader<levels::authoring::LevelInput>;
+
+template <>
 struct RecordSchema<levels::authoring::CatalogInput> {
     static constexpr std::string_view tag{"catalog"};
 

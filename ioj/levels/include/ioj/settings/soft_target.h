@@ -72,4 +72,7 @@ struct RecordSchema<settings::SoftTarget> {
         "fade-out-duration",
     };
 };
+
+template <>
+struct TypeReader<settings::SoftTarget>;
 } // namespace ioj::s7

@@ -258,4 +258,7 @@ struct RecordSchema<ControlsSettings>
         "bindings",
     };
 };
+
+template <>
+struct TypeReader<ControlsSettings>;
 } // namespace ioj::s7
