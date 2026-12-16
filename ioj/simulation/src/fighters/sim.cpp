@@ -282,9 +282,9 @@ void Sim::plan_attack_positions(vectors3f::ConstView locations) {
     auto const destinations{data.view_desired_move_locations().resolve()};
     auto const laser_range{config_.settings.laser.max_distance.get()};
     auto const band{config_.settings.attack_distance_band.get()};
-    auto const minimum_distance{laser_range * band.minimum};
-    auto const desired_distance{laser_range * band.desired};
-    auto const maximum_distance{laser_range * band.maximum};
+    auto const minimum_distance{laser_range * band.minimum_ratio};
+    auto const desired_distance{laser_range * band.desired_ratio};
+    auto const maximum_distance{laser_range * band.maximum_ratio};
     auto const count{data.num()};
 
     for (std::uint32_t row{}; row < count; ++row) {

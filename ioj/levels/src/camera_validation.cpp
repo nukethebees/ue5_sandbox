@@ -9,7 +9,7 @@ void validate_camera(LevelCameraDefinition const& camera,
                      Diagnostics& result) {
     if (camera.target_entity_ids.empty()) {
         result.emplace_back(DiagnosticCode::MissingCameraTarget,
-                            "level.camera.look-at",
+                            "level.camera.target-entity-ids",
                             "Initial camera has no target entities");
     }
     IdSet targets;
@@ -19,14 +19,14 @@ void validate_camera(LevelCameraDefinition const& camera,
         if (!targets.insert(id).second) {
             result.emplace_back(
                 DiagnosticCode::DuplicateCameraTarget,
-                "level.camera.look-at",
+                "level.camera.target-entity-ids",
                 std::format("Initial camera target {} duplicates entity '{}'", index, id.value));
             continue;
         }
         if (id.empty() || !entity_ids.contains(id)) {
             result.emplace_back(
                 DiagnosticCode::CameraTargetNotFound,
-                "level.camera.look-at",
+                "level.camera.target-entity-ids",
                 std::format("Initial camera target '{}' is not declared", id.value));
         }
     }

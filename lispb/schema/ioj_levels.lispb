@@ -7,12 +7,10 @@
   :prelude ("#include <vector>")
   (record LevelCameraDefinition
     :generate-member-names true
-    (member target_entity_ids @ioj_entity_ids
-      :initializer #cpp{}cpp#
-      :required true
-      :s7-name "look-at")
-    (member offset_direction @ioj_vector_3f :initializer #cpp{}cpp# :required true)
-    (member distance double :initializer 0.0 :required true)
+    (member target_entity_ids @ioj_entity_ids :default #cpp{}cpp#)
+    (member offset_direction @ioj_vector_3f :default #cpp{}cpp#)
+    (member distance double :default 0.0)
+    (constructor all)
     (projections
       (cpp)
       (s7
@@ -28,9 +26,10 @@
   :prelude ("#include <vector>")
   (record CampaignDefinition
     :generate-member-names true
-    (member id @ioj_campaign_id :initializer #cpp{}cpp# :required true)
-    (member title @ioj_string :initializer #cpp{}cpp# :required true)
-    (member level_ids @ioj_level_ids :initializer #cpp{}cpp# :required true :s7-name "levels")
+    (member id @ioj_campaign_id :default #cpp{}cpp#)
+    (member title @ioj_string :default #cpp{}cpp#)
+    (member level_ids @ioj_level_ids :default #cpp{}cpp#)
+    (constructor all)
     (projections
       (cpp)
       (s7 :tag "campaign" :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))

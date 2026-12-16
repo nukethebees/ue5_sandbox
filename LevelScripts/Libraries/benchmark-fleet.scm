@@ -43,7 +43,7 @@
                                (front-separation (q 2400 m)))
   (level :settings game-settings :id id :title title :description description
     :camera (camera
-      :look-at '(blue-capital-0 red-capital-0)
+      :target-entity-ids '(blue-capital-0 red-capital-0)
       :distance (q 5200 m)
       :offset-direction #(-1 -1 0.7))
     :entities (benchmark-fleet-entities

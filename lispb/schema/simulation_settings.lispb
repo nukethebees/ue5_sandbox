@@ -8,12 +8,12 @@
   :namespace ioj::settings
   (s7-settings-record EntityLimits
     (:tag "entity-limits")
-    (member player_ship @settings_positive_int :initializer default-entity-limit)
-    (member turrets @settings_positive_int :initializer default-entity-limit)
-    (member capital_ships @settings_positive_int :initializer default-entity-limit)
-    (member fighters @settings_positive_int :initializer default-entity-limit)
-    (member mines @settings_positive_int :initializer default-entity-limit)
-    (member missiles @settings_positive_int :initializer default-entity-limit)))
+    (member player_ship @settings_positive_int :default default-entity-limit)
+    (member turrets @settings_positive_int :default default-entity-limit)
+    (member capital_ships @settings_positive_int :default default-entity-limit)
+    (member fighters @settings_positive_int :default default-entity-limit)
+    (member mines @settings_positive_int :default default-entity-limit)
+    (member missiles @settings_positive_int :default default-entity-limit)))
 
 (schema tick_settings
   :header "ioj/levels/include/ioj/settings/tick_settings.h"
@@ -21,8 +21,8 @@
   :namespace ioj::settings
   (s7-settings-record TickSettings
     (:tag "tick" :reader-includes ("ioj/s7/frequency_reader.h"))
-    (member tick_rate @settings_frequency :initializer 60.0)
-    (member time_scale @settings_positive_double :initializer 1.0)))
+    (member tick_rate @settings_frequency :default 60.0)
+    (member time_scale @settings_positive_double :default 1.0)))
 
 (schema player_sim_config
   :header "ioj/levels/include/ioj/sim/player/player_sim_config.h"
@@ -30,31 +30,31 @@
   :namespace ioj::sim
   (s7-settings-record PlayerSimConfig
     (:tag "player-ship")
-    (member thrust_energy_max @settings_positive_float :initializer 1f32)
-    (member cruise_speed @settings_nonnegative_float :initializer 12000f32)
-    (member boost_speed @settings_nonnegative_float :initializer 30000f32)
-    (member brake_speed @settings_nonnegative_float :initializer 1000f32)
-    (member brake_deceleration @settings_nonnegative_float :initializer 14000f32)
-    (member emergency_brake_deceleration @settings_nonnegative_float :initializer 32000f32)
-    (member turn_rate @settings_nonnegative_float :initializer 60f32)
-    (member roll_level_delay @settings_nonnegative_float :initializer 1f32)
-    (member roll_level_rate @settings_nonnegative_float :initializer 10f32)
-    (member response_settling_time @settings_positive_float :initializer 3f32)
-    (member response_damping_ratio @settings_unit_open_float :initializer 0.5f32)
-    (member boost_energy_drain @settings_nonnegative_float :initializer 0.25f32)
-    (member brake_energy_drain @settings_nonnegative_float :initializer (/ 1f32 6f32))
-    (member energy_recharge @settings_nonnegative_float :initializer (/ 1f32 7f32))
+    (member thrust_energy_max @settings_positive_float :default 1f32)
+    (member cruise_speed @settings_nonnegative_float :default 12000f32)
+    (member boost_speed @settings_nonnegative_float :default 30000f32)
+    (member brake_speed @settings_nonnegative_float :default 1000f32)
+    (member brake_deceleration @settings_nonnegative_float :default 14000f32)
+    (member emergency_brake_deceleration @settings_nonnegative_float :default 32000f32)
+    (member turn_rate @settings_nonnegative_float :default 60f32)
+    (member roll_level_delay @settings_nonnegative_float :default 1f32)
+    (member roll_level_rate @settings_nonnegative_float :default 10f32)
+    (member response_settling_time @settings_positive_float :default 3f32)
+    (member response_damping_ratio @settings_unit_open_float :default 0.5f32)
+    (member boost_energy_drain @settings_nonnegative_float :default 0.25f32)
+    (member brake_energy_drain @settings_nonnegative_float :default (/ 1f32 6f32))
+    (member energy_recharge @settings_nonnegative_float :default (/ 1f32 7f32))
     (finite-float pitch_angle_max 30f32)
     (finite-float pitch_speed 3f32)
     (finite-float yaw_angle_max 30f32)
     (finite-float yaw_speed 3f32)
     (finite-float turn_bank_angle_max 30f32)
     (finite-float turn_bank_speed 2f32)
-    (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
-    (member health @settings_positive_health :initializer #cpp{Health{1000}}cpp#)
-    (member laser_mode ioj::sim::ShipLaserMode :initializer #cpp{ShipLaserMode::Single}cpp#)
+    (member laser ioj::sim::LaserWeaponSimConfig :default #cpp{}cpp#)
+    (member health @settings_positive_health :default #cpp{Health{1000}}cpp#)
+    (member laser_mode ioj::sim::ShipLaserMode :default #cpp{ShipLaserMode::Single}cpp#)
     (member laser_trigger_mode ioj::sim::ShipTriggerMode
-      :initializer #cpp{ShipTriggerMode::FullAuto}cpp#)))
+      :default #cpp{ShipTriggerMode::FullAuto}cpp#)))
 
 (schema capital_ship_sim_config
   :header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
@@ -63,7 +63,7 @@
   (s7-settings-record CapitalShipSimConfig
     (:tag "capital-ships")
     (finite-float spawn_delay 5f32)
-    (member max_health @settings_positive_health :initializer #cpp{Health{5000}}cpp#)))
+    (member max_health @settings_positive_health :default #cpp{Health{5000}}cpp#)))
 
 (schema turret_sim_config
   :header "ioj/levels/include/ioj/sim/turrets/turret_sim_config.h"
@@ -72,10 +72,10 @@
   (s7-settings-record TurretSimConfig
     (:tag "turrets")
     (finite-float detection_radius 3000f32)
-    (member target_refresh_frequency @settings_positive_float :initializer 5f32)
-    (member fire_point_offset @ioj_vector_3f :initializer #cpp{}cpp# :s7-exclude true)
-    (member laser ioj::sim::LaserWeaponSimConfig :initializer #cpp{}cpp#)
-    (member max_health @settings_positive_health :initializer #cpp{Health{20}}cpp#)))
+    (member target_refresh_frequency @settings_positive_float :default 5f32)
+    (member fire_point_offset @ioj_vector_3f :default #cpp{}cpp# (s7 :exclude true))
+    (member laser ioj::sim::LaserWeaponSimConfig :default #cpp{}cpp#)
+    (member max_health @settings_positive_health :default #cpp{Health{20}}cpp#)))
 
 (schema hud_settings
   :header "ioj/levels/include/ioj/sim/levels/hud_settings.h"
@@ -83,8 +83,8 @@
   :namespace ioj::sim
   (s7-settings-record HudSettings
     (:tag "hud")
-    (member player_status_update_period @hud_update_period :initializer 0.25f32)
-    (member entity_count_update_period @hud_update_period :initializer 0.25f32)))
+    (member player_status_update_period @hud_update_period :default 0.25f32)
+    (member entity_count_update_period @hud_update_period :default 0.25f32)))
 
 (schema geometry_shapes
   :header "ioj/levels/include/ioj/settings/geometry_shapes.h"
@@ -92,17 +92,17 @@
   :namespace ioj::settings
   (s7-settings-record MeshBounds
     (:tag "mesh-bounds" :writer true)
-    (member centre @ioj_vector_3f :initializer #cpp{}cpp#)
-    (member half_extents @ioj_vector_3f :initializer #cpp{}cpp#))
+    (member centre @ioj_vector_3f :default #cpp{}cpp#)
+    (member half_extents @ioj_vector_3f :default #cpp{}cpp#))
   (s7-settings-record FighterLaunchPoint
     (:tag "launch-point" :writer true)
-    (member position @ioj_vector_3f :initializer #cpp{}cpp# :finite true)
-    (member direction @ioj_vector_3f :initializer #cpp{1.f, 0.f, 0.f}cpp# :finite true))
+    (member position @ioj_vector_3f :default #cpp{}cpp# :finite true)
+    (member direction @ioj_vector_3f :default #cpp{1.f, 0.f, 0.f}cpp# :finite true))
   (s7-settings-record AttachmentTransform
     (:tag "attachment-transform" :writer true)
-    (member location @ioj_vector_3f :initializer #cpp{}cpp#)
-    (member rotation @geometry_quaternion :initializer #cpp{0., 0., 0., 1.}cpp#)
-    (member scale @ioj_vector_3f :initializer #cpp{1., 1., 1.}cpp#)))
+    (member location @ioj_vector_3f :default #cpp{}cpp#)
+    (member rotation @geometry_quaternion :default #cpp{0., 0., 0., 1.}cpp#)
+    (member scale @ioj_vector_3f :default #cpp{1., 1., 1.}cpp#)))
 
 (schema entity_definitions
   :header "ioj/levels/include/ioj/settings/entity_definitions.h"
@@ -110,14 +110,14 @@
   :namespace ioj::settings
   (s7-settings-record CapitalShipDefinition
     (:tag "capital-ship-definition")
-    (member launch_point_pattern @ioj_string :initializer #cpp{}cpp#))
+    (member launch_point_pattern @ioj_string :default #cpp{}cpp#))
   (s7-settings-record TurretDefinition
     (:tag "turret-definition")
-    (member fire_point @ioj_vector_3f :initializer #cpp{0.f, 0.f, 1560.f}cpp# :finite true))
+    (member fire_point @ioj_vector_3f :default #cpp{0.f, 0.f, 1560.f}cpp# :finite true))
   (s7-settings-record EntityDefinitions
     (:tag "entity-definitions")
-    (member capital_ship CapitalShipDefinition :initializer #cpp{}cpp#)
-    (member turret TurretDefinition :initializer #cpp{}cpp#)))
+    (member capital_ship CapitalShipDefinition :default #cpp{}cpp#)
+    (member turret TurretDefinition :default #cpp{}cpp#)))
 
 (schema entity_geometry
   :header "ioj/levels/include/ioj/settings/entity_geometry.h"
@@ -126,18 +126,18 @@
   :prelude ("#include <vector>")
   (s7-settings-record EntityGeometry
     (:tag "entity-geometry" :writer true)
-    (member player_ship ioj::settings::MeshBounds :initializer #cpp{}cpp#)
-    (member capital_ship ioj::settings::MeshBounds :initializer #cpp{}cpp#)
-    (member fighter ioj::settings::MeshBounds :initializer #cpp{}cpp#)
-    (member turret ioj::settings::MeshBounds :initializer #cpp{}cpp#)
-    (member missile ioj::settings::MeshBounds :initializer #cpp{}cpp#)
-    (member mine ioj::settings::MeshBounds :initializer #cpp{}cpp#)
-    (member fighter_launch_points @geometry_launch_points :initializer #cpp{}cpp#)
-    (member fighter_fire_point_distance float :initializer 0f32)
-    (member player_body ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
-    (member player_left_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
-    (member player_middle_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)
-    (member player_right_socket ioj::settings::AttachmentTransform :initializer #cpp{}cpp#)))
+    (member player_ship ioj::settings::MeshBounds :default #cpp{}cpp#)
+    (member capital_ship ioj::settings::MeshBounds :default #cpp{}cpp#)
+    (member fighter ioj::settings::MeshBounds :default #cpp{}cpp#)
+    (member turret ioj::settings::MeshBounds :default #cpp{}cpp#)
+    (member missile ioj::settings::MeshBounds :default #cpp{}cpp#)
+    (member mine ioj::settings::MeshBounds :default #cpp{}cpp#)
+    (member fighter_launch_points @geometry_launch_points :default #cpp{}cpp#)
+    (member fighter_fire_point_distance float :default 0f32)
+    (member player_body ioj::settings::AttachmentTransform :default #cpp{}cpp#)
+    (member player_left_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#)
+    (member player_middle_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#)
+    (member player_right_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#)))
 
 (schema ordnance_settings
   :header "ioj/levels/include/ioj/settings/ordnance.h"
@@ -145,18 +145,18 @@
   :namespace ioj::settings
   (s7-settings-record Explosion
     (:tag "explosion")
-    (member damage std::int32_t :initializer 250)
-    (member radius @settings_positive_float :initializer 5000f32))
+    (member damage std::int32_t :default 250)
+    (member radius @settings_positive_float :default 5000f32))
   (s7-settings-record Mines
     (:tag "mines")
-    (member explosion ioj::settings::Explosion :initializer #cpp{}cpp#))
+    (member explosion ioj::settings::Explosion :default #cpp{}cpp#))
   (s7-settings-record Missiles
     (:tag "missiles")
     (member explosion ioj::settings::Explosion
-      :initializer #cpp{250, ioj::PositiveFinite<float>{3000.f}}cpp#)
-    (member projectile_speed @settings_positive_float :initializer 50000f32)
-    (member lifetime @settings_positive_float :initializer 120f32)
-    (member fire_cooldown @settings_nonnegative_float :initializer 1f32)))
+      :default #cpp{250, ioj::PositiveFinite<float>{3000.f}}cpp#)
+    (member projectile_speed @settings_positive_float :default 50000f32)
+    (member lifetime @settings_positive_float :default 120f32)
+    (member fire_cooldown @settings_nonnegative_float :default 1f32)))
 
 (schema settings_values
   :header "ioj/levels/include/ioj/settings/settings_values.h"
@@ -164,21 +164,21 @@
   :namespace ioj::settings
   (s7-settings-record SettingsValues
     (:tag "settings")
-    (member entity_definitions ioj::settings::EntityDefinitions :initializer #cpp{}cpp#)
-    (member entity_geometry ioj::settings::EntityGeometry :initializer #cpp{}cpp#)
-    (member entity_limits ioj::settings::EntityLimits :initializer #cpp{}cpp#)
-    (member tick ioj::settings::TickSettings :initializer #cpp{}cpp#)
-    (member player_ship ioj::sim::PlayerSimConfig :initializer #cpp{}cpp#)
-    (member laser_projectiles ioj::sim::LaserSimConfig :initializer #cpp{}cpp#)
-    (member mines ioj::settings::Mines :initializer #cpp{}cpp#)
-    (member missiles ioj::settings::Missiles :initializer #cpp{}cpp#)
-    (member capital_ships ioj::sim::CapitalShipSimConfig :initializer #cpp{}cpp#)
-    (member fighters ioj::sim::FighterSimConfig :initializer #cpp{}cpp#)
-    (member turrets ioj::sim::TurretSimConfig :initializer #cpp{}cpp#)
-    (member collision_grid ioj::sim::OverlapResponseConfig :initializer #cpp{}cpp#)
-    (member hud ioj::sim::HudSettings :initializer #cpp{}cpp#)
-    (member presentation ioj::settings::Presentation :initializer #cpp{}cpp#)
-    (member starfield ioj::starfield::Settings :initializer #cpp{}cpp#)))
+    (member entity_definitions ioj::settings::EntityDefinitions :default #cpp{}cpp#)
+    (member entity_geometry ioj::settings::EntityGeometry :default #cpp{}cpp#)
+    (member entity_limits ioj::settings::EntityLimits :default #cpp{}cpp#)
+    (member tick ioj::settings::TickSettings :default #cpp{}cpp#)
+    (member player_ship ioj::sim::PlayerSimConfig :default #cpp{}cpp#)
+    (member laser_projectiles ioj::sim::LaserSimConfig :default #cpp{}cpp#)
+    (member mines ioj::settings::Mines :default #cpp{}cpp#)
+    (member missiles ioj::settings::Missiles :default #cpp{}cpp#)
+    (member capital_ships ioj::sim::CapitalShipSimConfig :default #cpp{}cpp#)
+    (member fighters ioj::sim::FighterSimConfig :default #cpp{}cpp#)
+    (member turrets ioj::sim::TurretSimConfig :default #cpp{}cpp#)
+    (member collision_grid ioj::sim::OverlapResponseConfig :default #cpp{}cpp#)
+    (member hud ioj::sim::HudSettings :default #cpp{}cpp#)
+    (member presentation ioj::settings::Presentation :default #cpp{}cpp#)
+    (member starfield ioj::starfield::Settings :default #cpp{}cpp#)))
 
 (export entity_limits tick_settings player_sim_config capital_ship_sim_config turret_sim_config
   hud_settings geometry_shapes entity_definitions entity_geometry ordnance_settings settings_values)

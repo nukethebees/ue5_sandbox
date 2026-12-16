@@ -18,7 +18,7 @@ auto validate_campaign(CampaignDefinition const& definition) -> std::expected<vo
     }
     if (definition.level_ids.empty()) {
         errors.emplace_back(
-            DiagnosticCode::MissingCampaignLevels, "campaign.levels", "Campaign has no levels");
+            DiagnosticCode::MissingCampaignLevels, "campaign.level-ids", "Campaign has no levels");
     }
     std::unordered_set<LevelId> seen;
     auto const count{definition.level_ids.size()};
@@ -27,7 +27,7 @@ auto validate_campaign(CampaignDefinition const& definition) -> std::expected<vo
         if (id.empty() || !seen.insert(id).second) {
             errors.emplace_back(id.empty() ? DiagnosticCode::MissingLevelId
                                            : DiagnosticCode::DuplicateCampaignLevel,
-                                std::format("campaign.levels[{}]", index),
+                                std::format("campaign.level-ids[{}]", index),
                                 std::format("Level id '{}' is empty or duplicated", id.value));
         }
     }

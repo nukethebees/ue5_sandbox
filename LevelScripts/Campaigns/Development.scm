@@ -5,4 +5,4 @@
   (make-campaign
     :id 'development
     :title "Development"
-    :levels '(dev-three-second-failure)))
+    :level-ids '(dev-three-second-failure)))

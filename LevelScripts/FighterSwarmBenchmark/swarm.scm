@@ -41,7 +41,7 @@
   (copy-with game-settings
     (:collision-grid (:level-size (vector (q 20 km) (q 20 km) (q 4 km))))))
 (define swarm-camera
-  (camera :look-at '(blue-fighter-0) :distance (q 6 km) :offset-direction #(-1 -1 0.7)))
+  (camera :target-entity-ids '(blue-fighter-0) :distance (q 6 km) :offset-direction #(-1 -1 0.7)))
 
 (define (make-swarm-level fighters)
   (level :id 'fighter-swarm-benchmark :title "100,000 Fighter Swarm"

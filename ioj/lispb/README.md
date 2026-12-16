@@ -48,7 +48,7 @@ Any numeric literal may begin with `+` or `-`. An exponent uses `e` or `E`, an o
 
 Quote returns its operand as syntax. Quasiquote preserves a template and evaluates unquotes at matching nesting depth. The reader accepts the long forms `quote`, `quasiquote`, and `unquote` and their apostrophe, backquote and comma prefixes. Expansion shares unchanged forms and appends changed lists and synthesized literal leaves. A synthesized scalar leaf carries its typed payload and the source span of its computation.
 
-For record initializers and function parameter defaults, use a LispB scalar or a tagged C++ fragment such as `#cpp{Vector3::zero()}cpp#`. Use `#cpp{}cpp#` for empty member value-initialization. A quoted string is a string value. Scheme defaults accept the same scalars and `#s7{…}s7#` for authored Scheme.
+Record member and function parameter defaults accept LispB scalars and tagged C++ fragments such as `#cpp{Vector3::zero()}cpp#`. A quoted string is a string value.
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
@@ -61,15 +61,29 @@ Each table header contains its owner, resolved column views, layout and compact 
 ## S7 records and settings
 
 ```lisp
-(record Weapon
-  (member damage float :initializer 5f32 :s7-default 5 :nonnegative true)
-  (member count int :required true)
-  (projections (cpp) (s7 :tag "weapon")))
+(record Example
+  (member id int)
+  (member count int :default 5 :nonnegative true)
+  (member position @ioj_vector_3f :default 'default)
+  (member cached_value float :default 0f32 (s7 :exclude true))
+  (projections (cpp) (s7 :tag "example" :writer true)))
 ```
 
-The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm) through the artifact inventory. Import each constructor by name. Add `(s7 :tag "…")` once in `projections` to generate a reader and keyword constructor. Use `:positional true` for positional arguments or `:constructor false` to register the schema without exporting a constructor. Add codec headers with `:reader-includes` and `:writer-includes`. C++ initializers apply only to native construction. Enable writers explicitly for serialized records.
+| Ordinary member | C++ aggregate initializer | Inferred Scheme argument |
+| --- | --- | --- |
+| No default | No initializer | Required |
+| `:default 5` | `{5}` | Optional, defaults to 5 |
+| `:default 'default` | `{}` | Optional, uses the type's registered Scheme default |
+| `:default #cpp{...}cpp#` | Authored C++, including `#cpp{}cpp#` for `{}` | Required |
+| `(s7 :exclude true)` | Unchanged | Omitted |
 
-The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The constructor resolves field keywords against the schema and rejects unknown or duplicate names. Each instance is a vector with the tag in slot zero followed by every serialized field in schema order. The native reader checks the tag, arity, field types and constraints. Use `:s7-exclude true` for C++-only fields and `:writer true` on the s7 projection for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+Register the Scheme value for `'default` in the [type registry](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
+
+Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use C++ names, including flattened packed fields. Scheme keywords replace underscores with hyphens. Positional records require every visible field.
+
+The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add codec headers with `:reader-includes` and `:writer-includes`. Enable serialization with `:writer true`.
+
+Each vector stores the tag followed by visible fields in declaration order. The native reader checks the tag, arity, field types and constraints. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
 ## Enum-indexed arrays
 

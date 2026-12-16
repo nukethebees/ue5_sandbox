@@ -59,7 +59,7 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
         }
         if (is_player && entity.spawn_time_seconds != 0.0) {
             result.emplace_back(DiagnosticCode::DelayedPlayerSpawn,
-                                "level.entities.spawn-at",
+                                "level.entities.spawn-time-seconds",
                                 "The player entity must spawn at time zero");
         }
 

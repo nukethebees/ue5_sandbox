@@ -17,7 +17,7 @@
 
   ;; Boilerplate observer camera for this playerless seed.
   :camera (camera
-    :look-at '(capital-ship-blue capital-ship-red)
+    :target-entity-ids '(capital-ship-blue capital-ship-red)
     :distance (q 3310 m)
     :offset-direction #(-1 -1 0.7))
 

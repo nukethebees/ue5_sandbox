@@ -80,7 +80,11 @@
   :header "ioj/sim/tasks/instruction_handle.h"
   :pass-by value)
 
-(type ioj_vector_3f :spelling "Vector3f" :header "ioj/math_types.h" :pass-by value)
+(type ioj_vector_3f
+  :spelling "Vector3f"
+  :header "ioj/math_types.h"
+  :pass-by value
+  (s7 :default #s7{#(0 0 0)}s7#))
 
 (type ioj_index_span :spelling "ioj::IndexSpan" :header "ioj/index_span.h" :pass-by value)
 
@@ -96,14 +100,18 @@
 
 (type ioj_rotators_3f :spelling "Rotators3f" :header "ioj/rotators3f.h")
 
-(type ioj_rotator_3d :spelling "ioj::Rotator3d" :header "ioj/rotator_types.h")
+(type ioj_rotator_3d
+  :spelling "ioj::Rotator3d"
+  :header "ioj/rotator_types.h"
+  (s7 :default #s7{#(0 0 0)}s7#))
 
 (type ioj_rotator_3f :spelling "Rotator3f" :header "ioj/rotator_types.h" :pass-by value)
 
 (type int_point
   :spelling "ioj::ScreenResolution"
   :header "ioj/settings/screen_resolution.h"
-  :pass-by value)
+  :pass-by value
+  (s7 :default #s7{:none}s7#))
 
 (type game_window_mode
   :spelling "GameWindowMode"
@@ -208,43 +216,63 @@
   :header "ioj/sim/expressions/latch_state.h"
   :pass-by value)
 
-(types-from-header "ioj/levels/identifiers.h"
-  ()
-  (input_entity_id "ioj::levels::EntityId")
-  (input_level_id "ioj::levels::LevelId"))
+(type input_entity_id
+  :spelling "ioj::levels::EntityId"
+  :header "ioj/levels/identifiers.h"
+  (s7 :default #s7{:none}s7#))
+(type input_level_id :spelling "ioj::levels::LevelId" :header "ioj/levels/identifiers.h")
 
 (type input_optional_health
   :spelling "std::optional<ioj::settings::PositiveHealth>"
-  :header "ioj/settings/simulation_constraints.h")
-(types-from-header "ioj/constrained_numbers.h"
-  ()
-  (input_optional_nonnegative_int "std::optional<ioj::NonNegative<std::int32_t>>")
-  (input_optional_delay "std::optional<ioj::NonNegativeFinite<float>>")
-  (nonnegative_double "ioj::NonNegativeFinite<double>"))
-(type input_optional_float :spelling "std::optional<float>" :header "optional")
+  :header "ioj/settings/simulation_constraints.h"
+  (s7 :default #s7{:none}s7#))
+(type input_optional_nonnegative_int
+  :spelling "std::optional<ioj::NonNegative<std::int32_t>>"
+  :header "ioj/constrained_numbers.h"
+  (s7 :default #s7{:none}s7#))
+(type input_optional_delay
+  :spelling "std::optional<ioj::NonNegativeFinite<float>>"
+  :header "ioj/constrained_numbers.h"
+  (s7 :default #s7{:none}s7#))
+(type nonnegative_double
+  :spelling "ioj::NonNegativeFinite<double>"
+  :header "ioj/constrained_numbers.h")
+(type input_optional_float
+  :spelling "std::optional<float>"
+  :header "optional"
+  (s7 :default #s7{:none}s7#))
 
-(type static_collision_boxes :spelling "std::vector<ioj::WorldAABB>" :header "vector")
+(type static_collision_boxes
+  :spelling "std::vector<ioj::WorldAABB>"
+  :header "vector"
+  (s7 :default #s7{()}s7#))
 (type input_mines
   :spelling "std::vector<ioj::levels::MinePlacement>"
-  :header "ioj/levels/mine_placements.h")
+  :header "ioj/levels/mine_placements.h"
+  (s7 :default #s7{()}s7#))
 (type input_minefields
   :spelling "std::vector<ioj::levels::Minefield>"
-  :header "ioj/levels/mine_placements.h")
+  :header "ioj/levels/mine_placements.h"
+  (s7 :default #s7{()}s7#))
 (type input_entities
   :spelling "std::vector<ioj::levels::EntitySpawnDefinition>"
-  :header "ioj/levels/entity_spawn_definition.h")
+  :header "ioj/levels/entity_spawn_definition.h"
+  (s7 :default #s7{()}s7#))
 
 (type input_camera
   :spelling "std::optional<ioj::levels::LevelCameraDefinition>"
-  :header "ioj/levels/level_camera_definition.h")
+  :header "ioj/levels/level_camera_definition.h"
+  (s7 :default #s7{:none}s7#))
 (type input_unlocks
   :spelling "std::vector<ioj::levels::authoring::UnlockInput>"
-  :header "ioj/levels/authoring/positional_inputs.h")
+  :header "ioj/levels/authoring/positional_inputs.h"
+  (s7 :default #s7{()}s7#))
 (type input_settings :spelling "ioj::settings::Settings" :header "ioj/settings/settings.h")
 (type settings_vector2f :spelling "ioj::Vector<float, 2>" :header "ioj/vector.h")
 (type catalog_paths
   :spelling "std::vector<ioj::s7::ReadResult<std::string>>"
-  :header "ioj/s7/ast_result.h")
+  :header "ioj/s7/ast_result.h"
+  (s7 :default #s7{()}s7#))
 
 (type settings_frequency :spelling "ioj::Frequency" :header "ioj/frequency.h")
 (types-from-header "ioj/constrained_numbers.h"
@@ -300,7 +328,10 @@
   :header "ioj/sim/levels/event_kind.h"
   :pass-by value)
 
-(type input_logic :spelling "ioj::levels::LogicDefinition" :header "ioj/levels/logic_definition.h")
+(type input_logic
+  :spelling "ioj::levels::LogicDefinition"
+  :header "ioj/levels/logic_definition.h"
+  (s7 :default #s7{(ioj-logic-record () () 0 () () ())}s7#))
 
 (type geometry_quaternion :spelling "ioj::Vector<float, 4>" :header "ioj/vector.h")
 (type geometry_launch_points

@@ -18,18 +18,18 @@
   :namespace ioj::presentation
   (s7-settings-record SparkRendererSettings
     (:tag "gpu-sparks")
-    (member capacity @ioj_int32 :initializer 100000 :positive true)
+    (member capacity @ioj_int32 :default 100000 :positive true)
     (finite-float maximum_draw_distance 200000f32 :nonnegative true)
-    (member acceleration @ioj_vector_3f :initializer #cpp{0.f, 0.f, -980.f}cpp# :finite true)
+    (member acceleration @ioj_vector_3f :default #cpp{0.f, 0.f, -980.f}cpp# :finite true)
     (finite-float minimum_thickness_pixels 0.75f32 :nonnegative true)
     (finite-float maximum_thickness_pixels 12f32 :nonnegative true)
     (finite-float maximum_length_pixels 128f32 :nonnegative true))
   (s7-settings-record SparkBurstStyle
     (:tag "impact-sparks" :reader-includes ("ioj/settings/spark_range_reader.h"))
-    (member count @ioj_int32 :initializer 16 :nonnegative true)
-    (member speed @spark_scalar_range :initializer #cpp{3000.f, 10000.f}cpp#)
-    (member lifetime @spark_scalar_range :initializer #cpp{0.08f, 0.25f}cpp#)
-    (member size @spark_scalar_range :initializer #cpp{4.f, 12.f}cpp#)
+    (member count @ioj_int32 :default 16 :nonnegative true)
+    (member speed @spark_scalar_range :default #cpp{3000.f, 10000.f}cpp#)
+    (member lifetime @spark_scalar_range :default #cpp{0.08f, 0.25f}cpp#)
+    (member size @spark_scalar_range :default #cpp{4.f, 12.f}cpp#)
     (finite-float intensity 20f32 :nonnegative true)
     (finite-float spread_angle_degrees 90f32 :minimum 0 :maximum 180)
     (finite-float streak_time 0.025f32 :nonnegative true)))
@@ -64,15 +64,15 @@
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record SpaceDustTuning
     (:tag "space-dust" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-    (member visibility @SpaceDustVisibility :inline-members true :initializer true)
-    (member particle_count @ioj_int32 :initializer 96 :minimum 0 :maximum 2048)
-    (member random_seed @ioj_uint32 :initializer 1337)
+    (member visibility @SpaceDustVisibility :inline-members true :default true)
+    (member particle_count @ioj_int32 :default 96 :minimum 0 :maximum 2048)
+    (member random_seed @ioj_uint32 :default 1337)
     (member volume_dimensions @ioj_vector_3f
-      :initializer #cpp{16000.f, 12000.f, 8000.f}cpp#
+      :default #cpp{16000.f, 12000.f, 8000.f}cpp#
       :finite true)
     (finite-float particle_size 8f32 :nonnegative true)
     (finite-float brightness 0.35f32 :nonnegative true)
-    (member colour @srgb_colour :initializer #cpp{234, 243, 255}cpp#)
+    (member colour @srgb_colour :default #cpp{234, 243, 255}cpp#)
     (finite-float minimum_visible_speed 100f32 :nonnegative true)
     (finite-float full_visible_speed 2000f32 :nonnegative true)
     (finite-float streak_seconds 0.0125f32 :nonnegative true)
@@ -87,12 +87,12 @@
   :namespace ioj::settings
   (s7-settings-record TeamColours
     (:tag "team-colours" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-    (member white @srgb_colour :initializer #cpp{255, 255, 255}cpp#)
-    (member red @srgb_colour :initializer #cpp{255, 0, 0}cpp#)
-    (member green @srgb_colour :initializer #cpp{0, 255, 0}cpp#)
-    (member blue @srgb_colour :initializer #cpp{0, 0, 255}cpp#)
-    (member magenta @srgb_colour :initializer #cpp{255, 0, 255}cpp#)
-    (member yellow @srgb_colour :initializer #cpp{255, 255, 0}cpp#))
+    (member white @srgb_colour :default #cpp{255, 255, 255}cpp#)
+    (member red @srgb_colour :default #cpp{255, 0, 0}cpp#)
+    (member green @srgb_colour :default #cpp{0, 255, 0}cpp#)
+    (member blue @srgb_colour :default #cpp{0, 0, 255}cpp#)
+    (member magenta @srgb_colour :default #cpp{255, 0, 255}cpp#)
+    (member yellow @srgb_colour :default #cpp{255, 255, 0}cpp#))
   (s7-settings-record AimingCursor
     (:tag "aiming-cursor")
     (finite-float near_distance 3000f32 :nonnegative true)
@@ -100,7 +100,7 @@
   (s7-settings-record CollisionVisualization
     (:tag "collision-visualization" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
     (finite-float line_thickness 1f32 :positive true)
-    (member line_colour @srgb_colour :initializer #cpp{0, 255, 255}cpp#)))
+    (member line_colour @srgb_colour :default #cpp{0, 255, 255}cpp#)))
 
 (schema presentation_explosion_effect
   :header "ioj/levels/include/ioj/settings/explosion_effect.h"
@@ -114,7 +114,7 @@
     (finite-float glare_strength 0.2f32 :nonnegative true)
     (finite-float inner_size_multiplier 1f32 :positive true)
     (finite-float inner_expansion_speed 1f32 :positive true)
-    (member colour @ioj_vector_3f :initializer #cpp{0.18116424f, 0.65140564f, 1.f}cpp# :finite true)
+    (member colour @ioj_vector_3f :default #cpp{0.18116424f, 0.65140564f, 1.f}cpp# :finite true)
     (finite-float intensity 20f32 :nonnegative true)))
 
 (schema presentation_fighters
@@ -123,7 +123,7 @@
   :namespace ioj::settings
   (s7-settings-record FighterPresentation
     (:tag "fighters-presentation")
-    (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{}cpp#)))
+    (member death_explosion ioj::settings::ExplosionEffect :default #cpp{}cpp#)))
 
 (schema presentation_capitals
   :header "ioj/levels/include/ioj/settings/capital_presentation.h"
@@ -131,13 +131,13 @@
   :namespace ioj::settings
   (s7-settings-record CapitalPresentation
     (:tag "capital-ships-presentation")
-    (member n_small_explosions std::int32_t :initializer 18 :nonnegative true)
+    (member n_small_explosions std::int32_t :default 18 :nonnegative true)
     (finite-float time_between_explosions (/ 0.5f32 17f32) :nonnegative true)
     (finite-float large_explosion_delay 0.15f32 :nonnegative true)
     (member small_death_explosion ioj::settings::ExplosionEffect
-      :initializer #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
+      :default #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
     (member main_death_explosion ioj::settings::ExplosionEffect
-      :initializer #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#)))
+      :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#)))
 
 (schema presentation_player
   :header "ioj/levels/include/ioj/settings/player_presentation.h"
@@ -145,9 +145,9 @@
   :namespace ioj::settings
   (s7-settings-record PlayerPresentation
     (:tag "player-ship-presentation" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-    (member engine_colour @srgb_colour :initializer #cpp{0, 0, 255}cpp#)
-    (member space_dust ioj::SpaceDustTuning :initializer #cpp{}cpp#)
-    (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2500.f, 1.2f}cpp#)
+    (member engine_colour @srgb_colour :default #cpp{0, 0, 255}cpp#)
+    (member space_dust ioj::SpaceDustTuning :default #cpp{}cpp#)
+    (member death_explosion ioj::settings::ExplosionEffect :default #cpp{2500.f, 1.2f}cpp#)
     (finite-float boost_effect_colour_intensity 75f32)))
 
 (schema presentation_lasers
@@ -156,7 +156,7 @@
   :namespace ioj::settings
   (s7-settings-record LaserPresentation
     (:tag "laser-projectiles-presentation")
-    (member impact_sparks ioj::presentation::SparkBurstStyle :initializer #cpp{}cpp#)
+    (member impact_sparks ioj::presentation::SparkBurstStyle :default #cpp{}cpp#)
     (finite-float min_cull_distance 0f32)
     (finite-float max_cull_distance 50000f32)))
 
@@ -166,9 +166,9 @@
   :namespace ioj::settings
   (s7-settings-record TurretPresentation
     (:tag "turrets-presentation")
-    (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2000.f, 1.f}cpp#)
+    (member death_explosion ioj::settings::ExplosionEffect :default #cpp{2000.f, 1.f}cpp#)
     (member debug_status_text_offset @ioj_vector_3f
-      :initializer #cpp{0.f, 0.f, 500.f}cpp#
+      :default #cpp{0.f, 0.f, 500.f}cpp#
       :finite true)))
 
 (schema presentation_soft_target
@@ -177,8 +177,8 @@
   :namespace ioj::settings
   (s7-settings-record SoftTarget
     (:tag "soft-target" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-    (member neutral_colour @srgb_colour :initializer #cpp{183, 178, 164}cpp#)
-    (member in_range_colour @srgb_colour :initializer #cpp{214, 167, 59}cpp#)
+    (member neutral_colour @srgb_colour :default #cpp{183, 178, 164}cpp#)
+    (member in_range_colour @srgb_colour :default #cpp{214, 167, 59}cpp#)
     (finite-float acquisition_radius_pixels 72f32)
     (finite-float retention_radius_pixels 96f32)
     (finite-float centre_tie_radius_pixels 4f32)
@@ -190,8 +190,8 @@
     (finite-float bracket_start_radius_multiplier 2.5f32)
     (finite-float opacity 0.70f32)
     (finite-float pulse_opacity_boost 0.08f32)
-    (member pulse_duration @settings_nonnegative_float :initializer 0.15f32)
-    (member fade_out_duration @settings_nonnegative_float :initializer 0.15f32)))
+    (member pulse_duration @settings_nonnegative_float :default 0.15f32)
+    (member fade_out_duration @settings_nonnegative_float :default 0.15f32)))
 
 (schema presentation_entity_overlay
   :header "ioj/levels/include/ioj/settings/entity_overlay.h"
@@ -199,16 +199,16 @@
   :namespace ioj::settings
   (s7-settings-record EntityOverlay
     (:tag "entity-overlay" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
-    (member background_colour @srgb_colour :initializer #cpp{39, 39, 39, 217}cpp#)
-    (member fill_colour @srgb_colour :initializer #cpp{89, 237, 124}cpp#)
+    (member background_colour @srgb_colour :default #cpp{39, 39, 39, 217}cpp#)
+    (member fill_colour @srgb_colour :default #cpp{89, 237, 124}cpp#)
     (finite-float maximum_range 1000000f32)
-    (member bar_size_pixels @settings_vector2f :initializer #cpp{64.0, 8.0}cpp# :finite true)
-    (member screen_offset_pixels @settings_vector2f :initializer #cpp{0.0, -24.0}cpp# :finite true)
+    (member bar_size_pixels @settings_vector2f :default #cpp{64.0, 8.0}cpp# :finite true)
+    (member screen_offset_pixels @settings_vector2f :default #cpp{0.0, -24.0}cpp# :finite true)
     (finite-float minimum_bar_scale 0.5f32)
     (finite-float maximum_bar_scale 2f32)
     (finite-float inset_pixels 1f32)
     (finite-float maximum_inset_height_ratio 0.4f32)
-    (member soft_target ioj::settings::SoftTarget :initializer #cpp{}cpp#)))
+    (member soft_target ioj::settings::SoftTarget :default #cpp{}cpp#)))
 
 (schema presentation_settings
   :header "ioj/levels/include/ioj/settings/presentation.h"
@@ -221,19 +221,19 @@
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record Presentation
     (:tag "presentation")
-    (member team_colours ioj::settings::TeamColours :initializer #cpp{}cpp#)
-    (member aiming_cursor ioj::settings::AimingCursor :initializer #cpp{}cpp#)
-    (member collision_visualization ioj::settings::CollisionVisualization :initializer #cpp{}cpp#)
-    (member gpu_sparks ioj::presentation::SparkRendererSettings :initializer #cpp{}cpp#)
-    (member player_ship ioj::settings::PlayerPresentation :initializer #cpp{}cpp#)
-    (member mine_explosion ioj::settings::ExplosionEffect :initializer #cpp{5000.f, 1.f}cpp#)
-    (member missile_explosion ioj::settings::ExplosionEffect :initializer #cpp{3000.f, 0.8f}cpp#)
-    (member laser_projectiles ioj::settings::LaserPresentation :initializer #cpp{}cpp#)
-    (member debug_visibility DebugVisibility :inline-members true :initializer #cpp{}cpp#)
-    (member turrets ioj::settings::TurretPresentation :initializer #cpp{}cpp#)
-    (member fighters ioj::settings::FighterPresentation :initializer #cpp{}cpp#)
-    (member capital_ships ioj::settings::CapitalPresentation :initializer #cpp{}cpp#)
-    (member entity_overlay ioj::settings::EntityOverlay :initializer #cpp{}cpp#)))
+    (member team_colours ioj::settings::TeamColours :default #cpp{}cpp#)
+    (member aiming_cursor ioj::settings::AimingCursor :default #cpp{}cpp#)
+    (member collision_visualization ioj::settings::CollisionVisualization :default #cpp{}cpp#)
+    (member gpu_sparks ioj::presentation::SparkRendererSettings :default #cpp{}cpp#)
+    (member player_ship ioj::settings::PlayerPresentation :default #cpp{}cpp#)
+    (member mine_explosion ioj::settings::ExplosionEffect :default #cpp{5000.f, 1.f}cpp#)
+    (member missile_explosion ioj::settings::ExplosionEffect :default #cpp{3000.f, 0.8f}cpp#)
+    (member laser_projectiles ioj::settings::LaserPresentation :default #cpp{}cpp#)
+    (member debug_visibility DebugVisibility :inline-members true :default #cpp{}cpp#)
+    (member turrets ioj::settings::TurretPresentation :default #cpp{}cpp#)
+    (member fighters ioj::settings::FighterPresentation :default #cpp{}cpp#)
+    (member capital_ships ioj::settings::CapitalPresentation :default #cpp{}cpp#)
+    (member entity_overlay ioj::settings::EntityOverlay :default #cpp{}cpp#)))
 
 (schema hud_changes
   :header "ioj/presentation/include/ioj/presentation/hud_changes.h"

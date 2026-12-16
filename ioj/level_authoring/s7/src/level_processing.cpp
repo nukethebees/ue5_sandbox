@@ -56,7 +56,7 @@ auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
         .settings = std::move(input.settings),
     };
     for (auto& criterion : input.unlock) {
-        result.unlock_level_ids.push_back(std::move(criterion.level));
+        result.unlock_level_ids.push_back(std::move(criterion.level_id));
     }
 
     assign_generated_entity_ids(result.entities);
