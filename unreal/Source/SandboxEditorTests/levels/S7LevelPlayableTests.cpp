@@ -348,7 +348,8 @@ TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
 
         if (!TestRunner->TestTrue(TEXT("Set the level star scale"),
                                   FFileHelper::SaveStringToFile(
-                                      TEXT("\n(set! level-definition (copy-with level-definition "
+                                      TEXT("\n(import \"Libraries/records.scm\" copy-with)\n"
+                                           "(set! level-definition (copy-with level-definition "
                                            "(:settings (:starfield (:star (:scale 2))))))\n"),
                                       *root,
                                       FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,

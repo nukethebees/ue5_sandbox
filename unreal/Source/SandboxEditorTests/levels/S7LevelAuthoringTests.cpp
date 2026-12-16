@@ -11,6 +11,7 @@
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
+#include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
@@ -25,6 +26,7 @@
 #include <Engine/World.h>
 #include <FileHelpers.h>
 #include <HAL/FileManager.h>
+#include <HAL/PlatformFileManager.h>
 #include <IDetailTreeNode.h>
 #include <IPropertyRowGenerator.h>
 #include <Math/Color.h>
@@ -57,19 +59,21 @@ struct FTemporarySourceDirectory {
     FTemporarySourceDirectory() {
         IFileManager::Get().MakeDirectory(*FPaths::Combine(path, TEXT("Authoring")), true);
         auto const settings{FPaths::Combine(path, TEXT("Settings"))};
-        IFileManager::Get().MakeDirectory(*settings, true);
-        IFileManager::Get().Copy(*FPaths::Combine(settings, TEXT("entity-geometry.scm")),
-                                 *ioj::editor::entity_geometry_path());
+        auto const scripts{ioj::editor::level_scripts_directory()};
+        auto& files{FPlatformFileManager::Get().GetPlatformFile()};
+        for (auto const* directory : {TEXT("Settings"), TEXT("Libraries")}) {
+            files.CopyDirectoryTree(*(path / directory), *(scripts / directory), true);
+        }
+        files.MoveFile(*(settings / TEXT("original.scm")),
+                       *(settings / TEXT("level-defaults.scm")));
         FFileHelper::SaveStringToFile(
-            TEXT(
-                R"scm((import "Settings/entity-geometry.scm" (entity-geometry geometry))
+            TEXT(R"scm((import "Settings/original.scm" (game-settings base))
+(import "Libraries/records.scm" copy-with colour)
 (export game-settings)
 (define game-settings
-  (settings
-    :entity-geometry geometry
-    :presentation (presentation :team-colours (team-colours
-      :red (colour "#DD2211") :green (colour "#22CC77")))
-    :tick (tick :tick-rate 75))))scm"),
+  (copy-with base
+    (:presentation (:team-colours (:red (colour "#DD2211")) (:green (colour "#22CC77"))))
+    (:tick (:tick-rate 75)))))scm"),
             *FPaths::Combine(settings, TEXT("level-defaults.scm")));
     }
     ~FTemporarySourceDirectory() { IFileManager::Get().DeleteDirectory(*path, false, true); }
@@ -176,10 +180,11 @@ auto make_composed_fixture(FAutomationTestBase& test, FTemporarySourceDirectory 
     auto const human_source{FString{TEXT(R"scm(; Human-owned source must survive editor export.
 (export level-definition)
 (import "Authoring/editor-config.scm" (scene base))
-(import "Settings/level-defaults.scm" game-settings)
+(import "Libraries/records.scm" copy-with record-ref)
+(import "Libraries/constructors.scm" entity)
+(import "Libraries/logic.scm" logic on entity-destroyed win)
 (define level-definition
   (copy-with base
-    (:settings game-settings)
     (:entities (append (record-ref base :entities)
       (list (entity :id 'human :archetype 'capital-ship :team 'red
         :position #(600000 0 0) :initial-spawn-delay 60))))
@@ -650,11 +655,10 @@ TEST_CLASS(S7LevelAuthoring, "Sandbox.UnitTests")
                 TEXT("Write human transformations"),
                 write_source(directory.root(), TEXT(R"scm((export level-definition)
 (import "Authoring/editor-config.scm" (scene base))
-(import "Settings/level-defaults.scm" game-settings)
+(import "Libraries/records.scm" copy-with record-ref)
 (define level-definition
   (copy-with base
     (:title (string-append (record-ref base :title) " suffix"))
-    (:settings game-settings)
     (:entities (map (lambda (ship)
       (copy-with ship (:position
         (apply vector (map (lambda (x) (+ x 10)) (record-ref ship :position))))))
