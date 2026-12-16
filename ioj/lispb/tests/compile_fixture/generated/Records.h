@@ -139,6 +139,9 @@ struct RecordSchema<codegen_compile_fixture::ScalarSettings> {
 };
 
 template <>
+struct TypeReader<codegen_compile_fixture::ScalarSettings>;
+
+template <>
 struct RecordSchema<codegen_compile_fixture::RangeValue> {
     static constexpr std::string_view tag{"range"};
 
@@ -165,6 +168,9 @@ struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
 
     static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-rate", ""};
 };
+
+template <>
+struct TypeReader<codegen_compile_fixture::WeaponSettings>;
 
 template <>
 struct RecordSchema<codegen_compile_fixture::ActorSettings> {

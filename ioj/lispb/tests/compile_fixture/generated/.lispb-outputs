@@ -3,9 +3,7 @@ FieldMasks.h	cpp-compile-fixture field_masks_fixture	cpp-compile-fixture
 GroupedEnums.h	cpp-compile-fixture grouped_enum_fixture	cpp-compile-fixture
 InlineFacade.h	cpp-compile-fixture inline_facade_fixture	cpp-compile-fixture
 Mixed.h	cpp-compile-fixture mixed_fixture	cpp-compile-fixture
-Mixed_reader.h	cpp-compile-fixture mixed_fixture	cpp-compile-fixture
 NestedSettings.h	cpp-compile-fixture nested_settings_fixture	cpp-compile-fixture
-NestedSettings_reader.h	cpp-compile-fixture nested_settings_fixture	cpp-compile-fixture
 PackedEnums.h	cpp-compile-fixture packed_enum_fixture	cpp-compile-fixture
 PackedLookup.h	cpp-compile-fixture packed_lookup_fixture	cpp-compile-fixture
 PackedValues.h	cpp-compile-fixture packed_value_fixture	cpp-compile-fixture

@@ -414,6 +414,9 @@ struct RecordSchema<codegen_compile_fixture::PositionalChild> {
 };
 
 template <>
+struct TypeReader<codegen_compile_fixture::PositionalChild>;
+
+template <>
 struct RecordSchema<codegen_compile_fixture::DefaultReadable> {
     static constexpr std::string_view tag{"default"};
 
@@ -435,11 +438,17 @@ struct RecordSchema<codegen_compile_fixture::BoundedInteger> {
 };
 
 template <>
+struct TypeReader<codegen_compile_fixture::BoundedInteger>;
+
+template <>
 struct RecordSchema<codegen_compile_fixture::ReadableChild> {
     static constexpr std::string_view tag{"child"};
 
     static constexpr std::array<std::string_view, 2> field_names{"name", "count"};
 };
+
+template <>
+struct TypeReader<codegen_compile_fixture::ReadableChild>;
 
 template <>
 struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
@@ -457,6 +466,9 @@ struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
         "mode",
     };
 };
+
+template <>
+struct TypeReader<codegen_compile_fixture::ReadableRecord>;
 } // namespace ioj::s7
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
