@@ -14,11 +14,12 @@ flowchart TD
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
         A -->|owns| UI[Dear ImGui menu UI]
         Menu[Native menu navigation and settings] -->|screen| UI
-        UI -->|triangles and font atlas| A
+        UI -->|borrowed ImDrawData*| A
     end
     subgraph Unreal
         U[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
-        U -->|menu frame| Canvas[SpaceGameViewportClient]
+        U -->|ImDrawData* for this tick| Canvas[SpaceGameViewportClient]
+        Canvas -->|indexed RHI draws| GPU[GPU menu rendering]
         O -->|world ready or released| U
         O -->|owns and ticks| H[Level presentation host]
         H --> Visuals[Level visuals and entity overlays]
