@@ -6,10 +6,3 @@
 #include "ioj/s7/record_reader.h"
 #include "Mixed.h"
 #include "Records_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<codegen_compile_fixture::mixed::CrossSettings>
-    : RecordReader<codegen_compile_fixture::mixed::CrossSettings> {};
-
-} // namespace ioj::s7

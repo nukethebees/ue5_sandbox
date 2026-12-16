@@ -11,14 +11,6 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<codegen_compile_fixture::EmptyReadable>
-    : RecordReader<codegen_compile_fixture::EmptyReadable> {};
-
-template <>
-struct TypeReader<codegen_compile_fixture::EmptyPositional>
-    : RecordReader<codegen_compile_fixture::EmptyPositional> {};
-
-template <>
 struct TypeReader<codegen_compile_fixture::PositionalChild>
     : RecordReader<codegen_compile_fixture::PositionalChild> {
     template <std::size_t I>
@@ -37,14 +29,6 @@ struct TypeReader<codegen_compile_fixture::PositionalChild>
         });
     }
 };
-
-template <>
-struct TypeReader<codegen_compile_fixture::DefaultReadable>
-    : RecordReader<codegen_compile_fixture::DefaultReadable> {};
-
-template <>
-struct TypeReader<codegen_compile_fixture::RecursiveReadable>
-    : RecordReader<codegen_compile_fixture::RecursiveReadable> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::BoundedInteger>

@@ -27,18 +27,6 @@ struct TypeReader<codegen_compile_fixture::ScalarSettings>
 };
 
 template <>
-struct TypeReader<codegen_compile_fixture::RangeValue>
-    : RecordReader<codegen_compile_fixture::RangeValue> {};
-
-template <>
-struct TypeReader<codegen_compile_fixture::RangeSettings>
-    : RecordReader<codegen_compile_fixture::RangeSettings> {};
-
-template <>
-struct TypeReader<codegen_compile_fixture::EmptySettings>
-    : RecordReader<codegen_compile_fixture::EmptySettings> {};
-
-template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>
     : RecordReader<codegen_compile_fixture::WeaponSettings> {
     template <std::size_t I>
@@ -48,9 +36,5 @@ struct TypeReader<codegen_compile_fixture::WeaponSettings>
         }
     }
 };
-
-template <>
-struct TypeReader<codegen_compile_fixture::ActorSettings>
-    : RecordReader<codegen_compile_fixture::ActorSettings> {};
 
 } // namespace ioj::s7
