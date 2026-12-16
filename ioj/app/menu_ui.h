@@ -10,9 +10,16 @@ struct ImDrawData;
 struct ImGuiContext;
 
 namespace ioj {
+struct ApplicationQueue;
+struct PhysicalInputBatch;
+
 class MenuUi {
   public:
-    auto draw(MenuScreen screen, ScreenResolution size) -> ImDrawData*;
+    auto draw(MenuScreen screen,
+              ScreenResolution size,
+              PhysicalInputBatch const& events,
+              float pixel_density,
+              ApplicationQueue& work) -> ImDrawData*;
 
   private:
     struct DestroyContext {

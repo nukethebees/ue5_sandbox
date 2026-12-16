@@ -1,3 +1,5 @@
+#include "app/application_queue.h"
+#include "app/input/physical/physical_input_batch.h"
 #include "app/menu_ui.h"
 #include <ioj/menu/player_menu.h>
 #include <ioj/settings/screen_resolution.h>
@@ -28,8 +30,10 @@ auto has_textured_triangle(ImDrawList const* list) -> bool {
 
 TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
     MenuUi ui;
+    PhysicalInputBatch const events;
+    ApplicationQueue work;
     for (auto const screen : {MenuScreen::Main, MenuScreen::Pause}) {
-        auto const* frame{ui.draw(screen, {1280, 720})};
+        auto const* frame{ui.draw(screen, {1280, 720}, events, 1.f, work)};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         ASSERT_NE(frame->Textures, nullptr);
@@ -47,17 +51,21 @@ TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
 
 TEST(MenuUi, ClosingClearsPreviousFrame) {
     MenuUi ui;
+    PhysicalInputBatch const events;
+    ApplicationQueue work;
     constexpr ScreenResolution size{1280, 720};
-    ASSERT_NE(ui.draw(MenuScreen::Pause, size), nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Closed, size), nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Completion, size), nullptr);
+    ASSERT_NE(ui.draw(MenuScreen::Pause, size, events, 1.f, work), nullptr);
+    EXPECT_EQ(ui.draw(MenuScreen::Closed, size, events, 1.f, work), nullptr);
+    EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work), nullptr);
 }
 
 TEST(MenuUi, WindowRemainsCenteredAfterResize) {
     MenuUi ui;
+    PhysicalInputBatch const events;
+    ApplicationQueue work;
     for (auto const size :
          {ScreenResolution{1280, 720}, ScreenResolution{1920, 1080}, ScreenResolution{320, 180}}) {
-        auto const* frame{ui.draw(MenuScreen::Main, size)};
+        auto const* frame{ui.draw(MenuScreen::Main, size, events, 1.f, work)};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         auto left{static_cast<float>(size.width)};
@@ -86,6 +94,6 @@ TEST(MenuUi, WindowRemainsCenteredAfterResize) {
         EXPECT_NEAR(right - left, std::min(size.width, 400), 2.f);
         EXPECT_NEAR(bottom - top, std::min(size.height, 240), 2.f);
     }
-    EXPECT_EQ(ui.draw(MenuScreen::Main, {}), nullptr);
+    EXPECT_EQ(ui.draw(MenuScreen::Main, {}, events, 1.f, work), nullptr);
 }
 }

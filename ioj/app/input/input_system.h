@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/input/physical/physical_input_batch.h"
 #include "app/input/physical/physical_input_system.h"
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
@@ -40,6 +41,7 @@ class InputSystem {
                 ObserverSettings observer_settings,
                 std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
     auto poll() -> WindowInputEvents;
+    auto events() const -> PhysicalInputBatch const& { return devices_.events(); }
     void map_pending_events();
     auto commands() const -> std::span<InputCommand const> { return commands_; }
     auto keyboard() const -> KeyboardLayout const& { return devices_.keyboard(); }

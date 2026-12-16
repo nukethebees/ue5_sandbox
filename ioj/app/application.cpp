@@ -343,7 +343,9 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, SDL_GetError())};
         }
-        frame = menu_ui_.draw(screen, size);
+        auto const pixel_density{
+            screen == MenuScreen::Main ? SDL_GetWindowPixelDensity(window_.sdl_window()) : 1.f};
+        frame = menu_ui_.draw(screen, size, input_.events(), pixel_density, work_);
     }
     if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
         auto failure{err<ApplicationResult>(
