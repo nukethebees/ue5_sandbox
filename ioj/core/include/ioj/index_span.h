@@ -6,7 +6,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace ioj::sim {
+namespace ioj {
 struct IndexSpan {
     auto operator<=>(IndexSpan const&) const noexcept = default;
 
@@ -19,4 +19,4 @@ struct IndexSpan {
     std::uint32_t offset{0};
     std::uint32_t count{0};
 };
-} // namespace ioj::sim
+} // namespace ioj
