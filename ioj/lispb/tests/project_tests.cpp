@@ -76,18 +76,18 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     EXPECT_TRUE(output.compilation.artifacts.empty());
     compiler.generate();
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
-    EXPECT_EQ(publish(output.compilation, output.publication), 0);
+    publish(output.compilation, output.publication);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
     EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
     compiler.lower();
     compiler.generate();
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
-    EXPECT_EQ(compare_artifacts(output.compilation, output.publication), 0);
+    EXPECT_EQ(compare_artifacts(output.compilation, output.publication).status,
+              ArtifactStatus::current);
 
     output.publication.output_root = files.path("collision");
     output.compilation.add_text("Values.h", {});
-    EXPECT_THROW(static_cast<void>(publish(output.compilation, output.publication)),
-                 std::invalid_argument);
+    EXPECT_THROW(publish(output.compilation, output.publication), std::invalid_argument);
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Other.h")));
 }

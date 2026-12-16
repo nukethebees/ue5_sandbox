@@ -179,26 +179,7 @@ target_link_libraries(lispb-form-output
 ioj_enable_warnings(lispb-form-output CODEGEN)
 target_link_libraries(ioj PUBLIC lispb-form-output)
 
-add_executable(lispb-syntax-tests)
-target_sources(lispb-syntax-tests
-  PRIVATE
-    tests/syntax/reader_tests.cpp
-    tests/syntax/strings_tests.cpp
-)
-target_link_libraries(lispb-syntax-tests PRIVATE
-  lispb
-  GTest::gtest_main
-  ioj::test_pch
-  ioj::codegen_pch
-)
-ioj_enable_warnings(lispb-syntax-tests CODEGEN)
-add_test(NAME LispbSyntaxTests COMMAND lispb-syntax-tests)
-set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;ioj;codegen")
-
 include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
-
-set(CODEGEN_COMPILE_FIXTURE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_fixture")
-set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated")
 
 function(lispb_add_manifest_target target operation)
   set(commands)
@@ -215,30 +196,7 @@ function(lispb_add_manifest_target target operation)
   )
 endfunction()
 
-lispb_add_manifest_target(generate-codegen-compile-fixture compile cpp-compile-fixture)
-lispb_add_manifest_target(check-generated-codegen-compile-fixture check cpp-compile-fixture)
-
-add_library(codegen-generated-compile-fixture OBJECT)
-target_sources(codegen-generated-compile-fixture
-  PRIVATE
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureFirst.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureSecond.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SignatureDefinitions.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/SourceFacade.cpp"
-    "${CODEGEN_COMPILE_FIXTURE_OUTPUT}/PlainEnums.cpp"
-)
-set_target_properties(codegen-generated-compile-fixture PROPERTIES UNITY_BUILD OFF)
-target_include_directories(codegen-generated-compile-fixture PUBLIC
-  "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
-  "${CODEGEN_COMPILE_FIXTURE_SOURCE}/include"
-)
-target_link_libraries(codegen-generated-compile-fixture
-  PUBLIC
-    ioj-core-headers
-  PRIVATE
-    ioj_defaults
-)
-ioj_enable_warnings(codegen-generated-compile-fixture CODEGEN)
+add_subdirectory(tests)
 
 # The CLI normally builds in the separate host tree. The assembly probes have no build target.
 if(IOJ_ENABLE_CLANG_TIDY)
@@ -257,83 +215,10 @@ if(IOJ_ENABLE_CLANG_TIDY)
   )
 endif()
 
-add_executable(codegen-generated-tests)
-ioj_stage_runtime_dependencies(codegen-generated-tests)
-target_sources(codegen-generated-tests PRIVATE
-  tests/generated_tests.cpp
-  tests/packed_support_tests.cpp
-  tests/generated_enum_group_tests.cpp
-  tests/generated_reader_tests.cpp
-  tests/structural_diff_tests.cpp
-)
-set_target_properties(codegen-generated-tests PROPERTIES UNITY_BUILD OFF)
-target_include_directories(codegen-generated-tests PRIVATE ../core/tests/include)
-target_link_libraries(codegen-generated-tests
-  PRIVATE
-    ioj
-    codegen-generated-compile-fixture
-    GTest::gtest_main
-    ioj::test_pch
-)
-ioj_enable_warnings(codegen-generated-tests CODEGEN)
-
-add_executable(codegen-tests
-  tests/enum_group_tests.cpp
-  tests/test_utilities.cpp
-  tests/ast_tests.cpp
-  tests/environment_tests.cpp
-  tests/expr_tests.cpp
-  tests/single_allocation_soa_tests.cpp
-  tests/generator_tests.cpp
-  tests/schema_sources.cpp
-  tests/source_loader_tests.cpp
-  tests/lowering_tests.cpp
-  tests/packed_value_tests.cpp
-  tests/project_tests.cpp
-  tests/record_lowering_tests.cpp
-  tests/semantic_model_tests.cpp
-  tests/validation_tests.cpp
-)
-set_target_properties(codegen-tests PROPERTIES UNITY_BUILD OFF)
-target_sources(codegen-tests
-  PRIVATE
-    tests/indexed_column_tests.cpp
-)
-add_dependencies(codegen-tests
-  codegen-generated-tests
-  lispb-syntax-tests
-)
-target_link_libraries(codegen-tests PRIVATE
-  lispb
-  GTest::gtest_main
-  ioj::test_pch
-  ioj::codegen_pch
-)
-ioj_enable_warnings(codegen-tests CODEGEN)
-target_compile_definitions(codegen-tests PRIVATE
-  IOJ_CODEGEN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-)
-
-add_test(NAME codegen-tests COMMAND codegen-tests)
-add_test(NAME LispBSourceFormatter
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/source_formatter_tests.py"
-    "$<TARGET_FILE:lispb-executable>"
-)
-add_test(NAME LispBModules
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/module_cli_tests.py"
-    "$<TARGET_FILE:lispb-executable>"
-)
-set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;ioj;codegen")
-set_tests_properties(codegen-tests PROPERTIES LABELS "unit;all;ioj;codegen")
-add_test(NAME codegen-generated-tests COMMAND codegen-generated-tests)
-set_tests_properties(codegen-generated-tests PROPERTIES LABELS "unit;all;ioj;codegen")
-
 set(code_modules
   compiler-ir compiler-schema project-schema sandbox-code cpp-compile-fixture ioj-soa-fixture
 )
 lispb_add_manifest_target(generate-code compile ${code_modules})
 lispb_add_manifest_target(check-generated-code check ${code_modules})
 
-
-add_subdirectory(tests/soa)
 add_subdirectory(benchmarks/soa)

@@ -166,7 +166,8 @@ def make_ioj_document() -> dict[str, Any]:
         build(
             "codegen", "ioj",
             "lispb-host",
-            "codegen-tests",
+            "lispb-tests",
+            "lispb-generated-cpp-tests",
             "check-generated-code",
         ),
         build("generate-code", "ioj", "generate-code"),
@@ -373,12 +374,15 @@ def make_ioj_benchmark_document() -> dict[str, Any]:
         configure(BENCHMARK_CONFIGURATION, "Ioj benchmarks (clang-cl Release + Unity)", "win-x64-clangcl-release-unity"),
     ]
     document["buildPresets"] = [
-        build("ioj-soa", BENCHMARK_CONFIGURATION, "ioj-soa-tests", "ioj-soa-benchmarks", "codegen-tests"),
+        build(
+            "ioj-soa", BENCHMARK_CONFIGURATION,
+            "ioj-soa-tests", "ioj-soa-benchmarks", "lispb-tests", "lispb-generated-cpp-tests",
+        ),
         build("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
         build("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
     ]
     document["testPresets"] = [
-        test("ioj-soa", BENCHMARK_CONFIGURATION, {"name": "^(ioj-soa|codegen-tests$|codegen-generated-tests$)"}),
+        test("ioj-soa", BENCHMARK_CONFIGURATION, {"name": "^(ioj-soa|lispb-tests$|lispb-generated-cpp-tests$)"}),
         test("frame-memory-level-benchmark", BENCHMARK_CONFIGURATION, {"label": "^frame-memory-level-benchmark$"}),
     ]
     document["workflowPresets"] = [
