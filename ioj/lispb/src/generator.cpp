@@ -303,10 +303,10 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
            exports + ")\n\n" + source;
 }
 
-auto lower_schema_module(CppIR& ir,
-                         Manifest& manifest,
-                         schema::TypeGraph const& graph,
-                         ModuleHandle module_id) -> std::vector<ModuleId> {
+static auto lower_schema_module(CppIR& ir,
+                                Manifest& manifest,
+                                schema::TypeGraph const& graph,
+                                ModuleHandle module_id) -> std::vector<ModuleId> {
     ModuleLowering emitter{ir};
     auto const& complete{graph.complete_dependencies()};
     auto& store{manifest.declarations};
@@ -406,7 +406,7 @@ auto lower_modules(CppIR& ir, Manifest& manifest, schema::TypeGraph const& graph
     return result;
 }
 
-auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<CppFileId> {
+static auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<CppFileId> {
     std::vector<CppFileId> result;
     for (auto const module : modules) {
         auto const row{ir.modules.index(module)};
@@ -422,7 +422,8 @@ auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<C
     return result;
 }
 
-auto render_files(CppIR& ir, std::span<CppFileId const> files) -> std::vector<GeneratedFile> {
+static auto render_files(CppIR& ir, std::span<CppFileId const> files)
+    -> std::vector<GeneratedFile> {
     std::vector<GeneratedFile> result;
     std::set<std::string> paths;
     result.reserve(files.size());

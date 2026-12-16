@@ -21,11 +21,9 @@
 #include <lispb/temporary_string_scope.h>
 
 #include <algorithm>
-#include <cassert>
+#include <cstdint>
 #include <filesystem>
 #include <format>
-#include <map>
-#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -125,7 +123,6 @@ static void generate_documentation(Compilation& compilation,
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
             compilation.add_text(std::move(path), scheme_reference(graph, std::move(records)));
-            compilation.owners.push_back(std::format("{} :artifact", project.module_name(target)));
         }
         return;
     }
@@ -137,12 +134,8 @@ Compiler::Compiler()
     , types_{declarations_, cpp_types_} {}
 
 void Compiler::reset_compilation() {
-    stage_ = Stage::empty;
     diagnostics_.clear();
     output_ = {};
-    module_owners_.clear();
-    lowered_.clear();
-    files_.clear();
     ir_.clear();
     types_ = schema::TypeGraph{declarations_, cpp_types_};
     manifest_.modules.clear();
@@ -159,13 +152,9 @@ void Compiler::reset_compilation() {
 
 namespace {
 
-struct SelectedDeclaration {
-    lispb::BindingId binding;
-    ProjectModuleId module;
-};
 struct EntryForms {
-    std::vector<SelectedDeclaration> declarations;
-    std::vector<SelectedDeclaration> registry;
+    std::vector<BindingId> declarations;
+    std::vector<BindingId> registry;
 };
 
 auto evaluate_entry(Sources& sources,
@@ -176,7 +165,6 @@ auto evaluate_entry(Sources& sources,
                     ProjectModuleId entry) -> EntryForms {
     std::vector<lispb::HandleRange> exports(project.module_count());
     std::vector<lispb::BindingId> exported;
-    std::map<lispb::BindingId, ProjectModuleId> owners;
     EntryForms result;
     auto registry{project.find_module(project.strings().view(project.registry(entry)))};
     for (auto module : project.closure(entry)) {
@@ -186,11 +174,11 @@ auto evaluate_entry(Sources& sources,
         auto roots{lispb::read_forms(sources, tokens, forms, file)};
         std::vector<lispb::FormId> body;
         std::vector<lispb::FormId> export_names;
-        std::vector<SelectedDeclaration> selected;
+        std::vector<BindingId> selected;
         auto select = [&](lispb::BindingId id) {
             if (evaluator.binding(id).kind == lispb::BindingKind::declaration &&
-                !std::ranges::contains(selected, id, &SelectedDeclaration::binding)) {
-                selected.push_back({id, owners.at(id)});
+                !std::ranges::contains(selected, id)) {
+                selected.push_back(id);
             }
         };
         for (auto form : forms.items(roots)) {
@@ -242,7 +230,6 @@ auto evaluate_entry(Sources& sources,
             auto name{forms.identifier(sources, tokens, forms.child(form, 1), "declaration name")};
             auto id{evaluator.bind(
                 sources, tokens, forms, file, name, lispb::BindingKind::declaration, form)};
-            owners.emplace(id, module);
             select(id);
         }
         auto start{static_cast<std::uint32_t>(exported.size())};
@@ -272,28 +259,24 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
     Evaluator evaluator;
     auto selected{evaluate_entry(sources_, tokens_, forms_, evaluator, project, target)};
     SchemaAnalyzer schemas;
-    for (auto declaration : selected.registry) {
-        auto form{evaluator.binding(declaration.binding).form};
+    for (auto const binding : selected.registry) {
+        auto const form{evaluator.binding(binding).form};
         auto [name, type]{schemas.analyze_type_definition(
             sources_, tokens_, forms_, evaluator, form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
             forms_.fail(sources_, tokens_, form, "duplicate registry type");
         }
     }
-    for (auto declaration : selected.declarations) {
-        auto form{evaluator.binding(declaration.binding).form};
+    for (auto const binding : selected.declarations) {
+        auto const form{evaluator.binding(binding).form};
         auto head{forms_.head(strings_, tokens_, form)};
         if (forms_.head_keyword(tokens_, form) == LanguageKeyword::type) {
-            if (!std::ranges::contains(
-                    selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
+            if (!std::ranges::contains(selected.registry, binding)) {
                 schemas.analyze_type_definition(
                     sources_, tokens_, forms_, evaluator, form, manifest_.types);
             }
             continue;
         }
-        auto owner{std::format("{} {}",
-                               project.module_name(declaration.module),
-                               strings_.view(evaluator.binding(declaration.binding).name))};
         auto const kind{forms_.head_keyword(tokens_, form)};
         if (!kind) {
             forms_.fail(sources_,
@@ -304,7 +287,6 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
         if (*kind != LanguageKeyword::schema_module && *kind != LanguageKeyword::settings_module) {
             forms_.fail(sources_, tokens_, form, "expected a top-level declaration");
         }
-        module_owners_.push_back(std::move(owner));
         manifest_.modules.push_back(
             schemas.analyze_module(sources_, tokens_, forms_, evaluator, declarations_, form));
     }
@@ -325,67 +307,35 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
             output_.publication.output_roots.push_back(std::move(root));
         }
     }
-    stage_ = Stage::analyzed;
     return output_;
 }
 
-void Compiler::lower() {
-    if (stage_ == Stage::empty) {
-        throw std::logic_error{"Lowering requires a successfully analyzed entry"};
-    }
-    stage_ = Stage::analyzed;
-    TemporaryStringScope temporary_strings{strings_};
-    ir_.clear();
-    files_.clear();
-    lowered_.clear();
-    auto const count{manifest_.modules.size()};
-    for (std::size_t owner{}; owner < count; ++owner) {
-        auto const module{manifest_.modules[owner]};
-        auto const first{files_.size()};
-        files_.append_range(lispb::cpp::schema_files(
-            ir_, lispb::cpp::lower_schema_module(ir_, manifest_, types_, module)));
-        for (auto index{first}; index < files_.size(); ++index) {
-            lowered_.push_back({index, owner});
-        }
-    }
-    stage_ = Stage::lowered;
-}
+auto Compiler::compile(Project const& project, ProjectModuleId target) -> CompiledTarget& {
+    analyze(project, target);
 
-auto Compiler::generate(Project const& project, ProjectModuleId target) -> CompiledTarget& {
-    if (stage_ != Stage::lowered) {
-        throw std::logic_error{"Generation requires a successfully lowered entry"};
-    }
     TemporaryStringScope temporary_strings{strings_};
-    auto rendered{lispb::cpp::render_files(ir_, files_)};
-    lispb::cpp::format_files(rendered, output_.publication.path_base);
+    auto const modules{cpp::lower_modules(ir_, manifest_, types_)};
+    auto rendered{cpp::render_modules(ir_, modules)};
+    cpp::format_files(rendered, output_.publication.path_base);
+
     Compilation compilation;
-    for (auto const& artifact : lowered_) {
-        auto& file{rendered[artifact.index]};
+    for (auto& file : rendered) {
         compilation.add_text(std::move(file.path), std::move(file.content));
-        compilation.owners.push_back(module_owners_[artifact.declaration]);
     }
+
     auto const& schemas{manifest_.declarations.normal_modules};
-    auto const count{manifest_.modules.size()};
-    for (std::size_t owner{}; owner < count; ++owner) {
-        auto const module{manifest_.modules[owner]};
+    for (auto const module : manifest_.modules) {
         if (module.kind() == LanguageKeyword::schema_module &&
             schemas.s7_constructors[schemas.index(module)]) {
             auto const settings{schemas.settings[schemas.index(module)]};
             auto const path{manifest_.declarations.module_settings_store.header[settings]};
             compilation.add_text(strings_.view(path), cpp::scheme_constructors(types_));
-            compilation.owners.push_back(module_owners_[owner]);
         }
     }
 
     generate_documentation(compilation, project, target, types_);
     output_.compilation = std::move(compilation);
     return output_;
-}
-
-auto Compiler::compile(Project const& project, ProjectModuleId target) -> CompiledTarget& {
-    analyze(project, target);
-    lower();
-    return generate(project, target);
 }
 
 } // namespace lispb

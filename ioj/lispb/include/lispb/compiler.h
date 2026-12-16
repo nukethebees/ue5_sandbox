@@ -13,9 +13,6 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
-#include <string>
-#include <vector>
-
 namespace lispb {
 class Project;
 
@@ -42,18 +39,9 @@ class Compiler {
 
     auto compile(Project const& project, ProjectModuleId target) -> CompiledTarget&;
     auto analyze(Project const& project, ProjectModuleId target) -> CompiledTarget&;
-    void lower();
-    auto generate(Project const& project, ProjectModuleId target) -> CompiledTarget&;
   private:
     // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();
-
-    enum class Stage : std::uint8_t { empty, analyzed, lowered };
-
-    struct LoweredFile {
-        std::size_t index;
-        std::size_t declaration;
-    };
 
     Strings strings_;
     Diagnostics diagnostics_{strings_};
@@ -64,11 +52,6 @@ class Compiler {
     cpp::CppTypes cpp_types_{strings_};
     RegisteredTypes registered_types_{cpp_types_, declarations_};
     cpp::CppIR ir_{strings_, cpp_types_};
-
-    Stage stage_{Stage::empty};
-    std::vector<std::string> module_owners_;
-    std::vector<LoweredFile> lowered_;
-    std::vector<lispb::cpp::CppFileId> files_;
 
     lispb::Manifest manifest_;
     schema::TypeGraph types_;
