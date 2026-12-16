@@ -39,7 +39,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
                        !emission.header_immediate_global.empty() ||
                        !emission.header_global.empty() || !emission.source.empty() ||
-                       !emission.reader_includes.empty();
+                       !emission.reader_declarations.empty();
             })};
         if (!has_output) {
             return {};
@@ -63,7 +63,7 @@ class ModuleAssembler : public CppIRBuilder {
         auto source_definitions{node_list()};
         auto header_global{node_list()};
         auto reader_declarations{node_list()};
-        std::vector<StringId> reader_includes;
+        std::vector<StringId> reader_includes{store_text("ioj/s7/record_reader.h")};
         bool has_header{};
         auto flush_header_declarations = [&] {
             if (!has_header) {
@@ -147,17 +147,15 @@ class ModuleAssembler : public CppIRBuilder {
             append_module(settings_store.name[settings], header_file, source_file)};
 
         auto reader_nodes{reader_declarations.build()};
-        if (!reader_includes.empty()) {
+        if (!reader_nodes.empty()) {
             auto reader{node_list()};
             reader.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
             reader.add(include_dependencies());
             for (auto const include_value : reader_includes) {
                 reader.add(include(include_value, IncludeStyle::quoted));
             }
-            if (!reader_nodes.empty()) {
-                reader.new_lines(2);
-                reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
-            }
+            reader.new_lines(2);
+            reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
             auto const reader_path{
                 record_reader_header_path(ctx.text(settings_store.header[settings]))};
             auto const file{add_file({.path = store_text(reader_path),
