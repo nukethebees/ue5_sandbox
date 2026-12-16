@@ -78,7 +78,7 @@ class ModuleTests(unittest.TestCase):
         self.write("foo", "(import records base)")
         self.invoke("--compile", "foo", error="does not export")
 
-    def test_diamond_and_last_owner(self):
+    def test_diamond_imports_and_exclusive_output_ownership(self):
         self.project("""
             (module shared "shared")
             (module left "left" :imports (shared))
@@ -90,13 +90,20 @@ class ModuleTests(unittest.TestCase):
             self.write(name, "(import shared value) (export value)")
         self.write("diamond", "(import left value) (import right value)")
         self.invoke("--compile", "diamond")
-        self.invoke("--compile", "left")
-        self.write("diamond", "")
+        self.invoke("--check", "left", error="claimed")
+        self.invoke("--compile", "left", error="claimed")
+        self.invoke("--check", "diamond")
+
+        self.write("diamond", '(schema own :header "Own.h" (record Own (projections (cpp))))')
         self.invoke("--compile", "diamond")
-        self.assertTrue((self.root / "Shared.h").is_file())
+        self.assertFalse((self.root / "Shared.h").exists())
+        self.invoke("--compile", "left")
+        self.invoke("--check", "diamond")
+
         self.write("diamond", '(schema other :header "Shared.h" (record Other (projections (cpp))))')
         self.invoke("--compile", "diamond", error="claimed")
         self.assertIn("struct Value", (self.root / "Shared.h").read_text())
+        self.assertTrue((self.root / "Own.h").is_file())
         self.write("left", "")
         self.invoke("--compile", "left")
         self.assertFalse((self.root / "Shared.h").exists())

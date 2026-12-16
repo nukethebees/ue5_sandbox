@@ -166,7 +166,7 @@ fn format_files_runs_lispb_after_clang_and_excludes_manifest_outputs() {
     fs::write(repo.path().join("src/input.lispb"), "( x )\n").unwrap();
     fs::write(
         repo.path().join("src/.lispb-outputs"),
-        "lispb-outputs-v2\nowned.cpp\tshared widget\tleft\tright\n",
+        "lispb-outputs-v3\nowned.cpp\tleft\n",
     )
     .unwrap();
     write(&repo, "src/owned.cpp");

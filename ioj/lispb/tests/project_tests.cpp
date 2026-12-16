@@ -91,19 +91,15 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     auto const project{load_project(compiler.sources(), path)};
     EXPECT_EQ(first.find_module("mixed"), project.find_module("mixed"));
     auto const target{*project.find_module("mixed")};
-    EXPECT_THROW(compiler.lower(), std::logic_error);
-    auto& output{compiler.analyze(project, target)};
-    EXPECT_THROW(compiler.generate(project, target), std::logic_error);
-    EXPECT_TRUE(output.compilation.artifacts.empty());
-    compiler.lower();
-    EXPECT_TRUE(output.compilation.artifacts.empty());
-    compiler.generate(project, target);
-    ASSERT_EQ(output.compilation.artifacts.size(), 2u);
-    publish(output.compilation, output.publication);
+    EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
+
+    auto const& compiled{compiler.compile(project, target)};
+    ASSERT_EQ(compiled.compilation.artifacts.size(), 2u);
+    publish(compiled.compilation, compiled.publication);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
     EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
-    compiler.lower();
-    compiler.generate(project, target);
+
+    auto& output{compiler.compile(project, target)};
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
     EXPECT_EQ(compare_artifacts(output.compilation, output.publication).status,
               ArtifactStatus::current);

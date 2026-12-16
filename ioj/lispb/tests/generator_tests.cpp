@@ -28,7 +28,6 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <map>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -44,22 +43,18 @@ auto generated_target(std::vector<GeneratedFile> files,
                       std::filesystem::path const& output_root) -> CompiledTarget {
     format_files(files, project_root);
 
-    std::map<std::string, std::string> entry_registries{};
-    entry_registries.emplace("fixture", "");
-
     CompiledTarget target{
         .publication =
             {
                 .path_base = project_root,
                 .output_root = output_root,
                 .entry = "fixture",
-                .entry_registries = std::move(entry_registries),
+                .entries = {"fixture"},
             },
     };
 
     for (auto const& file : files) {
         target.compilation.add_text(file.path, file.content);
-        target.compilation.owners.push_back(file.path.generic_string());
     }
 
     return target;
@@ -374,7 +369,7 @@ TEST(Generator, AcceptsCrLfOutputInventory) {
     publish_files(files, directory, directory);
     {
         std::ofstream inventory{directory / ".lispb-outputs", std::ios::binary};
-        inventory << "lispb-outputs-v2\r\nGenerated/Value.h\tGenerated/Value.h\tfixture\r\n";
+        inventory << "lispb-outputs-v3\r\nGenerated/Value.h\tfixture\r\n";
     }
     EXPECT_EQ(check_files(files, directory), ArtifactStatus::current);
     std::filesystem::remove_all(directory, ignored);
