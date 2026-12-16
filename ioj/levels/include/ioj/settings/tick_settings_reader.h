@@ -6,9 +6,3 @@
 #include "ioj/s7/frequency_reader.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/tick_settings.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<settings::TickSettings> : RecordReader<settings::TickSettings> {};
-
-} // namespace ioj::s7

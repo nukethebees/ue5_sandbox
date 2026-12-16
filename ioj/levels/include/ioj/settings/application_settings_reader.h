@@ -5,12 +5,3 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/application_settings.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<ObserverSettings> : RecordReader<ObserverSettings> {};
-
-template <>
-struct TypeReader<ApplicationSettings> : RecordReader<ApplicationSettings> {};
-
-} // namespace ioj::s7

@@ -12,9 +12,6 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::TeamColours> : RecordReader<settings::TeamColours> {};
-
-template <>
 struct TypeReader<settings::AimingCursor> : RecordReader<settings::AimingCursor> {
     template <std::size_t I>
     static void checks(auto&& check) {

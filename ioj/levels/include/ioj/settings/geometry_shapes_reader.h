@@ -11,9 +11,6 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::MeshBounds> : RecordReader<settings::MeshBounds> {};
-
-template <>
 struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::FighterLaunchPoint> {
     template <std::size_t I>
     static void checks(auto&& check) {
@@ -22,8 +19,5 @@ struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::Fighter
         }
     }
 };
-
-template <>
-struct TypeReader<settings::AttachmentTransform> : RecordReader<settings::AttachmentTransform> {};
 
 } // namespace ioj::s7

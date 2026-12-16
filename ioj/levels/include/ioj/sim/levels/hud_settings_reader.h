@@ -5,9 +5,3 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/levels/hud_settings.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<sim::HudSettings> : RecordReader<sim::HudSettings> {};
-
-} // namespace ioj::s7

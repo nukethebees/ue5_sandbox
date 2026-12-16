@@ -14,9 +14,3 @@
 #include "ioj/settings/presentation_styles_reader.h"
 #include "ioj/settings/spark_settings_reader.h"
 #include "ioj/settings/turret_presentation_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<settings::Presentation> : RecordReader<settings::Presentation> {};
-
-} // namespace ioj::s7

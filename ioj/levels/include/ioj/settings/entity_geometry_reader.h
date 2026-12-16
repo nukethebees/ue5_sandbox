@@ -6,9 +6,3 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/entity_geometry.h"
 #include "ioj/settings/geometry_shapes_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<settings::EntityGeometry> : RecordReader<settings::EntityGeometry> {};
-
-} // namespace ioj::s7

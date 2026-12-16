@@ -6,9 +6,3 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/explosion_effect_reader.h"
 #include "ioj/settings/fighter_presentation.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<settings::FighterPresentation> : RecordReader<settings::FighterPresentation> {};
-
-} // namespace ioj::s7

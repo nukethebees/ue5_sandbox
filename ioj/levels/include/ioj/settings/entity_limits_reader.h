@@ -5,9 +5,3 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/entity_limits.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<settings::EntityLimits> : RecordReader<settings::EntityLimits> {};
-
-} // namespace ioj::s7

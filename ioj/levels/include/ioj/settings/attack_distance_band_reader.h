@@ -5,10 +5,3 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/attack_distance_band.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<settings::AttackDistanceBandValue>
-    : RecordReader<settings::AttackDistanceBandValue> {};
-
-} // namespace ioj::s7

@@ -6,9 +6,3 @@
 #include "ioj/levels/authoring/identifier_reader.h"
 #include "ioj/levels/campaign_definition.h"
 #include "ioj/s7/record_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<levels::CampaignDefinition> : RecordReader<levels::CampaignDefinition> {};
-
-} // namespace ioj::s7

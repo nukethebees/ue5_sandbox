@@ -29,8 +29,4 @@ struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authorin
     }
 };
 
-template <>
-struct TypeReader<levels::authoring::CatalogInput>
-    : RecordReader<levels::authoring::CatalogInput> {};
-
 } // namespace ioj::s7

@@ -6,9 +6,3 @@
 #include "ioj/levels/authoring/identifier_reader.h"
 #include "ioj/levels/authoring/positional_inputs.h"
 #include "ioj/s7/record_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<levels::authoring::UnlockInput> : RecordReader<levels::authoring::UnlockInput> {};
-
-} // namespace ioj::s7

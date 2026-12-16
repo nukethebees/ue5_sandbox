@@ -5,9 +5,3 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<sim::LaserWeaponSimConfig> : RecordReader<sim::LaserWeaponSimConfig> {};
-
-} // namespace ioj::s7

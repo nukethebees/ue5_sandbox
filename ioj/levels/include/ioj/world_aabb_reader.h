@@ -5,9 +5,3 @@
 
 #include "ioj/s7/record_reader.h"
 #include "ioj/world_aabb.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<WorldAABB> : RecordReader<WorldAABB> {};
-
-} // namespace ioj::s7

@@ -138,7 +138,4 @@ struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::Nebu
     }
 };
 
-template <>
-struct TypeReader<starfield::Settings> : RecordReader<starfield::Settings> {};
-
 } // namespace ioj::s7

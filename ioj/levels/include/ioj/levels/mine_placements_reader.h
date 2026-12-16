@@ -11,9 +11,6 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<levels::MinePlacement> : RecordReader<levels::MinePlacement> {};
-
-template <>
 struct TypeReader<levels::Minefield> : RecordReader<levels::Minefield> {
     template <std::size_t I>
     static void checks(auto&& check) {

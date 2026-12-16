@@ -8,9 +8,3 @@
 #include "ioj/settings/controls_settings_reader.h"
 #include "ioj/settings/game_settings_state.h"
 #include "ioj/settings/video_settings_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<GameSettingsState> : RecordReader<GameSettingsState> {};
-
-} // namespace ioj::s7

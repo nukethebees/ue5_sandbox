@@ -6,9 +6,3 @@
 #include "ioj/levels/authoring/identifier_reader.h"
 #include "ioj/levels/level_camera_definition.h"
 #include "ioj/s7/record_reader.h"
-
-namespace ioj::s7 {
-template <>
-struct TypeReader<levels::LevelCameraDefinition> : RecordReader<levels::LevelCameraDefinition> {};
-
-} // namespace ioj::s7

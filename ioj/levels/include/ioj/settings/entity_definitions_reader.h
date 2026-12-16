@@ -11,10 +11,6 @@
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::CapitalShipDefinition>
-    : RecordReader<settings::CapitalShipDefinition> {};
-
-template <>
 struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDefinition> {
     template <std::size_t I>
     static void checks(auto&& check) {
@@ -23,8 +19,5 @@ struct TypeReader<settings::TurretDefinition> : RecordReader<settings::TurretDef
         }
     }
 };
-
-template <>
-struct TypeReader<settings::EntityDefinitions> : RecordReader<settings::EntityDefinitions> {};
 
 } // namespace ioj::s7
