@@ -192,7 +192,7 @@
         (parameter style "IncludeStyle" :default #cpp{IncludeStyle::inferred}cpp#))
       (method include_dependencies "NodeId")
       (method forward_declaration "NodeId"
-        (parameter name "StringId")
+        (parameter name "Syntax")
         (parameter kind "lispb::LanguageKeyword" :default #cpp{lispb::LanguageKeyword::struct_}cpp#)
         (parameter declaration "TemplateId" :default #cpp{{}}cpp#)
         (parameter export_specifier "StringId" :default #cpp{{}}cpp#))
