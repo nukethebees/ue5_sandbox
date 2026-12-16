@@ -1,4 +1,4 @@
-lispb-outputs-v2
-bit_placement_flags.h	compiler-schema compiler_bit_placement_flags	compiler-schema
-physical_type_use_flags.h	compiler-schema compiler_physical_type_use_flags	compiler-schema
-s7_field_flags.h	compiler-schema s7_field_flags	compiler-schema
+lispb-outputs-v3
+bit_placement_flags.h	compiler-schema
+physical_type_use_flags.h	compiler-schema
+s7_field_flags.h	compiler-schema
