@@ -19,6 +19,7 @@
 #include <ioj/menu/menu_destination.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
+#include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
 
@@ -50,6 +51,7 @@ class Application {
     Application(ApplicationErrors& errors,
                 std::pmr::memory_resource& memory,
                 Window window,
+                s7::S7Sources sources,
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory,
@@ -140,12 +142,11 @@ class Application {
     void show_error(ApplicationError reason, std::string message);
     void publish_catalog();
     void clear_levels();
-    auto append_level(levels::LevelDefinition&& definition, std::string path) -> LevelHandle;
+    auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;
     auto resolve_level(LevelHandle handle) const -> std::expected<LevelIndex, std::string>;
     auto level_definitions() const -> std::span<levels::LevelDefinition const> {
         return level_definitions_;
     }
-    auto level_source_paths() const -> std::span<std::string const> { return level_source_paths_; }
     void publish_profiles();
     void profile_action(MenuControl action);
     void finish_level(sim::LevelSim& simulation,
@@ -156,6 +157,7 @@ class Application {
     std::pmr::memory_resource& memory_;
     ApplicationQueue work_;
     Window window_;
+    s7::S7Sources sources_;
     PlayerSettings settings_;
     MainMenu menu_;
     MenuUi menu_ui_;
@@ -167,7 +169,7 @@ class Application {
     std::chrono::steady_clock::time_point readiness_deadline_{};
     std::filesystem::path scripts_directory_;
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
-    std::pmr::vector<std::string> level_source_paths_;
+    std::pmr::vector<s7::S7FileIndex> level_sources_;
     std::uint16_t level_generation_{};
     RunMode run_mode_;
 };

@@ -10,6 +10,7 @@
 #include <ioj/files.h>
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_manager.h>
+#include <ioj/s7/sources.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/window_position.h>
@@ -167,8 +168,10 @@ auto run_game(CliArgs args,
     }
 
     timings.mark("Query desktop resolution");
+    s7::S7Sources sources;
     PlayerSettings settings;
-    if (auto result{settings.load(scripts_directory, settings_path, *desktop, requested_mode)};
+    if (auto result{
+            settings.load(sources, scripts_directory, settings_path, *desktop, requested_mode)};
         !result) {
         return std::unexpected{errors.add(LoadSettings, std::move(result.error()))};
     }
@@ -217,6 +220,7 @@ auto run_game(CliArgs args,
     Application application{errors,
                             *sbx::memory::mimalloc_resource(),
                             std::move(*window),
+                            std::move(sources),
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,

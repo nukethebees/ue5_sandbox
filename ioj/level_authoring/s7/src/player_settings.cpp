@@ -25,16 +25,18 @@
 #include <vector>
 
 namespace ioj {
-auto PlayerSettings::load(std::filesystem::path const& scripts,
+auto PlayerSettings::load(s7::S7Sources& sources,
+                          std::filesystem::path const& scripts,
                           std::filesystem::path user_settings_path,
                           ScreenResolution desktop,
                           std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult {
-    auto app{levels::authoring::read_application_settings(scripts)};
+    auto app{levels::authoring::read_application_settings(sources, scripts)};
     if (!app) {
         return ioj::err<SettingsResult>(std::move(app.error()));
     }
 
-    auto preferences{levels::authoring::read_user_settings(scripts, user_settings_path, desktop)};
+    auto preferences{
+        levels::authoring::read_user_settings(sources, scripts, user_settings_path, desktop)};
     if (!preferences) {
         return ioj::err<SettingsResult>(std::move(preferences.error()));
     }

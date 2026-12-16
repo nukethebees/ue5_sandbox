@@ -10,6 +10,7 @@
 #include "app/startup_timings.h"
 #include "app/window.h"
 #include <ioj/expected.h>
+#include <ioj/files.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
@@ -87,6 +88,7 @@ void include_lifecycle_failures(ApplicationErrors& errors,
 Application::Application(ApplicationErrors& errors,
                          std::pmr::memory_resource& memory,
                          Window window,
+                         s7::S7Sources sources,
                          PlayerSettings settings,
                          profiles::ProfileManager profiles,
                          std::filesystem::path scripts_directory,
@@ -95,6 +97,7 @@ Application::Application(ApplicationErrors& errors,
     , memory_{memory}
     , work_{memory_}
     , window_{std::move(window)}
+    , sources_{std::move(sources)}
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
     , endpoint_{memory_}
@@ -104,7 +107,7 @@ Application::Application(ApplicationErrors& errors,
              memory_}
     , scripts_directory_{std::move(scripts_directory)}
     , level_definitions_{&memory_}
-    , level_source_paths_{&memory_}
+    , level_sources_{&memory_}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
@@ -430,7 +433,11 @@ auto Application::run_level_session(LaunchRequest request,
     ApplicationResult result;
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> tick_zero_end_result;
-        ActiveLevel level{arena, request, std::move(*built), tick_zero_end_result};
+        ActiveLevel level{arena,
+                          request,
+                          path_to_utf8(sources_.path(level_sources_[index->value()])),
+                          std::move(*built),
+                          tick_zero_end_result};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             if (tick_zero_end_result) {
                 work_.complete_level(*tick_zero_end_result);

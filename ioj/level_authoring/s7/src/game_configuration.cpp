@@ -6,6 +6,7 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
+#include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/application_settings_reader.h> // IWYU pragma: keep
@@ -30,12 +31,13 @@
 namespace ioj::levels::authoring {
 namespace {
 template <class T>
-auto read_config(DefinitionReader const& reader,
+auto read_config(s7::S7Sources& sources,
+                 DefinitionReader const& reader,
                  std::filesystem::path const& path,
                  char const* export_name) -> std::expected<T, std::string> {
     using ConfigResult = std::expected<T, std::string>;
 
-    auto ast{reader.read_script_file(path, export_name)};
+    auto ast{reader.read_script_file(sources, path, export_name)};
     if (!ast) {
         return err<ConfigResult>(format_diagnostics(ast.error()));
     }
@@ -51,10 +53,11 @@ auto read_config(DefinitionReader const& reader,
     return ok<ConfigResult>(std::move(*result));
 }
 
-auto read_preferences(DefinitionReader const& reader,
+auto read_preferences(s7::S7Sources& sources,
+                      DefinitionReader const& reader,
                       std::filesystem::path const& path,
                       ScreenResolution desktop) {
-    auto state{read_config<GameSettingsState>(reader, path, "preferences")};
+    auto state{read_config<GameSettingsState>(sources, reader, path, "preferences")};
     if (state) {
         if (state->video.resolution == ScreenResolution{}) {
             state->video.resolution = desktop;
@@ -69,16 +72,18 @@ auto read_preferences(DefinitionReader const& reader,
 
 auto read_entity_definitions(std::filesystem::path const& script_root)
     -> std::expected<settings::EntityDefinitions, std::string> {
-    return read_config<settings::EntityDefinitions>(DefinitionReader{script_root},
+    s7::S7Sources sources;
+    return read_config<settings::EntityDefinitions>(sources,
+                                                    DefinitionReader{script_root},
                                                     paths::entity_definitions(script_root),
                                                     "shared-entity-definitions");
 }
 
-auto read_application_settings(std::filesystem::path const& script_root)
+auto read_application_settings(s7::S7Sources& sources, std::filesystem::path const& script_root)
     -> ApplicationSettingsResult {
     auto const path{paths::application_settings(script_root)};
-    auto settings{
-        read_config<ApplicationSettings>(DefinitionReader{script_root}, path, "app-settings")};
+    auto settings{read_config<ApplicationSettings>(
+        sources, DefinitionReader{script_root}, path, "app-settings")};
     if (settings && settings->observer.speed_step.get() > settings->observer.max_speed.get()) {
         return err<ApplicationSettingsResult>(
             std::format("{}: observer speed-step exceeds max-speed", path_to_utf8(path)));
@@ -87,11 +92,12 @@ auto read_application_settings(std::filesystem::path const& script_root)
     return settings;
 }
 
-auto read_user_settings(std::filesystem::path const& script_root,
+auto read_user_settings(s7::S7Sources& sources,
+                        std::filesystem::path const& script_root,
                         std::filesystem::path const& personal_file,
                         ScreenResolution desktop) -> UserSettingsResult {
     DefinitionReader const reader{script_root};
-    auto defaults{read_preferences(reader, paths::user_defaults(script_root), desktop)};
+    auto defaults{read_preferences(sources, reader, paths::user_defaults(script_root), desktop)};
     if (!defaults) {
         return err<UserSettingsResult>(std::move(defaults.error()));
     }
@@ -109,7 +115,7 @@ auto read_user_settings(std::filesystem::path const& script_root,
         }
     }
 
-    auto applied{read_preferences(reader, personal_file, desktop)};
+    auto applied{read_preferences(sources, reader, personal_file, desktop)};
     if (!applied) {
         return err<UserSettingsResult>(std::move(applied.error()));
     }

@@ -9,6 +9,10 @@
 #include <filesystem>
 #include <string>
 
+namespace ioj::s7 {
+class S7Sources;
+}
+
 namespace ioj::levels::authoring {
 struct UserSettings {
     GameSettingsState defaults;
@@ -20,9 +24,10 @@ using SavePreferencesResult = std::expected<void, std::string>;
 
 auto read_entity_definitions(std::filesystem::path const& script_root)
     -> std::expected<settings::EntityDefinitions, std::string>;
-auto read_application_settings(std::filesystem::path const& script_root)
+auto read_application_settings(s7::S7Sources& sources, std::filesystem::path const& script_root)
     -> ApplicationSettingsResult;
-auto read_user_settings(std::filesystem::path const& script_root,
+auto read_user_settings(s7::S7Sources& sources,
+                        std::filesystem::path const& script_root,
                         std::filesystem::path const& personal_file,
                         ScreenResolution desktop) -> UserSettingsResult;
 auto save_user_settings(std::filesystem::path const& personal_file,

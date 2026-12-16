@@ -22,10 +22,15 @@
 #include <string>
 #include <vector>
 
+namespace ioj::s7 {
+class S7Sources;
+}
+
 namespace ioj {
 class PlayerSettings {
   public:
-    auto load(std::filesystem::path const& scripts,
+    auto load(s7::S7Sources& sources,
+              std::filesystem::path const& scripts,
               std::filesystem::path user_settings_path,
               ScreenResolution desktop,
               std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult;

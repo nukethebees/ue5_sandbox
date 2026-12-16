@@ -3,7 +3,6 @@
 #include "app/cli_args.h"
 #include <ioj/bridge/completed_level.h>
 #include <ioj/bridge/level_frame.h>
-#include <ioj/files.h>
 #include <ioj/host/messages.h>
 #include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -27,22 +26,22 @@
 namespace ioj {
 void Application::clear_levels() {
     level_definitions_.clear();
-    level_source_paths_.clear();
+    level_sources_.clear();
     ++level_generation_;
 }
 
-auto Application::append_level(levels::LevelDefinition&& definition, std::string path)
+auto Application::append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source)
     -> LevelHandle {
     auto const index{level_definitions_.size()};
-    assert(index == level_source_paths_.size() && index < LevelIndex::invalid);
+    assert(index == level_sources_.size() && index < LevelIndex::invalid);
     level_definitions_.push_back(std::move(definition));
-    level_source_paths_.push_back(std::move(path));
+    level_sources_.push_back(source);
     return LevelHandle{static_cast<std::uint16_t>(index), level_generation_};
 }
 
 auto Application::resolve_level(LevelHandle handle) const
     -> std::expected<LevelIndex, std::string> {
-    assert(level_definitions_.size() == level_source_paths_.size());
+    assert(level_definitions_.size() == level_sources_.size());
     if (handle.generation() != level_generation_ || handle.index() >= level_definitions_.size()) {
         return std::unexpected{
             std::format("Invalid level index {} in generation {} (current generation {}).",
@@ -57,8 +56,9 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     auto const& level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
                            : args.command == CliCommand::Observe ? args.observe.level
                                                                  : args.play.level};
-    auto definition{
-        levels::authoring::DefinitionReader::for_level(level_path).read_level_file(level_path)};
+    auto source{s7::S7FileIndex::Invalid};
+    auto definition{levels::authoring::DefinitionReader::for_level(level_path)
+                        .read_level_file(sources_, level_path, source)};
     if (!definition) {
         return std::unexpected{errors_.add(ApplicationError::LoadLevel,
                                            levels::format_diagnostics(definition.error()))};
@@ -80,8 +80,8 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
             errors_.add(ApplicationError::LoadLevel, "Too many loaded levels (maximum 65535).")};
     }
     level_definitions_.reserve(count);
-    level_source_paths_.reserve(count);
-    auto const handle{append_level(std::move(*definition), path_to_utf8(level_path))};
+    level_sources_.reserve(count);
+    auto const handle{append_level(std::move(*definition), source)};
     work_.launch({handle, options, true});
     return {};
 }
@@ -193,7 +193,7 @@ auto Application::run_level_turns(ActiveLevel& level,
                     menu_.remember_level(level.simulation.level_metadata().id.value);
                     return {};
                 case LoopControl::Ready:
-                    std::println("Ready: {}", level_source_paths()[index->value()]);
+                    std::println("Ready: {}", level.source_path);
                     return {};
                 case LoopControl::Quit:
                 case LoopControl::Launch:
@@ -244,8 +244,8 @@ void Application::prepare_level_frame(ActiveLevel& level, LevelIndex index) {
     auto& simulation{level.simulation};
     if (phase_ == PresentationPhase::Initializing) {
         auto const& definition{level_definitions()[index.value()]};
-        auto const setup{bridge::make_level_presentation_setup(
-            definition, level_source_paths()[index.value()], level.options)};
+        auto const setup{
+            bridge::make_level_presentation_setup(definition, level.source_path, level.options)};
         auto init{bridge::level_init(setup, simulation)};
         auto frame{bridge::level_frame(simulation, level.frame_storage)};
         level.presentation.initialize(definition,

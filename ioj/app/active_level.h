@@ -15,17 +15,20 @@
 
 #include <chrono>
 #include <optional>
+#include <string>
 #include <utility>
 
 namespace ioj {
 struct ActiveLevel {
     ActiveLevel(memory::BumpResource& arena,
                 LaunchRequest const& launch,
+                std::string path,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
         : scope{arena}
         , level_handle{launch.level_handle}
         , options{launch.options}
+        , source_path{std::move(path)}
         , simulation{std::move(data), arena, tick_zero_end_result}
         , presentation{arena} {}
 
@@ -45,6 +48,7 @@ struct ActiveLevel {
     memory::BumpResourceScope scope;
     LevelHandle level_handle;
     levels::LaunchOptions options;
+    std::string source_path;
     sim::LevelSim simulation;
     presentation::LevelPresentationSystems presentation;
     bridge::LevelFrameStorage frame_storage;

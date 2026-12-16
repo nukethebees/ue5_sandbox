@@ -367,7 +367,7 @@ void Application::publish_catalog() {
     auto const& scripts_directory{scripts_directory_};
     clear_levels();
     auto const catalog_path{paths::catalog(scripts_directory)};
-    auto loaded{levels::authoring::DefinitionReader{}.read_root_file(catalog_path)};
+    auto loaded{levels::authoring::DefinitionReader{}.read_root_file(sources_, catalog_path)};
     if (!loaded) {
         menu_.clear_catalog();
         auto const error{
@@ -388,36 +388,39 @@ void Application::publish_catalog() {
         return;
     }
     std::vector<CatalogControl> entries;
-    auto append = [&](presentation::LevelListing const& row) {
-        auto const& id{row.metadata ? row.metadata->id.value : row.path};
-        entries.push_back({id, row.category, row.unlocked});
-    };
+    auto& levels{loaded->levels};
+    auto const level_count{levels.entries.size()};
+    assert(rows.levels.size() == level_count);
     for (auto const& campaign : rows.campaigns) {
         for (auto const& id : campaign.level_ids) {
             auto const it{std::ranges::find_if(rows.levels, [&](auto const& row) {
                 return row.metadata && row.metadata->id == id;
             })};
             if (it != rows.levels.end()) {
-                append(*it);
+                entries.push_back({id.value, it->category, it->unlocked});
             }
         }
     }
-    for (auto const& row : rows.levels) {
-        if (!row.metadata ||
-            !std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
-            append(row);
+    for (std::size_t i{}; i < level_count; ++i) {
+        auto const& row{rows.levels[i]};
+        if (!row.metadata) {
+            auto const& entry{levels.entries[i]};
+            auto const& path{row.source != s7::S7FileIndex::Invalid
+                                 ? sources_.path(row.source)
+                                 : levels.diagnostics[entry.index].front().source_path};
+            entries.push_back({path_to_utf8(path), row.category, row.unlocked});
+        } else if (!std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
+            entries.push_back({row.metadata->id.value, row.category, row.unlocked});
         }
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 
     level_definitions_.reserve(count);
-    level_source_paths_.reserve(count);
-    auto const level_count{loaded->levels.size()};
-    assert(rows.levels.size() == level_count);
+    level_sources_.reserve(count);
     for (std::size_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
         if (row.unlocked) {
-            append_level(std::move(*loaded->levels[i].definition), row.path);
+            append_level(std::move(levels.definitions[levels.entries[i].index]), row.source);
         }
     }
 }
