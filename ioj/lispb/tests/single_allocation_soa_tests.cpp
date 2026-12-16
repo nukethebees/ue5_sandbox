@@ -19,6 +19,8 @@
 
 namespace single_allocation_tests {
 using lispb::Compiler;
+using lispb::cpp::parse_test_manifest;
+using lispb::cpp::render_test_manifest;
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 
