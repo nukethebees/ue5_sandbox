@@ -6,6 +6,7 @@
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/tokens.h>
 
 #include <gtest/gtest.h>
 
@@ -35,8 +36,10 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     files.write("values.lispb", R"((schema values :header "Values.h" (record After
     (projections (cpp)))))");
     auto const changed{compile_text()};
+    auto const token_count{compiler.tokens().count()};
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
+    EXPECT_EQ(compiler.tokens().count(), token_count);
     EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
 
     static_cast<void>(

@@ -12,6 +12,7 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/syntax.h>
 #include <lispb/syntax/token_range.h>
+#include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
 
 #include <gtest/gtest.h>
@@ -30,14 +31,15 @@ struct Fixture {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
     Sources sources{strings, diagnostics};
-    Syntax syntax{strings, sources};
+    Tokens tokens;
+    Syntax syntax{sources, tokens};
 
     auto read(std::string_view path, std::string_view source) -> std::span<FormId const> {
         return syntax.forms(read_forms(syntax, sources.add(path, source)));
     }
 
-    auto tokens(std::string_view path, std::string_view source) -> TokenRange {
-        return lex(syntax, sources.add(path, source));
+    auto lex_source(std::string_view path, std::string_view source) -> TokenRange {
+        return lex(sources, tokens, sources.add(path, source));
     }
 };
 
@@ -150,7 +152,7 @@ TEST(Lexer, RejectsMalformedNumericLiteralsAtTheirSpans) {
         Fixture fixture;
         auto const source{std::string{"\n  "} + spelling};
         try {
-            static_cast<void>(fixture.tokens("number", source));
+            static_cast<void>(fixture.lex_source("number", source));
             FAIL() << "Expected invalid literal";
         } catch (SourceError const& error) {
             auto const span{fixture.diagnostics.span(error.diagnostic())};
@@ -175,7 +177,7 @@ TEST(Lexer, RejectsOutOfRangeNumericLiterals) {
         SCOPED_TRACE(spelling);
         Fixture fixture;
         try {
-            static_cast<void>(fixture.tokens("overflow", spelling));
+            static_cast<void>(fixture.lex_source("overflow", spelling));
             FAIL() << "Expected range error";
         } catch (SourceError const& error) {
             EXPECT_TRUE(fixture.diagnostics.message(error.diagnostic()).contains("out of range"));
@@ -441,10 +443,10 @@ TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
 
     ASSERT_EQ(forms.size(), 1);
     ASSERT_EQ(fixture.syntax.children(forms[0]).size(), 2);
-    auto const& token{fixture.syntax.token(fixture.syntax.children(forms[0])[1])};
-    EXPECT_EQ(fixture.syntax.kind(token), TokenKind::raw_literal);
-    EXPECT_EQ(fixture.syntax.tag(token), "cpp");
-    EXPECT_EQ(fixture.syntax.text(token),
+    auto const token{fixture.syntax.token(fixture.syntax.children(forms[0])[1])};
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::raw_literal);
+    EXPECT_EQ(fixture.tokens.tag(fixture.strings, token), "cpp");
+    EXPECT_EQ(fixture.tokens.text(fixture.strings, token),
               "if (ready) {\n"
               "    auto const path = \"C:\\\\generated\\\\file\";\n"
               "    // Braces in comments are opaque: { }\n"
@@ -468,27 +470,27 @@ TEST(SexprReader, PreservesRawLiteralWhitespaceAndSupportsGenericTags) {
 
 TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {
     Fixture fixture;
-    auto const tokens{fixture.tokens("fixture.lispb", "#cpp{first\nsecond}cpp#\n(next)")};
+    auto const range{fixture.lex_source("fixture.lispb", "#cpp{first\nsecond}cpp#\n(next)")};
 
-    ASSERT_GE(tokens.count, 3);
-    auto const token{TokenId{tokens.offset + 1}};
-    EXPECT_EQ(fixture.syntax.kind(token), TokenKind::left_parenthesis);
-    EXPECT_EQ(fixture.sources.location(fixture.syntax.token_span(token)).line, 3);
-    EXPECT_EQ(fixture.sources.location(fixture.syntax.token_span(token)).column, 1);
+    ASSERT_GE(range.count, 3);
+    auto const token{TokenId{range.offset + 1}};
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::left_parenthesis);
+    EXPECT_EQ(fixture.sources.location(fixture.tokens.span(token)).line, 3);
+    EXPECT_EQ(fixture.sources.location(fixture.tokens.span(token)).column, 1);
 }
 
 TEST(SexprReader, RawLiteralEndsAtFirstExactClosingDelimiter) {
     Fixture fixture;
-    auto const tokens{fixture.tokens("fixture.lispb", "#cpp{before}cpp#after")};
+    auto const range{fixture.lex_source("fixture.lispb", "#cpp{before}cpp#after")};
 
-    ASSERT_GE(tokens.count, 3);
-    auto const raw{TokenId{tokens.offset}};
-    auto const atom{TokenId{tokens.offset + 1}};
-    EXPECT_EQ(fixture.syntax.kind(raw), TokenKind::raw_literal);
-    EXPECT_EQ(fixture.syntax.text(raw), "before");
-    EXPECT_EQ(fixture.syntax.token_span(raw).end_offset, 16);
-    EXPECT_EQ(fixture.syntax.kind(atom), TokenKind::symbol);
-    EXPECT_EQ(fixture.syntax.text(atom), "after");
+    ASSERT_GE(range.count, 3);
+    auto const raw{TokenId{range.offset}};
+    auto const atom{TokenId{range.offset + 1}};
+    EXPECT_EQ(fixture.tokens.kind(raw), TokenKind::raw_literal);
+    EXPECT_EQ(fixture.tokens.text(fixture.strings, raw), "before");
+    EXPECT_EQ(fixture.tokens.span(raw).end_offset, 16);
+    EXPECT_EQ(fixture.tokens.kind(atom), TokenKind::symbol);
+    EXPECT_EQ(fixture.tokens.text(fixture.strings, atom), "after");
 }
 
 TEST(SexprReader, RejectsUnterminatedRawLiteralAtOpeningSpan) {
@@ -505,12 +507,12 @@ TEST(SexprReader, RejectsUnterminatedRawLiteralAtOpeningSpan) {
 
 TEST(SexprReader, DoesNotRecognizeCPlusPlusAsARawTag) {
     Fixture fixture;
-    auto const tokens{fixture.tokens("fixture.lispb", "#c++{value}c++#")};
+    auto const range{fixture.lex_source("fixture.lispb", "#c++{value}c++#")};
 
-    ASSERT_GE(tokens.count, 2);
-    auto const token{TokenId{tokens.offset}};
-    EXPECT_EQ(fixture.syntax.kind(token), TokenKind::symbol);
-    EXPECT_EQ(fixture.syntax.text(token), "#c++{value}c++#");
+    ASSERT_GE(range.count, 2);
+    auto const token{TokenId{range.offset}};
+    EXPECT_EQ(fixture.tokens.kind(token), TokenKind::symbol);
+    EXPECT_EQ(fixture.tokens.text(fixture.strings, token), "#c++{value}c++#");
 }
 
 struct InvalidParenthesisCase {
