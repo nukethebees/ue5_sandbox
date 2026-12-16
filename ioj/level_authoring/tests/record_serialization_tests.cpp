@@ -19,6 +19,22 @@ auto decode_record(std::string_view source) -> T {
 }
 }
 
+TEST(SchemeRecords, EditorKeepsMandatoryEntityDefaultsAndOnlyTheChangedOption) {
+    LevelInput input{};
+    input.id = LevelId{"example"};
+    input.entities.push_back({.spawn_time_seconds{4.0}});
+
+    auto const source{emit_editor_level_source(input)};
+    EXPECT_TRUE(source.contains(":archetype 'player-fighter"));
+    EXPECT_TRUE(source.contains(":team 'white"));
+    EXPECT_TRUE(source.contains(":position (float-vector"));
+    EXPECT_TRUE(source.contains(":spawn-time-seconds 4.0"));
+    for (auto key :
+         {":rotation", ":health", ":laser-damage", ":initial-spawn-delay", ":spawn-cooldown"}) {
+        EXPECT_FALSE(source.contains(key)) << key;
+    }
+}
+
 TEST(SchemeRecords, NestedDataHasIndependentValueSemantics) {
     EXPECT_TRUE(decode_record<bool>(R"(
       (let* ((original game-settings) (second (deep-copy game-settings))

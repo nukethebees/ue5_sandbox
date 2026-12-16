@@ -47,7 +47,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
     auto manifest{parse_test_manifest(ctx, R"(
       (schema inputs :header "Inputs.h" :namespace ioj
         (enum-array Bindings :index @Mapping :value int
-          (projections (s7 :tag "bindings" :writer true) (cpp)))
+          (projections (s7 :tag "bindings") (cpp)))
         (enum Mapping std::uint8_t :enum-array true :ordering (general)
           (value Boost :serialized-name "Flight.Boost")
           (value Pause :serialized-name "General.Pause" :groups (general))
@@ -63,8 +63,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
                         {"using Bindings = EnumArray<int, Mapping>",
                          "RecordSchema<Bindings>",
                          "EnumArrayProjection<Mapping>",
-                         R"("General.Pause", "Flight.Boost")",
-                         "writable"});
+                         R"("General.Pause", "Flight.Boost")"});
 }
 
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
@@ -213,19 +212,12 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
     auto const ordinary{render("")};
     auto const reader{render("(s7 :tag config)")};
     auto const positional{render("(s7 :tag config :positional true)")};
-    auto const writer{
-        render(R"((s7 :tag config :writer true :writer-includes ("CustomWriter.h")))")};
     ASSERT_EQ(ordinary.size(), 1u);
     ASSERT_EQ(reader.size(), 2u);
-    ASSERT_EQ(writer.size(), 3u);
     EXPECT_FALSE(ordinary.front().content.contains("RecordSchema"));
     expect_contains_all(reader.front().content, {"RecordSchema", "\"max-speed\""});
     EXPECT_TRUE(positional.front().content.contains("positional"));
     EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
-    EXPECT_FALSE(reader.front().content.contains("writable"));
-    EXPECT_TRUE(writer.front().content.contains("writable"));
-    expect_contains_all(writer.back().content, {"ioj/s7/writer.h", "CustomWriter.h"});
-    EXPECT_FALSE(writer.back().content.contains("struct TypeWriter"));
 }
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};

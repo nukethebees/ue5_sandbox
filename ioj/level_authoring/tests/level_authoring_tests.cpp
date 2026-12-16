@@ -24,6 +24,7 @@
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/sources.h>
+#include <ioj/settings/game_graphics_preset.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
@@ -300,6 +301,19 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
         incompatible.error().contains("preferences.controls.bindings.Flight.Boost.KeyboardMouse"))
         << incompatible.error();
     EXPECT_TRUE(incompatible.error().contains("Incompatible input device")) << incompatible.error();
+}
+
+TEST(IojSettings, ExcludedOverallQualityDoesNotCreateVideoOverrides) {
+    TemporaryLevelDirectory directory;
+    auto const path{directory.path() / "preferences.scm"};
+    GameSettingsState const defaults{};
+    auto personal{defaults};
+    personal.video.overall_quality = GameGraphicsPreset::High;
+
+    ASSERT_TRUE(save_user_settings(path, personal, defaults));
+    auto const source{read_file(path)};
+    ASSERT_TRUE(source);
+    EXPECT_TRUE(source->contains("(copy-with defaults)"));
 }
 
 TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
