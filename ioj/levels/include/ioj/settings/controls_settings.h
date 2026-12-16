@@ -257,7 +257,5 @@ struct RecordSchema<ControlsSettings>
         "invert-gamepad-yaw",
         "bindings",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

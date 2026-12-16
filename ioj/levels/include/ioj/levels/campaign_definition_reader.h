@@ -7,13 +7,8 @@
 #include "ioj/levels/campaign_definition.h"
 #include "ioj/s7/record_reader.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
-struct TypeReader<levels::CampaignDefinition> : RecordReader<levels::CampaignDefinition> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-};
+struct TypeReader<levels::CampaignDefinition> : RecordReader<levels::CampaignDefinition> {};
 
 } // namespace ioj::s7

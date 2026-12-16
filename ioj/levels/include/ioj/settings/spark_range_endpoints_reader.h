@@ -7,15 +7,12 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/spark_range_endpoints.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<presentation::SparkRangeEndpoints>
     : RecordReader<presentation::SparkRangeEndpoints> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I <= 1ULL) {

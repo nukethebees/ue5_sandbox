@@ -6,14 +6,9 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/attack_distance_band.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::AttackDistanceBandValue>
-    : RecordReader<settings::AttackDistanceBandValue> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-};
+    : RecordReader<settings::AttackDistanceBandValue> {};
 
 } // namespace ioj::s7

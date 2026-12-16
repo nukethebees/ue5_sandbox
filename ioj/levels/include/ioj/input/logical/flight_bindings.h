@@ -32,7 +32,5 @@ struct RecordSchema<FlightBindings> : EnumArrayProjection<FlightMapping> {
         "Flight.FirePrimary.Gamepad",    "Flight.FireSecondary.KeyboardMouse",
         "Flight.FireSecondary.Gamepad",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

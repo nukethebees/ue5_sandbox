@@ -25,7 +25,5 @@ struct RecordSchema<WorldAABB> {
     static constexpr std::string_view tag{"world-aabb"};
 
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

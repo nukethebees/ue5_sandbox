@@ -79,8 +79,6 @@ struct RecordSchema<levels::MinePlacement> {
     static constexpr std::string_view tag{"mine"};
 
     static constexpr std::array<std::string_view, 1> field_names{"position"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -94,7 +92,5 @@ struct RecordSchema<levels::Minefield> {
         "radius",
         "count",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

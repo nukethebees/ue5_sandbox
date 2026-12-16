@@ -8,14 +8,9 @@
 #include "ioj/profiles/score_record_reader.h"
 #include "ioj/s7/record_reader.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<profiles::ProfileSnapshot> : RecordReader<profiles::ProfileSnapshot> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(ctx, [](auto take) {
             return value_type{

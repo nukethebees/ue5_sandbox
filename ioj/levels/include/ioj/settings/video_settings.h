@@ -161,7 +161,5 @@ struct RecordSchema<VideoSettings>
         "effects-quality",
         "shading-quality",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

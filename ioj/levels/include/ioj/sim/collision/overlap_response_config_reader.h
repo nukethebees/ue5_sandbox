@@ -7,14 +7,11 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/collision/overlap_response_config.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::OverlapResponseConfig> : RecordReader<sim::OverlapResponseConfig> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I >= 1ULL && I <= 2ULL) {

@@ -34,7 +34,5 @@ struct RecordSchema<levels::LevelCameraDefinition> {
         "offset-direction",
         "distance",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

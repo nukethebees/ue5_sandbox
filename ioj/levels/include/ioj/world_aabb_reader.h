@@ -6,13 +6,8 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/world_aabb.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
-struct TypeReader<WorldAABB> : RecordReader<WorldAABB> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-};
+struct TypeReader<WorldAABB> : RecordReader<WorldAABB> {};
 
 } // namespace ioj::s7

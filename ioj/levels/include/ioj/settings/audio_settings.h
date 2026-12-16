@@ -36,7 +36,5 @@ struct RecordSchema<AudioSettings> {
         "sfx-volume",
         "ui-volume",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

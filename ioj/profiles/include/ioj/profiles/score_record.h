@@ -42,7 +42,5 @@ struct RecordSchema<profiles::ScoreRecord> {
         "kills",
         "time-seconds",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

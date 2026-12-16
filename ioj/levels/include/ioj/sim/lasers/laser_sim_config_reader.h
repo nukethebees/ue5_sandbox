@@ -6,13 +6,8 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/sim/lasers/laser_sim_config.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
-struct TypeReader<sim::LaserSimConfig> : RecordReader<sim::LaserSimConfig> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-};
+struct TypeReader<sim::LaserSimConfig> : RecordReader<sim::LaserSimConfig> {};
 
 } // namespace ioj::s7

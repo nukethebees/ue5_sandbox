@@ -8,14 +8,11 @@
 #include "ioj/settings/explosion_effect_reader.h"
 #include "ioj/settings/turret_presentation.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::TurretPresentation> : RecordReader<settings::TurretPresentation> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 1ULL) {

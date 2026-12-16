@@ -25,7 +25,5 @@ struct RecordSchema<ScreenResolution> {
     static constexpr std::array<std::string_view, 2> field_names{"width", "height"};
 
     static constexpr bool positional{true};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

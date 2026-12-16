@@ -45,8 +45,6 @@ struct RecordSchema<settings::MeshBounds> {
     static constexpr std::string_view tag{"mesh-bounds"};
 
     static constexpr std::array<std::string_view, 2> field_names{"centre", "half-extents"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -54,8 +52,6 @@ struct RecordSchema<settings::FighterLaunchPoint> {
     static constexpr std::string_view tag{"launch-point"};
 
     static constexpr std::array<std::string_view, 2> field_names{"position", "direction"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -63,7 +59,5 @@ struct RecordSchema<settings::AttachmentTransform> {
     static constexpr std::string_view tag{"attachment-transform"};
 
     static constexpr std::array<std::string_view, 3> field_names{"location", "rotation", "scale"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

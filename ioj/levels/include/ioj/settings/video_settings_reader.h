@@ -16,23 +16,6 @@ template <>
 struct TypeReader<VideoSettings> : RecordReader<VideoSettings> {
     static constexpr std::array<std::size_t, 1> allows_none{0ULL};
 
-    static constexpr std::array<std::size_t, 16> required{1ULL,
-                                                          2ULL,
-                                                          3ULL,
-                                                          4ULL,
-                                                          5ULL,
-                                                          6ULL,
-                                                          8ULL,
-                                                          9ULL,
-                                                          10ULL,
-                                                          11ULL,
-                                                          12ULL,
-                                                          13ULL,
-                                                          14ULL,
-                                                          15ULL,
-                                                          16ULL,
-                                                          17ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 5ULL) {

@@ -211,9 +211,7 @@ enum class LanguageKeyword : LanguageKeywordUnderlying {
     all,
     constructor,
     positional,
-    writer,
     reader_includes,
-    writer_includes,
     relation,
     control,
     setting,
@@ -618,12 +616,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "traits") {
                         return LanguageKeyword::traits;
-                    }
-                    return std::nullopt;
-                }
-                case 'w': {
-                    if (value == "writer") {
-                        return LanguageKeyword::writer;
                     }
                     return std::nullopt;
                 }
@@ -1263,12 +1255,6 @@ using ioj::to_serialized_string;
                     }
                     if (value == "serialized-name") {
                         return LanguageKeyword::serialized_name;
-                    }
-                    return std::nullopt;
-                }
-                case 'w': {
-                    if (value == "writer-includes") {
-                        return LanguageKeyword::writer_includes;
                     }
                     return std::nullopt;
                 }
@@ -2225,31 +2211,26 @@ inline constexpr std::array<LanguageKeyword, 1ULL>
     return value == LanguageKeyword::storage;
 }
 
-inline constexpr std::array<LanguageKeyword, 6ULL>
+inline constexpr std::array<LanguageKeyword, 4ULL>
     language_keyword_schema_s7_projection_properties_values{
         LanguageKeyword::tag,
         LanguageKeyword::constructor,
         LanguageKeyword::positional,
-        LanguageKeyword::writer,
         LanguageKeyword::reader_includes,
-        LanguageKeyword::writer_includes,
 };
 
 [[nodiscard]] constexpr auto
     is_schema_s7_projection_properties(LanguageKeyword const value) noexcept -> bool {
     return value == LanguageKeyword::tag ||
-           (value >= LanguageKeyword::constructor && value <= LanguageKeyword::writer_includes);
+           (value >= LanguageKeyword::constructor && value <= LanguageKeyword::reader_includes);
 }
 
-inline constexpr std::array<LanguageKeyword, 2ULL>
-    language_keyword_schema_s7_array_properties_values{
-        LanguageKeyword::tag,
-        LanguageKeyword::writer,
-};
+inline constexpr std::array<LanguageKeyword, 1ULL>
+    language_keyword_schema_s7_array_properties_values{LanguageKeyword::tag};
 
 [[nodiscard]] constexpr auto is_schema_s7_array_properties(LanguageKeyword const value) noexcept
     -> bool {
-    return value == LanguageKeyword::tag || value == LanguageKeyword::writer;
+    return value == LanguageKeyword::tag;
 }
 
 inline constexpr std::array<LanguageKeyword, 1ULL>
@@ -2699,9 +2680,7 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             lispb::LanguageKeyword::all,
             lispb::LanguageKeyword::constructor,
             lispb::LanguageKeyword::positional,
-            lispb::LanguageKeyword::writer,
             lispb::LanguageKeyword::reader_includes,
-            lispb::LanguageKeyword::writer_includes,
             lispb::LanguageKeyword::relation,
             lispb::LanguageKeyword::control,
             lispb::LanguageKeyword::setting,
@@ -2756,11 +2735,11 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
             "ref\000public\000protected\000private\000type\000type-ref\000member\000view-"
             "function\000mutable-view-"
             "function\000projections\000cpp\000s7\000exclude\000all\000constructor\000positional"
-            "\000writer\000reader-includes\000writer-"
+            "\000reader-"
             "includes\000relation\000control\000setting\000group\000code\000integer\000floating-"
             "point\000pointer\000reference\000module\000method\000line-length\000indent-"
             "width\000true\000false",
-            std::array<std::uint16_t, 213>{
+            std::array<std::uint16_t, 211>{
                 0,    2,    4,    6,    8,    14,   25,   33,   50,   54,   63,   70,   77,   84,
                 93,   100,  107,  114,  130,  138,  152,  158,  171,  188,  201,  207,  215,  227,
                 236,  241,  256,  263,  270,  277,  290,  297,  304,  310,  319,  325,  332,  349,
@@ -2774,9 +2753,9 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{
                 1443, 1455, 1470, 1484, 1504, 1512, 1533, 1538, 1557, 1568, 1592, 1597, 1604, 1622,
                 1631, 1638, 1647, 1652, 1660, 1670, 1688, 1709, 1730, 1737, 1747, 1758, 1773, 1782,
                 1788, 1795, 1799, 1809, 1819, 1826, 1841, 1852, 1861, 1871, 1877, 1887, 1894, 1904,
-                1912, 1917, 1926, 1933, 1947, 1969, 1981, 1985, 1988, 1996, 2000, 2012, 2023, 2030,
-                2046, 2062, 2071, 2079, 2087, 2093, 2098, 2106, 2121, 2129, 2139, 2146, 2153, 2165,
-                2178, 2183, 2189},
+                1912, 1917, 1926, 1933, 1947, 1969, 1981, 1985, 1988, 1996, 2000, 2012, 2023, 2039,
+                2048, 2056, 2064, 2070, 2075, 2083, 2098, 2106, 2116, 2123, 2130, 2142, 2155, 2160,
+                2166},
         },
     },
 };

@@ -8,15 +8,11 @@
 #include "ioj/s7/srgb_colour_reader.h"
 #include "ioj/settings/space_dust.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<SpaceDustTuning> : RecordReader<SpaceDustTuning> {
-    static constexpr std::array<std::size_t, 14> required{
-        0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 9ULL, 10ULL, 11ULL, 12ULL, 13ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 1ULL) {

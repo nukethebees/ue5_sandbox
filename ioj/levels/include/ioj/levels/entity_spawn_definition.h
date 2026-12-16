@@ -55,8 +55,6 @@ struct RecordSchema<levels::EntitySpawnDefinition> {
         "initial-spawn-delay",
         "spawn-cooldown",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7
 

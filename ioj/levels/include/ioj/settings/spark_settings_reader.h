@@ -8,15 +8,12 @@
 #include "ioj/settings/spark_range_reader.h"
 #include "ioj/settings/spark_settings.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<presentation::SparkRendererSettings>
     : RecordReader<presentation::SparkRendererSettings> {
-    static constexpr std::array<std::size_t, 6> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -33,8 +30,6 @@ struct TypeReader<presentation::SparkRendererSettings>
 
 template <>
 struct TypeReader<presentation::SparkBurstStyle> : RecordReader<presentation::SparkBurstStyle> {
-    static constexpr std::array<std::size_t, 7> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {

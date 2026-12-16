@@ -32,7 +32,5 @@ struct RecordSchema<profiles::ProfileSnapshot> {
         "metadata",
         "score-records",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

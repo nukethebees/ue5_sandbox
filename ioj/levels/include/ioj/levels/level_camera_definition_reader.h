@@ -7,13 +7,8 @@
 #include "ioj/levels/level_camera_definition.h"
 #include "ioj/s7/record_reader.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
-struct TypeReader<levels::LevelCameraDefinition> : RecordReader<levels::LevelCameraDefinition> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-};
+struct TypeReader<levels::LevelCameraDefinition> : RecordReader<levels::LevelCameraDefinition> {};
 
 } // namespace ioj::s7

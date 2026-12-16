@@ -28,7 +28,5 @@ struct RecordSchema<GameSettingsState> {
     static constexpr std::string_view tag{"user-settings"};
 
     static constexpr std::array<std::string_view, 3> field_names{"video", "audio", "controls"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

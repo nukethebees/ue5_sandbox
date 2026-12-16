@@ -62,7 +62,5 @@ struct RecordSchema<settings::EntityGeometry> {
         "player-middle-socket",
         "player-right-socket",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

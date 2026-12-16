@@ -9,32 +9,11 @@
 #include "ioj/sim/fighters/fighter_sim_config.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config_reader.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<sim::FighterSimConfig> : RecordReader<sim::FighterSimConfig> {
-    static constexpr std::array<std::size_t, 19> required{0ULL,
-                                                          2ULL,
-                                                          3ULL,
-                                                          4ULL,
-                                                          5ULL,
-                                                          6ULL,
-                                                          7ULL,
-                                                          8ULL,
-                                                          9ULL,
-                                                          10ULL,
-                                                          11ULL,
-                                                          12ULL,
-                                                          13ULL,
-                                                          14ULL,
-                                                          15ULL,
-                                                          16ULL,
-                                                          17ULL,
-                                                          18ULL,
-                                                          19ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr ((I >= 4ULL && I <= 5ULL) || I == 19ULL) {

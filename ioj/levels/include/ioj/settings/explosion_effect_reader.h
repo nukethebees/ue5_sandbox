@@ -7,15 +7,11 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/explosion_effect.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::ExplosionEffect> : RecordReader<settings::ExplosionEffect> {
-    static constexpr std::array<std::size_t, 8> required{
-        0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I <= 2ULL || (I >= 4ULL && I <= 5ULL)) {

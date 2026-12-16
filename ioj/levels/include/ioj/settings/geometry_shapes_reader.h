@@ -7,19 +7,14 @@
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/geometry_shapes.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
-struct TypeReader<settings::MeshBounds> : RecordReader<settings::MeshBounds> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-};
+struct TypeReader<settings::MeshBounds> : RecordReader<settings::MeshBounds> {};
 
 template <>
 struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::FighterLaunchPoint> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I <= 1ULL) {
@@ -29,8 +24,6 @@ struct TypeReader<settings::FighterLaunchPoint> : RecordReader<settings::Fighter
 };
 
 template <>
-struct TypeReader<settings::AttachmentTransform> : RecordReader<settings::AttachmentTransform> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-};
+struct TypeReader<settings::AttachmentTransform> : RecordReader<settings::AttachmentTransform> {};
 
 } // namespace ioj::s7

@@ -10,14 +10,11 @@
 #include "ioj/settings/player_presentation.h"
 #include "ioj/settings/space_dust_reader.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<settings::PlayerPresentation> : RecordReader<settings::PlayerPresentation> {
-    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 3ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 3ULL) {

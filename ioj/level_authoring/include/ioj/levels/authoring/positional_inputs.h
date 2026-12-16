@@ -22,7 +22,5 @@ struct RecordSchema<levels::authoring::UnlockInput> {
     static constexpr std::array<std::string_view, 1> field_names{"level-id"};
 
     static constexpr bool positional{true};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

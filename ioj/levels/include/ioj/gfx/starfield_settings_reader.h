@@ -7,14 +7,11 @@
 #include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<starfield::GenerationSettings> : RecordReader<starfield::GenerationSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -25,8 +22,6 @@ struct TypeReader<starfield::GenerationSettings> : RecordReader<starfield::Gener
 
 template <>
 struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSettings> {
-    static constexpr std::array<std::size_t, 5> required{0ULL, 1ULL, 2ULL, 3ULL, 4ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -43,8 +38,6 @@ struct TypeReader<starfield::StarSettings> : RecordReader<starfield::StarSetting
 
 template <>
 struct TypeReader<starfield::GalacticBandSettings> : RecordReader<starfield::GalacticBandSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -59,8 +52,6 @@ struct TypeReader<starfield::GalacticBandSettings> : RecordReader<starfield::Gal
 template <>
 struct TypeReader<starfield::StellarClusterSettings>
     : RecordReader<starfield::StellarClusterSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -74,8 +65,6 @@ struct TypeReader<starfield::StellarClusterSettings>
 
 template <>
 struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLaneSettings> {
-    static constexpr std::array<std::size_t, 3> required{0ULL, 1ULL, 2ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL || I == 2ULL) {
@@ -89,8 +78,6 @@ struct TypeReader<starfield::DustLaneSettings> : RecordReader<starfield::DustLan
 
 template <>
 struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::BrightStarSettings> {
-    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 3ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL || (I >= 2ULL && I <= 3ULL)) {
@@ -104,8 +91,6 @@ struct TypeReader<starfield::BrightStarSettings> : RecordReader<starfield::Brigh
 
 template <>
 struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I <= 1ULL) {
@@ -116,8 +101,6 @@ struct TypeReader<starfield::TwinkleSettings> : RecordReader<starfield::TwinkleS
 
 template <>
 struct TypeReader<starfield::GalacticHazeSettings> : RecordReader<starfield::GalacticHazeSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -131,8 +114,6 @@ struct TypeReader<starfield::GalacticHazeSettings> : RecordReader<starfield::Gal
 
 template <>
 struct TypeReader<starfield::GalacticCoreSettings> : RecordReader<starfield::GalacticCoreSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -146,8 +127,6 @@ struct TypeReader<starfield::GalacticCoreSettings> : RecordReader<starfield::Gal
 
 template <>
 struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::NebularKnotSettings> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -160,9 +139,6 @@ struct TypeReader<starfield::NebularKnotSettings> : RecordReader<starfield::Nebu
 };
 
 template <>
-struct TypeReader<starfield::Settings> : RecordReader<starfield::Settings> {
-    static constexpr std::array<std::size_t, 10> required{
-        0ULL, 1ULL, 2ULL, 3ULL, 4ULL, 5ULL, 6ULL, 7ULL, 8ULL, 9ULL};
-};
+struct TypeReader<starfield::Settings> : RecordReader<starfield::Settings> {};
 
 } // namespace ioj::s7
