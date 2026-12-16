@@ -21,15 +21,26 @@ class ModuleTests(unittest.TestCase):
     def project(self, modules):
         self.write("project.lispb", f'(lispb-project :language-version 2 :project-root "." {modules})')
 
-    def invoke(self, action, entry, *args, error=None):
+    def invoke(self, action, entry, *args, error=None, status=0):
         result = subprocess.run(
             [EXECUTABLE, "project.lispb", action, entry, *args],
             cwd=self.root, capture_output=True, text=True,
         )
-        self.assertEqual(result.returncode, 2 if error else 0, result.stderr)
+        self.assertEqual(result.returncode, 2 if error else status, result.stderr)
         if error:
             self.assertIn(error, result.stderr)
         return result.stdout
+
+    def test_check_reports_stale_output_without_rewriting_it(self):
+        self.project('(module values "values")')
+        self.write("values", '(schema values :header "Value.h" (record Value (projections (cpp))))')
+        self.invoke("--compile", "values")
+        header = self.root / "Value.h"
+        modified = header.read_bytes() + b"// modified\n"
+        header.write_bytes(modified)
+
+        self.assertEqual(self.invoke("--check", "values", status=1), "Stale Value.h\n")
+        self.assertEqual(header.read_bytes(), modified)
 
     def test_selective_imports_and_lexical_macro_scope(self):
         self.project('(module foo "foo" :imports (records)) (module records "records")')
