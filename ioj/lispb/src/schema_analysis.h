@@ -5,7 +5,6 @@
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/s7_projection.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/syntax/syntax.h>
 
@@ -74,14 +73,9 @@ class SchemaAnalyzer {
         -> ModuleSettingsId;
     auto analyze_relation(Declarations& declarations, lispb::FormId form) -> SemanticRelationId;
     auto analyze_reserved(Declarations& declarations, lispb::FormId form) -> ChildOccurrenceId;
-    struct Projections {
-        std::optional<CppProjection> cpp;
-        std::optional<S7Projection> s7;
-    };
-
     auto analyze_projections(Declarations& declarations,
                              lispb::Fields const& owner,
-                             LanguageKeyword kind) -> Projections;
+                             DeclarationHandle declaration) -> std::optional<CppProjection>;
     auto analyze_enum_array(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_enum(Declarations& declarations,
                       lispb::FormId form,

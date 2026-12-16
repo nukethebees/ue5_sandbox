@@ -484,8 +484,10 @@ auto SchemaAnalyzer::analyze_reserved(Declarations& declarations, lispb::FormId 
 
 auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                                          lispb::Fields const& owner,
-                                         LanguageKeyword kind) -> Projections {
-    Projections result;
+                                         DeclarationHandle declaration)
+    -> std::optional<CppProjection> {
+    auto const kind{declaration.kind()};
+    std::optional<CppProjection> result;
     bool seen{};
     for (auto const form : owner.declarations()) {
         if (!syntax_.is_list(form) || syntax_.head_keyword(form) != LanguageKeyword::projections) {
@@ -503,7 +505,10 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                 if (kind != LanguageKeyword::record && kind != LanguageKeyword::enum_array) {
                     syntax_.fail(projection, "S7 projection is not supported on this declaration");
                 }
-                if (result.s7) {
+                auto& slot{kind == LanguageKeyword::record
+                               ? declarations.records.s7_projection[declaration]
+                               : declarations.enum_arrays.s7_projection[declaration]};
+                if (slot) {
                     syntax_.fail(projection, "only one S7 projection is permitted");
                 }
 
@@ -511,7 +516,7 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                 fields.validate(kind == LanguageKeyword::enum_array
                                     ? is_schema_s7_array_properties
                                     : is_schema_s7_projection_properties);
-                auto& s7{result.s7.emplace()};
+                auto& s7{slot.emplace()};
                 s7.tag = syntax_.text_id(fields.required(P::tag), "S7 record tag");
                 s7.writer = boolean_or(fields, P::writer);
                 if (kind == LanguageKeyword::enum_array) {
@@ -527,17 +532,17 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                 continue;
             }
 
-            if (result.cpp) {
+            if (result) {
                 syntax_.fail(projection, "only one C++ projection is permitted");
             }
 
             Fields const cpp{syntax_, projection, LanguageKeyword::cpp, 0};
             cpp.validate(kind == LanguageKeyword::enum_array ? nullptr
                                                              : is_schema_cpp_projection_properties);
-            result.cpp.emplace();
+            result.emplace();
             if (auto const storage{cpp.optional(P::storage)}) {
                 if (syntax_.keyword(*storage) != LanguageKeyword::auto_) {
-                    result.cpp->storage = analyze_type_ref(declarations, *storage);
+                    result->storage = analyze_type_ref(declarations, *storage);
                 }
             }
         }
@@ -566,13 +571,11 @@ auto SchemaAnalyzer::analyze_enum_array(Declarations& declarations, FormId const
     -> DeclarationHandle {
     Fields const fields{syntax_, form, LanguageKeyword::enum_array, 1};
     fields.validate(is_schema_enum_array_properties, is_schema_enum_array_declarations);
-    auto const projections{analyze_projections(declarations, fields, LanguageKeyword::enum_array)};
 
     auto& arrays{declarations.enum_arrays};
     auto const id{arrays.append()};
     arrays.name[id] = syntax_.identifier(fields.positional(0), "enum-array name");
-    arrays.cpp_projection[id] = projections.cpp;
-    arrays.s7_projection[id] = projections.s7;
+    arrays.cpp_projection[id] = analyze_projections(declarations, fields, id);
     arrays.index_type[id] = analyze_type_ref(declarations, fields.required(P::index));
     arrays.value_type[id] = analyze_type_ref(declarations, fields.required(P::value));
     return id;
@@ -588,8 +591,6 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
          syntax_.head_keyword(syntax_.children(form)[2]) == LanguageKeyword::type_ref)};
     Fields const fields{syntax_, form, *syntax_.head_keyword(form), has_underlying_type ? 2U : 1U};
     fields.validate(is_schema_enum_properties, is_schema_enum_declarations);
-    auto const cpp_projection{
-        analyze_projections(declarations, fields, LanguageKeyword::enum_).cpp};
     for (auto const declaration : fields.declarations()) {
         if (syntax_.head_keyword(declaration) == LanguageKeyword::value) {
             Fields const value{syntax_, declaration, LanguageKeyword::value, 1};
@@ -641,7 +642,7 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
     records.contiguous_groups[record_index] =
         declarations.range(identifier_list_or(fields, P::contiguous_groups));
     records.count[record_index] = optional_identifier(fields, P::count);
-    records.cpp_projection[record_index] = cpp_projection;
+    records.cpp_projection[record_index] = analyze_projections(declarations, fields, record_id);
     records.bit_width[record_index] = bit_width;
     records.signedness[record_index] = schema::EnumSignedness::unspecified;
     if (auto const signedness{fields.optional(P::signed_)}) {
@@ -1066,9 +1067,7 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     records.name[record_index] = syntax_.identifier(fields.positional(0), "record name");
     records.members[record_index] = declarations.range(members);
     records.groups[record_index] = declarations.range(groups);
-    auto const projections{analyze_projections(declarations, fields, LanguageKeyword::record)};
-    records.cpp_projection[record_index] = projections.cpp;
-    records.s7_projection[record_index] = projections.s7;
+    records.cpp_projection[record_index] = analyze_projections(declarations, fields, record_id);
     if (auto const layout{fields.optional(P::layout)}) {
         records.layout[record_index] = syntax_.keyword(*layout, "layout", is_schema_layout);
     }
@@ -1113,8 +1112,7 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
     auto& unions{declarations.tagged_unions};
     auto const id{unions.append()};
     unions.name[id] = syntax_.identifier(fields.positional(0), "tagged union name");
-    unions.cpp_projection[id] =
-        analyze_projections(declarations, fields, LanguageKeyword::tagged_union).cpp;
+    unions.cpp_projection[id] = analyze_projections(declarations, fields, id);
     unions.export_specifier[id] = analyze_export_specifier(fields);
     if (auto const bits{fields.optional(P::bits)}) {
         unions.bits[id] =
@@ -1268,8 +1266,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
     records.named_codes[record_index] = declarations.range(named_codes);
     records.operators[record_index] = declarations.range(operators);
     records.relationship[record_index] = relationship;
-    records.cpp_projection[record_index] =
-        analyze_projections(declarations, fields, LanguageKeyword::integer_scalar).cpp;
+    records.cpp_projection[record_index] = analyze_projections(declarations, fields, record_id);
     return record_id;
 }
 
