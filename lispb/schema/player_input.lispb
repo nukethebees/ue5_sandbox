@@ -429,6 +429,12 @@
   :header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
   :header-include "ioj/input/logical/flight_bindings.h"
   :namespace ioj
+  :epilogue #cpp{
+    namespace ioj::s7 {
+    template <>
+    struct TypeReader<FlightBindings>;
+    }
+  }cpp#
   (enum-array FlightBindings
     :index @flight_mapping/FlightMapping
     :value @physical_key/PhysicalKey

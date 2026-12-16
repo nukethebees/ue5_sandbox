@@ -8,6 +8,7 @@
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/decode_context.h>
 #include <ioj/s7/read_mode.h>
+#include <ioj/s7/record_schema.h>
 #include <ioj/try_numeric_cast.h>
 #include <ioj/vector.h>
 
@@ -67,9 +68,6 @@ class Reader {
 };
 
 template <typename T>
-struct TypeReader;
-
-template <typename T>
 void decode_field(DecodeContext context, T& destination);
 
 template <typename T>
@@ -80,7 +78,8 @@ concept Readable = requires(Reader const& reader, NodeIndex node, std::string_vi
 template <typename T>
 [[nodiscard]] auto read(Reader const& reader, NodeIndex const node, std::string_view const path)
     -> ReadResult<T> {
-    static_assert(Readable<T>, "No S7 TypeReader specialization for this destination type");
+    static_assert(Readable<T>,
+                  "Missing or incomplete S7 TypeReader specialization for this destination type");
     if constexpr (Readable<T>) {
         return TypeReader<T>::read(reader, node, path);
     }
