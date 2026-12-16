@@ -197,7 +197,7 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
     expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
 }
 
-TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
+TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     auto const render{[](std::string_view const options) {
         CompilerTestContext ctx;
         auto const manifest{parse_test_manifest(
@@ -213,13 +213,10 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
     auto const reader{render("(s7 :tag config)")};
     auto const positional{render("(s7 :tag config :positional true)")};
     ASSERT_EQ(ordinary.size(), 1u);
-    ASSERT_EQ(reader.size(), 2u);
     EXPECT_FALSE(ordinary.front().content.contains("RecordSchema"));
     expect_contains_all(reader.front().content, {"RecordSchema", "\"max-speed\""});
     EXPECT_TRUE(positional.front().content.contains("positional"));
     EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
-    EXPECT_TRUE(reader.back().content.contains("s7/record_reader.h"));
-    EXPECT_FALSE(reader.back().content.contains("TypeReader<"));
 }
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};

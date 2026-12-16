@@ -233,7 +233,7 @@ TEST_F(AstTest, RendersClassInheritanceAndMemberInitializers) {
          .bases = {types_.intern("FBase")},
          .export_specifier = ir_.strings.intern("PROJECT_API")})};
     auto const rendered{CppRenderer{ir_}.render(record)};
-    auto const forward{ir_.forward_declaration(ir_.strings.intern("FDerived"),
+    auto const forward{ir_.forward_declaration(ir_.name("FDerived"),
                                                lispb::LanguageKeyword::class_,
                                                {},
                                                ir_.strings.intern("PROJECT_API"))};
@@ -488,8 +488,7 @@ TEST_F(AstTest, RendersForwardUsingAndFilePolicyNodes) {
         {.path = ir_.strings.intern("Example.cpp"),
          .nodes =
              {
-                 ir_.forward_declaration(ir_.strings.intern("FValue"),
-                                         lispb::LanguageKeyword::struct_),
+                 ir_.forward_declaration(ir_.name("FValue"), lispb::LanguageKeyword::struct_),
                  ir_.lines(1),
                  ir_.using_declaration(ir_.strings.intern("Value"), types_.intern("FValue")),
              },
@@ -835,7 +834,7 @@ TEST_F(AstTest, ResolvesNestedClassOwnersAndForwardDeclaredInjectedNames) {
         ir_.namespace_node(ir_.strings.intern("a"),
                            {outer,
                             ir_.definition(published_make, ir_.types.intern("Outer::Inner")),
-                            ir_.forward_declaration(ir_.strings.intern("Self")),
+                            ir_.forward_declaration(ir_.name("Self")),
                             self}))};
 
     EXPECT_TRUE(output.contains("Token Outer::Inner::make(a::Token value)")) << output;

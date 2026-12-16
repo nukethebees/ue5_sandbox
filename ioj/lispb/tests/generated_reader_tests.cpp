@@ -3,8 +3,6 @@
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
-#include <Mixed_reader.h>
-#include <NestedSettings_reader.h>
 #include <ReaderDependency_reader.h>
 #include <Records_reader.h>
 
