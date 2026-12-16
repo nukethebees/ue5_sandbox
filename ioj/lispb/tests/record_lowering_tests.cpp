@@ -218,6 +218,8 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
     expect_contains_all(reader.front().content, {"RecordSchema", "\"max-speed\""});
     EXPECT_TRUE(positional.front().content.contains("positional"));
     EXPECT_FALSE(reader.front().content.contains("s7/record_reader.h"));
+    EXPECT_TRUE(reader.back().content.contains("s7/record_reader.h"));
+    EXPECT_FALSE(reader.back().content.contains("TypeReader<"));
 }
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};
