@@ -23,7 +23,7 @@
           (loop (vector-ref node slot) next (car tail) (cdr tail))))))
 (define (ioj-constructor tag keys positional . initial)
   (let* ((n (length keys)) (size (+ n 1)) (unset (gensym))
-         (defaults (and (pair? initial) (car initial)))))
+         (defaults (and (pair? initial) (car initial))))
     (hash-table-set! ioj-record-types tag keys)
     (if positional
         (lambda arguments
