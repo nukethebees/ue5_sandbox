@@ -27,16 +27,18 @@ class Compiler {
     auto operator=(Compiler const&) -> Compiler& = delete;
     auto operator=(Compiler&&) -> Compiler& = delete;
 
-    Strings strings;
-    Diagnostics diagnostics{strings};
-    Declarations declarations{strings};
-    Sources sources{strings, diagnostics};
-    Syntax syntax{strings, sources};
-    cpp::CppTypes cpp_types{strings};
-    RegisteredTypes registered_types{cpp_types, declarations};
-    cpp::CppIR ir{strings, cpp_types};
-
+    auto strings() -> Strings& { return strings_; }
+    auto strings() const -> Strings const& { return strings_; }
+    auto diagnostics() const -> Diagnostics const& { return diagnostics_; }
+    auto declarations() -> Declarations& { return declarations_; }
+    auto declarations() const -> Declarations const& { return declarations_; }
+    auto sources() -> Sources& { return sources_; }
+    auto syntax() -> Syntax& { return syntax_; }
+    auto cpp_types() -> cpp::CppTypes& { return cpp_types_; }
+    auto registered_types() -> RegisteredTypes& { return registered_types_; }
+    auto ir() -> cpp::CppIR& { return ir_; }
     auto types() const -> schema::TypeGraph const& { return types_; }
+
     auto compile(Project const& project, ProjectModuleId target) -> CompiledTarget&;
     auto analyze(Project const& project, ProjectModuleId target) -> CompiledTarget&;
     void lower();
@@ -51,6 +53,16 @@ class Compiler {
         std::size_t index;
         std::size_t declaration;
     };
+
+    Strings strings_;
+    Diagnostics diagnostics_{strings_};
+    Declarations declarations_{strings_};
+    Sources sources_{strings_, diagnostics_};
+    Syntax syntax_{strings_, sources_};
+    cpp::CppTypes cpp_types_{strings_};
+    RegisteredTypes registered_types_{cpp_types_, declarations_};
+    cpp::CppIR ir_{strings_, cpp_types_};
+
     Stage stage_{Stage::empty};
     std::vector<std::string> module_owners_;
     std::vector<LoweredFile> lowered_;

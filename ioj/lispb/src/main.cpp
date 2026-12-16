@@ -29,7 +29,7 @@ auto main(int const argc, char const* const* const argv) -> int {
         if (action != "--compile" && action != "--check") {
             throw std::invalid_argument{std::format("Unknown action: {}", action)};
         }
-        auto const project{lispb::load_project(compiler.syntax, argv[1])};
+        auto const project{lispb::load_project(compiler.syntax(), argv[1])};
         auto const selected{project.find_module(argv[3])};
         if (!selected) {
             throw std::invalid_argument{std::format("Unknown Lispb module: {}", argv[3])};
@@ -40,12 +40,12 @@ auto main(int const argc, char const* const* const argv) -> int {
         }
         return lispb::publish(compiled.compilation, compiled.publication);
     } catch (lispb::SourceError const&) {
-        auto const& diagnostics{compiler.diagnostics};
+        auto const& diagnostics{compiler.diagnostics()};
         auto const count{diagnostics.size()};
         for (std::uint32_t index{}; index < count; ++index) {
             std::println(stderr,
                          "lispb: {}",
-                         diagnostics.format(lispb::DiagnosticId{index}, compiler.sources));
+                         diagnostics.format(lispb::DiagnosticId{index}, compiler.sources()));
         }
         return 2;
     } catch (std::exception const& error) {
