@@ -7,7 +7,6 @@
 #include "ioj/s7/record_reader.h"
 #include "ReadableRecords.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
@@ -41,21 +40,15 @@ struct TypeReader<codegen_compile_fixture::PositionalChild>
 
 template <>
 struct TypeReader<codegen_compile_fixture::DefaultReadable>
-    : RecordReader<codegen_compile_fixture::DefaultReadable> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-};
+    : RecordReader<codegen_compile_fixture::DefaultReadable> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::RecursiveReadable>
-    : RecordReader<codegen_compile_fixture::RecursiveReadable> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-};
+    : RecordReader<codegen_compile_fixture::RecursiveReadable> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::BoundedInteger>
     : RecordReader<codegen_compile_fixture::BoundedInteger> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -73,8 +66,6 @@ struct TypeReader<codegen_compile_fixture::BoundedInteger>
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableChild>
     : RecordReader<codegen_compile_fixture::ReadableChild> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 1ULL) {
@@ -95,8 +86,6 @@ struct TypeReader<codegen_compile_fixture::ReadableChild>
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableRecord>
     : RecordReader<codegen_compile_fixture::ReadableRecord> {
-    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 8ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 5ULL) {

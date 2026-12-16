@@ -7,15 +7,12 @@
 #include "ioj/s7/record_reader.h"
 #include "Records.h"
 
-#include <array>
 #include <cstddef>
 
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::ScalarSettings>
     : RecordReader<codegen_compile_fixture::ScalarSettings> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -31,15 +28,11 @@ struct TypeReader<codegen_compile_fixture::ScalarSettings>
 
 template <>
 struct TypeReader<codegen_compile_fixture::RangeValue>
-    : RecordReader<codegen_compile_fixture::RangeValue> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-};
+    : RecordReader<codegen_compile_fixture::RangeValue> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::RangeSettings>
-    : RecordReader<codegen_compile_fixture::RangeSettings> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-};
+    : RecordReader<codegen_compile_fixture::RangeSettings> {};
 
 template <>
 struct TypeReader<codegen_compile_fixture::EmptySettings>
@@ -48,8 +41,6 @@ struct TypeReader<codegen_compile_fixture::EmptySettings>
 template <>
 struct TypeReader<codegen_compile_fixture::WeaponSettings>
     : RecordReader<codegen_compile_fixture::WeaponSettings> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-
     template <std::size_t I>
     static void checks(auto&& check) {
         if constexpr (I == 0ULL) {
@@ -60,8 +51,6 @@ struct TypeReader<codegen_compile_fixture::WeaponSettings>
 
 template <>
 struct TypeReader<codegen_compile_fixture::ActorSettings>
-    : RecordReader<codegen_compile_fixture::ActorSettings> {
-    static constexpr std::array<std::size_t, 1> required{1ULL};
-};
+    : RecordReader<codegen_compile_fixture::ActorSettings> {};
 
 } // namespace ioj::s7

@@ -7,14 +7,9 @@
 #include "Mixed.h"
 #include "Records_reader.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::mixed::CrossSettings>
-    : RecordReader<codegen_compile_fixture::mixed::CrossSettings> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-};
+    : RecordReader<codegen_compile_fixture::mixed::CrossSettings> {};
 
 } // namespace ioj::s7

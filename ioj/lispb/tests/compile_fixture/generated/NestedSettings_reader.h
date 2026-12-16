@@ -7,14 +7,9 @@
 #include "NestedSettings.h"
 #include "Records_reader.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::SettingsTarget>
-    : RecordReader<codegen_compile_fixture::SettingsTarget> {
-    static constexpr std::array<std::size_t, 2> required{0ULL, 1ULL};
-};
+    : RecordReader<codegen_compile_fixture::SettingsTarget> {};
 
 } // namespace ioj::s7

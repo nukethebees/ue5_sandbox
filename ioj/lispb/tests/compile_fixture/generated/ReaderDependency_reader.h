@@ -7,15 +7,10 @@
 #include "ReadableRecords_reader.h"
 #include "ReaderDependency.h"
 
-#include <array>
-#include <cstddef>
-
 namespace ioj::s7 {
 template <>
 struct TypeReader<codegen_compile_fixture::ReaderDependency>
     : RecordReader<codegen_compile_fixture::ReaderDependency> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
-
     static ReadResult<value_type> construct(DecodeContext ctx) {
         return construct_record<value_type>(
             ctx, [](auto take) { return value_type{.child = take.template operator()<0ULL>()}; });
