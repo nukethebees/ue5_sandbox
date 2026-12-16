@@ -12,8 +12,10 @@ flowchart TD
         V -->|presentation data| A
         S -->|frame data| A
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
-        A -->|owns| UI[Dear ImGui menu UI]
+        A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
         Menu[Native menu navigation and settings] -->|screen| UI
+        UI -->|Navigate or Quit| Work[ApplicationQueue]
+        Work -->|queued commands| A
         UI -->|borrowed ImDrawData*| A
     end
     subgraph Unreal
