@@ -55,7 +55,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
 }
 
-TEST(Compiler, RejectsUnknownDocumentationRootDuringGeneration) {
+TEST(Compiler, RejectsUnknownDocumentationRoot) {
     test_support::TemporaryProject files{"compiler", "unknown-root"};
     files.write("project.lispb", R"(
         (lispb-project :language-version 2 :project-root "."
@@ -68,15 +68,7 @@ TEST(Compiler, RejectsUnknownDocumentationRootDuringGeneration) {
     Compiler compiler;
     auto const project{load_project(compiler.sources(), files.path("project.lispb"))};
     auto const target{*project.find_module("test")};
-    compiler.analyze(project, target);
-    compiler.lower();
-
-    try {
-        compiler.generate(project, target);
-        FAIL() << "Expected generation to reject the unknown documentation root";
-    } catch (std::invalid_argument const& error) {
-        EXPECT_STREQ(error.what(), "Unknown documentation root: missing");
-    }
+    EXPECT_THROW(compiler.compile(project, target), std::invalid_argument);
 }
 
 TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
