@@ -9,9 +9,9 @@ float MenuGamma;
 void menu_vs(float2 position : ATTRIBUTE0,
              float2 uv : ATTRIBUTE1,
              float4 colour : ATTRIBUTE2,
-             out float4 clip_position : SV_POSITION,
              out float2 atlas_uv : TEXCOORD0,
-             out float4 tint : TEXCOORD1) {
+             out float4 tint : TEXCOORD1,
+             out float4 clip_position : SV_POSITION) {
     clip_position = mul(float4(position, 0.0, 1.0), MenuTransform);
     atlas_uv = uv;
     tint = float4(sRGBToLinear(colour.rgb), colour.a);
