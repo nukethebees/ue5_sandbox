@@ -240,6 +240,10 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
+        if (menu_.presentation().screen == MenuScreen::Main &&
+            command.kind() != InputCommandKind::ToggleFullscreen) {
+            continue;
+        }
         switch (command.kind()) {
             case InputCommandKind::ToggleFullscreen: {
                 if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||

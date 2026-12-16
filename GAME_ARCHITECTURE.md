@@ -12,9 +12,13 @@ flowchart TD
         V -->|presentation data| A
         S -->|frame data| A
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
+        A -->|owns| UI[Dear ImGui menu UI]
+        Menu[Native menu navigation and settings] -->|screen| UI
+        UI -->|triangles and font atlas| A
     end
     subgraph Unreal
         U[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
+        U -->|menu frame| Canvas[SpaceGameViewportClient]
         O -->|world ready or released| U
         O -->|owns and ticks| H[Level presentation host]
         H --> Visuals[Level visuals and entity overlays]
@@ -22,7 +26,7 @@ flowchart TD
 
     end
     SDL[SDL input] --> A
-    A --> Menu[Native menu navigation and settings]
+    A --> Menu
     A <-->|Host API| U
 ```
 

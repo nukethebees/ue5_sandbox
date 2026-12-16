@@ -74,6 +74,8 @@ class Application {
                                  host::UnrealMessages& incoming,
                                  StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
+    auto run_main_menu(host::UnrealMessages& incoming,
+                       std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
     auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,

@@ -4,11 +4,11 @@ Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.
 
 **Refresh & Play** cooks and stages edited content with the existing Development game. After changing C++, close the editor and rerun `cmake --workflow --preset development-staged-game` to rebuild the editor and game.
 
-Specify a command on every launch. Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
+Run `ioj.exe` to open the empty main menu. You can close or resize the window and toggle fullscreen. Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` with `play` or `observe` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
 Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next game launch recreates defaults.
 
-Completing a level or returning to the main menu exits the game. Pause navigation remains active on keyboard and gamepad even though menus are invisible. Unreal runs with sound disabled. Volume settings are still saved.
+Completing a level exits the game. Pausing opens an empty Pause window. Keyboard and gamepad pause navigation remain active, including the option to return to the main menu. Unreal runs with sound disabled. Volume settings are still saved.
 
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
 
