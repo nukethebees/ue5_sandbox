@@ -24,7 +24,6 @@
     (finite-float maximum_length_pixels 128f32 :nonnegative true))
   (s7-settings-record SparkBurstStyle "impact-sparks"
     :s7-reader-includes ("ioj/settings/spark_range_reader.h")
-    :s7-writer-includes ("ioj/settings/spark_range_writer.h")
     (member count @ioj_int32 :initializer 16 :nonnegative true)
     (member speed @spark_scalar_range :initializer #cpp{3000.f, 10000.f}cpp#)
     (member lifetime @spark_scalar_range :initializer #cpp{0.08f, 0.25f}cpp#)
@@ -63,7 +62,6 @@
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record SpaceDustTuning "space-dust"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
-    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member visibility @SpaceDustVisibility :inline-members true :initializer true)
     (member particle_count @ioj_int32 :initializer 96 :minimum 0 :maximum 2048)
     (member random_seed @ioj_uint32 :initializer 1337)
@@ -87,7 +85,6 @@
   :namespace ioj::settings
   (s7-settings-record TeamColours "team-colours"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
-    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member white @srgb_colour :initializer #cpp{255, 255, 255}cpp#)
     (member red @srgb_colour :initializer #cpp{255, 0, 0}cpp#)
     (member green @srgb_colour :initializer #cpp{0, 255, 0}cpp#)
@@ -99,7 +96,6 @@
     (finite-float far_distance 6000f32 :nonnegative true))
   (s7-settings-record CollisionVisualization "collision-visualization"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
-    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (finite-float line_thickness 1f32 :positive true)
     (member line_colour @srgb_colour :initializer #cpp{0, 255, 255}cpp#)))
 
@@ -143,7 +139,6 @@
   :namespace ioj::settings
   (s7-settings-record PlayerPresentation "player-ship-presentation"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
-    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member engine_colour @srgb_colour :initializer #cpp{0, 0, 255}cpp#)
     (member space_dust ioj::SpaceDustTuning :initializer #cpp{}cpp#)
     (member death_explosion ioj::settings::ExplosionEffect :initializer #cpp{2500.f, 1.2f}cpp#)
@@ -174,7 +169,6 @@
   :namespace ioj::settings
   (s7-settings-record SoftTarget "soft-target"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
-    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member neutral_colour @srgb_colour :initializer #cpp{183, 178, 164}cpp#)
     (member in_range_colour @srgb_colour :initializer #cpp{214, 167, 59}cpp#)
     (finite-float acquisition_radius_pixels 72f32)
@@ -197,7 +191,6 @@
   :namespace ioj::settings
   (s7-settings-record EntityOverlay "entity-overlay"
     :s7-reader-includes ("ioj/s7/srgb_colour_reader.h")
-    :s7-writer-includes ("ioj/s7/srgb_colour_writer.h")
     (member background_colour @srgb_colour :initializer #cpp{39, 39, 39, 217}cpp#)
     (member fill_colour @srgb_colour :initializer #cpp{89, 237, 124}cpp#)
     (finite-float maximum_range 1000000f32)

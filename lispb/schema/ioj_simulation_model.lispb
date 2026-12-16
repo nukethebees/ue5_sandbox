@@ -99,6 +99,7 @@
   :header-include "ioj/world_aabb.h"
   :namespace ioj
   (s7-settings-record WorldAABB "world-aabb"
+    :generate-s7-writer true
     (member min @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (member max @ioj_vector_3f :initializer #cpp{}cpp# :required true)))
 
@@ -112,7 +113,6 @@
     :constraint-policy ioj::settings::attack_distance_band_policy
     :comparison equality
     :generate-s7-reader true
-    :generate-s7-writer true
     :s7-tag "attack-distance-band"
     (member minimum float :initializer 0.4f32 :s7-name "minimum-ratio" :required true)
     (member desired float :initializer 0.5f32 :s7-name "desired-ratio" :required true)

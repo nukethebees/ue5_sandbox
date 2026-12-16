@@ -79,7 +79,6 @@
     :comparison equality
     :generate-s7-reader true
     :s7-tag "observer"
-    :generate-s7-writer true
     (member max_speed @settings_positive_float :initializer 500000f32 :required true)
     (member speed_step @settings_positive_float :initializer 5000f32 :required true)
     (projections (cpp)))
@@ -111,6 +110,7 @@
     (member motion_blur bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record VideoSettings "video-settings"
+    :generate-s7-writer true
     :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
     :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
     (member resolution @int_point :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
@@ -140,6 +140,7 @@
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
   (s7-settings-record AudioSettings "audio-settings"
+    :generate-s7-writer true
     (member master_volume float :initializer 0f32 :required true :finite true :minimum 0 :maximum 1)
     (member music_volume float :initializer 0f32 :required true :finite true :minimum 0 :maximum 1)
     (member sfx_volume float :initializer 0f32 :required true :finite true :minimum 0 :maximum 1)
@@ -158,6 +159,7 @@
     (member invert_gamepad_yaw bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record ControlsSettings "controls-settings"
+    :generate-s7-writer true
     :s7-reader-includes ("ioj/settings/binding_value_reader.h")
     :s7-writer-includes ("ioj/settings/binding_value_schema.h")
     (member mouse_turn_sensitivity float
@@ -190,6 +192,7 @@
   :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
     "#include <ioj/settings/video_settings.h>")
   (s7-settings-record GameSettingsState "user-settings"
+    :generate-s7-writer true
     :s7-reader-includes ("ioj/settings/video_settings_reader.h"
       "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
     :s7-writer-includes ("ioj/settings/video_settings_writer.h"

@@ -3,7 +3,6 @@
 #include <ioj/aggregate_fields.h>
 #include <ioj/constrained_value.h>
 #include <ioj/enum_traits.h>
-#include <ioj/frequency.h>
 #include <ioj/rotator_types.h>
 #include <ioj/s7/record_field.h>
 #include <ioj/s7/record_schema.h>
@@ -18,6 +17,7 @@
 #include <concepts>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -82,8 +82,9 @@ struct RecordWriter {
         }
     }
 
-    static auto write(SExprIR& ir, T const& value) -> Expr {
-        auto form{ir.form(Schema::tag)};
+    static auto write(SExprIR& ir, T const& value, std::string_view constructor = Schema::tag)
+        -> Expr {
+        auto form{ir.form(constructor)};
         if constexpr (requires { requires Schema::positional; }) {
             properties(value, nullptr, [&](std::string_view, auto const& member, auto const*) {
                 form.add(s7::write(ir, member));
@@ -218,13 +219,6 @@ struct TypeWriter<Rotator3d> {
         form.add(s7::write(ir, rotation.yaw));
         form.add(s7::write(ir, rotation.roll));
         return form.build();
-    }
-};
-
-template <>
-struct TypeWriter<Frequency> {
-    static auto write(SExprIR& ir, Frequency const value) -> Expr {
-        return s7::write(ir, value.hz());
     }
 };
 
