@@ -67,8 +67,6 @@ struct RecordSchema<presentation::SparkRendererSettings> {
         "maximum-thickness-pixels",
         "maximum-length-pixels",
     };
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -84,7 +82,5 @@ struct RecordSchema<presentation::SparkBurstStyle> {
         "spread-angle-degrees",
         "streak-time",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

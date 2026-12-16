@@ -88,7 +88,5 @@ struct RecordSchema<sim::FighterSimConfig> {
         "attack-retry-cooldown",
         "los-check-buffer",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

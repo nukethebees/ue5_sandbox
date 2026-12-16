@@ -61,8 +61,6 @@ struct RecordSchema<settings::TeamColours> {
         "magenta",
         "yellow",
     };
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -70,8 +68,6 @@ struct RecordSchema<settings::AimingCursor> {
     static constexpr std::string_view tag{"aiming-cursor"};
 
     static constexpr std::array<std::string_view, 2> field_names{"near-distance", "far-distance"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -79,7 +75,5 @@ struct RecordSchema<settings::CollisionVisualization> {
     static constexpr std::string_view tag{"collision-visualization"};
 
     static constexpr std::array<std::string_view, 2> field_names{"line-thickness", "line-colour"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

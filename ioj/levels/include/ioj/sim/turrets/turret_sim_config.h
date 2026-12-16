@@ -43,7 +43,5 @@ struct RecordSchema<sim::TurretSimConfig> {
         "laser",
         "max-health",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

@@ -26,7 +26,5 @@ struct RecordSchema<settings::TickSettings> {
     static constexpr std::string_view tag{"tick"};
 
     static constexpr std::array<std::string_view, 2> field_names{"tick-rate", "time-scale"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

@@ -49,7 +49,5 @@ struct RecordSchema<settings::ExplosionEffect> {
         "colour",
         "intensity",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

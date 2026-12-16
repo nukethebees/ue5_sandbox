@@ -71,7 +71,5 @@ struct RecordSchema<settings::SoftTarget> {
         "pulse-duration",
         "fade-out-duration",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

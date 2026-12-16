@@ -31,7 +31,5 @@ struct RecordSchema<sim::HudSettings> {
         "player-status-update-period",
         "entity-count-update-period",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

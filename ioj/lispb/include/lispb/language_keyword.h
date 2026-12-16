@@ -1655,7 +1655,7 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_schema_float
     return value >= LanguageKeyword::ieee754_binary16 && value <= LanguageKeyword::ieee754_binary64;
 }
 
-inline constexpr std::array<LanguageKeyword, 9ULL> language_keyword_schema_enum_properties_values{
+inline constexpr std::array<LanguageKeyword, 10ULL> language_keyword_schema_enum_properties_values{
     LanguageKeyword::signed_,
     LanguageKeyword::bit_width,
     LanguageKeyword::count,
@@ -1663,6 +1663,7 @@ inline constexpr std::array<LanguageKeyword, 9ULL> language_keyword_schema_enum_
     LanguageKeyword::enum_array,
     LanguageKeyword::helpers,
     LanguageKeyword::native_api,
+    LanguageKeyword::s7_tag,
     LanguageKeyword::contiguous_groups,
     LanguageKeyword::ordering,
 };
@@ -1683,6 +1684,8 @@ inline constexpr std::array<LanguageKeyword, 9ULL> language_keyword_schema_enum_
         case LanguageKeyword::helpers:
 
         case LanguageKeyword::native_api:
+
+        case LanguageKeyword::s7_tag:
 
         case LanguageKeyword::contiguous_groups:
 

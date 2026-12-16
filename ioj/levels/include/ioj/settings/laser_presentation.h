@@ -34,7 +34,5 @@ struct RecordSchema<settings::LaserPresentation> {
         "min-cull-distance",
         "max-cull-distance",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

@@ -32,7 +32,5 @@ struct RecordSchema<settings::TurretPresentation> {
         "death-explosion",
         "debug-status-text-offset",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

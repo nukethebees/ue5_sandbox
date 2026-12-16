@@ -41,7 +41,5 @@ struct RecordSchema<settings::CapitalPresentation> {
         "small-death-explosion",
         "main-death-explosion",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

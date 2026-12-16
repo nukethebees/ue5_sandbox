@@ -120,7 +120,5 @@ struct RecordSchema<SpaceDustTuning>
         "maximum-streak-pixels",
         "volume-edge-fade-fraction",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

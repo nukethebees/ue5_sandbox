@@ -101,7 +101,5 @@ struct RecordSchema<sim::PlayerSimConfig> {
         "laser-mode",
         "laser-trigger-mode",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

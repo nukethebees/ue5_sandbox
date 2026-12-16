@@ -24,7 +24,5 @@ struct RecordSchema<settings::FighterPresentation> {
     static constexpr std::string_view tag{"fighters-presentation"};
 
     static constexpr std::array<std::string_view, 1> field_names{"death-explosion"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

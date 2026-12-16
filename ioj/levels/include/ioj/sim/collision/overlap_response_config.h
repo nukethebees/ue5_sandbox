@@ -35,7 +35,5 @@ struct RecordSchema<sim::OverlapResponseConfig> {
         "level-size",
         "cell-size",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

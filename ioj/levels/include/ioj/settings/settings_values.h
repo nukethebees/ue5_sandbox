@@ -83,7 +83,5 @@ struct RecordSchema<settings::SettingsValues> {
         "presentation",
         "starfield",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

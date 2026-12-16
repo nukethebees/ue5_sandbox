@@ -43,7 +43,5 @@ struct RecordSchema<settings::EntityLimits> {
         "mines",
         "missiles",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

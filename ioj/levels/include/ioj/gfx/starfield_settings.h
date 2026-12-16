@@ -155,8 +155,6 @@ struct RecordSchema<starfield::GenerationSettings> {
     static constexpr std::string_view tag{"generation"};
 
     static constexpr std::array<std::string_view, 2> field_names{"star-count", "random-seed"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -170,8 +168,6 @@ struct RecordSchema<starfield::StarSettings> {
         "colour-variation-strength",
         "parallax-strength",
     };
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -179,8 +175,6 @@ struct RecordSchema<starfield::GalacticBandSettings> {
     static constexpr std::string_view tag{"galactic-band"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -188,8 +182,6 @@ struct RecordSchema<starfield::StellarClusterSettings> {
     static constexpr std::string_view tag{"stellar-cluster"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -201,8 +193,6 @@ struct RecordSchema<starfield::DustLaneSettings> {
         "width-degrees",
         "irregularity",
     };
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -215,8 +205,6 @@ struct RecordSchema<starfield::BrightStarSettings> {
         "brightness-multiplier",
         "shape-strength",
     };
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -224,8 +212,6 @@ struct RecordSchema<starfield::TwinkleSettings> {
     static constexpr std::string_view tag{"twinkle"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "speed"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -233,8 +219,6 @@ struct RecordSchema<starfield::GalacticHazeSettings> {
     static constexpr std::string_view tag{"galactic-haze"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -242,8 +226,6 @@ struct RecordSchema<starfield::GalacticCoreSettings> {
     static constexpr std::string_view tag{"galactic-core"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -251,8 +233,6 @@ struct RecordSchema<starfield::NebularKnotSettings> {
     static constexpr std::string_view tag{"nebular-knot"};
 
     static constexpr std::array<std::string_view, 2> field_names{"strength", "size-degrees"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -271,7 +251,5 @@ struct RecordSchema<starfield::Settings> {
         "galactic-core",
         "nebular-knot",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

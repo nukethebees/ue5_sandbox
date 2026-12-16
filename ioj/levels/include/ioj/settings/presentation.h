@@ -139,7 +139,5 @@ struct RecordSchema<settings::Presentation>
         "capital-ships",
         "entity-overlay",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

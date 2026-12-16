@@ -50,8 +50,6 @@ struct RecordSchema<settings::Explosion> {
     static constexpr std::string_view tag{"explosion"};
 
     static constexpr std::array<std::string_view, 2> field_names{"damage", "radius"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -59,8 +57,6 @@ struct RecordSchema<settings::Mines> {
     static constexpr std::string_view tag{"mines"};
 
     static constexpr std::array<std::string_view, 1> field_names{"explosion"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -73,7 +69,5 @@ struct RecordSchema<settings::Missiles> {
         "lifetime",
         "fire-cooldown",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

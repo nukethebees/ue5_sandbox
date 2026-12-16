@@ -39,7 +39,5 @@ struct RecordSchema<settings::PlayerPresentation> {
         "death-explosion",
         "boost-effect-colour-intensity",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

@@ -24,7 +24,5 @@ struct RecordSchema<presentation::SparkRangeEndpoints> {
     static constexpr std::string_view tag{"spark-range"};
 
     static constexpr std::array<std::string_view, 2> field_names{"min", "max"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

@@ -38,7 +38,5 @@ struct RecordSchema<sim::LaserWeaponSimConfig> {
         "max-distance",
         "fire-cooldown",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

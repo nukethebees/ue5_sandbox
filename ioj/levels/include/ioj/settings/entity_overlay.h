@@ -57,7 +57,5 @@ struct RecordSchema<settings::EntityOverlay> {
         "maximum-inset-height-ratio",
         "soft-target",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

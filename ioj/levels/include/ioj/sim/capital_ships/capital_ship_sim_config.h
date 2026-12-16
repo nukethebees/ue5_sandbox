@@ -25,7 +25,5 @@ struct RecordSchema<sim::CapitalShipSimConfig> {
     static constexpr std::string_view tag{"capital-ships"};
 
     static constexpr std::array<std::string_view, 2> field_names{"spawn-delay", "max-health"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

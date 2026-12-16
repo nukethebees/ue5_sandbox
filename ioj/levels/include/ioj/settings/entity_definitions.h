@@ -42,8 +42,6 @@ struct RecordSchema<settings::CapitalShipDefinition> {
     static constexpr std::string_view tag{"capital-ship-definition"};
 
     static constexpr std::array<std::string_view, 1> field_names{"launch-point-pattern"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -51,8 +49,6 @@ struct RecordSchema<settings::TurretDefinition> {
     static constexpr std::string_view tag{"turret-definition"};
 
     static constexpr std::array<std::string_view, 1> field_names{"fire-point"};
-
-    static constexpr bool writable{true};
 };
 
 template <>
@@ -60,7 +56,5 @@ struct RecordSchema<settings::EntityDefinitions> {
     static constexpr std::string_view tag{"entity-definitions"};
 
     static constexpr std::array<std::string_view, 2> field_names{"capital-ship", "turret"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

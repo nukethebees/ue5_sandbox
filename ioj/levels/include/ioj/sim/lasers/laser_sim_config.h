@@ -24,7 +24,5 @@ struct RecordSchema<sim::LaserSimConfig> {
     static constexpr std::string_view tag{"laser-projectiles"};
 
     static constexpr std::array<std::string_view, 1> field_names{"n-preallocated-instances"};
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7

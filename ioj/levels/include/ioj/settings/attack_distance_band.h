@@ -33,7 +33,5 @@ struct RecordSchema<settings::AttackDistanceBandValue> {
         "desired-ratio",
         "maximum-ratio",
     };
-
-    static constexpr bool writable{true};
 };
 } // namespace ioj::s7
