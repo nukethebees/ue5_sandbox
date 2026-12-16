@@ -16,10 +16,10 @@
 #include <ioj/s7/interpreter_options.h>
 #include <ioj/s7/read_mode.h>
 #include <ioj/s7/reader.h>
-#include <ioj/s7/record_constructors.h>
-#include <ioj/s7/record_operations.h>
 #include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
+
+#include <lispb/syntax/sexpr_renderer.h>
 
 #include <algorithm>
 #include <array>
@@ -205,7 +205,8 @@ auto read_bytes(std::filesystem::path const& path)
 }
 
 template <typename T>
-auto read_generation(std::filesystem::path const& path,
+auto read_generation(std::filesystem::path const& script_root,
+                     std::filesystem::path const& path,
                      std::string_view id,
                      std::string* original = nullptr)
     -> std::expected<std::optional<T>, std::string> {
@@ -229,14 +230,9 @@ auto read_generation(std::filesystem::path const& path,
     if (ec != std::errc{} || end != last || expected != checksum(text)) {
         return failure(path, "Checksum mismatch");
     }
-    s7::Interpreter interpreter{{.script_library_root_utf8 = path_to_utf8(path.parent_path()),
+    s7::Interpreter interpreter{{.script_library_root_utf8 = path_to_utf8(script_root),
                                  .max_loaded_file_bytes = maximum_file_size,
                                  .max_total_loaded_bytes = maximum_file_size}};
-    if (auto initialized{interpreter.evaluate(
-            std::format("(begin\n{}\n{}\n)", s7::record_operations, s7::s7_record_constructors()))};
-        !initialized) {
-        return failure(path, initialized.error());
-    }
     constexpr char const* export_name{std::same_as<T, ProfileSnapshot> ? "profile" : "selection"};
     s7::S7Sources sources;
     auto ast{interpreter.import_source_ast(sources,
@@ -270,13 +266,14 @@ auto read_generation(std::filesystem::path const& path,
 }
 
 template <typename T>
-auto load_data(std::filesystem::path const& path, std::string_view id = {})
-    -> std::expected<std::optional<T>, std::string> {
-    auto primary{read_generation<T>(path, id)};
+auto load_data(std::filesystem::path const& script_root,
+               std::filesystem::path const& path,
+               std::string_view id = {}) -> std::expected<std::optional<T>, std::string> {
+    auto primary{read_generation<T>(script_root, path, id)};
     if (primary && *primary) {
         return primary;
     }
-    auto backup{read_generation<T>(paths::profile_backup(path), id)};
+    auto backup{read_generation<T>(script_root, paths::profile_backup(path), id)};
     if (backup && *backup) {
         return backup;
     }
@@ -305,11 +302,22 @@ auto publish_bytes(std::filesystem::path const& path, std::string_view bytes)
 }
 
 template <typename T>
-auto save_data(std::filesystem::path const& path, T const& value, std::string_view id = {})
-    -> std::expected<void, std::string> {
+auto save_data(std::filesystem::path const& script_root,
+               std::filesystem::path const& path,
+               T const& value,
+               std::string_view id = {}) -> std::expected<void, std::string> {
     constexpr char const* export_name{std::same_as<T, ProfileSnapshot> ? "profile" : "selection"};
-    auto const data{std::format(
-        "(export {})\n(define {} {})\n", export_name, export_name, s7::serialize(value))};
+    constexpr auto imports{std::same_as<T, ProfileSnapshot>
+                               ? "(profile make-profile) profile-metadata score"
+                               : "(selection make-selection)"};
+    s7::SExprIR ir;
+    auto const form{s7::RecordWriter<T>::write(ir, value, std::format("make-{}", export_name))};
+    auto const data{
+        std::format("(import \"Libraries/constructors.scm\" {})\n(export {})\n(define {} {})\n",
+                    imports,
+                    export_name,
+                    export_name,
+                    lispb::SExprRenderer{ir}.render(form))};
     auto const bytes{std::format("; crc32 {:08x}\n{}", checksum(data), data)};
     if (bytes.size() > maximum_file_size) {
         return failure(path, "Save exceeds file size limit");
@@ -320,14 +328,14 @@ auto save_data(std::filesystem::path const& path, T const& value, std::string_vi
         return failure(path, ec.message());
     }
     std::string original;
-    auto current{read_generation<T>(path, id, &original)};
+    auto current{read_generation<T>(script_root, path, id, &original)};
     if (current && *current) {
         auto backed_up{publish_bytes(paths::profile_backup(path), original)};
         if (!backed_up) {
             return backed_up;
         }
     } else if (!current) {
-        auto backup{read_generation<T>(paths::profile_backup(path), id)};
+        auto backup{read_generation<T>(script_root, paths::profile_backup(path), id)};
         if (!backup || !*backup) {
             return std::unexpected{std::move(current.error())};
         }
@@ -336,7 +344,7 @@ auto save_data(std::filesystem::path const& path, T const& value, std::string_vi
 }
 }
 
-auto ProfileStorage::at(std::filesystem::path const& root)
+auto ProfileStorage::at(std::filesystem::path const& root, std::filesystem::path const& script_root)
     -> std::expected<ProfileStorage, std::string> {
     std::error_code ec;
     auto path{std::filesystem::absolute(root, ec)};
@@ -347,7 +355,11 @@ auto ProfileStorage::at(std::filesystem::path const& root)
     if (path.filename().empty() && path.has_relative_path()) {
         path = path.parent_path();
     }
-    return ProfileStorage{std::move(path)};
+    auto scripts{std::filesystem::absolute(script_root, ec)};
+    if (ec) {
+        return profile_files::failure(script_root, ec.message());
+    }
+    return ProfileStorage{std::move(path), std::move(scripts)};
 }
 auto ProfileStorage::profile_ids() const -> std::expected<std::vector<std::string>, std::string> {
     std::vector<std::string> ids;
@@ -390,7 +402,7 @@ auto ProfileStorage::load(std::string const& id) const
         return profile_files::failure(root_, "Invalid profile ID");
     }
     auto path{paths::profile(root_, id)};
-    auto data{profile_files::load_data<ProfileSnapshot>(path, id)};
+    auto data{profile_files::load_data<ProfileSnapshot>(script_root_, path, id)};
     if (!data) {
         return std::unexpected{std::move(data.error())};
     }
@@ -408,10 +420,11 @@ auto ProfileStorage::save(ProfileSnapshot const& profile) const
     if (auto valid{profile_files::validate_score_enums(profile)}; !valid) {
         return profile_files::failure(root_, valid.error());
     }
-    return profile_files::save_data(paths::profile(root_, id), profile, id);
+    return profile_files::save_data(script_root_, paths::profile(root_, id), profile, id);
 }
 auto ProfileStorage::selection() const -> std::expected<std::optional<std::string>, std::string> {
-    auto data{profile_files::load_data<ProfileSelection>(paths::profile_selection(root_))};
+    auto data{
+        profile_files::load_data<ProfileSelection>(script_root_, paths::profile_selection(root_))};
     if (!data) {
         return std::unexpected{std::move(data.error())};
     }
@@ -425,6 +438,7 @@ auto ProfileStorage::select(std::string const& id) const -> std::expected<void, 
         return profile_files::failure(root_, "Invalid profile ID");
     }
     return profile_files::save_data(
+        script_root_,
         paths::profile_selection(root_),
         ProfileSelection{.active_profile_id = NonEmptyString::make(id)});
 }
@@ -474,10 +488,12 @@ struct StagingDirectory {
     std::filesystem::path path;
 };
 auto publish_profiles(ProfileStorage const& destination,
+                      std::filesystem::path const& script_root,
                       std::span<ProfileSnapshot const> profiles,
                       std::string const& selected) -> std::expected<void, std::string> {
     auto const& root{destination.root()};
-    auto staging{ProfileStorage::at(with_suffix(root, ".creating." + make_profile_id()))};
+    auto staging{
+        ProfileStorage::at(with_suffix(root, ".creating." + make_profile_id()), script_root)};
     if (!staging) {
         return std::unexpected{std::move(staging.error())};
     }
@@ -512,12 +528,13 @@ auto publish_profiles(ProfileStorage const& destination,
 }
 auto merge_profile_files(std::span<std::filesystem::path const> sources,
                          std::span<std::string const> excluded_profiles,
-                         std::filesystem::path const& destination)
+                         std::filesystem::path const& destination,
+                         std::filesystem::path const& script_root)
     -> std::expected<MergeSummary, std::string> {
     std::map<std::string, ProfileSnapshot> merged;
     MergeSummary summary;
     for (auto const& path : sources) {
-        auto storage{ProfileStorage::at(path)};
+        auto storage{ProfileStorage::at(path, script_root)};
         if (!storage) {
             return std::unexpected{std::move(storage.error())};
         }
@@ -563,7 +580,7 @@ auto merge_profile_files(std::span<std::filesystem::path const> sources,
     if (merged.empty()) {
         return std::unexpected{"No profiles remained after exclusions"};
     }
-    auto storage{ProfileStorage::at(destination)};
+    auto storage{ProfileStorage::at(destination, script_root)};
     if (!storage) {
         return std::unexpected{std::move(storage.error())};
     }
@@ -580,7 +597,7 @@ auto merge_profile_files(std::span<std::filesystem::path const> sources,
         snapshots.push_back(std::move(profile));
     }
     summary.profile_count = snapshots.size();
-    auto published{profile_files::publish_profiles(*storage, snapshots, selected)};
+    auto published{profile_files::publish_profiles(*storage, script_root, snapshots, selected)};
     if (!published) {
         return std::unexpected{std::move(published.error())};
     }

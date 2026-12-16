@@ -15,7 +15,8 @@ class ProfileManager;
 
 class ProfileStorage {
   public:
-    static auto at(std::filesystem::path const& root) -> std::expected<ProfileStorage, std::string>;
+    static auto at(std::filesystem::path const& root, std::filesystem::path const& script_root)
+        -> std::expected<ProfileStorage, std::string>;
     auto root() const -> std::filesystem::path const& { return root_; }
     auto profile_ids() const -> std::expected<std::vector<std::string>, std::string>;
     auto load(std::string const& id) const -> std::expected<ProfileSnapshot, std::string>;
@@ -24,15 +25,18 @@ class ProfileStorage {
     auto select(std::string const& id) const -> std::expected<void, std::string>;
   private:
     friend ProfileManager;
-    explicit ProfileStorage(std::filesystem::path root)
-        : root_{std::move(root)} {}
+    ProfileStorage(std::filesystem::path root, std::filesystem::path script_root)
+        : root_{std::move(root)}
+        , script_root_{std::move(script_root)} {}
     auto create_and_select(ProfileSnapshot const& profile) const
         -> std::expected<void, std::string>;
     std::filesystem::path root_;
+    std::filesystem::path script_root_;
 };
 
 auto merge_profile_files(std::span<std::filesystem::path const> sources,
                          std::span<std::string const> excluded_profiles,
-                         std::filesystem::path const& destination)
+                         std::filesystem::path const& destination,
+                         std::filesystem::path const& script_root)
     -> std::expected<MergeSummary, std::string>;
 }

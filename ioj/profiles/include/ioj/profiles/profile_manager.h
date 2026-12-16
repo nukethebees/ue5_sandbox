@@ -15,7 +15,7 @@ class ProfileManager {
   public:
     static constexpr std::int32_t max_profile_name_length{32};
 
-    static auto open(std::filesystem::path const& root)
+    static auto open(std::filesystem::path const& root, std::filesystem::path const& script_root)
         -> std::expected<ProfileManager, std::string>;
     auto refresh() -> std::expected<void, std::string>;
     auto profile_ids() const -> std::span<std::string const> { return profile_ids_; }

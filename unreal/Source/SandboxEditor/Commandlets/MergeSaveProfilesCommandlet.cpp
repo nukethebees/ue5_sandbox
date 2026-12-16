@@ -2,6 +2,7 @@
 
 #include <ioj/profiles/profile_storage.h>
 
+#include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
 
 #include <Misc/Parse.h>
@@ -37,7 +38,8 @@ int32 UMergeSaveProfilesCommandlet::Main(FString const& parameters) {
     auto const result{ioj::profiles::merge_profile_files(
         native_roots,
         native_excluded,
-        std::filesystem::path{*FPaths::ConvertRelativePathToFull(destination)})};
+        std::filesystem::path{*FPaths::ConvertRelativePathToFull(destination)},
+        std::filesystem::path{*ioj::editor::level_scripts_directory()})};
     if (!result) {
         UE_LOG(LogTemp, Error, TEXT("MergeSaveProfiles: %s"), *ioj::to_fstring(result.error()));
         return 1;

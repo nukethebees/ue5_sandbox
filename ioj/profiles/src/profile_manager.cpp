@@ -25,9 +25,10 @@ inline std::string const default_profile_id{"Default Profile"};
 inline std::string const test_profile_id{"Test Profile"};
 }
 
-auto ProfileManager::open(std::filesystem::path const& root)
+auto ProfileManager::open(std::filesystem::path const& root,
+                          std::filesystem::path const& script_root)
     -> std::expected<ProfileManager, std::string> {
-    auto storage{ProfileStorage::at(root)};
+    auto storage{ProfileStorage::at(root, script_root)};
     if (!storage) {
         return std::unexpected{std::move(storage.error())};
     }
