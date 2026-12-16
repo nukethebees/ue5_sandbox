@@ -82,7 +82,7 @@
 
 (type ioj_vector_3f :spelling "Vector3f" :header "ioj/math_types.h" :pass-by value)
 
-(type ioj_index_span :spelling "ioj::sim::IndexSpan" :header "ioj/sim/index_span.h" :pass-by value)
+(type ioj_index_span :spelling "ioj::IndexSpan" :header "ioj/index_span.h" :pass-by value)
 
 (type ioj_static_geometry_index
   :spelling "ioj::sim::collision::StaticGeometryIndex"

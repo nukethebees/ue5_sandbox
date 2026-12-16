@@ -1,8 +1,8 @@
 #pragma once
 
+#include <ioj/index_span.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/sim/fighters/fighter_spawn_queue.h>
-#include <ioj/sim/index_span.h>
 #include <ioj/sim/levels/change_points_events.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/event_trigger.h>

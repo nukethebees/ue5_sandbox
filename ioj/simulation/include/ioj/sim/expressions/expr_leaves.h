@@ -2,13 +2,13 @@
 
 #include <ioj/enum_range_array.h>
 #include <ioj/expr_kind.h>
+#include <ioj/index_span.h>
 #include <ioj/kill_count.h>
 #include <ioj/sim/expressions/expr_result.h>
 #include <ioj/sim/expressions/latch_handle.h>
 #include <ioj/sim/expressions/leaf_data_handle.h>
 #include <ioj/sim/expressions/leaf_index.h>
 #include <ioj/sim/expressions/timer_handle.h>
-#include <ioj/sim/index_span.h>
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/vector.h>
 

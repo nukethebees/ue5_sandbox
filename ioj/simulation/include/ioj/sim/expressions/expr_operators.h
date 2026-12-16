@@ -1,9 +1,9 @@
 #pragma once
 
 #include <ioj/expr_kind.h>
+#include <ioj/index_span.h>
 #include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/expressions/expr_result.h>
-#include <ioj/sim/index_span.h>
 
 #include <memory_resource>
 #include <vector>

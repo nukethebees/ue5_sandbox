@@ -258,9 +258,9 @@
     (projections (cpp))))
 
 (schema ioj_index_span
-  :header "ioj/simulation/include/ioj/sim/index_span.h"
-  :header-include "ioj/sim/index_span.h"
-  :namespace ioj::sim
+  :header "ioj/core/include/ioj/index_span.h"
+  :header-include "ioj/index_span.h"
+  :namespace ioj
   (record IndexSpan
     :comparison three-way
     :comparison-noexcept true

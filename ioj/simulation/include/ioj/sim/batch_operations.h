@@ -1,8 +1,8 @@
 #pragma once
+#include <ioj/index_span.h>
 #include <ioj/sim/damage_batch.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health.h>
-#include <ioj/sim/index_span.h>
 
 #include <cstdint>
 #include <memory_resource>

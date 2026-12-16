@@ -1,7 +1,7 @@
 #pragma once
 
+#include <ioj/index_span.h>
 #include <ioj/sim/direct_damage_events.h>
-#include <ioj/sim/index_span.h>
 
 #include <span>
 

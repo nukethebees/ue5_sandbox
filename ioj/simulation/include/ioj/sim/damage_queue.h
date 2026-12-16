@@ -2,11 +2,11 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/index_span.h>
 #include <ioj/sim/damage_batch.h>
 #include <ioj/sim/direct_damage_events.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
-#include <ioj/sim/index_span.h>
 
 #include <cstddef>
 #include <memory_resource>
