@@ -7,4 +7,5 @@ target_sources(ioj
     src/ast.cpp
     src/reader.cpp
     src/source_format.cpp
+    src/sources.cpp
 )
