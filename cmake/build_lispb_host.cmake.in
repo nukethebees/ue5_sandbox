@@ -25,6 +25,6 @@ endif()
 # Let the host build system track source, header and CMake changes on every invocation.
 execute_process(
   COMMAND "${CMAKE_COMMAND}" --build "${host_build}"
-    --config [==[@IOJ_HOST_TOOLS_CONFIGURATION@]==] --target lispb
+    --config [==[@IOJ_HOST_TOOLS_CONFIGURATION@]==] --target lispb-executable
   COMMAND_ERROR_IS_FATAL ANY
 )

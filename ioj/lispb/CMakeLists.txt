@@ -1,7 +1,7 @@
 ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 
-add_library(lispb-compiler STATIC)
-target_sources(lispb-compiler
+add_library(lispb STATIC)
+target_sources(lispb
   PRIVATE
     src/strings.cpp
     src/ast/cpp_declaration_id.cpp
@@ -94,13 +94,13 @@ target_sources(lispb-compiler
     src/validation.cpp
 )
 if(WIN32)
-  target_sources(lispb-compiler PRIVATE src/platform/windows/output_path_key.cpp)
+  target_sources(lispb PRIVATE src/platform/windows/output_path_key.cpp)
 else()
-  target_sources(lispb-compiler PRIVATE src/platform/posix/output_path_key.cpp)
+  target_sources(lispb PRIVATE src/platform/posix/output_path_key.cpp)
 endif()
 
 function(lispb_unity_group group)
-  target_sources(lispb-compiler
+  target_sources(lispb
     PRIVATE
       ${ARGN}
   )
@@ -135,41 +135,26 @@ lispb_unity_group(publication
   src/format_generated.cpp
   src/output.cpp
 )
-set_target_properties(lispb-compiler PROPERTIES UNITY_BUILD_MODE GROUP)
-target_compile_definitions(lispb-compiler
+set_target_properties(lispb PROPERTIES UNITY_BUILD_MODE GROUP)
+target_compile_definitions(lispb
   PRIVATE
     IOJ_CLANG_FORMAT_EXECUTABLE="${IOJ_CLANG_FORMAT_EXECUTABLE}"
 )
-target_include_directories(lispb-compiler
+target_include_directories(lispb
   PUBLIC
     include
 )
-target_link_libraries(lispb-compiler
+target_link_libraries(lispb
   PUBLIC
     ioj_defaults
     ioj-core-headers
   PRIVATE
     ioj::codegen_pch
 )
-ioj_enable_warnings(lispb-compiler CODEGEN)
+ioj_enable_warnings(lispb CODEGEN)
 
 if(IOJ_LISPB_HOST_BUILD)
-  add_executable(lispb-executable)
-  target_sources(lispb-executable
-    PRIVATE
-      src/main.cpp
-      src/source_formatter.cpp
-  )
-  target_link_libraries(lispb-executable
-    PRIVATE
-      lispb-compiler
-  )
-  set_target_properties(lispb-executable PROPERTIES
-    OUTPUT_NAME lispb
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<0:>"
-  )
-  ioj_enable_warnings(lispb-executable CODEGEN)
-  add_custom_target(lispb DEPENDS lispb-executable)
+  add_subdirectory(cli)
   return()
 endif()
 
@@ -200,7 +185,7 @@ target_sources(lispb-syntax-tests
     tests/syntax/strings_tests.cpp
 )
 target_link_libraries(lispb-syntax-tests PRIVATE
-  lispb-compiler
+  lispb
   GTest::gtest_main
   ioj::test_pch
   ioj::codegen_pch
@@ -210,7 +195,6 @@ add_test(NAME LispbSyntaxTests COMMAND lispb-syntax-tests)
 set_tests_properties(LispbSyntaxTests PROPERTIES LABELS "unit;all;ioj;codegen")
 
 include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
-add_custom_target(lispb DEPENDS lispb-executable)
 
 set(CODEGEN_COMPILE_FIXTURE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/compile_fixture")
 set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated")
@@ -260,13 +244,13 @@ if(IOJ_ENABLE_CLANG_TIDY)
   add_library(lispb-tidy-sources OBJECT EXCLUDE_FROM_ALL)
   target_sources(lispb-tidy-sources
     PRIVATE
-      src/main.cpp
+      cli/main.cpp
       tests/entity_id_performance_probes.cpp
       tests/packed_performance_probes.cpp
   )
   target_link_libraries(lispb-tidy-sources
     PRIVATE
-      lispb-compiler
+      lispb
       codegen-generated-compile-fixture
       ioj
   )
@@ -319,7 +303,7 @@ add_dependencies(codegen-tests
   lispb-syntax-tests
 )
 target_link_libraries(codegen-tests PRIVATE
-  lispb-compiler
+  lispb
   GTest::gtest_main
   ioj::test_pch
   ioj::codegen_pch

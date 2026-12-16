@@ -1,4 +1,4 @@
-#include "source_formatter.h"
+#include "../src/source_formatter.h"
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>

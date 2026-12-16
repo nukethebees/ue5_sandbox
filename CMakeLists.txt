@@ -52,7 +52,6 @@ if(IOJ_LISPB_ONLY)
     USES_TERMINAL
     VERBATIM
   )
-  add_custom_target(lispb DEPENDS lispb-executable)
   return()
 endif()
 

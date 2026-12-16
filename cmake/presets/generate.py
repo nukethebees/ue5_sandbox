@@ -155,7 +155,7 @@ def make_ioj_document() -> dict[str, Any]:
     ]
     document["buildPresets"] = [
         build("format", "lispb-host", "format"),
-        build("lispb-host", "lispb-host", "lispb"),
+        build("lispb-host", "lispb-host", "lispb-host"),
         build("ioj-lean", "ioj-lean", "ioj"),
         build("task-start", "ioj", "task-start-build"),
         build("tool-tests", "win-x64-clangcl-debug", "developer-tools-build"),
@@ -165,7 +165,7 @@ def make_ioj_document() -> dict[str, Any]:
         *(build(name, name, "ioj-tests") for name in variant_names),
         build(
             "codegen", "ioj",
-            "lispb",
+            "lispb-host",
             "codegen-tests",
             "check-generated-code",
         ),
