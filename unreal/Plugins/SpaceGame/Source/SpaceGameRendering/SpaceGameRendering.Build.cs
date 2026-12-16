@@ -1,10 +1,13 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class SpaceGameRendering : ModuleRules
 {
     public SpaceGameRendering(ReadOnlyTargetRules Target) : base(Target)
     {
-        ExtraRootPath = ("IojRepository", Target.ProjectFile!.Directory.ParentDirectory!.FullName);
+        string root = Target.ProjectFile!.Directory.ParentDirectory!.FullName;
+        ExtraRootPath = ("IojRepository", root);
+        PrivateIncludePaths.Add(Path.Combine(root, "ioj", "third_party", "imgui"));
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivatePCHHeaderFile = "Private/SpaceGameRenderingPCH.h";
         CppStandard = CppStandardVersion.Latest;
