@@ -2,6 +2,7 @@
 
 #include "schema_analysis.h"
 
+#include <lispb/compilation.h>
 #include <lispb/generator.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
@@ -25,8 +26,10 @@
 #include <format>
 #include <map>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -105,6 +108,29 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
     return result;
 }
 
+static void generate_documentation(Compilation& compilation,
+                                   Project const& project,
+                                   ProjectModuleId target,
+                                   schema::TypeGraph const& graph) {
+    auto const documentation{project.documentation.view().resolve()};
+    auto const count{documentation.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        if (documentation.targets()[i] != target) {
+            continue;
+        }
+
+        auto const range{documentation.roots()[i]};
+        auto const roots{std::span{project.documentation_roots}.subspan(range.offset, range.count)};
+        auto records{documentation_roots(graph, roots)};
+        std::filesystem::path path{project.strings().view(documentation.paths()[i])};
+        if (!path.empty()) {
+            compilation.add_text(std::move(path), scheme_reference(graph, std::move(records)));
+            compilation.owners.push_back(std::format("{} :artifact", project.module_name(target)));
+        }
+        return;
+    }
+}
+
 Compiler::Compiler()
     : manifest_{
           lispb::manifest_schema_version, lispb::TypeRegistry{registered_types_}, declarations_, {}}
@@ -117,8 +143,6 @@ void Compiler::reset_compilation() {
     module_owners_.clear();
     lowered_.clear();
     files_.clear();
-    documentation_records_.clear();
-    documentation_path_.clear();
     ir_.clear();
     types_ = schema::TypeGraph{declarations_, cpp_types_};
     manifest_.modules.clear();
@@ -289,17 +313,6 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
         types_ = schema::resolve_type_graph(manifest_);
     }
 
-    auto const documentation{project.documentation.view().resolve()};
-    auto const count{documentation.num()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        if (documentation.targets()[i] == target) {
-            auto const range{documentation.roots()[i]};
-            documentation_records_ = documentation_roots(
-                types_, std::span{project.documentation_roots}.subspan(range.offset, range.count));
-            documentation_path_ = project.strings().view(documentation.paths()[i]);
-            break;
-        }
-    }
     output_.publication = {.path_base = project.root,
                            .output_root = output,
                            .entry = std::string{project.module_name(target)}};
@@ -338,7 +351,7 @@ void Compiler::lower() {
     stage_ = Stage::lowered;
 }
 
-auto Compiler::generate() -> CompiledTarget& {
+auto Compiler::generate(Project const& project, ProjectModuleId target) -> CompiledTarget& {
     if (stage_ != Stage::lowered) {
         throw std::logic_error{"Generation requires a successfully lowered entry"};
     }
@@ -363,10 +376,8 @@ auto Compiler::generate() -> CompiledTarget& {
             compilation.owners.push_back(module_owners_[owner]);
         }
     }
-    if (!documentation_path_.empty()) {
-        compilation.add_text(documentation_path_, scheme_reference(types_, documentation_records_));
-        compilation.owners.push_back(std::format("{} :artifact", output_.publication.entry));
-    }
+
+    generate_documentation(compilation, project, target, types_);
     output_.compilation = std::move(compilation);
     return output_;
 }
@@ -374,7 +385,7 @@ auto Compiler::generate() -> CompiledTarget& {
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> CompiledTarget& {
     analyze(project, target);
     lower();
-    return generate();
+    return generate(project, target);
 }
 
 } // namespace lispb

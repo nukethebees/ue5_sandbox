@@ -13,7 +13,6 @@
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
-#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -44,7 +43,7 @@ class Compiler {
     auto compile(Project const& project, ProjectModuleId target) -> CompiledTarget&;
     auto analyze(Project const& project, ProjectModuleId target) -> CompiledTarget&;
     void lower();
-    auto generate() -> CompiledTarget&;
+    auto generate(Project const& project, ProjectModuleId target) -> CompiledTarget&;
   private:
     // Retain loaded sources and overlays for the next compilation.
     void reset_compilation();
@@ -70,8 +69,6 @@ class Compiler {
     std::vector<std::string> module_owners_;
     std::vector<LoweredFile> lowered_;
     std::vector<lispb::cpp::CppFileId> files_;
-    std::vector<schema::TypeId> documentation_records_;
-    std::filesystem::path documentation_path_;
 
     lispb::Manifest manifest_;
     schema::TypeGraph types_;
