@@ -94,27 +94,29 @@ auto Interpreter::evaluate_ast(std::string_view const expression, ioj::s7::AstLi
     return impl_->ast(impl_->evaluate_value(expression), limits);
 }
 
-auto Interpreter::import_ast(std::string_view directory,
+auto Interpreter::import_ast(S7Sources& sources,
+                             std::string_view directory,
                              std::string_view path,
                              char const* export_name,
-                             std::string* source) -> AstResult {
+                             S7FileIndex* source) -> AstResult {
     impl_->loader_.reset_import_budget();
     if (source) {
-        source->clear();
+        *source = S7FileIndex::Invalid;
     }
-    auto result{impl_->bindings_.import_value(directory, path, export_name, source)};
+    auto result{impl_->bindings_.import_value(sources, directory, path, export_name, source)};
     if (!result) {
         return ioj::err<AstResult>(std::initializer_list{std::move(result.error())});
     }
     return impl_->ast(impl_->unpack(*result), {});
 }
 
-auto Interpreter::import_source_ast(std::string_view source,
+auto Interpreter::import_source_ast(S7Sources& sources,
+                                    std::string_view source,
                                     std::string_view label,
                                     char const* export_name,
                                     AstLimits limits) -> AstResult {
     impl_->loader_.reset_import_budget();
-    auto result{impl_->bindings_.import_source_value(source, label, export_name)};
+    auto result{impl_->bindings_.import_source_value(sources, source, label, export_name)};
     if (!result) {
         return ioj::err<AstResult>(std::initializer_list{std::move(result.error())});
     }

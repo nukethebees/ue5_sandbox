@@ -3,6 +3,7 @@
 #include <ioj/s7/ast_limits.h>
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/s7/sources.h>
 
 #include <expected>
 #include <memory>
@@ -25,13 +26,16 @@ class Interpreter {
     [[nodiscard]] auto evaluate(std::string_view expression) -> EvaluationResult;
     [[nodiscard]] auto evaluate_ast(std::string_view expression, AstLimits limits = {})
         -> AstResult;
+    // Use the same source store for all imports on this interpreter.
     // Each root and its nested imports share a fresh file and byte budget.
     // A requested source snapshot is available even when evaluation of the captured file fails.
-    [[nodiscard]] auto import_ast(std::string_view directory,
+    [[nodiscard]] auto import_ast(S7Sources& sources,
+                                  std::string_view directory,
                                   std::string_view path,
                                   char const* export_name,
-                                  std::string* source = nullptr) -> AstResult;
-    [[nodiscard]] auto import_source_ast(std::string_view source,
+                                  S7FileIndex* source = nullptr) -> AstResult;
+    [[nodiscard]] auto import_source_ast(S7Sources& sources,
+                                         std::string_view source,
                                          std::string_view label,
                                          char const* export_name,
                                          AstLimits limits = {}) -> AstResult;

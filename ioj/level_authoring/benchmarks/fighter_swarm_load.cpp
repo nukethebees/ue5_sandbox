@@ -8,6 +8,7 @@
 #include <ioj/s7/ast_result.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/s7/sources.h>
 #include <ioj/vector.h>
 
 #include <windows.h>
@@ -61,12 +62,14 @@ auto check_fighters(ioj::levels::LevelDefinition const& level) -> bool {
     return true;
 }
 
-auto run_phase(s7::Interpreter& interpreter, std::string_view procedure, s7::AstLimits limits = {})
-    -> s7::AstResult {
+auto run_phase(s7::Interpreter& interpreter,
+               s7::S7Sources& sources,
+               std::string_view procedure,
+               s7::AstLimits limits = {}) -> s7::AstResult {
     auto const source{std::format("(import \"FighterSwarmBenchmark/load-phases.scm\" {0}) "
                                   "(export result) (define result ({0}))",
                                   procedure)};
-    return interpreter.import_source_ast(source, procedure, "result", limits);
+    return interpreter.import_source_ast(sources, source, procedure, "result", limits);
 }
 
 auto report_error(s7::AstDiagnostics const& diagnostics) -> int {
@@ -85,6 +88,7 @@ int main(int argc, char** argv) {
     }
 
     auto const start{Clock::now()};
+    s7::S7Sources sources;
     s7::InterpreterOptions options;
     options.script_library_root_utf8 = argv[1];
     auto interpreter{std::make_unique<s7::Interpreter>(std::move(options))};
@@ -94,28 +98,32 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    auto const ready{
-        interpreter->import_ast(argv[1], "FighterSwarmBenchmark/load-phases.scm", "ready")};
+    auto const ready{interpreter->import_ast(
+        sources, argv[1], "FighterSwarmBenchmark/load-phases.scm", "ready")};
     if (!ready) {
         return report_error(ready.error());
     }
 
     auto const setup{Clock::now()};
-    auto const built{run_phase(
-        *interpreter, std::string_view{argv[2]} == "grid" ? "build-grid!" : "build-direct!")};
+    auto const built{
+        run_phase(*interpreter,
+                  sources,
+                  std::string_view{argv[2]} == "grid" ? "build-grid!" : "build-direct!")};
     if (!built) {
         return report_error(built.error());
     }
 
     auto const formation{Clock::now()};
-    auto const constructed{run_phase(*interpreter, "construct!")};
+    auto const constructed{run_phase(*interpreter, sources, "construct!")};
     if (!constructed) {
         return report_error(constructed.error());
     }
 
     auto const constructed_at{Clock::now()};
-    auto const ast{run_phase(
-        *interpreter, "finished-level", {.max_nodes = 3'000'000, .max_child_indices = 3'000'000})};
+    auto const ast{run_phase(*interpreter,
+                             sources,
+                             "finished-level",
+                             {.max_nodes = 3'000'000, .max_child_indices = 3'000'000})};
     if (!ast) {
         return report_error(ast.error());
     }

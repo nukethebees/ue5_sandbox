@@ -4,6 +4,7 @@
 #include "script_loader.h"
 #include <ioj/s7/ast_diagnostic.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/s7/sources.h>
 
 #include <s7.h>
 
@@ -32,11 +33,13 @@ class ScriptBindings {
     auto operator=(ScriptBindings const&) -> ScriptBindings& = delete;
 
     void install(s7_pointer factory);
-    auto import_value(std::string_view directory,
+    auto import_value(S7Sources& sources,
+                      std::string_view directory,
                       std::string_view path,
                       char const* export_name,
-                      std::string* source) -> Resolution;
-    auto import_source_value(std::string_view source,
+                      S7FileIndex* source) -> Resolution;
+    auto import_source_value(S7Sources& sources,
+                             std::string_view source,
                              std::string_view label,
                              char const* export_name) -> Resolution;
   private:
@@ -44,19 +47,23 @@ class ScriptBindings {
     static auto resolve_callback(s7_scheme* scheme, s7_pointer arguments) -> s7_pointer;
     static auto complete_callback(s7_scheme* scheme, s7_pointer arguments) -> s7_pointer;
     static auto abort_callback(s7_scheme* scheme, s7_pointer arguments) -> s7_pointer;
-    auto resolve(std::string_view directory, std::string_view path, std::string* source)
+    auto resolve(S7Sources& sources,
+                 std::string_view directory,
+                 std::string_view path,
+                 S7FileIndex* source) -> Resolution;
+    auto make_resolution(std::string_view label,
+                         std::string_view source,
+                         LoadToken load,
+                         S7FileIndex index) -> s7_pointer;
+    auto import_resolved(S7Sources& sources, Resolution value, char const* export_name)
         -> Resolution;
-    auto
-        make_resolution(std::string_view label, std::string_view source, LoadToken load, bool cache)
-            -> s7_pointer;
-    auto import_resolved(Resolution value, char const* export_name) -> Resolution;
 
     struct CachedModule {
-        CachedModule(s7_scheme* scheme, s7_pointer value, std::string text)
+        CachedModule(s7_scheme* scheme, s7_pointer value, S7FileIndex index)
             : exports{scheme, value}
-            , source{std::move(text)} {}
+            , source{index} {}
         GcProtection exports;
-        std::string source;
+        S7FileIndex source;
     };
 
     std::map<std::string, CachedModule> modules_;

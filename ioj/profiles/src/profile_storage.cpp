@@ -18,6 +18,7 @@
 #include <ioj/s7/reader.h>
 #include <ioj/s7/record_constructors.h>
 #include <ioj/s7/record_operations.h>
+#include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
 
 #include <algorithm>
@@ -237,7 +238,9 @@ auto read_generation(std::filesystem::path const& path,
         return failure(path, initialized.error());
     }
     constexpr char const* export_name{std::same_as<T, ProfileSnapshot> ? "profile" : "selection"};
-    auto ast{interpreter.import_source_ast(text,
+    s7::S7Sources sources;
+    auto ast{interpreter.import_source_ast(sources,
+                                           text,
                                            path_to_utf8(path),
                                            export_name,
                                            {.max_nodes = maximum_file_size,
