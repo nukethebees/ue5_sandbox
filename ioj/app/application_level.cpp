@@ -7,7 +7,9 @@
 #include <ioj/host/messages.h>
 #include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/level_parser.h>
 #include <ioj/profiles/level_score.h>
+#include <ioj/s7/sources.h>
 #include <ioj/sim/levels/level_sim.h>
 
 #include <sandbox/profiling/scope.h>
@@ -59,8 +61,13 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
                            : args.command == CliCommand::Observe ? args.observe.level
                                                                  : args.play.level};
     auto source{s7::S7FileIndex::Invalid};
-    auto definition{levels::authoring::DefinitionReader::for_level(level_path)
-                        .read_level_file(sources_, level_path, source)};
+    auto definition{
+        levels::authoring::DefinitionReader::for_level(level_path)
+            .read_script_file(sources_, level_path, "level-definition", nullptr, &source)
+            .and_then([&](s7::Ast const& ast) {
+                return levels::with_source_path(levels::authoring::parse_level(ast, ast.root),
+                                                level_path);
+            })};
     if (!definition) {
         return std::unexpected{errors_.add(ApplicationError::LoadLevel,
                                            levels::format_diagnostics(definition.error()))};

@@ -6,6 +6,8 @@
 
 #if WITH_EDITOR
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/settings_parser.h>
+#include <ioj/s7/sources.h>
 
 #include <SandboxCore/editor_paths.h>
 
@@ -50,9 +52,14 @@ void AGpuStarfieldActor::load_preview_settings() {
     auto const root{editor::level_scripts_directory()};
     auto const path{
         FPaths::ConvertRelativePathToFull(editor::repository_directory(), settings_file.FilePath)};
-    auto const settings{
-        levels::authoring::DefinitionReader{std::filesystem::path{*root}}.read_settings_file(
-            std::filesystem::path{*path})};
+    std::filesystem::path const file{*path};
+    s7::S7Sources sources;
+    auto const settings{levels::authoring::DefinitionReader{std::filesystem::path{*root}}
+                            .read_script_file(sources, file, "game-settings")
+                            .and_then([&](s7::Ast const& ast) {
+                                return levels::with_source_path(
+                                    levels::authoring::parse_settings(ast, ast.root), file);
+                            })};
     if (!settings) {
         auto const error{levels::format_diagnostics(settings.error())};
         UE_LOG(LogGpuStarfieldSettings, Error, TEXT("%s"), UTF8_TO_TCHAR(error.c_str()));

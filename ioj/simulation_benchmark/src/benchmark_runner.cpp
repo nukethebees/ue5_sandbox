@@ -5,6 +5,7 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/memory/bump_resource.h>
+#include <ioj/s7/sources.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
@@ -143,8 +144,14 @@ auto compile_workload(levels::LevelDefinition const& definition,
 
 auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkResult, std::string> {
     using Result = std::expected<BenchmarkResult, std::string>;
+    s7::S7Sources sources;
     auto level_result{levels::authoring::DefinitionReader::for_level(options.level_path)
-                          .read_level_file(options.level_path)};
+                          .read_script_file(sources, options.level_path, "level-definition")
+                          .and_then([&](s7::Ast const& ast) {
+                              return levels::with_source_path(
+                                  levels::authoring::parse_level(ast, ast.root),
+                                  options.level_path);
+                          })};
     if (!level_result) {
         return ioj::err<Result>(read_error(level_result));
     }

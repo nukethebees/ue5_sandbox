@@ -1,4 +1,3 @@
-#include "level_dsl.h"
 #include "level_processing.h"
 #include <ioj/levels/diagnostics.h>
 #include <ioj/levels/entity_spawn_definition.h>
@@ -92,12 +91,6 @@ int main(int argc, char** argv) {
     s7::InterpreterOptions options;
     options.script_library_root_utf8 = argv[1];
     auto interpreter{std::make_unique<s7::Interpreter>(std::move(options))};
-    auto const initialized{interpreter->evaluate(authoring::detail::level_dsl_source())};
-    if (!initialized) {
-        std::println(stderr, "{}", initialized.error());
-        return 1;
-    }
-
     auto const ready{interpreter->import_ast(
         sources, argv[1], "FighterSwarmBenchmark/load-phases.scm", "ready")};
     if (!ready) {

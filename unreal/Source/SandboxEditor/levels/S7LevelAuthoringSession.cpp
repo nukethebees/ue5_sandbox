@@ -12,6 +12,7 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/paths.h>
 #include <ioj/s7/interpreter_options.h>
+#include <ioj/s7/sources.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
 #include <SpaceGame/mines/MineProxy.h>
@@ -107,10 +108,20 @@ auto s7_editor_config_path(AS7LevelAuthoringDocument const& document) -> FString
 }
 
 namespace {
+auto read_definition(std::filesystem::path const& path, s7::ModuleInput* module = nullptr) {
+    s7::S7Sources sources;
+    return levels::authoring::DefinitionReader::for_level(path)
+        .read_script_file(sources, path, "level-definition", module)
+        .and_then([&](s7::Ast const& ast) {
+            return levels::with_source_path(levels::authoring::parse_level(ast, ast.root), path);
+        });
+}
+
 auto read_level_ast(std::filesystem::path const& path, char const* export_name)
     -> S7AuthoringResult<s7::Ast> {
+    s7::S7Sources sources;
     return levels::authoring::DefinitionReader::for_level(path)
-        .read_script_file(path, export_name)
+        .read_script_file(sources, path, export_name)
         .transform_error(
             [](auto const& errors) { return to_fstring(levels::format_diagnostics(errors)); });
 }
@@ -188,11 +199,10 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
     auto const directory{FPaths::GetPath(root)};
     auto const name{FPaths::GetBaseFilename(root)};
     auto const config{to_unreal_path(paths::editor_config(*directory))};
-    auto const reader{levels::authoring::DefinitionReader::for_level(*root)};
     if (files.FileExists(*config)) {
-        auto ast{reader.read_script_file(*config, "scene")};
+        auto ast{read_level_ast(*config, "scene")};
         if (!ast) {
-            return ioj::err<Result>(to_fstring(levels::format_diagnostics(ast.error())));
+            return ioj::err<Result>(ast.error());
         }
         auto input{decode_editor_input(*ast)};
         if (!input) {
@@ -207,7 +217,7 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
         }
     }
 
-    auto definition{reader.read_level_file(*root)};
+    auto definition{read_definition(*root)};
     if (!definition) {
         return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
     }
@@ -232,7 +242,7 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
         if (!saved) {
             return saved;
         }
-        definition = reader.read_level_file(*root);
+        definition = read_definition(*root);
         if (!definition) {
             return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
         }
@@ -316,7 +326,9 @@ auto copy_s7_level_script(AS7LevelAuthoringDocument& document) -> S7AuthoringRes
     auto const reader{levels::authoring::DefinitionReader::for_level(*root)};
     for (auto const& module : modules) {
         s7::ModuleInput source_dependency{*module};
-        auto independent{reader.read_script_file(*root, "level-definition", &source_dependency)};
+        s7::S7Sources sources;
+        auto independent{
+            reader.read_script_file(sources, *root, "level-definition", &source_dependency)};
         if (!independent) {
             return ioj::err<Result>(to_fstring(levels::format_diagnostics(independent.error())));
         }
@@ -525,8 +537,9 @@ auto s7_scene_needs_export(AS7LevelAuthoringDocument const& document) -> S7Autho
 
     s7::ModuleInput baseline{*s7_editor_config_path(document)};
     std::filesystem::path const path{*s7_level_path(document)};
+    s7::S7Sources sources;
     auto definition{levels::authoring::DefinitionReader::for_level(path).read_script_file(
-        path, "level-definition", &baseline)};
+        sources, path, "level-definition", &baseline)};
     if (!definition) {
         return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
     }
@@ -571,8 +584,7 @@ auto prepare_export(ULevel const& level, AS7LevelAuthoringDocument const& docume
     auto const source{levels::authoring::emit_editor_level_source(*input)};
     s7::ModuleInput baseline{*s7_editor_config_path(document), source};
     std::filesystem::path const path{*s7_level_path(document)};
-    auto definition{
-        levels::authoring::DefinitionReader::for_level(path).read_level_file(path, &baseline)};
+    auto definition{read_definition(path, &baseline)};
     if (!definition) {
         auto message{to_fstring(levels::format_diagnostics(definition.error()))};
         if (std::ranges::any_of(definition.error(), [](auto const& diagnostic) {
@@ -698,10 +710,8 @@ auto read_s7_authored_level(AS7LevelAuthoringDocument const& document)
             TEXT("This level has no linked script."));
     }
     std::filesystem::path const path{*s7_level_path(document)};
-    return levels::authoring::DefinitionReader::for_level(path)
-        .read_level_file(path)
-        .transform_error(
-            [](auto const& errors) { return to_fstring(levels::format_diagnostics(errors)); });
+    return read_definition(path).transform_error(
+        [](auto const& errors) { return to_fstring(levels::format_diagnostics(errors)); });
 }
 
 auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
@@ -742,8 +752,7 @@ auto set_up_s7_level(ULevel& level, LevelSetup operation, FString source_path)
     auto const baseline_path{to_unreal_path(paths::editor_config(*directory))};
     auto const baseline_existed{IFileManager::Get().FileExists(*baseline_path)};
     if (operation == LevelSetup::Link) {
-        auto definition{
-            levels::authoring::DefinitionReader::for_level(*root).read_level_file(*root)};
+        auto definition{read_definition(*root)};
         if (!definition) {
             return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
         }
@@ -886,8 +895,7 @@ auto import_s7_level(ULevel& level, AS7LevelAuthoringDocument& document, Rebuild
 
     s7::ModuleInput module{*s7_editor_config_path(document)};
     std::filesystem::path const path{*s7_level_path(document)};
-    auto definition{
-        levels::authoring::DefinitionReader::for_level(path).read_level_file(path, &module)};
+    auto definition{read_definition(path, &module)};
     if (!definition) {
         return ioj::err<Result>(to_fstring(levels::format_diagnostics(definition.error())));
     }
