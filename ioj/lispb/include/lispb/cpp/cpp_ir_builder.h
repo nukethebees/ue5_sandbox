@@ -261,7 +261,7 @@ class CppIRBuilder {
 
     NodeId include_dependencies() { return ir_.include_dependencies(); }
 
-    NodeId forward_declaration(StringId name,
+    NodeId forward_declaration(Syntax name,
                                LanguageKeyword kind = lispb::LanguageKeyword::struct_,
                                TemplateId declaration = {},
                                StringId export_specifier = {}) {

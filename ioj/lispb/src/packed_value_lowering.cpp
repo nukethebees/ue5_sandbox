@@ -202,7 +202,7 @@ class PackedEmitter : public CppIRBuilder {
                                          .dependencies = dependencies_})};
         context_.ir.set_scope_bindings(record_id, inherited);
         return {
-            forward_declaration(text(name_), lispb::LanguageKeyword::struct_, {}, export_specifier),
+            forward_declaration(name(name_), lispb::LanguageKeyword::struct_, {}, export_specifier),
             namespace_node(text("detail"), detail_members),
             record_id,
             static_assertion(external_template_call(

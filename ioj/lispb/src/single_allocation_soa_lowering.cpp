@@ -34,7 +34,7 @@ class SingleAllocationLowering : public CppIRBuilder {
         auto view_source{node_list()};
         auto views{node_list()};
         auto declarations{node_list()};
-        declarations.add(forward_declaration(store_text("Schema"))).new_lines(1);
+        declarations.add(forward_declaration(name("Schema"))).new_lines(1);
         auto const resolved{emit_resolved_views(ctx, model, view_source, declarations)};
         views.append(declarations.build()).new_lines(2).append(resolved).new_lines(2);
         views.append(emit_single_allocation_layout(ctx, model)).new_lines(2);

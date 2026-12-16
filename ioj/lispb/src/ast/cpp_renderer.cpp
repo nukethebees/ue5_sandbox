@@ -496,7 +496,7 @@ void CppRenderer::collect_environment(EnvironmentId environment,
                 break;
             }
             case NodeKind::forward_declaration:
-                add_name(ir_.forward_declaration_nodes_.name[i], declaration);
+                declare_name(environment, ir_.forward_declaration_nodes_.name[i], declaration);
                 break;
             case NodeKind::using_declaration:
                 if (ir_.using_declaration_nodes_.name[i].value != 0) {
@@ -1948,7 +1948,7 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 text(specifier);
                 output += ' ';
             }
-            text(ir_.forward_declaration_nodes_.name[i]);
+            expr(ir_.forward_declaration_nodes_.name[i]);
             output += ';';
             break;
         case NodeKind::friend_declaration: {

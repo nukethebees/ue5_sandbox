@@ -158,9 +158,8 @@ class ModuleLowering : public CppIRBuilder {
             auto const node{target};
             auto const namespace_name{std::string{text_view(graph.namespace_name(node))}};
             auto declaration{forward_declaration(
-                store_text(std::string{
-                    text_view(graph.cpp_spelling(node))
-                        .substr(namespace_name.empty() ? 0 : namespace_name.size() + 2)}),
+                name(text_view(graph.cpp_spelling(node))
+                         .substr(namespace_name.empty() ? 0 : namespace_name.size() + 2)),
                 *forward_declaration_kind(node, graph))};
             if (graph.module(node) == module) {
                 decls.add(declaration);

@@ -191,7 +191,7 @@ class CppIR {
                 AccessIndentation indentation = AccessIndentation::outdented) -> NodeId;
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
-    auto forward_declaration(StringId name,
+    auto forward_declaration(Syntax name,
                              lispb::LanguageKeyword kind = lispb::LanguageKeyword::struct_,
                              TemplateId declaration = {},
                              StringId export_specifier = {}) -> NodeId;

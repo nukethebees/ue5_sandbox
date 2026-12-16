@@ -299,8 +299,8 @@ class SingleAllocationEmitter : public CppIRBuilder {
                             NodeListBuilder& source,
                             NodeListBuilder& declarations) -> Nodes {
         auto const schema{model.schema};
-        for (auto name : {"View", "ConstView", "CompactView", "CompactConstView"}) {
-            declarations.add(forward_declaration(store_text(name))).new_lines(1);
+        for (auto view_name : {"View", "ConstView", "CompactView", "CompactConstView"}) {
+            declarations.add(forward_declaration(name(view_name))).new_lines(1);
         }
         auto result{node_list()};
         result.append(section_header("Views")).new_lines(1);

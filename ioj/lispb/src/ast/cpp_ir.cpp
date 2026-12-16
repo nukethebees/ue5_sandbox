@@ -263,7 +263,7 @@ auto CppIR::include_dependencies() -> NodeId {
     return ir_detail::node(NodeKind::include_dependencies, 0);
 }
 
-auto CppIR::forward_declaration(StringId name,
+auto CppIR::forward_declaration(Syntax name,
                                 lispb::LanguageKeyword kind,
                                 TemplateId declaration,
                                 StringId export_specifier) -> NodeId {
@@ -1162,6 +1162,7 @@ void CppIR::collect_dependencies(NodeId node, std::vector<TypeDependencyId>& res
             break;
         }
         case NodeKind::forward_declaration:
+            collect_dependencies(forward_declaration_nodes_.name[i], result);
             collect_dependencies(forward_declaration_nodes_.template_declaration[i], result);
             break;
         case NodeKind::friend_declaration:
