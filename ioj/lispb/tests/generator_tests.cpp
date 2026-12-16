@@ -57,8 +57,8 @@ auto generate_files(std::vector<GeneratedFile> files,
 }
 
 auto example_manifest(Compiler& ctx) -> Manifest {
-    auto const handle{
-        ctx.cpp_types.add("FHandle", {ctx.cpp_types.dependency("FHandle", "Project/Handle.h")})};
+    auto const handle{ctx.cpp_types().add(
+        "FHandle", {ctx.cpp_types().dependency("FHandle", "Project/Handle.h")})};
     return parse_test_manifest(ctx,
                                R"(
         (schema example :header "Generated.h" :source "Generated.cpp"
@@ -131,8 +131,8 @@ INSTANTIATE_TEST_SUITE_P(Generator,
 TEST(Generator, RendersDeterministically) {
     Compiler ctx;
     auto const modules{lower_test_manifest(ctx, example_manifest(ctx))};
-    EXPECT_EQ(render_modules(ctx.ir, modules).front().content,
-              render_modules(ctx.ir, modules).front().content);
+    EXPECT_EQ(render_modules(ctx.ir(), modules).front().content,
+              render_modules(ctx.ir(), modules).front().content);
 }
 
 TEST(Generator, WritesAndChecksOutputRoots) {
@@ -293,11 +293,12 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
             (method get int32 (parameter index int32)))))",
         {{"target",
-          ctx.cpp_types.add("FTarget",
-                            {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
+          ctx.cpp_types().add("FTarget",
+                              {ctx.cpp_types().dependency("FTarget", "Project/Target.h")})}})};
 
     manifest.types.add(
-        "check", ctx.cpp_types.add("check", {ctx.cpp_types.dependency("check", "CoreMinimal.h")}));
+        "check",
+        ctx.cpp_types().add("check", {ctx.cpp_types().dependency("check", "CoreMinimal.h")}));
 
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 2);
@@ -305,7 +306,7 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     expect_contains_all(files[1].content,
                         {"void FFacade::bind(FTarget& new_target)", "return target->get(index);"});
 
-    auto& store{ctx.declarations};
+    auto& store{ctx.declarations()};
     auto module{manifest.modules.front()};
     auto facade{store.items(store.normal_modules.declarations[module]).front()};
     store.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
@@ -323,8 +324,8 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
         (schema facade :header "Facade.h"
           (facade FFacade @target target :target-storage reference (method get int32))))",
         {{"target",
-          ctx.cpp_types.add("FTarget",
-                            {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
+          ctx.cpp_types().add("FTarget",
+                              {ctx.cpp_types().dependency("FTarget", "Project/Target.h")})}})};
 
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);

@@ -73,7 +73,7 @@ auto manifest_with(Compiler& ctx, T module, std::vector<TestTypeRegistration> co
     -> Manifest {
     return lispb::Manifest{manifest_schema_version,
                            make_test_registry(ctx, types),
-                           ctx.declarations,
+                           ctx.declarations(),
                            {std::move(module)}};
 }
 
@@ -119,13 +119,13 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
 
 TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& functions_schemas{declarations.functions};
     auto& type_refs{declarations.type_refs};
     auto& normal_modules{declarations.normal_modules};
     auto& records{declarations.records};
     auto& soas{declarations.soas};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto make_function = [&] {
         auto const function{functions_schemas.append()};
         functions_schemas.name[function] = strings.intern("read");
@@ -247,9 +247,9 @@ auto valid_facade_module(Compiler& ctx) -> lispb::ModuleHandle {
 auto normal_module(Compiler& ctx,
                    std::vector<DeclarationHandle> const& declarations,
                    std::optional<std::string_view> source = std::nullopt) -> lispb::ModuleHandle {
-    auto& strings{ctx.strings};
-    auto& modules{ctx.declarations.normal_modules};
-    auto& settings{ctx.declarations.module_settings_store};
+    auto& strings{ctx.strings()};
+    auto& modules{ctx.declarations().normal_modules};
+    auto& settings{ctx.declarations().module_settings_store};
     auto const module{modules.append()};
     auto const module_row{modules.index(module)};
     auto const config{settings.append()};
@@ -258,15 +258,15 @@ auto normal_module(Compiler& ctx,
     settings.header[settings_row] = strings.intern("Mixed.h");
     settings.source[settings_row] = source ? std::optional{strings.intern(*source)} : std::nullopt;
     modules.settings[module_row] = config;
-    modules.declarations[module_row] = ctx.declarations.range(declarations);
+    modules.declarations[module_row] = ctx.declarations().range(declarations);
     return module;
 }
 
 auto plain_soa(Compiler& ctx, std::string name = "Data") -> lispb::DeclarationHandle {
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& soas{declarations.soas};
     auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     return append_test_row(soas, [&](auto const new_soas) {
         soas.name[new_soas] = strings.intern(std::move(name));
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
@@ -325,11 +325,11 @@ TEST(Validation, IntegerProjectionRequiresUnsignedSufficientStorage) {
 
 TEST(Validation, RejectsInvalidEnumDefinitions) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
     auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_enum_module(ctx)};
     enums.values[first_item(declarations, normal_modules.declarations[module])] = {};
 
@@ -382,11 +382,11 @@ using EnumDomainValidation = testing::TestWithParam<EnumDomainCase>;
 
 TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& modules{declarations.normal_modules};
     auto& enums{declarations.enums};
     auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto const& test_case{GetParam()};
     auto const module{valid_enum_module(ctx)};
     {
@@ -448,11 +448,11 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& integer_scalars{declarations.integer_scalars};
     auto& packed_named_codes{declarations.packed_named_codes};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_integer_scalar_module(ctx)};
     integer_scalars.bit_width[first_item(declarations, normal_modules.declarations[module])] = 3;
 
@@ -497,7 +497,7 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     module = valid_integer_scalar_module(ctx);
     auto const lowered{lower_test_manifest(ctx, manifest_with(ctx, module))};
     EXPECT_TRUE(lowered.empty());
-    EXPECT_TRUE(render_modules(ctx.ir, lowered).empty());
+    EXPECT_TRUE(render_modules(ctx.ir(), lowered).empty());
 }
 
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
@@ -512,10 +512,10 @@ TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
 
 TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& module_settings_store{declarations.module_settings_store};
     auto& normal_modules{declarations.normal_modules};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto settings = [&](std::string const& name) {
         return append_test_row(module_settings_store, [&](auto const new_module_settings_store) {
             module_settings_store.name[new_module_settings_store] = strings.intern(name);
@@ -525,10 +525,10 @@ TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
     auto module{append_test_row(normal_modules, [&](auto const new_normal_modules) {
         normal_modules.settings[new_normal_modules] = settings("empty");
     })};
-    EXPECT_NO_THROW(render_modules(ctx.ir, lower_test_manifest(ctx, manifest_with(ctx, module))));
+    EXPECT_NO_THROW(render_modules(ctx.ir(), lower_test_manifest(ctx, manifest_with(ctx, module))));
     module_settings_store.source[normal_modules.settings[module]] = strings.intern("empty.cpp");
 
-    EXPECT_EQ(render_modules(ctx.ir, lower_test_manifest(ctx, manifest_with(ctx, module))).size(),
+    EXPECT_EQ(render_modules(ctx.ir(), lower_test_manifest(ctx, manifest_with(ctx, module))).size(),
               0U);
 }
 
@@ -560,7 +560,7 @@ TEST(Validation, ValidatesMemberRelationshipUnits) {
                 (record Target (member value std::uint32_t) (projections (cpp)))
                 (record User (member value std::uint32_t) (projections (cpp))))
             )")};
-            auto& declarations{ctx.declarations};
+            auto& declarations{ctx.declarations()};
             auto const module{manifest.modules.front()};
             auto const owner{
                 declarations.items(declarations.normal_modules.declarations[module])[1]};
@@ -617,7 +617,7 @@ TEST(Validation, RequiresUnsignedIndexCountAndOffsetIntegerScalars) {
         SCOPED_TRACE(test.diagnostic);
         Compiler ctx;
         auto const module{valid_integer_scalar_module(ctx)};
-        auto& declarations{ctx.declarations};
+        auto& declarations{ctx.declarations()};
         auto& scalars{declarations.integer_scalars};
         auto const scalar{
             first_item(declarations, declarations.normal_modules.declarations[module])};
@@ -643,10 +643,10 @@ TEST(Validation, RequiresUnsignedIndexCountAndOffsetIntegerScalars) {
 
 TEST(Validation, ValidatesEnumModuleConfiguration) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& module_settings_store{declarations.module_settings_store};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_enum_module(ctx)};
     auto settings_row{module_settings_store.index(normal_modules.settings[module])};
     module_settings_store.namespace_name[settings_row] = strings.intern("project");
@@ -657,7 +657,7 @@ TEST(Validation, ValidatesEnumModuleConfiguration) {
 
 TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
     for (auto const& helpers :
@@ -714,11 +714,11 @@ TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
 
 TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
     auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_enum_module(ctx)};
     enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
 
@@ -852,11 +852,11 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
 
 TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
     auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_native_enum_module(ctx)};
     enums.underlying_type[first_item(declarations, normal_modules.declarations[module])] =
         make_test_type_ref(ctx, "@native_int8");
@@ -877,7 +877,8 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
 
     auto const types{std::vector<TestTypeRegistration>{
         {"native_int8",
-         ctx.cpp_types.add("std::int8_t", {ctx.cpp_types.dependency("std::int8_t", "cstdint")})},
+         ctx.cpp_types().add("std::int8_t",
+                             {ctx.cpp_types().dependency("std::int8_t", "cstdint")})},
     }};
 
     EXPECT_NO_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))));
@@ -889,11 +890,11 @@ TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
 
 TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& enums{declarations.enums};
     auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_native_enum_module(ctx)};
     {
         auto const row_0{first_item(declarations, normal_modules.declarations[module])};
@@ -933,7 +934,7 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
 
 TEST(Validation, RejectsEmptyModuleOutputs) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& settings{declarations.module_settings_store};
     auto const module{valid_soa_module(ctx)};
@@ -952,11 +953,11 @@ using EmptyModuleSetting = testing::TestWithParam<EmptyModuleSettingCase>;
 
 TEST_P(EmptyModuleSetting, RejectsPresentButEmptyValues) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& settings{declarations.module_settings_store};
     auto const module{valid_soa_module(ctx)};
     auto const row{settings.index(declarations.normal_modules.settings[module])};
-    (settings.*GetParam().column)[row] = ctx.strings.intern("");
+    (settings.*GetParam().column)[row] = ctx.strings().intern("");
 
     expect_invalid_module(ctx, module);
 }
@@ -970,10 +971,10 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(Validation, RejectsDuplicateModuleNames) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& settings{declarations.module_settings_store};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto const first{valid_soa_module(ctx)};
     auto const second{valid_soa_module(ctx)};
     auto const row{settings.index(normal_modules.settings[second])};
@@ -987,7 +988,7 @@ TEST(Validation, RejectsDuplicateModuleNames) {
 
 TEST(Validation, RejectsInvalidTypeDependencySpellings) {
     Compiler ctx;
-    auto empty_header{ctx.cpp_types.add("FValue", {ctx.cpp_types.dependency("FValue", "")})};
+    auto empty_header{ctx.cpp_types().add("FValue", {ctx.cpp_types().dependency("FValue", "")})};
     EXPECT_THROW(lower_test_manifest(
                      ctx, manifest_with(ctx, valid_soa_module(ctx), {{"value", empty_header}})),
                  std::invalid_argument);
@@ -995,11 +996,11 @@ TEST(Validation, RejectsInvalidTypeDependencySpellings) {
 
 TEST(Validation, RejectsDuplicateSoaMembers) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& soas{declarations.soas};
     auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_soa_module(ctx)};
     {
         auto const row_0{first_item(declarations, normal_modules.declarations[module])};
@@ -1021,7 +1022,7 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
 
 TEST(Validation, RejectsIncompleteSoaFieldMaskDeclarations) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& soas{declarations.soas};
     auto module{valid_mask_soa_module(ctx)};
@@ -1037,7 +1038,7 @@ TEST(Validation, RejectsIncompleteSoaFieldMaskDeclarations) {
 
 TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& soas{declarations.soas};
     auto& soa_members{declarations.soa_members};
@@ -1087,11 +1088,11 @@ using InvalidSoaMemberName = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto const module{valid_soa_module(ctx)};
     auto const soa{declarations.items(declarations.normal_modules.declarations[module]).front()};
     auto const member{declarations.items(declarations.soas.members[soa]).front()};
-    declarations.soa_members.name[member] = ctx.strings.intern(GetParam().value);
+    declarations.soa_members.name[member] = ctx.strings().intern(GetParam().value);
 
     expect_invalid_module(ctx, module);
 }
@@ -1110,7 +1111,7 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& soas{declarations.soas};
     auto module{valid_soa_module(ctx)};
@@ -1133,11 +1134,11 @@ TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
 
 TEST(Validation, RejectsReservedSoaNamespaceNames) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto module{valid_soa_module(ctx)};
     declarations.soas.name[first_item(declarations, normal_modules.declarations[module])] =
-        ctx.strings.intern("Class");
+        ctx.strings().intern("Class");
 
     expect_invalid_module(ctx, module);
 }
@@ -1146,11 +1147,11 @@ using BlankSoaUsingDeclaration = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(BlankSoaUsingDeclaration, RejectsBlankDeclarations) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto const module{valid_soa_module(ctx)};
     auto const soa{declarations.items(declarations.normal_modules.declarations[module]).front()};
     declarations.soas.using_declarations[soa] =
-        declarations.range<StringId>({ctx.strings.intern(GetParam().value)});
+        declarations.range<StringId>({ctx.strings().intern(GetParam().value)});
 
     expect_invalid_module(ctx, module);
 }
@@ -1165,12 +1166,12 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& soas{declarations.soas};
     auto& functions_schemas{declarations.functions};
 
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_soa_module(ctx)};
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
         declarations.range<lispb::FunctionSchemaId>(
@@ -1198,12 +1199,12 @@ TEST(Validation, RejectsUnknownCustomSoaDependencies) {
 
 TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& soas{declarations.soas};
     auto& functions_schemas{declarations.functions};
 
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_soa_module(ctx)};
     soas.functions[first_item(declarations, normal_modules.declarations[module])] =
         declarations.range<lispb::FunctionSchemaId>(
@@ -1278,12 +1279,12 @@ using SoaFunctionNameCollision = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(SoaFunctionNameCollision, RejectsGeneratedApiAndTypeNames) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto const module{valid_soa_module(ctx)};
     auto const soa{declarations.items(declarations.normal_modules.declarations[module]).front()};
     auto& functions{declarations.functions};
     auto const function{functions.append()};
-    functions.name[function] = ctx.strings.intern(GetParam().value);
+    functions.name[function] = ctx.strings().intern(GetParam().value);
     functions.return_type[function] = make_test_type_ref(ctx, "void");
     functions.is_inline[function] = true;
     declarations.soas.functions[soa] = declarations.range<FunctionSchemaId>({function});
@@ -1302,7 +1303,7 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsOutOfLineFacadesWithoutSourceOutput) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto module{valid_facade_module(ctx)};
     declarations.facades
@@ -1314,23 +1315,23 @@ TEST(Validation, RejectsOutOfLineFacadesWithoutSourceOutput) {
 
 TEST(Validation, AllowsInlineFacadesInModulesWithSourceOutput) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto module{valid_facade_module(ctx)};
     declarations.module_settings_store.source[normal_modules.settings[module]] =
-        ctx.strings.intern("Facade.cpp");
+        ctx.strings().intern("Facade.cpp");
 
     EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
 }
 
 TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
     auto& facade_methods{declarations.facade_methods};
 
     auto& parameters_schemas{declarations.parameters};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_facade_module(ctx)};
     declarations.facades.methods[first_item(declarations, normal_modules.declarations[module])] =
         declarations.range<lispb::FacadeMethodId>(
@@ -1351,10 +1352,10 @@ TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
 
 TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& normal_modules_schemas{declarations.normal_modules};
     auto& facades{declarations.facades};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module{valid_facade_module(ctx)};
     EXPECT_THROW(parse_test_manifest(ctx, R"((schema facade :header "Facade.h"
       (facade FFacade :target FTarget :friend-kind union (method reset void))))"),
@@ -1390,7 +1391,7 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
 
 TEST(Validation, RejectsInvalidSettingsDefinitions) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto const manifest{parse_test_manifest(ctx, R"(
 (schema preferences :header "Preferences.h"
   (record VideoSettings (member vsync bool) (projections (cpp)))
@@ -1405,9 +1406,9 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
         declarations.items(declarations.settings_modules.settings_list[module]).front()};
     auto& settings_schemas{declarations.settings};
     auto& kind{declarations.setting_controls.kind[settings_schemas.control[setting]]};
-    settings_schemas.category[setting] = ctx.strings.intern("missing");
+    settings_schemas.category[setting] = ctx.strings().intern("missing");
     expect_invalid_module(ctx, module);
-    settings_schemas.category[setting] = ctx.strings.intern("video");
+    settings_schemas.category[setting] = ctx.strings().intern("video");
     kind = lispb::LanguageKeyword::choice;
     expect_invalid_module(ctx, module);
     kind = lispb::LanguageKeyword::custom;
@@ -1416,7 +1417,7 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
 
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& enums{declarations.enums};
 
     auto& enumerators{declarations.enumerators};
@@ -1424,7 +1425,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
     auto& record_members{declarations.child_occurrences};
     auto& soas{declarations.soas};
     auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto const vector{plain_soa(ctx, "Foo")};
     auto module = normal_module(
         ctx,
@@ -1510,11 +1511,11 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
 
 TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& facades{declarations.facades};
 
     auto& facade_methods{declarations.facade_methods};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto facade = append_test_row(facades, [&](auto const new_facades) {
         facades.name[new_facades] = strings.intern("InlineFacade");
         facades.target_type[new_facades] = make_test_type_ref(ctx, "int32");
@@ -1535,11 +1536,11 @@ TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
 
 TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
     Compiler ctx;
-    auto& declarations{ctx.declarations};
+    auto& declarations{ctx.declarations()};
     auto& enums{declarations.enums};
 
     auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
+    auto& strings{ctx.strings()};
     auto module = normal_module(
         ctx,
         {append_test_row(enums,

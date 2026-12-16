@@ -42,7 +42,7 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     Compiler ctx;
-    auto& types{ctx.cpp_types};
+    auto& types{ctx.cpp_types()};
     auto const native_uint8{
         types.add("std::uint8_t", {types.dependency("std::uint8_t", "cstdint")})};
     auto const manifest{parse_test_manifest(ctx,

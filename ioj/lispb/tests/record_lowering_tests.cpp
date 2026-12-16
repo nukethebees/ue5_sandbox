@@ -56,7 +56,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
     EXPECT_TRUE(constructors.contains(
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
 
-    auto const files{render_modules(ctx.ir, lower_modules(ctx.ir, manifest, graph))};
+    auto const files{render_modules(ctx.ir(), lower_modules(ctx.ir(), manifest, graph))};
     ASSERT_EQ(files.size(), 1u);
     expect_contains_all(files.front().content,
                         {"using Bindings = EnumArray<int, Mapping>",
@@ -119,7 +119,8 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
                 (member position Position) (member values @value :count 3)
     (projections (cpp)))))",
         {{"value",
-          ctx.cpp_types.add("Value", {ctx.cpp_types.dependency("Value", "Project/Value.h")})}})};
+          ctx.cpp_types().add("Value",
+                              {ctx.cpp_types().dependency("Value", "Project/Value.h")})}})};
 
     auto const files{render_test_manifest(ctx, manifest)};
 

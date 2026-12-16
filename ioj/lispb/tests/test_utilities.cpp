@@ -30,17 +30,17 @@
 namespace lispb::cpp {
 
 auto make_test_type_ref(Compiler& ctx, std::string_view spelling) -> TypeRefId {
-    auto& types{ctx.declarations.type_refs};
+    auto& types{ctx.declarations().type_refs};
     auto const type{types.append()};
-    types.name[types.index(type)] = ctx.strings.intern(spelling);
-    if (auto logical{recognize_reference(ctx.strings, types.name[type])}) {
+    types.name[types.index(type)] = ctx.strings().intern(spelling);
+    if (auto logical{recognize_reference(ctx.strings(), types.name[type])}) {
         types.logical_names.emplace(type, *logical);
     }
     return type;
 }
 auto make_test_registry(Compiler& ctx, std::vector<TestTypeRegistration> const& entries)
     -> TypeRegistry {
-    TypeRegistry types{ctx.registered_types};
+    TypeRegistry types{ctx.registered_types()};
     for (auto const& [name, type] : entries) {
         types.add(name, type);
     }
@@ -48,15 +48,15 @@ auto make_test_registry(Compiler& ctx, std::vector<TestTypeRegistration> const& 
 }
 auto lower_test_manifest(Compiler& ctx, Manifest manifest) -> std::vector<ModuleId> {
     auto const graph{schema::resolve_type_graph(manifest)};
-    return lower_modules(ctx.ir, manifest, graph);
+    return lower_modules(ctx.ir(), manifest, graph);
 }
 auto parse_test_manifest(Compiler& ctx,
                          std::string_view source,
                          std::vector<TestTypeRegistration> const& registrations) -> Manifest {
-    auto const file{ctx.sources.add("test.lispb", source)};
+    auto const file{ctx.sources().add("test.lispb", source)};
     return {manifest_schema_version,
             make_test_registry(ctx, registrations),
-            ctx.declarations,
+            ctx.declarations(),
             analyze_module_source(ctx, file)};
 }
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
@@ -71,7 +71,7 @@ auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std
     return std::nullopt;
 }
 auto render_test_manifest(Compiler& ctx, Manifest manifest) -> std::vector<GeneratedFile> {
-    return render_modules(ctx.ir, lower_test_manifest(ctx, std::move(manifest)));
+    return render_modules(ctx.ir(), lower_test_manifest(ctx, std::move(manifest)));
 }
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;

@@ -583,7 +583,7 @@ TEST_P(NamespaceRendering, ShortensOnlyVisibleNamespaceComponents) {
     auto const& test{GetParam()};
     for (auto const nested : {false, true}) {
         Compiler ctx;
-        auto& ir{ctx.ir};
+        auto& ir{ctx.ir()};
         auto& types{ir.types};
         NodeListBuilder members{ir};
         for (auto const name : test.hidden) {

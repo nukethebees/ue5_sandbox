@@ -95,7 +95,7 @@ class TemporaryManifest {
         std::filesystem::create_directories((directory_ / name).parent_path());
         std::ofstream output{directory_ / name};
         output << content;
-        ctx.sources.refresh();
+        ctx.sources().refresh();
     }
 
     auto path(std::string const& name) const -> std::filesystem::path { return directory_ / name; }
@@ -116,9 +116,9 @@ class TemporaryManifest {
         auto manifest{load()};
         return lispb::schema::resolve_type_graph(manifest);
     }
-    auto store() const -> Declarations& { return ctx.declarations; }
+    auto store() const -> Declarations& { return ctx.declarations(); }
 
-    auto text(lispb::StringId id) const -> std::string_view { return ctx.strings.view(id); }
+    auto text(lispb::StringId id) const -> std::string_view { return ctx.strings().view(id); }
     auto text(std::string_view value) const -> std::string_view { return value; }
     template <typename Id>
     auto text(std::optional<Id> id) const -> std::optional<std::string_view> {
@@ -731,7 +731,7 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     }
     auto const registry_input{load_type_registry(files_.ctx, files_.path("types.lispb"))};
     ASSERT_EQ(registry_input.sources.size(), 1u);
-    EXPECT_EQ(std::filesystem::path{files_.ctx.sources.path(registry_input.sources.front())},
+    EXPECT_EQ(std::filesystem::path{files_.ctx.sources().path(registry_input.sources.front())},
               std::filesystem::weakly_canonical(files_.path("types.lispb")));
 }
 
@@ -965,7 +965,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto manifest{files_.load()};
 
     ASSERT_EQ(manifest.types.entries.size(), 1);
-    EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
+    EXPECT_EQ(files_.text(files_.ctx.cpp_types().spelling(
                   manifest.types.registered
                       .cpp_type[manifest.types.registered.index(*manifest.types.find("handle"))])),
               "FHandle");
@@ -973,7 +973,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto const& schema{schema_at(manifest, 0)};
     auto const& member{store.items(store.soas.members[schema])[0]};
     auto const member_row{soa_members.index(member)};
-    EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
+    EXPECT_EQ(files_.text(files_.ctx.cpp_types().spelling(
                   resolve_type(soa_members.type[member_row], manifest.types))),
               "FHandle");
     ASSERT_TRUE(soa_members.relationship[member_row].has_value());

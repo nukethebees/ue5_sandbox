@@ -14,10 +14,10 @@ namespace {
 auto names(Compiler const& ctx, schema::TypeGraph const& graph) -> std::vector<std::string> {
     auto const type{*find_test_type(graph, "test", "Example")};
     auto const& domains{graph.enum_domains()};
-    auto const& declarations{ctx.declarations};
+    auto const& declarations{ctx.declarations()};
     std::vector<std::string> result;
     for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
-        result.emplace_back(ctx.strings.view(declarations.enumerators.name[value]));
+        result.emplace_back(ctx.strings().view(declarations.enumerators.name[value]));
     }
     return result;
 }
@@ -70,7 +70,7 @@ TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation
     auto const graph{schema::resolve_type_graph(manifest)};
     auto const ordered{names(first, graph)};
     EXPECT_LT(std::ranges::find(ordered, "One"), std::ranges::find(ordered, "Three"));
-    auto const& decls{first.declarations};
+    auto const& decls{first.declarations()};
     auto const type{*find_test_type(graph, "test", "Example")};
     auto const& domains{graph.enum_domains()};
     std::size_t ranges{};
@@ -79,7 +79,7 @@ TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation
         for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
             auto const member{
                 std::ranges::any_of(decls.items(decls.enumerators.groups[value]),
-                                    [&](auto id) { return first.strings.view(id) == group; })};
+                                    [&](auto id) { return first.strings().view(id) == group; })};
             ranges += member && !previous;
             previous = member;
         }

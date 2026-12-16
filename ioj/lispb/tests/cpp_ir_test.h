@@ -23,7 +23,7 @@ class CppIrTest : public testing::Test {
     }
 
     Compiler compiler_;
-    CppIR& ir_{compiler_.ir};
+    CppIR& ir_{compiler_.ir()};
     CppTypes& types_{ir_.types};
     CppRenderer renderer_{ir_};
 };
