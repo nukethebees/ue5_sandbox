@@ -45,7 +45,7 @@ class RecordLowering : public CppIRBuilder {
             result.header.push_back(using_declaration(records.name[row], constrained));
         }
         if (records.s7_projection[schema]) {
-            lower_record_codecs(ctx, schema, result);
+            lower_record_reader(ctx, schema, result);
         }
         return result;
     }

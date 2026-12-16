@@ -65,9 +65,6 @@
       (cpp)
       (s7
         :tag "level-completed"
-        :writer true
-        :writer-includes ("ioj/levels/authoring/identifier_writer.h"
-          "ioj/levels/level_camera_definition_writer.h")
         :positional true
         :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
 
@@ -105,11 +102,7 @@
     (constructor archetype team position)
     (projections
       (cpp)
-      (s7
-        :tag "entity"
-        :writer true
-        :writer-includes ("ioj/levels/authoring/identifier_writer.h")
-        :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
+      (s7 :tag "entity" :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
 
 (schema mine_placements
   :header "ioj/levels/include/ioj/levels/mine_placements.h"
@@ -125,7 +118,7 @@
     :comparison equality
     (member position @ioj_vector_3f :default #cpp{}cpp#)
     (constructor all)
-    (projections (cpp) (s7 :tag "mine" :writer true)))
+    (projections (cpp) (s7 :tag "mine")))
   (record Minefield
     :comparison equality
     (member position @ioj_vector_3f :default #cpp{}cpp#)
@@ -134,7 +127,7 @@
     (member radius float :default 0 :finite true)
     (member count std::uint32_t :default 0)
     (constructor position shape count)
-    (projections (cpp) (s7 :tag "minefield" :writer true))))
+    (projections (cpp) (s7 :tag "minefield"))))
 
 (schema level_inputs
   :header "ioj/level_authoring/include/ioj/levels/authoring/level_inputs.h"

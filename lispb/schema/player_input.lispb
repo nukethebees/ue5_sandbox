@@ -432,7 +432,7 @@
   (enum-array FlightBindings
     :index @flight_mapping/FlightMapping
     :value @physical_key/PhysicalKey
-    (projections (cpp) (s7 :tag "flight-bindings" :writer true))))
+    (projections (cpp) (s7 :tag "flight-bindings"))))
 
 (schema input_modifiers
   :header "ioj/levels/include/ioj/input/physical/modifiers.h"

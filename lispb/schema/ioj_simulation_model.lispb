@@ -99,7 +99,7 @@
   :header-include "ioj/world_aabb.h"
   :namespace ioj
   (s7-settings-record WorldAABB
-    (:tag "world-aabb" :writer true)
+    (:tag "world-aabb")
     (member min @ioj_vector_3f :default #cpp{}cpp#)
     (member max @ioj_vector_3f :default #cpp{}cpp#)))
 

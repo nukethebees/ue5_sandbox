@@ -11,9 +11,7 @@ struct S7Projection {
     StringId tag;
     std::uint8_t positional{};
     std::uint8_t constructor{true};
-    std::uint8_t writer{};
     SchemaRange<StringId> reader_includes;
-    SchemaRange<StringId> writer_includes;
 };
 
 }

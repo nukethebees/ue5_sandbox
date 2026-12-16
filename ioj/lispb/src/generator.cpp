@@ -353,7 +353,7 @@ auto lower_schema_module(CppIR& ir,
                                     value,
                                     *graph.find_declared(module_id, store.records.name[value]))};
                                 if (store.records.s7_projection[value]) {
-                                    detail::lower_record_codecs(ctx, value, result);
+                                    detail::lower_record_reader(ctx, value, result);
                                 }
                                 return result;
                             }

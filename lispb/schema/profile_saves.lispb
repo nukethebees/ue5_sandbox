@@ -1,11 +1,6 @@
 (defmacro profile-record
   (name options &rest body)
-  `(record
-    ,name
-    :comparison equality
-    ,@body
-    (constructor all)
-    (projections (cpp) (s7 :writer true ,@options))))
+  `(record ,name :comparison equality ,@body (constructor all) (projections (cpp) (s7 ,@options))))
 
 (schema score_record
   :header "ioj/profiles/include/ioj/profiles/score_record.h"
@@ -38,9 +33,7 @@
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>" "#include <vector>")
   (profile-record ProfileSnapshot
-    (:tag "profile"
-      :reader-includes ("ioj/profiles/score_record_reader.h")
-      :writer-includes ("ioj/profiles/score_record_writer.h"))
+    (:tag "profile" :reader-includes ("ioj/profiles/score_record_reader.h"))
     (member version std::uint32_t :default #cpp{ioj::profiles::save_version}cpp#)
     (member metadata ioj::profiles::ProfileMetadata)
     (member score_records @profile_score_records :default #cpp{}cpp#)))

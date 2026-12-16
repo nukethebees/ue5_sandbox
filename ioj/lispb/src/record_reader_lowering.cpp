@@ -32,19 +32,18 @@
 #include <vector>
 
 namespace lispb::cpp::detail {
-auto record_codec_header_path(std::string_view const header, std::string_view const codec)
-    -> std::string {
+auto record_reader_header_path(std::string_view const header) -> std::string {
     auto const path{std::filesystem::path{header}};
     return (path.parent_path() /
-            std::format("{}_{}{}", path.stem().string(), codec, path.extension().string()))
+            std::format("{}_reader{}", path.stem().string(), path.extension().string()))
         .generic_string();
 }
 
 namespace {
 
-class RecordCodecLowering : public CppIRBuilder {
+class RecordReaderLowering : public CppIRBuilder {
   public:
-    explicit RecordCodecLowering(CppIR& ir)
+    explicit RecordReaderLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
     void
@@ -105,10 +104,7 @@ class RecordCodecLowering : public CppIRBuilder {
             schema.add(
                 constexpr_member(std_types().bool_, store_text("positional"), literal(true)));
         }
-        emission.has_writer = s7.writer != 0;
-        if (emission.has_writer) {
-            schema.add(constexpr_member(std_types().bool_, store_text("writable"), literal(true)));
-        }
+
         std::vector<CppTypeId> bases;
         if (projected) {
             bases.push_back(projection(ctx, value_type, fields, packed));
@@ -147,11 +143,8 @@ class RecordCodecLowering : public CppIRBuilder {
         emission.reader_declarations.push_back(reader);
 
         auto const reader_includes{ctx.declarations.items(s7.reader_includes)};
-        auto const writer_includes{ctx.declarations.items(s7.writer_includes)};
         emission.reader_includes.insert(
             emission.reader_includes.end(), reader_includes.begin(), reader_includes.end());
-        emission.writer_includes.insert(
-            emission.writer_includes.end(), writer_includes.begin(), writer_includes.end());
 
         for (auto const dependency : ctx.semantic.dependencies_of(type)) {
             auto const declaration_id{ctx.semantic.source_declaration(dependency)};
@@ -162,12 +155,7 @@ class RecordCodecLowering : public CppIRBuilder {
             }
 
             auto const header{source_include(ctx, ctx.declarations.module_settings(module))};
-            emission.reader_includes.push_back(
-                store_text(record_codec_header_path(header, "reader")));
-            if (emission.has_writer && records.s7_projection[declaration_id]->writer) {
-                emission.writer_includes.push_back(
-                    store_text(record_codec_header_path(header, "writer")));
-            }
+            emission.reader_includes.push_back(store_text(record_reader_header_path(header)));
         }
     }
   private:
@@ -357,10 +345,10 @@ class RecordCodecLowering : public CppIRBuilder {
 
 } // namespace
 
-void lower_record_codecs(LoweringContext& ctx,
+void lower_record_reader(LoweringContext& ctx,
                          DeclarationHandle const record,
                          DeclarationEmission& emission) {
-    RecordCodecLowering{ctx.ir}.lower(ctx, record, emission);
+    RecordReaderLowering{ctx.ir}.lower(ctx, record, emission);
 }
 
 } // namespace lispb::cpp::detail

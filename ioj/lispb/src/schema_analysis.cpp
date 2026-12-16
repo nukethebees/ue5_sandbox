@@ -528,7 +528,6 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                                     : is_schema_s7_projection_properties);
                 auto& s7{slot.emplace()};
                 s7.tag = syntax_.text_id(fields.required(P::tag), "S7 record tag");
-                s7.writer = boolean_or(fields, P::writer);
                 if (kind == LanguageKeyword::enum_array) {
                     continue;
                 }
@@ -537,8 +536,6 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                 s7.constructor = boolean_or(fields, P::constructor, true);
                 s7.reader_includes =
                     declarations.range(text_id_list_or(fields, P::reader_includes));
-                s7.writer_includes =
-                    declarations.range(text_id_list_or(fields, P::writer_includes));
                 continue;
             }
 

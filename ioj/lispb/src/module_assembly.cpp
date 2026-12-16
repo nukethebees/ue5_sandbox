@@ -39,7 +39,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
                        !emission.header_immediate_global.empty() ||
                        !emission.header_global.empty() || !emission.source.empty() ||
-                       !emission.reader_declarations.empty() || emission.has_writer;
+                       !emission.reader_declarations.empty();
             })};
         if (!has_output) {
             return {};
@@ -57,7 +57,6 @@ class ModuleAssembler : public CppIRBuilder {
             source.add(include_dependencies(), 2);
         }
 
-        std::vector<ModuleId> additional;
         bool format_generated{};
         auto header_declarations{node_list()};
         auto header_sections{node_list()};
@@ -65,8 +64,6 @@ class ModuleAssembler : public CppIRBuilder {
         auto header_global{node_list()};
         auto reader_declarations{node_list()};
         std::vector<StringId> reader_includes;
-        bool has_writer{};
-        std::vector<StringId> writer_includes;
         bool has_header{};
         auto flush_header_declarations = [&] {
             if (!has_header) {
@@ -83,15 +80,6 @@ class ModuleAssembler : public CppIRBuilder {
         bool has_source{};
         bool has_header_global{};
         for (auto& emission : emissions) {
-            if (emission.has_writer) {
-                has_writer = true;
-                for (auto const include_value : emission.writer_includes) {
-                    if (std::ranges::find(writer_includes, include_value) ==
-                        writer_includes.end()) {
-                        writer_includes.push_back(include_value);
-                    }
-                }
-            }
             if (!emission.reader_declarations.empty()) {
                 reader_declarations.append(std::move(emission.reader_declarations)).new_lines(2);
                 for (auto const include_value : emission.reader_includes) {
@@ -156,7 +144,8 @@ class ModuleAssembler : public CppIRBuilder {
             file_flags.set_pragma_once(false);
             source_file = add_file({.path = *path, .nodes = source.build(), .flags = file_flags});
         }
-        auto const result{append_module(settings_store.name[settings], header_file, source_file)};
+        std::vector<ModuleId> modules{
+            append_module(settings_store.name[settings], header_file, source_file)};
 
         auto reader_nodes{reader_declarations.build()};
         if (!reader_nodes.empty()) {
@@ -169,34 +158,14 @@ class ModuleAssembler : public CppIRBuilder {
             reader.new_lines(2);
             reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
             auto const reader_path{
-                record_codec_header_path(ctx.text(settings_store.header[settings]), "reader")};
+                record_reader_header_path(ctx.text(settings_store.header[settings]))};
             auto const file{add_file({.path = store_text(reader_path),
                                       .nodes = reader.build(),
                                       .flags = CppFileDefinition::formatted_header})};
-            additional.push_back(append_module(
+            modules.push_back(append_module(
                 store_text(ctx.text(settings_store.name[settings]) + "Reader"), file, {}));
         }
 
-        if (has_writer) {
-            auto writer{node_list()};
-            writer.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
-            writer.add(include(store_text("ioj/s7/writer.h"), IncludeStyle::system));
-            for (auto const include_value : writer_includes) {
-                writer.add(include(include_value, IncludeStyle::quoted));
-            }
-            auto const path{
-                record_codec_header_path(ctx.text(settings_store.header[settings]), "writer")};
-            auto const file{add_file({.path = store_text(path),
-                                      .nodes = writer.build(),
-                                      .flags = CppFileDefinition::formatted_header})};
-            additional.push_back(append_module(
-                store_text(ctx.text(settings_store.name[settings]) + "Writer"), file, {}));
-        }
-
-        std::vector<ModuleId> modules;
-        modules.reserve(additional.size() + 1);
-        modules.push_back(result);
-        modules.insert(modules.end(), additional.begin(), additional.end());
         return modules;
     }
 };

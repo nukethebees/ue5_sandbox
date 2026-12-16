@@ -66,7 +66,7 @@ Each table header contains its owner, resolved column views, layout and compact 
   (member count int :default 5 :nonnegative true)
   (member position @ioj_vector_3f :default 'default)
   (member cached_value float :default 0f32 (s7 :exclude true))
-  (projections (cpp) (s7 :tag "example" :writer true)))
+  (projections (cpp) (s7 :tag "example")))
 ```
 
 | Ordinary member | C++ aggregate initializer | Inferred Scheme argument |
@@ -81,7 +81,7 @@ Register the Scheme value for `'default` in the [type registry](../../lispb/sche
 
 Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use C++ names, including flattened packed fields. Scheme keywords replace underscores with hyphens. Positional records require every visible field.
 
-The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add codec headers with `:reader-includes` and `:writer-includes`. Enable serialization with `:writer true`.
+The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
 
 Each vector stores the tag followed by visible fields in declaration order. The native reader checks the tag, arity, field types and constraints. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
@@ -91,10 +91,10 @@ Each vector stores the tag followed by visible fields in declaration order. The 
 (enum-array FlightBindings
   :index @flight_mapping/FlightMapping
   :value @physical_key/PhysicalKey
-  (projections (cpp) (s7 :tag "flight-bindings" :writer true)))
+  (projections (cpp) (s7 :tag "flight-bindings")))
 ```
 
-The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum’s serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag` and `:writer`. [Flight bindings](../../lispb/schema/player_input.lispb)
+The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag`. [Flight bindings](../../lispb/schema/player_input.lispb)
 
 ## Record groups
 

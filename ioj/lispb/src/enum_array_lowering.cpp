@@ -93,9 +93,6 @@ class EnumArrayLowering : public CppIRBuilder {
             template_type(std_types().array,
                           {std_types().string_view, intern_type(std::to_string(names.size()))})};
         schema.add(constexpr_member(fields, store_text("field_names"), init_list(names)));
-        if (s7->writer) {
-            schema.add(constexpr_member(std_types().bool_, store_text("writable"), literal(true)));
-        }
         auto const metadata{add_record({
             .name = template_id(name("RecordSchema"), {type_reference(array_type)}),
             .children = schema.build(),

@@ -91,15 +91,15 @@
   :header-include "ioj/settings/geometry_shapes.h"
   :namespace ioj::settings
   (s7-settings-record MeshBounds
-    (:tag "mesh-bounds" :writer true)
+    (:tag "mesh-bounds")
     (member centre @ioj_vector_3f :default #cpp{}cpp#)
     (member half_extents @ioj_vector_3f :default #cpp{}cpp#))
   (s7-settings-record FighterLaunchPoint
-    (:tag "launch-point" :writer true)
+    (:tag "launch-point")
     (member position @ioj_vector_3f :default #cpp{}cpp# :finite true)
     (member direction @ioj_vector_3f :default #cpp{1.f, 0.f, 0.f}cpp# :finite true))
   (s7-settings-record AttachmentTransform
-    (:tag "attachment-transform" :writer true)
+    (:tag "attachment-transform")
     (member location @ioj_vector_3f :default #cpp{}cpp#)
     (member rotation @geometry_quaternion :default #cpp{0., 0., 0., 1.}cpp#)
     (member scale @ioj_vector_3f :default #cpp{1., 1., 1.}cpp#)))
@@ -125,7 +125,7 @@
   :namespace ioj::settings
   :prelude ("#include <vector>")
   (s7-settings-record EntityGeometry
-    (:tag "entity-geometry" :writer true)
+    (:tag "entity-geometry")
     (member player_ship ioj::settings::MeshBounds :default #cpp{}cpp#)
     (member capital_ship ioj::settings::MeshBounds :default #cpp{}cpp#)
     (member fighter ioj::settings::MeshBounds :default #cpp{}cpp#)

@@ -9,8 +9,8 @@ namespace lispb::cpp::detail {
 struct DeclarationEmission;
 struct LoweringContext;
 
-auto record_codec_header_path(std::string_view header, std::string_view codec) -> std::string;
-void lower_record_codecs(LoweringContext& ctx,
+auto record_reader_header_path(std::string_view header) -> std::string;
+void lower_record_reader(LoweringContext& ctx,
                          DeclarationHandle record,
                          DeclarationEmission& emission);
 }

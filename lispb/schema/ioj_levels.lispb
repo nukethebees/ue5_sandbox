@@ -13,11 +13,7 @@
     (constructor all)
     (projections
       (cpp)
-      (s7
-        :tag "camera"
-        :writer true
-        :reader-includes ("ioj/levels/authoring/identifier_reader.h")
-        :writer-includes ("ioj/levels/authoring/identifier_writer.h")))))
+      (s7 :tag "camera" :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
 
 (schema ioj_campaign
   :header "ioj/levels/include/ioj/levels/campaign_definition.h"

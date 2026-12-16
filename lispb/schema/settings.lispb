@@ -65,7 +65,7 @@
     :comparison equality
     (member width std::int32_t :default 0 :positive true)
     (member height std::int32_t :default 0 :positive true)
-    (projections (cpp) (s7 :tag "resolution" :writer true :positional true))))
+    (projections (cpp) (s7 :tag "resolution" :positional true))))
 
 (schema application_settings
   :header "ioj/levels/include/ioj/settings/application_settings.h"
@@ -127,18 +127,14 @@
       reflections_quality post_processing_quality texture_quality effects_quality shading_quality)
     (projections
       (cpp)
-      (s7
-        :tag "video-settings"
-        :writer true
-        :reader-includes ("ioj/settings/screen_resolution_reader.h")
-        :writer-includes ("ioj/settings/screen_resolution_writer.h")))))
+      (s7 :tag "video-settings" :reader-includes ("ioj/settings/screen_resolution_reader.h")))))
 
 (schema audio_settings
   :header "ioj/levels/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
   (s7-settings-record AudioSettings
-    (:tag "audio-settings" :writer true)
+    (:tag "audio-settings")
     (member master_volume float :default 0f32 :finite true :minimum 0 :maximum 1)
     (member music_volume float :default 0f32 :finite true :minimum 0 :maximum 1)
     (member sfx_volume float :default 0f32 :finite true :minimum 0 :maximum 1)
@@ -157,7 +153,7 @@
     (member invert_gamepad_yaw bool :bits 1)
     (projections (cpp :storage std::uint8_t)))
   (s7-settings-record ControlsSettings
-    (:tag "controls-settings" :writer true :reader-includes ("ioj/settings/binding_value_reader.h"))
+    (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
     (member mouse_turn_sensitivity float :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
     (member gamepad_turn_sensitivity float :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
     (member gamepad_turn_dead_zone float :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
@@ -174,11 +170,8 @@
     "#include <ioj/settings/video_settings.h>")
   (s7-settings-record GameSettingsState
     (:tag "user-settings"
-      :writer true
       :reader-includes ("ioj/settings/video_settings_reader.h"
-        "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
-      :writer-includes ("ioj/settings/video_settings_writer.h"
-        "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h"))
+        "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h"))
     (member video VideoSettings :default #cpp{}cpp#)
     (member audio AudioSettings :default #cpp{}cpp#)
     (member controls ControlsSettings :default #cpp{}cpp#)))
