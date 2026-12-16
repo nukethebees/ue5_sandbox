@@ -98,8 +98,8 @@
   :header "ioj/levels/include/ioj/world_aabb.h"
   :header-include "ioj/world_aabb.h"
   :namespace ioj
-  (s7-settings-record WorldAABB "world-aabb"
-    :generate-s7-writer true
+  (s7-settings-record WorldAABB
+    (:tag "world-aabb" :writer true)
     (member min @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (member max @ioj_vector_3f :initializer #cpp{}cpp# :required true)))
 
@@ -112,18 +112,17 @@
     :generate-member-names true
     :constraint-policy ioj::settings::attack_distance_band_policy
     :comparison equality
-    :generate-s7-reader true
-    :s7-tag "attack-distance-band"
     (member minimum float :initializer 0.4f32 :s7-name "minimum-ratio" :required true)
     (member desired float :initializer 0.5f32 :s7-name "desired-ratio" :required true)
     (member maximum float :initializer 0.6f32 :s7-name "maximum-ratio" :required true)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "attack-distance-band"))))
 
 (schema ioj_base_sim_config_laser_weapon_sim_config
   :header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
   :header-include "ioj/sim/lasers/laser_weapon_sim_config.h"
   :namespace ioj::sim
-  (s7-settings-record LaserWeaponSimConfig "laser"
+  (s7-settings-record LaserWeaponSimConfig
+    (:tag "laser")
     (member damage std::int32_t :initializer 5)
     (member projectile_speed @settings_positive_float :initializer 10000f32)
     (member max_distance @settings_positive_float :initializer 10000f32)
@@ -133,14 +132,16 @@
   :header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
   :header-include "ioj/sim/lasers/laser_sim_config.h"
   :namespace ioj::sim
-  (s7-settings-record LaserSimConfig "laser-projectiles"
+  (s7-settings-record LaserSimConfig
+    (:tag "laser-projectiles")
     (member n_preallocated_instances @settings_nonnegative_int :initializer 5000)))
 
 (schema ioj_base_sim_config_overlap_response_config
   :header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
   :header-include "ioj/sim/collision/overlap_response_config.h"
   :namespace ioj::sim
-  (s7-settings-record OverlapResponseConfig "collision-grid"
+  (s7-settings-record OverlapResponseConfig
+    (:tag "collision-grid")
     (member damage_per_overlap_detection @settings_positive_int :initializer 50)
     (member level_size @ioj_vector_3f
       :initializer #cpp{2000000.f, 2000000.f, 100000.f}cpp#
@@ -151,7 +152,8 @@
   :header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
   :header-include "ioj/sim/fighters/fighter_sim_config.h"
   :namespace ioj::sim
-  (s7-settings-record FighterSimConfig "fighters"
+  (s7-settings-record FighterSimConfig
+    (:tag "fighters")
     (member max_live_auto_spawned_fighters @settings_nonnegative_int :initializer 2000)
     (member fire_point_distance float :initializer 0f32 :s7-exclude true)
     (member fire_dot_product_threshold @settings_dot_product :initializer 0.95f32)

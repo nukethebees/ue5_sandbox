@@ -1,14 +1,10 @@
 (defmacro logic-payload
-  (name tag &rest body)
+  (name options &rest body)
   `(record
     ,name
     :comparison equality
-    :generate-s7-reader true
-    :s7-tag ,tag
-    :s7-positional true
-    :s7-constructor false
     ,@body
-    (projections (cpp))))
+    (projections (cpp) (s7 :positional true :constructor false ,@options))))
 
 (defmacro expression-kind
   (statement)
@@ -19,37 +15,44 @@
   :header-include "ioj/levels/logic_payloads.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
-  (logic-payload EntityDestroyedExpr "entity-destroyed"
-    :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
+  (logic-payload EntityDestroyedExpr
+    (:tag "entity-destroyed" :reader-includes ("ioj/levels/authoring/identifier_reader.h"))
     (member entity @input_entity_id :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityDestroyed;"))
-  (logic-payload EntityReachedPositionExpr "entity-reached-position"
-    :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
+  (logic-payload EntityReachedPositionExpr
+    (:tag "entity-reached-position" :reader-includes ("ioj/levels/authoring/identifier_reader.h"))
     (member entity @input_entity_id :initializer #cpp{}cpp#)
     (member position @finite_position :initializer #cpp{}cpp#)
     (member radius @nonnegative_double :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityReachedPosition;"))
-  (logic-payload EntityKillsReachedExpr "entity-kills-reached"
-    :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
+  (logic-payload EntityKillsReachedExpr
+    (:tag "entity-kills-reached" :reader-includes ("ioj/levels/authoring/identifier_reader.h"))
     (member entities @ioj_entity_ids :initializer #cpp{}cpp#)
     (member kills @kill_count :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::EntityKillsReached;"))
-  (logic-payload TimerElapsedExpr "timer-elapsed"
+  (logic-payload TimerElapsedExpr
+    (:tag "timer-elapsed")
     (member timer @timer_index :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::TimerElapsed;"))
-  (logic-payload LatchedTrueExpr "latched-true"
+  (logic-payload LatchedTrueExpr
+    (:tag "latched-true")
     (member latch @latch_index :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::LatchedTrue;"))
-  (logic-payload LatchedFalseExpr "latched-false"
+  (logic-payload LatchedFalseExpr
+    (:tag "latched-false")
     (member latch @latch_index :initializer #cpp{}cpp#)
     (expression-kind "return ExprKind::LatchedFalse;"))
-  (logic-payload ChangePointsEffect "change-points"
+  (logic-payload ChangePointsEffect
+    (:tag "change-points")
     (member team ioj::Team :initializer #cpp{}cpp#)
     (member delta @points_change :initializer #cpp{}cpp#))
-  (logic-payload WinEffect "win" (member team ioj::Team :initializer #cpp{}cpp#))
-  (logic-payload StopEffect "stop")
-  (logic-payload SpawnEffect "spawn" (member group @spawn_group_index :initializer #cpp{}cpp#))
-  (logic-payload StartTimerEffect "start-timer"
+  (logic-payload WinEffect (:tag "win") (member team ioj::Team :initializer #cpp{}cpp#))
+  (logic-payload StopEffect (:tag "stop"))
+  (logic-payload SpawnEffect
+    (:tag "spawn")
+    (member group @spawn_group_index :initializer #cpp{}cpp#))
+  (logic-payload StartTimerEffect
+    (:tag "start-timer")
     (member timer @timer_index :initializer #cpp{}cpp#)
     (member seconds @nonnegative_double :initializer #cpp{}cpp#)))
 
@@ -59,15 +62,16 @@
   :namespace ioj::levels::authoring
 
   (record UnlockInput
-    :generate-s7-writer true
-    :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h"
-      "ioj/levels/level_camera_definition_writer.h")
-    :generate-s7-reader true
-    :s7-tag "level-completed"
-    :s7-positional true
-    :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member level @input_level_id :initializer #cpp{}cpp# :s7-name "level-id")
-    (projections (cpp))))
+    (projections
+      (cpp)
+      (s7
+        :tag "level-completed"
+        :writer true
+        :writer-includes ("ioj/levels/authoring/identifier_writer.h"
+          "ioj/levels/level_camera_definition_writer.h")
+        :positional true
+        :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
 
 (schema entity_spawn_definition
   :header "ioj/levels/include/ioj/levels/entity_spawn_definition.h"
@@ -89,11 +93,6 @@
 }cpp#
   (record EntitySpawnDefinition
     :comparison equality
-    :generate-s7-writer true
-    :s7-writer-includes ("ioj/levels/authoring/identifier_writer.h")
-    :generate-s7-reader true
-    :s7-tag "entity"
-    :s7-reader-includes ("ioj/levels/authoring/identifier_reader.h")
     (member id @input_entity_id :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
     (member archetype ioj::levels::EntityArchetype
       :initializer #cpp{EntityArchetype::PlayerFighter}cpp#
@@ -113,7 +112,13 @@
       :initializer #cpp{}cpp#
       :s7-default #s7{:none}s7#)
     (member spawn_cooldown @input_optional_delay :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
-    (projections (cpp))))
+    (projections
+      (cpp)
+      (s7
+        :tag "entity"
+        :writer true
+        :writer-includes ("ioj/levels/authoring/identifier_writer.h")
+        :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
 
 (schema mine_placements
   :header "ioj/levels/include/ioj/levels/mine_placements.h"
@@ -127,22 +132,16 @@
     (projections (cpp)))
   (record MinePlacement
     :comparison equality
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "mine"
     (member position @ioj_vector_3f :initializer #cpp{}cpp# :required true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "mine" :writer true)))
   (record Minefield
     :comparison equality
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "minefield"
     (member position @ioj_vector_3f :initializer #cpp{}cpp# :required true)
     (member shape ioj::levels::MinefieldShape :initializer #cpp{}cpp# :required true)
     (member half_extents @ioj_vector_3f :initializer #cpp{}cpp# :s7-default #s7{#(0 0 0)}s7#)
     (member radius float :initializer 0f32 :finite true :s7-default 0)
     (member count std::uint32_t :initializer 0 :required true)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "minefield" :writer true))))
 
 (schema level_inputs
   :header "ioj/level_authoring/include/ioj/levels/authoring/level_inputs.h"
@@ -162,12 +161,6 @@
 #endif
 }cpp#
   (record LevelInput
-    :generate-s7-reader true
-    :s7-tag "level"
-    :s7-reader-includes ("ioj/levels/authoring/input_readers.h"
-      "ioj/levels/authoring/positional_inputs_reader.h"
-      "ioj/levels/entity_spawn_definition_reader.h" "ioj/levels/level_camera_definition_reader.h"
-      "ioj/levels/mine_placements_reader.h" "ioj/world_aabb_reader.h")
     (member id @input_level_id :initializer #cpp{}cpp# :required true)
     (member title @ioj_string :initializer #cpp{}cpp# :required true)
     (member description @ioj_string :initializer #cpp{}cpp# :s7-default "")
@@ -186,13 +179,19 @@
     (member mines @input_mines :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (member minefields @input_minefields :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (member entities @input_entities :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
-    (projections (cpp)))
+    (projections
+      (cpp)
+      (s7
+        :tag "level"
+        :reader-includes ("ioj/levels/authoring/input_readers.h"
+          "ioj/levels/authoring/positional_inputs_reader.h"
+          "ioj/levels/entity_spawn_definition_reader.h"
+          "ioj/levels/level_camera_definition_reader.h" "ioj/levels/mine_placements_reader.h"
+          "ioj/world_aabb_reader.h"))))
   (record CatalogInput
-    :generate-s7-reader true
-    :s7-tag "catalog"
     (member levels @catalog_paths :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
     (member campaigns @catalog_paths :initializer #cpp{}cpp# :s7-default #s7{()}s7#)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "catalog"))))
 
 (schema s7_constructors :header "LevelScripts/Libraries/constructors.scm" :s7-constructors true)
 

@@ -392,7 +392,6 @@
   :header-include "ioj/input/logical/flight_mapping.h"
   :namespace ioj
   (enum FlightMapping @ioj_uint8
-    :s7-tag "flight-bindings"
     :enum-array true
     :native-api true
     :helpers (traits to-serialized-string)
@@ -425,6 +424,15 @@
       :serialized-name "Flight.FireSecondary.Gamepad"
       :groups (gamepad_mapping))
     (projections (cpp))))
+
+(schema flight_bindings
+  :header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
+  :header-include "ioj/input/logical/flight_bindings.h"
+  :namespace ioj
+  (enum-array FlightBindings
+    :index @flight_mapping/FlightMapping
+    :value @physical_key/PhysicalKey
+    (projections (cpp) (s7 :tag "flight-bindings" :writer true))))
 
 (schema input_modifiers
   :header "ioj/levels/include/ioj/input/physical/modifiers.h"
@@ -522,5 +530,6 @@
 
   (struct PhysicalWheelsRows (member positions array @input_point) (member steps array float)))
 
-(export physical_button_state game_input_actions physical_key flight_mapping input_modifiers
-  player_host_actions input_command window_input_events physical_event_kind physical_input_tables)
+(export physical_button_state game_input_actions physical_key flight_mapping flight_bindings
+  input_modifiers player_host_actions input_command window_input_events physical_event_kind
+  physical_input_tables)

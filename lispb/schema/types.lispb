@@ -163,7 +163,6 @@
   (ioj_entity_ids "std::vector<ioj::levels::EntityId>")
   (ioj_level_ids "std::vector<ioj::levels::LevelId>"))
 (type flight_mapping :spelling "ioj::FlightMapping" :header "ioj/input/logical/flight_mapping.h")
-(type flight_bindings :spelling "ioj::FlightBindings" :header "ioj/input/logical/flight_bindings.h")
 (type ioj_string :spelling "std::string" :header "string")
 (type spark_scalar_range
   :spelling "ioj::presentation::SparkScalarRange"

@@ -63,13 +63,9 @@
   :namespace ioj
   (record ScreenResolution
     :comparison equality
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag "resolution"
-    :s7-positional true
     (member width std::int32_t :initializer 0 :positive true)
     (member height std::int32_t :initializer 0 :positive true)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "resolution" :writer true :positional true))))
 
 (schema application_settings
   :header "ioj/levels/include/ioj/settings/application_settings.h"
@@ -77,11 +73,9 @@
   :namespace ioj
   (record ObserverSettings
     :comparison equality
-    :generate-s7-reader true
-    :s7-tag "observer"
     (member max_speed @settings_positive_float :initializer 500000f32 :required true)
     (member speed_step @settings_positive_float :initializer 5000f32 :required true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "observer")))
   (record ApplicationFlags
     :layout packed
     :bits 8
@@ -92,11 +86,9 @@
     (projections (cpp :storage std::uint8_t)))
   (record ApplicationSettings
     :comparison equality
-    :generate-s7-reader true
-    :s7-tag "application"
     (member flags @ApplicationFlags :inline-members true :initializer #cpp{}cpp#)
     (member observer @ObserverSettings :initializer #cpp{}cpp# :required true)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "application"))))
 
 (schema video_settings
   :header "ioj/levels/include/ioj/settings/video_settings.h"
@@ -109,10 +101,11 @@
     (member bloom bool :bits 1 :required true)
     (member motion_blur bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (s7-settings-record VideoSettings "video-settings"
-    :generate-s7-writer true
-    :s7-reader-includes ("ioj/settings/screen_resolution_reader.h")
-    :s7-writer-includes ("ioj/settings/screen_resolution_writer.h")
+  (s7-settings-record VideoSettings
+    (:tag "video-settings"
+      :writer true
+      :reader-includes ("ioj/settings/screen_resolution_reader.h")
+      :writer-includes ("ioj/settings/screen_resolution_writer.h"))
     (member resolution @int_point :initializer #cpp{}cpp# :s7-default #s7{:none}s7#)
     (member window_mode @game_window_mode :initializer #cpp{}cpp# :required true)
     (member bit_options @VideoSettingsBitOptions :inline-members true :initializer #cpp{}cpp#)
@@ -139,8 +132,8 @@
   :header "ioj/levels/include/ioj/settings/audio_settings.h"
   :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
-  (s7-settings-record AudioSettings "audio-settings"
-    :generate-s7-writer true
+  (s7-settings-record AudioSettings
+    (:tag "audio-settings" :writer true)
     (member master_volume float :initializer 0f32 :required true :finite true :minimum 0 :maximum 1)
     (member music_volume float :initializer 0f32 :required true :finite true :minimum 0 :maximum 1)
     (member sfx_volume float :initializer 0f32 :required true :finite true :minimum 0 :maximum 1)
@@ -158,10 +151,8 @@
     (member invert_gamepad_pitch bool :bits 1 :required true)
     (member invert_gamepad_yaw bool :bits 1 :required true)
     (projections (cpp :storage std::uint8_t)))
-  (s7-settings-record ControlsSettings "controls-settings"
-    :generate-s7-writer true
-    :s7-reader-includes ("ioj/settings/binding_value_reader.h")
-    :s7-writer-includes ("ioj/settings/binding_value_schema.h")
+  (s7-settings-record ControlsSettings
+    (:tag "controls-settings" :writer true :reader-includes ("ioj/settings/binding_value_reader.h"))
     (member mouse_turn_sensitivity float
       :initializer 0f32
       :required true
@@ -181,7 +172,7 @@
       :minimum 0.0
       :maximum 0.5)
     (member bit_options @ControlSettingsBitOptions :inline-members true :initializer #cpp{}cpp#)
-    (member bindings @flight_bindings :initializer #cpp{}cpp# :required true)
+    (member bindings @flight_bindings/FlightBindings :initializer #cpp{}cpp# :required true)
     (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
     (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)))
 
@@ -191,12 +182,13 @@
   :namespace ioj
   :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
     "#include <ioj/settings/video_settings.h>")
-  (s7-settings-record GameSettingsState "user-settings"
-    :generate-s7-writer true
-    :s7-reader-includes ("ioj/settings/video_settings_reader.h"
-      "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
-    :s7-writer-includes ("ioj/settings/video_settings_writer.h"
-      "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h")
+  (s7-settings-record GameSettingsState
+    (:tag "user-settings"
+      :writer true
+      :reader-includes ("ioj/settings/video_settings_reader.h"
+        "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h")
+      :writer-includes ("ioj/settings/video_settings_writer.h"
+        "ioj/settings/audio_settings_writer.h" "ioj/settings/controls_settings_writer.h"))
     (member video VideoSettings :initializer #cpp{}cpp# :required true)
     (member audio AudioSettings :initializer #cpp{}cpp# :required true)
     (member controls ControlsSettings :initializer #cpp{}cpp# :required true)))

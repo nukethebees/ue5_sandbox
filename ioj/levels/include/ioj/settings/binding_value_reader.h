@@ -1,8 +1,8 @@
 #pragma once
 
+#include <ioj/input/logical/flight_bindings.h>
 #include <ioj/input/logical/flight_controls.h>
 #include <ioj/s7/record_reader.h>
-#include <ioj/settings/binding_value_schema.h>
 
 namespace ioj::s7 {
 template <>

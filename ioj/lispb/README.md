@@ -61,15 +61,26 @@ Each table header contains its owner, resolved column views, layout and compact 
 ## S7 records and settings
 
 ```lisp
-(record Weapon :generate-s7-reader true :s7-tag "weapon"
+(record Weapon
   (member damage float :initializer 5f32 :s7-default 5 :nonnegative true)
   (member count int :required true)
-  (projections (cpp)))
+  (projections (cpp) (s7 :tag "weapon")))
 ```
 
-The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm) through the artifact inventory. Import each constructor by name. An enum with `:s7-tag` defines a keyword constructor with fields in enum order using serialized names, as in `FlightMapping`. C++ initializers apply only to native construction. Enable writers explicitly for serialized records.
+The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm) through the artifact inventory. Import each constructor by name. Add `(s7 :tag "…")` once in `projections` to generate a reader and keyword constructor. Use `:positional true` for positional arguments or `:constructor false` to register the schema without exporting a constructor. Add codec headers with `:reader-includes` and `:writer-includes`. C++ initializers apply only to native construction. Enable writers explicitly for serialized records.
 
-The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The constructor resolves field keywords against the schema and rejects unknown or duplicate names. Each instance is a vector with the tag in slot zero followed by every serialized field in schema order. The native reader checks the tag, arity, field types and constraints. Use `:s7-exclude true` for C++-only fields and `:generate-s7-writer true` for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+The Scheme constructor supplies declared defaults and requires the remaining fields. Use `:s7-default` for a Scheme default expression. The constructor resolves field keywords against the schema and rejects unknown or duplicate names. Each instance is a vector with the tag in slot zero followed by every serialized field in schema order. The native reader checks the tag, arity, field types and constraints. Use `:s7-exclude true` for C++-only fields and `:writer true` on the s7 projection for serialization. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
+
+## Enum-indexed arrays
+
+```lisp
+(enum-array FlightBindings
+  :index @flight_mapping/FlightMapping
+  :value @physical_key/PhysicalKey
+  (projections (cpp) (s7 :tag "flight-bindings" :writer true)))
+```
+
+The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum’s serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag` and `:writer`. [Flight bindings](../../lispb/schema/player_input.lispb)
 
 ## Record groups
 

@@ -1,19 +1,13 @@
 (defmacro profile-record
-  (name tag &rest body)
-  `(record
-    ,name
-    :comparison equality
-    :generate-s7-reader true
-    :generate-s7-writer true
-    :s7-tag ,tag
-    ,@body
-    (projections (cpp))))
+  (name options &rest body)
+  `(record ,name :comparison equality ,@body (projections (cpp) (s7 :writer true ,@options))))
 
 (schema score_record
   :header "ioj/profiles/include/ioj/profiles/score_record.h"
   :header-include "ioj/profiles/score_record.h"
   :namespace ioj::profiles
-  (profile-record ScoreRecord "score"
+  (profile-record ScoreRecord
+    (:tag "score")
     (member date @profile_timestamp :initializer #cpp{}cpp#)
     (member level_name @nonempty_string :required true)
     (member team ioj::Team :initializer #cpp{ioj::Team::White}cpp#)
@@ -27,7 +21,8 @@
   :header "ioj/profiles/include/ioj/profiles/profile_metadata.h"
   :header-include "ioj/profiles/profile_metadata.h"
   :namespace ioj::profiles
-  (profile-record ProfileMetadata "profile-metadata"
+  (profile-record ProfileMetadata
+    (:tag "profile-metadata")
     (member profile_id @nonempty_string :required true)
     (member display_name @nonempty_string :required true)
     (member created_at @profile_timestamp :initializer #cpp{}cpp#)))
@@ -37,9 +32,10 @@
   :header-include "ioj/profiles/profile_snapshot.h"
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>" "#include <vector>")
-  (profile-record ProfileSnapshot "profile"
-    :s7-reader-includes ("ioj/profiles/score_record_reader.h")
-    :s7-writer-includes ("ioj/profiles/score_record_writer.h")
+  (profile-record ProfileSnapshot
+    (:tag "profile"
+      :reader-includes ("ioj/profiles/score_record_reader.h")
+      :writer-includes ("ioj/profiles/score_record_writer.h"))
     (member version std::uint32_t :initializer #cpp{ioj::profiles::save_version}cpp#)
     (member metadata ioj::profiles::ProfileMetadata :required true)
     (member score_records @profile_score_records :initializer #cpp{}cpp#)))
@@ -49,7 +45,8 @@
   :header-include "ioj/profiles/profile_selection.h"
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>")
-  (profile-record ProfileSelection "selection"
+  (profile-record ProfileSelection
+    (:tag "selection")
     (member version std::uint32_t :initializer #cpp{ioj::profiles::save_version}cpp#)
     (member active_profile_id @nonempty_string :required true)))
 

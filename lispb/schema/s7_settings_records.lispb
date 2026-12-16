@@ -1,13 +1,11 @@
 (defmacro s7-settings-record
-  (name tag &rest body)
+  (name options &rest body)
   `(record
     ,name
     :comparison equality
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag ,tag
     ,@body
-    (projections (cpp))))
+    (projections (cpp) (s7 ,@options))))
 
 (defmacro finite-float
   (name initial &rest constraints)
