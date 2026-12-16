@@ -1,5 +1,6 @@
 #include "test_utilities.h"
 
+#include <lispb/compiler.h>
 #include <lispb/schema/enum_domains.h>
 
 #include <gtest/gtest.h>
@@ -10,20 +11,19 @@
 
 namespace lispb::cpp {
 namespace {
-auto names(CompilerTestContext const& ctx, schema::TypeGraph const& graph)
-    -> std::vector<std::string> {
+auto names(Compiler const& ctx, schema::TypeGraph const& graph) -> std::vector<std::string> {
     auto const type{*find_test_type(graph, "test", "Example")};
     auto const& domains{graph.enum_domains()};
-    auto const& declarations{ctx.storage.declarations};
+    auto const& declarations{ctx.declarations};
     std::vector<std::string> result;
     for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
-        result.emplace_back(ctx.storage.strings.view(declarations.enumerators.name[value]));
+        result.emplace_back(ctx.strings.view(declarations.enumerators.name[value]));
     }
     return result;
 }
 
 TEST(EnumGroups, ExplicitPrioritiesPreserveTies) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema test :header "Test.h"
         (enum Example std::uint8_t :enum-array true :ordering (B C A)
@@ -38,7 +38,7 @@ TEST(EnumGroups, ExplicitPrioritiesPreserveTies) {
 
 TEST(EnumGroups, ManualAndAbsentOrderingPreserveCodesAndUngroupedEnums) {
     for (auto const ordering : {"", ":ordering manual"}) {
-        CompilerTestContext ctx;
+        Compiler ctx;
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
           (schema test :header "Test.h" (enum Example std::int8_t {}
@@ -53,7 +53,7 @@ TEST(EnumGroups, ManualAndAbsentOrderingPreserveCodesAndUngroupedEnums) {
         EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
         EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);
     }
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema test :header "Test.h" (enum Example std::uint8_t
         (value First) (value Second) (projections (cpp)))))"))};
@@ -65,12 +65,12 @@ TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation
       (value Zero) (value One :groups (A)) (value Two :groups (B))
       (value Three :groups (A)) (value Four :groups (B)) (value Five :groups (A B))
       (projections (cpp)))))"};
-    CompilerTestContext first;
+    Compiler first;
     auto const manifest{parse_test_manifest(first, source)};
     auto const graph{schema::resolve_type_graph(manifest)};
     auto const ordered{names(first, graph)};
     EXPECT_LT(std::ranges::find(ordered, "One"), std::ranges::find(ordered, "Three"));
-    auto const& decls{first.storage.declarations};
+    auto const& decls{first.declarations};
     auto const type{*find_test_type(graph, "test", "Example")};
     auto const& domains{graph.enum_domains()};
     std::size_t ranges{};
@@ -78,21 +78,20 @@ TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation
         bool previous{};
         for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
             auto const member{
-                std::ranges::any_of(decls.items(decls.enumerators.groups[value]), [&](auto id) {
-                    return first.storage.strings.view(id) == group;
-                })};
+                std::ranges::any_of(decls.items(decls.enumerators.groups[value]),
+                                    [&](auto id) { return first.strings.view(id) == group; })};
             ranges += member && !previous;
             previous = member;
         }
     }
     EXPECT_LT(ranges, 5U);
-    CompilerTestContext second;
+    Compiler second;
     auto const repeat{parse_test_manifest(second, source)};
     EXPECT_EQ(ordered, names(second, schema::resolve_type_graph(repeat)));
 }
 
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema test :header "Test.h" (enum Example std::uint8_t :ordering (actionable)
         :enum-array true (value Other :value 2) (value First :value 0 :groups (actionable))
@@ -102,7 +101,7 @@ TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingE
 }
 
 TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema test :header "Test.h" :namespace ioj::nested
         (enum Example std::int8_t :count Count :contiguous-groups (selected singleton)
@@ -126,7 +125,7 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
 
 TEST(EnumGroups, ContiguousGroupsAreCertifiedAfterPriorityAndAutomaticOrdering) {
     for (auto const ordering : {"(selected)", "auto"}) {
-        CompilerTestContext ctx;
+        Compiler ctx;
         auto const source{std::format(R"(
           (schema test :header "Test.h" (enum Example std::uint8_t
             :ordering {} :contiguous-groups (selected)
@@ -141,7 +140,7 @@ TEST(EnumGroups, ContiguousGroupsAreCertifiedAfterPriorityAndAutomaticOrdering) 
 
 class InvalidEnumGroups : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const source{std::format(
         "(schema test :header \"Test.h\" (enum Example std::uint8_t {} (projections (cpp))))",
         GetParam())};

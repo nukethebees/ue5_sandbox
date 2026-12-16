@@ -1,11 +1,10 @@
-#include "compiler_test_context.h"
 #include "schema_sources.h"
 #include "temporary_project.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
 #include <lispb/compilation.h>
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/generated_file.h>
@@ -57,9 +56,9 @@ auto generate_files(std::vector<GeneratedFile> files,
                       : lispb::publish(compilation, options);
 }
 
-auto example_manifest(CompilerTestContext& ctx) -> Manifest {
-    auto const handle{ctx.storage.cpp_types.add(
-        "FHandle", {ctx.storage.cpp_types.dependency("FHandle", "Project/Handle.h")})};
+auto example_manifest(Compiler& ctx) -> Manifest {
+    auto const handle{
+        ctx.cpp_types.add("FHandle", {ctx.cpp_types.dependency("FHandle", "Project/Handle.h")})};
     return parse_test_manifest(ctx,
                                R"(
         (schema example :header "Generated.h" :source "Generated.cpp"
@@ -72,7 +71,7 @@ auto example_manifest(CompilerTestContext& ctx) -> Manifest {
 }
 
 TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, example_manifest(ctx))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files[0].content};
@@ -88,7 +87,7 @@ TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
 }
 
 TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema mask :header "Mask.h" :source "Mask.cpp"
           (struct FRows :field-mask-name FFieldMask :field-enum-name EField
@@ -114,7 +113,7 @@ TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
 class DuplicateOutputPaths : public testing::TestWithParam<char const*> {};
 
 TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{example_manifest(ctx)};
     auto duplicate{parse_test_manifest(
         ctx,
@@ -130,7 +129,7 @@ INSTANTIATE_TEST_SUITE_P(Generator,
                          testing::Values("Generated.h", "generated.h"));
 
 TEST(Generator, RendersDeterministically) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const modules{lower_test_manifest(ctx, example_manifest(ctx))};
     EXPECT_EQ(render_modules(ctx.ir, modules).front().content,
               render_modules(ctx.ir, modules).front().content);
@@ -285,7 +284,7 @@ TEST(Generator, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
 }
 
 TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(
         ctx,
         R"(
@@ -294,12 +293,11 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
             (method get int32 (parameter index int32)))))",
         {{"target",
-          ctx.storage.cpp_types.add(
-              "FTarget", {ctx.storage.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
+          ctx.cpp_types.add("FTarget",
+                            {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
 
-    manifest.types.add("check",
-                       ctx.storage.cpp_types.add(
-                           "check", {ctx.storage.cpp_types.dependency("check", "CoreMinimal.h")}));
+    manifest.types.add(
+        "check", ctx.cpp_types.add("check", {ctx.cpp_types.dependency("check", "CoreMinimal.h")}));
 
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 2);
@@ -307,7 +305,7 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     expect_contains_all(files[1].content,
                         {"void FFacade::bind(FTarget& new_target)", "return target->get(index);"});
 
-    auto& store{ctx.storage.declarations};
+    auto& store{ctx.declarations};
     auto module{manifest.modules.front()};
     auto facade{store.items(store.normal_modules.declarations[module]).front()};
     store.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
@@ -318,15 +316,15 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
 }
 
 TEST(Generator, LowersFacadeWithReferenceTarget) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(
         ctx,
         R"(
         (schema facade :header "Facade.h"
           (facade FFacade @target target :target-storage reference (method get int32))))",
         {{"target",
-          ctx.storage.cpp_types.add(
-              "FTarget", {ctx.storage.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
+          ctx.cpp_types.add("FTarget",
+                            {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
 
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);
@@ -339,7 +337,7 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 }
 
 TEST(Generator, AppliesFacadePreludeSettings) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema facade :header "Facade.h" :prelude ("class FFacadeForward;")
           (facade FFacade FTarget target (method reset void))))")};

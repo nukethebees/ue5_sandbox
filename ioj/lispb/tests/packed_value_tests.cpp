@@ -1,7 +1,7 @@
-#include "compiler_test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
+#include <lispb/compiler.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/type_graph.h>
 
@@ -29,7 +29,7 @@ auto placement(schema::BitLayout const& layout, std::string_view path)
 }
 
 TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24)
@@ -53,7 +53,7 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
 }
 
 TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Byte :bit-width 8)
@@ -74,7 +74,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
 
     for (auto const name_space : {"ioj", "ioj::packed_lookup_fixture", "game"}) {
         SCOPED_TRACE(name_space);
-        CompilerTestContext lookup_context;
+        Compiler lookup_context;
         auto const source{std::string{R"((schema lookup :header "Lookup.h" :namespace )"} +
                           name_space + R"(
           (integer-scalar Byte :bit-width 8 (projections (cpp)))
@@ -90,7 +90,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
             EXPECT_EQ(output.contains("ioj::" + std::string{symbol}), !inside_ioj);
         }
 
-        CompilerTestContext hidden_context;
+        Compiler hidden_context;
         auto const hidden_source{std::string{R"((schema hidden :header "Hidden.h" :namespace )"} +
                                  name_space + R"(
           (record Hidden :layout packed
@@ -106,7 +106,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
 }
 
 TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
       (schema logical
         (integer-scalar Index :bit-width 24)
@@ -120,7 +120,7 @@ TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "target_index").offset, 0U);
 
-    CompilerTestContext duplicate_context;
+    Compiler duplicate_context;
     auto const duplicates{parse_test_manifest(duplicate_context, R"(
       (schema first :header "First.h" :namespace shared
         (integer-scalar Value :bit-width 8 (projections (cpp))))
@@ -131,7 +131,7 @@ TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
 }
 
 TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalIntermediates) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (record Owner :layout packed
@@ -148,7 +148,7 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
 }
 
 TEST(PackedRecord, ReservedAndMostSignificantFirstUseLogicalExtent) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Version :bit-width 4)
@@ -164,7 +164,7 @@ TEST(PackedRecord, ReservedAndMostSignificantFirstUseLogicalExtent) {
 }
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 9)
@@ -205,7 +205,7 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 }
 
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
       (schema values (tagged-union Action (case Idle)))
     )"))};
@@ -220,7 +220,7 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
 }
 
 TEST(PackedRecord, DefaultsIncludeSignedValuesAndReservedBits) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Low :bit-width 3)
@@ -247,7 +247,7 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndReservedBits) {
 class InvalidPackedRecord : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidPackedRecord, RejectsInvalidSchemaBeforeEmission) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     EXPECT_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, GetParam())), std::exception);
 }
 

@@ -2,7 +2,7 @@
 
 #include "../src/schema_analysis.h"
 
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/schema_version.h>
@@ -28,11 +28,11 @@
 #include <vector>
 
 namespace lispb {
-auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path const& root)
+auto load_type_registry(lispb::Compiler& compiler, std::filesystem::path const& root)
     -> LoadedTypeRegistry {
-    auto& syntax{storage.syntax};
-    LoadedTypeRegistry result{.types = TypeRegistry{storage.registered_types}, .sources = {}};
-    auto const file{storage.sources.load(std::filesystem::weakly_canonical(root))};
+    auto& syntax{compiler.syntax};
+    LoadedTypeRegistry result{.types = TypeRegistry{compiler.registered_types}, .sources = {}};
+    auto const file{compiler.sources.load(std::filesystem::weakly_canonical(root))};
     auto forms{lispb::expand_source(syntax, file)};
     result.sources.push_back(file);
     SchemaAnalyzer schema{syntax};
@@ -47,9 +47,9 @@ auto load_type_registry(lispb::CompilerStorage& storage, std::filesystem::path c
     return result;
 }
 
-auto analyze_module_source(lispb::CompilerStorage& storage, lispb::SourceFileId const file)
+auto analyze_module_source(lispb::Compiler& compiler, lispb::SourceFileId const file)
     -> std::vector<ModuleHandle> {
-    auto& syntax{storage.syntax};
+    auto& syntax{compiler.syntax};
     SchemaAnalyzer schema{syntax};
     std::vector<ModuleHandle> result;
     auto const forms{lispb::expand_source(syntax, file)};
@@ -57,7 +57,7 @@ auto analyze_module_source(lispb::CompilerStorage& storage, lispb::SourceFileId 
     for (std::uint32_t index{}; index < forms.count; ++index) {
         auto const form{syntax.forms(forms)[index]};
         try {
-            result.push_back(schema.analyze_module(storage.declarations, form));
+            result.push_back(schema.analyze_module(compiler.declarations, form));
         } catch (lispb::SourceError const& error) {
             if (!first_error) {
                 first_error = error.diagnostic();
@@ -65,26 +65,26 @@ auto analyze_module_source(lispb::CompilerStorage& storage, lispb::SourceFileId 
         }
     }
     if (first_error) {
-        throw lispb::SourceError{storage.diagnostics, storage.sources, *first_error};
+        throw lispb::SourceError{compiler.diagnostics, compiler.sources, *first_error};
     }
     return result;
 }
 
-auto load_sources(lispb::CompilerStorage& storage,
+auto load_sources(lispb::Compiler& compiler,
                   std::filesystem::path const& types_path,
                   std::span<std::filesystem::path const> const module_paths) -> Manifest {
-    return load_sources(storage, load_type_registry(storage, types_path), module_paths);
+    return load_sources(compiler, load_type_registry(compiler, types_path), module_paths);
 }
 
-auto load_sources(lispb::CompilerStorage& storage,
+auto load_sources(lispb::Compiler& compiler,
                   LoadedTypeRegistry const& registry,
                   std::span<std::filesystem::path const> const module_paths) -> Manifest {
     std::vector<ModuleHandle> modules;
     for (auto const& module_path : module_paths) {
-        modules.append_range(analyze_module_source(storage, storage.sources.load(module_path)));
+        modules.append_range(analyze_module_source(compiler, compiler.sources.load(module_path)));
     }
     return Manifest{
-        manifest_schema_version, registry.types, storage.declarations, std::move(modules)};
+        manifest_schema_version, registry.types, compiler.declarations, std::move(modules)};
 }
 
 } // namespace lispb

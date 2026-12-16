@@ -1,9 +1,8 @@
 #pragma once
 
-#include "compiler_test_context.h"
 #include "schema_sources.h"
 
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/expr.h>
@@ -87,27 +86,26 @@ inline auto test_items(Declarations const& declarations, SchemaRange<Id> const r
     }
 }
 
-auto make_test_type_ref(CompilerTestContext& ctx, std::string_view spelling) -> TypeRefId;
+auto make_test_type_ref(Compiler& ctx, std::string_view spelling) -> TypeRefId;
 
 struct TestTypeRegistration {
     std::string_view name;
     CppTypeId type;
 };
 
-auto make_test_registry(CompilerTestContext& ctx,
-                        std::vector<TestTypeRegistration> const& entries = {}) -> TypeRegistry;
+auto make_test_registry(Compiler& ctx, std::vector<TestTypeRegistration> const& entries = {})
+    -> TypeRegistry;
 
-auto lower_test_manifest(CompilerTestContext& ctx, Manifest manifest) -> std::vector<ModuleId>;
+auto lower_test_manifest(Compiler& ctx, Manifest manifest) -> std::vector<ModuleId>;
 
-auto parse_test_manifest(CompilerTestContext& ctx,
+auto parse_test_manifest(Compiler& ctx,
                          std::string_view source,
                          std::vector<TestTypeRegistration> const& registrations = {}) -> Manifest;
 
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
     -> std::optional<schema::TypeId>;
 
-auto render_test_manifest(CompilerTestContext& ctx, Manifest manifest)
-    -> std::vector<GeneratedFile>;
+auto render_test_manifest(Compiler& ctx, Manifest manifest) -> std::vector<GeneratedFile>;
 
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId>;
 

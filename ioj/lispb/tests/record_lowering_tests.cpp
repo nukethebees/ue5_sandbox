@@ -1,8 +1,7 @@
-#include "compiler_test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/generator.h>
@@ -28,7 +27,7 @@ using lispb::test_support::expect_contains_all;
 namespace {
 
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema constructors :header "constructors.scm" :s7-constructors true
         (record First (projections (cpp) (s7 :tag "shared")))
@@ -43,7 +42,7 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
 }
 
 TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema inputs :header "Inputs.h" :namespace ioj
         (enum-array Bindings :index @Mapping :value int
@@ -68,7 +67,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
 
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
     for (auto const key : {"@Key Missing", "@Missing First", "@Key First", "@Key Alias"}) {
-        CompilerTestContext ctx;
+        Compiler ctx;
         EXPECT_THROW(
             {
                 auto manifest{parse_test_manifest(ctx,
@@ -91,7 +90,7 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
 class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(
         ctx,
         std::format("(schema constructors :header constructors.scm :s7-constructors true {})",
@@ -109,7 +108,7 @@ INSTANTIATE_TEST_SUITE_P(RecordLowering,
            (record Second (projections (cpp) (s7 :tag "copy-with"))))"));
 
 TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(
         ctx,
         R"(
@@ -120,8 +119,7 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
                 (member position Position) (member values @value :count 3)
     (projections (cpp)))))",
         {{"value",
-          ctx.storage.cpp_types.add(
-              "Value", {ctx.storage.cpp_types.dependency("Value", "Project/Value.h")})}})};
+          ctx.cpp_types.add("Value", {ctx.cpp_types.dependency("Value", "Project/Value.h")})}})};
 
     auto const files{render_test_manifest(ctx, manifest)};
 
@@ -141,7 +139,7 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
 class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(
         ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
     EXPECT_THROW(static_cast<void>(lower_test_manifest(ctx, manifest)), std::invalid_argument);
@@ -165,7 +163,7 @@ INSTANTIATE_TEST_SUITE_P(
                     "(record Record (member values float :count 0))"));
 
 TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema records :header "Records.h"
         (record Flags :layout packed (member active bool :bits 1) (projections (cpp)))
@@ -180,7 +178,7 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
 }
 
 TEST(RecordLowering, GeneratesSettingsMemberNames) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
           (record Config :generate-member-names true
@@ -199,7 +197,7 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
 
 TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     auto const render{[](std::string_view const options) {
-        CompilerTestContext ctx;
+        Compiler ctx;
         auto const manifest{parse_test_manifest(
             ctx,
             std::format(R"((schema records :header "Records.h" :namespace example
@@ -222,7 +220,7 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     EXPECT_THROW(
         {
             auto const manifest{parse_test_manifest(
@@ -260,7 +258,7 @@ INSTANTIATE_TEST_SUITE_P(
             (projections (cpp) (s7 :tag config))))"));
 
 TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto record = [&](std::string_view members) {
         return parse_test_manifest(
             ctx,
@@ -274,7 +272,7 @@ TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
 }
 
 TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
             (record Sample (member position Position)
@@ -288,7 +286,7 @@ TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
 }
 
 TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
             (record First (member next (type-ref Second :suffix "*"))
@@ -302,7 +300,7 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
 }
 
 TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     std::array<std::string_view, 2> declarations{
         R"((struct A
             (member others array (type-ref B :suffix "*"))))",
@@ -331,7 +329,7 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
 }
 
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     std::string source{
         R"((schema kinds :header "Kinds.h" :source "Kinds.cpp" :header-include "Kinds.h"
         (record Uses (projections (cpp)) )"};

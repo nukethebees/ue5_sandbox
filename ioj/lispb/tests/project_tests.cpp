@@ -2,7 +2,6 @@
 
 #include <lispb/compiled_target.h>
 #include <lispb/compiler.h>
-#include <lispb/compiler_storage.h>
 #include <lispb/output.h>
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
@@ -25,8 +24,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     (projections (cpp)))))");
 
     Compiler compiler;
-    auto& storage{compiler.storage()};
-    auto const project{load_project(storage.syntax, files.path("project.lispb"))};
+    auto const project{load_project(compiler.syntax, files.path("project.lispb"))};
     auto const target{*project.find_module("test")};
     auto const compile_text{[&] {
         auto const& output{compiler.compile(project, target).compilation};
@@ -41,8 +39,8 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_EQ(compile_text(), changed);
     EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
 
-    static_cast<void>(storage.sources.overlay(files.path("values.lispb"),
-                                              R"((schema values :header "Values.h" (record Unsaved
+    static_cast<void>(compiler.sources.overlay(files.path("values.lispb"),
+                                               R"((schema values :header "Values.h" (record Unsaved
     (projections (cpp)))))"));
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
     EXPECT_EQ(project.module_name(target), "test");
@@ -64,7 +62,7 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     )");
 
     Compiler compiler;
-    auto project{load_project(compiler.storage().syntax, files.path("project.lispb"))};
+    auto project{load_project(compiler.syntax, files.path("project.lispb"))};
     auto const target{*project.find_module("mixed")};
     EXPECT_THROW(compiler.lower(), std::logic_error);
     auto& output{compiler.analyze(project, target)};

@@ -1,8 +1,9 @@
 #pragma once
 
-#include "compiler_test_context.h"
-
+#include <lispb/compiler.h>
+#include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_renderer.h>
+#include <lispb/cpp/cpp_types.h>
 
 #include <gtest/gtest.h>
 
@@ -21,8 +22,8 @@ class CppIrTest : public testing::Test {
         EXPECT_EQ(renderer_.render(value), expected);
     }
 
-    CompilerTestContext ctx_;
-    CppIR& ir_{ctx_.ir};
+    Compiler compiler_;
+    CppIR& ir_{compiler_.ir};
     CppTypes& types_{ir_.types};
     CppRenderer renderer_{ir_};
 };

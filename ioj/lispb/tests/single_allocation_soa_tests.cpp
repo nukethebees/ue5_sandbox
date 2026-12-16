@@ -1,8 +1,7 @@
-#include "compiler_test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -19,7 +18,7 @@
 #include <string_view>
 
 namespace single_allocation_tests {
-using lispb::cpp::CompilerTestContext;
+using lispb::Compiler;
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 
@@ -34,7 +33,7 @@ auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std:
 }
 
 TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
         (schema native :header "Native.h" :namespace example
           (struct WorldAABBs (member xs array float))
@@ -69,7 +68,7 @@ auto schemas() -> std::string {
 }
 
 auto render(std::string_view declarations) -> std::string {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(
         ctx,
         parse_test_manifest(ctx,
@@ -118,7 +117,7 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
 }
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema test :header "Test.h"
           (struct Rows
@@ -227,7 +226,7 @@ TEST(SingleAllocationSoa, AllowsNonconflictingOwnerAndMemberNames) {
 class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const*> {};
 
 TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, std::string{R"(
         (schema owner :header "Owner.h" :namespace example
           (struct Rows (member values array float)))
@@ -257,7 +256,7 @@ TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
 }
 
 TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
         (schema api :header "Api.h" :source "Api.cpp"
           (struct LogicalRows

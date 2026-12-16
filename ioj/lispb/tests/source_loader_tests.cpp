@@ -3,6 +3,7 @@
 #include "text_expectations.h"
 
 #include <lispb/compilation.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
@@ -94,7 +95,7 @@ class TemporaryManifest {
         std::filesystem::create_directories((directory_ / name).parent_path());
         std::ofstream output{directory_ / name};
         output << content;
-        ctx.storage.sources.refresh();
+        ctx.sources.refresh();
     }
 
     auto path(std::string const& name) const -> std::filesystem::path { return directory_ / name; }
@@ -106,7 +107,7 @@ class TemporaryManifest {
 
     auto load() const -> Manifest {
         std::filesystem::path const modules[]{path("modules.lispb")};
-        return load_sources(ctx.storage, path("types.lispb"), modules);
+        return load_sources(ctx, path("types.lispb"), modules);
     }
     auto render(Manifest manifest) const -> std::vector<GeneratedFile> {
         return render_test_manifest(ctx, std::move(manifest));
@@ -115,15 +116,15 @@ class TemporaryManifest {
         auto manifest{load()};
         return lispb::schema::resolve_type_graph(manifest);
     }
-    auto store() const -> Declarations& { return ctx.storage.declarations; }
+    auto store() const -> Declarations& { return ctx.declarations; }
 
-    auto text(lispb::StringId id) const -> std::string_view { return ctx.storage.strings.view(id); }
+    auto text(lispb::StringId id) const -> std::string_view { return ctx.strings.view(id); }
     auto text(std::string_view value) const -> std::string_view { return value; }
     template <typename Id>
     auto text(std::optional<Id> id) const -> std::optional<std::string_view> {
         return id.transform([&](auto value) { return text(value); });
     }
-    mutable CompilerTestContext ctx;
+    mutable Compiler ctx;
   private:
     std::filesystem::path directory_;
 };
@@ -248,7 +249,7 @@ struct InvalidSourceCase {
 class SourceLoaderInvalidRecord : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
     EXPECT_THROW(lower_test_manifest(ctx, parse_test_manifest(ctx, source)), std::exception);
 }
@@ -473,7 +474,7 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteD
 class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
     EXPECT_THROW(parse_test_manifest(ctx, source), lispb::SourceError);
 }
@@ -688,7 +689,7 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     files_.write("types.lispb", R"(
       (type signed_byte :spelling "int8" (integer :signed true :bit-width 8))
       (type real :spelling "double" (floating-point :format ieee754-binary64)))");
-    auto const registry{load_type_registry(files_.ctx.storage, files_.path("types.lispb"))};
+    auto const registry{load_type_registry(files_.ctx, files_.path("types.lispb"))};
     ASSERT_EQ(registry.sources.size(), 1);
     auto manifest{files_.load()};
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
@@ -728,11 +729,10 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
                 .integer_scalars.maximum_value[graph.definitions().integer_scalars.index(*scalar)],
             PackedIntegerValue{127});
     }
-    auto const registry_input{load_type_registry(files_.ctx.storage, files_.path("types.lispb"))};
+    auto const registry_input{load_type_registry(files_.ctx, files_.path("types.lispb"))};
     ASSERT_EQ(registry_input.sources.size(), 1u);
-    EXPECT_EQ(
-        std::filesystem::path{files_.ctx.storage.sources.path(registry_input.sources.front())},
-        std::filesystem::weakly_canonical(files_.path("types.lispb")));
+    EXPECT_EQ(std::filesystem::path{files_.ctx.sources.path(registry_input.sources.front())},
+              std::filesystem::weakly_canonical(files_.path("types.lispb")));
 }
 
 TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
@@ -965,7 +965,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto manifest{files_.load()};
 
     ASSERT_EQ(manifest.types.entries.size(), 1);
-    EXPECT_EQ(files_.text(files_.ctx.storage.cpp_types.spelling(
+    EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
                   manifest.types.registered
                       .cpp_type[manifest.types.registered.index(*manifest.types.find("handle"))])),
               "FHandle");
@@ -973,7 +973,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto const& schema{schema_at(manifest, 0)};
     auto const& member{store.items(store.soas.members[schema])[0]};
     auto const member_row{soa_members.index(member)};
-    EXPECT_EQ(files_.text(files_.ctx.storage.cpp_types.spelling(
+    EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
                   resolve_type(soa_members.type[member_row], manifest.types))),
               "FHandle");
     ASSERT_TRUE(soa_members.relationship[member_row].has_value());

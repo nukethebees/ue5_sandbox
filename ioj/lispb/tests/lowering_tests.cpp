@@ -1,8 +1,7 @@
-#include "compiler_test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/generated_file.h>
 #include <lispb/schema/declarations/manifest.h>
@@ -25,7 +24,7 @@ namespace {
 TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
     for (auto const length : {254, 255, 65534, 65535}) {
         SCOPED_TRACE(length);
-        CompilerTestContext ctx;
+        Compiler ctx;
         auto const source{
             std::format("(schema test :header \"Test.h\" (enum State :native-api true "
                         ":helpers (to-serialized-string) (value Only :serialized-name \"{}\") "
@@ -42,8 +41,8 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 }
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
-    CompilerTestContext ctx;
-    auto& types{ctx.storage.cpp_types};
+    Compiler ctx;
+    auto& types{ctx.cpp_types};
     auto const native_uint8{
         types.add("std::uint8_t", {types.dependency("std::uint8_t", "cstdint")})};
     auto const manifest{parse_test_manifest(ctx,
@@ -84,7 +83,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
         {"cycle-previous", "auto cycle_previous("},
     };
     for (auto const& [helper, spelling] : selections) {
-        CompilerTestContext selected_ctx;
+        Compiler selected_ctx;
         auto const source{std::format(R"(
           (schema selected :header Selected.h
             (enum State :native-api true :enum-array true :helpers ({})
@@ -110,7 +109,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
 TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
     for (auto const enabled : {false, true}) {
         SCOPED_TRACE(enabled);
-        CompilerTestContext ctx;
+        Compiler ctx;
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
           (schema states :header States.h :namespace example
@@ -126,7 +125,7 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 }
 
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema states :header States.h
         (enum State std::uint8_t :native-api true :helpers (formatter)
@@ -141,7 +140,7 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
 }
 
 TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema native_enum :header NativeEnum.h :namespace fixture
         (enum SignedState :bit-width 12 :signed true :native-api true
@@ -160,7 +159,7 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
 }
 
 TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema states :header States.h :source States.cpp
         (enum EState :bit-width 12 :signed false
@@ -178,7 +177,7 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
 }
 
 TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24 (projections (cpp)))
@@ -193,7 +192,7 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
 }
 
 TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema states :header States.h :source States.cpp :namespace project::states
         (enum EState int (value Ready) (projections (cpp)))))"))};
@@ -206,7 +205,7 @@ TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
 }
 
 TEST(Lowering, EmitsCountsForEnumArrays) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema modes :header Modes.h :source Modes.cpp
         (enum EMode uint8 :enum-array true (value First) (value Second) (projections (cpp)))))"))};
@@ -221,7 +220,7 @@ TEST(Lowering, EmitsCountsForEnumArrays) {
 }
 
 TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema states :header States.h :namespace project::states
         (enum EState int :enum-array true (value Ready) (projections (cpp)))))"))};
@@ -234,7 +233,7 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
 }
 
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
-    CompilerTestContext ctx;
+    Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
 (schema preferences :namespace game :header "Preferences.h"
   (record VideoSettings (member vsync bool) (member frame_limit float) (projections (cpp)))

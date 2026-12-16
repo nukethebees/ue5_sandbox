@@ -2,7 +2,7 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler_storage.h>
+#include <lispb/compiler.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_file_flags.h>
 #include <lispb/cpp/cpp_files.h>
@@ -582,7 +582,7 @@ class NamespaceRendering : public testing::TestWithParam<NamespaceCase> {};
 TEST_P(NamespaceRendering, ShortensOnlyVisibleNamespaceComponents) {
     auto const& test{GetParam()};
     for (auto const nested : {false, true}) {
-        CompilerTestContext ctx;
+        Compiler ctx;
         auto& ir{ctx.ir};
         auto& types{ir.types};
         NodeListBuilder members{ir};

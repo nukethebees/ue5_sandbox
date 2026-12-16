@@ -2,7 +2,6 @@
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler_storage.h>
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_files.h>
 #include <lispb/cpp/cpp_ir.h>
