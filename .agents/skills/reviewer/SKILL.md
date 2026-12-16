@@ -75,4 +75,6 @@ When asked to implement an agreed change:
 - Make only the agreed changes.
 - Avoid incidental refactoring.
 - Follow the repository's commit conventions.
+- Report the implementation diff using the three
+  line-count categories in AGENTS.md.
 - Return to collaborative review mode afterwards.

@@ -13,6 +13,8 @@ Keep assignments self-contained. Use a fresh worker context when supported, send
 
 Accumulate edits across the requested batch. If the maintainer is still queuing tasks or explicitly holds verification, wait for their release. Once all editing workers are finished, run any required configuration and generation, review the full resulting diff for correctness, consistency, simplicity and architectural compliance, then format, build and run the affected tests together. Temporary compilation failures during editing are acceptable. Only you run these shared operations or mutate Git. Batch diagnostics by file owner, give each relevant worker its corrections, join them all again and repeat the affected checks until complete. Leave changes unstaged unless the maintainer requests staging or commits.
 
+Report the combined batch diff using the three line-count categories in AGENTS.md.
+
 ## Context persistence
 
 Once explicitly activated, orchestration remains active

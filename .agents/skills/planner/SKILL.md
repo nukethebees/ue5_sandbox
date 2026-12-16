@@ -25,7 +25,7 @@ Every plan must specify:
 3. Files affected and proposed changes.
 4. Ordered, individually verifiable implementation steps.
 5. Every proposed new test, its purpose, plausible failure mode and estimated value.
-6. Validation procedure.
+6. Validation procedure, including the final line counts specified in AGENTS.md.
 7. Commit boundaries.
 
 Only propose high-value tests. Adding no tests is acceptable.

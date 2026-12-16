@@ -102,6 +102,7 @@ can be reviewed independently.
 ### 7. Validation
 
 - Review the resulting diff against dev.
+- Report that diff using the three line-count categories in AGENTS.md.
 - Verify that dev is an ancestor of experimental.
 - Build the affected targets.
 - Run the relevant tests.
