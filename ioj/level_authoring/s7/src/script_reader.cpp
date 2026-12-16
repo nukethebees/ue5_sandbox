@@ -13,7 +13,6 @@
 #include <ioj/settings/settings_values_writer.h>
 
 #include <algorithm>
-#include <concepts>
 #include <format>
 #include <initializer_list>
 #include <set>
@@ -116,34 +115,37 @@ auto with_source_path(Result result, std::filesystem::path const& path) -> Resul
 }
 
 template <typename Definition, typename Decode>
-auto read_entry(s7::Interpreter& interpreter,
+void read_entry(DefinitionStorage<Definition>& storage,
+                s7::S7Sources& sources,
+                s7::Interpreter& interpreter,
                 std::filesystem::path const& root,
                 s7::ReadResult<std::string> const& path,
                 char const* export_name,
-                Decode decode) -> DefinitionEntry<Definition> {
+                Decode decode) {
+    auto source{s7::S7FileIndex::Invalid};
     if (!path) {
-        return {.definition =
-                    ioj::err<DefinitionReadResult<Definition>>(detail::diagnostics(path.error()))};
+        storage.append(source, std::unexpected{detail::diagnostics(path.error())});
+        return;
     }
     auto const relative{std::filesystem::path{std::u8string{path->begin(), path->end()}}};
     if (relative.empty() || relative.has_root_path() ||
         std::ranges::any_of(relative, [](auto const& part) { return part == ".."; })) {
-        return {.definition = ioj::err<DefinitionReadResult<Definition>>(std::initializer_list{
-                    Diagnostic{DiagnosticCode::InvalidType,
-                               "path",
-                               "Definition paths must be relative to the root directory"}})};
+        storage.append(source,
+                       std::unexpected{Diagnostics{
+                           Diagnostic{DiagnosticCode::InvalidType,
+                                      "path",
+                                      "Definition paths must be relative to the root directory"}}});
+        return;
     }
-    auto file{root / relative};
-    std::string source;
-    auto result{interpreter
-                    .import_ast(ioj::path_to_utf8(root),
-                                *path,
-                                export_name,
-                                std::same_as<Definition, LevelDefinition> ? &source : nullptr)
-                    .transform_error(detail::diagnostics)
-                    .and_then(decode)};
-    auto definition{with_source_path(std::move(result), file)};
-    return {std::move(file), std::move(definition), std::move(source)};
+
+    auto result{
+        interpreter.import_ast(sources, ioj::path_to_utf8(root), *path, export_name, &source)
+            .transform_error(detail::diagnostics)
+            .and_then(decode)};
+    storage.append(source,
+                   with_source_path(std::move(result),
+                                    source == s7::S7FileIndex::Invalid ? root / relative
+                                                                       : sources.path(source)));
 }
 
 }
@@ -155,7 +157,8 @@ auto DefinitionReader::for_level(std::filesystem::path const& file) -> Definitio
     return DefinitionReader{std::filesystem::absolute(file).parent_path().parent_path()};
 }
 
-auto DefinitionReader::read_root_file(std::filesystem::path const& path) const
+auto DefinitionReader::read_root_file(s7::S7Sources& sources,
+                                      std::filesystem::path const& path) const
     -> CatalogReadResult {
     auto const full_path{std::filesystem::absolute(path)};
     auto const root{full_path.parent_path()};
@@ -165,7 +168,8 @@ auto DefinitionReader::read_root_file(std::filesystem::path const& path) const
             script_library_root_,
             [&](s7::Interpreter& interpreter) -> CatalogReadResult {
                 auto paths{interpreter
-                               .import_ast(ioj::path_to_utf8(root),
+                               .import_ast(sources,
+                                           ioj::path_to_utf8(root),
                                            ioj::path_to_utf8(full_path.filename()),
                                            "catalog")
                                .and_then([](s7::Ast const& ast) {
@@ -176,21 +180,27 @@ auto DefinitionReader::read_root_file(std::filesystem::path const& path) const
                     return ioj::err<CatalogReadResult>(
                         detail::diagnostics(std::move(paths.error())));
                 }
-                std::vector<DefinitionEntry<LevelDefinition>> levels;
-                std::vector<DefinitionEntry<CampaignDefinition>> campaigns;
+                DefinitionStorage<LevelDefinition> levels;
+                DefinitionStorage<CampaignDefinition> campaigns;
                 for (auto const& path : paths->levels) {
-                    levels.push_back(read_entry<LevelDefinition>(
-                        interpreter, root, path, "level-definition", [](s7::Ast const& ast) {
-                            return parse_level(ast, ast.root);
-                        }));
+                    read_entry(levels,
+                               sources,
+                               interpreter,
+                               root,
+                               path,
+                               "level-definition",
+                               [](s7::Ast const& ast) { return parse_level(ast, ast.root); });
                 }
                 for (auto const& path : paths->campaigns) {
-                    campaigns.push_back(read_entry<CampaignDefinition>(
-                        interpreter, root, path, "campaign", [](s7::Ast const& ast) {
-                            return parse_campaign(ast, ast.root);
-                        }));
+                    read_entry(campaigns,
+                               sources,
+                               interpreter,
+                               root,
+                               path,
+                               "campaign",
+                               [](s7::Ast const& ast) { return parse_campaign(ast, ast.root); });
                 }
-                return ioj::ok<CatalogReadResult>(std::move(levels), std::move(campaigns));
+                return ioj::ok<CatalogReadResult>(sources, std::move(levels), std::move(campaigns));
             }),
         full_path);
 }
@@ -208,6 +218,16 @@ auto DefinitionReader::read_script_file(std::filesystem::path const& path,
                                         char const* export_name,
                                         s7::ModuleInput* module) const
     -> std::expected<s7::Ast, Diagnostics> {
+    s7::S7Sources sources;
+    return read_script_file(sources, path, export_name, module);
+}
+
+auto DefinitionReader::read_script_file(s7::S7Sources& sources,
+                                        std::filesystem::path const& path,
+                                        char const* export_name,
+                                        s7::ModuleInput* module,
+                                        s7::S7FileIndex* source) const
+    -> std::expected<s7::Ast, Diagnostics> {
     auto const file{std::filesystem::absolute(path)};
     auto const directory{file.parent_path()};
     return with_source_path(with_interpreter(
@@ -215,9 +235,11 @@ auto DefinitionReader::read_script_file(std::filesystem::path const& path,
                                 script_library_root_,
                                 [&](s7::Interpreter& interpreter) {
                                     return interpreter
-                                        .import_ast(ioj::path_to_utf8(directory),
+                                        .import_ast(sources,
+                                                    ioj::path_to_utf8(directory),
                                                     ioj::path_to_utf8(file.filename()),
-                                                    export_name)
+                                                    export_name,
+                                                    source)
                                         .transform_error(detail::diagnostics);
                                 },
                                 module),
@@ -225,10 +247,18 @@ auto DefinitionReader::read_script_file(std::filesystem::path const& path,
 }
 auto DefinitionReader::read_level_file(std::filesystem::path const& path,
                                        s7::ModuleInput* module) const -> LevelDefinitionReadResult {
+    s7::S7Sources sources;
+    auto source{s7::S7FileIndex::Invalid};
+    return read_level_file(sources, path, source, module);
+}
+
+auto DefinitionReader::read_level_file(s7::S7Sources& sources,
+                                       std::filesystem::path const& path,
+                                       s7::S7FileIndex& source,
+                                       s7::ModuleInput* module) const -> LevelDefinitionReadResult {
     return with_source_path(
-        read_script_file(path, "level-definition", module).and_then([&](s7::Ast const& ast) {
-            return parse_level(ast, ast.root);
-        }),
+        read_script_file(sources, path, "level-definition", module, &source)
+            .and_then([&](s7::Ast const& ast) { return parse_level(ast, ast.root); }),
         path);
 }
 }

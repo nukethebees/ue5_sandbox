@@ -1,18 +1,16 @@
 #pragma once
-#include <ioj/levels/diagnostics.h>
+#include <ioj/s7/sources.h>
 
-#include <expected>
-#include <filesystem>
-#include <string>
+#include <cstdint>
 
 namespace ioj::levels::authoring {
-template <typename Definition>
-using DefinitionReadResult = std::expected<Definition, Diagnostics>;
+enum class DefinitionEntryKind : std::uint8_t { Success, Failure };
 
-template <typename Definition>
 struct DefinitionEntry {
-    std::filesystem::path source_path{};
-    DefinitionReadResult<Definition> definition;
-    std::string source_text{};
+    [[nodiscard]] auto succeeded() const -> bool { return kind == DefinitionEntryKind::Success; }
+
+    s7::S7FileIndex source{s7::S7FileIndex::Invalid};
+    DefinitionEntryKind kind{DefinitionEntryKind::Failure};
+    std::uint32_t index{};
 };
 }

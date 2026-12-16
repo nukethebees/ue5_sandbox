@@ -1,6 +1,5 @@
 #include <ioj/bridge/level_catalog.h>
 
-#include <ioj/files.h>
 #include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/levels/level_definition.h>
@@ -18,18 +17,17 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         rows.error += error;
     };
     auto const progress{profiles::summarize_all_level_progress(records)};
-    rows.levels.reserve(catalog.levels.size());
-    for (auto const& entry : catalog.levels) {
+    rows.levels.reserve(catalog.levels.entries.size());
+    for (auto const& entry : catalog.levels.entries) {
         auto& row{rows.levels.emplace_back()};
-        row.path = path_to_utf8(entry.source_path);
-        row.script = entry.source_text;
-        if (!entry.definition) {
-            row.error = levels::format_diagnostics(entry.definition.error());
+        row.source = entry.source;
+        if (!entry.succeeded()) {
+            row.error = levels::format_diagnostics(catalog.levels.diagnostics[entry.index]);
             append_error(row.error);
             continue;
         }
 
-        auto const& definition{*entry.definition};
+        auto const& definition{catalog.levels.definitions[entry.index]};
         row.metadata = definition.metadata();
         row.category = levels::authoring::catalog_category(definition);
         row.team_count = levels::participating_team_count(definition);
@@ -42,11 +40,11 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         row.prerequisites = profiles::evaluate_unlock(definition.unlock_level_ids(), progress);
         row.unlocked = row.prerequisites.unlocked(unlock_all);
     }
-    for (auto const& entry : catalog.campaigns) {
-        if (entry.definition) {
-            rows.campaigns.push_back(*entry.definition);
+    for (auto const& entry : catalog.campaigns.entries) {
+        if (entry.succeeded()) {
+            rows.campaigns.push_back(catalog.campaigns.definitions[entry.index]);
         } else {
-            append_error(levels::format_diagnostics(entry.definition.error()));
+            append_error(levels::format_diagnostics(catalog.campaigns.diagnostics[entry.index]));
         }
     }
     return rows;

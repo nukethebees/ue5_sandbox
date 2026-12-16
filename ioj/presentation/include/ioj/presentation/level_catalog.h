@@ -6,6 +6,7 @@
 #include <ioj/profiles/completion_indicator_state.h>
 #include <ioj/profiles/level_progress_summary.h>
 #include <ioj/profiles/unlock_status.h>
+#include <ioj/s7/sources.h>
 
 #include <optional>
 #include <string>
@@ -18,8 +19,7 @@ namespace ioj::presentation {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct LevelListing {
-    std::string path;
-    std::string script;
+    s7::S7FileIndex source{s7::S7FileIndex::Invalid};
     std::string error;
     std::optional<levels::LevelMetadata> metadata;
     levels::authoring::LevelCatalogCategory category{};
