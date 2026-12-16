@@ -15,7 +15,8 @@ enum class InitializerKind : std::uint8_t {
     float64,
     boolean,
     string,
-    target
+    target,
+    type_default
 };
 
 struct SchemaInitializer {

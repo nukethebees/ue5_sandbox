@@ -36,9 +36,9 @@ struct ChildOccurrences {
     Column<std::optional<std::uint32_t>> bits;
     Column<std::optional<EnumAccessorKey>> enum_accessor;
     Column<std::optional<SemanticRelationId>> relationship;
-    Column<std::optional<SchemaInitializer>> initializer;
+    Column<SchemaInitializer> initializer;
     Column<S7FieldOptions> s7;
-    Column<std::optional<PackedIntegerValue>> default_value;
+    Column<std::optional<PackedIntegerValue>> packed_default;
 };
 
 }

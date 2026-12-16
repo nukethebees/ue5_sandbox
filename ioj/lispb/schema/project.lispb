@@ -159,7 +159,8 @@
       (constraint_policy "constraint-policy" (schema_record_properties))
       (count "count" (schema_enum_properties schema_record_member_properties))
       (custom_row "custom-row" (schema_control_properties))
-      (default_ "default" (schema_parameter_properties schema_record_member_properties))
+      (default_ "default"
+        (schema_parameter_properties schema_record_member_properties schema_type_s7_properties))
       (definition_in_source "definition-in-source" (schema_function_properties))
       (definitions_in_source "definitions-in-source" (schema_facade_properties))
       (dependencies "dependencies" (schema_function_properties))
@@ -191,7 +192,6 @@
         (schema_schema_module_properties schema_settings_module_properties))
       (helpers "helpers" (schema_enum_properties))
       (operators "operators" (schema_integer_scalar_properties))
-      (initializer "initializer" (schema_record_member_properties))
       (inline_ "inline" (schema_function_properties))
       (inline_members "inline-members" (schema_record_member_properties))
       (invalid_value "invalid-value" (schema_record_properties))
@@ -221,12 +221,8 @@
       (positive "positive" (schema_record_member_properties))
       (prelude "prelude" (schema_schema_module_properties schema_settings_module_properties))
       (epilogue "epilogue" (schema_schema_module_properties))
-      (required "required" (schema_record_member_properties))
       (requires_ "requires" (schema_function_properties))
       (s7_constructors "s7-constructors" (schema_schema_module_properties))
-      (s7_default "s7-default" (schema_record_member_properties))
-      (s7_exclude "s7-exclude" (schema_record_member_properties))
-      (s7_name "s7-name" (schema_record_member_properties))
       (sentinel "sentinel" (schema_enumerator_properties schema_integer_code_properties))
       (serialized_name "serialized-name" (schema_enumerator_properties))
       (source "source"
@@ -294,8 +290,12 @@
         (schema_enum_declarations schema_record_declarations schema_tagged_union_declarations
           schema_integer_scalar_declarations schema_enum_array_declarations))
       (cpp "cpp" (schema_projections_declarations))
-      (s7 "s7" (schema_projections_declarations))
-      (constructor "constructor" (schema_s7_projection_properties))
+      (s7 "s7"
+        (schema_projections_declarations schema_member_declarations
+          schema_type_definition_declarations))
+      (exclude "exclude" (schema_member_s7_properties))
+      (all "all" ())
+      (constructor "constructor" (schema_s7_projection_properties schema_record_declarations))
       (positional "positional" (schema_s7_projection_properties))
       (writer "writer" (schema_s7_projection_properties schema_s7_array_properties))
       (reader_includes "reader-includes" (schema_s7_projection_properties))

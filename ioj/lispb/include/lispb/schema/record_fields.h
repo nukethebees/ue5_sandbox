@@ -3,11 +3,13 @@
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/schema_initializer.h>
 
 #include <vector>
 
 namespace lispb {
 struct RecordGroup;
+struct TypeRegistry;
 }
 
 namespace lispb::schema {
@@ -20,6 +22,16 @@ struct RecordFieldPath {
     lispb::ChildOccurrenceId member;
     lispb::ModuleHandle module;
 };
+
+struct RecordArgument : RecordFieldPath {
+    SchemaInitializer default_value;
+    bool required{};
+};
+
+auto resolve_record_arguments(TypeGraph const& graph,
+                              TypeRegistry const& types,
+                              ModuleHandle module,
+                              DeclarationHandle record) -> std::vector<RecordArgument>;
 
 auto record_fields(TypeGraph const& graph,
                    lispb::ModuleHandle module,

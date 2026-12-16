@@ -21,7 +21,7 @@ auto ChildOccurrences::append() -> ChildOccurrenceId {
     relationship.push_back({});
     initializer.push_back({});
     s7.push_back({});
-    default_value.push_back({});
+    packed_default.push_back({});
     return ChildOccurrenceId{index + 1};
 }
 void ChildOccurrences::clear() {
@@ -35,7 +35,7 @@ void ChildOccurrences::clear() {
     relationship.clear();
     initializer.clear();
     s7.clear();
-    default_value.clear();
+    packed_default.clear();
 }
 
 }

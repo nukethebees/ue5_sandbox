@@ -14,6 +14,7 @@ auto RegisteredTypes::append(cpp::CppTypeId const type, ExternalScalarId const s
     auto const id{RegisteredTypeId{static_cast<std::uint32_t>(cpp_type.size()) + 1}};
     cpp_type.push_back(type);
     semantics.push_back(scalar);
+    s7_defaults.emplace_back();
     return id;
 }
 auto RegisteredTypes::index(RegisteredTypeId const id) const -> std::uint32_t {
@@ -23,6 +24,7 @@ auto RegisteredTypes::index(RegisteredTypeId const id) const -> std::uint32_t {
 void RegisteredTypes::clear() {
     cpp_type.clear();
     semantics.clear();
+    s7_defaults.clear();
     integer_signedness.clear();
     integer_minimums.clear();
     integer_maximums.clear();

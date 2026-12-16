@@ -54,6 +54,7 @@
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/integer_scalar_types.h>
+#include <lispb/schema/record_fields.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
@@ -762,7 +763,7 @@ class TypeGraphBuilder {
                     values.relationship[row] =
                         relationship(authored.relationship[child], module_id, "Child occurrence");
                     values.bits[row] = authored.bits[child];
-                    values.default_value[row] = authored.default_value[child];
+                    values.default_value[row] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
                 auto set_layout = [&](auto& types, auto const& schemas, TypeDefinitionId const id) {
@@ -803,6 +804,10 @@ class TypeGraphBuilder {
                 }
                 auto const id{definitions.records.append()};
                 definitions.records.set_members(id, resolved_children);
+                if (store_.records.s7_projection[source]) {
+                    definitions.records.arguments[id] =
+                        resolve_record_arguments(graph_, manifest_.types, module_id, source);
+                }
                 set_layout(definitions.records, store_.records, id);
                 auto const row{definitions.records.index(id)};
                 definitions.records.invalid_raw_value[row] = store_.records.invalid_value[source];

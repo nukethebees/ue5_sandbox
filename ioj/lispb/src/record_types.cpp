@@ -7,6 +7,7 @@ namespace lispb::schema {
 auto RecordTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(members.size())};
     members.push_back({});
+    arguments.emplace_back();
     layout.push_back(lispb::LanguageKeyword::native);
     bits.emplace_back();
     storage_type.emplace_back();

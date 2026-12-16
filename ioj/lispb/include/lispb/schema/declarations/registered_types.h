@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/external_scalar_id.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
+#include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
 
 #include <cstdint>
@@ -40,6 +41,7 @@ class RegisteredTypes {
     Declarations& declarations;
     std::vector<cpp::CppTypeId> cpp_type;
     std::vector<ExternalScalarId> semantics;
+    std::vector<SchemaInitializer> s7_defaults;
     std::vector<std::uint8_t> integer_signedness;
     std::vector<PackedIntegerValue> integer_minimums;
     std::vector<PackedIntegerValue> integer_maximums;

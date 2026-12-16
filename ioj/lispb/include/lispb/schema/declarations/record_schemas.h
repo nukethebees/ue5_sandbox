@@ -19,6 +19,11 @@ struct RecordGroup {
     SchemaRange<StringId> members;
 };
 
+struct RecordConstructor {
+    bool all{};
+    SchemaRange<StringId> arguments;
+};
+
 struct RecordSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::record>;
     template <typename T>
@@ -30,6 +35,7 @@ struct RecordSchemas {
 
     Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;
+    Column<std::optional<RecordConstructor>> constructor;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::optional<lispb::LanguageKeyword>> bit_order;

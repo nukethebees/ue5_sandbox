@@ -956,12 +956,6 @@ class Validator {
             require_qualified_identifier(*records.constraint_policy[record],
                                          "Record constraint policy");
         }
-        for (auto const id : declarations_.items(records.members[record])) {
-            auto const member{id};
-            if (members.s7[member].flags.has_name()) {
-                require_non_blank_value(members.s7[member].name, "S7 member name");
-            }
-        }
         struct AccessorKey {
             auto operator<=>(AccessorKey const&) const = default;
 
@@ -1043,15 +1037,16 @@ class Validator {
         }
         for (auto const member : declarations_.items(records.members[record])) {
             auto const initializer{members.initializer[member]};
-            if (initializer) {
+            if (initializer.kind != InitializerKind::absent &&
+                initializer.kind != InitializerKind::type_default) {
                 validate_initializer(
-                    *initializer,
+                    initializer,
                     members.type[member],
                     std::format("{} member {}", record_context, text(members.name[member])));
             }
-            if (initializer && initializer->kind == InitializerKind::target &&
-                view(declarations_.initializers.texts[initializer->index])
-                        .find_first_of(";\r\n#") != std::string::npos) {
+            if (initializer.kind == InitializerKind::target &&
+                view(declarations_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
+                    std::string::npos) {
                 throw std::invalid_argument{
                     "Record initializer must be a brace initializer expression list"};
             }

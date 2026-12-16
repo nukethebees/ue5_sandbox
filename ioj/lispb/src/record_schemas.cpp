@@ -25,6 +25,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     name.push_back({});
     constraint_policy.push_back({});
     generate_member_names.push_back(false);
+    constructor.push_back({});
     s7_projection.push_back({});
     members.push_back({});
     groups.push_back({});
@@ -45,6 +46,7 @@ void RecordSchemas::clear() {
                                  name,
                                  constraint_policy,
                                  generate_member_names,
+                                 constructor,
                                  s7_projection,
                                  members,
                                  groups,

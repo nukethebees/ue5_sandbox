@@ -4,6 +4,7 @@
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -63,6 +64,79 @@ auto record_fields(TypeGraph const& graph,
     if (auto const duplicate{std::ranges::adjacent_find(names)}; duplicate != names.end()) {
         throw std::invalid_argument{std::format(
             "Record '{}' has ambiguous field '{}'", record_name, graph.strings().view(*duplicate))};
+    }
+    return result;
+}
+
+auto resolve_record_arguments(TypeGraph const& graph,
+                              TypeRegistry const& types,
+                              ModuleHandle module,
+                              DeclarationHandle record) -> std::vector<RecordArgument> {
+    auto const& store{graph.declarations()};
+    auto const& records{store.records};
+    auto const& members{store.child_occurrences};
+    auto const fields{record_fields(graph, module, record)};
+    auto const& policy{records.constructor[record]};
+    auto const positional{records.s7_projection[record]->positional != 0};
+    auto const arguments{store.items(policy ? policy->arguments : SchemaRange<StringId>{})};
+    auto const name{graph.strings().view(records.name[record])};
+    for (auto const argument : arguments) {
+        auto const found{std::ranges::find(
+            fields, argument, [&](auto path) { return members.name[path.member]; })};
+        if (found == fields.end() || members.s7[found->member].flags.exclude()) {
+            throw std::invalid_argument{std::format("Record '{}' has {} constructor argument '{}'",
+                                                    name,
+                                                    found == fields.end() ? "unknown" : "excluded",
+                                                    graph.strings().view(argument))};
+        }
+    }
+
+    std::vector<RecordArgument> result;
+    for (auto const path : fields) {
+        auto const member{path.member};
+        if (members.s7[member].flags.exclude()) {
+            if (records.layout[record] != LanguageKeyword::packed && !path.storage.value) {
+                // Direct fields retain their aggregate index even without a serialized slot.
+                result.push_back({path, {}, false});
+            }
+            continue;
+        }
+
+        auto const field{members.name[member]};
+        auto value{members.initializer[member]};
+        if (value.kind == InitializerKind::target) {
+            value = {};
+        } else if (value.kind == InitializerKind::type_default) {
+            auto const reference{members.type[member]};
+            auto const* logical{store.type_refs.logical(reference)};
+            auto const registered{logical ? types.find(logical->spelling) : std::nullopt};
+            if (registered && !store.type_refs.nested[reference] &&
+                !store.type_refs.suffix[reference].value) {
+                value = types.registered.s7_defaults[types.registered.index(*registered)];
+            }
+            if (value.kind == InitializerKind::type_default ||
+                value.kind == InitializerKind::absent) {
+                throw std::invalid_argument{
+                    std::format("Record '{}' field '{}' has no registered S7 default for '{}'",
+                                name,
+                                graph.strings().view(field),
+                                graph.strings().view(store.type_refs.name[reference]))};
+            }
+        }
+
+        auto const required{policy ? policy->all || std::ranges::contains(arguments, field)
+                                   : positional || value.kind == InitializerKind::absent};
+        if (!required && positional) {
+            throw std::invalid_argument{
+                std::format("Record '{}' positional constructor must require every field", name)};
+        }
+        if (!required && value.kind == InitializerKind::absent) {
+            throw std::invalid_argument{
+                std::format("Record '{}' optional field '{}' has no default",
+                            name,
+                            graph.strings().view(field))};
+        }
+        result.push_back({path, value, required});
     }
     return result;
 }

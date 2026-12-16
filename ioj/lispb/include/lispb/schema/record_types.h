@@ -3,6 +3,7 @@
 #include <lispb/indexed_column.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/record_fields.h>
 #include <lispb/schema/semantic_range.h>
 #include <lispb/schema/type_definition_id.h>
 
@@ -26,6 +27,7 @@ struct RecordTypes {
     IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> invalid_raw_value;
     IndexedColumn<lispb::LanguageKeyword, Index> bit_order;
+    IndexedColumn<std::vector<RecordArgument>, Index> arguments;
     IndexedColumn<SemanticRange, Index> members;
     std::vector<ChildOccurrenceId> members_values;
 };

@@ -63,7 +63,7 @@ class SchemaAnalyzer {
     auto analyze_type_ref(Declarations& declarations, lispb::FormId form) -> TypeRefId;
     auto analyze_initializer(Declarations& declarations,
                              lispb::Fields const& fields,
-                             lispb::LanguageKeyword key) -> std::optional<SchemaInitializer>;
+                             lispb::LanguageKeyword context) -> std::optional<SchemaInitializer>;
     auto analyze_parameter(Declarations& declarations, lispb::FormId form) -> ParameterId;
     auto analyze_function(Declarations& declarations, lispb::FormId form, bool soa_owner = false)
         -> FunctionSchemaId;
@@ -99,7 +99,10 @@ class SchemaAnalyzer {
                          lispb::FormId form,
                          DeclarationHandle storage,
                          std::optional<StringId> scope) -> SettingId;
-    auto analyze_record_member(Declarations& declarations, lispb::FormId form) -> ChildOccurrenceId;
+    auto analyze_record_member(Declarations& declarations,
+                               lispb::FormId form,
+                               bool packed,
+                               bool projected) -> ChildOccurrenceId;
     auto analyze_record(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_tagged_union(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_integer_scalar(Declarations& declarations, lispb::FormId form)
