@@ -482,9 +482,10 @@ auto SchemaAnalyzer::analyze_reserved(Declarations& declarations, lispb::FormId 
     return child;
 }
 
-auto SchemaAnalyzer::analyze_projections(Declarations& declarations, lispb::Fields const& owner)
-    -> std::optional<CppProjection> {
-    std::optional<CppProjection> result;
+auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
+                                         lispb::Fields const& owner,
+                                         LanguageKeyword kind) -> Projections {
+    Projections result;
     bool seen{};
     for (auto const form : owner.declarations()) {
         if (!syntax_.is_list(form) || syntax_.head_keyword(form) != LanguageKeyword::projections) {
@@ -498,16 +499,38 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations, lispb::Fiel
         Fields const projections{syntax_, form, LanguageKeyword::projections, 0};
         projections.validate(nullptr, is_schema_projections_declarations);
         for (auto const projection : projections.declarations()) {
-            if (result) {
+            if (syntax_.head_keyword(projection) == LanguageKeyword::s7) {
+                if (kind != LanguageKeyword::record) {
+                    syntax_.fail(projection, "S7 projection is not supported on this declaration");
+                }
+                if (result.s7) {
+                    syntax_.fail(projection, "only one S7 projection is permitted");
+                }
+
+                Fields const fields{syntax_, projection, LanguageKeyword::s7, 0};
+                fields.validate(is_schema_s7_projection_properties);
+                auto& s7{result.s7.emplace()};
+                s7.tag = syntax_.text_id(fields.required(P::tag), "S7 record tag");
+                s7.writer = boolean_or(fields, P::writer);
+                s7.positional = boolean_or(fields, P::positional);
+                s7.constructor = boolean_or(fields, P::constructor, true);
+                s7.reader_includes =
+                    declarations.range(text_id_list_or(fields, P::reader_includes));
+                s7.writer_includes =
+                    declarations.range(text_id_list_or(fields, P::writer_includes));
+                continue;
+            }
+
+            if (result.cpp) {
                 syntax_.fail(projection, "only one C++ projection is permitted");
             }
 
             Fields const cpp{syntax_, projection, LanguageKeyword::cpp, 0};
             cpp.validate(is_schema_cpp_projection_properties);
-            result.emplace();
+            result.cpp.emplace();
             if (auto const storage{cpp.optional(P::storage)}) {
                 if (syntax_.keyword(*storage) != LanguageKeyword::auto_) {
-                    result->storage = analyze_type_ref(declarations, *storage);
+                    result.cpp->storage = analyze_type_ref(declarations, *storage);
                 }
             }
         }
@@ -542,7 +565,8 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
          syntax_.head_keyword(syntax_.children(form)[2]) == LanguageKeyword::type_ref)};
     Fields const fields{syntax_, form, *syntax_.head_keyword(form), has_underlying_type ? 2U : 1U};
     fields.validate(is_schema_enum_properties, is_schema_enum_declarations);
-    auto const cpp_projection{analyze_projections(declarations, fields)};
+    auto const cpp_projection{
+        analyze_projections(declarations, fields, LanguageKeyword::enum_).cpp};
     for (auto const declaration : fields.declarations()) {
         if (syntax_.head_keyword(declaration) == LanguageKeyword::value) {
             Fields const value{syntax_, declaration, LanguageKeyword::value, 1};
@@ -603,7 +627,6 @@ auto SchemaAnalyzer::analyze_enum(Declarations& declarations,
                                              : schema::EnumSignedness::unsigned_;
     }
 
-    records.s7_tag[record_index] = optional_text_id(fields, P::s7_tag);
     records.enum_array[record_index] = boolean_or(fields, P::enum_array);
     records.native_api[record_index] = boolean_or(fields, P::native_api);
     records.helpers[record_index] = declarations.range(helpers);
@@ -1020,7 +1043,9 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     records.name[record_index] = syntax_.identifier(fields.positional(0), "record name");
     records.members[record_index] = declarations.range(members);
     records.groups[record_index] = declarations.range(groups);
-    records.cpp_projection[record_index] = analyze_projections(declarations, fields);
+    auto const projections{analyze_projections(declarations, fields, LanguageKeyword::record)};
+    records.cpp_projection[record_index] = projections.cpp;
+    records.s7_projection[record_index] = projections.s7;
     if (auto const layout{fields.optional(P::layout)}) {
         records.layout[record_index] = syntax_.keyword(*layout, "layout", is_schema_layout);
     }
@@ -1048,21 +1073,6 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
     records.comparison_noexcept[record_index] = boolean_or(fields, P::comparison_noexcept);
     records.constraint_policy[record_index] = optional_identifier(fields, P::constraint_policy);
     records.generate_member_names[record_index] = boolean_or(fields, P::generate_member_names);
-    records.generate_s7_writer[record_index] = boolean_or(fields, P::generate_s7_writer);
-    records.s7_writer_includes[record_index] =
-        declarations.range(text_id_list_or(fields, P::s7_writer_includes));
-    if (boolean_or(fields, P::generate_s7_reader)) {
-        records.s7_tag[record_index] = syntax_.text_id(fields.required(P::s7_tag), "S7 record tag");
-        records.s7_positional[record_index] = boolean_or(fields, P::s7_positional);
-        records.s7_constructor[record_index] = boolean_or(fields, P::s7_constructor, true);
-        records.s7_reader_includes[record_index] =
-            declarations.range(text_id_list_or(fields, P::s7_reader_includes));
-    } else if (fields.optional(P::s7_tag) || fields.optional(P::s7_reader_includes) ||
-               fields.optional(P::s7_positional) || fields.optional(P::s7_constructor) ||
-               records.generate_s7_writer[record_index] || fields.optional(P::s7_writer_includes)) {
-        syntax_.fail(form, "S7 reader options require generate-s7-reader true");
-    }
-
     records.functions[record_index] = declarations.range(functions);
     return record_id;
 }
@@ -1080,7 +1090,8 @@ auto SchemaAnalyzer::analyze_tagged_union(Declarations& declarations, FormId con
     auto& unions{declarations.tagged_unions};
     auto const id{unions.append()};
     unions.name[id] = syntax_.identifier(fields.positional(0), "tagged union name");
-    unions.cpp_projection[id] = analyze_projections(declarations, fields);
+    unions.cpp_projection[id] =
+        analyze_projections(declarations, fields, LanguageKeyword::tagged_union).cpp;
     unions.export_specifier[id] = analyze_export_specifier(fields);
     if (auto const bits{fields.optional(P::bits)}) {
         unions.bits[id] =
@@ -1234,7 +1245,8 @@ auto SchemaAnalyzer::analyze_integer_scalar(Declarations& declarations, lispb::F
     records.named_codes[record_index] = declarations.range(named_codes);
     records.operators[record_index] = declarations.range(operators);
     records.relationship[record_index] = relationship;
-    records.cpp_projection[record_index] = analyze_projections(declarations, fields);
+    records.cpp_projection[record_index] =
+        analyze_projections(declarations, fields, LanguageKeyword::integer_scalar).cpp;
     return record_id;
 }
 

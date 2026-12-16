@@ -40,7 +40,8 @@ static auto documentation_roots(schema::TypeGraph const& graph, std::span<String
         for (auto const type : graph.types()) {
             auto const record{graph.source_declaration(type)};
             if (record.value && record.kind() == lispb::LanguageKeyword::record &&
-                store.records.s7_tag[record] == root) {
+                store.records.s7_projection[record] &&
+                store.records.s7_projection[record]->tag == root) {
                 records.push_back(type);
             }
         }
@@ -65,7 +66,7 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
         auto const record{graph.source_declaration(type)};
 
         result += "\n## `";
-        result += strings.view(*store.records.s7_tag[record]);
+        result += strings.view(store.records.s7_projection[record]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
         for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
             auto const member{path.member};
@@ -81,13 +82,13 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
 
             auto const occurrence{graph.resolved(path.module, fields.type[member])};
             auto const member_type{graph.occurrences().type[occurrence]};
-            result += store.records.s7_positional[record] ? "| `" : "| `:";
+            result += store.records.s7_projection[record]->positional ? "| `" : "| `:";
             result += key + "` | `";
             result += strings.view(graph.name(member_type));
             result += "` |";
             auto const enumeration{graph.source_declaration(member_type)};
             if (enumeration.value && enumeration.kind() == lispb::LanguageKeyword::record &&
-                store.records.s7_tag[enumeration] &&
+                store.records.s7_projection[enumeration] &&
                 std::find(records.begin(), records.end(), member_type) == records.end()) {
                 records.push_back(member_type);
             }

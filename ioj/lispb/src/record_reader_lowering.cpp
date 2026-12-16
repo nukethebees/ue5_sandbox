@@ -63,10 +63,11 @@ class RecordCodecLowering : public CppIRBuilder {
         std::erase_if(fields, [&](auto path) {
             return (packed || path.storage.value) && members.s7[path.member].flags.exclude();
         });
-        auto const positional{records.s7_positional[record] != 0};
+        auto const& s7{*records.s7_projection[record]};
+        auto const positional{s7.positional != 0};
         auto schema{node_list()};
-        schema.add(constexpr_member(
-            std_types().string_view, store_text("tag"), string_literal(*records.s7_tag[record])));
+        schema.add(
+            constexpr_member(std_types().string_view, store_text("tag"), string_literal(s7.tag)));
 
         std::vector<std::string> keys;
         std::vector<Syntax> names;
@@ -110,7 +111,7 @@ class RecordCodecLowering : public CppIRBuilder {
             schema.add(
                 constexpr_member(std_types().bool_, store_text("positional"), literal(true)));
         }
-        emission.has_writer = records.generate_s7_writer[record] != 0;
+        emission.has_writer = s7.writer != 0;
         if (emission.has_writer) {
             schema.add(constexpr_member(std_types().bool_, store_text("writable"), literal(true)));
         }
@@ -154,8 +155,8 @@ class RecordCodecLowering : public CppIRBuilder {
         ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
         emission.reader_declarations.push_back(reader);
 
-        auto const reader_includes{ctx.declarations.items(records.s7_reader_includes[record])};
-        auto const writer_includes{ctx.declarations.items(records.s7_writer_includes[record])};
+        auto const reader_includes{ctx.declarations.items(s7.reader_includes)};
+        auto const writer_includes{ctx.declarations.items(s7.writer_includes)};
         emission.reader_includes.insert(
             emission.reader_includes.end(), reader_includes.begin(), reader_includes.end());
         emission.writer_includes.insert(
@@ -165,14 +166,14 @@ class RecordCodecLowering : public CppIRBuilder {
             auto const declaration_id{ctx.semantic.source_declaration(dependency)};
             auto const module{ctx.semantic.module(dependency)};
             if (declaration_id.value == 0 || declaration_id.kind() != LanguageKeyword::record ||
-                module == ctx.module || !records.s7_tag[declaration_id]) {
+                module == ctx.module || !records.s7_projection[declaration_id]) {
                 continue;
             }
 
             auto const header{source_include(ctx, ctx.declarations.module_settings(module))};
             emission.reader_includes.push_back(
                 store_text(record_codec_header_path(header, "reader")));
-            if (emission.has_writer && records.generate_s7_writer[declaration_id]) {
+            if (emission.has_writer && records.s7_projection[declaration_id]->writer) {
                 emission.writer_includes.push_back(
                     store_text(record_codec_header_path(header, "writer")));
             }

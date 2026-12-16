@@ -180,7 +180,6 @@ class ModuleLowering : public CppIRBuilder {
 auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
     auto const& store{graph.declarations()};
     auto const& records{store.records};
-    auto const& enums{store.enums};
     auto const text{[&](StringId id) { return std::string{graph.strings().view(id)}; }};
     std::map<std::string, schema::TypeId> tags;
     std::set<std::string> functions{"ioj-constructor",
@@ -196,15 +195,11 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
         if (!record.value) {
             continue;
         }
-        auto const is_enum{record.kind() == LanguageKeyword::enum_};
-        if (!is_enum && record.kind() != LanguageKeyword::record) {
+        if (record.kind() != LanguageKeyword::record || !records.s7_projection[record]) {
             continue;
         }
-        auto const name{is_enum ? enums.s7_tag[record] : records.s7_tag[record]};
-        if (!name) {
-            continue;
-        }
-        auto const tag{text(*name)};
+        auto const& projection{*records.s7_projection[record]};
+        auto const tag{text(projection.tag)};
         if (tag.empty() ||
             tag.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_?!") !=
@@ -215,7 +210,7 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
         if (!tags.emplace(tag, type).second) {
             throw std::invalid_argument{std::format("Duplicate S7 record tag '{}'", tag)};
         }
-        if (is_enum || records.s7_constructor[record]) {
+        if (projection.constructor) {
             if (!functions.insert(tag).second) {
                 throw std::invalid_argument{std::format("Duplicate S7 record function '{}'", tag)};
             }
@@ -229,77 +224,63 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
         std::string fields;
         std::string defaults;
         bool has_defaults{};
-        auto const is_enum{record.kind() == LanguageKeyword::enum_};
-        if (is_enum) {
-            for (auto const value : store.items(enums.values[record])) {
-                auto const key{text(store.enumerators.serialized_name[value].value_or(
-                    store.enumerators.name[value]))};
-                if (key.empty() ||
-                    key.find_first_not_of(
-                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
-                        std::string::npos) {
-                    throw std::invalid_argument{std::format("Invalid S7 field name '{}'", key)};
-                }
-                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+        auto const& projection{*records.s7_projection[record]};
+        for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
+            auto const field{path.member};
+            auto const& options{members.s7[field]};
+            if (options.flags.exclude()) {
+                continue;
             }
-        } else {
-            for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
-                auto const field{path.member};
-                auto const& options{members.s7[field]};
-                if (options.flags.exclude()) {
-                    continue;
-                }
 
-                auto key{text(options.name.value ? options.name : members.name[field])};
-                if (!options.name.value) {
-                    std::ranges::replace(key, '_', '-');
-                }
-                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-                auto const value{options.default_expression};
-                auto const& payloads{store.initializers};
-                std::string expression;
-                switch (value.kind) {
-                    case InitializerKind::absent:
-                        defaults += " #f";
-                        continue;
-                    case InitializerKind::target:
-                        expression = text(payloads.texts[value.index]);
-                        break;
-                    case InitializerKind::integer:
-                        expression = lispb::to_string(payloads.integers[value.index]);
-                        break;
-                    case InitializerKind::float32:
-                        expression = std::format(
-                            "{:.17e}", static_cast<double>(payloads.float32_values[value.index]));
-                        break;
-                    case InitializerKind::float64:
-                        expression = std::format("{:.17e}", payloads.float64_values[value.index]);
-                        break;
-                    case InitializerKind::boolean:
-                        expression = value.index != 0 ? "#t" : "#f";
-                        break;
-                    case InitializerKind::string:
-                        expression = "\"";
-                        for (auto const c : text(payloads.texts[value.index])) {
-                            if (c == '"' || c == '\\') {
-                                expression += '\\';
-                            }
-                            expression += c;
-                        }
-                        expression += '"';
-                        break;
-                }
-                has_defaults = true;
-                defaults += std::format(" (lambda () {})", expression);
+            auto key{text(options.name.value ? options.name : members.name[field])};
+            if (!options.name.value) {
+                std::ranges::replace(key, '_', '-');
             }
+            std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+            auto const value{options.default_expression};
+            auto const& payloads{store.initializers};
+            std::string expression;
+            switch (value.kind) {
+                case InitializerKind::absent:
+                    defaults += " #f";
+                    continue;
+                case InitializerKind::target:
+                    expression = text(payloads.texts[value.index]);
+                    break;
+                case InitializerKind::integer:
+                    expression = lispb::to_string(payloads.integers[value.index]);
+                    break;
+                case InitializerKind::float32:
+                    expression = std::format(
+                        "{:.17e}", static_cast<double>(payloads.float32_values[value.index]));
+                    break;
+                case InitializerKind::float64:
+                    expression = std::format("{:.17e}", payloads.float64_values[value.index]);
+                    break;
+                case InitializerKind::boolean:
+                    expression = value.index != 0 ? "#t" : "#f";
+                    break;
+                case InitializerKind::string:
+                    expression = "\"";
+                    for (auto const c : text(payloads.texts[value.index])) {
+                        if (c == '"' || c == '\\') {
+                            expression += '\\';
+                        }
+                        expression += c;
+                    }
+                    expression += '"';
+                    break;
+            }
+            has_defaults = true;
+            defaults += std::format(" (lambda () {})", expression);
         }
         auto const constructor{
             std::format("(ioj-constructor :{} #({}) {}{})",
                         tag,
                         fields,
-                        !is_enum && records.s7_positional[record] ? "#t" : "#f",
+                        projection.positional ? "#t" : "#f",
                         has_defaults ? std::format(" (vector{})", defaults) : "")};
-        if (is_enum || records.s7_constructor[record]) {
+        if (projection.constructor) {
             exports += " " + tag;
             source += std::format("(define {} {})\n", tag, constructor);
         } else {
@@ -359,7 +340,7 @@ auto lower_schema_module(CppIR& ir,
                                     ctx,
                                     value,
                                     *graph.find_declared(module_id, store.records.name[value]))};
-                                if (store.records.s7_tag[value]) {
+                                if (store.records.s7_projection[value]) {
                                     detail::lower_record_codecs(ctx, value, result);
                                 }
                                 return result;

@@ -6,6 +6,7 @@
 #include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/s7_projection.h>
 #include <lispb/schema/declarations/schema_range.h>
 
 #include <cstdint>
@@ -29,12 +30,7 @@ struct RecordSchemas {
 
     Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;
-    Column<std::uint8_t> generate_s7_writer;
-    Column<SchemaRange<StringId>> s7_writer_includes;
-    Column<std::optional<StringId>> s7_tag;
-    Column<std::uint8_t> s7_positional;
-    Column<std::uint8_t> s7_constructor;
-    Column<SchemaRange<StringId>> s7_reader_includes;
+    Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::optional<lispb::LanguageKeyword>> bit_order;
     Column<std::optional<lispb::LanguageKeyword>> byte_order;

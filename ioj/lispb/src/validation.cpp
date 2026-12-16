@@ -887,7 +887,7 @@ class Validator {
                 "Packed record does not support native record member names, "
                 "constraints, or methods"};
         }
-        if (records.s7_tag[record]) {
+        if (records.s7_projection[record]) {
             for (auto const path : schema::record_fields(graph_, module_, record)) {
                 if ((records.layout[record] == lispb::LanguageKeyword::packed ||
                      path.storage.value) &&
