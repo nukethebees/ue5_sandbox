@@ -125,7 +125,7 @@ pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
         }
         let contents = fs::read_to_string(root.join(&manifest)).map_err(|e| e.to_string())?;
         let mut lines = contents.lines();
-        if lines.next() != Some("lispb-outputs-v2") {
+        if lines.next() != Some("lispb-outputs-v3") {
             return Err(format!(
                 "Invalid generated output inventory: {}",
                 manifest.display()
