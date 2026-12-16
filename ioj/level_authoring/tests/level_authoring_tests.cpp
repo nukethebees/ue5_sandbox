@@ -23,6 +23,7 @@
 #include <ioj/levels/team.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
+#include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_settings.h>
@@ -735,6 +736,7 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     EXPECT_EQ(standalone->metadata().title, "Loaded From Library");
 }
 TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePaths) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
     settings::Settings base;
@@ -762,57 +764,71 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
         {root / "catalog.scm",
          module_source(
              "catalog",
-             R"((catalog :levels '("first.scm" "broken.scm" "second.scm" "../outside.scm" 42)
+             R"((catalog :levels '("first.scm" "broken.scm" "second.scm" "../outside.scm" 42 "missing.scm")
           :campaigns '("campaign.scm")))")},
     }));
-    auto const catalog{DefinitionReader{}.read_root_file(root / "catalog.scm")};
+    auto const catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
     auto const& levels{catalog->levels};
-    ASSERT_EQ(levels.size(), 5u);
-    ASSERT_EQ(catalog->campaigns.size(), 1u);
-    ASSERT_TRUE(levels[0].definition);
-    EXPECT_EQ(levels[0].source_text, level);
-    EXPECT_EQ(levels[0].definition->metadata().title, "Shared");
-    ASSERT_FALSE(levels[1].definition);
-    EXPECT_EQ(levels[1].source_text, "(undefined-function)");
-    ASSERT_FALSE(levels[3].definition);
-    EXPECT_TRUE(levels[3].source_text.empty());
-    EXPECT_EQ(levels[3].definition.error().front().code, DiagnosticCode::InvalidType);
-    ASSERT_FALSE(levels[4].definition);
-    EXPECT_EQ(levels[4].definition.error().front().node_path, "catalog.levels[4]");
-    EXPECT_EQ(levels[1].definition.error().front().source_path, root / "broken.scm");
-    ASSERT_TRUE(levels[2].definition);
-    EXPECT_EQ(levels[2].definition->metadata().title, "Shared");
+    auto const& entries{levels.entries};
+    ASSERT_EQ(entries.size(), 6u);
+    ASSERT_EQ(levels.definitions.size(), 2u);
+    ASSERT_EQ(levels.diagnostics.size(), 4u);
+    ASSERT_EQ(sources.size(), 6u);
+    ASSERT_TRUE(sources.insert(root / "metadata.scm", module_source("title", "\"Shared\"")));
+    EXPECT_EQ(sources.size(), 6u);
+    ASSERT_TRUE(entries[0].succeeded());
+    EXPECT_EQ(sources.source(entries[0].source), level);
+    EXPECT_EQ(levels.definitions[entries[0].index].metadata().title, "Shared");
+    ASSERT_FALSE(entries[1].succeeded());
+    EXPECT_EQ(sources.source(entries[1].source), "(undefined-function)");
+    EXPECT_EQ(levels.diagnostics[entries[1].index].front().source_path, root / "broken.scm");
+    ASSERT_FALSE(entries[3].succeeded());
+    EXPECT_EQ(entries[3].source, s7::S7FileIndex::Invalid);
+    EXPECT_EQ(levels.diagnostics[entries[3].index].front().code, DiagnosticCode::InvalidType);
+    ASSERT_FALSE(entries[4].succeeded());
+    EXPECT_EQ(levels.diagnostics[entries[4].index].front().node_path, "catalog.levels[4]");
+    ASSERT_FALSE(entries[5].succeeded());
+    EXPECT_EQ(entries[5].source, s7::S7FileIndex::Invalid);
+    EXPECT_EQ(levels.diagnostics[entries[5].index].front().source_path, root / "missing.scm");
+    ASSERT_TRUE(entries[2].succeeded());
+    EXPECT_EQ(levels.definitions[entries[2].index].metadata().title, "Shared");
     auto expected_settings{base};
     expected_settings.collision_grid.level_size = {2e9f, 2e9f, 2e9f};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected_settings, levels[0].definition->settings());
-    EXPECT_PRED_FORMAT2(structurally_equal, expected_settings, levels[2].definition->settings());
+    EXPECT_PRED_FORMAT2(
+        structurally_equal, expected_settings, levels.definitions[entries[0].index].settings());
+    EXPECT_PRED_FORMAT2(
+        structurally_equal, expected_settings, levels.definitions[entries[2].index].settings());
 
-    auto const& campaign{catalog->campaigns[0].definition};
-    ASSERT_TRUE(campaign);
+    ASSERT_EQ(catalog->campaigns.entries.size(), 1u);
+    auto const& campaign{catalog->campaigns.entries.front()};
+    ASSERT_TRUE(campaign.succeeded());
+    EXPECT_EQ(sources.path(campaign.source), root / "campaign.scm");
     CampaignDefinition const expected{CampaignId{"shared"}, "Shared", {LevelId{"test"}}};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, *campaign);
+    EXPECT_PRED_FORMAT2(
+        structurally_equal, expected, catalog->campaigns.definitions[campaign.index]);
 
     ASSERT_TRUE(
         write_files({{root / "variation.scm",
                       module_source("catalog", "(catalog :levels (list \"second.scm\"))")}}));
-    auto const variation{DefinitionReader{}.read_root_file(root / "variation.scm")};
+    auto const variation{DefinitionReader{}.read_root_file(sources, root / "variation.scm")};
     ASSERT_TRUE(variation);
-    ASSERT_EQ(variation->levels.size(), 1u);
-    ASSERT_TRUE(variation->levels[0].definition);
-    EXPECT_EQ(variation->levels[0].definition->metadata().title, "Shared");
+    ASSERT_EQ(variation->levels.definitions.size(), 1u);
+    EXPECT_EQ(variation->levels.definitions.front().metadata().title, "Shared");
+    EXPECT_EQ(variation->levels.entries.front().source, entries[2].source);
 }
 TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const root{directory.path() / "catalog.scm"};
     ASSERT_TRUE(write_files({{root, "(undefined-root-function)"}}));
-    auto const evaluation{DefinitionReader{}.read_root_file(root)};
+    auto const evaluation{DefinitionReader{}.read_root_file(sources, root)};
     ASSERT_FALSE(evaluation);
     EXPECT_EQ(evaluation.error().front().code, DiagnosticCode::ScriptEvaluationFailed);
     EXPECT_EQ(evaluation.error().front().source_path, root);
     ASSERT_TRUE(
         write_files({{root, module_source("catalog", "(catalog :levels 42 :unexpected #t)")}}));
-    auto const grammar{DefinitionReader{}.read_root_file(root)};
+    auto const grammar{DefinitionReader{}.read_root_file(sources, root)};
     ASSERT_FALSE(grammar);
     EXPECT_TRUE(grammar.error().front().message.contains("unexpected"));
 }
@@ -899,6 +915,7 @@ TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDup
     }
 }
 TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
     for (auto const name : {"first", "second"}) {
@@ -915,13 +932,12 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
     ASSERT_TRUE(write_files(
         {{root / "catalog.scm",
           module_source("catalog", R"((catalog :levels '("first.scm" "second.scm")))")}}));
-    auto const catalog{DefinitionReader{}.read_root_file(root / "catalog.scm")};
+    auto const catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
-    ASSERT_EQ(catalog->levels.size(), 2u);
-    for (auto const& entry : catalog->levels) {
-        ASSERT_TRUE(entry.definition) << format_diagnostics(entry.definition.error());
-        ASSERT_EQ(entry.definition->entities().size(), 2u);
-        EXPECT_EQ(entry.definition->entities().back().id, EntityId{"red-static-turret-0"});
+    ASSERT_EQ(catalog->levels.definitions.size(), 2u);
+    for (auto const& definition : catalog->levels.definitions) {
+        ASSERT_EQ(definition.entities().size(), 2u);
+        EXPECT_EQ(definition.entities().back().id, EntityId{"red-static-turret-0"});
     }
 }
 TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
@@ -1039,48 +1055,70 @@ TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimension
 }
 
 TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies) {
-    DefinitionCatalog catalog{
-        {{"a.scm", checked_level("a", {LevelId{"b"}})},
-         {"b.scm", checked_level("b", {LevelId{"a"}})},
-         {"c.scm", checked_level("c", {LevelId{"a"}})},
-         {"d.scm", checked_level("d", {LevelId{"missing"}})}},
-        {{"first.scm", CampaignDefinition{CampaignId{"same"}, "First", {LevelId{"a"}}}},
-         {"second.scm", CampaignDefinition{CampaignId{"same"}, "Second", {LevelId{"missing"}}}}}};
-    for (auto const& entry : catalog.levels) {
-        ASSERT_FALSE(entry.definition);
+    s7::S7Sources sources;
+    DefinitionStorage<LevelDefinition> levels;
+    levels.append(sources.insert("a.scm", "").value(), checked_level("a", {LevelId{"b"}}));
+    levels.append(sources.insert("b.scm", "").value(), checked_level("b", {LevelId{"a"}}));
+    levels.append(sources.insert("c.scm", "").value(), checked_level("c", {LevelId{"a"}}));
+    levels.append(sources.insert("d.scm", "").value(), checked_level("d", {LevelId{"missing"}}));
+    DefinitionStorage<CampaignDefinition> campaigns;
+    campaigns.append(sources.insert("first.scm", "").value(),
+                     CampaignDefinition{CampaignId{"same"}, "First", {LevelId{"a"}}});
+    campaigns.append(sources.insert("second.scm", "").value(),
+                     CampaignDefinition{CampaignId{"same"}, "Second", {LevelId{"missing"}}});
+    DefinitionCatalog catalog{sources, std::move(levels), std::move(campaigns)};
+    EXPECT_TRUE(catalog.levels.definitions.empty());
+    EXPECT_TRUE(catalog.campaigns.definitions.empty());
+    auto const& entries{catalog.levels.entries};
+    for (auto const& entry : entries) {
+        ASSERT_FALSE(entry.succeeded());
+        EXPECT_EQ(catalog.levels.diagnostics[entry.index].front().source_path,
+                  sources.path(entry.source));
     }
-
-    EXPECT_TRUE(has_code(catalog.levels[0].definition.error(), DiagnosticCode::UnlockCycle));
-    EXPECT_TRUE(has_code(catalog.levels[1].definition.error(), DiagnosticCode::UnlockCycle));
-    EXPECT_TRUE(has_code(catalog.levels[2].definition.error(), DiagnosticCode::UnavailableLevel));
-    EXPECT_TRUE(has_code(catalog.levels[3].definition.error(), DiagnosticCode::UnavailableLevel));
-    for (auto const& entry : catalog.campaigns) {
-        ASSERT_FALSE(entry.definition);
-        EXPECT_TRUE(has_code(entry.definition.error(), DiagnosticCode::DuplicateCampaignId));
-        EXPECT_TRUE(has_code(entry.definition.error(), DiagnosticCode::UnavailableLevel));
+    auto const& diagnostics{catalog.levels.diagnostics};
+    EXPECT_TRUE(has_code(diagnostics[entries[0].index], DiagnosticCode::UnlockCycle));
+    EXPECT_TRUE(has_code(diagnostics[entries[1].index], DiagnosticCode::UnlockCycle));
+    EXPECT_TRUE(has_code(diagnostics[entries[2].index], DiagnosticCode::UnavailableLevel));
+    EXPECT_TRUE(has_code(diagnostics[entries[3].index], DiagnosticCode::UnavailableLevel));
+    for (auto const& entry : catalog.campaigns.entries) {
+        ASSERT_FALSE(entry.succeeded());
+        auto const& errors{catalog.campaigns.diagnostics[entry.index]};
+        EXPECT_TRUE(has_code(errors, DiagnosticCode::DuplicateCampaignId));
+        EXPECT_TRUE(has_code(errors, DiagnosticCode::UnavailableLevel));
     }
 }
 
 TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
-    DefinitionCatalog catalog{
-        {{"first.scm", checked_level("same")},
-         {"second.scm", checked_level("same")},
-         {"valid.scm", checked_level("valid")}},
-        {{"zulu.scm", CampaignDefinition{CampaignId{"zulu"}, "Zulu", {LevelId{"valid"}}}},
-         {"invalid.scm", CampaignDefinition{CampaignId{"invalid"}, "Invalid", {LevelId{"same"}}}},
-         {"second-alpha.scm", CampaignDefinition{CampaignId{"b"}, "alpha", {LevelId{"valid"}}}},
-         {"first-alpha.scm", CampaignDefinition{CampaignId{"a"}, "Alpha", {LevelId{"valid"}}}}},
-    };
-    EXPECT_FALSE(catalog.levels[0].definition);
-    EXPECT_FALSE(catalog.levels[1].definition);
-    ASSERT_TRUE(catalog.levels[2].definition);
-    EXPECT_EQ(catalog_category(*catalog.levels[2].definition), LevelCatalogCategory::Playable);
-    EXPECT_EQ(catalog.campaigns[0].source_path, "first-alpha.scm");
-    EXPECT_EQ(catalog.campaigns[1].source_path, "second-alpha.scm");
-    EXPECT_EQ(catalog.campaigns[2].source_path, "zulu.scm");
-    ASSERT_FALSE(catalog.campaigns[3].definition);
-    EXPECT_TRUE(
-        has_code(catalog.campaigns[3].definition.error(), DiagnosticCode::UnavailableLevel));
+    s7::S7Sources sources;
+    DefinitionStorage<LevelDefinition> levels;
+    levels.append(sources.insert("first.scm", "").value(), checked_level("same"));
+    levels.append(sources.insert("second.scm", "").value(), checked_level("same"));
+    levels.append(sources.insert("valid.scm", "").value(), checked_level("valid"));
+    DefinitionStorage<CampaignDefinition> campaigns;
+    campaigns.append(sources.insert("zulu.scm", "").value(),
+                     CampaignDefinition{CampaignId{"zulu"}, "Zulu", {LevelId{"valid"}}});
+    campaigns.append(sources.insert("invalid.scm", "").value(),
+                     CampaignDefinition{CampaignId{"invalid"}, "Invalid", {LevelId{"same"}}});
+    campaigns.append(sources.insert("second-alpha.scm", "").value(),
+                     CampaignDefinition{CampaignId{"b"}, "alpha", {LevelId{"valid"}}});
+    campaigns.append(sources.insert("first-alpha.scm", "").value(),
+                     CampaignDefinition{CampaignId{"a"}, "Alpha", {LevelId{"valid"}}});
+    DefinitionCatalog catalog{sources, std::move(levels), std::move(campaigns)};
+    EXPECT_FALSE(catalog.levels.entries[0].succeeded());
+    EXPECT_FALSE(catalog.levels.entries[1].succeeded());
+    ASSERT_TRUE(catalog.levels.entries[2].succeeded());
+    ASSERT_EQ(catalog.levels.definitions.size(), 1u);
+    EXPECT_EQ(catalog.levels.entries[2].index, 0u);
+    EXPECT_EQ(catalog_category(catalog.levels.definitions.front()), LevelCatalogCategory::Playable);
+    auto const& entries{catalog.campaigns.entries};
+    ASSERT_EQ(catalog.campaigns.definitions.size(), 3u);
+    EXPECT_EQ(sources.path(entries[0].source), "first-alpha.scm");
+    EXPECT_EQ(sources.path(entries[1].source), "second-alpha.scm");
+    EXPECT_EQ(sources.path(entries[2].source), "zulu.scm");
+    EXPECT_EQ(catalog.campaigns.definitions[entries[0].index].id.value, "a");
+    ASSERT_FALSE(entries[3].succeeded());
+    EXPECT_TRUE(has_code(catalog.campaigns.diagnostics[entries[3].index],
+                         DiagnosticCode::UnavailableLevel));
 
     auto camera{make_level("camera")};
     camera.player_entity_id = {};
@@ -1092,22 +1130,22 @@ TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
 }
 
 TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
+    s7::S7Sources sources;
     std::filesystem::path const root{IOJ_LEVEL_SCRIPTS};
-    auto catalog{DefinitionReader{}.read_root_file(root / "catalog.scm")};
+    auto catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
-    for (auto& entry : catalog->levels) {
-        ASSERT_TRUE(entry.definition) << format_diagnostics(entry.definition.error());
+    for (auto const& errors : catalog->levels.diagnostics) {
+        ADD_FAILURE() << format_diagnostics(errors);
     }
-
-    for (auto& entry : catalog->campaigns) {
-        ASSERT_TRUE(entry.definition) << format_diagnostics(entry.definition.error());
+    for (auto const& errors : catalog->campaigns.diagnostics) {
+        ADD_FAILURE() << format_diagnostics(errors);
     }
 
     auto const benchmark_path{root / "Batch_benchmark/Batch_benchmark.scm"};
     auto const benchmark{
         DefinitionReader::for_level(benchmark_path).read_level_file(benchmark_path)};
     ASSERT_TRUE(benchmark) << format_diagnostics(benchmark.error());
-    EXPECT_FALSE(catalog->levels.empty());
-    EXPECT_FALSE(catalog->campaigns.empty());
+    EXPECT_FALSE(catalog->levels.definitions.empty());
+    EXPECT_FALSE(catalog->campaigns.definitions.empty());
 }
 }
