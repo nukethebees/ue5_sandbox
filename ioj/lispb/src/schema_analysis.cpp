@@ -500,7 +500,7 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
         projections.validate(nullptr, is_schema_projections_declarations);
         for (auto const projection : projections.declarations()) {
             if (syntax_.head_keyword(projection) == LanguageKeyword::s7) {
-                if (kind != LanguageKeyword::record) {
+                if (kind != LanguageKeyword::record && kind != LanguageKeyword::enum_array) {
                     syntax_.fail(projection, "S7 projection is not supported on this declaration");
                 }
                 if (result.s7) {
@@ -508,10 +508,16 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
                 }
 
                 Fields const fields{syntax_, projection, LanguageKeyword::s7, 0};
-                fields.validate(is_schema_s7_projection_properties);
+                fields.validate(kind == LanguageKeyword::enum_array
+                                    ? is_schema_s7_array_properties
+                                    : is_schema_s7_projection_properties);
                 auto& s7{result.s7.emplace()};
                 s7.tag = syntax_.text_id(fields.required(P::tag), "S7 record tag");
                 s7.writer = boolean_or(fields, P::writer);
+                if (kind == LanguageKeyword::enum_array) {
+                    continue;
+                }
+
                 s7.positional = boolean_or(fields, P::positional);
                 s7.constructor = boolean_or(fields, P::constructor, true);
                 s7.reader_includes =
@@ -526,7 +532,8 @@ auto SchemaAnalyzer::analyze_projections(Declarations& declarations,
             }
 
             Fields const cpp{syntax_, projection, LanguageKeyword::cpp, 0};
-            cpp.validate(is_schema_cpp_projection_properties);
+            cpp.validate(kind == LanguageKeyword::enum_array ? nullptr
+                                                             : is_schema_cpp_projection_properties);
             result.cpp.emplace();
             if (auto const storage{cpp.optional(P::storage)}) {
                 if (syntax_.keyword(*storage) != LanguageKeyword::auto_) {
@@ -552,6 +559,22 @@ auto SchemaAnalyzer::analyze_enumerator(Declarations& declarations, Fields const
     records.serialized_name[id] = optional_text_id(value, P::serialized_name);
     records.sentinel[id] = boolean_or(value, P::sentinel);
     records.groups[id] = declarations.range(identifier_list_or(value, P::groups));
+    return id;
+}
+
+auto SchemaAnalyzer::analyze_enum_array(Declarations& declarations, FormId const form)
+    -> DeclarationHandle {
+    Fields const fields{syntax_, form, LanguageKeyword::enum_array, 1};
+    fields.validate(is_schema_enum_array_properties, is_schema_enum_array_declarations);
+    auto const projections{analyze_projections(declarations, fields, LanguageKeyword::enum_array)};
+
+    auto& arrays{declarations.enum_arrays};
+    auto const id{arrays.append()};
+    arrays.name[id] = syntax_.identifier(fields.positional(0), "enum-array name");
+    arrays.cpp_projection[id] = projections.cpp;
+    arrays.s7_projection[id] = projections.s7;
+    arrays.index_type[id] = analyze_type_ref(declarations, fields.required(P::index));
+    arrays.value_type[id] = analyze_type_ref(declarations, fields.required(P::value));
     return id;
 }
 
@@ -1260,6 +1283,8 @@ auto SchemaAnalyzer::analyze_normal_declaration(Declarations& declarations,
                 break;
             case LanguageKeyword::enum_:
                 return analyze_enum(declarations, form);
+            case LanguageKeyword::enum_array:
+                return analyze_enum_array(declarations, form);
             case LanguageKeyword::integer_scalar:
                 return analyze_integer_scalar(declarations, form);
             case LanguageKeyword::record:

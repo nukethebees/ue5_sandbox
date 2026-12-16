@@ -110,6 +110,8 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
             return name(declarations.enums);
+        case LanguageKeyword::enum_array:
+            return name(declarations.enum_arrays);
         case LanguageKeyword::facade:
             return name(declarations.facades);
         case LanguageKeyword::integer_scalar:
@@ -142,6 +144,9 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             return declarations.enums.cpp_projection[declaration]
                      ? std::vector<StringId>{id, strings.intern(name + "Underlying")}
                      : std::vector<StringId>{};
+        case LanguageKeyword::enum_array:
+            return declarations.enum_arrays.cpp_projection[declaration] ? std::vector<StringId>{id}
+                                                                        : std::vector<StringId>{};
         case LanguageKeyword::record:
             if (!declarations.records.cpp_projection[declaration]) {
                 return {};

@@ -37,6 +37,7 @@ void Declarations::clear() {
     child_occurrence_items_.clear();
     enumerators.clear();
     enums.clear();
+    enum_arrays.clear();
     facade_methods.clear();
     facades.clear();
     functions.clear();

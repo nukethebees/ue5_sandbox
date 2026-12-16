@@ -100,6 +100,10 @@ void visit_type_references(Declarations const& store,
     };
 
     switch (declaration.kind()) {
+        case LanguageKeyword::enum_array:
+            visit(role(Category::index), store.enum_arrays.index_type[declaration], Kind::ordinary);
+            visit(role(Category::value), store.enum_arrays.value_type[declaration], Kind::ordinary);
+            break;
         case LanguageKeyword::enum_:
             projection(store.enums);
             optional(role(Category::underlying_type), store.enums.underlying_type[declaration]);

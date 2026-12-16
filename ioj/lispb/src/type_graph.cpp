@@ -260,6 +260,8 @@ class TypeGraphBuilder {
                     switch (source.kind()) {
                         case lispb::LanguageKeyword::enum_:
                             return TypeDefinitionKind::enumeration;
+                        case lispb::LanguageKeyword::enum_array:
+                            return TypeDefinitionKind::enum_array;
                         case lispb::LanguageKeyword::integer_scalar:
                             return TypeDefinitionKind::integer_scalar;
                         case lispb::LanguageKeyword::record:
@@ -285,6 +287,8 @@ class TypeGraphBuilder {
                             return store_.tagged_unions.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::enum_:
                             return store_.enums.cpp_projection[source].has_value();
+                        case lispb::LanguageKeyword::enum_array:
+                            return store_.enum_arrays.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::integer_scalar:
                             return store_.integer_scalars.cpp_projection[source].has_value();
                         case lispb::LanguageKeyword::struct_:
@@ -548,6 +552,9 @@ class TypeGraphBuilder {
                                           (store_.records.layout[declaration] !=
                                                lispb::LanguageKeyword::packed ||
                                            role.category == lispb::TypeReferenceCategory::function);
+                            } else if (declaration.kind() == lispb::LanguageKeyword::enum_array) {
+                                emitted =
+                                    store_.enum_arrays.cpp_projection[declaration].has_value();
                             } else if (declaration.kind() == lispb::LanguageKeyword::tagged_union) {
                                 auto const dependency{graph_.occurrences().type[target]};
                                 emitted =
@@ -672,6 +679,14 @@ class TypeGraphBuilder {
         auto& definitions{graph_.definitions_};
         auto const& occurrences{graph_.occurrences()};
         switch (source.kind()) {
+            case lispb::LanguageKeyword::enum_array: {
+                auto& arrays{definitions.enum_arrays};
+                auto const& schemas{store_.enum_arrays};
+                auto const result{arrays.append()};
+                arrays.index_type[result] = resolve_ref(schemas.index_type[source], module_id);
+                arrays.value_type[result] = resolve_ref(schemas.value_type[source], module_id);
+                return result;
+            }
             case lispb::LanguageKeyword::enum_: {
                 auto& enums{definitions.enums};
                 auto const& schemas{store_.enums};
@@ -918,6 +933,9 @@ class TypeGraphBuilder {
             }
         };
         switch ((definition).kind()) {
+            case TypeDefinitionKind::enum_array:
+                follow(definitions.enum_arrays.value_type[definition]);
+                break;
             case lispb::schema::TypeDefinitionKind::record: {
                 for (auto const id : definitions.records.members_of(definition)) {
                     follow(definitions.children.semantic_type[definitions.children.index(id)]);
@@ -969,6 +987,10 @@ class TypeGraphBuilder {
                 }
             };
             switch (definition.kind()) {
+                case TypeDefinitionKind::enum_array:
+                    add_occurrence(definitions.enum_arrays.index_type[definition]);
+                    add_occurrence(definitions.enum_arrays.value_type[definition]);
+                    break;
                 case TypeDefinitionKind::enumeration: {
                     if (auto const underlying{definitions.enums.underlying_type[definition]};
                         is_valid(underlying)) {

@@ -6,6 +6,7 @@ namespace lispb {
 
 enum class TypeReferenceCategory : std::uint8_t {
     underlying_type,
+    index,
     value,
     storage,
     member,

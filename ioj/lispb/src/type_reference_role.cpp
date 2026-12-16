@@ -17,6 +17,9 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
         case TypeReferenceCategory::underlying_type:
             result = "underlying type";
             break;
+        case TypeReferenceCategory::index:
+            result = "index";
+            break;
         case TypeReferenceCategory::value:
             result = "value";
             break;

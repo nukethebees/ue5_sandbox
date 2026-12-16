@@ -814,6 +814,33 @@ class Validator {
         }
     }
 
+    void validate_enum_array(DeclarationHandle array) {
+        auto const& arrays{declarations_.enum_arrays};
+        auto const name{text(arrays.name[array])};
+        require_identifier(name, "Enum-array name");
+        auto const context{std::format("Enum-array '{}'", name)};
+        validate_type(arrays.index_type[array], context + " index");
+        validate_type(arrays.value_type[array], context + " value");
+
+        auto const& occurrences{graph_.occurrences()};
+        auto const index{graph_.resolved(module_, arrays.index_type[array])};
+        auto const source{graph_.source_declaration(occurrences.type[index])};
+        if (!source.value || source.kind() != LanguageKeyword::enum_ ||
+            !declarations_.enums.enum_array[source] ||
+            occurrences.physical_form[index] != PhysicalTypeForm::value ||
+            !occurrences.physical_flags[index].names_semantic_type()) {
+            throw std::invalid_argument{
+                std::format("{} index must be an enum with :enum-array true", context)};
+        }
+
+        auto const value{graph_.resolved(module_, arrays.value_type[array])};
+        if (graph_.definition(occurrences.type[value]).kind() ==
+            schema::TypeDefinitionKind::enum_array) {
+            throw std::invalid_argument{
+                std::format("{} cannot contain another enum-array", context)};
+        }
+    }
+
     void validate_record_groups(DeclarationHandle record) {
         auto const& records{declarations_.records};
         auto const& children{declarations_.child_occurrences};
@@ -1700,6 +1727,9 @@ class Validator {
             [&]() {
                 auto const value{declaration};
                 switch (value.kind()) {
+                    case LanguageKeyword::enum_array:
+                        validate_enum_array(value);
+                        break;
                     case LanguageKeyword::enum_: {
 
                         validate_enum(value, manifest.types);

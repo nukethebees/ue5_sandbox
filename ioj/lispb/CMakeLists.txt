@@ -24,6 +24,9 @@ target_sources(lispb-compiler
     src/declarations.cpp
     src/enum_accessor_lowering.cpp
     src/enum_domains.cpp
+    src/enum_array_lowering.cpp
+    src/enum_array_schemas.cpp
+    src/enum_array_types.cpp
     src/enum_lowering.cpp
     src/enum_ordering.cpp
     src/enum_schemas.cpp

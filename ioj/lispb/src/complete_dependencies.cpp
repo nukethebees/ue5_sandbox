@@ -70,6 +70,10 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
             continue;
         }
         switch (graph.definition(owner).kind()) {
+            case TypeDefinitionKind::enum_array:
+                dependency(definitions.enum_arrays.index_type[graph.definition(owner)]);
+                dependency(definitions.enum_arrays.value_type[graph.definition(owner)]);
+                break;
             case TypeDefinitionKind::record: {
                 for (auto const id : definitions.records.members_of(graph.definition(owner))) {
                     dependency(definitions.children.semantic_type[definitions.children.index(id)]);

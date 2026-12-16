@@ -4,6 +4,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/enum_array_schemas.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_method_schemas.h>
@@ -82,6 +83,7 @@ class Declarations {
     ChildOccurrences child_occurrences;
     EnumeratorSchemas enumerators;
     EnumSchemas enums;
+    EnumArraySchemas enum_arrays;
     FacadeMethodSchemas facade_methods;
     FacadeSchemas facades;
     FunctionSchemas functions;

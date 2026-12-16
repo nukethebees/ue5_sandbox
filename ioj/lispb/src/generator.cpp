@@ -1,6 +1,7 @@
 #include <lispb/generator.h>
 
 #include "declaration_emission.h"
+#include "enum_array_lowering.h"
 #include "format_generated.h"
 #include "lowering.h"
 #include "lowering_context.h"
@@ -179,7 +180,10 @@ class ModuleLowering : public CppIRBuilder {
 
 auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
     auto const& store{graph.declarations()};
-    auto const& records{store.records};
+    auto const projection_of{[&](DeclarationHandle id) -> auto const& {
+        return id.kind() == LanguageKeyword::enum_array ? store.enum_arrays.s7_projection[id]
+                                                        : store.records.s7_projection[id];
+    }};
     auto const text{[&](StringId id) { return std::string{graph.strings().view(id)}; }};
     std::map<std::string, schema::TypeId> tags;
     std::set<std::string> functions{"ioj-constructor",
@@ -195,10 +199,12 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
         if (!record.value) {
             continue;
         }
-        if (record.kind() != LanguageKeyword::record || !records.s7_projection[record]) {
+        if ((record.kind() != LanguageKeyword::record &&
+             record.kind() != LanguageKeyword::enum_array) ||
+            !projection_of(record)) {
             continue;
         }
-        auto const& projection{*records.s7_projection[record]};
+        auto const& projection{*projection_of(record)};
         auto const tag{text(projection.tag)};
         if (tag.empty() ||
             tag.find_first_not_of(
@@ -224,55 +230,62 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
         std::string fields;
         std::string defaults;
         bool has_defaults{};
-        auto const& projection{*records.s7_projection[record]};
-        for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
-            auto const field{path.member};
-            auto const& options{members.s7[field]};
-            if (options.flags.exclude()) {
-                continue;
+        auto const& projection{*projection_of(record)};
+        if (record.kind() == LanguageKeyword::enum_array) {
+            for (auto const name : detail::enum_array_field_names(graph, type)) {
+                std::format_to(
+                    std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
-
-            auto key{text(options.name.value ? options.name : members.name[field])};
-            if (!options.name.value) {
-                std::ranges::replace(key, '_', '-');
-            }
-            std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-            auto const value{options.default_expression};
-            auto const& payloads{store.initializers};
-            std::string expression;
-            switch (value.kind) {
-                case InitializerKind::absent:
-                    defaults += " #f";
+        } else {
+            for (auto const path : schema::record_fields(graph, graph.module(type), record)) {
+                auto const field{path.member};
+                auto const& options{members.s7[field]};
+                if (options.flags.exclude()) {
                     continue;
-                case InitializerKind::target:
-                    expression = text(payloads.texts[value.index]);
-                    break;
-                case InitializerKind::integer:
-                    expression = lispb::to_string(payloads.integers[value.index]);
-                    break;
-                case InitializerKind::float32:
-                    expression = std::format(
-                        "{:.17e}", static_cast<double>(payloads.float32_values[value.index]));
-                    break;
-                case InitializerKind::float64:
-                    expression = std::format("{:.17e}", payloads.float64_values[value.index]);
-                    break;
-                case InitializerKind::boolean:
-                    expression = value.index != 0 ? "#t" : "#f";
-                    break;
-                case InitializerKind::string:
-                    expression = "\"";
-                    for (auto const c : text(payloads.texts[value.index])) {
-                        if (c == '"' || c == '\\') {
-                            expression += '\\';
+                }
+
+                auto key{text(options.name.value ? options.name : members.name[field])};
+                if (!options.name.value) {
+                    std::ranges::replace(key, '_', '-');
+                }
+                std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+                auto const value{options.default_expression};
+                auto const& payloads{store.initializers};
+                std::string expression;
+                switch (value.kind) {
+                    case InitializerKind::absent:
+                        defaults += " #f";
+                        continue;
+                    case InitializerKind::target:
+                        expression = text(payloads.texts[value.index]);
+                        break;
+                    case InitializerKind::integer:
+                        expression = lispb::to_string(payloads.integers[value.index]);
+                        break;
+                    case InitializerKind::float32:
+                        expression = std::format(
+                            "{:.17e}", static_cast<double>(payloads.float32_values[value.index]));
+                        break;
+                    case InitializerKind::float64:
+                        expression = std::format("{:.17e}", payloads.float64_values[value.index]);
+                        break;
+                    case InitializerKind::boolean:
+                        expression = value.index != 0 ? "#t" : "#f";
+                        break;
+                    case InitializerKind::string:
+                        expression = "\"";
+                        for (auto const c : text(payloads.texts[value.index])) {
+                            if (c == '"' || c == '\\') {
+                                expression += '\\';
+                            }
+                            expression += c;
                         }
-                        expression += c;
-                    }
-                    expression += '"';
-                    break;
+                        expression += '"';
+                        break;
+                }
+                has_defaults = true;
+                defaults += std::format(" (lambda () {})", expression);
             }
-            has_defaults = true;
-            defaults += std::format(" (lambda () {})", expression);
         }
         auto const constructor{
             std::format("(ioj-constructor :{} #({}) {}{})",
@@ -357,6 +370,8 @@ auto lower_schema_module(CppIR& ir,
 
                             return detail::lower_facade(ctx, value);
                         }
+                        case LanguageKeyword::enum_array:
+                            return detail::lower_enum_array(ctx, value);
                         case lispb::LanguageKeyword::enum_: {
                             return detail::lower_enum(ctx, value, settings);
                         }

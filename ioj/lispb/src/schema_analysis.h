@@ -82,6 +82,7 @@ class SchemaAnalyzer {
     auto analyze_projections(Declarations& declarations,
                              lispb::Fields const& owner,
                              LanguageKeyword kind) -> Projections;
+    auto analyze_enum_array(Declarations& declarations, lispb::FormId form) -> DeclarationHandle;
     auto analyze_enum(Declarations& declarations,
                       lispb::FormId form,
                       std::vector<EnumeratorId> values = {}) -> DeclarationHandle;

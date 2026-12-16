@@ -12,6 +12,14 @@ struct RecordProjection {
     using Field = typename ProjectedFieldType<Index, Fields...>::type;
 };
 
+template <typename IndexEnum>
+struct EnumArrayProjection {
+    template <std::size_t Index>
+    struct Field {
+        static constexpr auto& get(auto& value) { return value[static_cast<IndexEnum>(Index)]; }
+    };
+};
+
 template <auto Member>
 struct DirectField {
     static constexpr auto& get(auto& record) { return record.*Member; }

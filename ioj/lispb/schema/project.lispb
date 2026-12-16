@@ -6,6 +6,7 @@
   (enum TypeDefinitionKind std::uint8_t
     (value external)
     (value enumeration)
+    (value enum_array :groups (aggregate))
     (value integer_scalar)
     (value record :groups (aggregate))
     (value soa :groups (aggregate))
@@ -111,7 +112,7 @@
       (packed "packed" (schema_layout))
       (value "value"
         (cpp_parameter_passing schema_enumerator_properties schema_enum_declarations
-          schema_integer_code_properties))
+          schema_integer_code_properties schema_enum_array_properties))
       (reserved "reserved" (schema_record_declarations))
       (array "array" (schema_soa_member_kind))
       (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
@@ -165,7 +166,9 @@
       (device "device" (schema_setting_properties))
       (description "description" (schema_enum_properties))
       (display_name "display-name" (schema_enumerator_properties))
-      (enum_array "enum-array" (schema_enum_properties))
+      (enum_array "enum-array"
+        (schema_enum_properties schema_declaration schema_schema_module_declarations))
+      (index "index" (schema_enum_array_properties))
       (equivalent_accessor "equivalent-accessor" (schema_soa_member_properties))
       (equivalent_constructor "equivalent-constructor" (schema_soa_properties))
       (equivalent_member "equivalent-member" (schema_soa_member_properties))
@@ -235,7 +238,8 @@
       (step "step" (schema_control_properties))
       (storage "storage" (schema_cpp_projection_properties schema_settings_module_properties))
       (suffix "suffix" (schema_type_ref_properties))
-      (tag "tag" (schema_tagged_union_declarations schema_s7_projection_properties))
+      (tag "tag"
+        (schema_tagged_union_declarations schema_s7_projection_properties schema_s7_array_properties))
       (target_name "target-name" (schema_facade_method_properties))
       (target_storage "target-storage" (schema_facade_properties))
       (target_access "target-access" (schema_facade_properties))
@@ -288,12 +292,12 @@
       (mutable_view_function "mutable-view-function" (schema_soa_declarations))
       (projections "projections"
         (schema_enum_declarations schema_record_declarations schema_tagged_union_declarations
-          schema_integer_scalar_declarations))
+          schema_integer_scalar_declarations schema_enum_array_declarations))
       (cpp "cpp" (schema_projections_declarations))
       (s7 "s7" (schema_projections_declarations))
       (constructor "constructor" (schema_s7_projection_properties))
       (positional "positional" (schema_s7_projection_properties))
-      (writer "writer" (schema_s7_projection_properties))
+      (writer "writer" (schema_s7_projection_properties schema_s7_array_properties))
       (reader_includes "reader-includes" (schema_s7_projection_properties))
       (writer_includes "writer-includes" (schema_s7_projection_properties))
       (relation "relation" (schema_member_declarations schema_integer_scalar_declarations))
