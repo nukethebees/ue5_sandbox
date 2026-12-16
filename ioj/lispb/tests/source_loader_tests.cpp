@@ -141,6 +141,26 @@ auto schema_at(Manifest const& manifest,
     return store.items(store.normal_modules.declarations[module])[declaration_index];
 }
 
+TEST_F(SourceLoaderTest, ResolvesScalarAndRegisteredDefaultsForBothProjections) {
+    files_.write_root(R"((schema records :header "Records.h"
+        (record Config
+          (member id int)
+          (member max_count int :default (+ 2 3))
+          (member position @point :default 'default)
+          (member native int :default #cpp{}cpp#)
+          (projections (cpp) (s7 :tag "config")))))");
+    files_.write("types.lispb", R"((type point :spelling "Point" :header "Point.h"
+        (s7 :default #s7{#(0 0)}s7#)))");
+    auto manifest{files_.load()};
+    auto const constructors{scheme_constructors(schema::resolve_type_graph(manifest))};
+    expect_contains_all(
+        constructors,
+        {"#(:id :max-count :position :native)", "(vector #f (lambda () 5) (lambda () #(0 0)) #f)"});
+    auto const files{files_.render(manifest)};
+    expect_contains_all(files.front().content,
+                        {"int id;", "int max_count{5};", "Point position{};", "int native{};"});
+}
+
 TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto& store{files_.store()};
     auto& record_members{store.child_occurrences};
@@ -148,9 +168,9 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     files_.write_root(R"((schema records :header "Records.h"
       (record Value :comparison three-way :comparison-noexcept true
         (member absent int)
-        (member zero int :initializer #cpp{}cpp#)
-        (member explicit_value int :initializer 7)
-        (member speed float :initializer (+ 2f32 3f32))
+        (member zero int :default #cpp{}cpp#)
+        (member explicit_value int :default 7)
+        (member speed float :default (+ 2f32 3f32))
         (function read int :const true :noexcept true :constexpr true :nodiscard true
           :body ("return explicit_value;"))
         (function validate bool :const true :noexcept true)
@@ -159,10 +179,10 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto const& schema{schema_at(manifest, 0)};
     auto const schema_row{records.index(schema)};
     auto const members{store.items(records.members[schema_row])};
-    EXPECT_FALSE(record_members.initializer[members[0]].has_value());
-    EXPECT_EQ(files_.text(store.initializers.texts[record_members.initializer[members[1]]->index]),
+    EXPECT_EQ(record_members.initializer[members[0]].kind, InitializerKind::absent);
+    EXPECT_EQ(files_.text(store.initializers.texts[record_members.initializer[members[1]].index]),
               "");
-    EXPECT_EQ(files_.store().initializers.integers[record_members.initializer[members[2]]->index],
+    EXPECT_EQ(files_.store().initializers.integers[record_members.initializer[members[2]].index],
               lispb::SignedMagnitude{7});
     EXPECT_EQ(records.comparison[schema_row], lispb::LanguageKeyword::three_way);
     ASSERT_EQ(records.functions[schema_row].size(), 2U);
@@ -186,13 +206,13 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
       (defmacro rounded () `,(+ 16777216f32 1e0f32))
       (schema records :header "Records.h"
         (record Values
-          (member decimal_count int :initializer 010)
-          (member binary_count int :initializer -0b1010)
-          (member direct float :initializer 16777217f32)
-          (member evaluated float :initializer (+ 16777216f32 1e0f32))
-          (member generated float :initializer (rounded))
-          (member wide double :initializer 16777217f64)
-          (member exponential double :initializer +1e3)
+          (member decimal_count int :default 010)
+          (member binary_count int :default -0b1010)
+          (member direct float :default 16777217f32)
+          (member evaluated float :default (+ 16777216f32 1e0f32))
+          (member generated float :default (rounded))
+          (member wide double :default 16777217f64)
+          (member exponential double :default +1e3)
           (projections (cpp))))
     )");
     auto const manifest{files_.load()};
@@ -202,14 +222,12 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     ASSERT_EQ(members.size(), 7u);
     for (std::size_t index{2}; index < 5; ++index) {
         auto const initializer{store.child_occurrences.initializer[members[index]]};
-        ASSERT_TRUE(initializer);
-        ASSERT_EQ(initializer->kind, InitializerKind::float32);
-        EXPECT_EQ(store.initializers.float32_values[initializer->index], 16777216.f);
+        ASSERT_EQ(initializer.kind, InitializerKind::float32);
+        EXPECT_EQ(store.initializers.float32_values[initializer.index], 16777216.f);
     }
     auto const wide{store.child_occurrences.initializer[members[5]]};
-    ASSERT_TRUE(wide);
-    ASSERT_EQ(wide->kind, InitializerKind::float64);
-    EXPECT_EQ(store.initializers.float64_values[wide->index], 16777217.);
+    ASSERT_EQ(wide.kind, InitializerKind::float64);
+    EXPECT_EQ(store.initializers.float64_values[wide.index], 16777217.);
 
     auto const output{files_.render(manifest).front().content};
     expect_contains_all(output,
@@ -240,22 +258,21 @@ INSTANTIATE_TEST_SUITE_P(
     SourceLoaderInvalidRecord,
     testing::Values(
         InvalidSourceCase{"StatementInitializer",
-                          R"((record Value (member x int :initializer #cpp{0; int injected}cpp#)
+                          R"((record Value (member x int :default #cpp{0; int injected}cpp#)
     (projections (cpp))))"},
         InvalidSourceCase{"QuotedInteger",
-                          R"((record Value (member x int :initializer "7") (projections (cpp))))"},
-        InvalidSourceCase{
-            "LegacyFloatSuffix",
-            R"((record Value (member x float :initializer 5.0f) (projections (cpp))))"},
+                          R"((record Value (member x int :default "7") (projections (cpp))))"},
+        InvalidSourceCase{"LegacyFloatSuffix",
+                          R"((record Value (member x float :default 5.0f) (projections (cpp))))"},
         InvalidSourceCase{
             "IntegerOverflow",
-            R"((record Value (member x std::int32_t :initializer 2147483648) (projections (cpp))))"},
+            R"((record Value (member x std::int32_t :default 2147483648) (projections (cpp))))"},
         InvalidSourceCase{
             "ReversedMixedBounds",
             R"((record Value (member x double :minimum 9007199254740993 :maximum 9007199254740992.0) (projections (cpp))))"},
         InvalidSourceCase{
             "WrongRawTag",
-            R"((record Value (member x int :initializer #s7{1}s7#) (projections (cpp))))"},
+            R"((record Value (member x int :default #s7{1}s7#) (projections (cpp))))"},
         InvalidSourceCase{"NoexceptWithoutComparison",
                           R"((record Value :comparison-noexcept true (member x int)
     (projections (cpp))))"},
@@ -647,7 +664,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
       (integer-scalar Invalid_taskEncoding :signed false :bit-width 1)))");
     auto manifest{files_.load()};
     EXPECT_EQ(store.child_occurrences
-                  .default_value[store.items(store.records.members[schema_at(manifest, 0)])[0]],
+                  .packed_default[store.items(store.records.members[schema_at(manifest, 0)])[0]],
               PackedIntegerValue{1});
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
     auto default_raw = [&](char const* name) {

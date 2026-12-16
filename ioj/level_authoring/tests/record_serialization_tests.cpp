@@ -34,6 +34,19 @@ TEST(SchemeRecords, NestedDataHasIndependentValueSemantics) {
                     (equal? (vector-ref (car (record-ref level-data :levels)) 0) "hello")))))"));
 }
 
+TEST(SchemeRecords, DefaultsAreIndependentAndOptionalKeywordsRemainOverridable) {
+    EXPECT_TRUE(decode_record<bool>(R"(
+      (let* ((make (lambda () (entity :team 'blue :archetype 'fighter :position #(1 2 3))))
+             (first (make)) (second (make))
+             (changed (copy-with second (:spawn-time-seconds 4) (:health :none))))
+        (vector-set! (record-ref first :rotation) 0 90)
+        (and (equal? (record-ref second :rotation) #(0 0 0))
+             (= (record-ref second :spawn-time-seconds) 0)
+             (= (record-ref changed :spawn-time-seconds) 4)
+             (eq? (record-ref changed :health) :none))))"));
+    EXPECT_FALSE(read_test_value("(entity :team 'blue :position #(1 2 3))"));
+}
+
 TEST(SchemeRecords, RecursiveOverridesEvaluateOnceInOrder) {
     EXPECT_TRUE(decode_record<bool>(R"(
       (let* ((count 0) (next (lambda () (set! count (+ count 1)) count))

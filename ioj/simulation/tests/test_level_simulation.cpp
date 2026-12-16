@@ -88,11 +88,11 @@ auto make_scheduled_battle() -> SimulationScenario {
     data.runtime.clock_settings.tick_rate = Frequency::make(10.0);
     auto definition{ioj::levels::authoring::tests::read_test_level(R"(
         (level :settings game-settings :id 'scheduled-battle :title "Scheduled Battle"
-          :camera (camera :look-at '(hero) :offset-direction #(-1 0 0) :distance 1000)
+          :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
           :entities (list
             (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-1000 0 0))
             (entity :id 'enemy :archetype 'capital-ship :team 'red :position #(1000 0 0)
-              :spawn-at 0.21))))")};
+              :spawn-time-seconds 0.21))))")};
     assert(definition);
     data.entities.assign(definition->entities().begin(), definition->entities().end());
     return data;
@@ -212,9 +212,9 @@ TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
 TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     auto definition{ioj::levels::authoring::tests::read_test_level(R"(
       (level :settings game-settings :id 'geometry :title "Geometry"
-        :camera (camera :look-at '(capital) :offset-direction #(-1 0 0) :distance 1000)
+        :camera (camera :target-entity-ids '(capital) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue
-                               :position #(2000000 0 0) :spawn-at 5))))")};
+                               :position #(2000000 0 0) :spawn-time-seconds 5))))")};
     ASSERT_TRUE(definition);
     LevelSimInitData input{make_simulation_data(make_fixture())};
     auto built{sim::make_level_simulation_init_data(*definition, std::move(input), {})};

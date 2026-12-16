@@ -8,6 +8,8 @@
 #include <ReaderDependency_reader.h>
 #include <Records_reader.h>
 
+#include <type_traits>
+
 namespace lispb::tests {
 using namespace ioj::s7;
 using namespace codegen_compile_fixture;
@@ -86,6 +88,8 @@ TEST(GeneratedS7Reader, PreservesExactIntegerBounds) {
 }
 
 TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
+    static_assert(std::is_aggregate_v<ReadableRecord>);
+    static_assert(!std::is_default_constructible_v<ReadableRecord>);
     auto const result{read_record_source(
         R"(#(:record #(:child "root" 2) (#(:child "first" 0) #(:child "second" 2))
                    (1 2 3) #f :none 1 1 "untitled" readable_name))")};
@@ -132,7 +136,7 @@ TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
     ASSERT_FALSE(result);
     for (auto path : {"record.child.name",
                       "record.values[0].name",
-                      "record.samples",
+                      "record.points",
                       "record.enabled",
                       "record.scale",
                       "record.offset",

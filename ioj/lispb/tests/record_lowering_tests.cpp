@@ -151,9 +151,7 @@ TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
 INSTANTIATE_TEST_SUITE_P(
     SettingsBindingsAndConstrainedNames,
     InvalidRecordDeclaration,
-    testing::Values(R"((record Config (member speed float :s7-name "")
-    (projections (cpp))))",
-                    R"((record Config :constraint-policy example::policy
+    testing::Values(R"((record Config :constraint-policy example::policy
     (projections (cpp))) (record ConfigValue
     (projections (cpp))))",
                     R"((record Config :generate-member-names true (member member_names int)
@@ -167,18 +165,19 @@ INSTANTIATE_TEST_SUITE_P(
     testing::Values("(record Record (member value float) (member value float))",
                     "(record Record (member values float :count 0))"));
 
-TEST(RecordLowering, SettingsMetadataDoesNotChangeOrdinaryRecordOutput) {
-    auto const render{[](std::string_view const options) {
-        CompilerTestContext ctx;
-        auto manifest{
-            parse_test_manifest(ctx,
-                                std::format(R"((schema records :header "Records.h" (record Config
-                (member max_speed float :initializer 2. {})
-    (projections (cpp)))))",
-                                            options))};
-        return render_test_manifest(ctx, manifest).front().content;
-    }};
-    EXPECT_EQ(render(""), render(":s7-exclude true :s7-name speed"));
+TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
+    CompilerTestContext ctx;
+    auto manifest{parse_test_manifest(ctx, R"(
+      (schema records :header "Records.h"
+        (record Flags :layout packed (member active bool :bits 1) (projections (cpp)))
+        (record Config
+          (member flags @Flags :inline-members true :default #cpp{}cpp#)
+          (member count int :default 5)
+          (member limit int :default 10)
+          (constructor limit active)
+          (projections (cpp) (s7 :tag "config")))))")};
+    auto const output{scheme_constructors(schema::resolve_type_graph(manifest))};
+    EXPECT_TRUE(output.contains("#(:active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 
 TEST(RecordLowering, GeneratesSettingsMemberNames) {
@@ -186,12 +185,13 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
     auto const manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
           (record Config :generate-member-names true
-            (member max_speed float :initializer 2. :s7-name "speed")
-            (member asset float :s7-exclude true)
-    (projections (cpp)))
+            (member max_speed float :default 2.)
+            (member asset float (s7 :exclude true))
+    (projections (cpp) (s7 :tag "config")))
           (record Range :constraint-policy example::policy
-            (member minimum int :initializer 0 :required true)
-            (member maximum int :initializer 1 :required true)
+            (member minimum int :default 0 )
+            (member maximum int :default 1)
+            (constructor all)
             (projections (cpp) (s7 :tag "range")))
 ))")};
     auto const output{render_test_manifest(ctx, manifest).front().content};
@@ -204,7 +204,7 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
         auto const manifest{parse_test_manifest(
             ctx,
             std::format(R"((schema records :header "Records.h" :namespace example
-                (record Config (member max_speed float :initializer 2.)
+                (record Config (member max_speed float :default 2.)
                     (projections (cpp) {}))))",
                         options))};
         auto const output{render_test_manifest(ctx, manifest)};
@@ -248,11 +248,19 @@ INSTANTIATE_TEST_SUITE_P(
                     "(record Config (projections (s7 :tag a) (cpp) (s7 :tag b)))",
                     "(enum Key std::uint8_t (value A) (projections (cpp) (s7 :tag key)))",
                     "(record Config :generate-s7-reader true :s7-tag legacy (projections (cpp)))",
-                    R"((record Config
-            (member first int :s7-name same) (member second int :s7-name same)
-            (projections (cpp) (s7 :tag config))))",
-                    R"((record Config (member value int :s7-name "")
-            (projections (cpp) (s7 :tag config))))",
+                    "(record Config (constructor) (projections (cpp)))",
+                    "(record Config (member x int (s7 :exclude true)) (projections (cpp)))",
+                    "(record Config (constructor) (constructor) (projections (s7 :tag a)))",
+                    "(record Config (member x int) (constructor x x) (projections (s7 :tag a)))",
+                    "(record Config (constructor missing) (projections (cpp) (s7 :tag a)))",
+                    R"((record Config (member x int (s7 :exclude true)) (constructor x)
+                         (projections (cpp) (s7 :tag a))))",
+                    R"((record Config (member x int :default #cpp{}cpp#) (constructor)
+                         (projections (cpp) (s7 :tag a))))",
+                    R"((record Config (member x int :default 'default)
+                         (projections (cpp) (s7 :tag a))))",
+                    R"((record Config (member x int :default 1) (constructor)
+                         (projections (cpp) (s7 :tag a :positional true))))",
                     R"((record Config (member value int :minimum 4 :maximum 2)
             (projections (cpp) (s7 :tag config))))",
                     R"((record Config (member value int :minimum "1;bad")

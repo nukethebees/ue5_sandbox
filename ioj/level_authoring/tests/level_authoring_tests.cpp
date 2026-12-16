@@ -568,7 +568,7 @@ TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
     auto const level{read_test_level(R"(
       (let ((distance (* 2 500)))
         (level :id 'generated-records :title "Generated records"
-          :camera (camera :look-at '(capital) :distance distance :offset-direction #(-1 0 1))
+          :camera (camera :target-entity-ids '(capital) :distance distance :offset-direction #(-1 0 1))
           :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue :position #(0 0 0)))
           :settings (copy-with game-settings
             (:collision-grid (:cell-size #(5000 5000 5000)))
@@ -761,7 +761,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
         {root / "campaign.scm",
          title_import +
              module_source("campaign",
-                           "(make-campaign :id 'shared :title shared-title :levels '(test))")},
+                           "(make-campaign :id 'shared :title shared-title :level-ids '(test))")},
         {root / "catalog.scm",
          module_source(
              "catalog",
@@ -852,13 +852,13 @@ TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
 }
 TEST(IojLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
     auto const result{read_test_campaign(
-        R"((campaign :id 'first-campaign :title "First Campaign" :levels '(alpha beta)))")};
+        R"((campaign :id 'first-campaign :title "First Campaign" :level-ids '(alpha beta)))")};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     CampaignDefinition const expected{
         CampaignId{"first-campaign"}, "First Campaign", {LevelId{"alpha"}, LevelId{"beta"}}};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *result);
     auto const duplicate{read_test_campaign(
-        R"((campaign :id 'campaign :title "Duplicate" :levels '(alpha alpha)))")};
+        R"((campaign :id 'campaign :title "Duplicate" :level-ids '(alpha alpha)))")};
     ASSERT_FALSE(duplicate);
     EXPECT_TRUE(has_code(duplicate.error(), DiagnosticCode::DuplicateCampaignLevel));
 }
@@ -879,7 +879,7 @@ TEST(IojLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
         (entity :archetype 'capital-ship :team 'red :position #(1 2 3))
         (entity :id 'red-capital-ship-0 :archetype 'capital-ship :team 'red :position #(4 5 6))
         (entity :archetype 'static-turret :team 'red :position #(7 8 9))
-        (entity :archetype 'capital-ship :team 'red :position #(10 11 12) :spawn-at 3)
+        (entity :archetype 'capital-ship :team 'red :position #(10 11 12) :spawn-time-seconds 3)
         (entity :archetype 'static-turret :team 'blue :position #(13 14 15)))))"};
     std::vector<EntityId> const expected{EntityId{"player"},
                                          EntityId{"red-capital-ship-1"},
@@ -946,7 +946,7 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
 TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
     auto const result{
         read_test_level(R"((level :settings game-settings :id 'formation :title "Formation"
-      :camera (camera :look-at '(flagship-0 flagship-1) :distance 1000 :offset-direction #(-1 0 0))
+      :camera (camera :target-entity-ids '(flagship-0 flagship-1) :distance 1000 :offset-direction #(-1 0 0))
       :entities (append
         (map (lambda (index)
                (entity :id (string->symbol (format #f "flagship-~A" index))
@@ -994,11 +994,11 @@ TEST(IojLevelAuthoringReader, ReportsIndependentMalformedProperties) {
     auto const result{read_test_level(R"((level :settings game-settings
       :id 17 :title 'not-text
       :entities (list (entity :id 4 :team 6 :archetype 7
-        :position #(a b c) :rotation #(x y z) :spawn-at 'bad))))")};
+        :position #(a b c) :rotation #(x y z) :spawn-time-seconds 'bad))))")};
     ASSERT_FALSE(result);
     EXPECT_GE(result.error().size(), 5u);
     EXPECT_TRUE(std::ranges::any_of(result.error(), [](Diagnostic const& error) {
-        return error.node_path == "level.entities[0].spawn-at";
+        return error.node_path == "level.entities[0].spawn-time-seconds";
     }));
 }
 TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
