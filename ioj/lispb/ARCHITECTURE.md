@@ -20,7 +20,7 @@ flowchart LR
 | Analysis | Interpret evaluated declarations and validate domain models for the complete selected entry before lowering. Domain forms belong here. |
 | Lowering | Construct target IR. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
-| Publication | Own destination files, comparison and inventories, recording defining declarations and selecting entries so shared outputs survive partial rebuilds. |
+| Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
 
 ## Domain models and outputs
 

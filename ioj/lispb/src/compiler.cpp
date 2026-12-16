@@ -300,8 +300,7 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
                            .entry = std::string{project.module_name(target)}};
     for (std::uint32_t index{}; index < project.module_count(); ++index) {
         auto const module{ProjectModuleId{index}};
-        output_.publication.entry_registries.emplace(
-            project.module_name(module), project.strings().view(project.registry(module)));
+        output_.publication.entries.emplace(project.module_name(module));
         auto root{project.output_path(module)};
         if (!std::ranges::contains(output_.publication.output_roots, root)) {
             output_.publication.output_roots.push_back(std::move(root));

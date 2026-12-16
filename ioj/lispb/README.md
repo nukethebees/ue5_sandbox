@@ -19,6 +19,8 @@ cmake --build --preset ioj --target check-generated-code
 
 Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations.
 
+Each generated file belongs to one entry. Entries can share a directory if they write distinct paths. To transfer a path, remove the output from its current entry and recompile that entry before compiling the new owner.
+
 | Operation | Result |
 |---|---|
 | `--check` | Lower and generate the analyzed entry, then compare its artifacts and inventory with disk. |

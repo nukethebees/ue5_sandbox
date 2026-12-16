@@ -9,7 +9,6 @@ namespace lispb {
 
 struct Compilation {
     std::vector<ArtifactId> artifacts;
-    std::vector<std::string> owners;
 
     void add_text(std::filesystem::path path, std::string content);
 

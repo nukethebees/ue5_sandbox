@@ -1,7 +1,7 @@
 #pragma once
 
 #include <filesystem>
-#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -11,6 +11,6 @@ struct PublicationOptions {
     std::filesystem::path output_root;
     std::string entry;
     std::vector<std::filesystem::path> output_roots;
-    std::map<std::string, std::string> entry_registries;
+    std::set<std::string> entries;
 };
 } // namespace lispb
