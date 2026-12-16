@@ -10,11 +10,13 @@
 #include "app/startup_timings.h"
 #include "app/window.h"
 #include <ioj/expected.h>
+#include <ioj/host/menu_frame.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/menu/player_menu.h>
+#include <ioj/settings/screen_resolution.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -22,6 +24,9 @@
 
 #include <sandbox/profiling/scope.h>
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
+
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_video.h>
 
 #include <algorithm>
 #include <cassert>
@@ -294,7 +299,19 @@ auto Application::start_presentation() -> ApplicationResult {
 }
 auto Application::tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult {
     SANDBOX_PROFILE_SCOPE("Application::tick_presentation");
-    if (auto engine{tick_engine(endpoint_, incoming)}; !engine) {
+    host::MenuFrame frame{};
+    if (run_mode_ == RunMode::Play &&
+        settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
+        auto const screen{menu_.presentation().screen};
+        ScreenResolution size{};
+        if ((screen == MenuScreen::Main || screen == MenuScreen::Pause) &&
+            !SDL_GetWindowSizeInPixels(window_.sdl_window(), &size.width, &size.height)) {
+            return std::unexpected{
+                errors_.add(ApplicationError::SynchronizeViewport, SDL_GetError())};
+        }
+        frame = menu_ui_.draw(screen, size);
+    }
+    if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
         auto failure{err<ApplicationResult>(
             errors_.add(ApplicationError::TickEngine, std::move(engine.error())))};
         include_lifecycle_failures(errors_, failure, incoming);

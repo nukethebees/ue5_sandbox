@@ -6,6 +6,7 @@
 #include "app/engine.h"
 #include "app/input/input_system.h"
 #include "app/launch_request.h"
+#include "app/menu_ui.h"
 #include "app/native_endpoint.h"
 #include "app/run_mode.h"
 #include "app/window.h"
@@ -154,6 +155,7 @@ class Application {
     Window window_;
     PlayerSettings settings_;
     PlayerMenu menu_;
+    MenuUi menu_ui_;
     profiles::ProfileManager profiles_;
     profiles::SaveGameBrowser profile_browser_;
     host::NativeEndpoint endpoint_;

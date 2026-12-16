@@ -5,6 +5,7 @@
 #include <sbx/memory_resource.h>
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
+#include "SpaceGameViewportClient.h"
 #include <ioj/presentation/observer_camera.h>
 #include <SpaceGame/settings/GameVideoSettings.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
@@ -55,6 +56,9 @@ void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
 }
 void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
+    if (auto* game_viewport{Cast<USpaceGameViewportClient>(viewport)}) {
+        game_viewport->submit_menu(messages.menu);
+    }
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     for (auto const [kind, index] : messages.order) {
         using enum host::NativeMessageKind;

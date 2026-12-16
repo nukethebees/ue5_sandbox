@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/host/menu_frame.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
 #include <ioj/settings/video_settings.h>
@@ -70,6 +71,7 @@ struct NativeMessages {
     std::span<ApplySettings const> preferences;
     std::span<ViewportUpdate const> viewports;
     std::span<WindowActivation const> activations;
+    MenuFrame menu{};
 };
 enum class UnrealMessageKind : std::uint8_t {
     Applied,

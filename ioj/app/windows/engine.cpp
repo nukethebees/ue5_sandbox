@@ -34,8 +34,10 @@ auto start_engine(Window& window,
     return {};
 }
 
-auto tick_engine(host::NativeEndpoint& endpoint, host::UnrealMessages& incoming) -> PlatformResult {
-    auto const status{IojGame_Tick(endpoint.messages(), incoming)};
+auto tick_engine(host::NativeEndpoint& endpoint,
+                 host::MenuFrame menu,
+                 host::UnrealMessages& incoming) -> PlatformResult {
+    auto const status{IojGame_Tick(endpoint.messages(menu), incoming)};
     endpoint.clear();
     if (status != 0) {
         return std::unexpected{std::format("Engine tick failed ({})", status)};
