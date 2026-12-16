@@ -50,8 +50,8 @@ TEST(MenuUi, WindowRemainsCenteredAfterResize) {
                 bottom = std::max(bottom, vertex.y);
             }
         }
-        EXPECT_NEAR((left + right) * 0.5f, size.width * 0.5f, 1.f);
-        EXPECT_NEAR((top + bottom) * 0.5f, size.height * 0.5f, 1.f);
+        EXPECT_NEAR((left + right) * 0.5, size.width * 0.5, 1.0);
+        EXPECT_NEAR((top + bottom) * 0.5, size.height * 0.5, 1.0);
         EXPECT_NEAR(right - left, std::min(size.width, 400), 2.f);
         EXPECT_NEAR(bottom - top, std::min(size.height, 240), 2.f);
     }
