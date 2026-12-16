@@ -24,7 +24,8 @@
       "targets": [
         "ioj-soa-tests",
         "ioj-soa-benchmarks",
-        "codegen-tests"
+        "lispb-tests",
+        "lispb-generated-cpp-tests"
       ]
     },
     {
@@ -51,7 +52,7 @@
       "configurePreset": "ioj-benchmark",
       "filter": {
         "include": {
-          "name": "^(ioj-soa|codegen-tests$|codegen-generated-tests$)"
+          "name": "^(ioj-soa|lispb-tests$|lispb-generated-cpp-tests$)"
         }
       }
     },

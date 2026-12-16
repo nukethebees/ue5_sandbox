@@ -186,7 +186,7 @@
       "name": "lispb-host",
       "configurePreset": "lispb-host",
       "targets": [
-        "lispb"
+        "lispb-host"
       ]
     },
     {
@@ -291,8 +291,9 @@
       "name": "codegen",
       "configurePreset": "ioj",
       "targets": [
-        "lispb",
-        "codegen-tests",
+        "lispb-host",
+        "lispb-tests",
+        "lispb-generated-cpp-tests",
         "check-generated-code"
       ]
     },
