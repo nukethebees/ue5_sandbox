@@ -74,8 +74,7 @@ class RecordCodecLowering : public CppIRBuilder {
         bool needs_construction{};
         for (auto const& path : fields) {
             auto const field{path.member};
-            auto const& options{members.s7[field]};
-            if (options.flags.exclude()) {
+            if (path.kind == schema::ArgumentKind::excluded) {
                 names.push_back(string_literal(""));
                 continue;
             }
@@ -86,7 +85,7 @@ class RecordCodecLowering : public CppIRBuilder {
                     "S7 field names must contain lowercase letters, digits or hyphens"};
             }
             keys.push_back(key);
-            if (path.required && !positional) {
+            if (path.kind == schema::ArgumentKind::required && !positional) {
                 required.push_back(literal(names.size()));
             }
             if (path.default_value.kind == InitializerKind::target &&
@@ -276,7 +275,7 @@ class RecordCodecLowering : public CppIRBuilder {
         for (std::size_t index{}; index < count; ++index) {
             auto const field{fields[index].member};
             auto const& rule{members.s7[field]};
-            if (rule.flags.exclude()) {
+            if (fields[index].kind == schema::ArgumentKind::excluded) {
                 continue;
             }
 
@@ -336,8 +335,7 @@ class RecordCodecLowering : public CppIRBuilder {
         for (std::size_t index{}; index < count; ++index) {
             auto const storage{fields[index].storage};
             auto const field{fields[index].member};
-            auto const& options{members.s7[field]};
-            if (!storage.value && !options.flags.exclude()) {
+            if (!storage.value && fields[index].kind != schema::ArgumentKind::excluded) {
                 initializers.push_back(designated_initializer(
                     members.name[field],
                     template_call(member_name(named("take"), "template operator()"),

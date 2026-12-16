@@ -5,6 +5,7 @@
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -24,9 +25,11 @@ struct RecordFieldPath {
     lispb::ModuleHandle module;
 };
 
+enum class ArgumentKind : std::uint8_t { excluded, required, optional };
+
 struct RecordArgument : RecordFieldPath {
     SchemaInitializer default_value;
-    bool required{};
+    ArgumentKind kind{};
 };
 
 auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) -> std::string;

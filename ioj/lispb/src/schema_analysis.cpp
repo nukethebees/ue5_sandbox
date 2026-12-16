@@ -1086,14 +1086,13 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
                 syntax_.fail(declaration, "constructor requires an S7 projection");
             }
             auto& constructor{records.constructor[record_id]};
-            if (constructor) {
+            if (constructor.mode != ConstructorMode::inferred) {
                 syntax_.fail(declaration, "duplicate record constructor");
             }
             auto const arguments{syntax_.children(declaration).subspan(1)};
-            auto& policy{constructor.emplace()};
             if (arguments.size() == 1 && syntax_.is_bare(arguments.front()) &&
                 syntax_.keyword(arguments.front()) == P::all) {
-                policy.all = true;
+                constructor.mode = ConstructorMode::all;
                 continue;
             }
             std::vector<StringId> names;
@@ -1104,7 +1103,8 @@ auto SchemaAnalyzer::analyze_record(Declarations& declarations, lispb::FormId co
                 }
                 names.push_back(name);
             }
-            policy.arguments = declarations.range(names);
+            constructor.mode = ConstructorMode::listed;
+            constructor.arguments = declarations.range(names);
         } else if (syntax_.head_keyword(declaration) == LanguageKeyword::group) {
             auto const parts{syntax_.children(declaration)};
             if (parts.size() < 3) {

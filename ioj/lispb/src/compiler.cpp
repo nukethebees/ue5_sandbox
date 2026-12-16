@@ -70,8 +70,7 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
         for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
             auto const member{path.member};
-            auto const& options{fields.s7[member]};
-            if (options.flags.exclude()) {
+            if (path.kind == schema::ArgumentKind::excluded) {
                 continue;
             }
 

@@ -19,8 +19,10 @@ struct RecordGroup {
     SchemaRange<StringId> members;
 };
 
+enum class ConstructorMode : std::uint8_t { inferred, all, listed };
+
 struct RecordConstructor {
-    bool all{};
+    ConstructorMode mode{};
     SchemaRange<StringId> arguments;
 };
 
@@ -35,7 +37,7 @@ struct RecordSchemas {
 
     Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;
-    Column<std::optional<RecordConstructor>> constructor;
+    Column<RecordConstructor> constructor;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::optional<lispb::LanguageKeyword>> bit_order;

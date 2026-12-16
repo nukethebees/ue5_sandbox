@@ -224,7 +224,6 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
     }
     std::string exports;
     std::string source;
-    auto const& members{store.child_occurrences};
     for (auto const& [tag, type] : tags) {
         auto const record{graph.source_declaration(type)};
         std::string fields;
@@ -239,14 +238,13 @@ auto scheme_constructors(schema::TypeGraph const& graph) -> std::string {
         } else {
             for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
                 auto const field{path.member};
-                auto const& options{members.s7[field]};
-                if (options.flags.exclude()) {
+                if (path.kind == schema::ArgumentKind::excluded) {
                     continue;
                 }
 
                 auto const key{schema::scheme_field_name(graph, field)};
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
-                if (path.required) {
+                if (path.kind == schema::ArgumentKind::required) {
                     defaults += " #f";
                     continue;
                 }

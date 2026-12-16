@@ -84,7 +84,7 @@ auto resolve_record_arguments(TypeGraph const& graph,
     auto const fields{record_fields(graph, module, record)};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
-    auto const arguments{store.items(policy ? policy->arguments : SchemaRange<StringId>{})};
+    auto const arguments{store.items(policy.arguments)};
     auto const name{graph.strings().view(records.name[record])};
     for (auto const argument : arguments) {
         auto const found{std::ranges::find(
@@ -103,7 +103,7 @@ auto resolve_record_arguments(TypeGraph const& graph,
         if (members.s7[member].flags.exclude()) {
             if (records.layout[record] != LanguageKeyword::packed && !path.storage.value) {
                 // Direct fields retain their aggregate index even without a serialized slot.
-                result.push_back({path, {}, false});
+                result.push_back({path, {}, ArgumentKind::excluded});
             }
             continue;
         }
@@ -130,8 +130,10 @@ auto resolve_record_arguments(TypeGraph const& graph,
             }
         }
 
-        auto const required{policy ? policy->all || std::ranges::contains(arguments, field)
-                                   : positional || value.kind == InitializerKind::absent};
+        auto const required{policy.mode == ConstructorMode::inferred
+                                ? positional || value.kind == InitializerKind::absent
+                                : policy.mode == ConstructorMode::all ||
+                                      std::ranges::contains(arguments, field)};
         if (!required && positional) {
             throw std::invalid_argument{
                 std::format("Record '{}' positional constructor must require every field", name)};
@@ -142,7 +144,7 @@ auto resolve_record_arguments(TypeGraph const& graph,
                             name,
                             graph.strings().view(field))};
         }
-        result.push_back({path, value, required});
+        result.push_back({path, value, required ? ArgumentKind::required : ArgumentKind::optional});
     }
     return result;
 }
