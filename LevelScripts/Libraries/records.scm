@@ -1,9 +1,5 @@
-#pragma once
+(export record-ref record-set! copy-with ioj-constructor ioj-logic-record colour)
 
-#include <string_view>
-
-namespace ioj::s7 {
-inline constexpr std::string_view record_operations{R"SCM(
 (define ioj-record-types (make-hash-table))
 (define (ioj-field-slot tag keys key)
   (do ((i 0 (+ i 1)) (n (length keys)))
@@ -12,10 +8,10 @@ inline constexpr std::string_view record_operations{R"SCM(
 (define (ioj-record-slot record key)
   (let* ((tag (and (vector? record) (= (vector-rank record) 1) (> (length record) 0)
                    (vector-ref record 0)))
-         (schema (and (keyword? tag) (hash-table-ref ioj-record-types tag))))
-    (unless (and schema (= (length record) (+ 1 (length (car schema)))))
+         (keys (and (keyword? tag) (hash-table-ref ioj-record-types tag))))
+    (unless (and keys (= (length record) (+ 1 (length keys))))
       (error 'record-error "Expected record while accessing ~S" key))
-    (ioj-field-slot tag (car schema) key)))
+    (ioj-field-slot tag keys key)))
 (define (record-ref value key . keys)
   (let loop ((node value) (field key) (path keys))
     (let ((child (vector-ref node (ioj-record-slot node field))))
@@ -25,12 +21,10 @@ inline constexpr std::string_view record_operations{R"SCM(
     (let ((slot (ioj-record-slot node field)))
       (if (null? tail) (vector-set! node slot (deep-copy next))
           (loop (vector-ref node slot) next (car tail) (cdr tail))))))
-(define (ioj-set-defaults! tag expressions)
-  (set-cdr! (hash-table-ref ioj-record-types tag) expressions))
 (define (ioj-constructor tag keys positional . initial)
   (let* ((n (length keys)) (size (+ n 1)) (unset (gensym))
-         (schema (cons keys (if (null? initial) (make-vector n #f) (car initial)))))
-    (hash-table-set! ioj-record-types tag schema)
+         (defaults (and (pair? initial) (car initial)))))
+    (hash-table-set! ioj-record-types tag keys)
     (if positional
         (lambda arguments
           (unless (= n (length arguments)) (error 'record-error "~S expects ~D arguments" tag n))
@@ -39,7 +33,7 @@ inline constexpr std::string_view record_operations{R"SCM(
             (do ((args arguments (cdr args)) (i 1 (+ i 1))) ((null? args) result)
               (vector-set! result i (deep-copy (car args))))))
         (lambda arguments
-          (let ((result (make-vector size unset)) (defaults (cdr schema)))
+          (let ((result (make-vector size unset)))
             (vector-set! result 0 tag)
             (do ((args arguments (cddr args))) ((null? args))
               (let* ((key (car args)) (slot (ioj-field-slot tag keys key)))
@@ -48,7 +42,7 @@ inline constexpr std::string_view record_operations{R"SCM(
                 (vector-set! result slot (deep-copy (cadr args)))))
             (do ((i 0 (+ i 1))) ((= i n) result)
               (when (eq? (vector-ref result (+ i 1)) unset)
-                (let ((default (vector-ref defaults i)))
+                (let ((default (and defaults (vector-ref defaults i))))
                   (unless default (error 'record-error "~S requires ~S" tag (vector-ref keys i)))
                   (vector-set! result (+ i 1) (deep-copy (default)))))))))))
 (define-macro (copy-with source . nodes)
@@ -69,5 +63,7 @@ inline constexpr std::string_view record_operations{R"SCM(
           nodes)))
     (list 'let (list (list result (list deep-copy source)))
           (cons 'begin (append (lower nodes ()) (list result))))))
-)SCM"};
-}
+
+(define ioj-logic-record
+  (ioj-constructor :logic #(:expressions :latches :timer-count :spawn-groups :initial-effects :rules) #t))
+(define colour (ioj-constructor :colour #(:hex) #t))

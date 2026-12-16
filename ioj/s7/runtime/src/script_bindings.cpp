@@ -57,7 +57,7 @@ auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
                         (when (host-defined? local env #t)
                           (error 'module-error "Duplicate local binding ~S" local))
                         (let ((value (module (if (pair? spec) (car spec) spec))))
-                          (host-varlet env local (if (procedure? value) value (deep-copy value))))
+                          (host-varlet env local (if (or (procedure? value) (macro? value)) value (deep-copy value))))
                         (set! imports (cons local imports))))
                     (cddr form))))
               (define (evaluate-form form)
