@@ -448,7 +448,7 @@ struct RecordSchema<codegen_compile_fixture::ReadableRecord> {
     static constexpr std::array<std::string_view, 9> field_names{
         "child",
         "values",
-        "samples",
+        "points",
         "enabled",
         "maybe",
         "scale",

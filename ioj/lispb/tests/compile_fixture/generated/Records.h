@@ -163,7 +163,7 @@ template <>
 struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
     static constexpr std::string_view tag{"weapon"};
 
-    static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-speed", ""};
+    static constexpr std::array<std::string_view, 3> field_names{"damage", "turn-rate", ""};
 };
 
 template <>

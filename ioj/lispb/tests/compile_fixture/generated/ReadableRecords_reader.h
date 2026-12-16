@@ -47,7 +47,9 @@ struct TypeReader<codegen_compile_fixture::DefaultReadable>
 
 template <>
 struct TypeReader<codegen_compile_fixture::RecursiveReadable>
-    : RecordReader<codegen_compile_fixture::RecursiveReadable> {};
+    : RecordReader<codegen_compile_fixture::RecursiveReadable> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+};
 
 template <>
 struct TypeReader<codegen_compile_fixture::BoundedInteger>
@@ -81,15 +83,19 @@ struct TypeReader<codegen_compile_fixture::ReadableChild>
     }
 
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(
-            ctx, [](auto take) { return value_type{.name = take.template operator()<0ULL>()}; });
+        return construct_record<value_type>(ctx, [](auto take) {
+            return value_type{
+                .name = take.template operator()<0ULL>(),
+                .count = take.template operator()<1ULL>(),
+            };
+        });
     }
 };
 
 template <>
 struct TypeReader<codegen_compile_fixture::ReadableRecord>
     : RecordReader<codegen_compile_fixture::ReadableRecord> {
-    static constexpr std::array<std::size_t, 1> required{0ULL};
+    static constexpr std::array<std::size_t, 4> required{0ULL, 1ULL, 2ULL, 8ULL};
 
     template <std::size_t I>
     static void checks(auto&& check) {
@@ -108,8 +114,19 @@ struct TypeReader<codegen_compile_fixture::ReadableRecord>
     }
 
     static ReadResult<value_type> construct(DecodeContext ctx) {
-        return construct_record<value_type>(
-            ctx, [](auto take) { return value_type{.child = take.template operator()<0ULL>()}; });
+        return construct_record<value_type>(ctx, [](auto take) {
+            return value_type{
+                .child = take.template operator()<0ULL>(),
+                .values = take.template operator()<1ULL>(),
+                .points = take.template operator()<2ULL>(),
+                .enabled = take.template operator()<3ULL>(),
+                .maybe = take.template operator()<4ULL>(),
+                .scale = take.template operator()<5ULL>(),
+                .offset = take.template operator()<6ULL>(),
+                .title = take.template operator()<7ULL>(),
+                .mode = take.template operator()<8ULL>(),
+            };
+        });
     }
 };
 

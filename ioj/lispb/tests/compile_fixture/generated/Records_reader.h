@@ -37,7 +37,9 @@ struct TypeReader<codegen_compile_fixture::RangeValue>
 
 template <>
 struct TypeReader<codegen_compile_fixture::RangeSettings>
-    : RecordReader<codegen_compile_fixture::RangeSettings> {};
+    : RecordReader<codegen_compile_fixture::RangeSettings> {
+    static constexpr std::array<std::size_t, 1> required{0ULL};
+};
 
 template <>
 struct TypeReader<codegen_compile_fixture::EmptySettings>
@@ -58,6 +60,8 @@ struct TypeReader<codegen_compile_fixture::WeaponSettings>
 
 template <>
 struct TypeReader<codegen_compile_fixture::ActorSettings>
-    : RecordReader<codegen_compile_fixture::ActorSettings> {};
+    : RecordReader<codegen_compile_fixture::ActorSettings> {
+    static constexpr std::array<std::size_t, 1> required{1ULL};
+};
 
 } // namespace ioj::s7
