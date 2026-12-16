@@ -33,3 +33,7 @@
 	path = ioj/third_party/oneTBB
 	url = https://github.com/uxlfoundation/oneTBB.git
 	shallow = true
+[submodule "ioj/third_party/imgui"]
+	path = ioj/third_party/imgui
+	url = https://github.com/ocornut/imgui.git
+	shallow = true

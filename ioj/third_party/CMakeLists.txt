@@ -16,6 +16,24 @@ add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_subdirectory(oneTBB_integration EXCLUDE_FROM_ALL)
 
 if(WIN32)
+  add_library(imgui STATIC EXCLUDE_FROM_ALL)
+  target_sources(imgui
+    PRIVATE
+      imgui/imgui.cpp
+      imgui/imgui_draw.cpp
+      imgui/imgui_tables.cpp
+      imgui/imgui_widgets.cpp
+  )
+  target_include_directories(imgui SYSTEM
+    PUBLIC
+      "${CMAKE_CURRENT_SOURCE_DIR}/imgui"
+  )
+  target_link_libraries(imgui
+    PRIVATE
+      ioj::asan
+  )
+  ioj_apply_abi(imgui)
+
   if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64)$")
     set(SDL_CPU_X64 ON CACHE BOOL "Detected architecture X64" FORCE)
   endif()

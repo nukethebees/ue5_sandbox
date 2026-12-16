@@ -7,6 +7,7 @@ target_sources(ioj-app-input-tests
 )
 target_link_libraries(ioj-app-input-tests
   PRIVATE
+    imgui
     SDL3::SDL3-static
 )
 ioj_test(ioj-app-input-tests ioj-app-input)
