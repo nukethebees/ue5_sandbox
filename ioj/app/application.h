@@ -15,6 +15,7 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/memory/bump_resource.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
@@ -156,7 +157,7 @@ class Application {
     ApplicationQueue work_;
     Window window_;
     PlayerSettings settings_;
-    PlayerMenu menu_;
+    MainMenu menu_;
     MenuUi menu_ui_;
     profiles::ProfileManager profiles_;
     profiles::SaveGameBrowser profile_browser_;

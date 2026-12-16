@@ -1,7 +1,7 @@
 #include "app/application.h"
 #include "app/application_errors.h"
 #include "app/application_work.h"
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/profiles/create_profile_result.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/sample_profile_records.h>

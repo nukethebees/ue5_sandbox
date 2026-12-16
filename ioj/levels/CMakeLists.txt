@@ -19,7 +19,7 @@ target_sources(ioj
     src/input_response.cpp
     src/flight_input.cpp
     src/input_state.cpp
-    src/player_menu.cpp
+    src/main_menu.cpp
 )
 
 add_subdirectory(tests)

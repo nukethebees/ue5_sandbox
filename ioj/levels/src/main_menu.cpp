@@ -1,4 +1,4 @@
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 
 #include <ioj/build_configuration.h>
 #include <ioj/duration.h>
@@ -92,11 +92,11 @@ auto MenuPresentation::navigation_blocked() const -> bool {
            draft.binding_edit().prompt != BindingPrompt::Closed ||
            profile_page == ProfilePage::Create;
 }
-void PlayerMenu::restart_display_deadline() {
+void MainMenu::restart_display_deadline() {
     display_deadline = std::chrono::steady_clock::now() + std::chrono::seconds{15};
 }
-void PlayerMenu::replace_catalog(std::vector<CatalogControl> entries,
-                                 PlayerSettingsView const& settings) {
+void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
+                               PlayerSettingsView const& settings) {
     levels_ = std::move(entries);
     auto const visible{[this](auto const& row) { return row.visible_in(category); }};
     auto const selected{std::ranges::find(levels_, selected_level, &CatalogControl::id)};
@@ -108,24 +108,24 @@ void PlayerMenu::replace_catalog(std::vector<CatalogControl> entries,
         }
     }
 }
-void PlayerMenu::replace_profiles(std::vector<std::string> ids, std::string_view active_id) {
+void MainMenu::replace_profiles(std::vector<std::string> ids, std::string_view active_id) {
     profile_ids_ = std::move(ids);
     active_profile_id_ = active_id;
     if (!std::ranges::contains(profile_ids_, selected_profile_id)) {
         selected_profile_id = active_profile_id_;
     }
 }
-void PlayerMenu::replace_outcomes(std::vector<std::string> ids) {
+void MainMenu::replace_outcomes(std::vector<std::string> ids) {
     outcome_ids_ = std::move(ids);
     if (!std::ranges::contains(outcome_ids_, selected_outcome)) {
         selected_outcome = outcome_ids_.empty() ? std::string{} : outcome_ids_.front();
     }
 }
-auto PlayerMenu::pause_item() const -> host::PauseMenuItem {
+auto MainMenu::pause_item() const -> host::PauseMenuItem {
     return page == MainMenuItem::Controls ? host::PauseMenuItem::Controls
                                           : host::PauseMenuItem::Audio;
 }
-auto PlayerMenu::select_pause_item(host::PauseMenuItem item) -> bool {
+auto MainMenu::select_pause_item(host::PauseMenuItem item) -> bool {
     if (screen != MenuScreen::Pause || navigation_blocked() || item == pause_item() ||
         focus == MenuTarget{item}) {
         return false;
@@ -133,7 +133,7 @@ auto PlayerMenu::select_pause_item(host::PauseMenuItem item) -> bool {
     focus = item;
     return true;
 }
-auto PlayerMenu::navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem> {
+auto MainMenu::navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem> {
     if (navigation_blocked()) {
         return {};
     }
@@ -156,16 +156,16 @@ auto PlayerMenu::navigate_pause(MenuCommand command) -> std::optional<host::Paus
     }
     return {};
 }
-void PlayerMenu::begin_level() {
+void MainMenu::begin_level() {
     selected_benchmark_action_ = host::BenchmarkAction::ToggleSimulation;
     open(MenuScreen::Closed);
 }
-auto PlayerMenu::next_benchmark_action() -> host::BenchmarkAction {
+auto MainMenu::next_benchmark_action() -> host::BenchmarkAction {
     using enum host::BenchmarkAction;
     selected_benchmark_action_ = selected_benchmark_action_ == End ? ToggleSimulation : End;
     return selected_benchmark_action_;
 }
-void PlayerMenu::open(MenuScreen next, bool content) {
+void MainMenu::open(MenuScreen next, bool content) {
     screen = next;
     page = next == MenuScreen::Pause ? MainMenuItem::Audio : MainMenuItem::SelectLevel;
     focus =
@@ -183,14 +183,14 @@ void PlayerMenu::open(MenuScreen next, bool content) {
     draft.cancel();
 }
 
-void PlayerMenu::select_page(MainMenuItem item) {
+void MainMenu::select_page(MainMenuItem item) {
     page = item;
     if (screen == MenuScreen::Main) {
         focus = item;
     }
 }
 
-auto PlayerMenu::confirm_navigation(MenuDestination destination) -> bool {
+auto MainMenu::confirm_navigation(MenuDestination destination) -> bool {
     assert(!navigation_blocked());
     auto const current{screen == MenuScreen::Pause ? MenuDestination::make_pause_item(pause_item())
                                                    : MenuDestination::make_page(page)};
@@ -203,14 +203,14 @@ auto PlayerMenu::confirm_navigation(MenuDestination destination) -> bool {
     return true;
 }
 
-auto PlayerMenu::dismiss_settings_prompt() -> MenuDestination {
+auto MainMenu::dismiss_settings_prompt() -> MenuDestination {
     assert(transaction == SettingsTransaction::ConfirmLeave ||
            transaction == SettingsTransaction::Saving);
     transaction = SettingsTransaction::Closing;
     return std::exchange(settings_prompt_.destination, MenuDestination::make_none());
 }
 
-auto PlayerMenu::close_settings_prompt(SettingsPromptResult result) -> MenuUpdate {
+auto MainMenu::close_settings_prompt(SettingsPromptResult result) -> MenuUpdate {
     assert(transaction == SettingsTransaction::Closing);
     if (result == SettingsPromptResult::Discard) {
         draft.cancel();
@@ -229,7 +229,7 @@ auto MenuPresentation::display_seconds_remaining() const -> int {
             .count()));
 }
 
-void PlayerMenu::set_transaction(SettingsTransaction next) {
+void MainMenu::set_transaction(SettingsTransaction next) {
     if (next == transaction) {
         return;
     }
@@ -248,18 +248,18 @@ void PlayerMenu::set_transaction(SettingsTransaction next) {
     transaction = next;
 }
 
-void PlayerMenu::select_profile_page(ProfilePage next) {
+void MainMenu::select_profile_page(ProfilePage next) {
     profile_page = next;
     profile_display_name_.clear();
     focus = next == ProfilePage::Create ? MenuControl::ProfileName : MenuControl::CreateProfile;
 }
 
-auto PlayerMenu::select(MenuTarget target) -> MenuUpdate {
+auto MainMenu::select(MenuTarget target) -> MenuUpdate {
     focus = std::move(target);
     return {focus, MenuOperation::Focus};
 }
 
-auto PlayerMenu::content_targets(PlayerSettingsView const& settings) const
+auto MainMenu::content_targets(PlayerSettingsView const& settings) const
     -> std::vector<MenuTarget> {
     using enum MenuControl;
     if (screen == MenuScreen::Completion) {
@@ -337,7 +337,7 @@ auto PlayerMenu::content_targets(PlayerSettingsView const& settings) const
     return targets;
 }
 
-auto PlayerMenu::primary_target(PlayerSettingsView const& settings) const -> MenuTarget {
+auto MainMenu::primary_target(PlayerSettingsView const& settings) const -> MenuTarget {
     if (page == MainMenuItem::SelectLevel && transaction == SettingsTransaction::Editing) {
         return selected_level.empty() ? MenuTarget{category}
                                       : MenuTarget{MenuTarget::Kind::Level, selected_level};
@@ -350,7 +350,7 @@ auto PlayerMenu::primary_target(PlayerSettingsView const& settings) const -> Men
     return targets.empty() ? MenuTarget{page} : std::move(targets.front());
 }
 
-auto PlayerMenu::edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate> {
+auto MainMenu::edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate> {
     if (!accepts_input()) {
         return {};
     }
@@ -379,9 +379,9 @@ auto PlayerMenu::edit_text(MenuControl control, std::string text) -> std::option
     return {};
 }
 
-auto PlayerMenu::activate(MenuTarget target,
-                          PlayerSettingsView const& settings,
-                          std::span<ScreenResolution const> resolutions)
+auto MainMenu::activate(MenuTarget target,
+                        PlayerSettingsView const& settings,
+                        std::span<ScreenResolution const> resolutions)
     -> std::optional<MenuUpdate> {
     if (!accepts_input()) {
         return {};
@@ -487,9 +487,9 @@ auto PlayerMenu::activate(MenuTarget target,
     return MenuUpdate{std::move(target), MenuOperation::Activate};
 }
 
-auto PlayerMenu::navigate(MenuCommand command,
-                          PlayerSettingsView const& settings,
-                          std::span<ScreenResolution const> resolutions)
+auto MainMenu::navigate(MenuCommand command,
+                        PlayerSettingsView const& settings,
+                        std::span<ScreenResolution const> resolutions)
     -> std::optional<MenuUpdate> {
     using enum MenuCommand;
     if (!accepts_input()) {

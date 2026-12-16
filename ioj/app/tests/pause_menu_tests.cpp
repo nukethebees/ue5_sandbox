@@ -3,7 +3,7 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
 #include <ioj/memory/bump_resource.h>
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/presentation/level_init.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -109,7 +109,7 @@ TEST(LevelLifetime, ReusesArenaAcrossSuccessAndConstructionFailure) {
     EXPECT_EQ(arena.used_bytes(), 0u);
 }
 TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
-    PlayerMenu menu;
+    MainMenu menu;
     using enum host::PauseMenuItem;
     menu.open(MenuScreen::Pause);
     EXPECT_TRUE(menu.select_pause_item(Controls));

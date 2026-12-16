@@ -152,7 +152,7 @@ struct MenuPresentation {
     levels::PresentationMode presentation_mode{levels::PresentationMode::Visual};
 };
 
-class PlayerMenu : private MenuPresentation {
+class MainMenu : private MenuPresentation {
   public:
     auto presentation() const -> MenuPresentation const& { return *this; }
     auto settings_draft() -> GameSettingsEditState& { return draft; }

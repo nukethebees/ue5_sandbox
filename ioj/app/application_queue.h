@@ -2,8 +2,8 @@
 
 #include "app/application_work.h"
 #include "app/launch_request.h"
+#include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
-#include <ioj/menu/player_menu.h>
 #include <ioj/require.h>
 #include <ioj/sim/levels/level_result.h>
 
@@ -21,7 +21,7 @@ struct ApplicationQueue {
         , launches{&memory}
         , level_results_{&memory} {}
 
-    void close_settings_prompt(PlayerMenu& menu, SettingsPromptResult result) {
+    void close_settings_prompt(MainMenu& menu, SettingsPromptResult result) {
         auto const destination{menu.dismiss_settings_prompt()};
         order.push_back(ApplicationWork::make_close_settings_prompt(result));
         if (result != SettingsPromptResult::Stay &&

@@ -1,7 +1,7 @@
 #include "app/application_queue.h"
 #include "app/input/physical/physical_input_batch.h"
 #include "app/menu_ui.h"
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <gtest/gtest.h>

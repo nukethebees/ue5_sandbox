@@ -11,8 +11,8 @@
 #include <ioj/input/input_command.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
-#include <ioj/menu/player_menu.h>
 #include <ioj/paths.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/settings/game_settings_edit_state.h>

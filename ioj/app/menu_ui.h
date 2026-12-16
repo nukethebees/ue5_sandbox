@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <chrono>

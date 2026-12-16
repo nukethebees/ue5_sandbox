@@ -1,7 +1,7 @@
 #include "app/application_errors.h"
 #include "app/application_queue.h"
+#include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
-#include <ioj/menu/player_menu.h>
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@ static_assert(ApplicationWork::storage.encoded_bits == 32);
 static_assert(sizeof(ApplicationWork) == 4);
 
 TEST(ApplicationQueue, ResolvesLeavePromptOnceAndQueuesNavigationAfterDiscard) {
-    PlayerMenu menu;
+    MainMenu menu;
     menu.select_page(MainMenuItem::Audio);
     ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     auto const destination{MenuDestination::make_page(MainMenuItem::Controls)};
@@ -35,7 +35,7 @@ TEST(ApplicationQueue, ResolvesLeavePromptOnceAndQueuesNavigationAfterDiscard) {
 }
 
 TEST(ApplicationQueue, SaveCarriesPauseDestinationThroughDisplayConfirmation) {
-    PlayerMenu menu;
+    MainMenu menu;
     menu.open(MenuScreen::Pause);
     ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     auto const destination{MenuDestination::make_pause_item(host::PauseMenuItem::Resume)};
@@ -53,7 +53,7 @@ TEST(ApplicationQueue, SaveCarriesPauseDestinationThroughDisplayConfirmation) {
 
 TEST(ApplicationQueue, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
     for (auto interrupted : {SettingsTransaction::Saving, SettingsTransaction::ConfirmDisplay}) {
-        PlayerMenu menu;
+        MainMenu menu;
         menu.select_page(MainMenuItem::Video);
         ASSERT_TRUE(menu.settings_draft().set_setting(
             GameSetting::VSync, !menu.settings_draft().value<bool>(GameSetting::VSync)));

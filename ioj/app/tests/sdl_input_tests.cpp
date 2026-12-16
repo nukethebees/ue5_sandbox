@@ -4,7 +4,7 @@
 #include <ioj/constrained_strings.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
@@ -56,7 +56,7 @@ struct Presentation {
 namespace ioj::tests {
 class SdlPlayerInput : public ::testing::Test {
   protected:
-    PlayerMenu menu_;
+    MainMenu menu_;
     host::tests::Presentation presentation_;
     void SetUp() override {
         SDL_SetMainReady();

@@ -4,7 +4,7 @@
 #include "app/native_endpoint.h"
 #include "app/window.h"
 #include <ioj/host/messages.h>
-#include <ioj/menu/player_menu.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings.h>
 

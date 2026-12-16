@@ -13,8 +13,8 @@
 #include <ioj/host/messages.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/memory/bump_resource.h>
+#include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
-#include <ioj/menu/player_menu.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
