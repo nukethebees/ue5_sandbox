@@ -122,10 +122,11 @@ static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities(
                              std::span<EntitySpawnDefinition const>>);
 
 TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
     ScreenResolution const desktop{2560, 1440};
-    auto config{read_user_settings(IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto config{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
     ASSERT_TRUE(config) << config.error();
 
     auto saved{config->applied};
@@ -135,8 +136,8 @@ TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
 
     PlayerSettings first;
     PlayerSettings second;
-    ASSERT_TRUE(first.load(IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
-    ASSERT_TRUE(second.load(IOJ_LEVEL_SCRIPTS, path, desktop, std::nullopt));
+    ASSERT_TRUE(first.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
+    ASSERT_TRUE(second.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, std::nullopt));
     first.set_running_display({GameWindowMode::Windowed, {800, 500}});
     EXPECT_TRUE(first.view().is_available(first.applied(), GameSetting::WindowMode));
     EXPECT_TRUE(first.view().is_available(first.applied(), GameSetting::Resolution));
@@ -159,17 +160,19 @@ TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
     ASSERT_TRUE(first.save_category(GameSettingCategory::Audio, edited, before));
     EXPECT_EQ(second.applied(), saved);
     saved.audio.master_volume = edited.audio.master_volume;
-    auto persisted{read_user_settings(IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
     ASSERT_TRUE(persisted) << persisted.error();
     EXPECT_EQ(persisted->applied, saved);
 }
 
 TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
     ScreenResolution const desktop{1920, 1080};
     PlayerSettings settings;
-    ASSERT_TRUE(settings.load(IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
+    ASSERT_TRUE(
+        settings.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
     auto edited{settings.applied()};
     ioj::testing::set_bindings(edited.controls.bindings,
                                {
@@ -178,7 +181,7 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
                                });
     auto saved{settings.save_category(GameSettingCategory::Controls, edited, settings.applied())};
     ASSERT_TRUE(saved) << saved.error();
-    auto loaded{read_user_settings(IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 
@@ -186,21 +189,22 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
     edited.controls.bindings = settings.defaults().controls.bindings;
     saved = settings.save_category(GameSettingCategory::Controls, edited, settings.applied());
     ASSERT_TRUE(saved) << saved.error();
-    loaded = read_user_settings(IOJ_LEVEL_SCRIPTS, path, desktop);
+    loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop);
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 }
 
 TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     std::filesystem::path const scripts{IOJ_LEVEL_SCRIPTS};
     auto const path{directory.path() / "Settings/preferences.scm"};
     ScreenResolution const desktop{2560, 1440};
-    auto const config{read_user_settings(scripts, path, desktop)};
+    auto const config{read_user_settings(sources, scripts, path, desktop)};
     ASSERT_TRUE(config) << config.error();
     ASSERT_EQ(config->applied, config->defaults);
     EXPECT_EQ(config->defaults.video.resolution, desktop);
-    auto const app{read_application_settings(scripts)};
+    auto const app{read_application_settings(sources, scripts)};
     ASSERT_TRUE(app) << app.error();
 
     auto changed{config->defaults};
@@ -241,14 +245,15 @@ TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
     changed.video.overall_quality = graphics_preset(changed);
     auto const saved{save_user_settings(path, changed, config->defaults)};
     ASSERT_TRUE(saved) << saved.error();
-    auto const loaded{read_user_settings(scripts, path, desktop)};
+    auto const loaded{read_user_settings(sources, scripts, path, desktop)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied, changed);
     ASSERT_TRUE(save_user_settings(path, config->defaults, config->defaults));
-    EXPECT_EQ(read_user_settings(scripts, path, desktop)->applied, config->defaults);
+    EXPECT_EQ(read_user_settings(sources, scripts, path, desktop)->applied, config->defaults);
 }
 
 TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalidValues) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Settings/preferences.scm"};
     auto const ini{directory.path() / "Saved/Config/GameUserSettings.ini"};
@@ -262,7 +267,7 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
     }};
     ASSERT_TRUE(write_files({{path, personal_source(":mouse-turn-sensitivity 2")},
                              {ini, "[GameUserSettings]\nMouseTurnSensitivity=0.5"}}));
-    auto read = [&] { return read_user_settings(IOJ_LEVEL_SCRIPTS, path, {1920, 1080}); };
+    auto read = [&] { return read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, {1920, 1080}); };
     auto const loaded{read()};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.mouse_turn_sensitivity, 2.f);
@@ -281,6 +286,7 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
 }
 
 TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
+    s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const settings{directory.path() / "Settings"};
     auto const defaults{settings / "user-defaults.scm"};
@@ -291,7 +297,8 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     std::filesystem::copy_file(std::filesystem::path{IOJ_LEVEL_SCRIPTS} /
                                    "Settings/default-controls.scm",
                                settings / "default-controls.scm");
-    auto const read{[&] { return read_user_settings(directory.path(), path, {1920, 1080}); }};
+    auto const read{
+        [&] { return read_user_settings(sources, directory.path(), path, {1920, 1080}); }};
     auto const initial{read()};
     ASSERT_TRUE(initial) << initial.error();
     auto personal{initial->applied};

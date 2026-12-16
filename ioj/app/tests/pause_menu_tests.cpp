@@ -35,7 +35,7 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     memory::BumpResource arena{2 * 1024 * 1024, *sbx::memory::mimalloc_resource()};
 
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{arena, {}, level_data(), initial_result};
+    ActiveLevel level{arena, {}, "test.scm", level_data(), initial_result};
     auto& simulation{level.simulation};
     using enum sim::LevelState;
 
