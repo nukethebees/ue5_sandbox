@@ -99,19 +99,22 @@ auto MenuUi::draw(MenuScreen screen,
         ImGui::StyleColorsDark();
         ImGui::GetStyle().WindowMinSize = {1.f, 1.f};
         ImGui::GetStyle().DisplayWindowPadding = {0.f, 0.f};
+
+        io.Fonts->Build();
+        io.Fonts->SetTexID(ImTextureID{1});
     }
+
     ImGui::SetCurrentContext(context_.get());
     auto& io{ImGui::GetIO()};
     io.DisplaySize = {static_cast<float>(size.width), static_cast<float>(size.height)};
-    auto const now{std::chrono::steady_clock::now()};
-    io.DeltaTime =
-        previous_frame_ == std::chrono::steady_clock::time_point{}
-            ? 1.f / 60.f
-            : std::max(0.000001f, std::chrono::duration<float>{now - previous_frame_}.count());
-    previous_frame_ = now;
 
-    io.Fonts->GetTexDataAsRGBA32(nullptr, nullptr, nullptr);
-    io.Fonts->SetTexID(ImTextureID{1});
+    constexpr float minimum_frame_seconds{1e-6f};
+    auto const now{std::chrono::steady_clock::now()};
+    if (previous_frame_ != std::chrono::steady_clock::time_point{}) {
+        auto const elapsed_seconds{std::chrono::duration<float>{now - previous_frame_}.count()};
+        io.DeltaTime = std::max(minimum_frame_seconds, elapsed_seconds);
+    }
+    previous_frame_ = now;
 
     auto const main_menu{screen == MenuScreen::Main};
     if (main_menu) {
