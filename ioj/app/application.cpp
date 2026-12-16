@@ -235,7 +235,7 @@ auto Application::run_application_session(CliArgs const& args,
     }
 
     std::size_t next_work{};
-    while (next_work < work_.order.size() || menu_.presentation().screen == MenuScreen::Main) {
+    while (next_work < work_.order.size() || menu_.screen() == MenuScreen::Main) {
         if (next_work == work_.order.size()) {
             work_.finish_batch();
             next_work = 0;
@@ -336,7 +336,7 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
     ImDrawData* frame{};
     if (run_mode_ == RunMode::Play &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
-        auto const screen{menu_.presentation().screen};
+        auto const screen{menu_.screen()};
         ScreenResolution size{};
         float pixel_density{1.f};
         if (screen == MenuScreen::Main || screen == MenuScreen::Pause) {
@@ -380,7 +380,7 @@ void Application::dispatch_menu_work(ApplicationWork item) {
         dispatch_navigation(item.navigate());
     } else {
         assert(item.kind() == LoopControl::CloseSettingsPrompt);
-        if (menu_.presentation().transaction == SettingsTransaction::Closing) {
+        if (menu_.transaction() == SettingsTransaction::Closing) {
             menu_.close_settings_prompt(item.close_settings_prompt());
         }
     }

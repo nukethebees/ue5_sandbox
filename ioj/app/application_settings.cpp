@@ -20,13 +20,13 @@ namespace ioj {
 /* **************************************** */
 void Application::apply_preferences() {
     auto& draft{menu_.settings_draft()};
-    auto const& menu{menu_.presentation()};
-    auto const category{settings_category(menu.page)};
-    if (!category || menu.transaction == SettingsTransaction::Saving || !draft.is_dirty()) {
+    auto const category{settings_category(menu_.page())};
+    auto const transaction{menu_.transaction()};
+    if (!category || transaction == SettingsTransaction::Saving || !draft.is_dirty()) {
         return;
     }
     auto const& values{draft.pending()};
-    if (menu.transaction != SettingsTransaction::ConfirmDisplay &&
+    if (transaction != SettingsTransaction::ConfirmDisplay &&
         *category == GameSettingCategory::Video && draft.has_display_edits()) {
         auto result{
             window_.preview({values.video.window_mode, values.video.resolution}, endpoint_)};

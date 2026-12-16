@@ -72,10 +72,9 @@ class SdlPlayerInput : public ::testing::Test {
     void frame(InputSystem& input) {
         auto& view{presentation_};
         input.poll();
-        auto const route{
-            menu_.presentation().screen == MenuScreen::Pause
-                ? InputRoute{InputContext::Menu, !menu_.presentation().navigation_blocked()}
-                : view.route};
+        auto const route{menu_.screen() == MenuScreen::Pause
+                             ? InputRoute{InputContext::Menu, !menu_.navigation_blocked()}
+                             : view.route};
         input.synchronize(route, view.mode);
         input.map_pending_events();
         for (auto const& command : input.commands()) {
@@ -94,7 +93,7 @@ class SdlPlayerInput : public ::testing::Test {
                 }
                 case InputCommandKind::Navigation: {
                     auto const navigation{command.navigation()};
-                    if (menu_.presentation().screen == MenuScreen::Pause) {
+                    if (menu_.screen() == MenuScreen::Pause) {
                         menu_.navigate_pause(navigation);
                     } else {
                         view.commands.push_back(navigation);
@@ -311,15 +310,15 @@ TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
     view.route = {InputContext::Gameplay};
     key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
     frame(input);
-    ASSERT_EQ(menu_.presentation().screen, MenuScreen::Pause);
-    EXPECT_EQ(menu_.presentation().focus.pause_item(), host::PauseMenuItem::Resume);
+    ASSERT_EQ(menu_.screen(), MenuScreen::Pause);
+    EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Resume);
 
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
     frame(input);
     EXPECT_EQ(view.actions, std::vector{host::PlayerAction::OpenPause});
     EXPECT_TRUE(view.commands.empty());
-    EXPECT_EQ(menu_.presentation().focus.pause_item(), host::PauseMenuItem::Controls);
+    EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Controls);
     EXPECT_TRUE(input.ship_input().events.empty());
 }
 

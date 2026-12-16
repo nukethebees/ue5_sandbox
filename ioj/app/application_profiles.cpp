@@ -34,8 +34,7 @@ void Application::profile_action(MenuControl action) {
             break;
         }
         case MenuControl::ActivateProfile:
-            if (auto saved{profiles_.activate_profile(menu_.presentation().selected_profile_id)};
-                !saved) {
+            if (auto saved{profiles_.activate_profile(menu_.selected_profile_id())}; !saved) {
                 detail = std::move(saved.error());
                 result = Result::persistence_failed;
             }
@@ -76,19 +75,19 @@ void Application::profile_action(MenuControl action) {
     publish_profiles();
 }
 void Application::publish_profiles() {
-    auto const& menu{menu_.presentation()};
     auto const profile_ids{profiles_.profile_ids()};
     auto const& active_profile_id{profiles_.active_profile_id()};
     menu_.replace_profiles(std::vector(std::from_range, profile_ids), active_profile_id);
-    if (!menu.selected_profile_id.empty()) {
-        if (auto report{profile_browser_.load_profile_report(profiles_, menu.selected_profile_id)};
+    auto const& selected_profile_id{menu_.selected_profile_id()};
+    if (!selected_profile_id.empty()) {
+        if (auto report{profile_browser_.load_profile_report(profiles_, selected_profile_id)};
             !report) {
             std::println(stderr, "{}", report.error());
         }
     }
     std::vector<std::string> outcome_ids;
     if (auto const* report{profile_browser_.loaded_profile_report()};
-        report && report->metadata.profile_id.ref() == menu.selected_profile_id) {
+        report && report->metadata.profile_id.ref() == selected_profile_id) {
         for (auto const& row : report->outcomes) {
             outcome_ids.push_back(row.outcome_id);
         }

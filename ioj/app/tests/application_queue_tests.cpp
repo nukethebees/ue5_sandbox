@@ -68,7 +68,7 @@ TEST(ApplicationQueue, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
         ASSERT_EQ(queue.order.front().kind(), LoopControl::CloseSettingsPrompt);
         auto const update{menu.close_settings_prompt(queue.order.front().close_settings_prompt())};
         EXPECT_EQ(update.operation, MenuOperation::RefreshSettings);
-        EXPECT_EQ(menu.presentation().page, MainMenuItem::Video);
+        EXPECT_EQ(menu.page(), MainMenuItem::Video);
     }
 }
 

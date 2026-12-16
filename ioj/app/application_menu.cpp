@@ -40,12 +40,10 @@ namespace ioj {
 // Input and menu navigation
 /* **************************************** */
 auto Application::menu_route() const -> InputRoute {
-    auto const& menu{menu_.presentation()};
-    return {InputContext::Menu, menu.screen == MenuScreen::Pause && !menu.navigation_blocked()};
+    return {InputContext::Menu, menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()};
 }
 auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
-    if (menu_.presentation().screen != MenuScreen::Closed ||
-        phase_ != PresentationPhase::Presenting) {
+    if (menu_.screen() != MenuScreen::Closed || phase_ != PresentationPhase::Presenting) {
         return menu_route();
     }
 
@@ -67,7 +65,7 @@ auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
     return menu_route();
 }
 void Application::open_pause(ActiveLevel& level) {
-    if (menu_.presentation().screen != MenuScreen::Closed ||
+    if (menu_.screen() != MenuScreen::Closed ||
         level.simulation.state() == sim::LevelState::Stopped) {
         return;
     }
@@ -78,14 +76,13 @@ void Application::open_pause(ActiveLevel& level) {
     }
 }
 void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
-    auto const& menu{menu_.presentation()};
     using enum host::PlayerAction;
     switch (action) {
         case OpenPause:
             open_pause(level);
             break;
         case RequestResume:
-            if (menu.screen == MenuScreen::Pause && !menu.navigation_blocked()) {
+            if (menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()) {
                 request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
             }
             break;
@@ -130,7 +127,7 @@ void Application::resume_from_pause(ActiveLevel& level) {
     menu_.open(MenuScreen::Closed);
 }
 void Application::dispatch_navigation(MenuDestination destination) {
-    auto const screen{menu_.presentation().screen};
+    auto const screen{menu_.screen()};
     switch (destination.kind()) {
         case MenuDestinationKind::None:
             return;
@@ -171,10 +168,9 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
         return;
     }
 
-    auto const& menu{menu_.presentation()};
-    if (menu.screen == MenuScreen::Pause &&
-        (menu.focus.kind == MenuTarget::Kind::PauseItem || navigation == MenuCommand::Back) &&
-        !menu.navigation_blocked()) {
+    if (menu_.screen() == MenuScreen::Pause &&
+        (menu_.focus().kind == MenuTarget::Kind::PauseItem || navigation == MenuCommand::Back) &&
+        !menu_.navigation_blocked()) {
         if (auto item{menu_.navigate_pause(navigation)}) {
             request_navigation(MenuDestination::make_pause_item(*item));
         }
@@ -209,13 +205,13 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         return {};
     }
 
-    if (menu_.presentation().transaction == SettingsTransaction::ConfirmDisplay &&
-        now >= menu_.presentation().display_deadline) {
+    if (menu_.transaction() == SettingsTransaction::ConfirmDisplay &&
+        now >= menu_.display_deadline()) {
         revert_display(host::ViewportOperation::Revert);
     }
 
-    if (window.display_changed() && menu_.presentation().screen == MenuScreen::Main &&
-        menu_.presentation().page == MainMenuItem::Video) {
+    if (window.display_changed() && menu_.screen() == MenuScreen::Main &&
+        menu_.page() == MainMenuItem::Video) {
         if (auto result{window_.refresh_resolutions()}; !result) {
             return std::unexpected{
                 errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
@@ -233,15 +229,15 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
-        if (menu_.presentation().screen == MenuScreen::Main &&
+        if (menu_.screen() == MenuScreen::Main &&
             command.kind() != InputCommandKind::ToggleFullscreen) {
             continue;
         }
         switch (command.kind()) {
             case InputCommandKind::ToggleFullscreen: {
                 if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||
-                    menu_.presentation().transaction != SettingsTransaction::Editing ||
-                    window_.has_preview() || menu_.settings_draft().has_display_edits()) {
+                    menu_.transaction() != SettingsTransaction::Editing || window_.has_preview() ||
+                    menu_.settings_draft().has_display_edits()) {
                     break;
                 }
                 if (auto result{window_.toggle_fullscreen()}; !result) {
@@ -296,7 +292,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 }
 
 void Application::apply_menu(MenuUpdate update) {
-    auto const& menu{menu_.presentation()};
     if (update.operation != MenuOperation::Activate) {
         return;
     }
@@ -322,10 +317,12 @@ void Application::apply_menu(MenuUpdate update) {
             break;
         case Launch: {
             auto const definitions{level_definitions()};
-            auto const entry{std::ranges::find_if(definitions, [&menu](auto const& candidate) {
-                return candidate.metadata().id.value == menu.selected_level;
-            })};
-            auto const options{menu.launch_options()};
+            auto const& selected_level{menu_.selected_level()};
+            auto const entry{
+                std::ranges::find_if(definitions, [&selected_level](auto const& candidate) {
+                    return candidate.metadata().id.value == selected_level;
+                })};
+            auto const options{menu_.launch_options()};
             if (!options) {
                 return;
             }

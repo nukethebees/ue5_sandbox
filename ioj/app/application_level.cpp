@@ -145,8 +145,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
 void Application::dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level) {
     if (item.kind() == LoopControl::Navigate &&
         item.navigate() == MenuDestination::make_pause_item(host::PauseMenuItem::Resume)) {
-        if (phase_ == PresentationPhase::Presenting &&
-            menu_.presentation().screen == MenuScreen::Pause) {
+        if (phase_ == PresentationPhase::Presenting && menu_.screen() == MenuScreen::Pause) {
             resume_from_pause(level);
         }
         return;

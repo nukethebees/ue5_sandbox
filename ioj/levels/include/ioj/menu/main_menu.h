@@ -125,40 +125,24 @@ struct ControlBindingRow {
     PhysicalKey current_key;
 };
 
-struct MenuPresentation {
+class MainMenu {
+  public:
+    auto screen() const -> MenuScreen { return screen_; }
+    auto page() const -> MainMenuItem { return page_; }
+    auto focus() const -> MenuTarget const& { return focus_; }
+    auto transaction() const -> SettingsTransaction { return transaction_; }
+    auto display_deadline() const -> std::chrono::steady_clock::time_point {
+        return display_deadline_;
+    }
+    auto selected_level() const -> std::string const& { return selected_level_; }
+    auto selected_profile_id() const -> std::string const& { return selected_profile_id_; }
     auto navigation_blocked() const -> bool;
-    auto binding_rows() const -> std::vector<ControlBindingRow>;
-    auto display_seconds_remaining() const -> int;
-    auto launch_speed() const -> std::string const&;
-    auto speed_value() const -> std::optional<double>;
-    auto duration_value() const -> std::optional<double>;
     auto launch_options() const -> std::optional<levels::LaunchOptions>;
 
-    GameSettingsEditState draft;
-    MenuScreen screen{MenuScreen::Main};
-    MainMenuItem page{MainMenuItem::SelectLevel};
-    MenuTarget focus{MainMenuItem::SelectLevel};
-    SettingsTransaction transaction{};
-    GameSettingDevice device{GameSettingDevice::KeyboardMouse};
-    levels::authoring::LevelCatalogCategory category{};
-    std::string selected_level;
-    std::string selected_profile_id;
-    std::string selected_outcome;
-    ProfilePage profile_page{};
-    std::chrono::steady_clock::time_point display_deadline{};
-    std::string viewer_speed{"1.0"};
-    std::string benchmark_speed{"10.0"};
-    std::string duration;
-    levels::PresentationMode presentation_mode{levels::PresentationMode::Visual};
-};
-
-class MainMenu : private MenuPresentation {
-  public:
-    auto presentation() const -> MenuPresentation const& { return *this; }
-    auto settings_draft() -> GameSettingsEditState& { return draft; }
+    auto settings_draft() -> GameSettingsEditState& { return draft_; }
     auto profile_display_name() const -> std::string const& { return profile_display_name_; }
-    void remember_level(std::string id) { selected_level = std::move(id); }
-    void select_profile(std::string_view id) { selected_profile_id = id; }
+    void remember_level(std::string id) { selected_level_ = std::move(id); }
+    void select_profile(std::string_view id) { selected_profile_id_ = id; }
     void restart_display_deadline();
     void clear_catalog() { levels_.clear(); }
     void replace_catalog(std::vector<CatalogControl> entries, PlayerSettingsView const& settings);
@@ -192,11 +176,11 @@ class MainMenu : private MenuPresentation {
     auto select(MenuTarget target) -> MenuUpdate;
 
     auto input_mode() const -> MenuInputMode {
-        auto const prompt{draft.binding_edit().prompt};
+        auto const prompt{draft_.binding_edit().prompt};
         if (prompt == BindingPrompt::Capture || prompt == BindingPrompt::Unsupported) {
             return MenuInputMode::BindingCapture;
         }
-        if (focus.kind == MenuTarget::Kind::Control && is_text_entry(focus.control())) {
+        if (focus_.kind == MenuTarget::Kind::Control && is_text_entry(focus_.control())) {
             return MenuInputMode::TextEntry;
         }
         return MenuInputMode::Navigation;
@@ -208,10 +192,32 @@ class MainMenu : private MenuPresentation {
         MenuDestination destination{MenuDestination::make_none()};
     };
 
+    auto binding_rows() const -> std::vector<ControlBindingRow>;
+    auto display_seconds_remaining() const -> int;
+    auto launch_speed() const -> std::string const&;
+    auto speed_value() const -> std::optional<double>;
+    auto duration_value() const -> std::optional<double>;
     auto accepts_input() const -> bool {
-        return screen != MenuScreen::Closed && transaction != SettingsTransaction::Saving &&
-               transaction != SettingsTransaction::Closing;
+        return screen_ != MenuScreen::Closed && transaction_ != SettingsTransaction::Saving &&
+               transaction_ != SettingsTransaction::Closing;
     }
+
+    GameSettingsEditState draft_;
+    MenuScreen screen_{MenuScreen::Main};
+    MainMenuItem page_{MainMenuItem::SelectLevel};
+    MenuTarget focus_{MainMenuItem::SelectLevel};
+    SettingsTransaction transaction_{};
+    GameSettingDevice device_{GameSettingDevice::KeyboardMouse};
+    levels::authoring::LevelCatalogCategory category_{};
+    std::string selected_level_;
+    std::string selected_profile_id_;
+    std::string selected_outcome_;
+    ProfilePage profile_page_{};
+    std::chrono::steady_clock::time_point display_deadline_{};
+    std::string viewer_speed_{"1.0"};
+    std::string benchmark_speed_{"10.0"};
+    std::string duration_;
+    levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
     SettingsPrompt settings_prompt_;
     host::BenchmarkAction selected_benchmark_action_{host::BenchmarkAction::ToggleSimulation};
