@@ -14,7 +14,6 @@
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/game_settings_state_reader.h> // IWYU pragma: keep
-#include <ioj/settings/game_settings_state_writer.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <lispb/syntax/sexpr_renderer.h>
@@ -25,7 +24,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <type_traits>
 #include <utility>
 
 namespace ioj::levels::authoring {
@@ -129,24 +127,29 @@ auto save_user_settings(std::filesystem::path const& personal_file,
     s7::SExprIR ir;
     auto form{ir.form("copy-with", {ir.atom("defaults")})};
     auto const overrides{
-        [&](auto const& self, auto& parent, auto const& value, auto const& original) -> void {
-            using T = std::remove_cvref_t<decltype(value)>;
-            s7::RecordWriter<T>::properties(
-                value, &original, [&](std::string_view key, auto const& member, auto const* base) {
-                    if (s7::equivalent(member, *base)) {
-                        return;
-                    }
-                    using Field = std::remove_cvref_t<decltype(member)>;
+        [&](auto const& self, auto& parent, auto const& value, auto const& original) -> bool {
+            bool changed{};
+            s7::for_each_record_field(
+                [&]<typename Field>(std::string_view key, Field const& member, Field const& base) {
                     auto node{ir.form(std::format(":{}", key))};
-                    if constexpr (
-                        requires { s7::RecordSchema<Field>::writable; } &&
-                        !requires { s7::RecordSchema<Field>::positional; }) {
-                        self(self, node, member, *base);
+                    if constexpr (s7::Record<Field> &&
+                                  !requires { s7::RecordSchema<Field>::positional; }) {
+                        if (!self(self, node, member, base)) {
+                            return;
+                        }
                     } else {
+                        if (member == base) {
+                            return;
+                        }
                         node.add(s7::write(ir, member));
                     }
+
                     parent.add(node.build());
-                });
+                    changed = true;
+                },
+                value,
+                original);
+            return changed;
         }};
     overrides(overrides, form, state, defaults);
     lispb::SExprRenderer renderer{ir};

@@ -7,9 +7,7 @@
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_selection_reader.h>
-#include <ioj/profiles/profile_selection_writer.h>
 #include <ioj/profiles/profile_snapshot_reader.h>
-#include <ioj/profiles/profile_snapshot_writer.h>
 #include <ioj/profiles/save_version.h>
 #include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
@@ -311,7 +309,7 @@ auto save_data(std::filesystem::path const& script_root,
                                ? "(profile make-profile) profile-metadata score"
                                : "(selection make-selection)"};
     s7::SExprIR ir;
-    auto const form{s7::RecordWriter<T>::write(ir, value, std::format("make-{}", export_name))};
+    auto const form{s7::write(ir, value, std::format("make-{}", export_name))};
     auto const data{
         std::format("(import \"Libraries/constructors.scm\" {})\n(export {})\n(define {} {})\n",
                     imports,

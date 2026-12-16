@@ -1,11 +1,12 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 
-#include <ioj/levels/authoring/positional_inputs_writer.h>
+#include <ioj/levels/authoring/identifier_writer.h>
+#include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/entity_spawn_definition_reader.h>
-#include <ioj/levels/entity_spawn_definition_writer.h>
-#include <ioj/levels/mine_placements_writer.h>
-#include <ioj/settings/entity_geometry_writer.h>
-#include <ioj/world_aabb_writer.h>
+#include <ioj/s7/writer.h>
+#include <ioj/settings/entity_geometry.h>
+
+#include <lispb/syntax/sexpr_renderer.h>
 
 #include <algorithm>
 #include <format>
@@ -14,8 +15,7 @@
 namespace ioj::levels::authoring {
 auto serialize_entity_geometry(settings::EntityGeometry const& geometry) -> std::string {
     s7::SExprIR ir;
-    auto const form{
-        s7::RecordWriter<settings::EntityGeometry>::write(ir, geometry, "make-entity-geometry")};
+    auto const form{s7::write(ir, geometry, "make-entity-geometry")};
     return std::format(
         R"SCM((import "Libraries/constructors.scm" (entity-geometry make-entity-geometry) mesh-bounds
   attachment-transform{})
@@ -30,17 +30,19 @@ namespace {
 auto entity_form(s7::SExprIR& ir, EntitySpawnDefinition const& entity) -> s7::Expr {
     using Schema = s7::RecordSchema<EntitySpawnDefinition>;
     auto form{ir.form(Schema::tag)};
-    s7::PropertyWriter writer{ir, form};
     EntitySpawnDefinition const defaults{};
-    s7::RecordWriter<EntitySpawnDefinition>::properties(
-        entity,
-        &defaults,
-        [&](std::string_view name, auto const& value, auto const* default_value) {
+    s7::for_each_record_field(
+        [&](std::string_view name, auto const& value, auto const& original) {
             auto const required{std::ranges::any_of(
                 s7::TypeReader<EntitySpawnDefinition>::required,
                 [name](auto index) { return Schema::field_names[index] == name; })};
-            writer(name, value, required ? nullptr : default_value);
-        });
+            if (required || value != original) {
+                using s7::write;
+                form.field(name, write(ir, value));
+            }
+        },
+        entity,
+        defaults);
     return form.build();
 }
 }
@@ -55,35 +57,38 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
     s7::SExprIR ir;
     std::string constructors{"level entity"};
     auto form{ir.form("level")};
-    s7::PropertyWriter writer{ir, form};
-    writer("id", level.id);
-    writer("title", level.title);
-    writer("description", level.description);
+    if (!level.id.empty()) {
+        form.field("id", write(ir, level.id));
+    }
+    form.field("title", s7::write(ir, level.title));
+    form.field("description", s7::write(ir, level.description));
     form.field("settings", ir.atom("game-settings"));
     auto const write_value{[&ir](auto const& value) { return s7::write(ir, value); }};
     form.optional_field("par-time", level.par_time, write_value);
     if (!level.unlock.empty()) {
         constructors += " level-completed";
-        writer("unlock", level.unlock);
+        form.field("unlock", s7::write(ir, level.unlock));
     }
-    writer("player", level.player);
+    if (!level.player.empty()) {
+        form.field("player", write(ir, level.player));
+    }
     if (level.camera) {
         constructors += " camera";
-        writer("camera", *level.camera);
+        form.field("camera", s7::write(ir, *level.camera));
     }
 
     if (!level.static_collision.empty()) {
         constructors += " world-aabb";
     }
 
-    writer("static-collision", level.static_collision);
+    form.field("static-collision", s7::write(ir, level.static_collision));
     if (!level.mines.empty()) {
         constructors += " mine";
-        writer("mines", level.mines);
+        form.field("mines", s7::write(ir, level.mines));
     }
     if (!level.minefields.empty()) {
         constructors += " minefield";
-        writer("minefields", level.minefields);
+        form.field("minefields", s7::write(ir, level.minefields));
     }
 
     auto entities{ir.form("list")};
