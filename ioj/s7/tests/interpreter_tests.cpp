@@ -169,7 +169,9 @@ TEST(SchemeInterpreter, ImportsPrivateStateAndResolvesDeclaredExports) {
     S7Sources sources;
     TemporaryLibrary library;
     library.write("counter.scm", R"(
-      (export increment data)
+      (export increment data current)
+      (define (read-private) private)
+      (define-macro (current) (list read-private))
       (define private 0)
       (define data (vector (string-copy "abc")))
       (define (increment) (set! private (+ 1 private)) private))");
@@ -182,9 +184,10 @@ TEST(SchemeInterpreter, ImportsPrivateStateAndResolvesDeclaredExports) {
     auto const ast{interpreter.import_source_ast(sources,
                                                  R"(
       (import "first.scm" next)
-      (import "COUNTER.scm" (data local) increment)
+      (import "COUNTER.scm" (data local) increment (current count))
+      (define (read-private) 0)
       (export value)
-      (define value (and (eq? next increment) (= (next) 2)
+      (define value (and (eq? next increment) (= (next) 2) (= (count) 2)
                          (equal? (vector-ref local 0) "abc"))))",
                                                  "entry",
                                                  "value")};

@@ -30,7 +30,7 @@ auto make_record(Timestamp date, std::string level, KillCount kills) -> ScoreRec
 
 TEST(ProfileManager, CreatesEmptyDefaultProfile) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
     ASSERT_EQ(manager->profile_ids().size(), 1u);
     EXPECT_EQ(manager->profile_ids().front(), manager->active_profile_id());
@@ -40,7 +40,7 @@ TEST(ProfileManager, CreatesEmptyDefaultProfile) {
 TEST(ProfileManager, CreatesAndActivatesUniquelyNamedProfiles) {
 
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager) << "Profile manager initialises";
 
     auto const empty{manager->create_profile("   ")};
@@ -63,7 +63,7 @@ TEST(ProfileManager, CreatesAndActivatesUniquelyNamedProfiles) {
 TEST(ProfileManager, RoutesResultsAndResetsOnlyTheTestProfile) {
 
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager) << "Profile manager initialises";
     auto const default_profile_id{manager->active_profile_id()};
     auto const default_record{save_profile_manager_test::make_record(20, "DefaultBattle", 3)};
@@ -99,7 +99,7 @@ TEST(ProfileManager, RoutesResultsAndResetsOnlyTheTestProfile) {
 
 TEST(ProfileManager, AppendsRecordsAndReportsBestTimes) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
 
     auto const created{manager->create_profile("Pilot")};
@@ -124,7 +124,7 @@ TEST(ProfileManager, AppendsRecordsAndReportsBestTimes) {
     ASSERT_TRUE(slower_save);
     EXPECT_FALSE(*slower_save);
 
-    auto reloaded{ProfileManager::open(directory.root)};
+    auto reloaded{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(reloaded);
     EXPECT_EQ(reloaded->active_profile_id(), created.profile_id);
     auto const records{reloaded->active_records()};
@@ -137,7 +137,7 @@ TEST(ProfileManager, AppendsRecordsAndReportsBestTimes) {
 
 TEST(ProfileManager, PersistsLargeFinitePerRecordDurations) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
     ScoreRecord const first{.date = 1,
                             .level_name = NonEmptyString::make("first"),
@@ -163,7 +163,7 @@ TEST(ProfileManager, PersistsLargeFinitePerRecordDurations) {
         EXPECT_EQ(source.find(key), std::string::npos);
     }
 
-    auto const reloaded{ProfileManager::open(directory.root)};
+    auto const reloaded{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(reloaded);
     ASSERT_EQ(reloaded->active_records().size(), 2u);
     EXPECT_EQ(reloaded->active_records()[0], first);
@@ -180,7 +180,7 @@ TEST(ProfileManager, DisplayNamesRecognizeOnlyGeneratedIdentitySuffixes) {
 
 TEST(ProfileManager, ListsFileNamesWithoutOpeningInactiveProfiles) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root)};
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
     std::string const first{"Pilot--00000000000000000000000000000001"};
     std::string const second{"Pilot--00000000000000000000000000000002"};
@@ -198,7 +198,7 @@ TEST(ProfileManager, ListsFileNamesWithoutOpeningInactiveProfiles) {
     EXPECT_EQ(ids[3], second);
     EXPECT_FALSE(manager->load_profile(first));
 
-    auto reopened{ProfileManager::open(directory.root)};
+    auto reopened{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(reopened) << reopened.error();
     EXPECT_EQ(reopened->profile_ids().size(), 4u);
 }

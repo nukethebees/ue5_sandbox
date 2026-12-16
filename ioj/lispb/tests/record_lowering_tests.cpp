@@ -30,15 +30,19 @@ namespace {
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
-      (schema constructors :header "Constructors.h" :s7-constructors true
+      (schema constructors :header "constructors.scm" :s7-constructors true
+        (enum Bindings std::uint8_t :s7-tag "bindings"
+          (value Pause :serialized-name "General.Pause") (projections (cpp)))
         (record First :generate-s7-reader true :s7-tag "shared"
     (projections (cpp)))
         (record Second :generate-s7-reader true :s7-tag "second"
     (projections (cpp)))
         (record Special :generate-s7-reader true :s7-tag "special" :s7-constructor false
     (projections (cpp)))))")};
-    auto const files{render_test_manifest(ctx, manifest)};
-    auto const& output{files.front().content};
+    auto const output{scheme_constructors(schema::resolve_type_graph(manifest))};
+    EXPECT_TRUE(output.contains("(export bindings second shared)"));
+    EXPECT_TRUE(
+        output.contains("(define bindings (ioj-constructor :bindings #(:General.Pause) #f))"));
     EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
     EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
     EXPECT_TRUE(output.contains("(ioj-constructor :special"));
@@ -73,9 +77,10 @@ TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(
         ctx,
-        std::format("(schema constructors :header Constructors.h :s7-constructors true {})",
+        std::format("(schema constructors :header constructors.scm :s7-constructors true {})",
                     GetParam()))};
-    EXPECT_THROW(static_cast<void>(render_test_manifest(ctx, manifest)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(scheme_constructors(schema::resolve_type_graph(manifest))),
+                 std::invalid_argument);
 }
 
 INSTANTIATE_TEST_SUITE_P(RecordLowering,

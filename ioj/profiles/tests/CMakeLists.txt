@@ -7,6 +7,10 @@ target_sources(ioj-profiles-tests
     progression_tests.cpp
     level_score_tests.cpp
 )
+target_compile_definitions(ioj-profiles-tests
+  PRIVATE
+    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
+)
 target_link_libraries(ioj-profiles-tests
   PRIVATE
     ioj::test_pch
