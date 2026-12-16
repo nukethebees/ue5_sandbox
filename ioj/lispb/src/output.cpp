@@ -13,7 +13,6 @@
 #include <iterator>
 #include <map>
 #include <optional>
-#include <print>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -422,23 +421,29 @@ static auto compare_outputs(Compilation const& compilation, PublicationOptions c
     return changes;
 }
 
-auto compare_artifacts(Compilation const& compilation, PublicationOptions const& options) -> int {
+auto compare_artifacts(Compilation const& compilation, PublicationOptions const& options)
+    -> ArtifactComparison {
     validate_outputs(compilation, options);
     if (!std::filesystem::exists(options.output_root)) {
-        return 1;
+        return {ArtifactStatus::stale, {}};
     }
 
     InventoryLock lock{options.path_base};
-    auto changes{compare_outputs(compilation, options)};
-    for (auto id : changes.outdated) {
-        auto relative{safe_relative_output_path(compilation.path(id), options.path_base)};
-        std::println("Stale {}", relative.generic_string());
+    auto const changes{compare_outputs(compilation, options)};
+    if (changes.outdated.empty() && changes.orphans.empty() && changes.inventory.empty()) {
+        return {ArtifactStatus::current, {}};
     }
-    return !changes.outdated.empty() || !changes.orphans.empty() || !changes.inventory.empty() ? 1
-                                                                                               : 0;
+
+    ArtifactComparison result{ArtifactStatus::stale, {}};
+    result.outdated_paths.reserve(changes.outdated.size());
+    for (auto id : changes.outdated) {
+        result.outdated_paths.push_back(
+            safe_relative_output_path(compilation.path(id), options.path_base));
+    }
+    return result;
 }
 
-auto publish(Compilation const& compilation, PublicationOptions const& options) -> int {
+void publish(Compilation const& compilation, PublicationOptions const& options) {
     validate_outputs(compilation, options);
     auto const& root{options.output_root};
     std::filesystem::create_directories(root);
@@ -454,7 +459,6 @@ auto publish(Compilation const& compilation, PublicationOptions const& options) 
     if (!changes.inventory.empty()) {
         write_file_atomically(root / output_inventory_name, changes.inventory, root);
     }
-    return 0;
 }
 
 } // namespace lispb

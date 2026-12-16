@@ -84,6 +84,7 @@ target_sources(lispb
     src/soa_member_schemas.cpp
     src/soa_schemas.cpp
     src/soa_types.cpp
+    src/source_formatter.cpp
     src/string_enum_parser.cpp
     src/tagged_union_schemas.cpp
     src/tagged_union_types.cpp

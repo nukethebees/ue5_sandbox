@@ -2,7 +2,6 @@ add_executable(lispb-executable)
 target_sources(lispb-executable
   PRIVATE
     main.cpp
-    ../src/source_formatter.cpp
 )
 target_link_libraries(lispb-executable
   PRIVATE

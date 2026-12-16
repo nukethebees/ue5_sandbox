@@ -1,4 +1,4 @@
-#include "source_formatter.h"
+#include <lispb/source_formatter.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
@@ -14,13 +14,11 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
 #include <limits>
-#include <print>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -459,48 +457,36 @@ auto cpp(View path, View source, Config config) -> std::string {
 }
 }
 
-auto format_command(int argc, char const* const* argv) -> int {
-    try {
-        if (argc != 4 || View{argv[2]} != "all") {
-            throw std::runtime_error{"expected fmt all <file>"};
+void format_source_file(std::filesystem::path const& file) {
+    auto const config{configuration()};
+    auto ext{file.extension().string()};
+    std::ranges::transform(
+        ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+    if (!fs::is_regular_file(file) ||
+        (ext != ".lispb" && ext != ".cpp" && ext != ".h" && ext != ".hpp" && ext != ".cc" &&
+         ext != ".cxx" && ext != ".hh" && ext != ".hxx" && ext != ".inl")) {
+        throw std::runtime_error{"missing or unsupported input: " + file.string()};
+    }
+
+    auto const source{read(file)};
+    std::string output;
+    if (ext == ".lispb") {
+        output = render(file.string(), source, config, 0, 0, "\n");
+        if (!output.empty()) {
+            output += '\n';
         }
-        fs::path const file{argv[3]};
-        auto const config{configuration()};
-        auto extension = [](fs::path const& file) {
-            auto ext{file.extension().string()};
-            std::ranges::transform(ext, ext.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
-            return ext;
-        };
-        auto const ext{extension(file)};
-        if (!fs::is_regular_file(file) ||
-            (ext != ".lispb" && ext != ".cpp" && ext != ".h" && ext != ".hpp" && ext != ".cc" &&
-             ext != ".cxx" && ext != ".hh" && ext != ".hxx" && ext != ".inl")) {
-            throw std::runtime_error{"missing or unsupported input: " + file.string()};
+    } else {
+        output = cpp(file.string(), source, config);
+    }
+
+    if (source != output) {
+        std::ofstream stream{file, std::ios::binary};
+        stream << output;
+        stream.close();
+        if (!stream) {
+            throw std::runtime_error{"cannot write " + file.string()};
         }
-        auto source{read(file)};
-        std::string output;
-        if (ext == ".lispb") {
-            output = render(file.string(), source, config, 0, 0, "\n");
-            if (!output.empty()) {
-                output += '\n';
-            }
-        } else {
-            output = cpp(file.string(), source, config);
-        }
-        if (source != output) {
-            std::ofstream stream{file, std::ios::binary};
-            stream << output;
-            stream.close();
-            if (!stream) {
-                throw std::runtime_error{"cannot write " + file.string()};
-            }
-        }
-        return 0;
-    } catch (std::exception const& error) {
-        std::println(stderr, "lispb fmt: {}", error.what());
-        return 2;
     }
 }
 }
