@@ -169,9 +169,7 @@
   :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
     "#include <ioj/settings/video_settings.h>")
   (s7-settings-record GameSettingsState
-    (:tag "user-settings"
-      :reader-includes ("ioj/settings/video_settings_reader.h"
-        "ioj/settings/audio_settings_reader.h" "ioj/settings/controls_settings_reader.h"))
+    (:tag "user-settings")
     (member video VideoSettings :default #cpp{}cpp#)
     (member audio AudioSettings :default #cpp{}cpp#)
     (member controls ControlsSettings :default #cpp{}cpp#)))

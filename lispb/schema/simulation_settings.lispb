@@ -20,7 +20,7 @@
   :header-include "ioj/settings/tick_settings.h"
   :namespace ioj::settings
   (s7-settings-record TickSettings
-    (:tag "tick" :reader-includes ("ioj/s7/frequency_reader.h"))
+    (:tag "tick")
     (member tick_rate @settings_frequency :default 60.0)
     (member time_scale @settings_positive_double :default 1.0)))
 

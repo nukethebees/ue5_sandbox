@@ -2,7 +2,8 @@
 
 #include <ioj/expected.h>
 #include <ioj/levels/logic_payload_store.h>
-#include <ioj/levels/logic_payloads_reader.h>
+#include <ioj/levels/logic_payloads.h>
+#include <ioj/s7/record_reader.h>
 
 #include <array>
 #include <format>

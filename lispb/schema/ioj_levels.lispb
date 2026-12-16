@@ -11,9 +11,7 @@
     (member offset_direction @ioj_vector_3f :default #cpp{}cpp#)
     (member distance double :default 0.0)
     (constructor all)
-    (projections
-      (cpp)
-      (s7 :tag "camera" :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
+    (projections (cpp) (s7 :tag "camera"))))
 
 (schema ioj_campaign
   :header "ioj/levels/include/ioj/levels/campaign_definition.h"
@@ -26,9 +24,7 @@
     (member title @ioj_string :default #cpp{}cpp#)
     (member level_ids @ioj_level_ids :default #cpp{}cpp#)
     (constructor all)
-    (projections
-      (cpp)
-      (s7 :tag "campaign" :reader-includes ("ioj/levels/authoring/identifier_reader.h")))))
+    (projections (cpp) (s7 :tag "campaign"))))
 
 (schema ioj_team
   :header "ioj/levels/include/ioj/levels/team.h"
