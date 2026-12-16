@@ -125,52 +125,35 @@
     :helpers (traits to-serialized-string)
     (value Mixed :serialized-name "MixedCase")
     (projections (cpp)))
-  (record EmptyReadable :generate-s7-reader true :s7-tag "empty" (projections (cpp)))
-  (record EmptyPositional
-    :generate-s7-reader true
-    :s7-tag "empty-position"
-    :s7-positional true
-    (projections (cpp)))
+  (record EmptyReadable (projections (cpp) (s7 :tag "empty")))
+  (record EmptyPositional (projections (cpp) (s7 :tag "empty-position" :positional true)))
   (record PositionalChild
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "position"
-    :s7-positional true
     (member name @reader_nonempty_string :required true)
     (member count int :nonnegative true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "position" :positional true)))
   (record DefaultReadable
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "default"
     (member count int :initializer 2 :required true)
     (member maybe @fixture_optional_int :initializer 7)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "default")))
   (record RecursiveReadable
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "recursive"
     (member children @reader_recursive :initializer #cpp{}cpp#)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "recursive")))
   (record BoundedInteger
-    :generate-s7-reader true
-    :s7-tag "integer"
     (member value std::int64_t
       :required true
       :minimum -9223372036854775808
       :maximum 9223372036854775806)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "integer")))
   (record ReadableChild
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "child"
     (member name @reader_nonempty_string :required true)
     (member count int :initializer 2 :nonnegative true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "child")))
   (record ReadableRecord
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "record"
     (member child ReadableChild :required true)
     (member values @reader_children :initializer #cpp{}cpp#)
     (member points float :count 3 :initializer #cpp{}cpp# :s7-name "samples")
@@ -181,16 +164,14 @@
     (member title @reader_string :initializer "untitled" :nonempty true)
     (member mode codegen_compile_fixture::EPlainFixture
       :initializer #cpp{codegen_compile_fixture::EPlainFixture::First}cpp#)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "record"))))
 
 (schema reader_dependency_fixture
   :header "ReaderDependency.h"
   :namespace codegen_compile_fixture
   (record ReaderDependency
-    :generate-s7-reader true
-    :s7-tag "dependent"
     (member child codegen_compile_fixture::ReadableChild :required true)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "dependent"))))
 
 (schema records_fixture
   :header "Records.h"
@@ -211,65 +192,49 @@
 }cpp#
   (integer-scalar ReaderHealth :bit-width 8 :minimum 0 :maximum 100 (projections (cpp)))
   (record ScalarSettings
-    :generate-s7-reader true
-    :s7-tag "scalar"
     (member health @ReaderHealth :required true :minimum 10 :maximum 90)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "scalar")))
   (record Range
     :generate-member-names true
     :constraint-policy codegen_compile_fixture::range_policy
     :comparison equality
-    :generate-s7-reader true
-    :s7-tag "range"
     (member minimum int :initializer 0 :required true)
     (member maximum int :initializer 10 :required true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "range")))
   (record RangeSettings
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "ranges"
     (member range Range :initializer #cpp{}cpp#)
     (member enabled bool :initializer true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "ranges")))
   (record ApiPair :generate-member-names true (member x float) (member y float) (projections (cpp)))
   (record FormerVisitorNames
     :generate-member-names true
     (member count int)
     (member field_name int)
     (projections (cpp)))
-  (record EmptySettings
-    :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "empty-settings"
-    (projections (cpp)))
+  (record EmptySettings :generate-member-names true (projections (cpp) (s7 :tag "empty-settings")))
   (record WeaponSettings
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "weapon"
     (member damage int :initializer 5 :required true :nonnegative true)
     (member turn_rate float :initializer 2f32 :s7-name "turn-speed")
     (member asset_distance float :initializer 9f32 :s7-exclude true)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "weapon")))
   (record ActorSettings
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "actor"
     (member max_health int :initializer 100)
     (member weapon WeaponSettings :initializer #cpp{}cpp#)
     (member optional_limit @fixture_optional_int :initializer 3)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "actor"))))
 
 (schema nested_settings_fixture
   :header "NestedSettings.h"
   :namespace codegen_compile_fixture
   (record SettingsTarget
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "settings"
     (member first codegen_compile_fixture::ActorSettings :initializer #cpp{}cpp#)
     (member second codegen_compile_fixture::ActorSettings :initializer #cpp{}cpp#)
     (member external_value int :initializer 0)
-    (projections (cpp))))
+    (projections (cpp) (s7 :tag "settings"))))
 
 (schema field_masks_fixture
   :header "FieldMasks.h"
@@ -571,10 +536,8 @@
   :namespace codegen_compile_fixture::mixed
   (record CrossSettings
     :generate-member-names true
-    :generate-s7-reader true
-    :s7-tag "cross"
     (member actor codegen_compile_fixture::ActorSettings :initializer #cpp{}cpp#)
-    (projections (cpp)))
+    (projections (cpp) (s7 :tag "cross")))
   (record DefaultArguments
     (function value int (parameter value DefaultValue :default #cpp{{}}cpp#))
     (function reference int

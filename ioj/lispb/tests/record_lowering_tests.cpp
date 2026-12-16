@@ -31,22 +31,40 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
     CompilerTestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema constructors :header "constructors.scm" :s7-constructors true
-        (enum Bindings std::uint8_t :s7-tag "bindings"
-          (value Pause :serialized-name "General.Pause") (projections (cpp)))
-        (record First :generate-s7-reader true :s7-tag "shared"
-    (projections (cpp)))
-        (record Second :generate-s7-reader true :s7-tag "second"
-    (projections (cpp)))
-        (record Special :generate-s7-reader true :s7-tag "special" :s7-constructor false
-    (projections (cpp)))))")};
+        (record First (projections (cpp) (s7 :tag "shared")))
+        (record Second (projections (cpp) (s7 :tag "second")))
+        (record Special (projections (cpp) (s7 :tag "special" :constructor false)))))")};
     auto const output{scheme_constructors(schema::resolve_type_graph(manifest))};
-    EXPECT_TRUE(output.contains("(export bindings second shared)"));
-    EXPECT_TRUE(
-        output.contains("(define bindings (ioj-constructor :bindings #(:General.Pause) #f))"));
+    EXPECT_TRUE(output.contains("(export second shared)"));
     EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
     EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
     EXPECT_TRUE(output.contains("(ioj-constructor :special"));
     EXPECT_FALSE(output.contains("(define special "));
+}
+
+TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
+    CompilerTestContext ctx;
+    auto manifest{parse_test_manifest(ctx, R"(
+      (schema inputs :header "Inputs.h" :namespace ioj
+        (enum-array Bindings :index @Mapping :value int
+          (projections (s7 :tag "bindings" :writer true) (cpp)))
+        (enum Mapping std::uint8_t :enum-array true :ordering (general)
+          (value Boost :serialized-name "Flight.Boost")
+          (value Pause :serialized-name "General.Pause" :groups (general))
+          (projections (cpp)))))")};
+    auto const graph{schema::resolve_type_graph(manifest)};
+    auto const constructors{scheme_constructors(graph)};
+    EXPECT_TRUE(constructors.contains(
+        "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
+
+    auto const files{render_modules(ctx.ir, lower_modules(ctx.ir, manifest, graph))};
+    ASSERT_EQ(files.size(), 1u);
+    expect_contains_all(files.front().content,
+                        {"using Bindings = EnumArray<int, Mapping>",
+                         "RecordSchema<Bindings>",
+                         "EnumArrayProjection<Mapping>",
+                         R"("General.Pause", "Flight.Boost")",
+                         "writable"});
 }
 
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
@@ -85,16 +103,11 @@ TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
 
 INSTANTIATE_TEST_SUITE_P(RecordLowering,
                          InvalidConstructorTags,
-                         testing::Values(R"((record Bad :generate-s7-reader true :s7-tag "a) (bad"
-    (projections (cpp))))",
-                                         R"((record First :generate-s7-reader true :s7-tag "shared"
-    (projections (cpp)))
-           (record Second :generate-s7-reader true :s7-tag "shared" :s7-constructor false
-    (projections (cpp))))",
-                                         R"((record First :generate-s7-reader true :s7-tag "expr"
-    (projections (cpp)))
-           (record Second :generate-s7-reader true :s7-tag "copy-with"
-    (projections (cpp))))"));
+                         testing::Values(R"((record Bad (projections (cpp) (s7 :tag "a) (bad"))))",
+                                         R"((record First (projections (cpp) (s7 :tag "shared")))
+           (record Second (projections (cpp) (s7 :tag "shared" :constructor false))))",
+                                         R"((record First (projections (cpp) (s7 :tag "expr")))
+           (record Second (projections (cpp) (s7 :tag "copy-with"))))"));
 
 TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
     CompilerTestContext ctx;
@@ -177,10 +190,9 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
             (member asset float :s7-exclude true)
     (projections (cpp)))
           (record Range :constraint-policy example::policy
-            :generate-s7-reader true :s7-tag "range"
             (member minimum int :initializer 0 :required true)
             (member maximum int :initializer 1 :required true)
-    (projections (cpp)))
+            (projections (cpp) (s7 :tag "range")))
 ))")};
     auto const output{render_test_manifest(ctx, manifest).front().content};
     expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
@@ -192,17 +204,17 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
         auto const manifest{parse_test_manifest(
             ctx,
             std::format(R"((schema records :header "Records.h" :namespace example
-                (record Config {} (member max_speed float :initializer 2.)
-    (projections (cpp)))))",
+                (record Config (member max_speed float :initializer 2.)
+                    (projections (cpp) {}))))",
                         options))};
         auto const output{render_test_manifest(ctx, manifest)};
         return output;
     }};
     auto const ordinary{render("")};
-    auto const reader{render(":generate-s7-reader true :s7-tag config")};
-    auto const positional{render(":generate-s7-reader true :s7-tag config :s7-positional true")};
-    auto const writer{render(R"(:generate-s7-reader true :s7-tag config :generate-s7-writer true
-                               :s7-writer-includes ("CustomWriter.h"))")};
+    auto const reader{render("(s7 :tag config)")};
+    auto const positional{render("(s7 :tag config :positional true)")};
+    auto const writer{
+        render(R"((s7 :tag config :writer true :writer-includes ("CustomWriter.h")))")};
     ASSERT_EQ(ordinary.size(), 1u);
     ASSERT_EQ(reader.size(), 2u);
     ASSERT_EQ(writer.size(), 3u);
@@ -218,7 +230,7 @@ TEST(RecordLowering, ReaderOptionsKeepDecodingInSeparateHeader) {
 
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};
 
-TEST_P(InvalidRecordReader, RejectsAmbiguousReaderFieldsAndInvalidBounds) {
+TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
     CompilerTestContext ctx;
     EXPECT_THROW(
         {
@@ -232,24 +244,21 @@ TEST_P(InvalidRecordReader, RejectsAmbiguousReaderFieldsAndInvalidBounds) {
 INSTANTIATE_TEST_SUITE_P(
     RecordLowering,
     InvalidRecordReader,
-    testing::Values(
-        R"((record Config :generate-s7-reader true
-    (projections (cpp))))",
-        R"((record Config :s7-tag config
-    (projections (cpp))))",
-        R"((record Config :s7-positional true
-    (projections (cpp))))",
-        R"((record Config :generate-s7-reader true :s7-tag config
+    testing::Values("(record Config (projections (cpp) (s7)))",
+                    "(record Config (projections (s7 :tag a) (cpp) (s7 :tag b)))",
+                    "(enum Key std::uint8_t (value A) (projections (cpp) (s7 :tag key)))",
+                    "(record Config :generate-s7-reader true :s7-tag legacy (projections (cpp)))",
+                    R"((record Config
             (member first int :s7-name same) (member second int :s7-name same)
-    (projections (cpp))))",
-        R"((record Config :generate-s7-reader true :s7-tag config (member value int :s7-name "")
-    (projections (cpp))))",
-        R"((record Config :generate-s7-reader true :s7-tag config (member value int :minimum 4 :maximum 2)
-    (projections (cpp))))",
-        R"((record Config :generate-s7-reader true :s7-tag config (member value int :minimum "1;bad")
-    (projections (cpp))))",
-        R"((record Config :generate-s7-reader true :s7-tag config (member value int :minimum -9223372036854775809)
-    (projections (cpp))))"));
+            (projections (cpp) (s7 :tag config))))",
+                    R"((record Config (member value int :s7-name "")
+            (projections (cpp) (s7 :tag config))))",
+                    R"((record Config (member value int :minimum 4 :maximum 2)
+            (projections (cpp) (s7 :tag config))))",
+                    R"((record Config (member value int :minimum "1;bad")
+            (projections (cpp) (s7 :tag config))))",
+                    R"((record Config (member value int :minimum -9223372036854775809)
+            (projections (cpp) (s7 :tag config))))"));
 
 TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
     CompilerTestContext ctx;

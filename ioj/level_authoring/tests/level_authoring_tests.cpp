@@ -290,6 +290,16 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
     EXPECT_NE(invalid.error().find("preferences.scm"), std::string::npos);
     EXPECT_NE(invalid.error().find("mouse-turn-sensitivity"), std::string::npos);
     EXPECT_EQ(read_file(path), invalid_source);
+
+    ASSERT_TRUE(write_files(
+        {{path,
+          personal_source(":bindings (:Flight.Boost.KeyboardMouse 'Gamepad_FaceButton_Bottom)")}}));
+    auto const incompatible{read()};
+    ASSERT_FALSE(incompatible);
+    EXPECT_TRUE(
+        incompatible.error().contains("preferences.controls.bindings.Flight.Boost.KeyboardMouse"))
+        << incompatible.error();
+    EXPECT_TRUE(incompatible.error().contains("Incompatible input device")) << incompatible.error();
 }
 
 TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {

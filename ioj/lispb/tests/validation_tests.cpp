@@ -700,6 +700,18 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
     }
 }
 
+TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
+    for (auto const index : {"int", "@Key"}) {
+        CompilerTestContext ctx;
+        auto const source{std::format(R"((schema test :header "Test.h"
+            (enum Key std::uint8_t (value Idle) (projections (cpp)))
+            (enum-array Values :index {} :value int (projections (cpp)))))",
+                                      index)};
+        auto const manifest{parse_test_manifest(ctx, source)};
+        EXPECT_THROW(lower_test_manifest(ctx, manifest), std::invalid_argument) << index;
+    }
+}
+
 TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     CompilerTestContext ctx;
     auto& declarations{ctx.storage.declarations};
