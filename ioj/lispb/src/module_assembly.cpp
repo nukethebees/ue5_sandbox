@@ -39,7 +39,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||
                        !emission.header_immediate_global.empty() ||
                        !emission.header_global.empty() || !emission.source.empty() ||
-                       !emission.reader_declarations.empty();
+                       !emission.reader_includes.empty();
             })};
         if (!has_output) {
             return {};
@@ -82,11 +82,10 @@ class ModuleAssembler : public CppIRBuilder {
         for (auto& emission : emissions) {
             if (!emission.reader_declarations.empty()) {
                 reader_declarations.append(std::move(emission.reader_declarations)).new_lines(2);
-                for (auto const include_value : emission.reader_includes) {
-                    if (std::ranges::find(reader_includes, include_value) ==
-                        reader_includes.end()) {
-                        reader_includes.push_back(include_value);
-                    }
+            }
+            for (auto const include_value : emission.reader_includes) {
+                if (std::ranges::find(reader_includes, include_value) == reader_includes.end()) {
+                    reader_includes.push_back(include_value);
                 }
             }
             header.append(std::move(emission.header_prefix));
@@ -148,15 +147,17 @@ class ModuleAssembler : public CppIRBuilder {
             append_module(settings_store.name[settings], header_file, source_file)};
 
         auto reader_nodes{reader_declarations.build()};
-        if (!reader_nodes.empty()) {
+        if (!reader_includes.empty()) {
             auto reader{node_list()};
             reader.add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted));
             reader.add(include_dependencies());
             for (auto const include_value : reader_includes) {
                 reader.add(include(include_value, IncludeStyle::quoted));
             }
-            reader.new_lines(2);
-            reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
+            if (!reader_nodes.empty()) {
+                reader.new_lines(2);
+                reader.add(namespace_node(store_text("ioj::s7"), reader_nodes));
+            }
             auto const reader_path{
                 record_reader_header_path(ctx.text(settings_store.header[settings]))};
             auto const file{add_file({.path = store_text(reader_path),

@@ -118,30 +118,7 @@ class RecordReaderLowering : public CppIRBuilder {
         })};
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
 
-        auto declarations{node_list()};
-        if (!absent.empty()) {
-            declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
-        }
-        if (auto const checks{field_checks(ctx, fields)}) {
-            emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));
-            declarations.add(*checks, 2);
-        }
-        if (needs_construction) {
-            declarations.add(construction(ctx, fields), 2);
-        }
-        auto const reader{add_record({
-            .name = template_id(name("TypeReader"), {type_reference(value_type)}),
-            .children = declarations.build(),
-            .bases = {template_type(
-                named_type("ioj::s7::RecordReader",
-                           NameOrigin::global,
-                           {dependency("ioj::s7::RecordReader", "ioj/s7/record_reader.h")}),
-                {value_type})},
-            .template_declaration = template_specialization(),
-        })};
-        ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
-        emission.reader_declarations.push_back(reader);
-
+        emission.reader_includes.push_back(store_text("ioj/s7/record_reader.h"));
         auto const reader_includes{ctx.declarations.items(s7.reader_includes)};
         emission.reader_includes.insert(
             emission.reader_includes.end(), reader_includes.begin(), reader_includes.end());
@@ -157,6 +134,33 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const header{source_include(ctx, ctx.declarations.module_settings(module))};
             emission.reader_includes.push_back(store_text(record_reader_header_path(header)));
         }
+
+        auto declarations{node_list()};
+        if (!absent.empty()) {
+            declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
+        }
+        if (auto const checks{field_checks(ctx, fields)}) {
+            emission.reader_includes.push_back(store_text("ioj/s7/field_constraints.h"));
+            declarations.add(*checks, 2);
+        }
+        if (needs_construction) {
+            declarations.add(construction(ctx, fields), 2);
+        }
+
+        auto children{declarations.build()};
+        if (children.empty()) {
+            return;
+        }
+
+        auto const reader{add_record({
+            .name = template_id(name("TypeReader"), {type_reference(value_type)}),
+            .children = std::move(children),
+            .bases = {template_type(named_type("ioj::s7::RecordReader", NameOrigin::global),
+                                    {value_type})},
+            .template_declaration = template_specialization(),
+        })};
+        ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
+        emission.reader_declarations.push_back(reader);
     }
   private:
     auto projection(LoweringContext& ctx,
