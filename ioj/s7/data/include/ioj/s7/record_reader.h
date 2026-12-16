@@ -105,4 +105,7 @@ struct RecordReader {
         }
     }
 };
+
+template <Record T>
+struct TypeReader<T> : RecordReader<T> {};
 }

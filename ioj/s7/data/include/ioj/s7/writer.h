@@ -25,9 +25,6 @@ namespace ioj::s7 {
 using lispb::Expr;
 using lispb::SExprIR;
 
-template <typename T>
-concept Record = requires { RecordSchema<T>::field_names; };
-
 template <Record T>
 void for_each_record_field(auto&& visit, T const& value, auto const&... others) {
     constexpr auto& names{RecordSchema<T>::field_names};
