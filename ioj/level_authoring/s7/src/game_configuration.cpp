@@ -152,6 +152,8 @@ auto save_user_settings(std::filesystem::path const& personal_file,
     lispb::SExprRenderer renderer{ir};
     return write_text_file_atomically(personal_file,
                                       std::format(R"SCM((export preferences)
+(import "Libraries/records.scm" copy-with)
+(import "Libraries/constructors.scm" resolution)
 (import "Settings/user-defaults.scm" (preferences defaults))
 (define preferences {})
 )SCM",

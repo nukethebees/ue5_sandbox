@@ -178,8 +178,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
         return ioj::err<Result>(to_fstring(valid.error().front()));
     }
 
-    auto const source{to_fstring("(export entity-geometry)\n(define entity-geometry " +
-                                 levels::authoring::serialize_entity_geometry(geometry) + ")\n")};
+    auto const source{to_fstring(levels::authoring::serialize_entity_geometry(geometry))};
     FString existing;
     if (FFileHelper::LoadFileToString(existing, *path) && source == existing) {
         return {};

@@ -232,8 +232,9 @@ auto set_copy_identity(FString const& root, FString const& old_root, FString con
         }
         auto const entry{
             FString::Printf(TEXT("(import \"%s/%s\" (level-definition original))\n")
-                                TEXT("(export level-definition)\n(define level-definition\n")
-                                    TEXT("  (copy-with original (:id '%s) (:title \"%s\")))\n"),
+                                TEXT("(import \"Libraries/records.scm\" copy-with)\n")
+                                    TEXT("(export level-definition)\n(define level-definition\n")
+                                        TEXT("  (copy-with original (:id '%s) (:title \"%s\")))\n"),
                             *name,
                             *local_name,
                             *new_id,

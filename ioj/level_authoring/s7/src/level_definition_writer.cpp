@@ -5,17 +5,25 @@
 #include <ioj/levels/entity_spawn_definition_writer.h>
 #include <ioj/levels/mine_placements_writer.h>
 #include <ioj/settings/entity_geometry_writer.h>
-#include <ioj/settings/settings_values_writer.h>
 #include <ioj/world_aabb_writer.h>
 
 #include <algorithm>
 #include <format>
 #include <string_view>
-#include <type_traits>
 
 namespace ioj::levels::authoring {
 auto serialize_entity_geometry(settings::EntityGeometry const& geometry) -> std::string {
-    return s7::serialize(geometry);
+    s7::SExprIR ir;
+    auto const form{
+        s7::RecordWriter<settings::EntityGeometry>::write(ir, geometry, "make-entity-geometry")};
+    return std::format(
+        R"SCM((import "Libraries/constructors.scm" (entity-geometry make-entity-geometry) mesh-bounds
+  attachment-transform{})
+(export entity-geometry)
+(define entity-geometry {})
+)SCM",
+        geometry.fighter_launch_points.empty() ? "" : " launch-point",
+        lispb::SExprRenderer{ir}.render(form));
 }
 
 namespace {
@@ -35,69 +43,46 @@ auto entity_form(s7::SExprIR& ir, EntitySpawnDefinition const& entity) -> s7::Ex
         });
     return form.build();
 }
-
-template <typename T>
-void append_record_branches(std::string& source, T const& record, std::size_t indent) {
-    s7::RecordWriter<T>::properties(
-        record, nullptr, [&](std::string_view key, auto const& member, auto const*) {
-            auto const branch{[&](auto const& nested) {
-                source += '\n';
-                source.append(indent, ' ');
-                source += std::format("(:{}", key);
-                append_record_branches(source, nested, indent + 2);
-                source += ')';
-            }};
-            using Member = std::remove_cvref_t<decltype(member)>;
-            if constexpr (requires { s7::RecordSchema<Member>::field_names; }) {
-                branch(member);
-            } else if constexpr (requires { member.ref(); }) {
-                using Value = std::remove_cvref_t<decltype(member.ref())>;
-                if constexpr (requires { s7::RecordSchema<Value>::field_names; }) {
-                    branch(member.ref());
-                }
-            }
-        });
-}
 }
 
 auto emit_editable_level_source(std::string_view scene_path) -> std::string {
     s7::SExprIR ir;
     auto const path{lispb::SExprRenderer{ir}.render(ir.string(std::string{scene_path}))};
-    std::string branches;
-    append_record_branches(branches, settings::Settings{}, 4);
-    return std::format(R"SCM((import {} (scene level-definition))
-(import "Settings/level-defaults.scm" game-settings)
-(export level-definition)
-
-(record-set! level-definition :settings
-  (copy-with game-settings{}))
-
-(record-set! level-definition :logic (logic))
-)SCM",
-                       path,
-                       branches);
+    return std::format("(import {} (scene level-definition))\n(export level-definition)\n", path);
 }
 
 auto emit_editor_level_source(LevelInput const& level) -> std::string {
     s7::SExprIR ir;
+    std::string constructors{"level entity"};
     auto form{ir.form("level")};
     s7::PropertyWriter writer{ir, form};
     writer("id", level.id);
     writer("title", level.title);
     writer("description", level.description);
+    form.field("settings", ir.atom("game-settings"));
     auto const write_value{[&ir](auto const& value) { return s7::write(ir, value); }};
     form.optional_field("par-time", level.par_time, write_value);
     if (!level.unlock.empty()) {
+        constructors += " level-completed";
         writer("unlock", level.unlock);
     }
     writer("player", level.player);
-    form.optional_field("camera", level.camera, write_value);
+    if (level.camera) {
+        constructors += " camera";
+        writer("camera", *level.camera);
+    }
+
+    if (!level.static_collision.empty()) {
+        constructors += " world-aabb";
+    }
 
     writer("static-collision", level.static_collision);
     if (!level.mines.empty()) {
+        constructors += " mine";
         writer("mines", level.mines);
     }
     if (!level.minefields.empty()) {
+        constructors += " minefield";
         writer("minefields", level.minefields);
     }
 
@@ -106,7 +91,12 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
         entities.add(entity_form(ir, entity));
     }
     form.field("entities", entities.build());
-    return std::format("(export scene)\n(define scene {})\n",
+    return std::format(R"SCM((import "Libraries/constructors.scm" {})
+(import "Settings/level-defaults.scm" game-settings)
+(export scene)
+(define scene {})
+)SCM",
+                       constructors,
                        lispb::SExprRenderer{ir}.render(form.build()));
 }
 }
