@@ -8,17 +8,15 @@
 #include <vector>
 
 namespace lispb {
-class Syntax;
 
 class Parser {
   public:
     // Supply a complete lexer-produced range, including its final end token.
-    Parser(Syntax& syntax, TokenRange tokens);
-    auto parse() -> HandleRange;
+    explicit Parser(TokenRange range);
+    auto parse(Sources& sources, Tokens& tokens, Forms& forms) -> HandleRange;
   private:
-    auto form() -> FormId;
-    Syntax& syntax_;
-    TokenRange tokens_;
+    auto form(Sources& sources, Tokens& tokens, Forms& forms) -> FormId;
+    TokenRange range_;
     std::size_t index_{};
     std::vector<FormId> children_;
 };

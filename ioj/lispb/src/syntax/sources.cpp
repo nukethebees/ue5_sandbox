@@ -6,7 +6,6 @@
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/source_location.h>
 #include <lispb/syntax/source_span.h>
-#include <lispb/syntax/syntax.h>
 
 #include <algorithm>
 #include <cassert>

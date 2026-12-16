@@ -9,8 +9,8 @@
 #include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
 #include <lispb/syntax/tokens.h>
 
 #include <filesystem>
@@ -35,7 +35,7 @@ class Compiler {
     auto declarations() const -> Declarations const& { return declarations_; }
     auto sources() -> Sources& { return sources_; }
     auto tokens() -> Tokens& { return tokens_; }
-    auto syntax() -> Syntax& { return syntax_; }
+    auto forms() -> Forms& { return forms_; }
     auto cpp_types() -> cpp::CppTypes& { return cpp_types_; }
     auto registered_types() -> RegisteredTypes& { return registered_types_; }
     auto ir() -> cpp::CppIR& { return ir_; }
@@ -61,7 +61,7 @@ class Compiler {
     Declarations declarations_{strings_};
     Sources sources_{strings_, diagnostics_};
     Tokens tokens_;
-    Syntax syntax_{sources_, tokens_};
+    Forms forms_;
     cpp::CppTypes cpp_types_{strings_};
     RegisteredTypes registered_types_{cpp_types_, declarations_};
     cpp::CppIR ir_{strings_, cpp_types_};

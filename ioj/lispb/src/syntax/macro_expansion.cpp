@@ -1,10 +1,11 @@
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/tokens.h>
 
 #include <algorithm>
 #include <format>
@@ -13,30 +14,34 @@
 
 namespace lispb {
 namespace {
-auto macro_definition(Syntax const& syntax, FormId form) -> MacroDefinition {
-    if (syntax.children(form).size() != 4 || !syntax.is_bare(syntax.child(form, 1)) ||
-        !syntax.is_list(syntax.child(form, 2))) {
-        syntax.fail(form, "expected (defmacro name (parameters...) expression)");
+auto macro_definition(Sources const& sources, Tokens const& tokens, Forms const& forms, FormId form)
+    -> MacroDefinition {
+    if (forms.children(form).size() != 4 || !forms.is_bare(tokens, forms.child(form, 1)) ||
+        !forms.is_list(tokens, forms.child(form, 2))) {
+        forms.fail(sources, tokens, form, "expected (defmacro name (parameters...) expression)");
     }
-    if (!syntax.is_macro_name(syntax.child(form, 1))) {
-        syntax.fail(form,
-                    "macro name must start with a lowercase letter and not name a built-in form");
+    if (!tokens.spelling(forms.token(forms.child(form, 1))).macro_name()) {
+        forms.fail(sources,
+                   tokens,
+                   form,
+                   "macro name must start with a lowercase letter and not name a built-in form");
     }
     MacroDefinition result;
-    auto parameters{syntax.children(syntax.child(form, 2))};
+    auto parameters{forms.children(forms.child(form, 2))};
     for (std::size_t i{}; i < parameters.size(); ++i) {
-        bool variadic{syntax.keyword(parameters[i]) == LanguageKeyword::rest};
+        bool variadic{tokens.keyword(forms.token(parameters[i])) == LanguageKeyword::rest};
         if (variadic) {
             if (i + 2 != parameters.size()) {
-                syntax.fail(form, "&rest requires one final parameter");
+                forms.fail(sources, tokens, form, "&rest requires one final parameter");
             }
             ++i;
         }
         auto parameter{parameters[i]};
-        auto id{syntax.identifier(parameter)};
-        if (!syntax.is_bare(parameter) || syntax.keyword(parameter) == LanguageKeyword::rest ||
+        auto id{tokens.identifier(forms.token(parameter))};
+        if (!forms.is_bare(tokens, parameter) ||
+            tokens.keyword(forms.token(parameter)) == LanguageKeyword::rest ||
             std::ranges::contains(result.parameters, id)) {
-            syntax.fail(parameter, "invalid or duplicate macro parameter");
+            forms.fail(sources, tokens, parameter, "invalid or duplicate macro parameter");
         }
         if (variadic) {
             result.rest = id;
@@ -44,131 +49,158 @@ auto macro_definition(Syntax const& syntax, FormId form) -> MacroDefinition {
             result.parameters.push_back(id);
         }
     }
-    result.body = syntax.child(form, 3);
+    result.body = forms.child(form, 3);
     return result;
 }
 
 class Expander {
   public:
-    auto expression(Syntax& syntax, Evaluator& evaluator, FormId form) -> FormId {
+    auto expression(Sources& sources,
+                    Tokens& tokens,
+                    Forms& forms,
+                    Evaluator& evaluator,
+                    FormId form) -> FormId {
         std::vector<FormId> output;
-        expand(syntax, evaluator, form, 0, {}, output);
+        expand(sources, tokens, forms, evaluator, form, 0, {}, output);
         if (output.size() != 1) {
-            syntax.fail(form, "expected exactly one expanded expression");
+            forms.fail(sources, tokens, form, "expected exactly one expanded expression");
         }
         return output.front();
     }
 
-    auto run(Syntax& syntax, Evaluator& evaluator, HandleRange roots) -> HandleRange {
+    auto
+        run(Sources& sources, Tokens& tokens, Forms& forms, Evaluator& evaluator, HandleRange roots)
+            -> HandleRange {
         std::vector<FormId> output;
         std::vector<BindingId> values;
-        for (auto form : syntax.forms(roots)) {
-            auto kind{syntax.head_keyword(form)};
+        for (auto form : forms.items(roots)) {
+            auto kind{forms.head_keyword(tokens, form)};
             if (kind == LanguageKeyword::macro || kind == LanguageKeyword::definition) {
-                if (syntax.children(form).size() !=
+                if (forms.children(form).size() !=
                         (kind == LanguageKeyword::definition ? 3u : 4u) ||
-                    !syntax.is_bare(syntax.child(form, 1))) {
-                    syntax.fail(form, "invalid binding declaration");
+                    !forms.is_bare(tokens, forms.child(form, 1))) {
+                    forms.fail(sources, tokens, form, "invalid binding declaration");
                 }
-                auto name{syntax.identifier(syntax.child(form, 1))};
-                auto file{syntax.token_span(form).file};
+                auto name{tokens.identifier(forms.token(forms.child(form, 1)))};
+                auto file{forms.token_span(tokens, form).file};
                 if (kind == LanguageKeyword::definition) {
-                    values.push_back(evaluator.bind(
-                        syntax, file, name, BindingKind::value, syntax.child(form, 2)));
+                    values.push_back(evaluator.bind(sources,
+                                                    tokens,
+                                                    forms,
+                                                    file,
+                                                    name,
+                                                    BindingKind::value,
+                                                    forms.child(form, 2)));
                 } else {
-                    evaluator.bind_macro(syntax, file, name, form, macro_definition(syntax, form));
+                    evaluator.bind_macro(sources,
+                                         tokens,
+                                         forms,
+                                         file,
+                                         name,
+                                         form,
+                                         macro_definition(sources, tokens, forms, form));
                 }
             } else {
                 output.push_back(form);
             }
         }
         for (auto id : values) {
-            evaluator.resolve(syntax, id);
+            evaluator.resolve(sources, tokens, forms, id);
         }
         std::vector<FormId> expanded;
         for (auto form : output) {
-            expand(syntax, evaluator, form, 0, {}, expanded);
+            expand(sources, tokens, forms, evaluator, form, 0, {}, expanded);
         }
-        return syntax.range(expanded);
+        return forms.range(expanded);
     }
   private:
-    auto traced_syntax(Syntax& syntax, FormId form, ExpansionId trace) -> FormId {
+    auto traced_syntax(Tokens const& tokens, Forms& forms, FormId form, ExpansionId trace)
+        -> FormId {
         if (!trace.value) {
             return form;
         }
-        if (!syntax.is_list(form)) {
-            return syntax.add_leaf(syntax.token(form), trace);
+        if (!forms.is_list(tokens, form)) {
+            return forms.add_leaf(tokens, forms.token(form), trace);
         }
 
-        auto const count{syntax.children(form).size()};
+        auto const count{forms.children(form).size()};
         std::vector<FormId> children;
         children.reserve(count);
         for (std::size_t i{}; i < count; ++i) {
-            children.push_back(traced_syntax(syntax, syntax.child(form, i), trace));
+            children.push_back(traced_syntax(tokens, forms, forms.child(form, i), trace));
         }
-        auto closing{syntax.closing_span(form)};
+        auto closing{forms.closing_span(tokens, form)};
         closing.expansion = trace;
-        return syntax.add_list(syntax.token(form), children, closing);
+        return forms.add_list(tokens, forms.token(form), children, closing);
     }
 
-    auto evaluate_macro(Syntax& syntax,
+    auto evaluate_macro(Sources& sources,
+                        Tokens& tokens,
+                        Forms& forms,
                         Evaluator& evaluator,
                         FormId form,
                         BindingId id,
                         ExpansionId& expansion) -> FormId {
-        auto const count{syntax.children(form).size()};
-        auto const head{syntax.head(form)};
-        auto const name{syntax.identifier(syntax.child(form, 0))};
+        auto const count{forms.children(form).size()};
+        auto const head{forms.head(sources.strings(), tokens, form)};
+        auto const name{tokens.identifier(forms.token(forms.child(form, 0)))};
         auto const& definition{evaluator.macro(id)};
         auto const parameter_count{definition.parameters.size()};
         if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
-            syntax.fail(form,
-                        std::format("macro '{}' expects {} arguments", head, parameter_count));
+            forms.fail(sources,
+                       tokens,
+                       form,
+                       std::format("macro '{}' expects {} arguments", head, parameter_count));
         }
         std::vector<Binding> bindings;
         for (std::uint32_t i{}; i < parameter_count; ++i) {
             bindings.push_back(
-                {definition.parameters[i], evaluator.syntax_value(syntax.child(form, i + 1))});
+                {definition.parameters[i], evaluator.syntax_value(forms.child(form, i + 1))});
         }
         if (definition.rest.value) {
-            auto tail{syntax.children(form).subspan(parameter_count + 1)};
+            auto tail{forms.children(form).subspan(parameter_count + 1)};
             std::vector<FormId> arguments{tail.begin(), tail.end()};
-            auto list{syntax.add_list(syntax.token(form), arguments, syntax.closing_span(form))};
+            auto list{forms.add_list(
+                tokens, forms.token(form), arguments, forms.closing_span(tokens, form))};
             bindings.push_back({definition.rest, evaluator.syntax_value(list)});
         }
-        auto invocation{syntax.token_span(form)};
+        auto invocation{forms.token_span(tokens, form)};
         if (expansion.value) {
             invocation.expansion = expansion;
         }
         auto body{definition.body};
-        expansion = syntax.sources().add_expansion(name, invocation, syntax.token_span(body));
-        auto const value{evaluator.evaluate(syntax, body, {bindings})};
+        expansion = sources.add_expansion(name, invocation, forms.token_span(tokens, body));
+        auto const value{evaluator.evaluate(sources, tokens, forms, body, {bindings})};
         if (value.kind() != ValueKind::syntax) {
-            syntax.fail(body, "macro must return syntax");
+            forms.fail(sources, tokens, body, "macro must return syntax");
         }
         return evaluator.quoted(value);
     }
 
-    void expand(Syntax& syntax,
+    void expand(Sources& sources,
+                Tokens& tokens,
+                Forms& forms,
                 Evaluator& evaluator,
                 FormId form,
                 unsigned depth,
                 ExpansionId trace,
                 std::vector<FormId>& output) {
         try {
-            expand_into(syntax, evaluator, form, depth, trace, output);
+            expand_into(sources, tokens, forms, evaluator, form, depth, trace, output);
         } catch (SourceError const& error) {
-            auto& diagnostics{syntax.sources().diagnostics()};
+            auto& diagnostics{sources.diagnostics()};
             if (!trace.value || diagnostics.span(error.diagnostic()).expansion.value) {
                 throw;
             }
 
             diagnostics.set_expansion(error.diagnostic(), trace);
-            throw SourceError{diagnostics, syntax.sources(), error.diagnostic()};
+            throw SourceError{diagnostics, sources, error.diagnostic()};
         }
     }
 
-    void expand_into(Syntax& syntax,
+    void expand_into(Sources& sources,
+                     Tokens& tokens,
+                     Forms& forms,
                      Evaluator& evaluator,
                      FormId form,
                      unsigned depth,
@@ -176,60 +208,71 @@ class Expander {
                      std::vector<FormId>& output) {
         while (true) {
             if ((trace.value && ++steps_ > 100000) || depth > 128) {
-                syntax.fail(form, "recursive macro expansion or expansion limit exceeded");
+                forms.fail(
+                    sources, tokens, form, "recursive macro expansion or expansion limit exceeded");
             }
-            auto head{syntax.head_keyword(form)};
-            if (!syntax.is_list(form)) {
-                output.push_back(trace.value ? syntax.add_leaf(syntax.token(form), trace) : form);
+            auto head{forms.head_keyword(tokens, form)};
+            if (!forms.is_list(tokens, form)) {
+                output.push_back(trace.value ? forms.add_leaf(tokens, forms.token(form), trace)
+                                             : form);
                 return;
             }
             if (head == LanguageKeyword::quote || head == LanguageKeyword::quasiquote ||
                 head == LanguageKeyword::for_list) {
-                output.push_back(traced_syntax(syntax, form, trace));
+                output.push_back(traced_syntax(tokens, forms, form, trace));
                 return;
             }
             if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing) {
-                syntax.fail(form, "unquote outside quasiquote");
+                forms.fail(sources, tokens, form, "unquote outside quasiquote");
             }
             if ((head && is_file_form(*head)) || head == LanguageKeyword::include) {
-                syntax.fail(form,
-                            "unexpected binding form; define, defmacro, import and export are "
-                            "top-level source declarations");
+                forms.fail(sources,
+                           tokens,
+                           form,
+                           "unexpected binding form; define, defmacro, import and export are "
+                           "top-level source declarations");
             }
-            auto count{syntax.children(form).size()};
+            auto count{forms.children(form).size()};
             if (head == LanguageKeyword::splice) {
                 for (std::size_t i{1}; i < count; ++i) {
-                    expand(syntax, evaluator, syntax.child(form, i), depth, trace, output);
+                    expand(sources,
+                           tokens,
+                           forms,
+                           evaluator,
+                           forms.child(form, i),
+                           depth,
+                           trace,
+                           output);
                 }
                 return;
             }
-            auto const name{syntax.head_symbol(form)};
+            auto const name{forms.head_symbol(tokens, form)};
             if (!name.value) {
                 break;
             }
-            auto id{evaluator.lookup(syntax.token_span(syntax.child(form, 0)).file, name)};
+            auto id{evaluator.lookup(forms.token_span(tokens, forms.child(form, 0)).file, name)};
             if (!id || evaluator.binding(*id).kind != BindingKind::macro) {
                 break;
             }
 
-            form = evaluate_macro(syntax, evaluator, form, *id, trace);
+            form = evaluate_macro(sources, tokens, forms, evaluator, form, *id, trace);
             ++depth;
         }
 
-        auto const count{syntax.children(form).size()};
+        auto const count{forms.children(form).size()};
         auto const start{output.size()};
         for (std::size_t i{}; i < count; ++i) {
-            expand(syntax, evaluator, syntax.child(form, i), depth, trace, output);
+            expand(sources, tokens, forms, evaluator, forms.child(form, i), depth, trace, output);
         }
 
         auto const children{std::span{output}.subspan(start)};
         auto result{form};
-        if (trace.value || !std::ranges::equal(children, syntax.children(form))) {
-            auto closing{syntax.closing_span(form)};
+        if (trace.value || !std::ranges::equal(children, forms.children(form))) {
+            auto closing{forms.closing_span(tokens, form)};
             if (trace.value) {
                 closing.expansion = trace;
             }
-            result = syntax.add_list(syntax.token(form), children, closing);
+            result = forms.add_list(tokens, forms.token(form), children, closing);
         }
         output.resize(start);
         output.push_back(result);
@@ -238,11 +281,16 @@ class Expander {
 };
 }
 
-auto expand_expression(Syntax& syntax, Evaluator& evaluator, FormId form) -> FormId {
-    return Expander{}.expression(syntax, evaluator, form);
+auto expand_expression(
+    Sources& sources, Tokens& tokens, Forms& forms, Evaluator& evaluator, FormId form) -> FormId {
+    return Expander{}.expression(sources, tokens, forms, evaluator, form);
 }
 
-auto expand_forms(Syntax& syntax, Evaluator& evaluator, HandleRange roots) -> HandleRange {
-    return Expander{}.run(syntax, evaluator, roots);
+auto expand_forms(Sources& sources,
+                  Tokens& tokens,
+                  Forms& forms,
+                  Evaluator& evaluator,
+                  HandleRange roots) -> HandleRange {
+    return Expander{}.run(sources, tokens, forms, evaluator, roots);
 }
 }

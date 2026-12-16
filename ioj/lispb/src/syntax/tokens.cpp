@@ -4,6 +4,9 @@
 #include <lispb/syntax/lexer.h>
 
 #include <cassert>
+#include <format>
+#include <string>
+#include <utility>
 
 namespace lispb {
 
@@ -102,6 +105,32 @@ auto Tokens::keyword(TokenId const id) const -> std::optional<LanguageKeyword> {
 auto Tokens::reference_name(TokenId id) const -> ReferenceName const* {
     auto const found{reference_names_.find(text_id(id))};
     return found == reference_names_.end() ? nullptr : &found->second;
+}
+
+auto format_float_literal(float value) -> std::string {
+    return std::format("{}f32", value);
+}
+auto format_float_literal(double value) -> std::string {
+    auto text{std::format("{}", value)};
+    if (text.find_first_of(".eE") == text.npos) {
+        text += ".0";
+    }
+    return text;
+}
+
+auto Tokens::scalar_spelling(TokenId id) const -> std::string {
+    switch (kind(id)) {
+        case TokenKind::integer:
+            return to_string(literal_integer(id));
+        case TokenKind::boolean:
+            return payload(id) ? "true" : "false";
+        case TokenKind::float32:
+            return format_float_literal(literal_float32(id));
+        case TokenKind::float64:
+            return format_float_literal(literal_float64(id));
+        default:
+            std::unreachable();
+    }
 }
 
 auto Tokens::store_literal(double value) -> std::uint32_t {

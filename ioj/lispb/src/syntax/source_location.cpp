@@ -3,7 +3,6 @@
 #include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
 
 #include <cassert>
 #include <format>

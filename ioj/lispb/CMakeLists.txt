@@ -118,10 +118,10 @@ lispb_unity_group(syntax
   src/diagnostics.cpp
 )
 lispb_unity_group(sources
+  src/syntax/forms.cpp
   src/syntax/source_error.cpp
   src/syntax/source_location.cpp
   src/syntax/sources.cpp
-  src/syntax/syntax.cpp
   src/syntax/tokens.cpp
 )
 lispb_unity_group(project

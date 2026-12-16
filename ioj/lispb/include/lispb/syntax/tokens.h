@@ -11,12 +11,16 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
 namespace lispb {
 class Strings;
+
+auto format_float_literal(float value) -> std::string;
+auto format_float_literal(double value) -> std::string;
 
 class Tokens {
   public:
@@ -42,6 +46,12 @@ class Tokens {
     [[nodiscard]] auto reference_name(TokenId id) const -> ReferenceName const*;
     [[nodiscard]] auto payload(TokenId id) const -> std::uint32_t { return payloads_[id.value]; }
 
+    [[nodiscard]] auto is_number(TokenId id) const -> bool {
+        auto const type{kind(id)};
+        return type == TokenKind::integer || type == TokenKind::float32 ||
+               type == TokenKind::float64;
+    }
+    [[nodiscard]] auto scalar_spelling(TokenId id) const -> std::string;
     [[nodiscard]] auto literal_integer(TokenId id) const -> SignedMagnitude {
         return integer_literals_[payload(id)];
     }

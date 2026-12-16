@@ -3,8 +3,8 @@
 ```mermaid
 flowchart LR
     Source --> Lexer --> Tokens["Typed token columns"]
-    Tokens --> Parser --> AST["Syntax forms"]
-    AST --> Evaluator --> Declarations["Expanded declarations and bindings"]
+    Tokens --> Parser --> AST["Forms"]
+    AST --> Evaluator["Evaluator per project load or entry analysis"] --> Declarations["Expanded declarations and bindings"]
     Declarations --> Analysis["Semantic analysis"] --> Models["Validated domain models"]
     Models --> Lowering --> IR["C++ files"]
     IR --> Generation --> Artifacts["Text artifacts"]

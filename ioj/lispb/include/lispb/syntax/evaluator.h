@@ -6,9 +6,11 @@
 #include <lispb/value_id.h>
 
 #include <array>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -44,16 +46,35 @@ struct FileBinding {
 
 class Evaluator {
   public:
-    auto bind(Syntax& syntax, SourceFileId file, StringId name, BindingKind kind, FormId form)
-        -> BindingId;
-    void bind_macro(
-        Syntax& syntax, SourceFileId file, StringId name, FormId form, MacroDefinition definition);
+    auto bind(Sources const& sources,
+              Tokens const& tokens,
+              Forms const& forms,
+              SourceFileId file,
+              StringId name,
+              BindingKind kind,
+              FormId form) -> BindingId;
+    void bind_macro(Sources const& sources,
+                    Tokens const& tokens,
+                    Forms const& forms,
+                    SourceFileId file,
+                    StringId name,
+                    FormId form,
+                    MacroDefinition definition);
     auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
-    void import(Syntax& syntax, SourceFileId file, BindingId id, FormId at);
+    void import(Sources const& sources,
+                Tokens const& tokens,
+                Forms const& forms,
+                SourceFileId file,
+                BindingId id,
+                FormId at);
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
-    auto resolve(Syntax& syntax, BindingId id) -> ValueId;
-    auto evaluate(Syntax& syntax, FormId form, EvaluationScope const& scope = {}) -> ValueId;
+    auto resolve(Sources& sources, Tokens& tokens, Forms& forms, BindingId id) -> ValueId;
+    auto evaluate(Sources& sources,
+                  Tokens& tokens,
+                  Forms& forms,
+                  FormId form,
+                  EvaluationScope const& scope = {}) -> ValueId;
     auto syntax_value(FormId form) -> ValueId;
     auto origin(ValueId id) const -> FormId {
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];
@@ -68,19 +89,48 @@ class Evaluator {
     auto boolean(ValueId id) const -> bool;
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
-    auto integer(Syntax& syntax, FormId form, std::string_view purpose) -> SignedMagnitude;
-    auto boolean(Syntax& syntax, FormId form, std::string_view purpose) -> bool;
-    auto bounded_integer(Syntax& syntax, FormId form, std::string_view purpose) -> int;
-    auto number(Syntax& syntax, FormId form, std::string_view purpose) -> double;
+    auto integer(Sources& sources,
+                 Tokens& tokens,
+                 Forms& forms,
+                 FormId form,
+                 std::string_view purpose) -> SignedMagnitude;
+    auto boolean(Sources& sources,
+                 Tokens& tokens,
+                 Forms& forms,
+                 FormId form,
+                 std::string_view purpose) -> bool;
+    auto bounded_integer(Sources& sources,
+                         Tokens& tokens,
+                         Forms& forms,
+                         FormId form,
+                         std::string_view purpose) -> int;
+    auto number(Sources& sources,
+                Tokens& tokens,
+                Forms& forms,
+                FormId form,
+                std::string_view purpose) -> double;
     auto spelling(ValueId id) const -> std::string;
   private:
-    auto collect(Syntax& syntax, FormId form, EvaluationScope const& scope) -> ValueId;
-    auto materialize(Syntax& syntax, FormId form, ValueId value) -> FormId;
-    auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
-    auto expand(Syntax& syntax, FormId form, unsigned depth, EvaluationScope const& scope)
+    auto collect(Sources& sources,
+                 Tokens& tokens,
+                 Forms& forms,
+                 FormId form,
+                 EvaluationScope const& scope) -> ValueId;
+    auto materialize(Sources& sources, Tokens& tokens, Forms& forms, FormId form, ValueId value)
         -> FormId;
-    [[noreturn]] void fail(Syntax& syntax, FormId form, std::string_view message) const;
-    auto fresh_symbol(Syntax& syntax, SourceSpan span) -> FormId;
+    auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
+    auto expand(Sources& sources,
+                Tokens& tokens,
+                Forms& forms,
+                FormId form,
+                unsigned depth,
+                EvaluationScope const& scope) -> FormId;
+    [[noreturn]] void fail(Sources const& sources,
+                           Tokens const& tokens,
+                           Forms const& forms,
+                           FormId form,
+                           std::string_view message) const;
+    auto fresh_symbol(Sources& sources, Tokens& tokens, Forms& forms, SourceSpan span) -> FormId;
 
     std::uint64_t next_symbol_{};
     unsigned macro_depth_{};
@@ -93,6 +143,6 @@ class Evaluator {
     std::vector<double> float64_values_;
     std::vector<std::uint8_t> booleans_;
     std::vector<StringId> strings_;
-    std::vector<FormId> forms_;
+    std::vector<FormId> quoted_forms_;
 };
 }

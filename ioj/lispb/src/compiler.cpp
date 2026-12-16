@@ -12,10 +12,11 @@
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/tokens.h>
 #include <lispb/temporary_string_scope.h>
 
 #include <algorithm>
@@ -124,7 +125,7 @@ void Compiler::reset_compilation() {
     manifest_.types.clear();
     registered_types_.clear();
     declarations_.clear();
-    syntax_.clear();
+    forms_.clear();
     tokens_.clear();
     sources_.clear_expansions();
     strings_.reset_temporary();
@@ -143,7 +144,9 @@ struct EntryForms {
     std::vector<SelectedDeclaration> registry;
 };
 
-auto evaluate_entry(lispb::Syntax& syntax,
+auto evaluate_entry(Sources& sources,
+                    Tokens& tokens,
+                    Forms& forms,
                     Evaluator& evaluator,
                     Project const& project,
                     ProjectModuleId entry) -> EntryForms {
@@ -155,8 +158,8 @@ auto evaluate_entry(lispb::Syntax& syntax,
     for (auto module : project.closure(entry)) {
         auto const& path{project.source(module)};
         auto display{path.lexically_relative(project.root)};
-        auto file{syntax.sources().load(path, display.generic_string())};
-        auto roots{lispb::read_forms(syntax, file)};
+        auto file{sources.load(path, display.generic_string())};
+        auto roots{lispb::read_forms(sources, tokens, forms, file)};
         std::vector<lispb::FormId> body;
         std::vector<lispb::FormId> export_names;
         std::vector<SelectedDeclaration> selected;
@@ -166,56 +169,63 @@ auto evaluate_entry(lispb::Syntax& syntax,
                 selected.push_back({id, owners.at(id)});
             }
         };
-        for (auto form : syntax.forms(roots)) {
-            auto kind{syntax.head_keyword(form)};
+        for (auto form : forms.items(roots)) {
+            auto kind{forms.head_keyword(tokens, form)};
             if (kind == LanguageKeyword::export_names) {
-                export_names.append_range(syntax.children(form).subspan(1));
+                export_names.append_range(forms.children(form).subspan(1));
             } else if (kind == LanguageKeyword::import_names) {
-                if (syntax.children(form).size() < 3) {
-                    syntax.fail(form, "expected (import module name ...)");
+                if (forms.children(form).size() < 3) {
+                    forms.fail(sources, tokens, form, "expected (import module name ...)");
                 }
-                auto provider{
-                    project.find_module(syntax.text(syntax.child(form, 1), "import module"))};
+                auto provider{project.find_module(
+                    forms.text(sources, tokens, forms.child(form, 1), "import module"))};
                 if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
-                    syntax.fail(form, "import requires a direct manifest dependency");
+                    forms.fail(
+                        sources, tokens, form, "import requires a direct manifest dependency");
                 }
                 auto range{exports[provider->value]};
                 auto names{std::span{exported}.subspan(range.offset, range.count)};
-                for (auto requested : syntax.children(form).subspan(2)) {
-                    auto name{syntax.identifier(requested, "import name")};
+                for (auto requested : forms.children(form).subspan(2)) {
+                    auto name{forms.identifier(sources, tokens, requested, "import name")};
                     auto found{std::ranges::find_if(
                         names, [&](auto id) { return evaluator.binding(id).name == name; })};
                     if (found == names.end()) {
-                        syntax.fail(requested,
-                                    std::format("module '{}' does not export '{}'",
-                                                project.module_name(*provider),
-                                                syntax.strings().view(name)));
+                        forms.fail(sources,
+                                   tokens,
+                                   requested,
+                                   std::format("module '{}' does not export '{}'",
+                                               project.module_name(*provider),
+                                               sources.strings().view(name)));
                     }
-                    evaluator.import(syntax, file, *found, requested);
+                    evaluator.import(sources, tokens, forms, file, *found, requested);
                     select(*found);
                 }
             } else {
                 body.push_back(form);
             }
         }
-        auto forms{lispb::expand_forms(syntax, evaluator, syntax.range(body))};
-        for (std::size_t index{}; index < forms.count; ++index) {
-            auto form{syntax.forms(forms)[index]};
-            auto head{syntax.head(form)};
-            auto const word{syntax.head_keyword(form)};
-            if ((!word || !is_declaration_form(*word)) || syntax.children(form).size() < 2) {
-                syntax.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+        auto expanded{lispb::expand_forms(sources, tokens, forms, evaluator, forms.range(body))};
+        for (std::size_t index{}; index < expanded.count; ++index) {
+            auto form{forms.items(expanded)[index]};
+            auto head{forms.head(sources.strings(), tokens, form)};
+            auto const word{forms.head_keyword(tokens, form)};
+            if ((!word || !is_declaration_form(*word)) || forms.children(form).size() < 2) {
+                forms.fail(sources,
+                           tokens,
+                           form,
+                           std::format("unknown top-level LispB declaration '{}'", head));
             }
-            auto name{syntax.identifier(syntax.child(form, 1), "declaration name")};
-            auto id{evaluator.bind(syntax, file, name, lispb::BindingKind::declaration, form)};
+            auto name{forms.identifier(sources, tokens, forms.child(form, 1), "declaration name")};
+            auto id{evaluator.bind(
+                sources, tokens, forms, file, name, lispb::BindingKind::declaration, form)};
             owners.emplace(id, module);
             select(id);
         }
         auto start{static_cast<std::uint32_t>(exported.size())};
         for (auto form : export_names) {
-            auto id{evaluator.lookup(file, syntax.identifier(form, "export name"))};
+            auto id{evaluator.lookup(file, forms.identifier(sources, tokens, form, "export name"))};
             if (!id) {
-                syntax.fail(form, "cannot export an unbound name");
+                forms.fail(sources, tokens, form, "cannot export an unbound name");
             }
             exported.push_back(*id);
         }
@@ -236,40 +246,43 @@ auto Compiler::analyze(Project const& project, ProjectModuleId const target) -> 
     TemporaryStringScope temporary_strings{strings_};
     auto const output{project.output_path(target)};
     Evaluator evaluator;
-    auto selected{evaluate_entry(syntax_, evaluator, project, target)};
+    auto selected{evaluate_entry(sources_, tokens_, forms_, evaluator, project, target)};
     SchemaAnalyzer schemas;
     for (auto declaration : selected.registry) {
         auto form{evaluator.binding(declaration.binding).form};
-        auto [name,
-              type]{schemas.analyze_type_definition(syntax_, evaluator, form, manifest_.types)};
+        auto [name, type]{schemas.analyze_type_definition(
+            sources_, tokens_, forms_, evaluator, form, manifest_.types)};
         if (!manifest_.types.bind(name, type)) {
-            syntax_.fail(form, "duplicate registry type");
+            forms_.fail(sources_, tokens_, form, "duplicate registry type");
         }
     }
     for (auto declaration : selected.declarations) {
         auto form{evaluator.binding(declaration.binding).form};
-        auto head{syntax_.head(form)};
-        if (syntax_.head_keyword(form) == LanguageKeyword::type) {
+        auto head{forms_.head(strings_, tokens_, form)};
+        if (forms_.head_keyword(tokens_, form) == LanguageKeyword::type) {
             if (!std::ranges::contains(
                     selected.registry, declaration.binding, &SelectedDeclaration::binding)) {
-                schemas.analyze_type_definition(syntax_, evaluator, form, manifest_.types);
+                schemas.analyze_type_definition(
+                    sources_, tokens_, forms_, evaluator, form, manifest_.types);
             }
             continue;
         }
-        auto owner{
-            std::format("{} {}",
-                        project.module_name(declaration.module),
-                        syntax_.strings().view(evaluator.binding(declaration.binding).name))};
-        auto const kind{syntax_.head_keyword(form)};
+        auto owner{std::format("{} {}",
+                               project.module_name(declaration.module),
+                               strings_.view(evaluator.binding(declaration.binding).name))};
+        auto const kind{forms_.head_keyword(tokens_, form)};
         if (!kind) {
-            syntax_.fail(form, std::format("unknown top-level LispB declaration '{}'", head));
+            forms_.fail(sources_,
+                        tokens_,
+                        form,
+                        std::format("unknown top-level LispB declaration '{}'", head));
         }
         if (*kind != LanguageKeyword::schema_module && *kind != LanguageKeyword::settings_module) {
-            syntax_.fail(form, "expected a top-level declaration");
+            forms_.fail(sources_, tokens_, form, "expected a top-level declaration");
         }
         module_owners_.push_back(std::move(owner));
         manifest_.modules.push_back(
-            schemas.analyze_module(syntax_, evaluator, declarations_, form));
+            schemas.analyze_module(sources_, tokens_, forms_, evaluator, declarations_, form));
     }
 
     if (!manifest_.modules.empty()) {

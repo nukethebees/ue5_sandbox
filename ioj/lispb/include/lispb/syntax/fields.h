@@ -12,26 +12,34 @@
 namespace lispb {
 
 class Sources;
-class Syntax;
 
 class Fields {
   public:
-    Fields(Syntax const& syntax,
+    Fields(Sources const& sources,
+           Tokens const& tokens,
+           Forms const& forms,
            FormId form,
            LanguageKeyword expected_head,
            std::size_t positionals,
            bool allow_references = false);
 
-    [[nodiscard]] auto positional(std::size_t index) const -> FormId;
-    [[nodiscard]] auto optional(LanguageKeyword name) const -> std::optional<FormId>;
-    [[nodiscard]] auto required(LanguageKeyword name) const -> FormId;
+    [[nodiscard]] auto positional(Forms const& forms, std::size_t index) const -> FormId;
+    [[nodiscard]] auto optional(Tokens const& tokens,
+                                Forms const& forms,
+                                LanguageKeyword name) const -> std::optional<FormId>;
+    [[nodiscard]] auto required(Sources const& sources,
+                                Tokens const& tokens,
+                                Forms const& forms,
+                                LanguageKeyword name) const -> FormId;
 
     [[nodiscard]] auto declarations() const -> std::span<FormId const>;
 
-    void validate(bool (*properties)(LanguageKeyword) noexcept = nullptr,
+    void validate(Sources const& sources,
+                  Tokens const& tokens,
+                  Forms const& forms,
+                  bool (*properties)(LanguageKeyword) noexcept = nullptr,
                   bool (*declarations)(LanguageKeyword) noexcept = nullptr) const;
   private:
-    Syntax const& syntax_;
     FormId form_;
     std::vector<std::uint32_t> property_indices_;
     std::vector<FormId> declarations_;

@@ -1,8 +1,9 @@
 #include <lispb/syntax/fields.h>
 
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/syntax/source_span.h>
-#include <lispb/syntax/syntax.h>
+#include <lispb/syntax/sources.h>
+#include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
 
 #include <algorithm>
@@ -14,71 +15,90 @@
 #include <string_view>
 
 namespace lispb {
-Fields::Fields(Syntax const& syntax,
+Fields::Fields(Sources const& sources,
+               Tokens const& tokens,
+               Forms const& forms,
                FormId form,
                LanguageKeyword const expected_keyword,
                std::size_t const positionals,
                bool const allow_references)
-    : syntax_{syntax}
-    , form_{form} {
-    if (syntax_.head_keyword(form) != expected_keyword) {
-        syntax_.fail(syntax_.token_span(form),
-                     std::format("expected '{}' form", to_serialized_string(expected_keyword)));
+    : form_{form} {
+    if (forms.head_keyword(tokens, form) != expected_keyword) {
+        forms.fail(sources,
+                   tokens,
+                   form,
+                   std::format("expected '{}' form", to_serialized_string(expected_keyword)));
     }
-    if (syntax_.children(form).size() < positionals + 1) {
-        syntax_.fail(syntax_.token_span(form),
-                     std::format("'{}' requires {} positional value{}",
-                                 to_serialized_string(expected_keyword),
-                                 positionals,
-                                 positionals == 1 ? "" : "s"));
+    auto const children{forms.children(form)};
+    if (children.size() < positionals + 1) {
+        forms.fail(sources,
+                   tokens,
+                   form,
+                   std::format("'{}' requires {} positional value{}",
+                               to_serialized_string(expected_keyword),
+                               positionals,
+                               positionals == 1 ? "" : "s"));
     }
 
-    auto const count{syntax_.children(form).size()};
+    auto const count{children.size()};
     for (std::size_t index{positionals + 1}; index < count;) {
-        auto const child{syntax_.children(form)[index]};
-        if (syntax_.kind(child) == TokenKind::attribute) {
+        auto const child{children[index]};
+        auto const token{forms.token(child)};
+        if (tokens.kind(token) == TokenKind::attribute) {
             if (index + 1 >= count ||
-                syntax_.kind(syntax_.children(form)[index + 1]) == TokenKind::attribute) {
-                syntax_.fail(syntax_.token_span(child),
-                             std::format("property ':{}' requires a value", syntax_.text(child)));
+                tokens.kind(forms.token(children[index + 1])) == TokenKind::attribute) {
+                forms.fail(sources,
+                           tokens,
+                           child,
+                           std::format("property ':{}' requires a value",
+                                       tokens.text(sources.strings(), token)));
             }
             if (std::ranges::any_of(property_indices_, [&](auto previous) {
-                    return syntax_.identifier(syntax_.child(form_, previous)) ==
-                           syntax_.identifier(child);
+                    return tokens.identifier(forms.token(children[previous])) ==
+                           tokens.identifier(token);
                 })) {
-                syntax_.fail(syntax_.token_span(child),
-                             std::format("duplicate property ':{}'", syntax_.text(child)));
+                forms.fail(
+                    sources,
+                    tokens,
+                    child,
+                    std::format("duplicate property ':{}'", tokens.text(sources.strings(), token)));
             }
             property_indices_.push_back(static_cast<std::uint32_t>(index));
             index += 2;
             continue;
         }
-        if (!syntax_.is_list(child) && !(allow_references && syntax_.reference_name(child))) {
-            syntax_.fail(syntax_.token_span(child), "expected a property or nested declaration");
+        if (!forms.is_list(tokens, child) && !(allow_references && tokens.reference_name(token))) {
+            forms.fail(sources, tokens, child, "expected a property or nested declaration");
         }
         declarations_.push_back(child);
         ++index;
     }
 }
 
-auto Fields::positional(std::size_t const index) const -> FormId {
-    return syntax_.child(form_, index + 1);
+auto Fields::positional(Forms const& forms, std::size_t const index) const -> FormId {
+    return forms.child(form_, index + 1);
 }
 
-auto Fields::optional(LanguageKeyword const name) const -> std::optional<FormId> {
+auto Fields::optional(Tokens const& tokens, Forms const& forms, LanguageKeyword const name) const
+    -> std::optional<FormId> {
     for (auto const index : property_indices_) {
-        if (syntax_.keyword(syntax_.child(form_, index)) == name) {
-            return syntax_.child(form_, index + 1);
+        if (tokens.keyword(forms.token(forms.child(form_, index))) == name) {
+            return forms.child(form_, index + 1);
         }
     }
     return std::nullopt;
 }
 
-auto Fields::required(LanguageKeyword const name) const -> FormId {
-    auto const value{optional(name)};
+auto Fields::required(Sources const& sources,
+                      Tokens const& tokens,
+                      Forms const& forms,
+                      LanguageKeyword const name) const -> FormId {
+    auto const value{optional(tokens, forms, name)};
     if (!value.has_value()) {
-        syntax_.fail(syntax_.token_span(form_),
-                     std::format("missing required property ':{}'", to_serialized_string(name)));
+        forms.fail(sources,
+                   tokens,
+                   form_,
+                   std::format("missing required property ':{}'", to_serialized_string(name)));
     }
     return *value;
 }
@@ -87,31 +107,39 @@ auto Fields::declarations() const -> std::span<FormId const> {
     return declarations_;
 }
 
-void Fields::validate(bool (*properties)(LanguageKeyword) noexcept,
+void Fields::validate(Sources const& sources,
+                      Tokens const& tokens,
+                      Forms const& forms,
+                      bool (*properties)(LanguageKeyword) noexcept,
                       bool (*declarations)(LanguageKeyword) noexcept) const {
     for (auto const index : property_indices_) {
-        auto const property{syntax_.child(form_, index)};
-        auto const keyword{syntax_.keyword(property)};
+        auto const property{forms.child(form_, index)};
+        auto const keyword{tokens.keyword(forms.token(property))};
         if (!keyword || !properties || !properties(*keyword)) {
-            syntax_.fail(syntax_.token_span(property),
-                         std::format("unknown property ':{}'", syntax_.text(property)));
+            forms.fail(sources,
+                       tokens,
+                       property,
+                       std::format("unknown property ':{}'",
+                                   tokens.text(sources.strings(), forms.token(property))));
         }
     }
 
     for (auto const id : declarations_) {
         auto const declaration{id};
-        if (!syntax_.is_list(declaration) && syntax_.reference_name(declaration)) {
+        if (!forms.is_list(tokens, declaration) &&
+            tokens.reference_name(forms.token(declaration))) {
             continue;
         }
-        auto const head{syntax_.head(declaration)};
+        auto const head{forms.head(sources.strings(), tokens, declaration)};
         if (head.empty()) {
-            syntax_.fail(syntax_.token_span(declaration),
-                         "nested declaration must begin with a symbol");
+            forms.fail(sources, tokens, declaration, "nested declaration must begin with a symbol");
         }
-        auto const keyword{syntax_.head_keyword(declaration)};
+        auto const keyword{forms.head_keyword(tokens, declaration)};
         if (!keyword || !declarations || !declarations(*keyword)) {
-            syntax_.fail(syntax_.token_span(declaration),
-                         std::format("unexpected nested declaration '{}'", head));
+            forms.fail(sources,
+                       tokens,
+                       declaration,
+                       std::format("unexpected nested declaration '{}'", head));
         }
     }
 }

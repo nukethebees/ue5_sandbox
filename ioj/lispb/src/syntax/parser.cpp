@@ -1,8 +1,8 @@
 #include <lispb/syntax/parser.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/syntax/forms.h>
 #include <lispb/syntax/sources.h>
-#include <lispb/syntax/syntax.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
 
@@ -13,70 +13,68 @@
 
 namespace lispb {
 
-Parser::Parser(Syntax& syntax, TokenRange tokens)
-    : syntax_{syntax}
-    , tokens_{tokens} {}
-auto Parser::parse() -> HandleRange {
-    auto const& store{syntax_.tokens()};
+Parser::Parser(TokenRange range)
+    : range_{range} {}
+
+auto Parser::parse(Sources& sources, Tokens& tokens, Forms& forms) -> HandleRange {
     std::vector<FormId> roots;
-    while (store.kind(TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}) !=
+    while (tokens.kind(TokenId{range_.offset + static_cast<std::uint32_t>(index_)}) !=
            TokenKind::end) {
-        roots.push_back(form());
+        roots.push_back(form(sources, tokens, forms));
     }
-    return syntax_.range(roots);
+    return forms.range(roots);
 }
-auto Parser::form() -> FormId {
-    assert(index_ < tokens_.count);
-    auto& store{syntax_.tokens()};
-    auto const token{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_++)}};
-    auto const kind{store.kind(token)};
-    auto& sources{syntax_.sources()};
+auto Parser::form(Sources& sources, Tokens& tokens, Forms& forms) -> FormId {
+    assert(index_ < range_.count);
+    auto const token{TokenId{range_.offset + static_cast<std::uint32_t>(index_++)}};
+    auto const kind{tokens.kind(token)};
     auto& diagnostics{sources.diagnostics()};
 
     if (kind == TokenKind::right_parenthesis || kind == TokenKind::end) {
-        diagnostics.fail(sources, store.span(token), "expected an expression");
+        diagnostics.fail(sources, tokens.span(token), "expected an expression");
     }
 
     if (kind == TokenKind::prefix) {
-        auto const span{store.span(token)};
-        auto const text{store.text_id(token)};
-        auto const next{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}};
-        auto const next_kind{store.kind(next)};
+        auto const span{tokens.span(token)};
+        auto const text{tokens.text_id(token)};
+        auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
+        auto const next_kind{tokens.kind(next)};
         if (next_kind == TokenKind::end || next_kind == TokenKind::right_parenthesis) {
             diagnostics.fail(sources, span, "reader prefix requires an operand");
         }
 
-        auto const operand{form()};
-        auto& strings{syntax_.strings()};
-        auto const head{syntax_.add_leaf(
-            store.add(strings, TokenKind::symbol, text, span, {}, store.payload(token)))};
-        return syntax_.add_list(store.add(strings, TokenKind::left_parenthesis, text, span),
-                                std::array{head, operand},
-                                syntax_.span(operand));
+        auto const operand{form(sources, tokens, forms)};
+        auto& strings{sources.strings()};
+        auto const head{forms.add_leaf(
+            tokens, tokens.add(strings, TokenKind::symbol, text, span, {}, tokens.payload(token)))};
+        return forms.add_list(tokens,
+                              tokens.add(strings, TokenKind::left_parenthesis, text, span),
+                              std::array{head, operand},
+                              forms.span(tokens, operand));
     }
 
     if (kind != TokenKind::left_parenthesis) {
-        return syntax_.add_leaf(token);
+        return forms.add_leaf(tokens, token);
     }
 
     auto const child_begin{children_.size()};
-    while (index_ < tokens_.count) {
-        auto const next{TokenId{tokens_.offset + static_cast<std::uint32_t>(index_)}};
-        auto const next_kind{store.kind(next)};
+    while (index_ < range_.count) {
+        auto const next{TokenId{range_.offset + static_cast<std::uint32_t>(index_)}};
+        auto const next_kind{tokens.kind(next)};
         if (next_kind == TokenKind::right_parenthesis) {
             ++index_;
-            auto const result{syntax_.add_list(
-                token, std::span{children_}.subspan(child_begin), store.span(next))};
+            auto const result{forms.add_list(
+                tokens, token, std::span{children_}.subspan(child_begin), tokens.span(next))};
             children_.resize(child_begin);
             return result;
         }
         if (next_kind == TokenKind::end) {
             break;
         }
-        auto const child{form()};
+        auto const child{form(sources, tokens, forms)};
         children_.push_back(child);
     }
-    diagnostics.fail(sources, store.span(token), "expected ')' after expression");
+    diagnostics.fail(sources, tokens.span(token), "expected ')' after expression");
 }
 
 }
