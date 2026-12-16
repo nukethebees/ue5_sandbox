@@ -57,6 +57,7 @@ target_sources(ioj-game
     application_level.cpp
     application_benchmark.cpp
     application_menu.cpp
+    menu_ui.cpp
     application_profiles.cpp
     application_settings.cpp
     engine.cpp
