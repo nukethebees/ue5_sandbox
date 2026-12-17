@@ -2,6 +2,7 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/external_scalar_id.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -29,7 +30,7 @@ class RegisteredTypes {
     auto add_integer(bool signedness,
                      PackedIntegerValue minimum,
                      PackedIntegerValue maximum,
-                     std::uint8_t width,
+                     BitWidth width,
                      SchemaRange<PackedNamedCodeId> codes) -> ExternalScalarId;
     static auto add_float_format(lispb::LanguageKeyword format) -> ExternalScalarId;
     // Require integer scalar metadata.
@@ -44,7 +45,7 @@ class RegisteredTypes {
     std::vector<std::uint8_t> integer_signedness;
     std::vector<PackedIntegerValue> integer_minimums;
     std::vector<PackedIntegerValue> integer_maximums;
-    std::vector<std::uint8_t> integer_widths;
+    std::vector<BitWidth> integer_widths;
     std::vector<SchemaRange<PackedNamedCodeId>> integer_codes;
 };
 

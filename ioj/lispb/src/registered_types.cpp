@@ -1,5 +1,6 @@
 #include <lispb/schema/declarations/registered_types.h>
 
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/external_scalar_kind.h>
 
@@ -25,7 +26,7 @@ auto RegisteredTypes::index(RegisteredTypeId const id) const -> std::uint32_t {
 auto RegisteredTypes::add_integer(bool const signedness,
                                   PackedIntegerValue const minimum,
                                   PackedIntegerValue const maximum,
-                                  std::uint8_t const width,
+                                  BitWidth const width,
                                   SchemaRange<PackedNamedCodeId> const codes) -> ExternalScalarId {
     auto const count{integer_signedness.size()};
     for (std::size_t index{}; index < count; ++index) {

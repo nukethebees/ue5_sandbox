@@ -3,6 +3,7 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -28,7 +29,7 @@ struct EnumSchemas {
     Column<SchemaRange<EnumeratorId>> values;
     Column<SchemaRange<StringId>> contiguous_groups;
     Column<std::optional<StringId>> count;
-    Column<std::optional<std::uint8_t>> bit_width;
+    Column<std::optional<BitWidth>> bit_width;
     Column<schema::EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
     Column<SchemaRange<lispb::LanguageKeyword>> helpers;

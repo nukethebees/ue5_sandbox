@@ -799,8 +799,9 @@ class TypeGraphBuilder {
                 scalars.minimum_value[scalar_index] = schemas.minimum_value[source];
                 scalars.maximum_value[scalar_index] = schemas.maximum_value[source];
                 scalars.bit_width[scalar_index] =
-                    schemas.bit_width[source].value_or(*lispb::minimum_packed_integer_bits(
-                        minimum, maximum, schemas.signedness[source]));
+                    schemas.bit_width[source] ? schemas.bit_width[source]->get()
+                                              : *lispb::minimum_packed_integer_bits(
+                                                    minimum, maximum, schemas.signedness[source]);
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
                 auto relationship_result{relationship(
                     diagnostics, schemas.relationship[source], module_id, "Integer scalar")};

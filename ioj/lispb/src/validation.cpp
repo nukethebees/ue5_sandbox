@@ -13,6 +13,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
@@ -708,14 +709,13 @@ class Validator {
             }
         }
         if (enums.bit_width[schema].has_value()) {
-            if (*enums.bit_width[schema] == 0 || *enums.bit_width[schema] > 64) {
-                return diagnostics.add<DiagnosticKind::bit_width_must_be_between_1_and_64_bits>(
-                    {}, enum_context);
-            }
             if (domains.minimum_required_bits[domain_row].has_value() &&
-                *domains.minimum_required_bits[domain_row] > *enums.bit_width[schema]) {
+                *domains.minimum_required_bits[domain_row] > enums.bit_width[schema]->get()) {
                 return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
-                    {}, name, *domains.minimum_required_bits[domain_row], *enums.bit_width[schema]);
+                    {},
+                    name,
+                    *domains.minimum_required_bits[domain_row],
+                    enums.bit_width[schema]->get());
             }
         }
         auto const helpers{declarations_.items(enums.helpers[schema])};
@@ -1369,7 +1369,7 @@ class Validator {
                                  bool const signedness,
                                  PackedIntegerValue const minimum_value,
                                  PackedIntegerValue const maximum_value,
-                                 std::optional<std::uint32_t> const bit_width,
+                                 std::optional<BitWidth> const bit_width,
                                  SchemaRange<PackedNamedCodeId> const named_codes,
                                  std::string const& ctx) -> DiagnosticId {
         if (maximum_value < minimum_value) {
@@ -1427,12 +1427,9 @@ class Validator {
             return diagnostics
                 .add<DiagnosticKind::domain_does_not_fit_the_supported_1_64_bit_range>({}, ctx);
         }
-        if (bit_width.has_value() && (*bit_width == 0 || *bit_width > 64)) {
-            return diagnostics.add<DiagnosticKind::bit_width_must_be_in_the_range_1_64>({}, ctx);
-        }
         if (bit_width.has_value() && *bit_width < *minimum_bits) {
             return diagnostics.add<DiagnosticKind::bit_width_is_smaller_than_the_required_bits>(
-                {}, ctx, *bit_width, *minimum_bits);
+                {}, ctx, bit_width->get(), *minimum_bits);
         }
         return {};
     }

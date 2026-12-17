@@ -3,6 +3,7 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -27,7 +28,7 @@ struct IntegerScalarSchemas {
     Column<std::uint8_t> signedness;
     Column<PackedIntegerValue> minimum_value;
     Column<PackedIntegerValue> maximum_value;
-    Column<std::optional<std::uint32_t>> bit_width;
+    Column<std::optional<BitWidth>> bit_width;
     Column<SchemaRange<PackedNamedCodeId>> named_codes;
     Column<SchemaRange<lispb::LanguageKeyword>> operators;
     Column<std::optional<SemanticRelationId>> relationship;

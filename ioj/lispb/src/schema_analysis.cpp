@@ -8,6 +8,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -1017,7 +1018,7 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
         }
     }
 
-    std::optional<std::uint8_t> bit_width;
+    std::optional<BitWidth> bit_width;
     if (auto const value{fields.optional(tokens, forms, P::bit_width)}) {
         auto parsed_result{unsigned_integer(*value, "enum bit width")};
         if (!parsed_result) {
@@ -1030,7 +1031,7 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
                     forms.token_span(tokens, *value)));
         }
 
-        bit_width = static_cast<std::uint8_t>(parsed);
+        bit_width = BitWidth::make(static_cast<std::uint8_t>(parsed));
     }
 
     auto& records{declarations.enums};
@@ -2106,13 +2107,13 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
     }
     auto const fields{std::move(*fields_result)};
 
-    std::optional<std::uint32_t> bit_width;
+    std::optional<BitWidth> bit_width;
     if (auto const width{fields.optional(tokens, forms, P::bit_width)}) {
         auto bounded_integer_result{bounded_integer(*width, "integer scalar bit width", 1, 64)};
         if (!bounded_integer_result) {
             return ioj::err<Result>(bounded_integer_result.error());
         }
-        bit_width = static_cast<std::uint32_t>(*bounded_integer_result);
+        bit_width = BitWidth::make(static_cast<std::uint8_t>(*bounded_integer_result));
     }
 
     std::vector<PackedNamedCodeId> named_codes;
@@ -2230,7 +2231,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
                     forms.token_span(tokens, form)));
     }
 
-    auto const width{bit_width.value_or(64)};
+    auto const width{bit_width ? bit_width->get() : 64U};
     auto const magnitude_bits{width - (signedness ? 1U : 0U)};
     auto const maximum{magnitude_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
                                             : (std::uint64_t{1} << magnitude_bits) - 1};
@@ -2573,7 +2574,7 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
     return ioj::ok<Result>(registered.add_integer(signedness,
                                                   minimum_value,
                                                   maximum_value,
-                                                  static_cast<std::uint8_t>(width),
+                                                  BitWidth::make(static_cast<std::uint8_t>(width)),
                                                   decls.range(named_codes)));
 }
 
