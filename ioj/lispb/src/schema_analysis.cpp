@@ -1226,13 +1226,12 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
                 constructor.mode = ConstructorMode::all;
                 continue;
             }
-            std::vector<StringId> names;
-            for (auto const argument : arguments) {
-                ASSIGN_OR_RETURN(names.emplace_back(),
-                                 identifier(argument, "constructor argument"));
-            }
             constructor.mode = ConstructorMode::listed;
-            constructor.arguments = declarations.range(names);
+            for (auto argument : arguments) {
+                auto& slot{constructor.arguments.emplace_back()};
+                slot.span = forms.token_span(tokens, argument);
+                ASSIGN_OR_RETURN(slot.name, identifier(argument, "constructor argument"));
+            }
         } else if (nested_head == LanguageKeyword::group) {
             auto const parts{forms.children(declaration)};
             if (parts.size() < 3) {

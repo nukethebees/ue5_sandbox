@@ -7,9 +7,11 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/s7_projection.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/syntax/source_span.h>
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace lispb {
 
@@ -20,9 +22,13 @@ struct RecordGroup {
 
 enum class ConstructorMode : std::uint8_t { inferred, all, listed };
 
+struct ConstructorArgument {
+    StringId name;
+    SourceSpan span;
+};
 struct RecordConstructor {
     ConstructorMode mode{};
-    SchemaRange<StringId> arguments;
+    std::vector<ConstructorArgument> arguments;
 };
 
 struct RecordSchemas {

@@ -119,18 +119,18 @@ auto resolve_record_arguments(ReaderRequirements& reader,
     auto const& members{store.child_occurrences};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
-    auto const arguments{store.items(policy.arguments)};
     auto const name{graph.strings().view(records.name[record])};
     std::vector<bool> selected(fields.ordered.size());
-    for (auto argument : arguments) {
+    for (auto const& [argument, span] : policy.arguments) {
         auto const found{fields.by_name.find(argument)};
         auto const unknown{found == fields.by_name.end()};
         if (unknown || members.s7[fields.ordered[found->second].member].flags.exclude()) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                {}, name, unknown ? "unknown" : "excluded", graph.strings().view(argument)));
+                span, name, unknown ? "unknown" : "excluded", graph.strings().view(argument)));
         }
         if (selected[found->second]) {
-            return err<Result>(diagnostics.add<DiagnosticKind::duplicate_constructor_argument>({}));
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span));
         }
         selected[found->second] = true;
     }
