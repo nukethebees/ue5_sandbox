@@ -1,6 +1,5 @@
 #include "app/cli_args.h"
 
-#include "app/cli.h"
 #include "app/run_mode.h"
 #include <ioj/build_configuration.h>
 #include <ioj/expected.h>
@@ -200,8 +199,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");
         }
     } catch (CLI::ParseError const& error) {
-        prepare_cli_stdout();
-
         auto const exit_code{app.exit(error)};
         std::fflush(stdout);
         return ioj::err<CliResult>(exit_code);

@@ -19,17 +19,7 @@
 #include <string>
 
 namespace ioj {
-void prepare_cli_stdout() {
-    if (_fileno(stdout) >= 0 && _fileno(stderr) >= 0) {
-        return;
-    }
-
-    // Attaching can replace a pipe or file supplied by the calling process.
-    auto const output{GetStdHandle(STD_OUTPUT_HANDLE)};
-    auto const error{GetStdHandle(STD_ERROR_HANDLE)};
-    if ((output && output != INVALID_HANDLE_VALUE) || (error && error != INVALID_HANDLE_VALUE)) {
-        return;
-    }
+void attach_parent_console() {
     if (AttachConsole(ATTACH_PARENT_PROCESS)) {
         std::FILE* console{};
         if (_fileno(stdout) < 0) {

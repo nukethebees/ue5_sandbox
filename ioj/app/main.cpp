@@ -19,13 +19,10 @@ auto main(int argc, char** argv) -> int {
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
     try {
+        attach_parent_console();
         auto cli_args{parse_cli_args(argc, argv)};
         if (!cli_args) {
             return cli_args.error();
-        }
-
-        if (cli_args->command == CliCommand::Benchmark || cli_args->command == CliCommand::Reset) {
-            prepare_cli_stdout();
         }
 
         StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};

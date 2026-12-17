@@ -1,5 +1,5 @@
 #pragma once
 
 namespace ioj {
-void prepare_cli_stdout();
+void attach_parent_console();
 }
