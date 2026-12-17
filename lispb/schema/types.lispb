@@ -1,9 +1,6 @@
 (defmacro types-from-header
-  (header options &rest types)
-  `(splice
-    ,@(for/list
-      ((name spelling) types)
-      `(type ,name :spelling ,spelling :header ,header ,@options))))
+  (header &rest types)
+  `(splice ,@(for/list ((name spelling) types) `(type ,name :spelling ,spelling :header ,header))))
 
 (import common-scalars int8 uint8 int16 uint16 int32 uint32 int64 uint64 float double)
 
@@ -35,7 +32,6 @@
   :header "ioj/sim/entities/entity_frame_change.h")
 
 (types-from-header "ioj/sim/entities/entity_life_state.h"
-  (:pass-by value)
   (ioj_death_reason "DeathReason")
   (ioj_life_state "LifeState"))
 
@@ -113,13 +109,11 @@
   :header "ioj/sim/player/flight_response.h")
 (type ioj_trace_hit :spelling "ioj::sim::TraceHit" :header "ioj/sim/collision/query_result_types.h")
 (types-from-header "ioj/sim/fighters/fighter_navigation_types.h"
-  (:pass-by value)
   (ioj_navigation_risk_code "ioj::sim::fighters::NavigationRiskCode")
   (ioj_navigation_scan_count "ioj::sim::fighters::NavigationScanCount")
   (ioj_avoidance_choice "ioj::sim::fighters::AvoidanceChoice"))
 (type ioj_transform3f :spelling "ioj::Transform3f" :header "ioj/transform3f.h")
 (types-from-header "ioj/levels/identifiers.h"
-  ()
   (ioj_campaign_id "ioj::levels::CampaignId")
   (ioj_entity_ids "std::vector<ioj::levels::EntityId>")
   (ioj_level_ids "std::vector<ioj::levels::LevelId>"))
@@ -139,12 +133,10 @@
   :header "ioj/sim/collision/cell_coords.h")
 
 (types-from-header "ioj/sim/turrets/phase_inputs.h"
-  ()
   (turrets_thinking_inputs "ThinkingInputs")
   (turrets_resolution_inputs "ResolutionInputs"))
 
 (types-from-header "ioj/sim/fighters/phase_inputs.h"
-  ()
   (fighters_thinking_inputs "ThinkingInputs")
   (fighters_action_inputs "ActionInputs")
   (fighters_resolution_inputs "ResolutionInputs")
@@ -157,7 +149,6 @@
 (type lasers_action_inputs :spelling "ActionInputs" :header "ioj/sim/lasers/phase_inputs.h")
 
 (types-from-header "ioj/sim/player/phase_inputs.h"
-  ()
   (player_action_inputs "ActionInputs")
   (player_resolution_inputs "ResolutionInputs"))
 
@@ -225,7 +216,6 @@
 
 (type settings_frequency :spelling "ioj::Frequency" :header "ioj/frequency.h")
 (types-from-header "ioj/constrained_numbers.h"
-  ()
   (settings_positive_double "ioj::PositiveFinite<double>")
   (settings_positive_float "ioj::PositiveFinite<float>")
   (settings_positive_int "ioj::Positive<std::int32_t>")
@@ -238,7 +228,6 @@
   :spelling "ioj::NonNegative<std::int32_t>"
   :header "ioj/constrained_numbers.h")
 (types-from-header "ioj/settings/simulation_constraints.h"
-  ()
   (settings_positive_health "ioj::settings::PositiveHealth")
   (settings_dot_product "ioj::settings::DotProduct")
   (settings_neighbour_threshold "ioj::settings::NeighbourThreshold"))
@@ -266,7 +255,6 @@
 (type spawn_context :spelling "ioj::sim::SpawnContext" :header "ioj/sim/levels/spawn_context.h")
 
 (types-from-header "ioj/sim/levels/level_spawn_tables.h"
-  ()
   (capital_spawn_view "ioj::sim::LevelCapitalSpawnEvents::CompactConstView")
   (turret_spawn_view "ioj::sim::LevelTurretSpawnEvents::CompactConstView"))
 
@@ -291,7 +279,6 @@
 (type kill_count :spelling "ioj::KillCount" :header "ioj/kill_count.h")
 (type points_change :spelling "ioj::PointsChange" :header "ioj/points.h")
 (types-from-header "ioj/levels/logic_indices.h"
-  ()
   (timer_index "ioj::levels::TimerIndex")
   (latch_index "ioj::levels::LatchIndex")
   (spawn_group_index "ioj::levels::SpawnGroupIndex"))
