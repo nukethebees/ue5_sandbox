@@ -2,12 +2,13 @@
 
 ```mermaid
 flowchart LR
-    Source --> Lexer --> Tokens["Typed token columns"]
+    Project --> Closure["Dependency order including registry"]
+    Closure --> Source["Load all sources"] --> Lexer["Scan all files"] --> Tokens["Typed token columns"]
     Tokens --> Parser --> AST["Forms"]
-    AST --> Evaluator["Evaluator per project load or entry analysis"] --> Declarations["Expanded declarations and bindings"]
+    AST --> Evaluator["Evaluate in dependency order"] --> Registry --> Declarations["Expanded declarations and bindings"]
     Declarations --> Analysis["Semantic analysis"] --> Models["Validated domain models"]
     Models --> Lowering --> IR["C++ files"]
-    IR --> Generation --> Artifacts["Text artifacts"]
+    IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
     Artifacts --> Publication["Publish files and update inventories"]
 ```
@@ -21,6 +22,50 @@ flowchart LR
 | Lowering | Construct target IR. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
 | Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
+
+## Ownership and diagnostics
+
+```mermaid
+flowchart TD
+    Compiler --> Retained["Project strings, sources and overlays"]
+    Compiler --> Reset["Diagnostics, expansions and temporary strings"]
+    Reset -->|Clear before each compile| Refresh["Refresh disk sources"]
+    Refresh --> Local["Compilation files, tokens, forms and evaluator"]
+    Local --> Semantic["Declarations, C++ types, registry, manifest and graph"]
+    Semantic --> IR["C++ IR"]
+    IR -->|Move out| Result["Caller owns artifacts and publication options"]
+```
+
+`Compiler::compile` owns the passes and their intermediate stores. Diagnostics remain readable
+after the stages end and until reset. Spans refer to retained sources and macro expansion records.
+
+```mermaid
+flowchart LR
+    Kind["Generated kind and payload group"] --> Write["Record typed arguments"]
+    Write --> Metadata["Kind, severity, span and earlier cause ID"]
+    Write --> Streams["Separate streams for interned text, keywords and each numeric type"]
+    Metadata --> Reader["Insertion order, one cursor per stream"]
+    Streams --> Reader
+    Kind --> Reader
+    Reader --> Display["Checked display format"]
+    Display --> Roots["Independent diagnostics and contexts"]
+    Roots -->|Follow causes once| CLI
+```
+
+```mermaid
+flowchart TD
+    Pass -->|Success without a value| Zero["DiagnosticId zero"]
+    Pass -->|Success with a value| Ok["ioj::ok&lt;Result&gt;"]
+    Pass -->|Record or propagate| Failure["FailureId, one-based diagnostic ID"]
+    Failure -->|Status| Id["DiagnosticId"]
+    Id -->|Nonzero status crosses a value boundary| Make["FailureId::make"]
+    Make --> Err["ioj::err&lt;Result&gt;"]
+    Failure --> Err
+```
+
+`ErrorOr<T>` carries a value or a constrained nonzero failure. Constructing a failure from
+zero terminates through `ioj::require`. Propagation preserves identity. Recovery loops return
+their first error after recording independent failures.
 
 ## Domain models and outputs
 
