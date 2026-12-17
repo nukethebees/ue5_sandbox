@@ -668,9 +668,6 @@ class PackedEmitter : public CppIRBuilder {
         return result;
     }
 
-    auto tagged(schema::TypeId logical) const -> bool {
-        return graph_.definition(logical).kind() == schema::TypeDefinitionKind::tagged_union;
-    }
     auto aggregate(schema::BitPlacement const& placement) const -> bool {
         return composite(graph_.definition(placement.type).kind()) || placement.boundary;
     }
@@ -816,9 +813,8 @@ class PackedEmitter : public CppIRBuilder {
         return check.input_required ? Predicate{invoke("is_valid_" + accessor, {expression})}
                                     : Predicate{};
     }
-    auto decode_field(schema::BitPlacement const& placement, std::optional<Expr> source = {})
-        -> Expr {
-        auto const raw{extract(placement.path + "_layout", source)};
+    auto decode_field(schema::BitPlacement const& placement) -> Expr {
+        auto const raw{extract(placement.path + "_layout")};
         if (!aggregate(placement)) {
             return raw;
         }
@@ -826,86 +822,43 @@ class PackedEmitter : public CppIRBuilder {
         return call(scope_name(decoded, "from_raw"),
                     {cast(nested_type(decoded, "storage_type"), raw)});
     }
-    auto valid_children(schema::BitPlacementId parent,
-                        schema::TypeId child_type,
-                        std::optional<Expr> source,
-                        schema::BitGuard const* selected_guard = nullptr) -> Predicate {
-        auto const tagged_union{tagged(child_type)};
+    auto valid_field(schema::BitPlacementId id) -> Predicate {
+        if (!schema::is_valid(id)) {
+            return {};
+        }
+        auto const& placement{layout_.placements[id.value]};
+        if (placement.boundary) {
+            return member_call(decode_field(placement), "is_valid");
+        }
+        if (aggregate(placement)) {
+            return valid_children(id);
+        }
+        return value_check(placement, extract(placement.path + "_layout"), true);
+    }
+    auto valid_children(schema::BitPlacementId parent) -> Predicate {
+        auto const& children{layout_.children(parent)};
         std::vector<Predicate> checks;
-        std::map<schema::ChildOccurrenceId, std::vector<Predicate>> alternatives;
-        auto const count{layout_.placements.size()};
-        for (std::size_t index{}; index < count; ++index) {
-            auto const& placement{layout_.placements[index]};
-            // Tagged union cases already restrict their discriminator to live enum values.
-            if (placement.parent != parent || placement.flags.discriminator()) {
-                continue;
+        if (!children.alternatives.empty()) {
+            for (auto const& item : children.alternatives) {
+                auto const active{guard_check(item.guard, extract(item.guard.path + "_layout"))};
+                checks.push_back(all({active, valid_field(item.payload)}));
             }
-            if (selected_guard && std::ranges::any_of(placement.guards, [&](auto const& guard) {
-                    return guard.path == selected_guard->path &&
-                           guard.value != selected_guard->value;
-                })) {
-                continue;
-            }
-            Predicate check;
-            if (placement.boundary) {
-                check = member_call(decode_field(placement, source), "is_valid");
-            } else if (aggregate(placement)) {
-                check = valid_children(schema::BitPlacementId{static_cast<std::uint32_t>(index)},
-                                       placement.type,
-                                       source,
-                                       selected_guard);
-            } else {
-                check = value_check(placement, extract(placement.path + "_layout", source), true);
-            }
-            for (auto const& guard : placement.guards) {
-                if (selected_guard && guard.path == selected_guard->path) {
-                    continue;
-                }
-                if (schema::is_valid(parent) &&
-                    std::ranges::any_of(
-                        layout_.placements[parent.value].guards, [&](auto const& inherited) {
-                            return inherited.offset == guard.offset &&
-                                   inherited.bits == guard.bits && inherited.value == guard.value;
-                        })) {
-                    continue;
-                }
-                check = all({guard_check(guard, extract(guard.path + "_layout", source)), check});
-            }
-            if (tagged_union) {
-                alternatives[placement.child].push_back(check);
-            } else {
-                checks.push_back(check);
-            }
+            return any(checks);
         }
-        if (tagged_union) {
-            for (auto const& item : layout_.children(parent).alternatives) {
-                if (schema::is_valid(item.payload)) {
-                    continue;
-                }
-                if (selected_guard && selected_guard->path == item.guard.path) {
-                    if (selected_guard->value == item.guard.value) {
-                        return {};
-                    }
-                    continue;
-                }
-                checks.push_back(
-                    guard_check(item.guard, extract(item.guard.path + "_layout", source)));
-            }
+        for (auto id : children.direct) {
+            checks.push_back(valid_field(id));
         }
-        for (auto const& [child, elements] : alternatives) {
-            checks.push_back(all(elements));
-        }
-        auto result{tagged_union ? any(checks) : all(checks)};
+        auto result{all(checks)};
         if (schema::is_valid(parent)) {
             auto const& placement{layout_.placements[parent.value]};
-            if (auto const invalid{record_invalid(child_type)};
+            if (auto const invalid{record_invalid(placement.type)};
                 invalid && *invalid <= integer_mask(placement.bits)) {
                 auto const constant_{constant(field_metadata_[parent.value],
                                               placement.path + "_invalid_value",
                                               "storage_type",
                                               literal(*invalid))};
                 result = all({binary(BinaryOperator::not_equal,
-                                     extract(placement.path + "_layout", source),
+                                     extract(placement.path + "_layout"),
                                      constant_),
                               result});
             }
@@ -914,34 +867,17 @@ class PackedEmitter : public CppIRBuilder {
     }
     auto validation_body() -> Nodes {
         auto const base_validity{call(scope_name(type("Base"), "is_valid"), {})};
-        auto const discriminator{
-            std::ranges::find_if(layout_.placements, [&](auto const& placement) {
-                return !schema::is_valid(placement.parent) && !placement.flags.alternative() &&
-                       placement.flags.discriminator() && placement.addressable;
-            })};
-        if (discriminator == layout_.placements.end()) {
-            auto const validity{valid_children({}, type_, std::nullopt)};
+        auto const& alternatives{layout_.root.alternatives};
+        if (alternatives.empty()) {
+            auto const validity{valid_children({})};
             return validity ? Nodes{return_stmt(*all({base_validity, validity}))} : Nodes{};
         }
 
-        std::map<std::uint64_t, schema::BitGuard const*> codes;
-        for (auto const& placement : layout_.placements) {
-            for (auto const& guard : placement.guards) {
-                if (guard.path == discriminator->path) {
-                    codes.emplace(guard.value, &guard);
-                }
-            }
-        }
-        for (auto const& item : layout_.root.alternatives) {
-            if (item.guard.path == discriminator->path) {
-                codes.emplace(item.guard.value, &item.guard);
-            }
-        }
         std::vector<SwitchCaseId> cases;
         std::vector<Expr> unconditional;
-        for (auto const& [code, guard] : codes) {
-            auto const label{guard_code(*guard)};
-            if (auto const validity{valid_children({}, type_, std::nullopt, guard)}) {
+        for (auto const& item : alternatives) {
+            auto const label{guard_code(item.guard)};
+            if (auto const validity{valid_field(item.payload)}) {
                 cases.push_back(switch_case(label, block({return_stmt(*validity)}), false));
             } else {
                 unconditional.push_back(label);
@@ -955,7 +891,7 @@ class PackedEmitter : public CppIRBuilder {
         cases.push_back(switch_case(std::nullopt, block({return_stmt(literal(false))}), false));
         return {if_stmt(unary(UnaryOperator::logical_not, base_validity),
                         block({return_stmt(literal(false))})),
-                switch_stmt(invoke(discriminator->path), cases)};
+                switch_stmt(invoke(alternatives.front().guard.path), cases)};
     }
     auto encode_field(schema::BitPlacement const& placement, Expr input) -> Expr {
         if (placement.offset != 0 || placement.bits != layout_.storage_bits) {
