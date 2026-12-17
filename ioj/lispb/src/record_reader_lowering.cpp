@@ -65,7 +65,7 @@ auto module_has_reader(LoweringContext const& ctx, ModuleHandle module) -> bool 
             continue;
         }
 
-        auto const type{ctx.semantic.find_declared(module, records.name[record]).value()};
+        auto const type{ctx.semantic.declared(record)};
         auto const& fields{
             ctx.semantic.definitions().records.arguments[ctx.semantic.definition(type)]};
         auto const packed{records.packed[record]};
@@ -88,7 +88,7 @@ class RecordReaderLowering : public CppIRBuilder {
     void
         lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission) {
         auto const& records{ctx.declarations.records};
-        auto const type{ctx.semantic.find_declared(ctx.module, records.name[record]).value()};
+        auto const type{ctx.semantic.declared(record)};
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};

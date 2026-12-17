@@ -29,8 +29,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         : CppIRBuilder{context.ir}
         , packed_{packed} {
         auto const& graph{context.semantic};
-        auto const id{
-            graph.find_declared(context.module, context.declarations.records.name[record]).value()};
+        auto const id{graph.declared(record)};
         for (auto const& [type, accessors] :
              graph.definitions().records.fields[graph.definition(id)].accessors) {
             auto& group{groups_.emplace_back()};

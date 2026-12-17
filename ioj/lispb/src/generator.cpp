@@ -291,8 +291,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
                     if (!columns.cpp_projection[value]) {
                         return {};
                     }
-                    return detail::lower_packed_value(
-                        ctx, value, *graph.find_declared(module_id, columns.name[value]));
+                    return detail::lower_packed_value(ctx, value, graph.declared(value));
                 };
                 switch (value.kind()) {
                     case LanguageKeyword::integer_scalar:

@@ -43,7 +43,7 @@ class EnumArrayLowering : public CppIRBuilder {
             return emission;
         }
 
-        auto const type{ctx.semantic.find_declared(ctx.module, arrays.name[array]).value()};
+        auto const type{ctx.semantic.declared(array)};
         auto const array_type{
             named_type(ctx.text(ctx.semantic.cpp_spelling(type)), NameOrigin::global)};
         auto const projection{template_type(

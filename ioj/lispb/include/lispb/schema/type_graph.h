@@ -92,6 +92,9 @@ class TypeGraph {
                                 static_cast<std::uint32_t>(definitions_ids_.size())) |
                std::views::transform([](std::uint32_t index) { return TypeId{index}; });
     }
+    auto declared(DeclarationHandle declaration) const -> TypeId {
+        return declared_.at(declaration);
+    }
     auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
     auto find_registered(StringId name) const -> std::optional<TypeId>;
     auto find_reference(Diagnostics& diagnostics,
@@ -165,6 +168,7 @@ class TypeGraph {
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::map<StringId, cpp::CppTypeId> dependency_types_;
     std::map<StringId, TypeId> registered_types_;
+    std::map<DeclarationHandle, TypeId> declared_;
     std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
     std::multimap<StringId, TypeId> declarations_by_spelling_;
 };

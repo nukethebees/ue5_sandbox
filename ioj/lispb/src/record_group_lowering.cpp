@@ -30,8 +30,7 @@ class GroupLowering : public CppIRBuilder {
     auto emit(DeclarationHandle record, CppTypeId self) -> Nodes {
         auto result{node_list()};
         auto const& declarations{ctx_.declarations};
-        auto const type{
-            ctx_.semantic.find_declared(ctx_.module, declarations.records.name[record]).value()};
+        auto const type{ctx_.semantic.declared(record)};
         for (auto const& group :
              ctx_.semantic.definitions().records.groups[ctx_.semantic.definition(type)]) {
             auto const group_name{title_case_identifier(ctx_.text(group.name))};

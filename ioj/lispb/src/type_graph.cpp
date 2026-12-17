@@ -181,16 +181,13 @@ class TypeGraphBuilder {
                 if (!seen.insert(declaration).second) {
                     return;
                 }
-                auto const type{
-                    graph_.find_declared(module, lispb::declaration_name(store_, declaration))};
-                if (type) {
-                    for (auto edges : {graph_.dependencies_of(*type),
-                                       graph_.complete_dependencies().of(*type)}) {
-                        for (auto node : edges) {
-                            if (graph_.origin(node) == TypeOrigin::declaration &&
-                                graph_.module(node) == module) {
-                                self(self, graph_.source_declaration(node));
-                            }
+                auto const type{graph_.declared(declaration)};
+                for (auto edges :
+                     {graph_.dependencies_of(type), graph_.complete_dependencies().of(type)}) {
+                    for (auto node : edges) {
+                        if (graph_.origin(node) == TypeOrigin::declaration &&
+                            graph_.module(node) == module) {
+                            self(self, graph_.source_declaration(node));
                         }
                     }
                 }
@@ -234,11 +231,11 @@ class TypeGraphBuilder {
         return id;
     }
 
-    void declare(lispb::ModuleHandle const module,
+    auto declare(lispb::ModuleHandle const module,
                  lispb::DeclarationHandle const source,
                  StringId const name,
                  TypeDefinitionId const definition,
-                 bool const has_physical_name) {
+                 bool const has_physical_name) -> DiagnosticId {
         auto const module_settings{store_.module_settings(module)};
         auto const logical{qualified_name(module_settings, name)};
         auto const id{add_type(
@@ -252,12 +249,17 @@ class TypeGraphBuilder {
             module,
             source)};
         declarations_.push_back(id);
-        graph_.declarations_by_module_name_.emplace(TypeGraph::ModuleDeclarationName{module, name},
-                                                    id);
+        if (!graph_.declarations_by_module_name_
+                 .emplace(TypeGraph::ModuleDeclarationName{module, name}, id)
+                 .second) {
+            return diagnostics_.add<DiagnosticKind::duplicate_declaration_name>({}, str(name));
+        }
+        graph_.declared_.emplace(source, id);
         if (logical.value) {
             graph_.declarations_by_spelling_.emplace(logical, id);
         }
         declarations_by_name_.emplace(name, id);
+        return {};
     }
 
     auto declare_types() -> DiagnosticId {
@@ -277,13 +279,8 @@ class TypeGraphBuilder {
             }
             auto const module{module_id};
             graph_.expanded_[module] = store_.expanded_declarations(module);
-            std::set<StringId> names;
             for (auto const source : graph_.expanded(module)) {
                 auto const name{lispb::declaration_name(store_, source)};
-                if (!names.insert(name).second) {
-                    return diagnostics_.add<DiagnosticKind::duplicate_declaration_name>({},
-                                                                                        str(name));
-                }
                 auto const kind{[&]() -> TypeDefinitionKind {
                     switch (source.kind()) {
                         case lispb::LanguageKeyword::enum_:
@@ -321,7 +318,7 @@ class TypeGraphBuilder {
                         return failure;
                     }
                 }
-                declare(module_id, source, name, definition, has_physical_name);
+                RETURN_IF_ERROR(declare(module_id, source, name, definition, has_physical_name));
             }
         }
         return {};
@@ -513,10 +510,8 @@ class TypeGraphBuilder {
                  ResolvedOccurrenceId const target,
                  lispb::TypeReferenceKind const kind = lispb::TypeReferenceKind::ordinary) {
         graph_.use_modules_.push_back(module);
-        graph_.use_owners_.push_back(
-            declaration.value
-                ? graph_.find_declared(module, lispb::declaration_name(store_, declaration))
-                : std::nullopt);
+        graph_.use_owners_.push_back(declaration.value ? std::optional{graph_.declared(declaration)}
+                                                       : std::nullopt);
         graph_.use_categories_.push_back(category);
         graph_.use_targets_.push_back(target);
         graph_.use_kinds_.push_back(kind);
@@ -1353,9 +1348,7 @@ auto TypeGraph::dependencies_of(TypeId const id) const -> std::span<TypeId const
 }
 auto TypeGraph::declaration_module(lispb::DeclarationHandle declaration) const
     -> lispb::ModuleHandle {
-    auto const found{std::ranges::find(source_declarations_, declaration)};
-    assert(found != source_declarations_.end());
-    return modules_[static_cast<std::size_t>(found - source_declarations_.begin())];
+    return module(declared(declaration));
 }
 
 auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifest)
