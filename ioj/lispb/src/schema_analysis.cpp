@@ -1594,6 +1594,26 @@ auto SchemaAnalyzer::analyze_normal_declaration(FormId const form) -> ErrorOr<De
         forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
 }
 
+auto SchemaAnalyzer::register_type(FormId form, TypeRegistry& registry) -> DiagnosticId {
+    using Result = DiagnosticId;
+    auto binding{analyze_type_definition(form, registry)};
+    RETURN_IF_ERROR(binding);
+    auto const [name, type]{*binding};
+    if (!registry.bind(name, type)) {
+        return diagnostics.add<DiagnosticKind::duplicate_registry_type>(
+            forms.token_span(tokens, form));
+    }
+    return {};
+}
+static auto analyze_items(Fields const& fields, auto analyze) -> DiagnosticId {
+    DiagnosticId first{};
+    for (auto declaration : fields.declarations()) {
+        if (auto failure{analyze(declaration)}; failure.value && !first.value) {
+            first = failure;
+        }
+    }
+    return first;
+}
 auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> {
     using Result = ErrorOr<ModuleHandle>;
 
@@ -1612,24 +1632,12 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         ASSIGN_OR_RETURN(modules.settings[module], analyze_module_settings(fields));
         ASSIGN_OR_RETURN(modules.s7_constructors[module], boolean_or(fields, P::s7_constructors));
         std::vector<DeclarationHandle> module_declarations;
-        DiagnosticId first_error{};
-        for (auto const declaration_id : fields.declarations()) {
-            auto analyze_item = [&]() -> DiagnosticId {
-                using Result = DiagnosticId;
-
-                auto const declaration{declaration_id};
-                ASSIGN_OR_RETURN(module_declarations.emplace_back(),
-                                 analyze_normal_declaration(declaration));
-                return {};
-            };
-            if (auto failure{analyze_item()}; failure.value && !first_error.value) {
-                first_error = failure;
-            }
-        }
-
-        if (first_error.value) {
-            return err<Result>(FailureId::make(first_error));
-        }
+        RETURN_IF_ERROR(analyze_items(fields, [&](FormId declaration) -> DiagnosticId {
+            using Result = DiagnosticId;
+            ASSIGN_OR_RETURN(module_declarations.emplace_back(),
+                             analyze_normal_declaration(declaration));
+            return {};
+        }));
 
         modules.declarations[module] = declarations.range(module_declarations);
         return ok<Result>(module);
@@ -1655,43 +1663,31 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
                                        : storage_id};
         std::vector<SettingCategoryId> categories;
         std::vector<SettingId> settings;
-        DiagnosticId first_error{};
-        for (auto const declaration_id : fields.declarations()) {
-            auto analyze_item = [&]() -> DiagnosticId {
-                using Result = DiagnosticId;
+        RETURN_IF_ERROR(analyze_items(fields, [&](FormId declaration) -> DiagnosticId {
+            using Result = DiagnosticId;
+            if (forms.head_keyword(tokens, declaration) == LanguageKeyword::category) {
+                auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
+                RETURN_IF_ERROR(category_result);
+                auto const category{std::move(*category_result)};
 
-                auto const declaration{declaration_id};
-                if (forms.head_keyword(tokens, declaration) == LanguageKeyword::category) {
-                    auto category_result{read_fields(declaration, LanguageKeyword::category, 2)};
-                    RETURN_IF_ERROR(category_result);
-                    auto const category{std::move(*category_result)};
-
-                    {
-                        auto& records{declarations.setting_categories};
-                        auto const record_id{records.append()};
-                        ASSIGN_OR_RETURN(records.name[record_id],
-                                         identifier(category.positional(0), "category name"));
-                        ASSIGN_OR_RETURN(records.label[record_id],
-                                         forms.text_id(diagnostics,
-                                                       sources,
-                                                       tokens,
-                                                       category.positional(1),
-                                                       "category label"));
-                        categories.push_back(record_id);
-                    }
-                } else {
-                    ASSIGN_OR_RETURN(settings.emplace_back(), analyze_setting(declaration));
+                {
+                    auto& records{declarations.setting_categories};
+                    auto const record_id{records.append()};
+                    ASSIGN_OR_RETURN(records.name[record_id],
+                                     identifier(category.positional(0), "category name"));
+                    ASSIGN_OR_RETURN(records.label[record_id],
+                                     forms.text_id(diagnostics,
+                                                   sources,
+                                                   tokens,
+                                                   category.positional(1),
+                                                   "category label"));
+                    categories.push_back(record_id);
                 }
-                return {};
-            };
-            if (auto failure{analyze_item()}; failure.value && !first_error.value) {
-                first_error = failure;
+            } else {
+                ASSIGN_OR_RETURN(settings.emplace_back(), analyze_setting(declaration));
             }
-        }
-
-        if (first_error.value) {
-            return err<Result>(FailureId::make(first_error));
-        }
+            return {};
+        }));
 
         auto& records{declarations.settings_modules};
         auto const record_id{records.append()};

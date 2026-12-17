@@ -319,14 +319,8 @@ auto EntryAnalysis::register_types(std::span<BindingId const> registry) -> Diagn
     using Result = DiagnosticId;
 
     for (auto binding : registry) {
-        auto const form{schemas.evaluator.binding(binding).form};
-        auto analyze_type_definition_result{schemas.analyze_type_definition(form, manifest.types)};
-        RETURN_IF_ERROR(analyze_type_definition_result);
-        auto [name, type]{*analyze_type_definition_result};
-        if (!manifest.types.bind(name, type)) {
-            return schemas.diagnostics.add<DiagnosticKind::duplicate_registry_type>(
-                schemas.forms.token_span(schemas.tokens, form));
-        }
+        RETURN_IF_ERROR(
+            schemas.register_type(schemas.evaluator.binding(binding).form, manifest.types));
     }
     return {};
 }
@@ -335,8 +329,8 @@ auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> Diagnost
 
     for (auto const binding : selected.declarations) {
         auto const form{schemas.evaluator.binding(binding).form};
-        auto head{schemas.forms.head(schemas.sources.strings(), schemas.tokens, form)};
-        if (schemas.forms.head_keyword(schemas.tokens, form) == LanguageKeyword::type) {
+        auto const kind{schemas.forms.head_keyword(schemas.tokens, form)};
+        if (kind == LanguageKeyword::type) {
             if (!std::ranges::contains(selected.registry, binding)) {
                 auto analyze_type_definition_result{
                     schemas.analyze_type_definition(form, manifest.types)};
@@ -344,10 +338,11 @@ auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> Diagnost
             }
             continue;
         }
-        auto const kind{schemas.forms.head_keyword(schemas.tokens, form)};
+
         if (!kind) {
             return schemas.diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
-                schemas.forms.token_span(schemas.tokens, form), head);
+                schemas.forms.token_span(schemas.tokens, form),
+                schemas.forms.head(schemas.sources.strings(), schemas.tokens, form));
         }
         if (*kind != LanguageKeyword::schema_module && *kind != LanguageKeyword::settings_module) {
             return schemas.diagnostics.add<DiagnosticKind::expected_a_top_level_declaration>(
@@ -412,29 +407,41 @@ static auto collect_artifacts(Project const& project,
     return ok<Result>(std::move(compilation));
 }
 
+auto analyze_entry(Project const& project,
+                   ProjectModuleId target,
+                   Sources& sources,
+                   Tokens& tokens,
+                   Forms& forms,
+                   Manifest& manifest,
+                   Diagnostics& diagnostics) -> ErrorOr<schema::TypeGraph> {
+    using Result = ErrorOr<schema::TypeGraph>;
+    auto files{load_files(project, target, sources, diagnostics)};
+    RETURN_IF_ERROR(files);
+
+    RETURN_IF_ERROR(scan(sources, tokens, *files, diagnostics));
+
+    RETURN_IF_ERROR(parse(sources, tokens, forms, *files, diagnostics));
+    Evaluator evaluator;
+    EntryEvaluator evaluation{project, sources, tokens, forms, evaluator, diagnostics};
+    auto selected{evaluation.evaluate(*files, target)};
+    RETURN_IF_ERROR(selected);
+    EntryAnalysis analysis{{diagnostics, sources, tokens, forms, evaluator, manifest.declarations},
+                           manifest};
+    RETURN_IF_ERROR(analysis.register_types(selected->registry));
+    RETURN_IF_ERROR(analysis.analyze_declarations(*selected));
+    return resolve_types(manifest, diagnostics);
+}
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
     using Result = ErrorOr<CompiledTarget>;
     reset_compilation();
     TemporaryStringScope temporary_strings{strings_};
-    auto files{load_files(project, target, sources_, diagnostics_)};
-    RETURN_IF_ERROR(files);
     Tokens tokens;
-    RETURN_IF_ERROR(scan(sources_, tokens, *files, diagnostics_));
     Forms forms;
-    RETURN_IF_ERROR(parse(sources_, tokens, forms, *files, diagnostics_));
-    Evaluator evaluator;
-    EntryEvaluator evaluation{project, sources_, tokens, forms, evaluator, diagnostics_};
-    auto selected{evaluation.evaluate(*files, target)};
-    RETURN_IF_ERROR(selected);
     Declarations declarations{strings_};
     cpp::CppTypes cpp_types{strings_};
     RegisteredTypes registered{cpp_types, declarations};
     Manifest manifest{manifest_schema_version, TypeRegistry{registered}, declarations, {}};
-    EntryAnalysis analysis{{diagnostics_, sources_, tokens, forms, evaluator, declarations},
-                           manifest};
-    RETURN_IF_ERROR(analysis.register_types(selected->registry));
-    RETURN_IF_ERROR(analysis.analyze_declarations(*selected));
-    auto graph{resolve_types(manifest, diagnostics_)};
+    auto graph{analyze_entry(project, target, sources_, tokens, forms, manifest, diagnostics_)};
     RETURN_IF_ERROR(graph);
     cpp::CppIR ir{strings_, cpp_types};
     auto modules{cpp::lower_modules(diagnostics_, ir, manifest, *graph)};

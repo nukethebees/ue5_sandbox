@@ -52,6 +52,13 @@ struct EntryAnalysis {
     auto register_types(std::span<BindingId const> registry) -> DiagnosticId;
     auto analyze_declarations(EntryForms const& selected) -> DiagnosticId;
 };
+auto analyze_entry(Project const& project,
+                   ProjectModuleId target,
+                   Sources& sources,
+                   Tokens& tokens,
+                   Forms& forms,
+                   Manifest& manifest,
+                   Diagnostics& diagnostics) -> ErrorOr<schema::TypeGraph>;
 auto resolve_types(Manifest const& manifest, Diagnostics& diagnostics)
     -> ErrorOr<schema::TypeGraph>;
 }

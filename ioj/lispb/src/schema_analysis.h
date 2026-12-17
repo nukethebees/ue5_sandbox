@@ -38,6 +38,7 @@ struct SchemaAnalyzer {
     Declarations& declarations;
 
     auto analyze_module(FormId form) -> ErrorOr<ModuleHandle>;
+    auto register_type(FormId form, TypeRegistry& registry) -> DiagnosticId;
     auto analyze_type_definition(FormId form, TypeRegistry& registry) -> ErrorOr<TypeBinding>;
   private:
     auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
