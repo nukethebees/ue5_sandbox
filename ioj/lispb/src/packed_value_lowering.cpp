@@ -601,7 +601,8 @@ class PackedEmitter : public CppIRBuilder {
         switch (scalar.kind()) {
             case LanguageKeyword::enum_: {
                 auto const& domains{graph_.enum_domains()};
-                auto const domain{domains.find(scalar.declaration())};
+                auto const enumeration{scalar.declaration()};
+                auto const domain{domains.find(enumeration)};
                 if (auto const range{domains.contiguous_value_range(domain)}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
@@ -617,7 +618,8 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const enumerators{domains.values(domain)};
+                auto const& declarations{context_.declarations};
+                auto const enumerators{declarations.items(declarations.enums.values[enumeration])};
                 auto const count_value{domains.count_value[domain]};
                 std::vector<Predicate> checks;
                 auto const count{enumerators.size()};
@@ -627,8 +629,8 @@ class PackedEmitter : public CppIRBuilder {
                         continue;
                     }
 
-                    auto const enumerator{context_.text(
-                        context_.declarations.enumerators.name[enumerators[ordinal]])};
+                    auto const enumerator{
+                        context_.text(declarations.enumerators.name[enumerators[ordinal]])};
                     auto const code{domains.code(domain, ordinal)};
                     auto const projected{context_.output.spelling(scalar).value != 0};
                     auto const enumerator_value{

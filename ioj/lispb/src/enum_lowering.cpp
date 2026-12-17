@@ -321,7 +321,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enumerators{declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
-        auto const values{domains.values(domain)};
+        auto const values{declarations.items(declarations.enums.values[schema])};
 
         auto result{node_list()};
         auto const unsigned_storage{domains.signedness[domain] == EnumSignedness::unsigned_};

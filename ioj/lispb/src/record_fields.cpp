@@ -61,7 +61,8 @@ auto record_fields(Diagnostics& diagnostics,
             }
 
             auto const& domains{graph.enum_domains()};
-            auto const domain{domains.find(type.declaration())};
+            auto const enumeration{type.declaration()};
+            auto const domain{domains.find(enumeration)};
             auto const& names{domains.indices[domain].by_name};
             auto const it{names.find(key->enumerator)};
             auto const name{diagnostics.strings().view(key->enumerator)};
@@ -71,7 +72,7 @@ auto record_fields(Diagnostics& diagnostics,
             }
 
             auto const code{domains.code(domain, it->second)};
-            auto const enumerator{domains.values(domain)[it->second]};
+            auto const enumerator{store.items(store.enums.values[enumeration])[it->second]};
             if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name));

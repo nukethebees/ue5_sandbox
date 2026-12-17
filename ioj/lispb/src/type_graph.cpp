@@ -92,7 +92,8 @@ class TypeGraphBuilder {
 
         for (auto type : graph_.types()) {
             if (type.kind() == LanguageKeyword::enum_) {
-                RETURN_IF_ERROR(graph_.enum_domains_.append(diagnostics_, type.declaration()));
+                RETURN_IF_ERROR(
+                    graph_.enum_domains_.append(diagnostics_, store_, type.declaration()));
             }
         }
 
@@ -111,7 +112,8 @@ class TypeGraphBuilder {
   private:
     void initialize_graph() {
         auto const& declarations{store_};
-        graph_.enum_domains_ = EnumDomains{declarations};
+        auto const enum_count{declarations.enums.name.size()};
+        graph_.enum_domains_ = EnumDomains{enum_count};
         graph_.declarations_ = &declarations;
 
         std::uint32_t count{};
@@ -120,7 +122,7 @@ class TypeGraphBuilder {
             count += static_cast<std::uint32_t>(rows);
         };
 
-        reserve_kind(LanguageKeyword::enum_, declarations.enums.name.size());
+        reserve_kind(LanguageKeyword::enum_, enum_count);
         reserve_kind(LanguageKeyword::enum_array, declarations.enum_arrays.name.size());
         reserve_kind(LanguageKeyword::integer_scalar, declarations.integer_scalars.name.size());
         reserve_kind(LanguageKeyword::record, declarations.records.name.size());
@@ -203,7 +205,7 @@ class TypeGraphBuilder {
                                                                                               name);
         }
 
-        auto const values{domains.values(domain)};
+        auto const values{store_.items(store_.enums.values[tag])};
         auto const count{values.size()};
 
         for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
@@ -264,14 +266,12 @@ class TypeGraphBuilder {
         return ok<Result>(target);
     }
 
-    auto enum_array_field_names(TypeGraph const& graph, TypeRefId index)
-        -> ErrorOr<std::vector<StringId>> {
+    auto enum_array_field_names(TypeRefId index) -> ErrorOr<std::vector<StringId>> {
         using Result = ErrorOr<std::vector<StringId>>;
 
-        auto const& domains{graph.enum_domains()};
-        auto const enumeration{graph.type(index).declaration()};
-        auto const values{domains.values(domains.find(enumeration))};
-        auto const& enumerators{graph.declarations().enumerators};
+        auto const enumeration{graph_.type(index).declaration()};
+        auto const values{store_.items(store_.enums.values[enumeration])};
+        auto const& enumerators{store_.enumerators};
 
         std::vector<StringId> names;
         names.reserve(values.size());
@@ -320,7 +320,7 @@ class TypeGraphBuilder {
                 arrays.value_type[type] = schemas.value_type[source];
                 if (schemas.s7_projection[source]) {
                     ASSIGN_OR_RETURN(arrays.field_names[type],
-                                     enum_array_field_names(graph_, arrays.index_type[type]));
+                                     enum_array_field_names(arrays.index_type[type]));
                 }
 
                 return {};
@@ -381,8 +381,9 @@ class TypeGraphBuilder {
                     values.semantic_type[tag] = schemas.tag_type[source];
 
                     auto const& domains{graph_.enum_domains()};
-                    auto const domain{domains.find(schemas.tag_enum[source])};
-                    auto const enumerators{domains.values(domain)};
+                    auto const enumeration{schemas.tag_enum[source]};
+                    auto const domain{domains.find(enumeration)};
+                    auto const enumerators{store_.items(store_.enums.values[enumeration])};
                     std::vector<ResolvedCase> cases;
                     cases.reserve(resolved_children.size());
 

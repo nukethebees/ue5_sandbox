@@ -7,9 +7,9 @@
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/semantic_range.h>
 #include <lispb/signed_magnitude.h>
 
 #include <cstddef>
@@ -17,12 +17,10 @@
 #include <map>
 #include <optional>
 #include <set>
-#include <span>
 #include <vector>
 
 namespace lispb {
 class Declarations;
-struct Manifest;
 
 struct EnumGroup {
     StringId name;
@@ -53,10 +51,10 @@ struct EnumDomains {
     IndexedColumn<EnumIndex, OneBasedIndex<EnumDomainId>> indices;
 
     EnumDomains() = default;
-    explicit EnumDomains(lispb::Declarations const& declarations);
-    auto append(Diagnostics& diagnostics, lispb::DeclarationHandle declaration) -> DiagnosticId;
+    explicit EnumDomains(std::size_t enum_count);
+    auto append(Diagnostics& diagnostics, Declarations const& store, DeclarationHandle declaration)
+        -> DiagnosticId;
     auto find(lispb::DeclarationHandle declaration) const -> EnumDomainId;
-    auto values(EnumDomainId id) const -> std::span<lispb::EnumeratorId const>;
     auto code(EnumDomainId id, std::size_t ordinal) const -> std::optional<SignedMagnitude>;
     // Include sentinel codes, exclude the count enumerator; gaps, unknowns and negatives have no
     // range.
@@ -67,10 +65,8 @@ struct EnumDomains {
     IndexedColumn<lispb::EnumeratorId, OneBasedIndex<EnumDomainId>> count_value;
 
   private:
-    lispb::Declarations const* declarations_{};
     std::vector<EnumDomainId> declarations_to_domains_;
-    IndexedColumn<lispb::SchemaRange<lispb::EnumeratorId>, OneBasedIndex<EnumDomainId>> values_;
-    IndexedColumn<std::uint32_t, OneBasedIndex<EnumDomainId>> code_offsets_;
+    IndexedColumn<SemanticRange, OneBasedIndex<EnumDomainId>> code_ranges_;
     std::vector<std::optional<SignedMagnitude>> codes_;
 };
 

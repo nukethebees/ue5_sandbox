@@ -3,7 +3,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/strings.h>
 
@@ -32,9 +31,8 @@ auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitud
 
 } // namespace
 
-EnumDomains::EnumDomains(lispb::Declarations const& declarations)
-    : declarations_{&declarations}
-    , declarations_to_domains_(declarations.enums.name.size()) {}
+EnumDomains::EnumDomains(std::size_t enum_count)
+    : declarations_to_domains_(enum_count) {}
 
 auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> EnumDomainId {
     auto const row{declaration.index()};
@@ -44,15 +42,11 @@ auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> Enum
     return id;
 }
 
-auto EnumDomains::values(EnumDomainId const id) const -> std::span<lispb::EnumeratorId const> {
-    return declarations_->items(values_[id]);
-}
-
 auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
     -> std::optional<SignedMagnitude> {
-
-    assert(ordinal < values_[id].size());
-    return codes_[code_offsets_[id] + ordinal];
+    auto const range{code_ranges_[id]};
+    assert(ordinal < range.count);
+    return codes_[range.begin + ordinal];
 }
 
 auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
@@ -60,18 +54,20 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     return contiguous[id];
 }
 
-auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration) -> DiagnosticId {
-    auto const& store{*declarations_};
+auto EnumDomains::append(Diagnostics& diagnostics,
+                         Declarations const& store,
+                         DeclarationHandle declaration) -> DiagnosticId {
     auto const source{declaration.index()};
     if (declarations_to_domains_[source].value != 0) {
         return {};
     }
 
-    auto const row{static_cast<std::uint32_t>(values_.size())};
+    auto const row{static_cast<std::uint32_t>(code_ranges_.size())};
     auto const id{EnumDomainId{row + 1}};
     declarations_to_domains_[source] = id;
-    values_.push_back(store.enums.values[source]);
-    code_offsets_.push_back(static_cast<std::uint32_t>(codes_.size()));
+    auto const range{store.enums.values[source]};
+    auto const values{store.items(range)};
+    code_ranges_.push_back({static_cast<std::uint32_t>(codes_.size()), range.count});
 
     contiguous.emplace_back();
     largest.emplace_back();
@@ -102,7 +98,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
     }
 
-    for (auto const value : values(id)) {
+    for (auto const value : values) {
         std::optional<SignedMagnitude> code;
         if (auto const initializer{enumerators.initializer[value]}) {
             code = *initializer;
@@ -209,7 +205,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         minimum_value[id] = aliases.begin()->first;
     }
 
-    auto const count{values(id).size()};
+    auto const count{values.size()};
     info.unique_codes = aliases.size() == count;
     info.nonnegative = !aliases.empty() && !aliases.begin()->first.negative;
 
@@ -219,7 +215,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                 {}, ctx, diagnostics.strings().view(*store.enums.count[source]));
         }
 
-        if (values(id).back() != count_value[id]) {
+        if (values.back() != count_value[id]) {
             return diagnostics.add<DiagnosticKind::count_must_be_the_final_enum_value>({}, ctx);
         }
 
@@ -274,7 +270,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         auto previous{first};
 
         for (auto n : members) {
-            if (values(id)[n] == count_value[id] || n == first) {
+            if (values[n] == count_value[id] || n == first) {
                 continue;
             }
 
@@ -334,7 +330,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                                                                                              name);
     }
 
-    if (store.enums.values[source].empty()) {
+    if (values.empty()) {
         return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
     }
 
