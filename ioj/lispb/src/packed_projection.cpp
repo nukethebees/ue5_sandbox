@@ -112,6 +112,7 @@ static auto validate_names(Diagnostics& diagnostics,
                     {}, name, diagnostics.strings().view(graph.name(type)));
             }
         }
+        return {};
     }
 
     for (auto const& factory : output.packed.at(type).factories) {
