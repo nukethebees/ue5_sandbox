@@ -148,19 +148,12 @@ auto analyze_project(Diagnostics& diagnostics,
                 return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
                     forms.token_span(tokens, declaration.form), path, ec.message());
             }
-            StringId registry_name{};
             std::filesystem::path destination{"."};
             std::vector<StringId> dependencies;
             if (auto imports{fields.optional(P::imports)}) {
                 ASSIGN_OR_RETURN(
                     dependencies,
                     names(diagnostics, sources, tokens, forms, *imports, "module imports"));
-            }
-            if (auto registry{fields.optional(P::types)}) {
-                ASSIGN_OR_RETURN(
-                    registry_name,
-                    forms.identifier(
-                        diagnostics, sources, tokens, *registry, "type registry module"));
             }
             if (auto output{fields.optional(P::output_root)}) {
                 ASSIGN_OR_RETURN(
@@ -171,7 +164,6 @@ auto analyze_project(Diagnostics& diagnostics,
                                               forms.token_span(tokens, declaration.form),
                                               module_name,
                                               std::move(source),
-                                              registry_name,
                                               destination,
                                               dependencies)};
             RETURN_IF_ERROR(append_result);

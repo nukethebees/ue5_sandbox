@@ -19,10 +19,6 @@ struct CompilationFile {
     TokenRange tokens;
     HandleRange roots;
 };
-struct EntryForms {
-    std::vector<BindingId> declarations;
-    std::vector<BindingId> registry;
-};
 auto load_files(Project const& project,
                 ProjectModuleId target,
                 Sources& sources,
@@ -43,14 +39,7 @@ struct EntryEvaluator {
     Forms& forms;
     Evaluator& evaluator;
     Diagnostics& diagnostics;
-    auto evaluate(std::span<CompilationFile const> files, ProjectModuleId entry)
-        -> ErrorOr<EntryForms>;
-};
-struct EntryAnalysis {
-    SchemaAnalyzer schemas;
-    Manifest& manifest;
-    auto register_types(std::span<BindingId const> registry) -> DiagnosticId;
-    auto analyze_declarations(EntryForms const& selected) -> DiagnosticId;
+    auto evaluate(std::span<CompilationFile const> files, Manifest& manifest) -> DiagnosticId;
 };
 auto analyze_entry(Project const& project,
                    ProjectModuleId target,

@@ -43,7 +43,6 @@ auto Project::append(Diagnostics& diagnostics,
                      SourceSpan location,
                      StringId name,
                      std::filesystem::path source,
-                     StringId registry,
                      std::filesystem::path const& output,
                      std::span<StringId const> imports) -> ErrorOr<ProjectModuleId> {
     using Result = ErrorOr<ProjectModuleId>;
@@ -59,14 +58,9 @@ auto Project::append(Diagnostics& diagnostics,
     }
     auto const offset{import_names_.size()};
     import_names_.append_range(imports);
-    auto const registry_present{registry != StringId{}};
-    if (registry_present) {
-        import_names_.push_back(registry);
-    }
-    auto const range{
-        lispb::HandleRange{static_cast<std::uint32_t>(offset),
-                           static_cast<std::uint32_t>(imports.size() + registry_present)}};
-    modules_.add(name, registry, range, strings_->intern(output.generic_string()));
+    modules_.add(name,
+                 HandleRange{offset, static_cast<std::uint32_t>(imports.size())},
+                 strings_->intern(output.generic_string()));
     names_.emplace(name, id);
     source_paths_.push_back(std::move(source));
     return ok<Result>(id);
@@ -76,7 +70,6 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
 
     auto const modules{modules_.view().resolve()};
     auto const count{modules.num()};
-    registries_.resize(count);
     closures_.resize(count);
     for (std::uint32_t i{}; i < count; ++i) {
         auto const range{modules.imports()[i]};
@@ -87,9 +80,6 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
                     location, strings_->view(modules.names()[i]), strings_->view(name));
             }
             edges_.push_back(found->second);
-            if (name == modules.registries()[i]) {
-                registries_[i] = found->second;
-            }
         }
     }
     std::vector<StringId>{}.swap(import_names_);

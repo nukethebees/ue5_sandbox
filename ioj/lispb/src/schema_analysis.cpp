@@ -1516,33 +1516,51 @@ auto SchemaAnalyzer::analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<
     }
 }
 
-auto classify_declaration(Diagnostics& diagnostics,
-                          Sources const& sources,
-                          Tokens const& tokens,
-                          Forms const& forms,
-                          FormId form) -> ErrorOr<ClassifiedForm> {
-    using Result = ErrorOr<ClassifiedForm>;
-    auto const word{forms.head_keyword(tokens, form)};
-    if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
-        return err<Result>(diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
-            forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
-    }
-    return ok<Result>(ClassifiedForm{form, *word});
-}
-
-auto SchemaAnalyzer::register_type(ClassifiedForm item, TypeRegistry& registry) -> DiagnosticId {
+auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expanded)
+    -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const [form, keyword]{item};
-    if (keyword != P::type) {
-        return diagnostics.add<DiagnosticKind::expected_form>(forms.token_span(tokens, form),
-                                                              P::type);
+    auto const start{outputs.size()};
+    auto bind_name = [&](FormId form, LanguageKeyword keyword) -> DiagnosticId {
+        auto name{symbol(forms.child(form, 1), "declaration name")};
+        RETURN_IF_ERROR(name);
+        if (keyword == P::map && evaluator.lookup(source, *name)) {
+            return {};
+        }
+        auto id{evaluator.bind(diagnostics,
+                               sources,
+                               tokens,
+                               forms,
+                               source,
+                               *name,
+                               BindingKind::declaration,
+                               form,
+                               keyword)};
+        RETURN_IF_ERROR(id);
+        definitions.push_back(*id);
+        return {};
+    };
+    for (auto form : expanded) {
+        auto const word{forms.head_keyword(tokens, form)};
+        if (!word || !is_declaration_form(*word) || forms.children(form).size() < 2) {
+            return diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
+                forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form));
+        }
+        if (*word == P::export_cpp || *word == P::s7_constructors || *word == P::settings_module) {
+            outputs.push_back({source, {form, *word}});
+        } else {
+            RETURN_IF_ERROR(bind_name(form, *word));
+        }
     }
-    auto binding{analyze_type_definition(form, registry)};
-    RETURN_IF_ERROR(binding);
-    auto const [name, type]{*binding};
-    if (!registry.bind(name, type)) {
-        return diagnostics.add<DiagnosticKind::duplicate_registry_type>(
-            forms.token_span(tokens, form));
+    // A standalone map introduces a binding only when no type declaration supplied it.
+    for (auto const& output : std::span{outputs}.subspan(start)) {
+        if (output.item.keyword != P::export_cpp) {
+            continue;
+        }
+        for (auto child : forms.children(output.item.form).subspan(1)) {
+            if (forms.head_keyword(tokens, child) == P::map && forms.children(child).size() >= 2) {
+                RETURN_IF_ERROR(bind_name(child, P::map));
+            }
+        }
     }
     return {};
 }

@@ -199,45 +199,35 @@ auto parse(Sources& sources,
     }
     return {};
 }
-auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectModuleId entry)
-    -> ErrorOr<EntryForms> {
-    using Result = ErrorOr<EntryForms>;
-
-    std::vector<lispb::HandleRange> exports(project.module_count());
-    std::vector<lispb::BindingId> exported;
-    EntryForms result;
-    auto registry{project.registry(entry)};
+auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, Manifest& manifest)
+    -> DiagnosticId {
+    using Result = DiagnosticId;
+    std::vector<HandleRange> exports(project.module_count());
+    std::vector<BindingId> exported;
+    SchemaAnalyzer analysis{diagnostics, sources, tokens, forms, evaluator, manifest.declarations};
     for (auto const& current : files) {
         auto const module{current.module};
         auto const file{current.source};
         auto const roots{current.roots};
         std::vector<lispb::FormId> body;
         std::vector<lispb::FormId> export_names;
-        std::vector<BindingId> selected;
-        auto select = [&](lispb::BindingId id) {
-            if (evaluator.binding(id).kind == lispb::BindingKind::declaration &&
-                !std::ranges::contains(selected, id)) {
-                selected.push_back(id);
-            }
-        };
         for (auto form : forms.items(roots)) {
             auto kind{forms.head_keyword(tokens, form)};
             if (kind == LanguageKeyword::export_names) {
                 export_names.append_range(forms.children(form).subspan(1));
             } else if (kind == LanguageKeyword::import_names) {
                 if (forms.children(form).size() < 3) {
-                    return err<Result>(diagnostics.add<DiagnosticKind::expected_import_module_name>(
-                        forms.token_span(tokens, form)));
+                    return diagnostics.add<DiagnosticKind::expected_import_module_name>(
+                        forms.token_span(tokens, form));
                 }
                 auto text_result{forms.text(
                     diagnostics, sources, tokens, forms.child(form, 1), "import module")};
                 RETURN_IF_ERROR(text_result);
                 auto provider{project.find_module(*text_result)};
                 if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
-                    return err<Result>(
-                        diagnostics
-                            .add<DiagnosticKind::import_requires_a_direct_manifest_dependency>(
-                                forms.token_span(tokens, form)));
+                    return diagnostics
+                        .add<DiagnosticKind::import_requires_a_direct_manifest_dependency>(
+                            forms.token_span(tokens, form));
                 }
                 auto range{exports[provider->value]};
                 auto names{std::span{exported}.subspan(range.offset, range.count)};
@@ -249,15 +239,13 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
                     auto found{std::ranges::find_if(
                         names, [&](auto id) { return evaluator.binding(id).name == name; })};
                     if (found == names.end()) {
-                        return err<Result>(diagnostics.add<DiagnosticKind::module_does_not_export>(
+                        return diagnostics.add<DiagnosticKind::module_does_not_export>(
                             forms.token_span(tokens, requested),
                             project.module_name(*provider),
-                            sources.strings().view(name)));
+                            sources.strings().view(name));
                     }
                     RETURN_IF_ERROR(evaluator.import(
                         diagnostics, sources, tokens, forms, file, *found, requested));
-
-                    select(*found);
                 }
             } else {
                 body.push_back(form);
@@ -266,27 +254,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
         auto expand_forms_result{
             lispb::expand_forms(diagnostics, sources, tokens, forms, evaluator, forms.range(body))};
         RETURN_IF_ERROR(expand_forms_result);
-        auto expanded{*expand_forms_result};
-        for (auto form : forms.items(expanded)) {
-            auto item{classify_declaration(diagnostics, sources, tokens, forms, form)};
-            RETURN_IF_ERROR(item);
-            auto identifier_result{forms.identifier(
-                diagnostics, sources, tokens, forms.child(form, 1), "declaration name")};
-            RETURN_IF_ERROR(identifier_result);
-            auto name{*identifier_result};
-            auto id_result{evaluator.bind(diagnostics,
-                                          sources,
-                                          tokens,
-                                          forms,
-                                          file,
-                                          name,
-                                          lispb::BindingKind::declaration,
-                                          form,
-                                          item->keyword)};
-            RETURN_IF_ERROR(id_result);
-            auto id{*id_result};
-            select(id);
-        }
+        RETURN_IF_ERROR(analysis.bind_file(file, forms.items(*expand_forms_result)));
         auto start{static_cast<std::uint32_t>(exported.size())};
         for (auto form : export_names) {
             auto identifier_result2{
@@ -294,51 +262,14 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
             RETURN_IF_ERROR(identifier_result2);
             auto id{evaluator.lookup(file, *identifier_result2)};
             if (!id) {
-                return err<Result>(diagnostics.add<DiagnosticKind::cannot_export_an_unbound_name>(
-                    forms.token_span(tokens, form)));
+                return diagnostics.add<DiagnosticKind::cannot_export_an_unbound_name>(
+                    forms.token_span(tokens, form));
             }
             exported.push_back(*id);
         }
         exports[module.value] = {start, static_cast<std::uint32_t>(exported.size()) - start};
-        if (registry == module) {
-            result.registry = selected;
-        }
-        if (module == entry) {
-            result.declarations = std::move(selected);
-        }
     }
-    return ok<Result>(std::move(result));
-}
-auto EntryAnalysis::register_types(std::span<BindingId const> registry) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    for (auto binding : registry) {
-        auto const& entry{schemas.evaluator.binding(binding)};
-        RETURN_IF_ERROR(
-            schemas.register_type({entry.form, entry.declaration_keyword}, manifest.types));
-    }
-    return {};
-}
-auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    for (auto const binding : selected.declarations) {
-        auto const& entry{schemas.evaluator.binding(binding)};
-        if (entry.declaration_keyword == LanguageKeyword::type) {
-            if (!std::ranges::contains(selected.registry, binding)) {
-                auto analyze_type_definition_result{
-                    schemas.analyze_type_definition(entry.form, manifest.types)};
-                RETURN_IF_ERROR(analyze_type_definition_result);
-            }
-            continue;
-        }
-
-        auto analyze_module_result{schemas.analyze_module({entry.form, entry.declaration_keyword})};
-        RETURN_IF_ERROR(analyze_module_result);
-        manifest.modules.push_back(*analyze_module_result);
-    }
-
-    return {};
+    return analysis.analyze(manifest);
 }
 auto resolve_types(Manifest const& manifest, Diagnostics& diagnostics)
     -> ErrorOr<schema::TypeGraph> {
@@ -409,12 +340,7 @@ auto analyze_entry(Project const& project,
     RETURN_IF_ERROR(parse(sources, tokens, forms, *files, diagnostics));
     Evaluator evaluator{expansions};
     EntryEvaluator evaluation{project, sources, tokens, forms, evaluator, diagnostics};
-    auto selected{evaluation.evaluate(*files, target)};
-    RETURN_IF_ERROR(selected);
-    EntryAnalysis analysis{{diagnostics, sources, tokens, forms, evaluator, manifest.declarations},
-                           manifest};
-    RETURN_IF_ERROR(analysis.register_types(selected->registry));
-    RETURN_IF_ERROR(analysis.analyze_declarations(*selected));
+    RETURN_IF_ERROR(evaluation.evaluate(*files, manifest));
     return resolve_types(manifest, diagnostics);
 }
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {

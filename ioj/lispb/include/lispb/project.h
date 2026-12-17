@@ -36,9 +36,6 @@ class Project {
     auto source(ProjectModuleId id) const -> std::filesystem::path const& {
         return source_paths_[id.value];
     }
-    auto registry(ProjectModuleId id) const -> std::optional<ProjectModuleId> {
-        return registries_[id.value];
-    }
     auto module_name(ProjectModuleId id) const -> std::string_view;
     auto output_path(ProjectModuleId id) const -> std::filesystem::path;
     auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
@@ -49,7 +46,6 @@ class Project {
                 SourceSpan location,
                 StringId name,
                 std::filesystem::path source,
-                StringId registry,
                 std::filesystem::path const& output,
                 std::span<StringId const> imports) -> ErrorOr<ProjectModuleId>;
     auto resolve(Diagnostics& diagnostics, SourceSpan location) -> DiagnosticId;
@@ -64,7 +60,6 @@ class Project {
     std::vector<StringId> import_names_;
     std::vector<ProjectModuleId> edges_;
     std::vector<std::vector<ProjectModuleId>> closures_;
-    std::vector<std::optional<ProjectModuleId>> registries_;
     std::unordered_map<StringId, ProjectModuleId> names_;
 };
 }

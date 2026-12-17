@@ -281,7 +281,6 @@
   :namespace lispb
   (table ProjectModules
     (column names @string_id)
-    (column registries @string_id)
     (column imports @handle_range)
     (column output_paths @string_id))
   (table DocumentationOutputs

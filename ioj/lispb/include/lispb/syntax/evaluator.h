@@ -34,8 +34,6 @@ struct EvaluationScope {
 };
 
 enum class BindingKind : std::uint8_t { value, macro, declaration };
-struct FileBinding;
-using BindingId = Index<FileBinding>;
 enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
 
 struct FileBinding {
@@ -43,6 +41,7 @@ struct FileBinding {
     StringId name;
     FormId form;
     LanguageKeyword declaration_keyword{};
+    SourceFileId source{};
     DefinitionState state{};
     ValueId value{};
 };

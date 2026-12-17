@@ -4,6 +4,8 @@
 
 namespace lispb {
 
+struct FileBinding;
+using BindingId = Index<FileBinding>;
 class Sources;
 class Tokens;
 class Forms;

@@ -58,7 +58,7 @@ auto Evaluator::bind(Diagnostics& diagnostics,
     using Result = ErrorOr<BindingId>;
 
     BindingId id{static_cast<std::uint32_t>(definitions_.size())};
-    definitions_.push_back({kind, name, form, declaration_keyword});
+    definitions_.push_back({kind, name, form, declaration_keyword, file});
     RETURN_IF_ERROR(import(diagnostics, sources, tokens, forms, file, id, form));
 
     return ok<Result>(id);

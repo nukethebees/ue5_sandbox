@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,17 +24,8 @@ namespace lispb {
 class Evaluator;
 
 class Declarations;
-class RegisteredTypes;
-struct TypeRegistry;
-struct TypeBinding;
+struct Manifest;
 struct ModuleHandle;
-struct ExternalScalarId;
-
-auto classify_declaration(Diagnostics& diagnostics,
-                          Sources const& sources,
-                          Tokens const& tokens,
-                          Forms const& forms,
-                          FormId form) -> ErrorOr<ClassifiedForm>;
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
     Sources& sources;
@@ -42,9 +34,15 @@ struct SchemaAnalyzer {
     Evaluator& evaluator;
     Declarations& declarations;
 
-    auto analyze_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
-    auto register_type(ClassifiedForm item, TypeRegistry& registry) -> DiagnosticId;
-    auto analyze_type_definition(FormId form, TypeRegistry& registry) -> ErrorOr<TypeBinding>;
+    SourceFileId file{};
+    std::vector<BindingId> definitions;
+    struct Output {
+        SourceFileId source;
+        ClassifiedForm item;
+    };
+    std::vector<Output> outputs;
+    auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
+    auto analyze(Manifest& manifest) -> DiagnosticId;
   private:
     auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
