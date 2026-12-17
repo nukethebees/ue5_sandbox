@@ -54,17 +54,17 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Pass -->|Success without a value| Zero["DiagnosticId zero"]
-    Pass -->|Success with a value| Ok["ioj::ok&lt;Result&gt;"]
-    Pass -->|Record or propagate| Failure["FailureId, one-based diagnostic ID"]
-    Failure -->|Status| Id["DiagnosticId"]
-    Id -->|Nonzero status crosses a value boundary| Make["FailureId::make"]
-    Make --> Err["ioj::err&lt;Result&gt;"]
-    Failure --> Err
+    Pass -->|Value| Ok["ok&lt;Result&gt;"]
+    Pass -->|Error| Failure["FailureId"]
+    Failure --> Check["RETURN_IF_ERROR"]
+    Status["DiagnosticId"] -->|Nonzero| Check
+    Check -->|Result is DiagnosticId| Id["Original diagnostic ID"]
+    Check -->|Result is ErrorOr| Err["err&lt;Result&gt; with original FailureId"]
 ```
 
 `ErrorOr<T>` carries a value or a constrained nonzero failure. Constructing a failure from
-zero terminates through `ioj::require`. Propagation preserves identity. Recovery loops return
+zero terminates through `ioj::require`. Propagation uses the enclosing function or lambda’s local
+`Result` alias and evaluates its argument once. Recovery loops return
 their first error after recording independent failures.
 
 ## Domain models and outputs
@@ -104,10 +104,18 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ## Code generation
 
-* `record` and `packed-record` share a record definition. Layout resolution computes logical widths
-  and offsets before C++ lowering chooses accessors for the resolved placements.
-* Table nesting follows resolved by-value table references. A single lowering pass emits the owner,
-  layout and views with the same column names.
+```mermaid
+flowchart LR
+    Widths["Authored widths 1–64"] --> Domains["Domain sufficiency and inferred widths"]
+    Domains --> Layout["Packed placements and independent accessors"]
+    Fields["Expanded record fields"] --> Groups["Ordered group paths"]
+    Groups --> Layout
+    Fields --> Keys["Validated Scheme keys and defaults"]
+    Keys --> Readers["Readers, constructors and documentation"]
+    Layout --> IR["C++ IR"]
+    Defaults["Representable C++ initializers"] --> IR
+    Tables["Table bodies with resolved column paths and offsets"] --> Views["Owner and view methods"] --> IR
+```
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
