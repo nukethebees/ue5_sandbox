@@ -242,95 +242,96 @@ TEST_P(InvalidPackedRecord, RejectsInvalidSchemaBeforeEmission) {
     EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
 }
 
-INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
-                         InvalidPackedRecord,
-                         testing::Values(
-                             R"(
+INSTANTIATE_TEST_SUITE_P(
+    UnifiedValidation,
+    InvalidPackedRecord,
+    testing::Values(
+        R"(
 (integer-scalar Byte :bit-width 8)
       (packed-record R (member value @Byte :kind unsigned))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (packed-value R :storage @U32
       (field value std::uint32_t :bits 32))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (tagged-union R :discriminant std::uint8_t
       (alternative value std::uint32_t :tag Value))
 )",
-                             R"((tagged-union R (case A :value 1) (case B :value 1)))",
-                             R"((tagged-union R (case A :value -1)))",
-                             R"((tagged-union R (case A :value "unknown")))",
-                             R"((tagged-union R (case A @U64)))",
-                             R"((tagged-union R (case A @R)))",
-                             R"((tagged-union R (case A)) (record RKind))",
-                             R"((tagged-union R :bits 2 (case A @U8)))",
-                             R"(
+        R"((tagged-union R (case A :value 1) (case B :value 1)))",
+        R"((tagged-union R (case A :value -1)))",
+        R"((tagged-union R (case A :value "unknown")))",
+        R"((tagged-union R (case A @U64)))",
+        R"((tagged-union R (case A @R)))",
+        R"((tagged-union R (case A)) (record RKind) (export-cpp (header "R.h" R RKind)))",
+        R"((tagged-union R :bits 2 (case A @U8)))",
+        R"(
 (tagged-union R (case Switch @U8))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (integer-scalar Byte :bit-width 8)
       (packed-record R :bits 7 (member value @Byte))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (integer-scalar Wide :bit-width 64)
       (packed-record R (member first @Wide) (member second @Wide))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (packed-record R (member value @String))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (packed-record R (member value @Missing))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (integer-scalar Byte :bit-width 8)
       (packed-record R (member raw_value @Byte))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (integer-scalar Byte :bit-width 8)
       (packed-record R (member from_canonical_raw @Byte))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (packed-record FooBar (member data @U8 :default 1))
       (packed-record Foo_Bar (member data @U8 :default 2))
 
 (export-cpp (header "M.h" FooBar Foo_Bar))
 )",
-                             R"(
+        R"(
 (integer-scalar detail :bit-width 8)
 
 (export-cpp (header "M.h" detail))
 )",
-                             R"(
+        R"(
 (record detail (member data @U8))
       (integer-scalar Byte :bit-width 8)
 
 (export-cpp (header "M.h" detail Byte))
 )",
-                             R"(
+        R"(
 (integer-scalar Byte :bit-width 8)
       (record detail (member data @U8))
 
 (export-cpp (header "M.h" Byte detail))
 )",
-                             R"(
+        R"(
 (packed-record FooBar (member data @U8 :default 1))
 
 (export-cpp (header "A.h" (namespace shared FooBar)))
@@ -338,7 +339,7 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
 
 (export-cpp (header "B.h" (namespace shared Foo_Bar)))
 )",
-                             R"(
+        R"(
 (record ByteBase (member data @U8))
 
 (export-cpp (header "A.h" (namespace shared::detail ByteBase)))
@@ -346,25 +347,25 @@ INSTANTIATE_TEST_SUITE_P(UnifiedValidation,
 
 (export-cpp (header "B.h" (namespace shared Byte)))
 )",
-                             R"(
+        R"(
 (integer-scalar Byte :bit-width 8) (record Nested (member b @Byte))
       (packed-record R (member a @Nested) (member a_b @Byte))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (integer-scalar Byte :bit-width 8)
       (packed-record R (member value @Byte :default 256))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
       (packed-record R (member value @Health :default 101))
 
 (export-cpp (header "M.h" R))
 )",
-                             R"(
+        R"(
 (packed-record R (member self @R))
 
 (export-cpp (header "M.h" R))

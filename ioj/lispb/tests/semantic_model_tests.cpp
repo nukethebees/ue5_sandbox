@@ -421,7 +421,8 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
 
 (export-cpp (header "Values.h" Kind Value))
 )")};
-    EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
+    EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, manifest));
+    EXPECT_FALSE(cpp::resolve_test_graph(ctx, manifest));
 }
 
 TEST(SemanticTypeGraph, RejectsDuplicateDeclaredIdentities) {

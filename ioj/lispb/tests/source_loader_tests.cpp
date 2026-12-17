@@ -752,7 +752,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     (member entity_index @FighterState_entity_indexEncoding
       (relation index_into @FighterState))
     (member state @State))
-(external-type State)
+(integer-scalar State :bit-width 12)
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true))
 
 (export-cpp (header "Packed.h" (namespace project FighterState)))
@@ -1122,13 +1122,13 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     ASSERT_EQ(functions.body_lines[function].size(), 1);
     EXPECT_EQ(files_.text(store.items(functions.body_lines[function])[0]), "");
 
-    files_.write_root(R"(
+    auto const file{files_.ctx.sources.add("test.lispb", R"(
 (export-cpp (header "Generated.h" FData))
 
   (table FData
-    (function wrong @Void :body #hlsl{return 0;}hlsl#))
-)");
-    auto const failure_result{files_.load()};
+    (function wrong bool :body #hlsl{return 0;}hlsl#))
+)")};
+    auto const failure_result{analyze_module_source(files_.ctx, file)};
     ASSERT_FALSE(failure_result);
     auto const message{files_.ctx.diagnostics.message(failure_result.error())};
     EXPECT_TRUE(message.contains("body requires a #cpp raw literal; got #hlsl"));

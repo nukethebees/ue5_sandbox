@@ -273,37 +273,6 @@ auto valid_facade_module(TestContext& ctx) -> lispb::ModuleHandle {
         .modules.front();
 }
 
-auto normal_module(TestContext& ctx,
-                   std::vector<DeclarationHandle> const& declarations,
-                   std::optional<std::string_view> source = std::nullopt) -> lispb::ModuleHandle {
-    auto& strings{ctx.strings};
-    auto& modules{ctx.declarations.output_groups};
-    auto& settings{ctx.declarations.module_settings_store};
-    auto const module{modules.append()};
-    auto const config{settings.append()};
-    settings.name[config] = strings.intern("mixed");
-    settings.header[config] = strings.intern("Mixed.h");
-    settings.source[config] = source ? std::optional{strings.intern(*source)} : std::nullopt;
-    modules.settings[module] = config;
-    modules.declarations[module] = ctx.declarations.range(declarations);
-    return module;
-}
-
-auto plain_soa(TestContext& ctx, std::string name = "Data") -> lispb::DeclarationHandle {
-    auto& declarations{ctx.declarations};
-    auto& soas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.strings};
-    return append_test_row(soas, [&](auto const new_soas) {
-        soas.name[new_soas] = strings.intern(std::move(name));
-        soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
-            {append_test_row(soa_members, [&](auto const new_soa_members) {
-                soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "I32");
-            })});
-    });
-}
-
 auto valid_enum_module(TestContext& ctx) -> ModuleHandle {
     return parse_ok(ctx, R"(
       (enum EMode (value Value))
@@ -482,10 +451,10 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
         K expected;
     };
     for (auto test :
-         {Case{"references Target", K::success},
-          Case{"offset_into Target", K::offset_into_requires_an_explicit_unit},
-          Case{"references Target :unit elements", K::unit_is_only_valid_for_offset_into},
-          Case{"offset_into Target :unit bytes", K::success}}) {
+         {Case{"references @Target", K::success},
+          Case{"offset_into @Target", K::offset_into_requires_an_explicit_unit},
+          Case{"references @Target :unit elements", K::unit_is_only_valid_for_offset_into},
+          Case{"offset_into @Target :unit bytes", K::success}}) {
         for (auto owner : {"(table User (column value @U32 {}))",
                            "(record User (member value @U32 {}))",
                            "(integer-scalar User :signed false :bit-width 8 {})"}) {
@@ -506,7 +475,7 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
         }
     }
     for (auto relation :
-         {"index_into Target", "count_of Target", "offset_into Target :unit bytes"}) {
+         {"index_into @Target", "count_of @Target", "offset_into @Target :unit bytes"}) {
         TestContext ctx;
         auto manifest{
             parse_ok(ctx,
@@ -844,7 +813,7 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
     auto check = [](std::string_view dimensions, DiagnosticKind kind) {
         expect_invalid_schema(
             std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField
-(column masks @FFieldMask) (column values @I32 :mask-field true :mask-dimensions {})))",
+(column masks @FFieldMask) (column values @I32 :mask-field true :mask-dimensions {})) (export-cpp (header "Mask.h" FData)))",
                         dimensions),
             kind);
     };
@@ -863,7 +832,7 @@ TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     TestContext ctx;
     auto parsed{parse_test_manifest(
         ctx,
-        std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} int32)))",
+        std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} @I32)))",
                     GetParam().value))};
     if (parsed) {
         expect_invalid_module(ctx, parsed->modules.front());
@@ -1150,140 +1119,44 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
 }
 
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
+    for (auto schema : {R"((table Foo (column values @I32)) (enum foo (value One))
+                           (export-cpp (header "Mixed.h" Foo foo)))",
+                        R"((table Foo (column values @I32)) (record foo (member value @I32))
+                           (export-cpp (header "Mixed.h" Foo foo)))",
+                        R"((table Data (column values @I32)) (enum data (value One))
+                           (export-cpp (header "Mixed.h" Data data)))"}) {
+        TestContext ctx;
+        auto const manifest{parse_ok(ctx, schema)};
+        expect_invalid_module(ctx, manifest.modules.front());
+    }
+
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& enums{declarations.enums};
-
-    auto& enumerators{declarations.enumerators};
-    auto& records{declarations.records};
-    auto& record_members{declarations.child_occurrences};
-    auto& soas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.strings};
-    auto const vector{plain_soa(ctx, "Foo")};
-    auto module = normal_module(
-        ctx,
-        {vector,
-         append_test_row(enums,
-                         [&](auto const new_enums) {
-                             enums.name[new_enums] = strings.intern("foo");
-                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
-                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                     enumerators.name[new_enumerators] = strings.intern("One");
-                                 })});
-                         })},
-        "Mixed.cpp");
-    expect_invalid_module(ctx, module);
-
-    module = normal_module(
-        ctx,
-        {vector,
-         append_test_row(
-             records,
-             [&](auto const new_records) {
-                 records.name[new_records] = strings.intern("foo");
-                 records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
-                     {append_test_row(record_members, [&](auto const new_record_members) {
-                         record_members.name[new_record_members] = strings.intern("value");
-                         record_members.type[new_record_members] = make_test_type_ref(ctx, "I32");
-                     })});
-             })},
-        "Mixed.cpp");
-    expect_invalid_module(ctx, module);
-
-    auto soa = append_test_row(soas, [&](auto const new_soas) {
-        soas.name[new_soas] = strings.intern("Data");
-        soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
-            {append_test_row(soa_members, [&](auto const new_soa_members) {
-                soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "I32");
-            })});
-    });
-    module = normal_module(
-        ctx,
-        {soa,
-         append_test_row(enums,
-                         [&](auto const new_enums) {
-                             enums.name[new_enums] = strings.intern("data");
-                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
-                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                     enumerators.name[new_enumerators] = strings.intern("One");
-                                 })});
-                         })},
-        "Mixed.cpp");
-    expect_invalid_module(ctx, module);
-
-    module = normal_module(
-        ctx,
-        {append_test_row(enums,
-                         [&](auto const new_enums) {
-                             enums.name[new_enums] = strings.intern("State");
-                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
-                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                     enumerators.name[new_enumerators] = strings.intern("One");
-                                 })});
-                         }),
-         append_test_row(records, [&](auto const new_records) {
-             records.name[new_records] = strings.intern("Snapshot");
-             records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
-                 {append_test_row(record_members, [&](auto const new_record_members) {
-                     record_members.name[new_record_members] = strings.intern("value");
-                     record_members.type[new_record_members] = make_test_type_ref(ctx, "I32");
-                 })});
-         })});
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
+    EXPECT_TRUE(lower_test_manifest(ctx, parse_ok(ctx, R"(
+        (enum State (value One)) (record Snapshot (member value @I32))
+        (export-cpp (header "Mixed.h" State Snapshot))
+    )")));
 }
 
 TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& facades{declarations.facades};
-
-    auto& facade_methods{declarations.functions};
-    auto& strings{ctx.strings};
-    auto facade = append_test_row(facades, [&](auto const new_facades) {
-        facades.name[new_facades] = strings.intern("InlineFacade");
-        facades.target_type[new_facades] = make_test_type_ref(ctx, "I32");
-        facades.target_member_name[new_facades] = strings.intern("target");
-        facades.methods[new_facades] = declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(facade_methods, [&](auto const new_facade_methods) {
-                facade_methods.name[new_facade_methods] = strings.intern("reset");
-                facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "Void");
-            })});
-    });
-    auto module = normal_module(ctx, {facade}, "Mixed.cpp");
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    facades.definitions_in_source[facade] = true;
-    module = normal_module(ctx, {facade});
-    expect_invalid_module(ctx, module);
+    EXPECT_TRUE(lower_test_manifest(ctx, parse_ok(ctx, R"(
+        (facade InlineFacade @I32 target (method reset @Void))
+        (export-cpp (header "Mixed.h" :source "Mixed.cpp" InlineFacade))
+    )")));
+    TestContext invalid;
+    auto const manifest{parse_ok(invalid, R"(
+        (facade InlineFacade @I32 target :definitions-in-source true (method reset @Void))
+        (export-cpp (header "Mixed.h" InlineFacade))
+    )")};
+    expect_invalid_module(invalid, manifest.modules.front());
 }
 
 TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& enums{declarations.enums};
-
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
-    auto module = normal_module(
-        ctx,
-        {append_test_row(enums,
-                         [&](auto const new_enums) {
-                             enums.name[new_enums] = strings.intern("NativeMode");
-                             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
-                                 {append_test_row(enumerators, [&](auto const new_enumerators) {
-                                     enumerators.name[new_enumerators] = strings.intern("One");
-                                 })});
-                         }),
-         append_test_row(enums, [&](auto const new_enums) {
-             enums.name[new_enums] = strings.intern("PlainMode");
-             enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
-                 {append_test_row(enumerators, [&](auto const new_enumerators) {
-                     enumerators.name[new_enumerators] = strings.intern("One");
-                 })});
-         })});
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
+    EXPECT_TRUE(lower_test_manifest(ctx, parse_ok(ctx, R"(
+        (enum NativeMode (value One)) (enum PlainMode (value One))
+        (export-cpp (header "Mixed.h" NativeMode PlainMode))
+    )")));
 }
 
 using IncompleteEquivalentType = testing::TestWithParam<InvalidSchemaTextCase>;
