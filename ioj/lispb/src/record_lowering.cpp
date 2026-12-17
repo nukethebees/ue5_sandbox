@@ -18,6 +18,7 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <optional>
@@ -88,17 +89,17 @@ class RecordLowering : public CppIRBuilder {
             !records.functions[record_id].empty()) {
             members.new_lines(2);
         }
-        std::map<ChildOccurrenceId, EnumAccessorMember> keyed_members;
-        for (auto const member : ctx.declarations.items(records.members[record_id])) {
-            if (auto const key{record_members.enum_accessor[member]}) {
-                keyed_members[member] = {
-                    key->enumerator, record_members.name[member], lower_member_type(ctx, member)};
-            }
+        std::vector<CppTypeId> types;
+        auto const fields{ctx.declarations.items(records.members[record_id])};
+        types.reserve(fields.size());
+        for (auto member : fields) {
+            types.push_back(lower_member_type(ctx, member));
         }
-        members.append(lower_enum_accessors(ctx, record_id, keyed_members, false));
-        for (auto const member : ctx.declarations.items(records.members[record_id])) {
+        members.append(lower_enum_accessors(ctx, ctx.semantic.declared(record_id), types));
+        std::size_t position{};
+        for (auto member : fields) {
             auto const initializer{record_members.initializer[member]};
-            auto const type{lower_member_type(ctx, member)};
+            auto const type{types[position++]};
             std::optional<Syntax> default_syntax{};
             if (initializer.kind != InitializerKind::absent) {
                 default_syntax = lower_initializer(ctx, initializer, type);

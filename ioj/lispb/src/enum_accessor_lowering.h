@@ -2,25 +2,14 @@
 
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/indices.h>
-#include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/indices.h>
 
-#include <map>
-#include <vector>
+#include <span>
 
 namespace lispb::cpp::detail {
 struct LoweringContext;
 
-struct EnumAccessorMember {
-    StringId enumerator;
-    StringId field;
-    CppTypeId value_type;
-    std::vector<StringId> elements{};
-};
-
 auto lower_enum_accessors(LoweringContext& context,
-                          DeclarationHandle record,
-                          std::map<ChildOccurrenceId, EnumAccessorMember> const& members,
-                          bool packed) -> Nodes;
+                          schema::TypeId record,
+                          std::span<CppTypeId const> types) -> Nodes;
 }

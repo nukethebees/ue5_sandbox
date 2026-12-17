@@ -92,33 +92,10 @@ class PackedEmitter : public CppIRBuilder {
             named_type(scalar_owner() ? "ioj::packed::ScalarTag" : "ioj::packed::IntegerTag",
                        NameOrigin::global,
                        {dependency("ioj::PackedStorage", "ioj/packed_value.h")})));
-        packed_members();
+        std::vector<CppTypeId> types(layout_.placements.size());
+        packed_members(types);
         if (graph_.definition(type_).kind() == schema::TypeDefinitionKind::record) {
-            std::map<ChildOccurrenceId, EnumAccessorMember> keyed_members;
-            for (auto const& placement : layout_.placements) {
-                if (schema::is_valid(placement.parent)) {
-                    continue;
-                }
-                auto const source{graph_.definitions().children.source[placement.child]};
-                if (auto const key{context_.declarations.child_occurrences.enum_accessor[source]}) {
-                    auto const type{value_type(context_, placement.type, placement.bits)};
-                    auto const& children{context_.declarations.child_occurrences};
-                    if (auto const count{children.count[source]}) {
-                        auto const field{children.name[source]};
-                        if (!keyed_members.contains(source)) {
-                            auto const array{template_type(
-                                std_types().array, {type, intern_type(std::to_string(*count))})};
-                            keyed_members[source] = {key->enumerator, field, array};
-                        }
-                        keyed_members[source].elements.push_back(text(placement.path));
-                    } else {
-                        keyed_members[source] = {key->enumerator, text(placement.path), type};
-                    }
-                }
-            }
-            append(functions_,
-                   lower_enum_accessors(
-                       context_, graph_.source_declaration(type_), keyed_members, true));
+            append(functions_, lower_enum_accessors(context_, type_, types));
             append(functions_,
                    lower_record_groups(context_, graph_.source_declaration(type_), type(name_)));
         }
@@ -704,7 +681,7 @@ class PackedEmitter : public CppIRBuilder {
                      cast(decoded, integer(codes.value[code])));
         }
     }
-    void packed_members() {
+    void packed_members(std::span<CppTypeId> types) {
         auto const scalar{scalar_owner()};
         if (auto const invalid{record_invalid(type_)}) {
             constant(metadata_,
@@ -725,6 +702,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const decoded{placement.addressable
                                    ? value_type(context_, placement.type, placement.bits)
                                    : type("storage_type")};
+            types[index] = decoded;
             if (!scalar && placement.addressable) {
                 append_dependencies(context_, placement.child, dependencies_);
             }
