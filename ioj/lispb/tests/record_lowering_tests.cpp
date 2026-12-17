@@ -100,6 +100,33 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
                          R"("General.Pause", "Flight.Boost")"});
 }
 
+TEST(RecordLowering, PackedAccessorIncludesItsExternalEnumHeader) {
+    TestContext ctx;
+    auto const manifest{parse_ok(ctx, R"(
+(schema keys :header "Keys.h"
+(enum Key (value First) (projections (cpp))))
+(schema fields :header "Fields.h"
+(packed-record Flags (member ready bool :enum-accessor (@keys/Key First)) (projections (cpp))))
+)")};
+    auto const files{render_ok(ctx, manifest)};
+    auto const header{std::ranges::find_if(
+        files, [](auto const& file) { return file.path.filename() == "Fields.h"; })};
+    ASSERT_NE(header, files.end());
+    EXPECT_TRUE(header->content.contains("#include \"Keys.h\""));
+}
+
+TEST(RecordLowering, PackedAccessorRequiresAnEnumWithACppOwner) {
+    TestContext ctx;
+    auto const manifest{parse_ok(ctx, R"(
+(schema fields :header "Fields.h"
+(enum Key (value First))
+(packed-record Flags (member ready bool :enum-accessor (@Key First)) (projections (cpp))))
+)")};
+    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::missing_cpp_owner);
+}
+
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
     for (auto const key : {"@Key Missing", "@Missing First", "@Key First", "@Key Alias"}) {
         TestContext ctx;
