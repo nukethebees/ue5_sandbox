@@ -20,7 +20,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     incompatible_float64_operand,
     float32_division_by_zero,
     incompatible_float32_operand,
-    unsupported_manifest_schema_version_expected,
     expected_a_initializer,
     expected_form,
     missing_required_property,
@@ -403,14 +402,6 @@ inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_flo
 [[nodiscard]] constexpr auto is_diagnostic_float_keyword(DiagnosticKind const value) noexcept
     -> bool {
     return value == DiagnosticKind::incompatible_float32_operand;
-}
-
-inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_int32_int32_values{
-    DiagnosticKind::unsupported_manifest_schema_version_expected};
-
-[[nodiscard]] constexpr auto is_diagnostic_int32_int32(DiagnosticKind const value) noexcept
-    -> bool {
-    return value == DiagnosticKind::unsupported_manifest_schema_version_expected;
 }
 
 inline constexpr std::array<DiagnosticKind, 3ULL> diagnostic_kind_diagnostic_keyword_values{
@@ -937,32 +928,32 @@ template <>
 inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
     PackedStrings{
         "Success\000unexpected character '{}'\000{} / {}: division by zero\000incompatible operand "
-        "{} for {}\000{} / {}: division by zero\000incompatible operand {} for {}\000Unsupported "
-        "manifest schema version: {}; expected {}\000expected a #{} initializer\000expected '{}' "
-        "form\000missing required property ':{}'\000{} expects at least {} operands, got {}\000{} "
-        "requires a #cpp raw literal; got #{}\000'{}' requires {} positional value{}\000integer "
-        "overflow applying {} to magnitudes {} and {}\000{} / 0: division by zero\000incompatible "
-        "operand {} for {}\000expected (import module name ...)\000import requires a direct "
-        "manifest dependency\000cannot export an unbound name\000Enum string table exceeds "
-        "uint32_t offsets\000clang-format failed for generated output\000C++ initializer is below "
-        "INT64_MIN\000Invalid generated output inventory\000Expected one entry per generated "
-        "output path\000Invalid path in generated output inventory\000project must contain exactly "
-        "one 'lispb-project' form\000unsupported Lispb language version; expected 2\000Expected a "
-        "documentation path and a list of root record tags\000expected a Scheme default "
-        "expression\000expected a scalar initializer or #s7 expression\000expected a scalar "
-        "initializer or #cpp expression\000view-function must be const; use mutable-view-function "
-        "for a mutable receiver\000append-columns requires an owning SOA "
-        "function\000mask-dimensions must be a list\000mask dimension must contain an index name "
-        "and extent expression\000Table column may have only one relationship\000only one "
-        "projections form is permitted\000only one S7 projection is permitted\000enum description "
-        "must fit on one comment line\000Declare the settings storage record before the settings "
-        "module\000setting requires exactly one control declaration\000Setting category has no "
-        "matching state record member\000Setting has no matching state record member\000member s7 "
-        "requires an S7 projection\000only one member s7 form is permitted\000member may have only "
-        "one relationship\000expected :enum-accessor (@Enum Enumerator)\000expected a Lispb @enum "
-        "reference\000member s7 requires a named field\000expected a numeric bound\000S7 integer "
-        "bound is below the signed 64-bit range\000S7 field minimum exceeds maximum\000expected "
-        "equality or three-way\000constructor requires an S7 projection\000duplicate record "
+        "{} for {}\000{} / {}: division by zero\000incompatible operand {} for {}\000expected a "
+        "#{} initializer\000expected '{}' form\000missing required property ':{}'\000{} expects at "
+        "least {} operands, got {}\000{} requires a #cpp raw literal; got #{}\000'{}' requires {} "
+        "positional value{}\000integer overflow applying {} to magnitudes {} and {}\000{} / 0: "
+        "division by zero\000incompatible operand {} for {}\000expected (import module name "
+        "...)\000import requires a direct manifest dependency\000cannot export an unbound "
+        "name\000Enum string table exceeds uint32_t offsets\000clang-format failed for generated "
+        "output\000C++ initializer is below INT64_MIN\000Invalid generated output "
+        "inventory\000Expected one entry per generated output path\000Invalid path in generated "
+        "output inventory\000project must contain exactly one 'lispb-project' form\000unsupported "
+        "Lispb language version; expected 2\000Expected a documentation path and a list of root "
+        "record tags\000expected a Scheme default expression\000expected a scalar initializer or "
+        "#s7 expression\000expected a scalar initializer or #cpp expression\000view-function must "
+        "be const; use mutable-view-function for a mutable receiver\000append-columns requires an "
+        "owning SOA function\000mask-dimensions must be a list\000mask dimension must contain an "
+        "index name and extent expression\000Table column may have only one relationship\000only "
+        "one projections form is permitted\000only one S7 projection is permitted\000enum "
+        "description must fit on one comment line\000Declare the settings storage record before "
+        "the settings module\000setting requires exactly one control declaration\000Setting "
+        "category has no matching state record member\000Setting has no matching state record "
+        "member\000member s7 requires an S7 projection\000only one member s7 form is "
+        "permitted\000member may have only one relationship\000expected :enum-accessor (@Enum "
+        "Enumerator)\000expected a Lispb @enum reference\000member s7 requires a named "
+        "field\000expected a numeric bound\000S7 integer bound is below the signed 64-bit "
+        "range\000S7 field minimum exceeds maximum\000expected equality or "
+        "three-way\000constructor requires an S7 projection\000duplicate record "
         "constructor\000duplicate constructor argument\000expected (group Name member "
         "...)\000tagged union has more than one tag\000tagged union requires at least one "
         "case\000integer scalar may have only one relationship\000duplicate integer scalar "
@@ -1117,37 +1108,37 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
         "domain requires at least {} bits but its semantic bit width is {}\000{} {}-bit width is "
         "smaller than the required {} bits\000{} requires a nonnegative integer, got -{}\000macro "
         "'{}' expects {} arguments\000for/list expects a row with {} fields\000{} * {} overflows",
-        std::array<std::uint16_t, 350>{
-            0,     8,     34,    60,    91,    117,   148,   201,   228,   247,   279,   319,
-            359,   395,   448,   473,   504,   538,   583,   613,   656,   697,   732,   767,
-            812,   855,   909,   956,   1017,  1054,  1102,  1151,  1229,  1276,  1307,  1371,
-            1415,  1454,  1490,  1536,  1599,  1648,  1701,  1745,  1781,  1818,  1856,  1899,
-            1932,  1965,  1990,  2040,  2073,  2104,  2142,  2171,  2202,  2235,  2270,  2310,
-            2356,  2390,  2455,  2490,  2516,  2555,  2583,  2666,  2729,  2784,  2842,  2892,
-            2947,  3002,  3071,  3108,  3154,  3181,  3235,  3259,  3303,  3331,  3370,  3399,
-            3421,  3452,  3479,  3524,  3553,  3597,  3637,  3682,  3712,  3750,  3788,  3830,
-            3874,  3922,  3946,  3975,  4004,  4035,  4064,  4088,  4114,  4138,  4190,  4265,
-            4300,  4337,  4378,  4406,  4431,  4526,  4549,  4583,  4613,  4637,  4681,  4731,
-            4795,  4840,  4893,  4945,  5004,  5067,  5118,  5166,  5211,  5266,  5318,  5366,
-            5409,  5440,  5481,  5526,  5553,  5581,  5627,  5659,  5688,  5722,  5758,  5811,
-            5861,  5915,  5963,  6007,  6071,  6124,  6176,  6198,  6225,  6243,  6273,  6293,
-            6353,  6397,  6444,  6472,  6505,  6529,  6559,  6590,  6625,  6647,  6684,  6734,
-            6755,  6776,  6819,  6859,  6914,  6994,  7046,  7113,  7168,  7205,  7258,  7310,
-            7358,  7410,  7453,  7476,  7513,  7550,  7584,  7619,  7658,  7692,  7727,  7765,
-            7815,  7835,  7897,  7954,  8020,  8055,  8069,  8097,  8132,  8170,  8210,  8288,
-            8335,  8372,  8426,  8480,  8522,  8578,  8613,  8654,  8716,  8777,  8820,  8847,
-            8892,  8929,  8972,  9018,  9070,  9133,  9162,  9212,  9279,  9341,  9390,  9441,
-            9474,  9537,  9579,  9631,  9652,  9701,  9752,  9788,  9817,  9841,  9863,  9900,
-            9924,  9962,  10001, 10039, 10076, 10110, 10150, 10199, 10266, 10289, 10312, 10332,
-            10356, 10385, 10404, 10436, 10461, 10484, 10519, 10547, 10590, 10623, 10642, 10667,
-            10689, 10783, 10813, 10843, 10882, 10941, 10972, 11004, 11032, 11096, 11154, 11214,
-            11258, 11306, 11339, 11375, 11426, 11481, 11529, 11575, 11626, 11672, 11711, 11748,
-            11793, 11841, 11889, 11925, 11944, 12044, 12081, 12128, 12171, 12208, 12236, 12256,
-            12277, 12328, 12397, 12432, 12464, 12509, 12551, 12582, 12612, 12653, 12695, 12745,
-            12795, 12829, 12863, 12898, 12952, 12978, 13045, 13115, 13162, 13217, 13270, 13318,
-            13348, 13377, 13405, 13453, 13483, 13511, 13527, 13575, 13609, 13638, 13671, 13699,
-            13728, 13754, 13840, 13892, 13940, 13985, 14035, 14111, 14199, 14252, 14295, 14327,
-            14365, 14383},
+        std::array<std::uint16_t, 349>{
+            0,     8,     34,    60,    91,    117,   148,   175,   194,   226,   266,   306,
+            342,   395,   420,   451,   485,   530,   560,   603,   644,   679,   714,   759,
+            802,   856,   903,   964,   1001,  1049,  1098,  1176,  1223,  1254,  1318,  1362,
+            1401,  1437,  1483,  1546,  1595,  1648,  1692,  1728,  1765,  1803,  1846,  1879,
+            1912,  1937,  1987,  2020,  2051,  2089,  2118,  2149,  2182,  2217,  2257,  2303,
+            2337,  2402,  2437,  2463,  2502,  2530,  2613,  2676,  2731,  2789,  2839,  2894,
+            2949,  3018,  3055,  3101,  3128,  3182,  3206,  3250,  3278,  3317,  3346,  3368,
+            3399,  3426,  3471,  3500,  3544,  3584,  3629,  3659,  3697,  3735,  3777,  3821,
+            3869,  3893,  3922,  3951,  3982,  4011,  4035,  4061,  4085,  4137,  4212,  4247,
+            4284,  4325,  4353,  4378,  4473,  4496,  4530,  4560,  4584,  4628,  4678,  4742,
+            4787,  4840,  4892,  4951,  5014,  5065,  5113,  5158,  5213,  5265,  5313,  5356,
+            5387,  5428,  5473,  5500,  5528,  5574,  5606,  5635,  5669,  5705,  5758,  5808,
+            5862,  5910,  5954,  6018,  6071,  6123,  6145,  6172,  6190,  6220,  6240,  6300,
+            6344,  6391,  6419,  6452,  6476,  6506,  6537,  6572,  6594,  6631,  6681,  6702,
+            6723,  6766,  6806,  6861,  6941,  6993,  7060,  7115,  7152,  7205,  7257,  7305,
+            7357,  7400,  7423,  7460,  7497,  7531,  7566,  7605,  7639,  7674,  7712,  7762,
+            7782,  7844,  7901,  7967,  8002,  8016,  8044,  8079,  8117,  8157,  8235,  8282,
+            8319,  8373,  8427,  8469,  8525,  8560,  8601,  8663,  8724,  8767,  8794,  8839,
+            8876,  8919,  8965,  9017,  9080,  9109,  9159,  9226,  9288,  9337,  9388,  9421,
+            9484,  9526,  9578,  9599,  9648,  9699,  9735,  9764,  9788,  9810,  9847,  9871,
+            9909,  9948,  9986,  10023, 10057, 10097, 10146, 10213, 10236, 10259, 10279, 10303,
+            10332, 10351, 10383, 10408, 10431, 10466, 10494, 10537, 10570, 10589, 10614, 10636,
+            10730, 10760, 10790, 10829, 10888, 10919, 10951, 10979, 11043, 11101, 11161, 11205,
+            11253, 11286, 11322, 11373, 11428, 11476, 11522, 11573, 11619, 11658, 11695, 11740,
+            11788, 11836, 11872, 11891, 11991, 12028, 12075, 12118, 12155, 12183, 12203, 12224,
+            12275, 12344, 12379, 12411, 12456, 12498, 12529, 12559, 12600, 12642, 12692, 12742,
+            12776, 12810, 12845, 12899, 12925, 12992, 13062, 13109, 13164, 13217, 13265, 13295,
+            13324, 13352, 13400, 13430, 13458, 13474, 13522, 13556, 13585, 13618, 13646, 13675,
+            13701, 13787, 13839, 13887, 13932, 13982, 14058, 14146, 14199, 14242, 14274, 14312,
+            14330},
     },
 };
 } // namespace ioj
