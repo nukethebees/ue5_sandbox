@@ -98,7 +98,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (3 logical, 7 physical):
 // origins: Vector3f (3 x float)
 // directions: Vector3f (3 x float)
-// instigator_ids: EntityId
+// instigator_ids: ioj::sim::EntityId
 struct MissileLaunchRequests
     : soa_storage_detail::OwnerRowOperations<
           MissileLaunchRequests,

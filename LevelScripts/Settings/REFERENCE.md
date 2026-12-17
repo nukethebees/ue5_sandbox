@@ -42,8 +42,8 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:min` | `float` | |
-| `:max` | `float` | |
+| `:min` | `Float32` | |
+| `:max` | `Float32` | |
 
 ## `entity-definitions`
 
@@ -63,7 +63,7 @@
 | `:missile` | `MeshBounds` | |
 | `:mine` | `MeshBounds` | |
 | `:fighter-launch-points` | `geometry_launch_points` | |
-| `:fighter-fire-point-distance` | `float` | |
+| `:fighter-fire-point-distance` | `Float32` | |
 | `:player-body` | `AttachmentTransform` | |
 | `:player-left-socket` | `AttachmentTransform` | |
 | `:player-middle-socket` | `AttachmentTransform` | |
@@ -105,12 +105,12 @@
 | `:boost-energy-drain` | `settings_nonnegative_float` | |
 | `:brake-energy-drain` | `settings_nonnegative_float` | |
 | `:energy-recharge` | `settings_nonnegative_float` | |
-| `:pitch-angle-max` | `float` | |
-| `:pitch-speed` | `float` | |
-| `:yaw-angle-max` | `float` | |
-| `:yaw-speed` | `float` | |
-| `:turn-bank-angle-max` | `float` | |
-| `:turn-bank-speed` | `float` | |
+| `:pitch-angle-max` | `Float32` | |
+| `:pitch-speed` | `Float32` | |
+| `:yaw-angle-max` | `Float32` | |
+| `:yaw-speed` | `Float32` | |
+| `:turn-bank-angle-max` | `Float32` | |
+| `:turn-bank-speed` | `Float32` | |
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:health` | `settings_positive_health` | |
 | `:laser-mode` | `ShipLaserMode` | `'single` `'double` `'hyper` |
@@ -141,7 +141,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:spawn-delay` | `float` | |
+| `:spawn-delay` | `Float32` | |
 | `:max-health` | `settings_positive_health` | |
 
 ## `fighters`
@@ -151,8 +151,8 @@
 | `:max-live-auto-spawned-fighters` | `settings_nonnegative_int` | |
 | `:fire-dot-product-threshold` | `settings_dot_product` | |
 | `:attack-distance-band` | `AttackDistanceBand` | |
-| `:speed` | `float` | |
-| `:turn-speed-unitless` | `float` | |
+| `:speed` | `Float32` | |
+| `:turn-speed-unitless` | `Float32` | |
 | `:avoidance-clear-update-frequency` | `settings_positive_float` | |
 | `:avoidance-update-frequency` | `settings_positive_float` | |
 | `:avoidance-active-update-frequency` | `settings_positive_float` | |
@@ -166,13 +166,13 @@
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:health` | `settings_positive_health` | |
 | `:attack-retry-cooldown` | `settings_nonnegative_float` | |
-| `:los-check-buffer` | `float` | |
+| `:los-check-buffer` | `Float32` | |
 
 ## `turrets`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:detection-radius` | `float` | |
+| `:detection-radius` | `Float32` | |
 | `:target-refresh-frequency` | `settings_positive_float` | |
 | `:laser` | `LaserWeaponSimConfig` | |
 | `:max-health` | `settings_positive_health` | |
@@ -280,9 +280,9 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:minimum-ratio` | `float` | |
-| `:desired-ratio` | `float` | |
-| `:maximum-ratio` | `float` | |
+| `:minimum-ratio` | `Float32` | |
+| `:desired-ratio` | `Float32` | |
+| `:maximum-ratio` | `Float32` | |
 
 ## `team-colours`
 
@@ -299,26 +299,26 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:near-distance` | `float` | |
-| `:far-distance` | `float` | |
+| `:near-distance` | `Float32` | |
+| `:far-distance` | `Float32` | |
 
 ## `collision-visualization`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:line-thickness` | `float` | |
+| `:line-thickness` | `Float32` | |
 | `:line-colour` | `srgb_colour` | |
 
 ## `gpu-sparks`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:capacity` | `ioj_int32` | |
-| `:maximum-draw-distance` | `float` | |
+| `:capacity` | `Int32` | |
+| `:maximum-draw-distance` | `Float32` | |
 | `:acceleration` | `ioj_vector_3f` | |
-| `:minimum-thickness-pixels` | `float` | |
-| `:maximum-thickness-pixels` | `float` | |
-| `:maximum-length-pixels` | `float` | |
+| `:minimum-thickness-pixels` | `Float32` | |
+| `:maximum-thickness-pixels` | `Float32` | |
+| `:maximum-length-pixels` | `Float32` | |
 
 ## `player-ship-presentation`
 
@@ -327,28 +327,28 @@
 | `:engine-colour` | `srgb_colour` | |
 | `:space-dust` | `SpaceDustTuning` | |
 | `:death-explosion` | `ExplosionEffect` | |
-| `:boost-effect-colour-intensity` | `float` | |
+| `:boost-effect-colour-intensity` | `Float32` | |
 
 ## `explosion-effect`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:radius` | `float` | |
-| `:duration` | `float` | |
-| `:outer-wave-multiplier` | `float` | |
-| `:glare-strength` | `float` | |
-| `:inner-size-multiplier` | `float` | |
-| `:inner-expansion-speed` | `float` | |
+| `:radius` | `Float32` | |
+| `:duration` | `Float32` | |
+| `:outer-wave-multiplier` | `Float32` | |
+| `:glare-strength` | `Float32` | |
+| `:inner-size-multiplier` | `Float32` | |
+| `:inner-expansion-speed` | `Float32` | |
 | `:colour` | `ioj_vector_3f` | |
-| `:intensity` | `float` | |
+| `:intensity` | `Float32` | |
 
 ## `laser-projectiles-presentation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:impact-sparks` | `SparkBurstStyle` | |
-| `:min-cull-distance` | `float` | |
-| `:max-cull-distance` | `float` | |
+| `:min-cull-distance` | `Float32` | |
+| `:max-cull-distance` | `Float32` | |
 
 ## `turrets-presentation`
 
@@ -368,8 +368,8 @@
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:n-small-explosions` | `std::int32_t` | |
-| `:time-between-explosions` | `float` | |
-| `:large-explosion-delay` | `float` | |
+| `:time-between-explosions` | `Float32` | |
+| `:large-explosion-delay` | `Float32` | |
 | `:small-death-explosion` | `ExplosionEffect` | |
 | `:main-death-explosion` | `ExplosionEffect` | |
 
@@ -379,121 +379,121 @@
 | --- | --- | --- |
 | `:background-colour` | `srgb_colour` | |
 | `:fill-colour` | `srgb_colour` | |
-| `:maximum-range` | `float` | |
+| `:maximum-range` | `Float32` | |
 | `:bar-size-pixels` | `settings_vector2f` | |
 | `:screen-offset-pixels` | `settings_vector2f` | |
-| `:minimum-bar-scale` | `float` | |
-| `:maximum-bar-scale` | `float` | |
-| `:inset-pixels` | `float` | |
-| `:maximum-inset-height-ratio` | `float` | |
+| `:minimum-bar-scale` | `Float32` | |
+| `:maximum-bar-scale` | `Float32` | |
+| `:inset-pixels` | `Float32` | |
+| `:maximum-inset-height-ratio` | `Float32` | |
 | `:soft-target` | `SoftTarget` | |
 
 ## `generation`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:star-count` | `ioj_int32` | |
-| `:random-seed` | `ioj_int32` | |
+| `:star-count` | `Int32` | |
+| `:random-seed` | `Int32` | |
 
 ## `star`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:scale` | `float` | |
-| `:size-multiplier` | `float` | |
-| `:global-brightness` | `float` | |
-| `:colour-variation-strength` | `float` | |
-| `:parallax-strength` | `float` | |
+| `:scale` | `Float32` | |
+| `:size-multiplier` | `Float32` | |
+| `:global-brightness` | `Float32` | |
+| `:colour-variation-strength` | `Float32` | |
+| `:parallax-strength` | `Float32` | |
 
 ## `galactic-band`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:width-degrees` | `float` | |
+| `:strength` | `Float32` | |
+| `:width-degrees` | `Float32` | |
 
 ## `stellar-cluster`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:width-degrees` | `float` | |
+| `:strength` | `Float32` | |
+| `:width-degrees` | `Float32` | |
 
 ## `dust-lane`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:width-degrees` | `float` | |
-| `:irregularity` | `float` | |
+| `:strength` | `Float32` | |
+| `:width-degrees` | `Float32` | |
+| `:irregularity` | `Float32` | |
 
 ## `bright-star`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:fraction` | `float` | |
-| `:size-multiplier` | `float` | |
-| `:brightness-multiplier` | `float` | |
-| `:shape-strength` | `float` | |
+| `:fraction` | `Float32` | |
+| `:size-multiplier` | `Float32` | |
+| `:brightness-multiplier` | `Float32` | |
+| `:shape-strength` | `Float32` | |
 
 ## `twinkle`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:speed` | `float` | |
+| `:strength` | `Float32` | |
+| `:speed` | `Float32` | |
 
 ## `galactic-haze`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:width-degrees` | `float` | |
+| `:strength` | `Float32` | |
+| `:width-degrees` | `Float32` | |
 
 ## `galactic-core`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:width-degrees` | `float` | |
+| `:strength` | `Float32` | |
+| `:width-degrees` | `Float32` | |
 
 ## `nebular-knot`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:strength` | `float` | |
-| `:size-degrees` | `float` | |
+| `:strength` | `Float32` | |
+| `:size-degrees` | `Float32` | |
 
 ## `space-dust`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
 | `:enabled` | `bool` | |
-| `:particle-count` | `ioj_int32` | |
-| `:random-seed` | `ioj_uint32` | |
+| `:particle-count` | `Int32` | |
+| `:random-seed` | `UInt32` | |
 | `:volume-dimensions` | `ioj_vector_3f` | |
-| `:particle-size` | `float` | |
-| `:brightness` | `float` | |
+| `:particle-size` | `Float32` | |
+| `:brightness` | `Float32` | |
 | `:colour` | `srgb_colour` | |
-| `:minimum-visible-speed` | `float` | |
-| `:full-visible-speed` | `float` | |
-| `:streak-seconds` | `float` | |
-| `:minimum-motion-pixels` | `float` | |
-| `:full-motion-pixels` | `float` | |
-| `:maximum-streak-pixels` | `float` | |
-| `:volume-edge-fade-fraction` | `float` | |
+| `:minimum-visible-speed` | `Float32` | |
+| `:full-visible-speed` | `Float32` | |
+| `:streak-seconds` | `Float32` | |
+| `:minimum-motion-pixels` | `Float32` | |
+| `:full-motion-pixels` | `Float32` | |
+| `:maximum-streak-pixels` | `Float32` | |
+| `:volume-edge-fade-fraction` | `Float32` | |
 
 ## `impact-sparks`
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:count` | `ioj_int32` | |
+| `:count` | `Int32` | |
 | `:speed` | `spark_scalar_range` | |
 | `:lifetime` | `spark_scalar_range` | |
 | `:size` | `spark_scalar_range` | |
-| `:intensity` | `float` | |
-| `:spread-angle-degrees` | `float` | |
-| `:streak-time` | `float` | |
+| `:intensity` | `Float32` | |
+| `:spread-angle-degrees` | `Float32` | |
+| `:streak-time` | `Float32` | |
 
 ## `soft-target`
 
@@ -501,16 +501,16 @@
 | --- | --- | --- |
 | `:neutral-colour` | `srgb_colour` | |
 | `:in-range-colour` | `srgb_colour` | |
-| `:acquisition-radius-pixels` | `float` | |
-| `:retention-radius-pixels` | `float` | |
-| `:centre-tie-radius-pixels` | `float` | |
-| `:switch-improvement-ratio` | `float` | |
-| `:range-transition-start-multiplier` | `float` | |
-| `:minimum-radius-pixels` | `float` | |
-| `:maximum-radius-pixels` | `float` | |
-| `:bounds-padding-pixels` | `float` | |
-| `:bracket-start-radius-multiplier` | `float` | |
-| `:opacity` | `float` | |
-| `:pulse-opacity-boost` | `float` | |
+| `:acquisition-radius-pixels` | `Float32` | |
+| `:retention-radius-pixels` | `Float32` | |
+| `:centre-tie-radius-pixels` | `Float32` | |
+| `:switch-improvement-ratio` | `Float32` | |
+| `:range-transition-start-multiplier` | `Float32` | |
+| `:minimum-radius-pixels` | `Float32` | |
+| `:maximum-radius-pixels` | `Float32` | |
+| `:bounds-padding-pixels` | `Float32` | |
+| `:bracket-start-radius-multiplier` | `Float32` | |
+| `:opacity` | `Float32` | |
+| `:pulse-opacity-boost` | `Float32` | |
 | `:pulse-duration` | `settings_nonnegative_float` | |
 | `:fade-out-duration` | `settings_nonnegative_float` | |

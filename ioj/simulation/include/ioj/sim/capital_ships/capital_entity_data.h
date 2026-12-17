@@ -76,7 +76,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (1 logical, 1 physical):
-// entity_ids: EntityId
+// entity_ids: ioj::sim::EntityId
 struct CapitalEntityData
     : soa_storage_detail::OwnerRowOperations<
           CapitalEntityData,

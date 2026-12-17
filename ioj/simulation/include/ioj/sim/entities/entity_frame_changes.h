@@ -31,7 +31,7 @@ using soa_storage_detail::ColumnReceiver;
 // Columns
 /* **************************************** */
 using Columns = soa_storage_detail::
-    SchemaColumns<EntityFrameChangeKind, Vector3f, Quaternion4f, ::ioj::Team, EntityId>;
+    SchemaColumns<EntityFrameChangeKind, Vector3f, Quaternion4f, Team, EntityId>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -93,8 +93,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // kinds: EntityFrameChangeKind
 // locations: Vector3f
 // rotations: ioj::Quaternion4f
-// teams: ::ioj::Team
-// ids: EntityId
+// teams: ioj::Team
+// ids: ioj::sim::EntityId
 struct EntityFrameChanges
     : soa_storage_detail::OwnerRowOperations<
           EntityFrameChanges,

@@ -87,10 +87,10 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (4 logical, 4 physical):
-// entity_ids: EntityId
+// entity_ids: ioj::sim::EntityId
 // separated: std::uint8_t
-// remaining_ticks: TickCount
-// instigator_ids: EntityId
+// remaining_ticks: ioj::sim::TickCount
+// instigator_ids: ioj::sim::EntityId
 struct MissileEntities
     : soa_storage_detail::OwnerRowOperations<
           MissileEntities,

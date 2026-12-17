@@ -75,7 +75,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::FrameRateLimit,
             GameSettingCategory::Video,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Shared,
             SettingControlKind::Choice,
             GameSettingOptionProvider::FrameRateLimits,
@@ -90,7 +90,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::ResolutionScale,
             GameSettingCategory::Video,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Shared,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -301,7 +301,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::MasterVolume,
             GameSettingCategory::Audio,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Shared,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -316,7 +316,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::MusicVolume,
             GameSettingCategory::Audio,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Shared,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -331,7 +331,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::SfxVolume,
             GameSettingCategory::Audio,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Shared,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -346,7 +346,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::UIVolume,
             GameSettingCategory::Audio,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Shared,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -361,7 +361,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::MouseTurnSensitivity,
             GameSettingCategory::Controls,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::KeyboardMouse,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -377,7 +377,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::GamepadTurnSensitivity,
             GameSettingCategory::Controls,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Controller,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,
@@ -392,7 +392,7 @@ std::array<GameSettingDescriptor, 29> const descriptors{
         {
             GameSetting::GamepadTurnDeadZone,
             GameSettingCategory::Controls,
-            GameSettingValueType::Float,
+            GameSettingValueType::Float32,
             GameSettingDevice::Controller,
             SettingControlKind::FloatRange,
             GameSettingOptionProvider::None,

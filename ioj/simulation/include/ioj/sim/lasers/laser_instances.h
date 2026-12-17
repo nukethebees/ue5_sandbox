@@ -136,7 +136,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // velocities: Vector3f (3 x float)
 // damages: std::int32_t
 // lifetimes_remaining: float
-// instigator_ids: EntityId
+// instigator_ids: ioj::sim::EntityId
 // initial_lifetimes: float
 // spawn_times: float
 struct LaserInstances

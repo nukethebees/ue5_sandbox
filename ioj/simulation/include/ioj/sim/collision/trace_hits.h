@@ -100,7 +100,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns (4 logical, 6 physical):
 // locations: Vector3f (3 x float)
-// entities: EntityId
+// entities: ioj::sim::EntityId
 // static_geometry_indices: ioj::sim::collision::StaticGeometryIndex
 // hits: ioj::sim::TraceHit
 struct TraceHits

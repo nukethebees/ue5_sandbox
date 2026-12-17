@@ -27,7 +27,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<::ioj::sim::Health, ::ioj::Team>;
+using Columns = soa_storage_detail::SchemaColumns<::ioj::sim::Health, Team>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -80,7 +80,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns (2 logical, 2 physical):
 // healths: ::ioj::sim::Health
-// teams: ::ioj::Team
+// teams: ioj::Team
 struct TeamAgentDisplayRows
     : soa_storage_detail::OwnerRowOperations<
           TeamAgentDisplayRows,

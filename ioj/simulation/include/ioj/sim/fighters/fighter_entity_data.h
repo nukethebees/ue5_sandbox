@@ -210,7 +210,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (22 logical, 34 physical):
-// entity_ids: EntityId
+// entity_ids: ioj::sim::EntityId
 // integral_biases: std::uint32_t
 // float_biases: float
 // desired_move_locations: Vector3f (3 x float)
@@ -225,7 +225,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // avoidance_choice_indices: ioj::sim::fighters::AvoidanceChoice
 // avoidance_clear_scan_counts: ioj::sim::fighters::NavigationScanCount
 // attack_cooldowns: std::int16_t
-// target_ids: EntityId
+// target_ids: ioj::sim::EntityId
 // target_locations: Vector3f (3 x float)
 // target_velocities: Vector3f (3 x float)
 // intercept_times: float

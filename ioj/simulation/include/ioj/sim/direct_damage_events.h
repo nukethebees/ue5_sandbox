@@ -81,9 +81,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (3 logical, 3 physical):
-// damaged_entities: EntityId
+// damaged_entities: ioj::sim::EntityId
 // damage_amounts: std::int32_t
-// instigators: EntityId
+// instigators: ioj::sim::EntityId
 struct DirectDamageEvents
     : soa_storage_detail::OwnerRowOperations<
           DirectDamageEvents,

@@ -19,7 +19,7 @@ enum class GameSettingValueType : std::uint8_t {
     IntPoint,
     GameWindowMode,
     Bool,
-    Float,
+    Float32,
     GameGraphicsPreset,
     GameQualityLevel,
     GameAntiAliasingMethod,
@@ -39,7 +39,7 @@ constexpr auto game_setting_value_type(std::type_identity<bool>) -> GameSettingV
 }
 
 constexpr auto game_setting_value_type(std::type_identity<float>) -> GameSettingValueType {
-    return GameSettingValueType::Float;
+    return GameSettingValueType::Float32;
 }
 
 constexpr auto game_setting_value_type(std::type_identity<GameGraphicsPreset>)
@@ -60,9 +60,9 @@ constexpr auto game_setting_value_type(std::type_identity<GameAntiAliasingMethod
 template <>
 inline constexpr auto enum_strings<GameSettingValueType, Name>{
     PackedStrings{
-        "IntPoint\000GameWindowMode\000Bool\000Float\000GameGraphicsPreset\000GameQualityLevel\000G"
-        "ameAntiAliasingMethod",
-        std::array<std::uint8_t, 8>{0, 9, 24, 29, 35, 54, 71, 94},
+        "IntPoint\000GameWindowMode\000Bool\000Float32\000GameGraphicsPreset\000GameQualityLevel"
+        "\000GameAntiAliasingMethod",
+        std::array<std::uint8_t, 8>{0, 9, 24, 29, 37, 56, 73, 96},
     },
 };
 } // namespace ioj

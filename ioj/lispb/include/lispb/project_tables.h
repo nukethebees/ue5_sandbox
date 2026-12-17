@@ -29,15 +29,14 @@ using ioj::soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = ioj::soa_storage_detail::SchemaColumns<StringId, StringId, HandleRange, StringId>;
+using Columns = ioj::soa_storage_detail::SchemaColumns<StringId, HandleRange, StringId>;
 using Pointers = Columns::pointers;
 
 struct Schema
     : ioj::soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto names(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto registries(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto imports(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto output_paths(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto imports(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto output_paths(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -57,12 +56,11 @@ struct View
 /* **************************************** */
 struct Layout : Pointers::apply<ioj::single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t names_column{0ULL};
-    static constexpr std::size_t registries_column{1ULL};
-    static constexpr std::size_t imports_column{2ULL};
-    static constexpr std::size_t output_paths_column{3ULL};
+    static constexpr std::size_t imports_column{1ULL};
+    static constexpr std::size_t output_paths_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        return func(source.names(), source.registries(), source.imports(), source.output_paths());
+        return func(source.names(), source.imports(), source.output_paths());
     }
 };
 
@@ -86,9 +84,8 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Owner
 /* **************************************** */
-// Columns (4 logical, 4 physical):
+// Columns (3 logical, 3 physical):
 // names: lispb::StringId
-// registries: lispb::StringId
 // imports: lispb::HandleRange
 // output_paths: lispb::StringId
 struct ProjectModules

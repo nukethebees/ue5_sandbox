@@ -32,7 +32,7 @@ using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
-                                      ::ioj::Team>;
+                                      Team>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -104,7 +104,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)
 // directions: Vector3f (3 x float)
-// teams: ::ioj::Team
+// teams: ioj::Team
 struct FighterSpawnQueue
     : soa_storage_detail::OwnerRowOperations<
           FighterSpawnQueue,

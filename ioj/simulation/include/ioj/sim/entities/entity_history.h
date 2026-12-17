@@ -87,8 +87,8 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns (4 logical, 4 physical):
 // kills: ioj::KillCount
-// life_state: LifeState
-// death_ticks: SimTick
+// life_state: ioj::sim::LifeState
+// death_ticks: ioj::sim::SimTick
 // death_locations: Vector3f
 struct EntityHistory
     : soa_storage_detail::OwnerRowOperations<

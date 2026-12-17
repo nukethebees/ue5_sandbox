@@ -84,9 +84,9 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (4 logical, 4 physical):
-// reasons: DeathReason
-// victims: EntityId
-// killers: EntityId
+// reasons: ioj::sim::DeathReason
+// victims: ioj::sim::EntityId
+// killers: ioj::sim::EntityId
 // locations: Vector3f
 struct EntityDeathInfo
     : soa_storage_detail::OwnerRowOperations<

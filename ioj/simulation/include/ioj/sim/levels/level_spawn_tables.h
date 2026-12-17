@@ -90,7 +90,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Columns (3 logical, 3 physical):
 // types: ioj::sim::EntityType
 // offsets: std::int32_t
-// counts: LevelEventCount
+// counts: ioj::sim::LevelEventCount
 struct LevelSpawnGroups
     : soa_storage_detail::OwnerRowOperations<
           LevelSpawnGroups,
@@ -114,7 +114,7 @@ using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
-                                      ::ioj::Team,
+                                      Team,
                                       ::ioj::sim::Health,
                                       ioj::NonNegativeFinite<float>,
                                       ioj::NonNegativeFinite<float>>;
@@ -204,7 +204,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)
 // rotations: ioj::Quaternion4f (4 x float)
-// teams: ::ioj::Team
+// teams: ioj::Team
 // healths: ::ioj::sim::Health
 // initial_fighter_spawn_delays: ioj::NonNegativeFinite<float>
 // fighter_spawn_cooldowns: ioj::NonNegativeFinite<float>
@@ -232,7 +232,7 @@ using Columns =
     soa_storage_detail::SchemaColumns<LevelEntityRef,
                                       soa_storage_detail::NestedColumn<vectors3f::Schema>,
                                       soa_storage_detail::NestedColumn<quaternion4fs::Schema>,
-                                      ::ioj::Team,
+                                      Team,
                                       ::ioj::sim::Health,
                                       ioj::NonNegative<std::int32_t>>;
 using Pointers = Columns::pointers;
@@ -314,7 +314,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // entity_indices: ioj::sim::LevelEntityRef
 // locations: Vector3f (3 x float)
 // rotations: ioj::Quaternion4f (4 x float)
-// teams: ::ioj::Team
+// teams: ioj::Team
 // healths: ::ioj::sim::Health
 // laser_damages: ioj::NonNegative<std::int32_t>
 struct LevelTurretSpawnEvents

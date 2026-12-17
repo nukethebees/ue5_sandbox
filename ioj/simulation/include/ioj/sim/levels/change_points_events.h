@@ -27,7 +27,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<PointsChange, ::ioj::Team>;
+using Columns = soa_storage_detail::SchemaColumns<PointsChange, Team>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -80,7 +80,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 /* **************************************** */
 // Columns (2 logical, 2 physical):
 // deltas: ioj::PointsChange
-// teams: ::ioj::Team
+// teams: ioj::Team
 struct ChangePointsEvents
     : soa_storage_detail::OwnerRowOperations<
           ChangePointsEvents,

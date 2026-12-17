@@ -134,14 +134,14 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (10 logical, 16 physical):
-// entity_ids: EntityId
+// entity_ids: ioj::sim::EntityId
 // integral_biases: std::uint32_t
 // fire_point_locations: Vector3f (3 x float)
 // laser_cooldowns: std::int16_t
 // laser_damages: std::int32_t
 // target_refresh_countdowns_periods: std::int16_t
 // target_refresh_countdowns_remaining_ticks: std::int16_t
-// target_ids: EntityId
+// target_ids: ioj::sim::EntityId
 // target_locations: Vector3f (3 x float)
 // target_velocities: Vector3f (3 x float)
 struct TurretEntityData

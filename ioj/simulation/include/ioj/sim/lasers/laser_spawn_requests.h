@@ -132,7 +132,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // damages: std::int32_t
 // speeds: float
 // max_distances: float
-// instigator_ids: EntityId
+// instigator_ids: ioj::sim::EntityId
 // sources: ioj::sim::LaserSource
 struct LaserSpawnRequests
     : soa_storage_detail::OwnerRowOperations<

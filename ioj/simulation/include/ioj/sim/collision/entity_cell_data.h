@@ -119,7 +119,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // max_points: Vector3f (3 x float)
 // min_cells: ioj::sim::collision::CellCoord (3 x std::int32_t)
 // max_cells: ioj::sim::collision::CellCoord (3 x std::int32_t)
-// entity_ids: EntityId
+// entity_ids: ioj::sim::EntityId
 struct EntityCellData
     : soa_storage_detail::OwnerRowOperations<
           EntityCellData,

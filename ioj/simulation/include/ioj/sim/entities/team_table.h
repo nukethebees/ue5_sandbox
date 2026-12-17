@@ -26,7 +26,7 @@ using soa_storage_detail::ColumnReceiver;
 /* **************************************** */
 // Columns
 /* **************************************** */
-using Columns = soa_storage_detail::SchemaColumns<::ioj::Team>;
+using Columns = soa_storage_detail::SchemaColumns<Team>;
 using Pointers = Columns::pointers;
 
 struct Schema
@@ -76,7 +76,7 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 // Owner
 /* **************************************** */
 // Columns (1 logical, 1 physical):
-// values: ::ioj::Team
+// values: ioj::Team
 struct TeamTable
     : soa_storage_detail::OwnerRowOperations<
           TeamTable,
