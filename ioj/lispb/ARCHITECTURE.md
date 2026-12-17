@@ -33,9 +33,13 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Compiler --> Retained["Project strings, sources and overlays"]
-    Compiler --> Reset["Diagnostics, expansions and temporary strings"]
-    Reset -->|Clear before each compile| Refresh["Refresh disk sources"]
+    Compiler --> Retained["Project strings"]
+    Compiler --> Sources["Sources and overlays"]
+    Compiler --> Expansions["MacroExpansions"]
+    Compiler --> Reset["Diagnostics and temporary strings"]
+    Expansions -->|Clear before each compile| Refresh["Refresh disk sources"]
+    Reset -->|Clear before each compile| Refresh
+    Sources -->|Preserve overlays| Refresh
     Refresh --> Local["Compilation files, tokens, forms and evaluator"]
     Local --> Semantic["Declarations, C++ types, registry, manifest and graph"]
     Semantic --> IR["C++ IR"]

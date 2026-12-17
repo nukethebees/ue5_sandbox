@@ -10,7 +10,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -40,14 +39,10 @@ class Sources {
     [[nodiscard]] auto span(SourceFileId file, std::uint32_t begin, std::uint32_t end) const
         -> SourceSpan;
     [[nodiscard]] auto location(SourceSpan span) const -> SourceLocation;
-    [[nodiscard]] auto add_expansion(StringId name, SourceSpan invocation, SourceSpan definition)
-        -> ExpansionId;
-    [[nodiscard]] auto expansion_text(SourceSpan span) const -> std::string;
     [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
 
     // Recheck disk-backed files on their next load; preserve unsaved document overlays.
     void refresh();
-    void clear_expansions();
   private:
     Strings* strings_;
 
@@ -56,9 +51,6 @@ class Sources {
     std::vector<HandleRange> lines_{{}};
     std::vector<SourceFileState> states_{{}};
     std::vector<std::uint32_t> line_offsets_;
-    std::vector<StringId> expansion_names_{{}};
-    std::vector<SourceSpan> invocations_{{}};
-    std::vector<SourceSpan> definitions_{{}};
 
     std::unordered_map<StringId, SourceFileId> loaded_files_;
 };

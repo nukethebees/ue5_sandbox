@@ -78,11 +78,13 @@ class Evaluator {
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
     auto resolve(Diagnostics& diagnostics,
                  Sources& sources,
+                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  BindingId id) -> ErrorOr<ValueId>;
     auto evaluate(Diagnostics& diagnostics,
                   Sources& sources,
+                  MacroExpansions& expansions,
                   Tokens& tokens,
                   Forms& forms,
                   FormId form,
@@ -103,24 +105,28 @@ class Evaluator {
     auto quoted(ValueId id) const -> FormId;
     auto integer(Diagnostics& diagnostics,
                  Sources& sources,
+                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(Diagnostics& diagnostics,
                  Sources& sources,
+                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer(Diagnostics& diagnostics,
                          Sources& sources,
+                         MacroExpansions& expansions,
                          Tokens& tokens,
                          Forms& forms,
                          FormId form,
                          std::string_view purpose) -> ErrorOr<int>;
     auto number(Diagnostics& diagnostics,
                 Sources& sources,
+                MacroExpansions& expansions,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
@@ -129,6 +135,7 @@ class Evaluator {
   private:
     auto collect(Diagnostics& diagnostics,
                  Sources& sources,
+                 MacroExpansions& expansions,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
@@ -138,6 +145,7 @@ class Evaluator {
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto expand(Diagnostics& diagnostics,
                 Sources& sources,
+                MacroExpansions& expansions,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,

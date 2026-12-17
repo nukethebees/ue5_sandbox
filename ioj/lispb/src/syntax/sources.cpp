@@ -16,7 +16,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <ios>
 #include <limits>
@@ -147,40 +146,12 @@ auto Sources::location(SourceSpan const span) const -> SourceLocation {
     return {line, span.offset - offsets[line - 1] + 1, path(span.file)};
 }
 
-auto Sources::add_expansion(lispb::StringId const name,
-                            SourceSpan const invocation,
-                            SourceSpan const definition) -> ExpansionId {
-    auto const id{ExpansionId{static_cast<std::uint32_t>(expansion_names_.size())}};
-    expansion_names_.push_back(name);
-    invocations_.push_back(invocation);
-    definitions_.push_back(definition);
-    return id;
-}
-
-auto Sources::expansion_text(SourceSpan const span) const -> std::string {
-    std::string result;
-    for (auto id{span.expansion}; id.value != 0; id = invocations_[id.value].expansion) {
-        std::format_to(std::back_inserter(result),
-                       "\n  macro '{}' defined at {}\n  expanded at {}",
-                       strings_->view(expansion_names_[id.value]),
-                       format_location(*this, definitions_[id.value]),
-                       format_location(*this, invocations_[id.value]));
-    }
-    return result;
-}
-
 void Sources::refresh() {
     for (auto const& [path, file] : loaded_files_) {
         if (states_[file.value] != SourceFileState::overlay) {
             states_[file.value] = SourceFileState::stale;
         }
     }
-}
-
-void Sources::clear_expansions() {
-    expansion_names_.resize(1);
-    invocations_.resize(1);
-    definitions_.resize(1);
 }
 
 }

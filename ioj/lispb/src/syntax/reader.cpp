@@ -13,6 +13,7 @@ namespace lispb {
 
 auto expand_source(Diagnostics& diagnostics,
                    Sources& sources,
+                   MacroExpansions& expansions,
                    Tokens& tokens,
                    Forms& forms,
                    Evaluator& evaluator,
@@ -21,7 +22,8 @@ auto expand_source(Diagnostics& diagnostics,
 
     auto read_forms_result{read_forms(diagnostics, sources, tokens, forms, file)};
     RETURN_IF_ERROR(read_forms_result);
-    return expand_forms(diagnostics, sources, tokens, forms, evaluator, *read_forms_result);
+    return expand_forms(
+        diagnostics, sources, expansions, tokens, forms, evaluator, *read_forms_result);
 }
 
 auto read_forms(Diagnostics& diagnostics,

@@ -3,6 +3,7 @@
 #include <ioj/enum_traits.h>
 
 #include <lispb/strings.h>
+#include <lispb/syntax/macro_expansions.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
@@ -103,7 +104,8 @@ auto Diagnostics::message(DiagnosticId id) const -> std::string {
     }
     return reader.next_message();
 }
-auto Diagnostics::render(Sources const& sources) const -> std::vector<std::string> {
+auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansions) const
+    -> std::vector<std::string> {
     DiagnosticReader reader{*this};
     std::vector<std::string> messages;
     std::vector<unsigned char> linked(size());
@@ -114,7 +116,7 @@ auto Diagnostics::render(Sources const& sources) const -> std::vector<std::strin
         auto const prefix{location.file.value ? format_location(sources, location) + ": "
                                               : std::string{}};
         messages.push_back(prefix + "error: " + reader.next_message() +
-                           sources.expansion_text(location));
+                           expansions.text(sources, location.expansion));
         if (auto const parent{cause(id)}; parent.value) {
             linked[index(parent)] = 1;
         }

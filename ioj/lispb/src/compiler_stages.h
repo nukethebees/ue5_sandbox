@@ -43,18 +43,22 @@ struct EntryEvaluator {
     Forms& forms;
     Evaluator& evaluator;
     Diagnostics& diagnostics;
-    auto evaluate(std::span<CompilationFile const> files, ProjectModuleId entry)
-        -> ErrorOr<EntryForms>;
+    auto evaluate(MacroExpansions& expansions,
+                  std::span<CompilationFile const> files,
+                  ProjectModuleId entry) -> ErrorOr<EntryForms>;
 };
 struct EntryAnalysis {
     SchemaAnalyzer schemas;
     Manifest& manifest;
-    auto register_types(std::span<BindingId const> registry) -> DiagnosticId;
-    auto analyze_declarations(EntryForms const& selected) -> DiagnosticId;
+    auto register_types(MacroExpansions& expansions, std::span<BindingId const> registry)
+        -> DiagnosticId;
+    auto analyze_declarations(MacroExpansions& expansions, EntryForms const& selected)
+        -> DiagnosticId;
 };
 auto analyze_entry(Project const& project,
                    ProjectModuleId target,
                    Sources& sources,
+                   MacroExpansions& expansions,
                    Tokens& tokens,
                    Forms& forms,
                    Manifest& manifest,

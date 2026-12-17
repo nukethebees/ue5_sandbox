@@ -81,6 +81,7 @@ auto Evaluator::bind_macro(Diagnostics& diagnostics,
 }
 auto Evaluator::resolve(Diagnostics& diagnostics,
                         Sources& sources,
+                        MacroExpansions& expansions,
                         Tokens& tokens,
                         Forms& forms,
                         BindingId id) -> ErrorOr<ValueId> {
@@ -93,7 +94,8 @@ auto Evaluator::resolve(Diagnostics& diagnostics,
     }
     if (definition.state == DefinitionState::pending) {
         definition.state = DefinitionState::resolving;
-        auto evaluate_result{evaluate(diagnostics, sources, tokens, forms, definition.form)};
+        auto evaluate_result{
+            evaluate(diagnostics, sources, expansions, tokens, forms, definition.form)};
         if (!evaluate_result) {
             definition.state = DefinitionState::pending;
             return err<Result>(evaluate_result.error());
@@ -139,13 +141,14 @@ auto Evaluator::quoted(ValueId id) const -> FormId {
 }
 auto Evaluator::integer(Diagnostics& diagnostics,
                         Sources& sources,
+                        MacroExpansions& expansions,
                         Tokens& tokens,
                         Forms& forms,
                         FormId form,
                         std::string_view purpose) -> ErrorOr<SignedMagnitude> {
     using Result = ErrorOr<SignedMagnitude>;
 
-    auto id_result{evaluate(diagnostics, sources, tokens, forms, form)};
+    auto id_result{evaluate(diagnostics, sources, expansions, tokens, forms, form)};
     RETURN_IF_ERROR(id_result);
     auto id = *id_result;
     if (id.kind() == ValueKind::float32) {
@@ -185,6 +188,7 @@ auto Evaluator::syntax_value(FormId form) -> ValueId {
 }
 auto Evaluator::evaluate(Diagnostics& diagnostics,
                          Sources& sources,
+                         MacroExpansions& expansions,
                          Tokens& tokens,
                          Forms& forms,
                          FormId form,
@@ -229,7 +233,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
 
                 if (auto id{lookup(forms.token_span(tokens, form).file, name)};
                     id && binding(*id).kind == BindingKind::value) {
-                    return resolve(diagnostics, sources, tokens, forms, *id);
+                    return resolve(diagnostics, sources, expansions, tokens, forms, *id);
                 }
                 return err<Result>(diagnostics.add<DiagnosticKind::unbound_symbol>(
                     forms.span(tokens, form), tokens.text(sources.strings(), token)));
@@ -259,11 +263,16 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                     decltype(macro_depth_)& depth;
                     ~DepthGuard() { --depth; }
                 } guard{macro_depth_};
-                auto expand_expression_result{
-                    expand_expression(diagnostics, sources, tokens, forms, *this, form)};
+                auto expand_expression_result{expand_expression(
+                    diagnostics, sources, expansions, tokens, forms, *this, form)};
                 RETURN_IF_ERROR(expand_expression_result);
-                return evaluate(
-                    diagnostics, sources, tokens, forms, *expand_expression_result, scope);
+                return evaluate(diagnostics,
+                                sources,
+                                expansions,
+                                tokens,
+                                forms,
+                                *expand_expression_result,
+                                scope);
             }
         }
         return err<Result>(
@@ -275,7 +284,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                 diagnostics.add<DiagnosticKind::splice_requires_a_sibling_expansion_context>(
                     forms.span(tokens, form)));
         case LanguageKeyword::for_list:
-            return collect(diagnostics, sources, tokens, forms, form, scope);
+            return collect(diagnostics, sources, expansions, tokens, forms, form, scope);
         case LanguageKeyword::gensym: {
             if (count != 1) {
                 return err<Result>(diagnostics.add<DiagnosticKind::gensym_expects_no_arguments>(
@@ -305,13 +314,23 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                     return err<Result>(diagnostics.add<DiagnosticKind::duplicate_let_binding>(
                         forms.span(tokens, binding)));
                 }
-                auto evaluate_result{
-                    evaluate(diagnostics, sources, tokens, forms, forms.child(binding, 1), scope)};
+                auto evaluate_result{evaluate(diagnostics,
+                                              sources,
+                                              expansions,
+                                              tokens,
+                                              forms,
+                                              forms.child(binding, 1),
+                                              scope)};
                 RETURN_IF_ERROR(evaluate_result);
                 bindings.push_back({name, *evaluate_result});
             }
-            return evaluate(
-                diagnostics, sources, tokens, forms, forms.child(form, 2), {bindings, &scope});
+            return evaluate(diagnostics,
+                            sources,
+                            expansions,
+                            tokens,
+                            forms,
+                            forms.child(form, 2),
+                            {bindings, &scope});
         }
         case LanguageKeyword::quote:
         case LanguageKeyword::quasiquote: {
@@ -322,8 +341,9 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
             auto operand = forms.child(form, 1);
             auto result{operand};
             if (operation != LanguageKeyword::quote) {
-                ASSIGN_OR_RETURN(result,
-                                 expand(diagnostics, sources, tokens, forms, operand, 1, scope));
+                ASSIGN_OR_RETURN(
+                    result,
+                    expand(diagnostics, sources, expansions, tokens, forms, operand, 1, scope));
             }
             quoted_forms_.push_back(result);
             return ok<Result>(append(ValueKind::syntax, form, quoted_forms_.size() - 1));
@@ -371,7 +391,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
         return ok<Result>(store_integer(SignedMagnitude{op == LanguageKeyword::multiply ? 1 : 0}));
     }
     auto evaluate_result2{
-        evaluate(diagnostics, sources, tokens, forms, forms.child(form, 1), scope)};
+        evaluate(diagnostics, sources, expansions, tokens, forms, forms.child(form, 1), scope)};
     RETURN_IF_ERROR(evaluate_result2);
     auto first = *evaluate_result2;
     auto type = first.kind();
@@ -384,8 +404,8 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                 result = -result;
             }
             for (std::size_t i{2}; i < count; ++i) {
-                auto evaluate_result{
-                    evaluate(diagnostics, sources, tokens, forms, forms.child(form, i), scope)};
+                auto evaluate_result{evaluate(
+                    diagnostics, sources, expansions, tokens, forms, forms.child(form, i), scope)};
                 RETURN_IF_ERROR(evaluate_result);
                 auto const rhs{*evaluate_result};
                 if (rhs.kind() != type) {
@@ -446,7 +466,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
     }
     for (std::size_t i{2}; i < count; ++i) {
         auto evaluate_result3{
-            evaluate(diagnostics, sources, tokens, forms, forms.child(form, i), scope)};
+            evaluate(diagnostics, sources, expansions, tokens, forms, forms.child(form, i), scope)};
         RETURN_IF_ERROR(evaluate_result3);
         auto const rhs{*evaluate_result3};
         if (rhs.kind() != type) {
@@ -485,6 +505,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
 }
 auto Evaluator::collect(Diagnostics& diagnostics,
                         Sources& sources,
+                        MacroExpansions& expansions,
                         Tokens& tokens,
                         Forms& forms,
                         FormId form,
@@ -522,7 +543,7 @@ auto Evaluator::collect(Diagnostics& diagnostics,
     }
 
     auto const sequence{forms.child(clause, 1)};
-    auto value_result{evaluate(diagnostics, sources, tokens, forms, sequence, scope)};
+    auto value_result{evaluate(diagnostics, sources, expansions, tokens, forms, sequence, scope)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
     if (value.kind() != ValueKind::syntax || !forms.is_list(tokens, quoted(value))) {
@@ -546,7 +567,7 @@ auto Evaluator::collect(Diagnostics& diagnostics,
             bindings[j].value = syntax_value(destructure ? forms.child(row, j) : row);
         }
         auto evaluate_result{
-            evaluate(diagnostics, sources, tokens, forms, body, {bindings, &scope})};
+            evaluate(diagnostics, sources, expansions, tokens, forms, body, {bindings, &scope})};
         RETURN_IF_ERROR(evaluate_result);
         results.push_back(materialize(sources, tokens, forms, body, *evaluate_result));
     }
@@ -590,6 +611,7 @@ auto Evaluator::materialize(
 }
 auto Evaluator::expand(Diagnostics& diagnostics,
                        Sources& sources,
+                       MacroExpansions& expansions,
                        Tokens& tokens,
                        Forms& forms,
                        FormId form,
@@ -615,7 +637,8 @@ auto Evaluator::expand(Diagnostics& diagnostics,
         }
         if (head == LanguageKeyword::unquote && depth == 1) {
             auto operand = forms.child(form, 1);
-            auto id_result{evaluate(diagnostics, sources, tokens, forms, operand, scope)};
+            auto id_result{
+                evaluate(diagnostics, sources, expansions, tokens, forms, operand, scope)};
             RETURN_IF_ERROR(id_result);
             auto id = *id_result;
             return ok<Result>(materialize(sources, tokens, forms, operand, id));
@@ -633,8 +656,8 @@ auto Evaluator::expand(Diagnostics& diagnostics,
                     diagnostics.add<DiagnosticKind::unquote_splicing_requires_one_operand>(
                         forms.span(tokens, child)));
             }
-            auto evaluate_result{
-                evaluate(diagnostics, sources, tokens, forms, forms.child(child, 1), scope)};
+            auto evaluate_result{evaluate(
+                diagnostics, sources, expansions, tokens, forms, forms.child(child, 1), scope)};
             RETURN_IF_ERROR(evaluate_result);
             auto const value{*evaluate_result};
             if (value.kind() != ValueKind::syntax || !forms.is_list(tokens, quoted(value))) {
@@ -649,7 +672,8 @@ auto Evaluator::expand(Diagnostics& diagnostics,
             children.append_range(forms.children(quoted(value)));
             continue;
         }
-        auto expanded_result{expand(diagnostics, sources, tokens, forms, child, depth, scope)};
+        auto expanded_result{
+            expand(diagnostics, sources, expansions, tokens, forms, child, depth, scope)};
         RETURN_IF_ERROR(expanded_result);
         auto expanded = *expanded_result;
         if (child != expanded && !changed) {
@@ -668,13 +692,14 @@ auto Evaluator::expand(Diagnostics& diagnostics,
 }
 auto Evaluator::boolean(Diagnostics& diagnostics,
                         Sources& sources,
+                        MacroExpansions& expansions,
                         Tokens& tokens,
                         Forms& forms,
                         FormId const form,
                         std::string_view const purpose) -> ErrorOr<bool> {
     using Result = ErrorOr<bool>;
 
-    auto id_result{evaluate(diagnostics, sources, tokens, forms, form)};
+    auto id_result{evaluate(diagnostics, sources, expansions, tokens, forms, form)};
     RETURN_IF_ERROR(id_result);
     auto const id{*id_result};
     if (id.kind() != ValueKind::boolean) {
@@ -686,13 +711,14 @@ auto Evaluator::boolean(Diagnostics& diagnostics,
 
 auto Evaluator::bounded_integer(Diagnostics& diagnostics,
                                 Sources& sources,
+                                MacroExpansions& expansions,
                                 Tokens& tokens,
                                 Forms& forms,
                                 FormId const form,
                                 std::string_view const purpose) -> ErrorOr<int> {
     using Result = ErrorOr<int>;
 
-    auto n_result{integer(diagnostics, sources, tokens, forms, form, purpose)};
+    auto n_result{integer(diagnostics, sources, expansions, tokens, forms, form, purpose)};
     RETURN_IF_ERROR(n_result);
     auto const n{*n_result};
     auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
@@ -706,13 +732,14 @@ auto Evaluator::bounded_integer(Diagnostics& diagnostics,
 
 auto Evaluator::number(Diagnostics& diagnostics,
                        Sources& sources,
+                       MacroExpansions& expansions,
                        Tokens& tokens,
                        Forms& forms,
                        FormId const form,
                        std::string_view const purpose) -> ErrorOr<double> {
     using Result = ErrorOr<double>;
 
-    auto id_result{evaluate(diagnostics, sources, tokens, forms, form)};
+    auto id_result{evaluate(diagnostics, sources, expansions, tokens, forms, form)};
     RETURN_IF_ERROR(id_result);
     auto const id{*id_result};
     if (id.kind() == ValueKind::integer) {

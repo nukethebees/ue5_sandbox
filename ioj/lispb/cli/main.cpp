@@ -35,7 +35,8 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
         return err<Result>(diagnostics.add<DiagnosticKind::unknown_action>({}, action));
     }
 
-    auto const project{lispb::load_project(diagnostics, compiler.sources(), argv[1])};
+    auto const project{
+        lispb::load_project(diagnostics, compiler.sources(), compiler.expansions(), argv[1])};
     RETURN_IF_ERROR(project);
     auto const selected{project->find_module(argv[3])};
     if (!selected) {
@@ -65,7 +66,7 @@ auto main(int argc, char const* const* argv) -> int {
         return *status;
     }
     auto const& diagnostics{compiler.diagnostics()};
-    for (auto const& message : diagnostics.render(compiler.sources())) {
+    for (auto const& message : diagnostics.render(compiler.sources(), compiler.expansions())) {
         std::println(stderr, "{}: {}", format ? "lispb fmt" : "lispb", message);
     }
     if (!format && !diagnostics.span(status.error()).file.value) {

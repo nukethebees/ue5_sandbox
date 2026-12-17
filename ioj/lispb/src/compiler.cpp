@@ -149,7 +149,7 @@ static auto generate_documentation(Diagnostics& diagnostics,
 
 void Compiler::reset_compilation() {
     diagnostics_.clear();
-    sources_.clear_expansions();
+    expansions_.clear();
     strings_.reset_temporary();
     sources_.refresh();
 }
@@ -199,8 +199,9 @@ auto parse(Sources& sources,
     }
     return {};
 }
-auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectModuleId entry)
-    -> ErrorOr<EntryForms> {
+auto EntryEvaluator::evaluate(MacroExpansions& expansions,
+                              std::span<CompilationFile const> files,
+                              ProjectModuleId entry) -> ErrorOr<EntryForms> {
     using Result = ErrorOr<EntryForms>;
 
     std::vector<lispb::HandleRange> exports(project.module_count());
@@ -263,8 +264,8 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
                 body.push_back(form);
             }
         }
-        auto expand_forms_result{
-            lispb::expand_forms(diagnostics, sources, tokens, forms, evaluator, forms.range(body))};
+        auto expand_forms_result{lispb::expand_forms(
+            diagnostics, sources, expansions, tokens, forms, evaluator, forms.range(body))};
         RETURN_IF_ERROR(expand_forms_result);
         auto expanded{*expand_forms_result};
         for (auto form : forms.items(expanded)) {
@@ -309,17 +310,19 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
     }
     return ok<Result>(std::move(result));
 }
-auto EntryAnalysis::register_types(std::span<BindingId const> registry) -> DiagnosticId {
+auto EntryAnalysis::register_types(MacroExpansions& expansions, std::span<BindingId const> registry)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto binding : registry) {
         auto const& entry{schemas.evaluator.binding(binding)};
-        RETURN_IF_ERROR(
-            schemas.register_type({entry.form, entry.declaration_keyword}, manifest.types));
+        RETURN_IF_ERROR(schemas.register_type(
+            expansions, {entry.form, entry.declaration_keyword}, manifest.types));
     }
     return {};
 }
-auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> DiagnosticId {
+auto EntryAnalysis::analyze_declarations(MacroExpansions& expansions, EntryForms const& selected)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto const binding : selected.declarations) {
@@ -327,13 +330,14 @@ auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> Diagnost
         if (entry.declaration_keyword == LanguageKeyword::type) {
             if (!std::ranges::contains(selected.registry, binding)) {
                 auto analyze_type_definition_result{
-                    schemas.analyze_type_definition(entry.form, manifest.types)};
+                    schemas.analyze_type_definition(expansions, entry.form, manifest.types)};
                 RETURN_IF_ERROR(analyze_type_definition_result);
             }
             continue;
         }
 
-        auto analyze_module_result{schemas.analyze_module({entry.form, entry.declaration_keyword})};
+        auto analyze_module_result{
+            schemas.analyze_module(expansions, {entry.form, entry.declaration_keyword})};
         RETURN_IF_ERROR(analyze_module_result);
         manifest.modules.push_back(*analyze_module_result);
     }
@@ -395,6 +399,7 @@ static auto collect_artifacts(Project const& project,
 auto analyze_entry(Project const& project,
                    ProjectModuleId target,
                    Sources& sources,
+                   MacroExpansions& expansions,
                    Tokens& tokens,
                    Forms& forms,
                    Manifest& manifest,
@@ -408,12 +413,12 @@ auto analyze_entry(Project const& project,
     RETURN_IF_ERROR(parse(sources, tokens, forms, *files, diagnostics));
     Evaluator evaluator;
     EntryEvaluator evaluation{project, sources, tokens, forms, evaluator, diagnostics};
-    auto selected{evaluation.evaluate(*files, target)};
+    auto selected{evaluation.evaluate(expansions, *files, target)};
     RETURN_IF_ERROR(selected);
     EntryAnalysis analysis{{diagnostics, sources, tokens, forms, evaluator, manifest.declarations},
                            manifest};
-    RETURN_IF_ERROR(analysis.register_types(selected->registry));
-    RETURN_IF_ERROR(analysis.analyze_declarations(*selected));
+    RETURN_IF_ERROR(analysis.register_types(expansions, selected->registry));
+    RETURN_IF_ERROR(analysis.analyze_declarations(expansions, *selected));
     return resolve_types(manifest, diagnostics);
 }
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
@@ -428,7 +433,8 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RegisteredTypes registered{cpp_types, declarations};
     Manifest manifest{manifest_schema_version, TypeRegistry{registered}, declarations, {}};
 
-    auto graph{analyze_entry(project, target, sources_, tokens, forms, manifest, diagnostics_)};
+    auto graph{analyze_entry(
+        project, target, sources_, expansions_, tokens, forms, manifest, diagnostics_)};
     RETURN_IF_ERROR(graph);
 
     cpp::CppIR ir{strings_, cpp_types};

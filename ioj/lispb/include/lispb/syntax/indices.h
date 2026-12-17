@@ -7,11 +7,11 @@ namespace lispb {
 class Sources;
 class Tokens;
 class Forms;
-struct ExpansionTag;
+class MacroExpansions;
 
 using SourceFileId = Index<Sources>;
 using TokenId = Index<Tokens>;
 using FormId = Index<Forms>;
-using ExpansionId = Index<ExpansionTag>;
+using ExpansionId = Index<MacroExpansions>;
 
 }
