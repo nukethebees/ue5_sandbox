@@ -3,9 +3,9 @@
 #include <ioj/column_math.h>
 #include <ioj/diagnostics.h>
 #include <ioj/expected.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/minefield.h>
 #include <ioj/rotator_math.h>
-#include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/collision/entity_world_bounds.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
@@ -31,6 +31,11 @@ auto validate_playable_level(levels::LevelDefinition const& definition)
 
 auto validate_entity_geometry(settings::Settings const& settings)
     -> LevelSimulationValidationResult {
+    if (!collision::ValidCollisionGridSpec::valid(make_grid_spec(settings.collision_grid))) {
+        return ioj::err<LevelSimulationValidationResult>(
+            1, collision::collision_grid_spec_policy.message);
+    }
+
     LevelSimInitData preview;
     preview.player.emplace();
     apply_settings(settings, preview);
@@ -40,11 +45,6 @@ auto validate_entity_geometry(settings::Settings const& settings)
 auto validate_level_simulation_init_data(LevelSimInitData const& data)
     -> LevelSimulationValidationResult {
     LevelSimulationBuildErrors errors;
-    if (!collision::is_configured(data.collision.grid_spec)) {
-        errors.emplace_back("Collision grid requires positive dimensions and finite cell sizes");
-    } else if (!is_finite(collision::grid_half_size(data.collision.grid_spec))) {
-        errors.emplace_back("Collision grid extents must be finite");
-    }
     for (auto const type : EnumTraits<EntityType>::values) {
         auto const centre{data.collision.entity_bounds.centre(type)};
         auto const extent{data.collision.entity_bounds.half_extents(type)};

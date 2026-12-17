@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/simulation_settings.h>
 
 #include <ioj/expected.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/collision_grid.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
@@ -105,10 +106,6 @@ auto validate_settings(settings::Settings const& settings)
     cooldown(fighters.laser.fire_cooldown, "fighters.laser.fire-cooldown");
     cooldown(settings.turrets.laser.fire_cooldown, "turrets.laser.fire-cooldown");
 
-    check(collision::is_configured(make_grid_spec(settings.collision_grid)),
-          "collision-grid",
-          "Expected positive grid dimensions with a representable cell count");
-
     if (!errors.empty()) {
         return ioj::err<std::expected<void, levels::Diagnostics>>(std::move(errors));
     }
@@ -122,6 +119,8 @@ auto transform(settings::AttachmentTransform const& value) -> Transform3f {
 }
 
 void apply_settings(settings::Settings const& settings, LevelSimInitData& target) {
+    target.collision.grid_spec =
+        collision::ValidCollisionGridSpec::make(make_grid_spec(settings.collision_grid));
     target.entity_limits = settings.entity_limits;
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
@@ -145,7 +144,6 @@ void apply_settings(settings::Settings const& settings, LevelSimInitData& target
     target.fighters.fire_point_distance = geometry.fighter_fire_point_distance;
     target.turrets.fire_point_offset = settings.entity_definitions.turret.fire_point;
 
-    target.collision.grid_spec = make_grid_spec(settings.collision_grid);
     if (target.player) {
         apply_settings(settings, *target.player);
     }

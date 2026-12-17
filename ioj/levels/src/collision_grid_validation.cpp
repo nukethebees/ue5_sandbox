@@ -1,4 +1,5 @@
 #include "validation.h"
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/grid_dimensions.h>
 
 namespace ioj::levels::detail {
@@ -19,11 +20,10 @@ void validate_collision_grid(sim::OverlapResponseConfig const& grid, Diagnostics
         auto const x{levels::grid_axis_count(grid.level_size.x(), grid.cell_size.x())};
         auto const y{levels::grid_axis_count(grid.level_size.y(), grid.cell_size.y())};
         auto const z{levels::grid_axis_count(grid.level_size.z(), grid.cell_size.z())};
-        if (!levels::grid_cell_count_fits(x, y, z)) {
-            result.emplace_back(
-                DiagnosticCode::InvalidGridDimensions,
-                "level.settings.collision-grid",
-                "Collision-grid dimensions and cell count must fit in 32-bit integers");
+        if (!sim::collision::ValidCollisionGridSpec::valid({{x, y, z}, grid.cell_size})) {
+            result.emplace_back(DiagnosticCode::InvalidGridDimensions,
+                                "level.settings.collision-grid",
+                                sim::collision::collision_grid_spec_policy.message);
         }
     }
 }

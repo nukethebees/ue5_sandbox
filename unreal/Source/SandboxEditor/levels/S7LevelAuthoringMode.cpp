@@ -286,10 +286,10 @@ void US7LevelAuthoringMode::refresh_collision_preview() {
 void US7LevelAuthoringMode::apply_collision_preview(ioj::settings::Settings const& settings) {
     collision_style_ = settings.presentation.collision_visualization;
     auto const grid{ioj::sim::make_grid_spec(settings.collision_grid)};
-    if (!ioj::sim::collision::is_configured(grid)) {
+    if (!ioj::sim::collision::ValidCollisionGridSpec::valid(grid)) {
         UE_LOG(LogS7LevelAuthoring,
                Warning,
-               TEXT("Invalid S7 collision grid dimensions or cell size."));
+               TEXT("Invalid S7 collision grid dimensions, cell size or extents."));
         return;
     }
     if (collision_overlays_.grid) {

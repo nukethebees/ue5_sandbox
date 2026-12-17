@@ -274,7 +274,7 @@ void UCollisionGridVisualizationComponent::clear() {
 }
 
 auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveSceneProxy* {
-    auto const has_valid_grid{sim::collision::is_configured(grid_)};
+    auto const has_valid_grid{sim::collision::ValidCollisionGridSpec::valid(grid_)};
     if (!has_valid_grid || (!show_grid_ && !show_collision_bounds_)) {
         return nullptr;
     }
