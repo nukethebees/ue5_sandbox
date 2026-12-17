@@ -292,12 +292,8 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
             forms.token_span(tokens, form), "type reference"));
     }
     if (auto const* reference{tokens.reference_name(forms.token(name_form))}) {
-        auto logical{*reference};
-        logical.name = canonical_name(sources.strings(), logical.name);
-        if (reference->spelling == reference->name) {
-            logical.spelling = logical.name;
-        }
-        records.logical_names.emplace(record_id, logical);
+        records.logical_names.emplace(
+            record_id, ReferenceName{canonical_name(sources.strings(), reference->spelling)});
     } else if (forms.is_bare(tokens, name_form) &&
                sources.strings().view(records.name[record_id]).find_first_of(" :<>()[]*&") ==
                    std::string_view::npos) {
@@ -636,74 +632,44 @@ auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRela
 }
 
 auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle declaration)
-    -> ErrorOr<bool> {
-    using Result = ErrorOr<bool>;
-
-    auto const kind{declaration.kind()};
-    bool result{};
-    if (auto const form{owner.projections()}; form != FormId{}) {
-        auto projections_result{read_fields(
-            form, LanguageKeyword::projections, 0, nullptr, is_schema_projections_declarations)};
-        RETURN_IF_ERROR(projections_result);
-        auto const projections{std::move(*projections_result)};
-
-        for (auto const [projection, nested_head] : projections.declarations()) {
-            if (nested_head == LanguageKeyword::s7) {
-                if (kind != LanguageKeyword::record && kind != LanguageKeyword::enum_array) {
-                    return err<Result>(
-                        diagnostics.add<
-                            DiagnosticKind::s7_projection_is_not_supported_on_this_declaration>(
-                            forms.token_span(tokens, projection)));
-                }
-                auto& slot{kind == LanguageKeyword::record
-                               ? declarations.records.s7_projection[declaration]
-                               : declarations.enum_arrays.s7_projection[declaration]};
-                if (slot) {
-                    return err<Result>(
-                        diagnostics.add<DiagnosticKind::only_one_s7_projection_is_permitted>(
-                            forms.token_span(tokens, projection)));
-                }
-
-                auto fields_result{read_fields(projection,
-                                               LanguageKeyword::s7,
-                                               0,
-                                               kind == LanguageKeyword::enum_array
-                                                   ? is_schema_s7_array_properties
-                                                   : is_schema_s7_projection_properties)};
-                RETURN_IF_ERROR(fields_result);
-                auto const fields{std::move(*fields_result)};
-
-                auto& s7{slot.emplace()};
-                auto required_result{fields.required(diagnostics, P::tag)};
-                RETURN_IF_ERROR(required_result);
-                ASSIGN_OR_RETURN(
-                    s7.tag,
-                    forms.text_id(diagnostics, sources, tokens, *required_result, "S7 record tag"));
-                if (kind == LanguageKeyword::enum_array) {
-                    continue;
-                }
-
-                ASSIGN_OR_RETURN(s7.positional, boolean_or(fields, P::positional));
-                ASSIGN_OR_RETURN(s7.constructor, boolean_or(fields, P::constructor, true));
-                auto text_id_list_or_result{optional_list(fields, P::reader_includes)};
-                RETURN_IF_ERROR(text_id_list_or_result);
-                s7.reader_includes = declarations.range(std::move(*text_id_list_or_result));
-                continue;
-            }
-
-            if (result) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::only_one_cpp_projection_is_permitted>(
-                        forms.token_span(tokens, projection)));
-            }
-
-            RETURN_IF_ERROR(read_fields(projection, nested_head, 0));
-
-            result = true;
-        }
+    -> DiagnosticId {
+    using Result = DiagnosticId;
+    auto const form{owner.projections()};
+    if (form == FormId{}) {
+        return {};
     }
-
-    return ok<Result>(result);
+    auto projections{
+        read_fields(form, P::projections, 0, nullptr, is_schema_projections_declarations)};
+    RETURN_IF_ERROR(projections);
+    auto const items{projections->declarations()};
+    if (items.empty()) {
+        return {};
+    }
+    if (items.size() > 1) {
+        return diagnostics.add<DiagnosticKind::only_one_s7_projection_is_permitted>(
+            forms.token_span(tokens, items[1].form));
+    }
+    auto const array{declaration.kind() == P::enum_array};
+    auto const projection{items.front().form};
+    auto fields{
+        read_fields(projection,
+                    P::s7,
+                    0,
+                    array ? is_schema_s7_array_properties : is_schema_s7_projection_properties)};
+    RETURN_IF_ERROR(fields);
+    auto& s7{array ? declarations.enum_arrays.s7_projection[declaration].emplace()
+                   : declarations.records.s7_projection[declaration].emplace()};
+    auto tag{fields->required(diagnostics, P::tag)};
+    RETURN_IF_ERROR(tag);
+    ASSIGN_OR_RETURN(s7.tag, forms.text_id(diagnostics, sources, tokens, *tag, "S7 record tag"));
+    if (!array) {
+        ASSIGN_OR_RETURN(s7.positional, boolean_or(*fields, P::positional));
+        ASSIGN_OR_RETURN(s7.constructor, boolean_or(*fields, P::constructor, true));
+        auto includes{optional_list(*fields, P::reader_includes)};
+        RETURN_IF_ERROR(includes);
+        s7.reader_includes = declarations.range(*includes);
+    }
+    return {};
 }
 
 auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<EnumeratorId> {
@@ -739,7 +705,7 @@ auto SchemaAnalyzer::analyze_enum_array(FormId const form) -> ErrorOr<Declaratio
     auto& arrays{declarations.enum_arrays};
     auto const id{arrays.append()};
     ASSIGN_OR_RETURN(arrays.name[id], identifier(fields->positional(0), "enum-array name"));
-    ASSIGN_OR_RETURN(arrays.cpp_projection[id], analyze_projections(*fields, id));
+    RETURN_IF_ERROR(analyze_projections(*fields, id));
     auto required_result{fields->required(diagnostics, P::index)};
     RETURN_IF_ERROR(required_result);
     ASSIGN_OR_RETURN(arrays.index_type[id], analyze_type_ref(*required_result));
@@ -783,7 +749,6 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<Enumera
         declarations.range(std::move(*identifier_list_or_result));
     ASSIGN_OR_RETURN(records.count[record_id],
                      optional_string(*fields, P::count, &SchemaAnalyzer::symbol));
-    ASSIGN_OR_RETURN(records.cpp_projection[record_id], analyze_projections(*fields, record_id));
     if (auto value{fields->optional(P::bit_width)}) {
         ASSIGN_OR_RETURN(records.bit_width[record_id], width(*value, "enum bit width"));
     }
@@ -1197,7 +1162,7 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     auto& records{declarations.records};
     auto const record_id{records.append()};
     ASSIGN_OR_RETURN(records.name[record_id], identifier(fields->positional(0), "record name"));
-    ASSIGN_OR_RETURN(records.cpp_projection[record_id], analyze_projections(*fields, record_id));
+    RETURN_IF_ERROR(analyze_projections(*fields, record_id));
     auto const packed{kind == LanguageKeyword::packed_record};
     records.packed[record_id] = packed;
     auto const projected{records.s7_projection[record_id].has_value()};
@@ -1289,7 +1254,6 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
     auto& unions{declarations.tagged_unions};
     auto const id{unions.append()};
     ASSIGN_OR_RETURN(unions.name[id], identifier(fields->positional(0), "tagged union name"));
-    ASSIGN_OR_RETURN(unions.cpp_projection[id], analyze_projections(*fields, id));
     ASSIGN_OR_RETURN(unions.export_specifier[id], analyze_export_specifier(*fields));
     if (auto const bits{fields->optional(P::bits)}) {
         ASSIGN_OR_RETURN(unions.bits[id], width(*bits, "tagged union bits"));
@@ -1345,40 +1309,26 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
             std::format("{}Kind", declarations.strings().view(unions.name[id])));
         enums.values[tag] = declarations.range(values);
     }
-    if (unions.cpp_projection[id]) {
-        enums.cpp_projection[tag] = true;
-    }
     auto const tag_type{declarations.type_refs.append()};
     declarations.type_refs.name[tag_type] = declarations.strings().intern(
         std::format("@{}", declarations.strings().view(enums.name[tag])));
-    declarations.type_refs.logical_names.emplace(
-        tag_type, ReferenceName{enums.name[tag], {}, enums.name[tag]});
+    declarations.type_refs.logical_names.emplace(tag_type, ReferenceName{enums.name[tag]});
     unions.tag_type[id] = tag_type;
     unions.tag_enum[id] = tag;
     unions.cases[id] = declarations.range(cases);
     return ok<Result>(id);
 }
 
-auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, bool external)
+auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     -> ErrorOr<IntegerDomainId> {
     using Result = ErrorOr<IntegerDomainId>;
     auto const span{forms.token_span(tokens, form)};
-    auto const ctx{external ? "External integer" : "Integer scalar"};
+    auto const ctx{"Integer scalar"};
     std::optional<BitWidth> bit_width;
-    std::optional<FormId> width_form;
-    std::optional<FormId> sign;
-    if (external) {
-        ASSIGN_OR_RETURN(width_form, fields.required(diagnostics, P::bit_width));
-        ASSIGN_OR_RETURN(sign, fields.required(diagnostics, P::signed_));
-    } else {
-        width_form = fields.optional(P::bit_width);
-        sign = fields.optional(P::signed_);
-    }
+    auto const width_form{fields.optional(P::bit_width)};
+    auto const sign{fields.optional(P::signed_)};
     if (width_form) {
-        ASSIGN_OR_RETURN(
-            bit_width,
-            width(*width_form,
-                  external ? "external integer bit width" : "integer scalar bit width"));
+        ASSIGN_OR_RETURN(bit_width, width(*width_form, "integer scalar bit width"));
     }
     bool signedness{};
     if (sign) {
@@ -1536,11 +1486,10 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
     auto const record_id{records.append()};
     ASSIGN_OR_RETURN(records.name[record_id],
                      identifier(fields->positional(0), "integer scalar name"));
-    ASSIGN_OR_RETURN(records.domain[record_id], read_integer_domain(form, *fields, false));
+    ASSIGN_OR_RETURN(records.domain[record_id], read_integer_domain(form, *fields));
     ASSIGN_OR_RETURN(records.operators[record_id],
                      keywords(*fields, P::operators, is_schema_scalar_operator));
     records.relationship[record_id] = relationship;
-    ASSIGN_OR_RETURN(records.cpp_projection[record_id], analyze_projections(*fields, record_id));
     return ok<Result>(record_id);
 }
 

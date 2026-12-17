@@ -90,7 +90,7 @@ struct SchemaAnalyzer {
     auto analyze_soa(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_module_settings(Fields const& fields) -> ErrorOr<ModuleSettingsId>;
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
-    auto analyze_projections(Fields const& owner, DeclarationHandle declaration) -> ErrorOr<bool>;
+    auto analyze_projections(Fields const& owner, DeclarationHandle declaration) -> DiagnosticId;
     auto analyze_enum_array(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_enum(FormId form, LanguageKeyword head, std::vector<EnumeratorId> values = {})
         -> ErrorOr<DeclarationHandle>;
@@ -108,8 +108,7 @@ struct SchemaAnalyzer {
     auto analyze_tagged_union(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_integer_scalar(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<DeclarationHandle>;
-    auto read_integer_domain(FormId form, Fields const& fields, bool external)
-        -> ErrorOr<IntegerDomainId>;
+    auto read_integer_domain(FormId form, Fields const& fields) -> ErrorOr<IntegerDomainId>;
 };
 
 }

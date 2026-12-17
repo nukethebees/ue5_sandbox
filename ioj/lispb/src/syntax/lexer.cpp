@@ -35,15 +35,7 @@ auto recognize_reference(Strings& strings, StringId text) -> std::optional<Refer
         return std::nullopt;
     }
     auto const size{static_cast<std::uint32_t>(word.size())};
-    auto const separator{word.find('/')};
-    auto const spelling{strings.slice(text, 1, size - 1)};
-    if (separator == word.npos) {
-        return ReferenceName{spelling, {}, spelling};
-    }
-    auto const split{static_cast<std::uint32_t>(separator)};
-    return ReferenceName{spelling,
-                         strings.slice(text, 1, split - 1),
-                         strings.slice(text, split + 1, size - split - 1)};
+    return ReferenceName{strings.slice(text, 1, size - 1)};
 }
 auto classify_word(std::string_view text) -> WordClassification {
     auto const keyword{try_parse_serialized_language_keyword(text)};

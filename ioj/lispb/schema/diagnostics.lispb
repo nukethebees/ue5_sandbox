@@ -48,7 +48,6 @@
       "import requires a direct manifest dependency")
     (diagnostic diagnostic_no_arguments cannot_export_an_unbound_name
       "cannot export an unbound name")
-    (diagnostic diagnostic_no_arguments duplicate_registry_type "duplicate registry type")
     (diagnostic diagnostic_no_arguments enum_string_table_exceeds_uint32_t_offsets
       "Enum string table exceeds uint32_t offsets")
     (diagnostic diagnostic_no_arguments clang_format_failed_for_generated_output
@@ -86,12 +85,8 @@
       "Table column may have only one relationship")
     (diagnostic diagnostic_no_arguments only_one_projections_form_is_permitted
       "only one projections form is permitted")
-    (diagnostic diagnostic_no_arguments s7_projection_is_not_supported_on_this_declaration
-      "S7 projection is not supported on this declaration")
     (diagnostic diagnostic_no_arguments only_one_s7_projection_is_permitted
       "only one S7 projection is permitted")
-    (diagnostic diagnostic_no_arguments only_one_cpp_projection_is_permitted
-      "only one C++ projection is permitted")
     (diagnostic diagnostic_no_arguments enum_description_must_fit_on_one_comment_line
       "enum description must fit on one comment line")
     (diagnostic diagnostic_no_arguments
@@ -143,8 +138,6 @@
     (diagnostic diagnostic_no_arguments only_one_type_s7_form_is_permitted
       "only one type s7 form is permitted")
     (diagnostic diagnostic_no_arguments type_s7_requires_default "type s7 requires :default")
-    (diagnostic diagnostic_no_arguments type_may_have_only_one_scalar_description
-      "type may have only one scalar description")
     (diagnostic diagnostic_no_arguments lispb_format_requires_one_format_form
       ".lispb-format requires one format form")
     (diagnostic diagnostic_no_arguments expected_a_positive_integer "expected a positive integer")
@@ -304,22 +297,18 @@
       "Record '{}' positional constructor must require every field")
     (diagnostic diagnostic_string expected_pointer_or_reference_got
       "expected 'pointer' or 'reference'; got '{}'")
-    (diagnostic diagnostic_string unknown_module_declaration "unknown module declaration '{}'")
     (diagnostic diagnostic_string table_column_path_requires_a_nested_column
       "Table column path requires a nested column: {}")
     (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
     (diagnostic diagnostic_string missing_or_unsupported_input "missing or unsupported input: {}")
-    (diagnostic diagnostic_string duplicate_module_name "Duplicate module name: {}")
+    (diagnostic diagnostic_string invalid_cpp_export "Invalid C++ export '{}'")
+    (diagnostic diagnostic_string duplicate_cpp_export "Duplicate C++ export for '{}'")
     (diagnostic diagnostic_string duplicate_declaration_name "Duplicate declaration name: {}")
-    (diagnostic diagnostic_string external_scalar_registration_matches_a_lispb_declaration
-      "External scalar registration '@{}' matches a LispB declaration")
     (diagnostic diagnostic_string unknown_logical_type_reference
       "Unknown logical type reference: {}")
     (diagnostic diagnostic_string cyclic_nested_soa "Cyclic nested SOA: {}")
     (diagnostic diagnostic_string illegal_by_value_aggregate_cycle
       "Illegal by-value aggregate cycle: {}")
-    (diagnostic diagnostic_string ambiguous_logical_and_registered_type
-      "Ambiguous logical and registered type: {}")
     (diagnostic diagnostic_string conflicting_scalar_descriptions_for_cpp_type
       "Conflicting scalar descriptions for C++ type '{}'")
     (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
@@ -555,8 +544,6 @@
     (diagnostic diagnostic_string_string soa_has_no_column "SOA '{}' has no column '{}'")
     (diagnostic diagnostic_string_string cannot_open "cannot open {} ({})")
     (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
-    (diagnostic diagnostic_string_string ambiguous_registered_type
-      "Registered type '@{}' ambiguously matches multiple declarations of '{}'")
     (diagnostic diagnostic_string_string missing_cpp_owner
       "Logical layout schema '{}' has no C++ owner for {}")
     (diagnostic diagnostic_string_string
@@ -626,8 +613,8 @@
       "Output '{}' claimed by '{}' conflicts with '{}'")
     (diagnostic diagnostic_string_string_string record_has_constructor_argument
       "Record '{}' has {} constructor argument '{}'")
-    (diagnostic diagnostic_string_string_string missing_registered_s7_default
-      "Record '{}' field '{}' has no registered S7 default for '{}'")
+    (diagnostic diagnostic_string_string_string missing_s7_default
+      "Record '{}' field '{}' has no S7 default for '{}'")
 
     (diagnostic diagnostic_string_string_uint64
       enum_array_enum_value_must_have_the_zero_based_contiguous
