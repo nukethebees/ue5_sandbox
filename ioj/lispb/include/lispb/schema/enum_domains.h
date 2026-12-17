@@ -52,6 +52,4 @@ struct EnumDomains {
     std::vector<std::optional<SignedMagnitude>> codes_;
 };
 
-auto analyze_enum_domains(lispb::Manifest const& manifest) -> EnumDomains;
-
 }

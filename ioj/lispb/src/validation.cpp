@@ -440,13 +440,7 @@ class Validator {
 
         RETURN_IF_ERROR(require_value(text(modules.name[settings]), "Module name"));
 
-        auto emits_cpp{module_.kind() != LanguageKeyword::schema_module};
-        if (!emits_cpp) {
-            for (auto const declaration : declarations_.expanded_declarations(module_)) {
-                emits_cpp = emits_cpp || !generated_cpp_names(declarations_, declaration).empty();
-            }
-        }
-        if (emits_cpp && text(modules.header[settings]).empty()) {
+        if (graph_.emits_cpp(module_) && text(modules.header[settings]).empty()) {
             return diagnostics_.add<DiagnosticKind::module_header_must_not_be_empty>(
                 {}, text(modules.name[settings]));
         }
@@ -1495,18 +1489,14 @@ class Validator {
         auto const& settings{declarations_.module_settings_store};
 
         std::vector<lispb::DeclarationHandle> schemas;
-        std::set<lispb::StringId> names;
+
         std::set<lispb::StringId> local_generated_names;
         auto const settings_row{modules.settings[module]};
         auto const namespace_name{settings.namespace_name[settings_row]};
         auto const prefix{namespace_name ? text(*namespace_name) + "::" : std::string{}};
-        for (auto const declaration : declarations_.expanded_declarations(module)) {
+        for (auto const declaration : graph_.expanded(module)) {
             auto const name{declaration_name(declarations_, declaration)};
-            if (!names.insert(name).second) {
-                return diagnostics_.add<DiagnosticKind::duplicate_declaration_name_in_module>(
-                    {}, text(settings.name[modules.settings[module]]), text(name));
-            }
-            for (auto const generated_name : generated_cpp_names(declarations_, declaration)) {
+            for (auto const generated_name : graph_.generated_names(declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
                 auto const helper{declaration.kind() != LanguageKeyword::table &&
@@ -1600,7 +1590,7 @@ class Validator {
             return diagnostics_.add<DiagnosticKind::unsupported_manifest_schema_version_expected>(
                 {}, manifest_.schema_version, manifest_schema_version);
         }
-        std::set<lispb::StringId> module_names;
+
         std::set<std::string> output_paths;
         std::map<std::string, DeclarationHandle> generated_names;
         auto const& cpp_types{manifest_.types.cpp_types};
@@ -1625,10 +1615,6 @@ class Validator {
                                        : settings_modules.settings[module]};
             RETURN_IF_ERROR(validate_settings(settings_id));
 
-            if (!module_names.insert(settings.name[settings_id]).second) {
-                return diagnostics_.add<DiagnosticKind::duplicate_module_name>(
-                    {}, text(settings.name[settings_id]));
-            }
             for (auto const& path :
                  {std::optional{settings.header[settings_id]}, settings.source[settings_id]}) {
                 if (path.has_value() && path->value != 0 &&

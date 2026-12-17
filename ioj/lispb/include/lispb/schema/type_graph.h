@@ -26,6 +26,7 @@
 #include <map>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <span>
 #include <vector>
 
@@ -50,6 +51,15 @@ class TypeGraph {
     TypeGraph() = default;
     TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cpp_types);
 
+    auto expanded(ModuleHandle module) const -> std::span<DeclarationHandle const> {
+        return expanded_.at(module);
+    }
+    auto generated_names(DeclarationHandle declaration) const -> std::span<StringId const> {
+        return generated_names_.at(declaration);
+    }
+    auto emits_cpp(ModuleHandle module) const -> bool {
+        return module.kind() != LanguageKeyword::schema_module || emitting_.contains(module);
+    }
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
     auto dependency_type(StringId name) const -> cpp::CppTypeId {
@@ -142,6 +152,9 @@ class TypeGraph {
     std::vector<lispb::TypeReferenceCategory> use_categories_;
     std::vector<ResolvedOccurrenceId> use_targets_;
     std::vector<lispb::TypeReferenceKind> use_kinds_;
+    std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_;
+    std::map<DeclarationHandle, std::vector<StringId>> generated_names_;
+    std::set<ModuleHandle> emitting_;
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
     std::map<StringId, cpp::CppTypeId> dependency_types_;
     std::map<StringId, TypeId> registered_types_;

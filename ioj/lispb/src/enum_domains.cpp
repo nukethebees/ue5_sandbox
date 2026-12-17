@@ -158,20 +158,4 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
     return id;
 }
 
-auto analyze_enum_domains(lispb::Manifest const& manifest) -> EnumDomains {
-    EnumDomains domains{manifest.declarations};
-    auto const& store{manifest.declarations};
-    for (auto const module : manifest.modules) {
-        if (module.kind() != lispb::LanguageKeyword::schema_module) {
-            continue;
-        }
-        for (auto const declaration : store.expanded_declarations(module)) {
-            if (declaration.kind() == lispb::LanguageKeyword::enum_) {
-                domains.append(declaration);
-            }
-        }
-    }
-    return domains;
-}
-
 }

@@ -150,9 +150,9 @@ class TypeGraphBuilder {
     auto build() -> ErrorOr<TypeGraph> {
         using Result = ErrorOr<TypeGraph>;
 
+        graph_.enum_domains_ = EnumDomains{store_};
         RETURN_IF_ERROR(declare_types());
 
-        graph_.enum_domains_ = analyze_enum_domains(manifest_);
         RETURN_IF_ERROR(bind_registered_types());
 
         RETURN_IF_ERROR(resolve_type_uses());
@@ -251,8 +251,9 @@ class TypeGraphBuilder {
                 continue;
             }
             auto const module{module_id};
+            graph_.expanded_[module] = store_.expanded_declarations(module);
             std::set<StringId> names;
-            for (auto const source : store_.expanded_declarations(module)) {
+            for (auto const source : graph_.expanded(module)) {
                 auto const name{lispb::declaration_name(store_, source)};
                 if (!names.insert(name).second) {
                     return diagnostics_.add<DiagnosticKind::duplicate_declaration_name>({},
@@ -281,22 +282,17 @@ class TypeGraphBuilder {
                 auto const definition{TypeDefinitionId{
                     (static_cast<std::uint32_t>(kind) << TypeDefinitionId::kind_shift) |
                     TypeDefinitionId::index_mask}};
-                auto const has_physical_name{[&] {
-                    switch (source.kind()) {
-                        case lispb::LanguageKeyword::record:
-                            return store_.records.cpp_projection[source] != 0;
-                        case lispb::LanguageKeyword::tagged_union:
-                            return store_.tagged_unions.cpp_projection[source] != 0;
-                        case lispb::LanguageKeyword::enum_:
-                            return store_.enums.cpp_projection[source] != 0;
-                        case lispb::LanguageKeyword::enum_array:
-                            return store_.enum_arrays.cpp_projection[source] != 0;
-                        case lispb::LanguageKeyword::integer_scalar:
-                            return store_.integer_scalars.cpp_projection[source] != 0;
-                        default:
-                            return true;
-                    }
-                }()};
+                auto const& generated{
+                    graph_.generated_names_
+                        .emplace(source, lispb::generated_cpp_names(store_, source))
+                        .first->second};
+                auto const has_physical_name{!generated.empty()};
+                if (has_physical_name) {
+                    graph_.emitting_.insert(module);
+                }
+                if (source.kind() == LanguageKeyword::enum_) {
+                    graph_.enum_domains_.append(source);
+                }
                 declare(module_id, source, name, definition, has_physical_name);
             }
         }
@@ -510,7 +506,7 @@ class TypeGraphBuilder {
         for (auto const module_id : manifest_.modules) {
             if (module_id.kind() == lispb::LanguageKeyword::schema_module) {
                 auto const module{module_id};
-                for (auto const declaration : store_.expanded_declarations(module)) {
+                for (auto const declaration : graph_.expanded(module)) {
                     auto bind_use = [&](lispb::TypeReferenceRole const& role,
                                         lispb::TypeRefId const reference,
                                         lispb::TypeReferenceKind const kind) -> DiagnosticId {

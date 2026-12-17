@@ -60,7 +60,7 @@ auto has_checks(S7FieldOptions const& rule) -> bool {
 
 auto module_has_reader(LoweringContext const& ctx, ModuleHandle module) -> bool {
     auto const& records{ctx.declarations.records};
-    for (auto const record : ctx.declarations.expanded_declarations(module)) {
+    for (auto const record : ctx.semantic.expanded(module)) {
         if (record.kind() != LanguageKeyword::record || !records.s7_projection[record]) {
             continue;
         }

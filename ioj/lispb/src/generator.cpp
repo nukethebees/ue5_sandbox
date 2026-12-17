@@ -327,7 +327,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
                 return ok<Result>(std::vector<ModuleId>{});
             }
             auto const settings{store.normal_modules.settings[index]};
-            auto const decls{store.expanded_declarations(module)};
+            auto const decls{graph.expanded(module)};
             std::vector<detail::DeclarationEmission> emissions;
             emissions.reserve(decls.size() + 1);
             emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
