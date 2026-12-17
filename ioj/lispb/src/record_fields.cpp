@@ -1,9 +1,9 @@
 #include <lispb/schema/record_fields.h>
 
 #include <ioj/ascii.h>
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -49,7 +49,7 @@ auto record_fields(Diagnostics& diagnostics,
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics
                     .add<DiagnosticKind::
                              record_field_inline_members_requires_a_single_packed_record_value>(
@@ -63,10 +63,10 @@ auto record_fields(Diagnostics& diagnostics,
     }
     std::ranges::sort(names);
     if (auto const duplicate{std::ranges::adjacent_find(names)}; duplicate != names.end()) {
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
+        return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
             {}, record_name, graph.strings().view(*duplicate)));
     }
-    return ioj::ok<Result>(std::move(result));
+    return ok<Result>(std::move(result));
 }
 
 auto resolve_record_arguments(Diagnostics& diagnostics,
@@ -87,12 +87,11 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
         auto const found{std::ranges::find(
             fields, argument, [&](auto path) { return members.name[path.member]; })};
         if (found == fields.end() || members.s7[found->member].flags.exclude()) {
-            return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                    {},
-                    name,
-                    found == fields.end() ? "unknown" : "excluded",
-                    graph.strings().view(argument)));
+            return err<Result>(diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
+                {},
+                name,
+                found == fields.end() ? "unknown" : "excluded",
+                graph.strings().view(argument)));
         }
     }
 
@@ -140,12 +139,11 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
             }
             if (value.kind == InitializerKind::type_default ||
                 value.kind == InitializerKind::absent) {
-                return ioj::err<Result>(
-                    diagnostics.add<DiagnosticKind::missing_registered_s7_default>(
-                        {},
-                        name,
-                        graph.strings().view(field),
-                        graph.strings().view(store.type_refs.name[reference])));
+                return err<Result>(diagnostics.add<DiagnosticKind::missing_registered_s7_default>(
+                    {},
+                    name,
+                    graph.strings().view(field),
+                    graph.strings().view(store.type_refs.name[reference])));
             }
         }
 
@@ -154,13 +152,13 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
                                 : policy.mode == ConstructorMode::all ||
                                       std::ranges::contains(arguments, field)};
         if (!required && positional) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics
                     .add<DiagnosticKind::record_positional_constructor_must_require_every_field>(
                         {}, name));
         }
         if (!required && value.kind == InitializerKind::absent) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
                     {}, name, graph.strings().view(field)));
         }
@@ -174,7 +172,7 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
         return err<Result>(
             diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, *duplicate));
     }
-    return ioj::ok<Result>(std::move(result));
+    return ok<Result>(std::move(result));
 }
 
 auto record_group_fields(Diagnostics& diagnostics,
@@ -191,17 +189,16 @@ auto record_group_fields(Diagnostics& diagnostics,
             return store.child_occurrences.name[path.member];
         })};
         if (found == fields.end()) {
-            return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
-                    {}, group_name, graph.strings().view(name)));
+            return err<Result>(diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
+                {}, group_name, graph.strings().view(name)));
         }
         if (std::ranges::contains(result, found->member, &RecordFieldPath::member)) {
-            return ioj::err<Result>(diagnostics.add<DiagnosticKind::record_group_repeats_field>(
+            return err<Result>(diagnostics.add<DiagnosticKind::record_group_repeats_field>(
                 {}, group_name, graph.strings().view(name)));
         }
         result.push_back({*found, {}, {}});
     }
-    return ioj::ok<Result>(std::move(result));
+    return ok<Result>(std::move(result));
 }
 
 }

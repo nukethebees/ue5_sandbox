@@ -1,8 +1,7 @@
 #include <lispb/syntax/forms.h>
 
-#include <ioj/expected.h>
-
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/handle_range.h>
@@ -155,14 +154,12 @@ auto Forms::keyword(Diagnostics& diagnostics,
     using Result = ErrorOr<LanguageKeyword>;
 
     auto spelling_result{text(diagnostics, sources, tokens, id, purpose)};
-    if (!spelling_result) {
-        return ioj::err<Result>(spelling_result.error());
-    }
+    RETURN_IF_ERROR(spelling_result);
     auto const spelling{*spelling_result};
     if (auto const value{tokens.keyword(token(id))}; value && allowed(*value)) {
-        return ioj::ok<Result>(*value);
+        return ok<Result>(*value);
     }
-    return ioj::err<Result>(diagnostics.add<DiagnosticKind::unknown_keyword>(
+    return err<Result>(diagnostics.add<DiagnosticKind::unknown_keyword>(
         token_span(tokens, id), purpose, spelling));
 }
 
@@ -188,7 +185,7 @@ auto Forms::text_id(Diagnostics& diagnostics,
     auto const id{token(form)};
     auto const kind{tokens.kind(id)};
     if (kind != TokenKind::symbol && kind != TokenKind::string) {
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
+        return err<Result>(diagnostics.add<DiagnosticKind::must_be_text_or_a_symbol>(
             token_span(tokens, form), purpose));
     }
     return ok<Result>(tokens.text_id(id));
@@ -202,18 +199,16 @@ auto Forms::identifier(Diagnostics& diagnostics,
     using Result = ErrorOr<StringId>;
 
     auto value_result{text_id(diagnostics, sources, tokens, form, purpose)};
-    if (!value_result) {
-        return ioj::err<Result>(value_result.error());
-    }
+    RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
     if (is_bare(tokens, form)) {
-        return ioj::ok<Result>(value);
+        return ok<Result>(value);
     }
     if (tokens.spelling(token(form)).generated_name()) {
-        return ioj::err<Result>(
+        return err<Result>(
             diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(token_span(tokens, form)));
     }
-    return ioj::ok<Result>(sources.strings().intern(value));
+    return ok<Result>(sources.strings().intern(value));
 }
 
 }

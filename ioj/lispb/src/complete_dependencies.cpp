@@ -1,6 +1,7 @@
 #include <lispb/complete_dependencies.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
@@ -116,9 +117,13 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
 auto validate_complete_definition_cycles(Diagnostics& diagnostics,
                                          schema::TypeGraph const& graph,
                                          CompleteDependencies const& dependencies) -> DiagnosticId {
+    using Result = DiagnosticId;
+
     std::vector<bool> visited(graph.types().size());
     std::vector<schema::TypeId> active;
     auto visit = [&](auto&& self, schema::TypeId type) -> DiagnosticId {
+        using Result = DiagnosticId;
+
         if (visited[type.value]) {
             return {};
         }
@@ -134,9 +139,7 @@ auto validate_complete_definition_cycles(Diagnostics& diagnostics,
         }
         active.push_back(type);
         for (auto const dependency : dependencies.of(type)) {
-            if (auto error{self(self, dependency)}; error.value) {
-                return error;
-            }
+            RETURN_IF_ERROR(self(self, dependency));
         }
         active.pop_back();
         visited[type.value] = true;
@@ -144,9 +147,7 @@ auto validate_complete_definition_cycles(Diagnostics& diagnostics,
     };
     auto const count{static_cast<std::uint32_t>(graph.types().size())};
     for (std::uint32_t index{}; index < count; ++index) {
-        if (auto error{visit(visit, schema::TypeId{index})}; error.value) {
-            return error;
-        }
+        RETURN_IF_ERROR(visit(visit, schema::TypeId{index}));
     }
     return {};
 }

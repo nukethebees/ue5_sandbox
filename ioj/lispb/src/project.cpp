@@ -1,8 +1,7 @@
 #include <lispb/project.h>
 
-#include <ioj/expected.h>
-
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/project_module_id.h>
 #include <lispb/strings.h>
@@ -51,11 +50,11 @@ auto Project::append(Diagnostics& diagnostics,
 
     ProjectModuleId id{static_cast<std::uint32_t>(modules_.num())};
     if (names_.contains(name)) {
-        return ioj::err<Result>(
+        return err<Result>(
             diagnostics.add<DiagnosticKind::duplicate_module>(location, strings_->view(name)));
     }
     if (std::ranges::contains(source_paths_, source)) {
-        return ioj::err<Result>(
+        return err<Result>(
             diagnostics.add<DiagnosticKind::duplicate_module_file>(location, source.string()));
     }
     auto const range{lispb::HandleRange{static_cast<std::uint32_t>(import_names_.size()),
@@ -64,9 +63,11 @@ auto Project::append(Diagnostics& diagnostics,
     names_.emplace(name, id);
     import_names_.append_range(imports);
     source_paths_.push_back(std::move(source));
-    return ioj::ok<Result>(id);
+    return ok<Result>(id);
 }
 auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> DiagnosticId {
+    using Result = DiagnosticId;
+
     auto const modules{modules_.view().resolve()};
     auto const count{modules.num()};
     for (std::uint32_t i{}; i < count; ++i) {
@@ -84,10 +85,7 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
     std::vector<ProjectModuleId> active;
     std::vector<ProjectModuleId> ordered;
     for (std::uint32_t index{}; index < count; ++index) {
-        if (auto error{visit(diagnostics, location, ProjectModuleId{index}, active, ordered)};
-            error.value) {
-            return error;
-        }
+        RETURN_IF_ERROR(visit(diagnostics, location, ProjectModuleId{index}, active, ordered));
     }
     return {};
 }
@@ -96,6 +94,8 @@ auto Project::visit(Diagnostics& diagnostics,
                     ProjectModuleId id,
                     std::vector<ProjectModuleId>& active,
                     std::vector<ProjectModuleId>& ordered) const -> DiagnosticId {
+    using Result = DiagnosticId;
+
     if (std::ranges::contains(ordered, id)) {
         return {};
     }
@@ -108,9 +108,7 @@ auto Project::visit(Diagnostics& diagnostics,
     }
     active.push_back(id);
     for (auto dependency : imports(id)) {
-        if (auto error{visit(diagnostics, location, dependency, active, ordered)}; error.value) {
-            return error;
-        }
+        RETURN_IF_ERROR(visit(diagnostics, location, dependency, active, ordered));
     }
     active.pop_back();
     ordered.push_back(id);
@@ -122,10 +120,8 @@ auto Project::closure(Diagnostics& diagnostics, ProjectModuleId entry) const
 
     std::vector<ProjectModuleId> active;
     std::vector<ProjectModuleId> ordered;
-    if (auto error{visit(diagnostics, {}, entry, active, ordered)}; error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
+    RETURN_IF_ERROR(visit(diagnostics, {}, entry, active, ordered));
 
-    return ioj::ok<Result>(std::move(ordered));
+    return ok<Result>(std::move(ordered));
 }
 }

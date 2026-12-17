@@ -1,9 +1,9 @@
 #include <lispb/syntax/sources.h>
 
 #include "../read_contents.h"
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
@@ -69,7 +69,7 @@ auto Sources::load(Diagnostics& diagnostics,
     std::error_code error;
     auto const absolute{std::filesystem::absolute(path, error).lexically_normal()};
     if (error) {
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+        return err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
             {}, path.string(), error.message()));
     }
     auto const path_text{absolute.generic_string()};
@@ -77,28 +77,26 @@ auto Sources::load(Diagnostics& diagnostics,
     auto const key{strings_->intern_retained(path_text)};
     auto const found{loaded_files_.find(key)};
     if (found != loaded_files_.end() && states_[found->second.value] != SourceFileState::stale) {
-        return ioj::ok<Result>(found->second);
+        return ok<Result>(found->second);
     }
 
     std::ifstream input{absolute, std::ios::binary};
     if (!input) {
         auto const open_error{errno};
         auto const file{add(displayed, {})};
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_open_lispb_source>(
+        return err<Result>(diagnostics.add<DiagnosticKind::cannot_open_lispb_source>(
             {.file = file}, path_text, std::generic_category().message(open_error)));
     }
     auto contents{read_contents(diagnostics, input, absolute)};
-    if (!contents) {
-        return ioj::err<Result>(contents.error());
-    }
+    RETURN_IF_ERROR(contents);
     auto const& text{*contents};
     if (found != loaded_files_.end() && this->text(found->second) == text) {
         states_[found->second.value] = SourceFileState::current;
-        return ioj::ok<Result>(found->second);
+        return ok<Result>(found->second);
     }
     auto const file{add(displayed, text)};
     loaded_files_.insert_or_assign(key, file);
-    return ioj::ok<Result>(file);
+    return ok<Result>(file);
 }
 
 auto Sources::text(SourceFileId const file) const -> std::string_view {
@@ -112,14 +110,14 @@ auto Sources::overlay(Diagnostics& diagnostics,
     std::error_code ec;
     auto const absolute{std::filesystem::absolute(path, ec).lexically_normal().generic_string()};
     if (ec) {
-        return ioj::err<Result>(
+        return err<Result>(
             diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, path.string(), ec.message()));
     }
     auto const file{add(absolute, text)};
     auto const key{strings_->find(absolute)};
     states_[file.value] = SourceFileState::overlay;
     loaded_files_.insert_or_assign(key, file);
-    return ioj::ok<Result>(file);
+    return ok<Result>(file);
 }
 
 auto Sources::path_id(SourceFileId const file) const -> lispb::StringId {

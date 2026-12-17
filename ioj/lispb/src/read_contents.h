@@ -1,7 +1,7 @@
 #pragma once
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 
 #include <array>
 #include <cerrno>
@@ -26,11 +26,11 @@ inline auto read_contents(Diagnostics& diagnostics,
         if (input.bad() || (input.fail() && !input.eof())) {
             auto const error{read_error ? std::error_code{read_error, std::generic_category()}
                                         : std::make_error_code(std::errc::io_error)};
-            return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_read_file>(
+            return err<Result>(diagnostics.add<DiagnosticKind::cannot_read_file>(
                 {}, path.string(), error.message()));
         }
         if (input.eof()) {
-            return ioj::ok<Result>(std::move(text));
+            return ok<Result>(std::move(text));
         }
     }
 }

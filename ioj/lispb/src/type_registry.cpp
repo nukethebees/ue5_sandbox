@@ -1,9 +1,8 @@
 #include <lispb/schema/declarations/type_registry.h>
 
-#include <ioj/expected.h>
-
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/strings.h>
@@ -74,13 +73,13 @@ auto external_scalar_schema(Diagnostics& diagnostics,
             continue;
         }
         if (result && *result != types.registered.semantics[row]) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
                     {}, spelling));
         }
         result = types.registered.semantics[row];
     }
-    return ioj::ok<Result>(result);
+    return ok<Result>(result);
 }
 
 } // namespace lispb

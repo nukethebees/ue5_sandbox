@@ -2,12 +2,12 @@
 
 #include "packed_value_internal.h"
 #include "validation.h"
-#include <ioj/expected.h>
 
 #include <lispb/complete_dependencies.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema.h>
@@ -155,59 +155,37 @@ class TypeGraphBuilder {
     auto build() -> ErrorOr<TypeGraph> {
         using Result = ErrorOr<TypeGraph>;
 
-        if (auto error{declare_types()}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(declare_types());
 
         graph_.enum_domains_ = analyze_enum_domains(manifest_);
-        if (auto error{bind_registered_types()}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(bind_registered_types());
 
-        if (auto error{resolve_type_uses()}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(resolve_type_uses());
 
-        if (auto error{lispb::detail::validate_integer_domains(diagnostics_, manifest_, graph_)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(lispb::detail::validate_integer_domains(diagnostics_, manifest_, graph_));
 
-        if (auto error{resolve_definitions(true)}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(resolve_definitions(true));
 
-        if (auto error{validate_nested_soa_types()}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(validate_nested_soa_types());
 
         auto bodies{lispb::detail::validate_manifest(diagnostics_, manifest_, graph_)};
         RETURN_IF_ERROR(bodies);
         graph_.bodies_ = std::move(*bodies);
 
-        if (auto error{resolve_definitions(false)}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(resolve_definitions(false));
 
-        if (auto error{validate_aggregate_cycles()}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(validate_aggregate_cycles());
 
         auto resolve_bit_layouts_result{resolve_bit_layouts(diagnostics_, graph_)};
-        if (!resolve_bit_layouts_result) {
-            return ioj::err<Result>(resolve_bit_layouts_result.error());
-        }
+        RETURN_IF_ERROR(resolve_bit_layouts_result);
         graph_.bit_layouts_ = std::move(*resolve_bit_layouts_result);
         RETURN_IF_ERROR(resolve_packed_accessors());
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
-        if (auto error{lispb::detail::validate_complete_definition_cycles(
-                diagnostics_, graph_, graph_.complete_dependencies_)};
-            error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(lispb::detail::validate_complete_definition_cycles(
+            diagnostics_, graph_, graph_.complete_dependencies_));
 
-        return ioj::ok<Result>(std::move(graph_));
+        return ok<Result>(std::move(graph_));
     }
   private:
     auto str(StringId const id) const -> std::string {
@@ -411,13 +389,11 @@ class TypeGraphBuilder {
         using Result = ErrorOr<TypeId>;
 
         if (auto const found{raw_external_types_.find(name)}; found != raw_external_types_.end()) {
-            return ioj::ok<Result>(found->second);
+            return ok<Result>(found->second);
         }
         auto external_scalar_schema_result{
             lispb::external_scalar_schema(diagnostics_, manifest_.types, str(name))};
-        if (!external_scalar_schema_result) {
-            return ioj::err<Result>(external_scalar_schema_result.error());
-        }
+        RETURN_IF_ERROR(external_scalar_schema_result);
         auto const metadata{*external_scalar_schema_result};
         // Keep occurrence qualifiers and emission dependencies on the resolved use.
         auto const spelling{lispb::native_spelling(str(name))};
@@ -425,7 +401,7 @@ class TypeGraphBuilder {
                                text(spelling),
                                external_type(metadata.value_or(lispb::ExternalScalarId{})))};
         raw_external_types_.emplace(name, id);
-        return ioj::ok<Result>(id);
+        return ok<Result>(id);
     }
 
     auto add_occurrence(TypeId const type,
@@ -448,13 +424,11 @@ class TypeGraphBuilder {
 
         TypeGraph::ModuleTypeReference const key{module, reference_id};
         if (graph_.bindings_.contains(key)) {
-            return ioj::ok<Result>(graph_.resolved(module, reference_id));
+            return ok<Result>(graph_.resolved(module, reference_id));
         }
         auto const reference{reference_id};
         auto found_result{graph_.find_reference(diagnostics_, reference_id, module)};
-        if (!found_result) {
-            return ioj::err<Result>(found_result.error());
-        }
+        RETURN_IF_ERROR(found_result);
         auto const found{*found_result};
         lispb::ResolvedCppTypeUse resolved;
         TypeId semantic_type;
@@ -475,9 +449,7 @@ class TypeGraphBuilder {
                 if (logical && manifest_.types.find(logical->spelling)) {
                     auto resolve_type_use_result{
                         lispb::resolve_type_use(diagnostics_, reference, manifest_.types)};
-                    if (!resolve_type_use_result) {
-                        return ioj::err<Result>(resolve_type_use_result.error());
-                    }
+                    RETURN_IF_ERROR(resolve_type_use_result);
                     base = resolve_type_use_result->cpp_type;
                 } else {
                     std::string suffix;
@@ -496,25 +468,20 @@ class TypeGraphBuilder {
             }
         } else {
             if (store_.type_refs.logical(reference)) {
-                return ioj::err<Result>(
-                    diagnostics_.add<DiagnosticKind::unknown_logical_type_reference>(
-                        {}, str(store_.type_refs.name[reference])));
+                return err<Result>(diagnostics_.add<DiagnosticKind::unknown_logical_type_reference>(
+                    {}, str(store_.type_refs.name[reference])));
             }
             auto resolve_type_use_result2{
                 lispb::resolve_type_use(diagnostics_, reference, manifest_.types)};
-            if (!resolve_type_use_result2) {
-                return ioj::err<Result>(resolve_type_use_result2.error());
-            }
+            RETURN_IF_ERROR(resolve_type_use_result2);
             resolved = *resolve_type_use_result2;
             auto raw_external_result{raw_external(store_.type_refs.name[reference])};
-            if (!raw_external_result) {
-                return ioj::err<Result>(raw_external_result.error());
-            }
+            RETURN_IF_ERROR(raw_external_result);
             semantic_type = *raw_external_result;
         }
         auto const result{add_occurrence(semantic_type, resolved.cpp_type, resolved.physical)};
         graph_.bindings_.emplace(key, result);
-        return ioj::ok<Result>(result);
+        return ok<Result>(result);
     }
 
     auto resolve_ref(lispb::TypeRefId const reference, lispb::ModuleHandle const module) const
@@ -532,10 +499,10 @@ class TypeGraphBuilder {
 
         auto const node{graph_.occurrences().type[graph_.occurrences().index(target)]};
         if (graph_.origin(node) != TypeOrigin::declaration) {
-            return ioj::ok<Result>(target);
+            return ok<Result>(target);
         }
         if (store_.strings().view(graph_.cpp_spelling(node)).empty()) {
-            return ioj::err<Result>(diagnostics_.add<DiagnosticKind::missing_cpp_owner>(
+            return err<Result>(diagnostics_.add<DiagnosticKind::missing_cpp_owner>(
                 {},
                 str(graph_.name(node)),
                 lispb::type_reference_role_text(store_.strings(), location)));
@@ -545,7 +512,7 @@ class TypeGraphBuilder {
         if (graph_.module(node) == module || registered_reference ||
             (record_signature &&
              uses_cross_module_signature_forward_declaration(target, kind, graph_))) {
-            return ioj::ok<Result>(target);
+            return ok<Result>(target);
         }
         auto& types{manifest_.types.cpp_types};
         auto const existing{
@@ -561,10 +528,10 @@ class TypeGraphBuilder {
             types.with_dependencies(graph_.occurrences().cpp_type[row], dependencies)};
         if (!preserve_existing) {
             graph_.occurrences_.cpp_type[row] = cpp_type;
-            return ioj::ok<Result>(target);
+            return ok<Result>(target);
         }
         if (cpp_type == graph_.occurrences().cpp_type[row]) {
-            return ioj::ok<Result>(target);
+            return ok<Result>(target);
         }
         auto& occurrences{graph_.occurrences_};
         auto const occurrence{occurrences.append()};
@@ -574,7 +541,7 @@ class TypeGraphBuilder {
         occurrences.physical_form[new_row] = occurrences.physical_form[row];
         occurrences.object_spelling[new_row] = occurrences.object_spelling[row];
         occurrences.physical_flags[new_row] = occurrences.physical_flags[row];
-        return ioj::ok<Result>(occurrence);
+        return ok<Result>(occurrence);
     }
 
     void add_use(lispb::ModuleHandle const module,
@@ -593,6 +560,8 @@ class TypeGraphBuilder {
     }
 
     auto resolve_type_uses() -> DiagnosticId {
+        using Result = DiagnosticId;
+
         for (auto const module_id : manifest_.modules) {
             if (module_id.kind() == lispb::LanguageKeyword::schema_module) {
                 auto const module{module_id};
@@ -600,12 +569,12 @@ class TypeGraphBuilder {
                     auto bind_use = [&](lispb::TypeReferenceRole const& role,
                                         lispb::TypeRefId const reference,
                                         lispb::TypeReferenceKind const kind) -> DiagnosticId {
+                        using Result = DiagnosticId;
+
                         auto const preserve_existing{
                             graph_.bindings_.contains({module_id, reference})};
                         auto target_result{bind_reference(reference, module_id)};
-                        if (!target_result) {
-                            return target_result.error();
-                        }
+                        RETURN_IF_ERROR(target_result);
                         auto target{*target_result};
                         auto emitted{role.part != lispb::TypeReferencePart::relationship};
                         if (declaration.kind() == lispb::LanguageKeyword::record) {
@@ -635,19 +604,14 @@ class TypeGraphBuilder {
                                 kind,
                                 declaration.kind() == lispb::LanguageKeyword::record,
                                 preserve_existing)};
-                            if (!resolve_cpp_occurrence_result) {
-                                return resolve_cpp_occurrence_result.error();
-                            }
+                            RETURN_IF_ERROR(resolve_cpp_occurrence_result);
                             target = *resolve_cpp_occurrence_result;
                         }
                         graph_.bindings_.at({module_id, reference}) = target;
                         add_use(module_id, declaration, role.category, target, kind);
                         return {};
                     };
-                    if (auto error{lispb::visit_type_references(store_, declaration, bind_use)};
-                        error.value) {
-                        return error;
-                    }
+                    RETURN_IF_ERROR(lispb::visit_type_references(store_, declaration, bind_use));
 
                     auto registration = [&](lispb::TypeReferenceCategory const category,
                                             StringId const name) {
@@ -714,9 +678,7 @@ class TypeGraphBuilder {
                     auto const setting{setting_id};
                     auto target_result{
                         bind_reference(store_.settings.value_type[setting], module_id)};
-                    if (!target_result) {
-                        return target_result.error();
-                    }
+                    RETURN_IF_ERROR(target_result);
                     auto const target{*target_result};
                     add_use(module_id, {}, lispb::TypeReferenceCategory::setting, target);
                 }
@@ -731,20 +693,20 @@ class TypeGraphBuilder {
         using Result = ErrorOr<ResolvedOccurrenceId>;
 
         if (!source) {
-            return ioj::ok<Result>(ResolvedOccurrenceId{});
+            return ok<Result>(ResolvedOccurrenceId{});
         }
         auto const relation{*source};
         auto const target{resolve_ref(store_.semantic_relations.target[relation], module)};
         if (graph_.origin(graph_.occurrences().type[graph_.occurrences().index(target)]) !=
             TypeOrigin::declaration) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics_.add<
                     DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
                     {},
                     ctx,
                     str(store_.type_refs.name[store_.semantic_relations.target[relation]])));
         }
-        return ioj::ok<Result>(target);
+        return ok<Result>(target);
     }
 
     auto enum_array_field_names(TypeGraph const& graph, ResolvedOccurrenceId index)
@@ -765,16 +727,16 @@ class TypeGraphBuilder {
                 key.find_first_not_of(
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
                     std::string_view::npos) {
-                return ioj::err<Result>(
+                return err<Result>(
                     diagnostics_.add<DiagnosticKind::invalid_s7_field_name>({}, key));
             }
             if (!seen.insert(name).second) {
-                return ioj::err<Result>(
+                return err<Result>(
                     diagnostics_.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
             }
             names.push_back(name);
         }
-        return ioj::ok<Result>(std::move(names));
+        return ok<Result>(std::move(names));
     }
 
     auto resolve_normal_definition(lispb::ModuleHandle const module_id,
@@ -796,7 +758,7 @@ class TypeGraphBuilder {
                     RETURN_IF_ERROR(names);
                     arrays.field_names[result] = std::move(*names);
                 }
-                return ioj::ok<Result>(result);
+                return ok<Result>(result);
             }
             case lispb::LanguageKeyword::enum_: {
                 auto& enums{definitions.enums};
@@ -806,7 +768,7 @@ class TypeGraphBuilder {
                 auto const row{enums.index(result)};
                 enums.domain[row] = graph_.enum_domains_.find(source);
                 enums.bit_width[row] = schemas.bit_width[source];
-                return ioj::ok<Result>(result);
+                return ok<Result>(result);
             }
             case lispb::LanguageKeyword::integer_scalar: {
                 auto const& schemas{store_.integer_scalars};
@@ -836,11 +798,9 @@ class TypeGraphBuilder {
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
                 auto relationship_result{
                     relationship(schemas.relationship[source], module_id, "Integer scalar")};
-                if (!relationship_result) {
-                    return ioj::err<Result>(relationship_result.error());
-                }
+                RETURN_IF_ERROR(relationship_result);
                 scalars.relationship[scalar_index] = *relationship_result;
-                return ioj::ok<Result>(result);
+                return ok<Result>(result);
             }
 
             case lispb::LanguageKeyword::record:
@@ -867,9 +827,7 @@ class TypeGraphBuilder {
                     values.count[row] = authored.count[child];
                     auto relationship_result2{
                         relationship(authored.relationship[child], module_id, "Child occurrence")};
-                    if (!relationship_result2) {
-                        return ioj::err<Result>(relationship_result2.error());
-                    }
+                    RETURN_IF_ERROR(relationship_result2);
                     values.relationship[row] = *relationship_result2;
                     values.default_value[row] = authored.packed_default[child];
                     resolved_children.push_back(id);
@@ -900,7 +858,7 @@ class TypeGraphBuilder {
                     }
                     auto const id{types.append(tag, resolved_children, codes)};
                     types.bits[id] = schemas.bits[source];
-                    return ioj::ok<Result>(id);
+                    return ok<Result>(id);
                 }
                 auto const id{definitions.records.append()};
                 definitions.records.set_members(id, resolved_children);
@@ -931,7 +889,7 @@ class TypeGraphBuilder {
                 definitions.records.invalid_raw_value[row] = store_.records.invalid_value[source];
                 definitions.records.bit_order[row] =
                     store_.records.bit_order[source].value_or(lispb::LanguageKeyword::lsb_first);
-                return ioj::ok<Result>(id);
+                return ok<Result>(id);
             }
             case lispb::LanguageKeyword::table: {
                 auto& column_definitions{definitions.soa_columns};
@@ -951,9 +909,7 @@ class TypeGraphBuilder {
                                      std::format("SOA '{}' member '{}'",
                                                  str(store_.soas.name[source]),
                                                  str(members.name[member])))};
-                    if (!relationship_result3) {
-                        return ioj::err<Result>(relationship_result3.error());
-                    }
+                    RETURN_IF_ERROR(relationship_result3);
                     column_definitions.relationship[row] = *relationship_result3;
                     columns.push_back(column);
                 }
@@ -964,12 +920,12 @@ class TypeGraphBuilder {
                     store_.soas.equivalent_type[source]
                         .transform([&](auto id) { return resolve_ref(id, module_id); })
                         .value_or(ResolvedOccurrenceId{});
-                return ioj::ok<Result>(result);
+                return ok<Result>(result);
             }
             case lispb::LanguageKeyword::facade: {
                 auto const definition{definitions.facades.append()};
                 definitions.facades.source[definitions.facades.index(definition)] = source;
-                return ioj::ok<Result>(definition);
+                return ok<Result>(definition);
             }
             default:
                 std::unreachable();
@@ -1033,6 +989,8 @@ class TypeGraphBuilder {
     }
 
     auto resolve_definitions(bool const primary_pass) -> DiagnosticId {
+        using Result = DiagnosticId;
+
         for (auto const declaration : declarations_) {
             auto const source{graph_.source_declaration(declaration)};
             auto const primary{source.kind() == lispb::LanguageKeyword::enum_ ||
@@ -1042,20 +1000,22 @@ class TypeGraphBuilder {
             }
             auto resolve_normal_definition_result{
                 resolve_normal_definition(graph_.module(declaration), source)};
-            if (!resolve_normal_definition_result) {
-                return resolve_normal_definition_result.error();
-            }
+            RETURN_IF_ERROR(resolve_normal_definition_result);
             graph_.definitions_ids_[declaration.value] = *resolve_normal_definition_result;
         }
         return {};
     }
 
     auto validate_nested_soa_types() const -> DiagnosticId {
+        using Result = DiagnosticId;
+
         auto const& members{store_.soa_members};
         auto const& occurrences{graph_.occurrences()};
         enum class VisitState : std::uint8_t { unvisited, active, complete };
         std::vector<VisitState> states(graph_.types().size(), VisitState::unvisited);
         auto visit = [&](auto&& self, TypeId const type) -> DiagnosticId {
+            using Result = DiagnosticId;
+
             auto& state{states[type.value]};
             if (state == VisitState::complete) {
                 return {};
@@ -1070,9 +1030,7 @@ class TypeGraphBuilder {
             for (auto const member : store_.items(store_.soas.members[schema])) {
                 auto const occurrence{graph_.resolved(module, members.type[member])};
                 if (graph_.nested_table(occurrence).value) {
-                    if (auto error{self(self, occurrences.type[occurrence])}; error.value) {
-                        return error;
-                    }
+                    RETURN_IF_ERROR(self(self, occurrences.type[occurrence]));
                 }
             }
             state = VisitState::complete;
@@ -1081,9 +1039,7 @@ class TypeGraphBuilder {
         for (auto const type : graph_.types()) {
             if (graph_.origin(type) == TypeOrigin::declaration &&
                 graph_.source_declaration(type).kind() == lispb::LanguageKeyword::table) {
-                if (auto error{visit(visit, type)}; error.value) {
-                    return error;
-                }
+                RETURN_IF_ERROR(visit(visit, type));
             }
         }
         return {};
@@ -1092,6 +1048,8 @@ class TypeGraphBuilder {
     auto validate_aggregate_cycle(TypeId const type,
                                   std::vector<std::uint8_t>& states,
                                   std::vector<TypeId>& path) const -> DiagnosticId {
+        using Result = DiagnosticId;
+
         if (states[type.value] == 2) {
             return {};
         }
@@ -1110,38 +1068,29 @@ class TypeGraphBuilder {
         auto const& definitions{graph_.definitions_};
         auto const definition{graph_.definition(type)};
         auto follow = [&](ResolvedOccurrenceId const reference) -> DiagnosticId {
+            using Result = DiagnosticId;
+
             if (is_valid(reference) && occurrences.contains_value(reference)) {
-                if (auto error{validate_aggregate_cycle(
-                        occurrences.type[occurrences.index(reference)], states, path)};
-                    error.value) {
-                    return error;
-                }
+                RETURN_IF_ERROR(validate_aggregate_cycle(
+                    occurrences.type[occurrences.index(reference)], states, path));
             }
             return {};
         };
         switch ((definition).kind()) {
             case TypeDefinitionKind::enum_array:
-                if (auto error{follow(definitions.enum_arrays.value_type[definition])};
-                    error.value) {
-                    return error;
-                }
+                RETURN_IF_ERROR(follow(definitions.enum_arrays.value_type[definition]));
 
                 break;
             case lispb::schema::TypeDefinitionKind::record: {
                 for (auto const id : definitions.records.members_of(definition)) {
-                    if (auto error{follow(
-                            definitions.children.semantic_type[definitions.children.index(id)])};
-                        error.value) {
-                        return error;
-                    }
+                    RETURN_IF_ERROR(
+                        follow(definitions.children.semantic_type[definitions.children.index(id)]));
                 }
                 break;
             }
             case TypeDefinitionKind::tagged_union:
                 for (auto const id : definitions.tagged_unions.cases_of(definition)) {
-                    if (auto error{follow(definitions.children.semantic_type[id])}; error.value) {
-                        return error;
-                    }
+                    RETURN_IF_ERROR(follow(definitions.children.semantic_type[id]));
                 }
                 break;
 
@@ -1154,13 +1103,13 @@ class TypeGraphBuilder {
     }
 
     auto validate_aggregate_cycles() const -> DiagnosticId {
+        using Result = DiagnosticId;
+
         auto const count{graph_.types().size()};
         std::vector<std::uint8_t> states(count);
         std::vector<TypeId> path;
         for (std::uint32_t index{}; index < count; ++index) {
-            if (auto error{validate_aggregate_cycle(TypeId{index}, states, path)}; error.value) {
-                return error;
-            }
+            RETURN_IF_ERROR(validate_aggregate_cycle(TypeId{index}, states, path));
         }
         return {};
     }
@@ -1367,23 +1316,23 @@ auto TypeGraph::find_reference(Diagnostics& diagnostics,
             for (auto const type : types()) {
                 if (origin(type) == TypeOrigin::declaration &&
                     module_name(type) == logical->module && name(type) == logical->name) {
-                    return ioj::ok<Result>(type);
+                    return ok<Result>(type);
                 }
             }
-            return ioj::ok<Result>(std::nullopt);
+            return ok<Result>(std::nullopt);
         }
         auto const id{logical->name};
         auto const local{find_declared(module, id)};
         auto const registered{find_registered(id)};
         if (local && registered && local != registered) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::ambiguous_logical_and_registered_type>(
                     {}, strings().view(identifier)));
         }
-        return ioj::ok<Result>(local ? local : registered);
+        return ok<Result>(local ? local : registered);
     }
     if (auto const local{find_declared(module, identifier)}) {
-        return ioj::ok<Result>(local);
+        return ok<Result>(local);
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -1393,8 +1342,8 @@ auto TypeGraph::find_reference(Diagnostics& diagnostics,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-    return ioj::ok<Result>(begin != end && std::next(begin) == end ? std::optional{begin->second}
-                                                                   : std::nullopt);
+    return ok<Result>(begin != end && std::next(begin) == end ? std::optional{begin->second}
+                                                              : std::nullopt);
 }
 auto TypeGraph::resolved(lispb::ModuleHandle const module, lispb::TypeRefId const reference) const
     -> ResolvedOccurrenceId {

@@ -1,10 +1,9 @@
 #include <lispb/schema.h>
 
-#include <ioj/expected.h>
-
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
@@ -37,7 +36,7 @@ auto resolve_type_use(Diagnostics& diagnostics,
     if (auto const* logical{references.logical(reference_id)}) {
         auto const found{types.find(logical->spelling)};
         if (!found.has_value()) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::unknown_cpp_type_reference>({}, name));
         }
         result = types.registered.cpp_type[types.registered.index(*found)];
@@ -74,7 +73,7 @@ auto resolve_type_use(Diagnostics& diagnostics,
                                            cpp_types.strings().view(physical.object_spelling) ==
                                                cpp_types.strings().view(base.object_spelling) &&
                                            base.form == PhysicalTypeForm::value);
-    return ioj::ok<Result>(ResolvedCppTypeUse{.cpp_type = result, .physical = physical});
+    return ok<Result>(ResolvedCppTypeUse{.cpp_type = result, .physical = physical});
 }
 
 auto resolve_type(Diagnostics& diagnostics, TypeRefId const reference, TypeRegistry const& types)
@@ -82,10 +81,8 @@ auto resolve_type(Diagnostics& diagnostics, TypeRefId const reference, TypeRegis
     using Result = ErrorOr<cpp::CppTypeId>;
 
     auto resolve_type_use_result{resolve_type_use(diagnostics, reference, types)};
-    if (!resolve_type_use_result) {
-        return ioj::err<Result>(resolve_type_use_result.error());
-    }
-    return ioj::ok<Result>(resolve_type_use_result->cpp_type);
+    RETURN_IF_ERROR(resolve_type_use_result);
+    return ok<Result>(resolve_type_use_result->cpp_type);
 }
 
 auto native_spelling(std::string const& spelling) -> std::string {

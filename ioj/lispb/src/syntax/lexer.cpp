@@ -1,9 +1,9 @@
 #include <lispb/syntax/lexer.h>
 
 #include <ioj/ascii.h>
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -81,13 +81,11 @@ class Lexer {
             auto const begin{index_};
             if (at_end()) {
                 emit(TokenKind::end, {}, begin);
-                return ioj::ok<Result>(TokenRange{first, tokens_.count() - first});
+                return ok<Result>(TokenRange{first, tokens_.count() - first});
             }
 
             auto lex_raw_literal_result{lex_raw_literal()};
-            if (!lex_raw_literal_result) {
-                return ioj::err<Result>(lex_raw_literal_result.error());
-            }
+            RETURN_IF_ERROR(lex_raw_literal_result);
             if (*lex_raw_literal_result) {
                 continue;
             }
@@ -113,20 +111,14 @@ class Lexer {
                 ++index_;
                 emit(kind, slice(begin, index_), begin);
             } else if (character == '"') {
-                if (auto error{lex_string()}; error.value) {
-                    return ioj::err<Result>(FailureId::make(error));
-                }
+                RETURN_IF_ERROR(lex_string());
 
             } else if (character == ':' && peek_next() != ':') {
                 ++index_;
-                if (auto error{lex_atom(TokenKind::attribute, begin)}; error.value) {
-                    return ioj::err<Result>(FailureId::make(error));
-                }
+                RETURN_IF_ERROR(lex_atom(TokenKind::attribute, begin));
 
             } else {
-                if (auto error{lex_atom(TokenKind::symbol, begin)}; error.value) {
-                    return ioj::err<Result>(FailureId::make(error));
-                }
+                RETURN_IF_ERROR(lex_atom(TokenKind::symbol, begin));
             }
         }
     }
@@ -176,7 +168,7 @@ class Lexer {
         using Result = ErrorOr<bool>;
 
         if (peek() != '#' || index_ + 1 >= length_ || !is_tag_start(peek_next())) {
-            return ioj::ok<Result>(false);
+            return ok<Result>(false);
         }
 
         auto tag_end{index_ + 2};
@@ -184,7 +176,7 @@ class Lexer {
             ++tag_end;
         }
         if (tag_end >= length_ || source()[tag_end] != '{') {
-            return ioj::ok<Result>(false);
+            return ok<Result>(false);
         }
 
         auto const begin{index_};
@@ -194,9 +186,8 @@ class Lexer {
         auto const payload_start{index_};
         auto const closing_start{source().find(closing, payload_start)};
         if (closing_start == std::string_view::npos) {
-            return ioj::err<Result>(
-                diagnostics_.add<DiagnosticKind::unterminated_raw_literal_expected>(
-                    span(begin), strings_.view(tag), closing));
+            return err<Result>(diagnostics_.add<DiagnosticKind::unterminated_raw_literal_expected>(
+                span(begin), strings_.view(tag), closing));
         }
 
         auto const text{slice(payload_start, static_cast<std::uint32_t>(closing_start))};
@@ -204,7 +195,7 @@ class Lexer {
         auto const word{classify_word(strings_.view(tag))};
         static_cast<void>(tokens_.add(
             strings_, TokenKind::raw_literal, text, span(begin), tag, word.keyword_payload));
-        return ioj::ok<Result>(true);
+        return ok<Result>(true);
     }
 
     void skip_trivia() {

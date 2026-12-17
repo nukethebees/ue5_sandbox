@@ -1,7 +1,6 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_files.h>
@@ -17,6 +16,7 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -78,9 +78,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         auto const functions{build_functions(ctx, module, setting_types)};
         auto result_result{build_type_headers(ctx, module, setting_types)};
-        if (!result_result) {
-            return ioj::err<Result>(result_result.error());
-        }
+        RETURN_IF_ERROR(result_result);
         auto result{std::move(*result_result)};
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
@@ -127,7 +125,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         result.push_back(
             append_module(settings_store.name[settings_row], header_file, source_file));
-        return ioj::ok<Result>(std::move(result));
+        return ok<Result>(std::move(result));
     }
   private:
     /* **************************************** */
@@ -443,9 +441,7 @@ class SettingsLowering : public CppIRBuilder {
                                         : "::GameSettingValueType"};
         auto enum_strings_specialization_result{
             enum_strings_specialization(ctx, qualified_type, "Name", type_names)};
-        if (!enum_strings_specialization_result) {
-            return ioj::err<Result>(enum_strings_specialization_result.error());
-        }
+        RETURN_IF_ERROR(enum_strings_specialization_result);
         emit_header("GameSettingValueType",
                     value_type_nodes.build(),
                     {},
@@ -509,7 +505,7 @@ class SettingsLowering : public CppIRBuilder {
              "GameSettingOptionProvider",
              "GameSettingAvailabilityProvider"});
 
-        return ioj::ok<Result>(std::move(result));
+        return ok<Result>(std::move(result));
     }
     auto build_source(LoweringContext& ctx,
                       ModuleHandle const module,

@@ -1,9 +1,9 @@
 #include <lispb/source_formatter.h>
 
 #include "read_contents.h"
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/fields.h>
@@ -50,11 +50,9 @@ auto parse_document(Diagnostics& diagnostics, Sources& sources, View path, View 
     Document doc;
     auto file{sources.add(path, text)};
     auto read_forms_result{read_forms(diagnostics, sources, doc.tokens, doc.forms, file)};
-    if (!read_forms_result) {
-        return ioj::err<Result>(read_forms_result.error());
-    }
+    RETURN_IF_ERROR(read_forms_result);
     doc.roots = *read_forms_result;
-    return ioj::ok<Result>(std::move(doc));
+    return ok<Result>(std::move(doc));
 }
 
 auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string> {
@@ -62,7 +60,7 @@ auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string
 
     std::ifstream input{path, std::ios::binary};
     if (!input) {
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_open>(
+        return err<Result>(diagnostics.add<DiagnosticKind::cannot_open>(
             {}, path.string(), std::generic_category().message(errno)));
     }
     return read_contents(diagnostics, input, path);
@@ -76,23 +74,19 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
     std::error_code ec;
     if (!fs::exists(path, ec)) {
         if (ec) {
-            return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
+            return err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
                 {}, path.string(), ec.message()));
         }
-        return ioj::ok<Result>(config);
+        return ok<Result>(config);
     }
     auto read_result{read(diagnostics, path)};
-    if (!read_result) {
-        return ioj::err<Result>(read_result.error());
-    }
+    RETURN_IF_ERROR(read_result);
     auto parse_document_result{
         parse_document(diagnostics, sources, path.string(), std::move(*read_result))};
-    if (!parse_document_result) {
-        return ioj::err<Result>(parse_document_result.error());
-    }
+    RETURN_IF_ERROR(parse_document_result);
     auto& doc{*parse_document_result};
     if (doc.roots.count != 1) {
-        return ioj::err<Result>(
+        return err<Result>(
             diagnostics.add<DiagnosticKind::lispb_format_requires_one_format_form>({}));
     }
     auto make_result{Fields::make(diagnostics,
@@ -103,9 +97,7 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
                                   LanguageKeyword::format,
                                   0,
                                   is_formatter_properties)};
-    if (!make_result) {
-        return ioj::err<Result>(make_result.error());
-    }
+    RETURN_IF_ERROR(make_result);
     auto fields{std::move(*make_result)};
 
     auto number = [&](LanguageKeyword name, unsigned& result) -> DiagnosticId {
@@ -125,15 +117,11 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
         }
         return {};
     };
-    if (auto error{number(LanguageKeyword::line_length, config.width)}; error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
+    RETURN_IF_ERROR(number(LanguageKeyword::line_length, config.width));
 
-    if (auto error{number(LanguageKeyword::indent_width, config.indent)}; error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
+    RETURN_IF_ERROR(number(LanguageKeyword::indent_width, config.indent));
 
-    return ioj::ok<Result>(config);
+    return ok<Result>(config);
 }
 
 class Printer {
@@ -363,10 +351,10 @@ auto render(Diagnostics& diagnostics,
             diagnostics.relocate(
                 parsed.error(), sources.add(path, original), static_cast<std::uint32_t>(offset));
         }
-        return ioj::err<Result>(parsed.error());
+        return err<Result>(parsed.error());
     }
     auto const& doc{*parsed};
-    return ioj::ok<Result>(
+    return ok<Result>(
         Printer{source, config, newline}.print(doc.tokens, doc.forms, doc.roots, indent, column));
 }
 
@@ -457,7 +445,7 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
             auto closing{std::format("){}\"", delimiter)};
             auto end{source.find(closing, open + 1)};
             if (end == View::npos) {
-                return ioj::err<Result>(
+                return err<Result>(
                     diagnostics.add<DiagnosticKind::unterminated_raw_string>({}, path));
             }
             if (delimiter == "lispb") {
@@ -479,9 +467,7 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
                                               newline,
                                               source,
                                               open + 1)};
-                    if (!render_result) {
-                        return ioj::err<Result>(render_result.error());
-                    }
+                    RETURN_IF_ERROR(render_result);
                     formatted = std::move(*render_result);
                 }
                 if (payload.contains('\n') || formatted.contains('\n') ||
@@ -496,9 +482,7 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
                                                newline,
                                                source,
                                                open + 1)};
-                    if (!render_result2) {
-                        return ioj::err<Result>(render_result2.error());
-                    }
+                    RETURN_IF_ERROR(render_result2);
                     auto body{std::move(*render_result2)};
                     formatted = newline;
                     if (!body.empty()) {
@@ -530,17 +514,17 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
         }
     }
     result += source.substr(copied);
-    return ioj::ok<Result>(std::move(result));
+    return ok<Result>(std::move(result));
 }
 }
 
 auto format_source_file(Diagnostics& diagnostics,
                         Sources& sources,
                         std::filesystem::path const& file) -> DiagnosticId {
+    using Result = DiagnosticId;
+
     auto config_result{configuration(diagnostics, sources)};
-    if (!config_result) {
-        return config_result.error();
-    }
+    RETURN_IF_ERROR(config_result);
     auto const config{*config_result};
     auto ext{file.extension().string()};
     std::ranges::transform(
@@ -559,25 +543,19 @@ auto format_source_file(Diagnostics& diagnostics,
     }
 
     auto source_result{read(diagnostics, file)};
-    if (!source_result) {
-        return source_result.error();
-    }
+    RETURN_IF_ERROR(source_result);
     auto const source{std::move(*source_result)};
     std::string output;
     if (ext == ".lispb") {
         auto render_result{render(diagnostics, sources, file.string(), source, config, 0, 0, "\n")};
-        if (!render_result) {
-            return render_result.error();
-        }
+        RETURN_IF_ERROR(render_result);
         output = std::move(*render_result);
         if (!output.empty()) {
             output += '\n';
         }
     } else {
         auto cpp_result{cpp(diagnostics, sources, file.string(), source, config)};
-        if (!cpp_result) {
-            return cpp_result.error();
-        }
+        RETURN_IF_ERROR(cpp_result);
         output = std::move(*cpp_result);
     }
 

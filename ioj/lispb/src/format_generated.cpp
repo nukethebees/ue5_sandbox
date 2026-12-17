@@ -1,9 +1,9 @@
 #include "format_generated.h"
 
 #include "read_contents.h"
-#include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 
 #include <algorithm>
 #include <atomic>
@@ -82,16 +82,16 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
     std::error_code ec;
     auto directory{std::filesystem::absolute(destination, ec).parent_path()};
     if (ec) {
-        return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+        return err<Result>(diagnostics.add<DiagnosticKind::cannot_resolve_path>(
             {}, destination.string(), ec.message()));
     }
     while (!directory.empty()) {
         auto const candidate{directory / ".clang-format"};
         if (std::filesystem::is_regular_file(candidate, ec)) {
-            return ioj::ok<Result>(candidate);
+            return ok<Result>(candidate);
         }
         if (ec && ec != std::errc::no_such_file_or_directory) {
-            return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
+            return err<Result>(diagnostics.add<DiagnosticKind::cannot_inspect_path>(
                 {}, candidate.string(), ec.message()));
         }
         auto const parent{directory.parent_path()};
@@ -100,9 +100,8 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
         }
         directory = parent;
     }
-    return ioj::err<Result>(
-        diagnostics.add<DiagnosticKind::no_clang_format_found_for_generated_file>(
-            {}, destination.string()));
+    return err<Result>(diagnostics.add<DiagnosticKind::no_clang_format_found_for_generated_file>(
+        {}, destination.string()));
 }
 
 auto normalize_line_endings(std::string const& content) -> std::string {
@@ -222,9 +221,7 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
     for (std::size_t index{}; index < file_count; ++index) {
         auto const& file{files[index]};
         auto style_result{style_path(diagnostics, file.destination)};
-        if (!style_result) {
-            return ioj::err<Result>(style_result.error());
-        }
+        RETURN_IF_ERROR(style_result);
         auto const style{std::move(*style_result)};
         auto const batch{std::ranges::find(batches, style, &FormatBatch::style)};
         if (batch == batches.end()) {
@@ -235,16 +232,14 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         // Preserve the basename so clang-format recognizes the source's matching header.
         auto& temporary{
             temporaries.emplace_back(std::make_unique<FormatTemporary>(file.destination))};
-        if (auto error{temporary->create(diagnostics)}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(temporary->create(diagnostics));
 
         std::ofstream output{temporary->path(), std::ios::binary};
         auto const content{file.content};
         output.write(content.data(), static_cast<std::streamsize>(content.size()));
         output.close();
         if (!output) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_input>(
                     {}, temporary->path().string(), std::generic_category().message(errno)));
         }
@@ -252,9 +247,7 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
     std::ranges::sort(batches, {}, &FormatBatch::style);
     for (auto const& [style, indices] : batches) {
         FormatTemporary file_list{"files.txt"};
-        if (auto error{file_list.create(diagnostics)}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(file_list.create(diagnostics));
 
         std::ofstream output{file_list.path(), std::ios::binary};
         for (auto const index : indices) {
@@ -265,30 +258,26 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         }
         output.close();
         if (!output) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_file_list>(
                     {}, file_list.path().string(), std::generic_category().message(errno)));
         }
-        if (auto error{run_formatter(diagnostics, file_list.path(), style)}; error.value) {
-            return ioj::err<Result>(FailureId::make(error));
-        }
+        RETURN_IF_ERROR(run_formatter(diagnostics, file_list.path(), style));
     }
     std::vector<std::string> formatted;
     formatted.reserve(file_count);
     for (auto const& temporary : temporaries) {
         std::ifstream input{temporary->path(), std::ios::binary};
         if (!input) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::cannot_read_formatted_generated_output>(
                     {}, temporary->path().string(), std::generic_category().message(errno)));
         }
         auto content{read_contents(diagnostics, input, temporary->path())};
-        if (!content) {
-            return ioj::err<Result>(content.error());
-        }
+        RETURN_IF_ERROR(content);
         formatted.push_back(normalize_line_endings(*content));
     }
-    return ioj::ok<Result>(std::move(formatted));
+    return ok<Result>(std::move(formatted));
 }
 
 }

@@ -4,7 +4,6 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include "string_enum_parser.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -19,6 +18,7 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -88,7 +88,7 @@ class EnumLowering : public CppIRBuilder {
 
         auto const maximum{offsets.back()};
         if (maximum > std::numeric_limits<std::uint32_t>::max()) {
-            return ioj::err<Result>(
+            return err<Result>(
                 diagnostics.add<DiagnosticKind::enum_string_table_exceeds_uint32_t_offsets>({}));
         }
 
@@ -128,7 +128,7 @@ class EnumLowering : public CppIRBuilder {
             initializer,
             {.template_declaration = template_specialization(),
              .flags = VariableOptions::inline_constexpr})};
-        return ioj::ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
+        return ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
     }
 
     auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
@@ -138,7 +138,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.declarations.enums};
         DeclarationEmission emission;
         if (!enums.cpp_projection[schema]) {
-            return ioj::ok<Result>(std::move(emission));
+            return ok<Result>(std::move(emission));
         }
 
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
@@ -172,9 +172,7 @@ class EnumLowering : public CppIRBuilder {
                                         : "Serialized"};
                 auto packed_enum_strings_result{
                     packed_enum_strings(ctx, settings, schema, category)};
-                if (!packed_enum_strings_result) {
-                    return ioj::err<Result>(packed_enum_strings_result.error());
-                }
+                RETURN_IF_ERROR(packed_enum_strings_result);
                 emission.header_global.push_back(*packed_enum_strings_result);
             }
         }
@@ -183,7 +181,7 @@ class EnumLowering : public CppIRBuilder {
             emission.header_global.push_back(enum_formatter(ctx, settings, schema));
         }
 
-        return ioj::ok<Result>(std::move(emission));
+        return ok<Result>(std::move(emission));
     }
 
   private:
