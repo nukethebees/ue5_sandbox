@@ -248,7 +248,7 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
 
 static auto lower_output(Diagnostics& diagnostics,
                          CppIR& ir,
-                         Manifest& manifest,
+                         Manifest const& manifest,
                          schema::TypeGraph const& graph,
                          ModuleHandle module_id) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
@@ -333,7 +333,7 @@ static auto lower_output(Diagnostics& diagnostics,
 
 auto lower_modules(Diagnostics& diagnostics,
                    CppIR& ir,
-                   Manifest& manifest,
+                   Manifest const& manifest,
                    schema::TypeGraph const& graph) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 

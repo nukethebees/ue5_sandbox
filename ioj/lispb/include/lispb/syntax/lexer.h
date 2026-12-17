@@ -19,7 +19,7 @@ struct WordClassification {
 
 [[nodiscard]] auto classify_word(std::string_view text) -> WordClassification;
 [[nodiscard]] auto
-    lex(Diagnostics& diagnostics, Sources& sources, Tokens& tokens, SourceFileId file)
+    lex(Diagnostics& diagnostics, Sources const& sources, Tokens& tokens, SourceFileId file)
         -> ErrorOr<TokenRange>;
 
 }

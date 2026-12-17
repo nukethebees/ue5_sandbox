@@ -391,7 +391,7 @@ class Lexer {
 
 } // namespace
 
-auto lex(Diagnostics& diagnostics, Sources& sources, Tokens& tokens, SourceFileId const file)
+auto lex(Diagnostics& diagnostics, Sources const& sources, Tokens& tokens, SourceFileId const file)
     -> ErrorOr<TokenRange> {
     return Lexer{diagnostics, sources, tokens, file}.lex();
 }

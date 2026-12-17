@@ -80,7 +80,7 @@ auto Evaluator::bind_macro(Diagnostics& diagnostics,
     return {};
 }
 auto Evaluator::resolve(Diagnostics& diagnostics,
-                        Sources& sources,
+                        Sources const& sources,
                         Tokens& tokens,
                         Forms& forms,
                         BindingId id) -> ErrorOr<ValueId> {
@@ -138,7 +138,7 @@ auto Evaluator::quoted(ValueId id) const -> FormId {
     return quoted_forms_[id.index()];
 }
 auto Evaluator::integer(Diagnostics& diagnostics,
-                        Sources& sources,
+                        Sources const& sources,
                         Tokens& tokens,
                         Forms& forms,
                         FormId form,
@@ -184,7 +184,7 @@ auto Evaluator::syntax_value(FormId form) -> ValueId {
     return append(ValueKind::syntax, form, quoted_forms_.size() - 1);
 }
 auto Evaluator::evaluate(Diagnostics& diagnostics,
-                         Sources& sources,
+                         Sources const& sources,
                          Tokens& tokens,
                          Forms& forms,
                          FormId form,
@@ -484,7 +484,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
     return ok<Result>(store_integer(n));
 }
 auto Evaluator::collect(Diagnostics& diagnostics,
-                        Sources& sources,
+                        Sources const& sources,
                         Tokens& tokens,
                         Forms& forms,
                         FormId form,
@@ -553,8 +553,10 @@ auto Evaluator::collect(Diagnostics& diagnostics,
     return ok<Result>(syntax_value(
         forms.add_list(tokens, forms.token(form), results, forms.closing_span(tokens, form))));
 }
-auto Evaluator::fresh_symbol(Sources& sources, Tokens& tokens, Forms& forms, SourceSpan const span)
-    -> FormId {
+auto Evaluator::fresh_symbol(Sources const& sources,
+                             Tokens& tokens,
+                             Forms& forms,
+                             SourceSpan const span) -> FormId {
     auto const spelling{std::format("lispb_gensym_{}", next_symbol_++)};
     auto properties{classify_word(spelling)};
     properties.spelling.set_macro_name(false);
@@ -565,7 +567,7 @@ auto Evaluator::fresh_symbol(Sources& sources, Tokens& tokens, Forms& forms, Sou
 }
 
 auto Evaluator::materialize(
-    Sources& sources, Tokens& tokens, Forms& forms, FormId form, ValueId value) -> FormId {
+    Sources const& sources, Tokens& tokens, Forms& forms, FormId form, ValueId value) -> FormId {
     auto& strings{sources.strings()};
     auto const span{forms.span(tokens, form)};
     auto literal = [&](TokenKind kind, std::uint32_t payload) {
@@ -589,7 +591,7 @@ auto Evaluator::materialize(
     std::unreachable();
 }
 auto Evaluator::expand(Diagnostics& diagnostics,
-                       Sources& sources,
+                       Sources const& sources,
                        Tokens& tokens,
                        Forms& forms,
                        FormId form,
@@ -667,7 +669,7 @@ auto Evaluator::expand(Diagnostics& diagnostics,
             : form);
 }
 auto Evaluator::boolean(Diagnostics& diagnostics,
-                        Sources& sources,
+                        Sources const& sources,
                         Tokens& tokens,
                         Forms& forms,
                         FormId const form,
@@ -685,7 +687,7 @@ auto Evaluator::boolean(Diagnostics& diagnostics,
 }
 
 auto Evaluator::bounded_integer(Diagnostics& diagnostics,
-                                Sources& sources,
+                                Sources const& sources,
                                 Tokens& tokens,
                                 Forms& forms,
                                 FormId const form,
@@ -705,7 +707,7 @@ auto Evaluator::bounded_integer(Diagnostics& diagnostics,
 }
 
 auto Evaluator::number(Diagnostics& diagnostics,
-                       Sources& sources,
+                       Sources const& sources,
                        Tokens& tokens,
                        Forms& forms,
                        FormId const form,

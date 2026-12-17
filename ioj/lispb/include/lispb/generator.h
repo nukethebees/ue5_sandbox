@@ -19,7 +19,7 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
     -> ErrorOr<std::string>;
 auto lower_modules(Diagnostics& diagnostics,
                    CppIR& ir,
-                   Manifest& manifest,
+                   Manifest const& manifest,
                    schema::TypeGraph const& graph) -> ErrorOr<std::vector<ModuleId>>;
 auto format_files(Diagnostics& diagnostics,
                   std::span<GeneratedFile> files,

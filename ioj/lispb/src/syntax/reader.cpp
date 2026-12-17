@@ -12,7 +12,7 @@
 namespace lispb {
 
 auto expand_source(Diagnostics& diagnostics,
-                   Sources& sources,
+                   Sources const& sources,
                    Tokens& tokens,
                    Forms& forms,
                    Evaluator& evaluator,
@@ -25,7 +25,7 @@ auto expand_source(Diagnostics& diagnostics,
 }
 
 auto read_forms(Diagnostics& diagnostics,
-                Sources& sources,
+                Sources const& sources,
                 Tokens& tokens,
                 Forms& forms,
                 SourceFileId const file) -> ErrorOr<HandleRange> {

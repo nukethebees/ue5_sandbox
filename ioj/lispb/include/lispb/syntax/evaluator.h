@@ -80,12 +80,12 @@ class Evaluator {
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
     auto resolve(Diagnostics& diagnostics,
-                 Sources& sources,
+                 Sources const& sources,
                  Tokens& tokens,
                  Forms& forms,
                  BindingId id) -> ErrorOr<ValueId>;
     auto evaluate(Diagnostics& diagnostics,
-                  Sources& sources,
+                  Sources const& sources,
                   Tokens& tokens,
                   Forms& forms,
                   FormId form,
@@ -105,25 +105,25 @@ class Evaluator {
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
     auto integer(Diagnostics& diagnostics,
-                 Sources& sources,
+                 Sources const& sources,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto boolean(Diagnostics& diagnostics,
-                 Sources& sources,
+                 Sources const& sources,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer(Diagnostics& diagnostics,
-                         Sources& sources,
+                         Sources const& sources,
                          Tokens& tokens,
                          Forms& forms,
                          FormId form,
                          std::string_view purpose) -> ErrorOr<int>;
     auto number(Diagnostics& diagnostics,
-                Sources& sources,
+                Sources const& sources,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
@@ -131,23 +131,24 @@ class Evaluator {
     auto spelling(ValueId id) const -> std::string;
   private:
     auto collect(Diagnostics& diagnostics,
-                 Sources& sources,
+                 Sources const& sources,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
                  EvaluationScope const& scope) -> ErrorOr<ValueId>;
-    auto materialize(Sources& sources, Tokens& tokens, Forms& forms, FormId form, ValueId value)
-        -> FormId;
+    auto materialize(
+        Sources const& sources, Tokens& tokens, Forms& forms, FormId form, ValueId value) -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
     auto expand(Diagnostics& diagnostics,
-                Sources& sources,
+                Sources const& sources,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
                 unsigned depth,
                 EvaluationScope const& scope) -> ErrorOr<FormId>;
 
-    auto fresh_symbol(Sources& sources, Tokens& tokens, Forms& forms, SourceSpan span) -> FormId;
+    auto fresh_symbol(Sources const& sources, Tokens& tokens, Forms& forms, SourceSpan span)
+        -> FormId;
 
     MacroExpansions& expansions_;
     std::uint64_t next_symbol_{};

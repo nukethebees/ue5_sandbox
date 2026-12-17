@@ -67,7 +67,7 @@ auto macro_definition(Diagnostics& diagnostics,
 class Expander {
   public:
     Expander(Diagnostics& diagnostics,
-             Sources& sources,
+             Sources const& sources,
              Tokens& tokens,
              Forms& forms,
              Evaluator& evaluator)
@@ -288,7 +288,7 @@ class Expander {
         return {};
     }
     Diagnostics& diagnostics_;
-    Sources& sources_;
+    Sources const& sources_;
     Tokens& tokens_;
     Forms& forms_;
     Evaluator& evaluator_;
@@ -297,7 +297,7 @@ class Expander {
 }
 
 auto expand_expression(Diagnostics& diagnostics,
-                       Sources& sources,
+                       Sources const& sources,
                        Tokens& tokens,
                        Forms& forms,
                        Evaluator& evaluator,
@@ -306,7 +306,7 @@ auto expand_expression(Diagnostics& diagnostics,
 }
 
 auto expand_forms(Diagnostics& diagnostics,
-                  Sources& sources,
+                  Sources const& sources,
                   Tokens& tokens,
                   Forms& forms,
                   Evaluator& evaluator,
