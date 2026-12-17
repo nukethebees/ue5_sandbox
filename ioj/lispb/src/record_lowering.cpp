@@ -38,13 +38,13 @@ class RecordLowering : public CppIRBuilder {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
         auto const& records{ctx.semantic.records};
         if (auto const policy{records.constraint_policy[schema]}) {
-            auto const name{ctx.text(records.name[schema])};
+            auto const name{ctx.text(ctx.semantic.name(schema))};
             auto const constrained{template_type(
                 named_type("ioj::ConstrainedValue",
                            NameOrigin::global,
                            {dependency("ioj::ConstrainedValue", "ioj/constrained_value.h")}),
                 {named_type(name + "Value"), reference_type(intern_type(ctx.text(*policy)))})};
-            result.header.push_back(using_declaration(records.name[schema], constrained));
+            result.header.push_back(using_declaration(ctx.semantic.name(schema), constrained));
         }
 
         if (records.s7_projection[schema]) {
@@ -58,7 +58,7 @@ class RecordLowering : public CppIRBuilder {
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.semantic.records};
         auto const& record_members{ctx.semantic.children};
-        auto const name{ctx.text(records.name[record_id]) +
+        auto const name{ctx.text(ctx.semantic.name(record_id)) +
                         (records.constraint_policy[record_id] ? "Value" : "")};
         auto members{node_list()};
         members.append(lower_record_groups(ctx, record_id, named_type(name)));

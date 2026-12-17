@@ -156,7 +156,7 @@ class EnumLowering : public CppIRBuilder {
             }
         }
 
-        decls.append(group_declarations(ctx, schema, enum_type, enums.name[schema]));
+        decls.append(group_declarations(ctx, schema, enum_type, ctx.semantic.name(schema)));
         emission.header = decls.build();
         emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
 
@@ -194,7 +194,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& settings_store{ctx.semantic.module_settings_store};
         auto const namespace_name{settings_store.namespace_name[settings]};
         auto const& enums{ctx.semantic.enums};
-        auto name{ctx.text(enums.name[schema])};
+        auto name{ctx.text(ctx.semantic.name(schema))};
 
         if (namespace_name) {
             return std::format("{}::{}", ctx.text(*namespace_name), name);
@@ -228,7 +228,7 @@ class EnumLowering : public CppIRBuilder {
             }
         }
 
-        auto const name{ctx.text(enums.name[schema])};
+        auto const name{ctx.text(ctx.semantic.name(schema))};
         std::vector<std::string> names;
         names.reserve(value_count);
 
@@ -425,7 +425,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_declaration(LoweringContext& ctx, TypeId const schema) -> Nodes {
         auto const& enums{ctx.semantic.enums};
-        auto const alias{ctx.text(enums.name[schema]) + "Underlying"};
+        auto const alias{ctx.text(ctx.semantic.name(schema)) + "Underlying"};
         auto decls{node_list()};
         decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)), 2);
         decls.add(enum_bit_width_comment(ctx, schema), 1);
@@ -434,7 +434,9 @@ class EnumLowering : public CppIRBuilder {
             decls.add(line_comment(ctx.text(*description)), 1);
         }
 
-        decls.add(enumeration(enums.name[schema], intern_type(alias), enum_values(ctx, schema)), 2);
+        decls.add(
+            enumeration(ctx.semantic.name(schema), intern_type(alias), enum_values(ctx, schema)),
+            2);
         auto const helpers{enums.helpers[schema]};
 
         for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
@@ -456,7 +458,7 @@ class EnumLowering : public CppIRBuilder {
     auto enum_parser(LoweringContext& ctx, TypeId const schema) -> Nodes {
         auto const& enums{ctx.semantic.enums};
         auto const& enumerators{ctx.semantic.enumerators};
-        auto const name{ctx.text(enums.name[schema])};
+        auto const name{ctx.text(ctx.semantic.name(schema))};
         auto const snake_name{snake_case_type_name(name)};
         auto const helpers{enums.helpers[schema]};
 

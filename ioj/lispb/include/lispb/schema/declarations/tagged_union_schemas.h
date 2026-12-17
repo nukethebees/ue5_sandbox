@@ -17,9 +17,6 @@ struct TaggedUnionSchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> TypeId;
-
-    Column<StringId> name;
     Column<ResolvedChildId> tag;
     ListColumn<ResolvedChildId, Indexing> cases;
     Column<std::optional<std::uint32_t>> bits;

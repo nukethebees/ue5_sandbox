@@ -50,7 +50,7 @@ class FacadeLowering : public CppIRBuilder {
         auto const flags{definitions_in_source ? FunctionFlags{}
                                                : FunctionDefinition::inline_header_definition};
         FunctionDefinition const binding{
-            .name = this->name(reference_target ? facades.name[facade] : store_text("bind")),
+            .name = this->name(reference_target ? ctx.semantic.name(facade) : store_text("bind")),
             .return_type = reference_target ? CppTypeId{} : std_types().void_,
             .kind = reference_target ? FunctionKind::constructor : FunctionKind::ordinary,
             .parameters = {parameter(decorate_type(target_type, "", "&"), "new_target")},
@@ -184,14 +184,14 @@ class FacadeLowering : public CppIRBuilder {
                                               literal(nullptr)));
 
         auto const declaration_node{
-            add_record({.name = this->name(facades.name[facade]),
+            add_record({.name = this->name(ctx.semantic.name(facade)),
                         .kind = lispb::LanguageKeyword::class_,
                         .children = class_nodes.build(),
                         .export_specifier = facades.export_specifier[facade]})};
         auto definitions{node_list()};
 
         if (definitions_in_source) {
-            auto const owner{intern_type(ctx.text(facades.name[facade]))};
+            auto const owner{intern_type(ctx.text(ctx.semantic.name(facade)))};
             definitions.add(definition(binding_id, owner));
 
             for (auto const method : methods) {

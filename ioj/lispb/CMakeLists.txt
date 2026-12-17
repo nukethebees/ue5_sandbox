@@ -26,16 +26,12 @@ target_sources(lispb
     src/enum_accessor_lowering.cpp
     src/enum_domains.cpp
     src/enum_array_lowering.cpp
-    src/enum_array_schemas.cpp
     src/enum_lowering.cpp
-    src/enum_schemas.cpp
     src/enumerator_schemas.cpp
     src/facade_lowering.cpp
-    src/facade_schemas.cpp
     src/format_expansion.cpp
     src/function_schemas.cpp
     src/generator.cpp
-    src/integer_scalar_schemas.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
     src/module_assembly.cpp
@@ -50,7 +46,6 @@ target_sources(lispb
     src/record_group_lowering.cpp
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
-    src/record_schemas.cpp
     src/schema_analysis.cpp
     src/semantic_relation_schemas.cpp
     src/setting_category_schemas.cpp
@@ -63,10 +58,8 @@ target_sources(lispb
     src/soa_lowering.cpp
     src/soa_mask_dimension_schemas.cpp
     src/soa_member_schemas.cpp
-    src/soa_schemas.cpp
     src/source_formatter.cpp
     src/string_enum_parser.cpp
-    src/tagged_union_schemas.cpp
     src/type_graph.cpp
     src/type_refs.cpp
     src/validation.cpp

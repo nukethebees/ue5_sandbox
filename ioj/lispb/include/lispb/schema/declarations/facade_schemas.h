@@ -16,9 +16,6 @@ struct FacadeSchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> TypeId;
-
-    Column<StringId> name;
     Column<TypeRefId> target_type;
     Column<StringId> target_member_name;
     ListColumn<FunctionSchemaId, Indexing> methods;

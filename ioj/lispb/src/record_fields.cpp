@@ -25,7 +25,7 @@ auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::Type
 
     auto const& children{graph.children};
     auto const& records{graph.records};
-    auto const record_name{diagnostics.strings().view(records.name[record])};
+    auto const record_name{diagnostics.strings().view(graph.name(record))};
 
     RecordFields result;
     std::optional<StringId> duplicate;
@@ -124,7 +124,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
     auto const& members{graph.children};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
-    auto const name{diagnostics.strings().view(records.name[record])};
+    auto const name{diagnostics.strings().view(graph.name(record))};
 
     std::vector<bool> selected(fields.ordered.size());
 

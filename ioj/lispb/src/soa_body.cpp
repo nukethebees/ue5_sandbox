@@ -79,7 +79,7 @@ auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionSchemaId function) 
                 auto const found{members.find(diagnostics.strings().find(key))};
                 if (found == members.end()) {
                     return diagnostics.add<DiagnosticKind::soa_has_no_column>(
-                        {}, diagnostics.strings().view(graph.soas.name[current]), key);
+                        {}, diagnostics.strings().view(graph.name(current)), key);
                 }
 
                 auto const member{found->second};

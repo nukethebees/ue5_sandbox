@@ -516,7 +516,7 @@ class Validator {
         auto const& members{graph_.children};
         auto const& functions{graph_.functions};
 
-        auto const record_context{std::format("Record '{}'", text(records.name[record]))};
+        auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
 
         RETURN_IF_ERROR(check_specifier(records.export_specifier[record]));
         if (records.packed[record] &&
@@ -528,7 +528,7 @@ class Validator {
         }
 
         if (records.generate_member_names[record]) {
-            auto const record_name{text(records.name[record]) +
+            auto const record_name{text(graph_.name(record)) +
                                    (records.constraint_policy[record] ? "Value" : "")};
             if (record_name == "member_names") {
                 return diagnostics_
@@ -588,7 +588,7 @@ class Validator {
                 RETURN_IF_ERROR(require_identifier(function_name, ctx));
             }
 
-            if (function_name == text(records.name[record]) ||
+            if (function_name == text(graph_.name(record)) ||
                 fields.direct.contains(functions.name[function])) {
                 return diagnostics_.add<DiagnosticKind::collides_with_a_member_or_owning_type>({},
                                                                                                ctx);
@@ -618,7 +618,7 @@ class Validator {
 
         if (!fields.accessors.empty()) {
             for (auto name : {"get", "set"}) {
-                if (view(records.name[record]) == name || used(name)) {
+                if (view(graph_.name(record)) == name || used(name)) {
                     return diagnostics_.add<DiagnosticKind::enum_accessor_conflicts_with>(
                         {}, record_context, name);
                 }
@@ -632,14 +632,14 @@ class Validator {
 
         auto names{fields.direct};
         names.merge(function_names);
-        names.insert(records.name[record]);
+        names.insert(graph_.name(record));
 
         if (records.packed[record]) {
             names.insert(strings_.intern("Base"));
         }
 
         if (records.constraint_policy[record]) {
-            names.insert(strings_.intern(text(records.name[record]) + "Value"));
+            names.insert(strings_.intern(text(graph_.name(record)) + "Value"));
         }
 
         for (auto const& group : groups) {
@@ -677,7 +677,7 @@ class Validator {
         auto const& functions{graph_.functions};
 
         for (auto const& schema : schemas) {
-            auto const schema_name{text(soas.name[schema])};
+            auto const schema_name{text(graph_.name(schema))};
 
             auto const ctx{std::format("SOA '{}'", schema_name)};
             RETURN_IF_ERROR(
@@ -873,7 +873,7 @@ class Validator {
 
         auto const& facades{graph_.facades};
         auto const& methods{graph_.functions};
-        auto const facade_context{std::format("Facade '{}'", text(facades.name[facade]))};
+        auto const facade_context{std::format("Facade '{}'", text(graph_.name(facade)))};
 
         RETURN_IF_ERROR(check_specifier(facades.export_specifier[facade]));
         RETURN_IF_ERROR(
@@ -921,7 +921,7 @@ class Validator {
         for (auto const method : facades.methods[facade]) {
 
             if (text(methods.name[method]) == text(facades.target_member_name[facade]) ||
-                text(methods.name[method]) == text(facades.name[facade])) {
+                text(methods.name[method]) == text(graph_.name(facade))) {
                 return diagnostics_.add<DiagnosticKind::method_collides_with_a_generated_member>(
                     {}, facade_context, text(methods.name[method]));
             }

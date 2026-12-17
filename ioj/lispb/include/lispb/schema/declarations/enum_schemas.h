@@ -19,9 +19,6 @@ struct EnumSchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> TypeId;
-
-    Column<StringId> name;
     Column<std::optional<StringId>> description;
     ListColumn<EnumeratorId, Indexing> values;
     ListColumn<StringId, Indexing> contiguous_groups;

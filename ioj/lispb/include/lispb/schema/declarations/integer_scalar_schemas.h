@@ -26,9 +26,7 @@ struct IntegerScalarSchemas {
     ListColumn<PackedNamedCodeId, Indexing> named_codes;
     Column<std::vector<PackedIntegerValue>> sentinels;
     Column<std::uint8_t> covers_encoding;
-    [[nodiscard]] auto append() -> TypeId;
 
-    Column<StringId> name;
     ListColumn<lispb::LanguageKeyword, Indexing> operators;
     Column<std::optional<SemanticRelationId>> relationship;
 };

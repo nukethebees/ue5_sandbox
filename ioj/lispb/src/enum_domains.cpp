@@ -63,7 +63,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
     bool has_prior_value{};
     auto& info{indices.emplace_back()};
 
-    auto const name{diagnostics.strings().view(graph.enums.name[id])};
+    auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
     std::map<SignedMagnitude, EnumeratorId> aliases;
 

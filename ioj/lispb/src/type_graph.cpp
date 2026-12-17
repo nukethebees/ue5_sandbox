@@ -1,6 +1,7 @@
 #include <lispb/schema/type_graph.h>
 
 #include "schema_analysis.h"
+#include "schema_columns.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -80,7 +81,7 @@ auto SchemaAnalyzer::declaration_name(TypeId id) const -> std::string {
 auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
     auto const& arrays{graph.enum_arrays};
-    auto const name{str(arrays.name[array])};
+    auto const name{str(graph.name(array))};
 
     auto const context{std::format("Enum-array '{}'", name)};
 
@@ -102,7 +103,7 @@ auto SchemaAnalyzer::validate_enum_array(TypeId array) -> DiagnosticId {
 
 auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const& unions{graph.tagged_unions};
-    auto const name{str(unions.name[owner])};
+    auto const name{str(graph.name(owner))};
 
     auto const tag{graph.type(graph.children.type[unions.tag[owner]])};
     auto const& domains{graph.enum_domains()};
@@ -134,7 +135,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
 
 auto SchemaAnalyzer::validate_integer_scalar(lispb::TypeId const& scalar) -> DiagnosticId {
     auto const& representations{graph.integer_scalars};
-    auto const ctx{std::format("Integer scalar '{}'", str(representations.name[scalar]))};
+    auto const ctx{std::format("Integer scalar '{}'", str(graph.name(scalar)))};
 
     if (representations.relationship[scalar].has_value()) {
 
@@ -381,7 +382,7 @@ auto SchemaAnalyzer::resolve_table(TypeId type, auto follow) -> DiagnosticId {
         auto const name{members.name[member]};
         if (!table.direct.emplace(name, member).second) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                {}, std::format("Table '{}' columns", str(graph.soas.name[schema])), str(name));
+                {}, std::format("Table '{}' columns", str(graph.name(schema))), str(name));
         }
 
         if (members.mask_field[member]) {
@@ -447,6 +448,93 @@ auto SchemaAnalyzer::aggregate_edges(TypeId type, auto visit) const -> Diagnosti
 }
 
 auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
+    switch (kind) {
+        case LanguageKeyword::enum_: {
+            auto& rows{enums};
+            rows.signedness.push_back(EnumSignedness::unspecified);
+            detail::append_defaults(rows.description,
+                                    rows.values,
+                                    rows.contiguous_groups,
+                                    rows.count,
+                                    rows.bit_width,
+                                    rows.enum_array,
+                                    rows.helpers);
+            break;
+        }
+        case LanguageKeyword::enum_array: {
+            auto& rows{enum_arrays};
+
+            detail::append_defaults(
+                rows.s7_projection, rows.field_names, rows.index_type, rows.value_type);
+            break;
+        }
+        case LanguageKeyword::record: {
+            auto& rows{records};
+            rows.comparison.push_back(lispb::LanguageKeyword::none);
+            detail::append_defaults(rows.packed,
+                                    rows.bits,
+                                    rows.invalid_value,
+                                    rows.bit_order,
+                                    rows.constraint_policy,
+                                    rows.generate_member_names,
+                                    rows.constructor,
+                                    rows.readers,
+                                    rows.fields,
+                                    rows.arguments,
+                                    rows.s7_projection,
+                                    rows.members,
+                                    rows.groups,
+                                    rows.export_specifier,
+                                    rows.functions);
+            break;
+        }
+        case LanguageKeyword::tagged_union: {
+            auto& rows{tagged_unions};
+
+            detail::append_defaults(rows.tag, rows.cases, rows.bits, rows.export_specifier);
+            break;
+        }
+        case LanguageKeyword::table: {
+            auto& rows{soas};
+
+            detail::append_defaults(rows.members,
+                                    rows.export_specifier,
+                                    rows.functions,
+                                    rows.mutable_view_functions,
+                                    rows.using_declarations,
+                                    rows.equivalent_type,
+                                    rows.equivalent_constructor,
+                                    rows.field_mask_name,
+                                    rows.field_enum_name,
+                                    rows.const_view_functions);
+            break;
+        }
+        case LanguageKeyword::facade: {
+            auto& rows{facades};
+            rows.bind_access.push_back(lispb::LanguageKeyword::public_);
+            rows.method_access.push_back(lispb::LanguageKeyword::public_);
+            rows.target_access.push_back(lispb::LanguageKeyword::private_);
+            rows.friend_kind.push_back(lispb::LanguageKeyword::class_);
+            detail::append_defaults(rows.target_type,
+                                    rows.target_member_name,
+                                    rows.methods,
+                                    rows.validation_lines,
+                                    rows.validation_dependencies,
+                                    rows.export_specifier,
+                                    rows.friends,
+                                    rows.definitions_in_source,
+                                    rows.reference_target);
+            break;
+        }
+        case LanguageKeyword::integer_scalar: {
+            auto& rows{integer_scalars};
+
+            detail::append_defaults(rows.operators, rows.relationship);
+            break;
+        }
+        default:
+            break;
+    }
     return types_.emplace_back(kind, bases_[std::to_underlying(kind)]++);
 }
 

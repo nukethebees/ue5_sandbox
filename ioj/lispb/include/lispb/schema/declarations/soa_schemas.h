@@ -17,9 +17,6 @@ struct SoaSchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> TypeId;
-
-    Column<StringId> name;
     ListColumn<SoaColumnId, Indexing> members;
     Column<StringId> export_specifier;
     ListColumn<FunctionSchemaId, Indexing> functions;

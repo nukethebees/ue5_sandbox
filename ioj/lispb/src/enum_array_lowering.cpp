@@ -33,7 +33,8 @@ class EnumArrayLowering : public CppIRBuilder {
                                      NameOrigin::global,
                                      {dependency("ioj::EnumArray", "ioj/enum_array.h")}),
                           {value, index})};
-        DeclarationEmission emission{.header = {using_declaration(arrays.name[array], alias)}};
+        DeclarationEmission emission{
+            .header = {using_declaration(ctx.semantic.name(array), alias)}};
         auto const& s7{arrays.s7_projection[array]};
         if (!s7) {
             return emission;

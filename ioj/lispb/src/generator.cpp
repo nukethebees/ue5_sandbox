@@ -39,7 +39,6 @@
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/soa_types.h>

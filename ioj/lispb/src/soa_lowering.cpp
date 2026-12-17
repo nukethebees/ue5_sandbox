@@ -48,7 +48,8 @@ class SoaLowering : public CppIRBuilder {
         }
 
         auto const& soas{ctx.semantic.soas};
-        auto const namespace_name{store_text(soa_namespace_name(ctx.text(soas.name[schema])))};
+        auto const namespace_name{
+            store_text(soa_namespace_name(ctx.text(ctx.semantic.name(schema))))};
         auto source{node_list()};
 
         auto view_source{node_list()};
@@ -90,7 +91,7 @@ class SoaLowering : public CppIRBuilder {
             settings.namespace_name[decls.module_settings(ctx.output.module(schema))]};
 
         return (namespace_name ? ctx.text(*namespace_name) + "::" : "") +
-               soa_namespace_name(ctx.text(decls.soas.name[schema]));
+               soa_namespace_name(ctx.text(ctx.semantic.name(schema)));
     }
 
     void describe_columns(LoweringContext& ctx,
@@ -199,7 +200,7 @@ class SoaLowering : public CppIRBuilder {
 
     auto emit_container(LoweringContext& ctx, TypeId schema, NodeListBuilder& source) -> NodeId {
         auto const& soas{ctx.semantic.soas};
-        auto const owner_name{soas.name[schema]};
+        auto const owner_name{ctx.semantic.name(schema)};
         auto const scope{schema_namespace(ctx, schema)};
 
         auto children{node_list()};

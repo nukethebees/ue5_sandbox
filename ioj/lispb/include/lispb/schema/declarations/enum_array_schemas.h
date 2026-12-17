@@ -18,9 +18,6 @@ struct EnumArraySchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> TypeId;
-
-    Column<StringId> name;
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::vector<StringId>> field_names;
     Column<TypeRefId> index_type;

@@ -38,8 +38,6 @@ struct RecordSchemas {
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> TypeId;
-
     Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;
     Column<RecordConstructor> constructor;
@@ -51,7 +49,6 @@ struct RecordSchemas {
     Column<std::optional<lispb::LanguageKeyword>> bit_order;
     Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
-    Column<StringId> name;
     ListColumn<ResolvedChildId, Indexing> members;
     Column<std::vector<RecordGroup>> groups;
     Column<StringId> export_specifier;
