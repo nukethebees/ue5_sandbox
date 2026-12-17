@@ -10,7 +10,7 @@ class Declarations;
 
 struct Manifest {
     int schema_version;
-    Declarations& declarations;
+    Declarations const& declarations;
     std::vector<ModuleHandle> modules;
 };
 

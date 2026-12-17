@@ -49,7 +49,7 @@ struct SoaTypes {
 
     IndexedColumn<SemanticRange, Index> columns;
     std::vector<SoaColumnId> columns_values;
-    IndexedColumn<ResolvedOccurrenceId, Index> equivalent_type;
+    IndexedColumn<TypeRefId, Index> equivalent_type;
 };
 
 } // namespace lispb

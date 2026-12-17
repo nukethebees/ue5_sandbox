@@ -4,9 +4,6 @@
 
 (packed-record BitPlacementFlags (member discriminator bool) (member alternative bool))
 
-(packed-record PhysicalTypeUseFlags (member names_semantic_type bool) (member cv_qualified bool))
-
 (export-cpp
   (header "s7_field_flags.h" (namespace lispb S7FieldFlags))
-  (header "bit_placement_flags.h" (namespace lispb BitPlacementFlags))
-  (header "physical_type_use_flags.h" (namespace lispb PhysicalTypeUseFlags)))
+  (header "bit_placement_flags.h" (namespace lispb BitPlacementFlags)))

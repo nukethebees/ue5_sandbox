@@ -60,8 +60,7 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     return contiguous[id];
 }
 
-auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration, bool generated)
-    -> DiagnosticId {
+auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration) -> DiagnosticId {
     auto const& store{*declarations_};
     auto const source{declaration.index()};
     if (declarations_to_domains_[source].value != 0) {
@@ -88,7 +87,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     bool has_prior_value{};
     auto& info{indices.emplace_back()};
 
-    auto const name{store.strings().view(store.enums.name[source])};
+    auto const name{diagnostics.strings().view(store.enums.name[source])};
     auto const ctx{std::format("Enum '{}'", name)};
     std::map<SignedMagnitude, EnumeratorId> aliases;
 
@@ -129,10 +128,10 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         auto const key{enumerators.name[value]};
         if (!info.by_name.emplace(key, ordinal).second) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                {}, ctx, store.strings().view(key));
+                {}, ctx, diagnostics.strings().view(key));
         }
 
-        auto const spelling{store.strings().view(key)};
+        auto const spelling{diagnostics.strings().view(key)};
         if (store.enums.enum_array[source] &&
             (!code || code->negative || code->magnitude != ordinal)) {
             return diagnostics
@@ -141,20 +140,20 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         }
 
         if (auto display{enumerators.display_name[value]};
-            display && store.strings().view(*display).empty()) {
+            display && diagnostics.strings().view(*display).empty()) {
             return diagnostics.add<DiagnosticKind::must_not_be_empty>(
                 {}, std::format("{} value '{}' display name", ctx, spelling));
         }
 
         if (auto label{enumerators.serialized_name[value]}) {
-            if (store.strings().view(*label).empty()) {
+            if (diagnostics.strings().view(*label).empty()) {
                 return diagnostics.add<DiagnosticKind::must_not_be_empty>(
                     {}, std::format("{} value '{}' serialized name", ctx, spelling));
             }
 
             if (!serialized_names.insert(*label).second) {
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                    {}, ctx + " serialized names", store.strings().view(*label));
+                    {}, ctx + " serialized names", diagnostics.strings().view(*label));
             }
         } else if (serialized && !is_count) {
             return diagnostics.add<DiagnosticKind::value_requires_a_serialized_name>(
@@ -169,7 +168,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                 it == info.groups.end() ? info.groups.emplace_back(EnumGroup{.name = group}) : *it};
             if (!target.distinct.empty() && target.distinct.back() == ordinal) {
                 return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                    {}, ctx + " enumerator groups", store.strings().view(group));
+                    {}, ctx + " enumerator groups", diagnostics.strings().view(group));
             }
 
             if (!is_count) {
@@ -217,7 +216,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     if (store.enums.count[source]) {
         if (!count_value[id].value) {
             return diagnostics.add<DiagnosticKind::count_does_not_name_an_enum_value>(
-                {}, ctx, store.strings().view(*store.enums.count[source]));
+                {}, ctx, diagnostics.strings().view(*store.enums.count[source]));
         }
 
         if (values(id).back() != count_value[id]) {
@@ -249,7 +248,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     }
 
     for (auto key : store.items(store.enums.contiguous_groups[source])) {
-        auto const context{std::format("{} contiguous group '{}'", ctx, store.strings().view(key))};
+        auto const context{
+            std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
         auto it{std::ranges::find(info.groups, key, &EnumGroup::name)};
         if (!info.known) {
             return diagnostics.add<DiagnosticKind::requires_resolved_numeric_codes>({}, context);
@@ -261,7 +261,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
 
         if (info.ranges.contains(key)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
-                {}, ctx + " contiguous groups", store.strings().view(key));
+                {}, ctx + " contiguous groups", diagnostics.strings().view(key));
         }
 
         if (it->ordered.empty()) {
@@ -302,7 +302,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         }
     }
 
-    if (generated || store.enums.signedness[source] != EnumSignedness::unspecified) {
+    {
         if (overflow) {
             return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
                 {}, ctx, *overflow);

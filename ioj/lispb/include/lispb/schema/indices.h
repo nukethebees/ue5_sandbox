@@ -17,20 +17,18 @@ struct DeclarationTag;
 class TypeGraph;
 struct EnumDomains;
 struct ResolvedChildren;
-struct ResolvedOccurrences;
 struct SoaColumns;
 
 using BitPlacementId = Index<BitPlacement, std::numeric_limits<std::uint32_t>::max()>;
 using DeclarationId = Index<DeclarationTag>;
 using EnumDomainId = Index<EnumDomains>;
 using ResolvedChildId = Index<ResolvedChildren>;
-using ResolvedOccurrenceId = Index<ResolvedOccurrences>;
 using SoaColumnId = Index<SoaColumns>;
 
 class TypeId {
   public:
-    static constexpr auto external_kind{LanguageKeyword::none};
-    static_assert(static_cast<std::uint32_t>(external_kind) <= UINT8_MAX);
+    static constexpr auto boolean_kind{LanguageKeyword::bool_};
+    static_assert(static_cast<std::uint32_t>(boolean_kind) <= UINT8_MAX);
 
     constexpr TypeId() = default;
     explicit TypeId(DeclarationHandle source)
@@ -40,11 +38,9 @@ class TypeId {
 
     auto operator<=>(TypeId const&) const = default;
 
-    [[nodiscard]] static auto external(std::size_t row) -> TypeId {
-        assert(row <= DeclarationHandle::index_mask);
+    [[nodiscard]] static auto boolean() -> TypeId {
         TypeId id;
-        id.value_ = (static_cast<std::uint32_t>(external_kind) << DeclarationHandle::kind_shift) |
-                    static_cast<std::uint32_t>(row);
+        id.value_ = static_cast<std::uint32_t>(boolean_kind) << DeclarationHandle::kind_shift;
         return id;
     }
 
@@ -57,7 +53,7 @@ class TypeId {
     }
 
     [[nodiscard]] constexpr auto declaration() const -> DeclarationHandle {
-        return kind() == external_kind ? DeclarationHandle{} : DeclarationHandle{value_ + 1};
+        return kind() == boolean_kind ? DeclarationHandle{} : DeclarationHandle{value_ + 1};
     }
 
   private:
@@ -70,10 +66,6 @@ static_assert(sizeof(TypeId) == 4);
 }
 
 [[nodiscard]] constexpr auto is_valid(DeclarationId const id) -> bool {
-    return id.value != 0;
-}
-
-[[nodiscard]] constexpr auto is_valid(ResolvedOccurrenceId const id) -> bool {
     return id.value != 0;
 }
 

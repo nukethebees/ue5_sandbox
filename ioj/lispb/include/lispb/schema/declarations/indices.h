@@ -34,4 +34,8 @@ using SoaMaskDimensionId = Index<SoaMaskDimensionSchemas>;
 using SoaMemberId = Index<SoaMemberSchemas>;
 using TypeRefId = Index<TypeRefs>;
 
+[[nodiscard]] constexpr auto is_valid(TypeRefId id) -> bool {
+    return id.value != 0;
+}
+
 }

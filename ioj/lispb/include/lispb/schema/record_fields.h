@@ -24,7 +24,6 @@ struct RecordFieldPath {
     // Empty for a direct field. Otherwise the leaf is accessed through this packed member.
     ChildOccurrenceId storage;
     ChildOccurrenceId member;
-    lispb::ModuleHandle module;
 };
 
 struct Accessor {
@@ -35,7 +34,7 @@ struct Accessor {
 };
 
 struct AccessorGroup {
-    ResolvedOccurrenceId enumeration;
+    TypeRefId enumeration;
     std::vector<Accessor> fields;
 };
 
@@ -52,7 +51,6 @@ struct ResolvedGroup {
 };
 
 struct RecordFields {
-    std::vector<ResolvedGroup> groups;
     std::set<StringId> direct;
     std::vector<RecordFieldPath> ordered;
     std::map<StringId, std::size_t> by_name;
@@ -85,7 +83,6 @@ struct ReaderInclude {
 };
 
 struct ReaderRequirements {
-    std::vector<ReaderInclude> includes;
     std::vector<std::size_t> checked;
     std::uint8_t projected{};
     std::uint8_t construct{};
@@ -101,7 +98,6 @@ auto resolve_record_arguments(ReaderRequirements& reader,
 
 auto record_fields(Diagnostics& diagnostics,
                    TypeGraph const& graph,
-                   lispb::ModuleHandle module,
                    lispb::DeclarationHandle record) -> ErrorOr<RecordFields>;
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <lispb/indexed_column.h>
+#include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
 
 #include <cstdint>
@@ -13,8 +14,8 @@ struct SoaColumns {
 
     [[nodiscard]] auto append() -> SoaColumnId;
 
-    IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
-    IndexedColumn<ResolvedOccurrenceId, Index> relationship;
+    IndexedColumn<TypeRefId, Index> semantic_type;
+    IndexedColumn<TypeRefId, Index> relationship;
 };
 
 } // namespace lispb

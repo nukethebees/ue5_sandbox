@@ -31,12 +31,6 @@ struct BitChildren {
     std::vector<BitTaggedCase> alternatives;
 };
 
-struct BitFactory {
-    std::string name;
-    std::vector<BitGuard> guards;
-    std::vector<BitPlacementId> inputs;
-};
-
 struct BitPlacement {
     ResolvedChildId child;
     TypeId type;
@@ -47,10 +41,6 @@ struct BitPlacement {
     lispb::BitPlacementFlags flags;
     std::vector<BitGuard> guards;
     BitChildren children;
-    std::uint8_t boundary{};
-    std::uint8_t hidden{};
-    std::uint8_t read_only{};
-    std::uint8_t addressable{};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -67,13 +57,10 @@ struct BitLayout {
     }
 
     std::optional<std::uint32_t> encoded_bits;
-    std::uint32_t storage_bits{};
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
     std::map<ChildOccurrenceId, SemanticRange> members;
     BitChildren root;
-    std::vector<BitPlacementId> accessors;
-    std::vector<BitFactory> factories;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
@@ -82,5 +69,4 @@ struct BitLayout {
 auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>>;
-auto is_packed_projection(TypeGraph const& graph, TypeId type) -> bool;
 }

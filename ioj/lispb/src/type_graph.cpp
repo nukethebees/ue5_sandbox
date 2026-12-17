@@ -1,34 +1,19 @@
 #include <lispb/schema/type_graph.h>
 
-#include "validation.h"
-
-#include <lispb/complete_dependencies.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/indices.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/output_groups.h>
-#include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/packed_named_code_schemas.h>
-#include <lispb/schema/declarations/parameter_schemas.h>
-#include <lispb/schema/declarations/physical_type_form.h>
-#include <lispb/schema/declarations/physical_type_use.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
@@ -37,13 +22,9 @@
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/declarations/type_reference_category.h>
-#include <lispb/schema/declarations/type_reference_kind.h>
-#include <lispb/schema/declarations/type_reference_part.h>
-#include <lispb/schema/declarations/type_reference_role.h>
-#include <lispb/schema/declarations/type_reference_traversal.h>
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_domains.h>
+#include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/record_fields.h>
@@ -53,10 +34,8 @@
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/tagged_union_types.h>
 #include <lispb/schema/type_definitions.h>
-#include <lispb/schema/type_origin.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/indices.h>
-#include <lispb/type_dependency_edge.h>
 
 #include <algorithm>
 #include <cassert>
@@ -78,10 +57,9 @@
 
 namespace lispb {
 
-TypeGraph::TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cpp_types)
+TypeGraph::TypeGraph(Declarations const& declarations)
     : enum_domains_{declarations}
-    , declarations_{&declarations}
-    , cpp_types_{&cpp_types} {
+    , declarations_{&declarations} {
     std::uint32_t count{};
     auto reserve_kind = [&](LanguageKeyword kind, std::size_t rows) {
         bases_[std::to_underlying(kind)] = count;
@@ -95,13 +73,13 @@ TypeGraph::TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cp
     reserve_kind(LanguageKeyword::table, declarations.soas.name.size());
     reserve_kind(LanguageKeyword::facade, declarations.facades.name.size());
     reserve_kind(LanguageKeyword::tagged_union, declarations.tagged_unions.name.size());
-    bases_[std::to_underlying(TypeId::external_kind)] = count;
+    reserve_kind(LanguageKeyword::external_type, declarations.external_count);
+    reserve_kind(LanguageKeyword::floating_point, declarations.float_count);
+    reserve_kind(LanguageKeyword::bool_, 1);
 
-    origins_.resize(count, TypeOrigin::declaration);
-    namespace_names_.resize(count);
     names_.resize(count);
-    cpp_spellings_.resize(count);
-    modules_.resize(count);
+    targets_.resize(declarations.type_refs.name.size(), TypeId::boolean());
+    settings_.resize(declarations.settings.name.size());
 
     auto& arrays{definitions_.enum_arrays};
     auto const array_count{declarations.enum_arrays.name.size()};
@@ -126,499 +104,133 @@ TypeGraph::TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cp
     definitions_.tagged_unions.cases.resize(union_count);
 }
 
-auto TypeGraph::strings() const -> Strings& {
-    return declarations().strings();
-}
-
-static auto forward_declaration_kind(ResolvedOccurrenceId reference,
-                                     TypeReferenceKind kind,
-                                     TypeGraph const& graph) -> std::optional<LanguageKeyword> {
-    auto const& occurrences{graph.occurrences()};
-    auto const node{occurrences.type[reference]};
-    auto const form{occurrences.physical_form[reference]};
-    if (graph.origin(node) != TypeOrigin::declaration || graph.mapped(node) ||
-        kind == TypeReferenceKind::complete_definition ||
-        !occurrences.physical_flags[reference].names_semantic_type() ||
-        !((kind == TypeReferenceKind::function_declaration && form == PhysicalTypeForm::value) ||
-          form == PhysicalTypeForm::object_pointer || form == PhysicalTypeForm::lvalue_reference ||
-          form == PhysicalTypeForm::rvalue_reference)) {
-        return {};
-    }
-
-    switch (node.kind()) {
-        case LanguageKeyword::facade:
-            return lispb::LanguageKeyword::class_;
-        case LanguageKeyword::table:
-        case LanguageKeyword::record:
-        case LanguageKeyword::tagged_union:
-        case LanguageKeyword::integer_scalar:
-            return lispb::LanguageKeyword::struct_;
-        default:
-            return std::nullopt;
-    }
-}
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-multimap"
-#endif
 class TypeGraphBuilder {
-    struct ModuleDeclarationName {
-        auto operator<=>(ModuleDeclarationName const&) const = default;
-
-        lispb::ModuleHandle module;
-        StringId name;
-    };
-
   public:
-    TypeGraphBuilder(Diagnostics& diagnostics, lispb::Manifest const& manifest)
+    TypeGraphBuilder(Diagnostics& diagnostics, Manifest const& manifest)
         : diagnostics_{diagnostics}
         , manifest_{manifest}
         , store_{manifest.declarations}
-        , graph_{store_, store_.cpp_types} {}
+        , graph_{store_} {}
 
     auto build() -> ErrorOr<TypeGraph> {
         using Result = ErrorOr<TypeGraph>;
 
-        RETURN_IF_ERROR(declare_types());
-        bind_types();
+        auto register_type = [&](TypeId type, StringId name) {
+            graph_.types_.push_back(type);
+            graph_.names_[graph_.index(type)] = name;
+        };
 
-        RETURN_IF_ERROR(resolve_type_uses());
-        RETURN_IF_ERROR(resolve_fields());
+        register_type(TypeId::boolean(), diagnostics_.strings().intern("bool"));
+        for (auto const& [id, binding] : store_.bindings) {
+            auto const source{binding.declaration};
+            if (source.kind() == LanguageKeyword::tagged_union) {
+                auto const tag{store_.tagged_unions.tag_enum[source]};
+                register_type(TypeId{tag}, store_.enums.name[tag]);
+                graph_.targets_[store_.tagged_unions.tag_type[source]] = TypeId{tag};
+            }
+
+            register_type(TypeId{source}, binding.name);
+        }
+
+        for (auto const& [ref, id] : store_.type_refs.targets) {
+            graph_.targets_[ref] = TypeId{store_.bindings.at(id).declaration};
+        }
+
+        for (auto type : graph_.types()) {
+            if (type.kind() == LanguageKeyword::enum_) {
+                RETURN_IF_ERROR(graph_.enum_domains_.append(diagnostics_, type.declaration()));
+            }
+        }
+
         RETURN_IF_ERROR(check_cycles(Edges::tables));
-
-        ASSIGN_OR_RETURN(graph_.bodies_,
-                         lispb::detail::validate_manifest(
-                             diagnostics_, manifest_, graph_, graph_.definitions_.records));
-
         for (auto type : graph_.types()) {
             RETURN_IF_ERROR(resolve_definition(type));
         }
 
+        RETURN_IF_ERROR(resolve_settings());
         RETURN_IF_ERROR(check_cycles(Edges::aggregate));
-
         ASSIGN_OR_RETURN(graph_.bit_layouts_,
                          resolve_bit_layouts(diagnostics_, graph_, aggregate_order_));
-        RETURN_IF_ERROR(resolve_packed_accessors());
-        build_edges();
-        resolve_reader_includes();
-        RETURN_IF_ERROR(check_cycles(Edges::complete));
-
-        for (auto const& [module, decls] : graph_.expanded_) {
-            auto& order{graph_.order_[module]};
-            std::set<DeclarationHandle> seen;
-            auto visit = [&](auto&& self, DeclarationHandle declaration) -> void {
-                if (!seen.insert(declaration).second) {
-                    return;
-                }
-
-                TypeId const type{declaration};
-
-                for (auto edges :
-                     {dependencies_of(type), complete_dependencies_.of(graph_.index(type))}) {
-                    for (auto node : edges) {
-                        if (graph_.origin(node) == TypeOrigin::declaration &&
-                            graph_.module(node) == module) {
-                            self(self, node.declaration());
-                        }
-                    }
-                }
-
-                order.push_back(declaration);
-            };
-
-            for (auto declaration : decls) {
-                visit(visit, declaration);
-            }
-        }
-
         return ok<Result>(std::move(graph_));
     }
 
   private:
-    auto str(StringId const id) const -> std::string {
-        return std::string{store_.strings().view(id)};
+    auto str(StringId id) const -> std::string {
+        return std::string{diagnostics_.strings().view(id)};
     }
+    auto declaration_name(TypeId id) const -> std::string { return str(graph_.name(id)); }
 
-    auto text(std::string_view const value) -> StringId { return store_.strings().intern(value); }
+    auto validate_enum_array(DeclarationHandle array) -> DiagnosticId {
 
-    auto qualified_name(lispb::ModuleSettingsId const& module, StringId const name) -> StringId {
-        return store_.module_settings_store.namespace_name[module]
-                 ? store_.strings().intern(
-                       std::format("{}::{}",
-                                   str(*store_.module_settings_store.namespace_name[module]),
-                                   str(name)))
-                 : name;
-    }
+        auto const& arrays{store_.enum_arrays};
+        auto const name{str(arrays.name[array])};
 
-    auto declaration_name(TypeId const id) const -> std::string { return str(graph_.name(id)); }
+        auto const context{std::format("Enum-array '{}'", name)};
 
-    auto add_external(TypeOrigin origin, StringId name, StringId spelling) -> TypeId {
-        auto const base{graph_.bases_[std::to_underlying(TypeId::external_kind)]};
-        auto const id{TypeId::external(graph_.slot_count() - base)};
-        graph_.types_.push_back(id);
-        graph_.origins_.push_back(origin);
-        graph_.namespace_names_.emplace_back();
-        graph_.names_.push_back(name);
-        graph_.cpp_spellings_.push_back(spelling);
-        graph_.modules_.emplace_back();
-        return id;
-    }
-
-    auto declare(ModuleHandle module, DeclarationHandle source, bool has_physical_name)
-        -> DiagnosticId {
-        auto const module_settings{store_.module_settings(module)};
-        auto const name{lispb::declaration_name(store_, source)};
-        TypeId const id{source};
-        auto const row{graph_.index(id)};
-        graph_.types_.push_back(id);
-        graph_.namespace_names_[row] =
-            store_.module_settings_store.namespace_name[module_settings].value_or(StringId{});
-        graph_.names_[row] = name;
-        graph_.modules_[row] = module;
-
-        if (!declarations_by_module_name_.emplace(ModuleDeclarationName{module, name}, id).second) {
-            return diagnostics_.add<DiagnosticKind::duplicate_declaration_name>({}, str(name));
+        auto const index{arrays.index_type[array]};
+        auto const source{graph_.type(index).declaration()};
+        if (!source.value || source.kind() != LanguageKeyword::enum_ ||
+            !store_.enums.enum_array[source] || !store_.type_refs.plain(index)) {
+            return diagnostics_.add<DiagnosticKind::index_must_be_an_enum_with_enum_array_true>(
+                {}, context);
         }
 
-        if (has_physical_name) {
-            auto const logical{qualified_name(module_settings, name)};
-            graph_.cpp_spellings_[row] = logical;
-            declarations_by_spelling_.emplace(logical, id);
+        auto const value{arrays.value_type[array]};
+        if (graph_.type(value).kind() == LanguageKeyword::enum_array) {
+            return diagnostics_.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
         }
 
         return {};
     }
 
-    auto declare_types() -> DiagnosticId {
-        using Result = DiagnosticId;
+    auto validate_tagged_union(DeclarationHandle owner) -> DiagnosticId {
+        auto const& unions{store_.tagged_unions};
+        auto const name{str(unions.name[owner])};
 
-        for (auto const module_id : manifest_.modules) {
-            auto const module_settings{store_.module_settings(module_id)};
-            module_headers_.emplace(module_id,
-                                    text(lispb::module_include_path(str(
-                                        store_.module_settings_store.header[module_settings]))));
+        auto const tag{unions.tag_enum[owner]};
+        auto const& domains{graph_.enum_domains()};
+        auto const domain{domains.find(tag)};
 
-            if (module_id.kind() != lispb::LanguageKeyword::export_cpp) {
-                continue;
+        auto const cases{store_.items(unions.cases[owner])};
+        auto const& index{domains.indices[domain]};
+        if (!index.unique_codes || !index.nonnegative) {
+            return diagnostics_
+                .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({},
+                                                                                              name);
+        }
+
+        auto const values{domains.values(domain)};
+        auto const count{values.size()};
+
+        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
+            if (index.live_ordinals[ordinal] != (ordinal < cases.size())) {
+                return diagnostics_
+                    .add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
+                        {}, name, str(store_.enumerators.name[values[ordinal]]));
             }
+        }
 
-            auto const module{module_id};
-            graph_.expanded_[module] = store_.expanded_declarations(module);
-
-            for (auto const source : graph_.expanded(module)) {
-                auto const has_physical_name{
-                    store_.module_settings_store.header[module_settings].value != 0};
-                auto& generated{graph_.generated_names_[source]};
-
-                if (has_physical_name) {
-                    generated = lispb::generated_cpp_names(store_, source);
-                    graph_.emitting_.insert(module);
-                }
-
-                if (source.kind() == LanguageKeyword::enum_) {
-                    if (auto failure{
-                            graph_.enum_domains_.append(diagnostics_, source, has_physical_name)};
-                        failure.value) {
-                        return failure;
-                    }
-                }
-
-                RETURN_IF_ERROR(declare(module_id, source, has_physical_name));
-            }
+        if (domains.signedness[domain] == EnumSignedness::signed_) {
+            return diagnostics_.add<DiagnosticKind::tagged_union_requires_an_unsigned_tag>({},
+                                                                                           name);
         }
 
         return {};
     }
 
-    void bind_types() {
-        for (auto const& [binding, entry] : store_.bindings) {
-            auto const spelling{entry.mapping.value ? store_.cpp_types.spelling_id(entry.mapping)
-                                                    : StringId{}};
-            auto const id{entry.declaration.value
-                              ? TypeId{entry.declaration}
-                              : add_external(TypeOrigin::mapped, entry.name, spelling)};
+    auto validate_integer_scalar(lispb::DeclarationHandle const& scalar) -> DiagnosticId {
+        auto const& representations{store_.integer_scalars};
+        auto const ctx{std::format("Integer scalar '{}'", str(representations.name[scalar]))};
 
-            if (entry.mapping.value) {
-                graph_.mapped_.insert(id);
-                graph_.cpp_spellings_[graph_.index(id)] = spelling;
-            }
+        if (representations.relationship[scalar].has_value()) {
 
-            bound_types_.emplace(binding, id);
-        }
-    }
-
-    auto raw_external(StringId name) -> TypeId {
-        if (auto found{raw_external_types_.find(name)}; found != raw_external_types_.end()) {
-            return found->second;
-        }
-
-        auto const spelling{text(native_spelling(str(name)))};
-        auto const id{add_external(TypeOrigin::cpp_spelling, name, spelling)};
-        raw_external_types_.emplace(name, id);
-
-        return id;
-    }
-
-    auto add_occurrence(TypeId const type,
-                        lispb::cpp::CppTypeId const cpp_type,
-                        lispb::PhysicalTypeUse const physical) -> ResolvedOccurrenceId {
-        auto& occurrences{graph_.occurrences_};
-        auto const id{occurrences.append()};
-        occurrences.type[id] = type;
-        occurrences.cpp_type[id] = cpp_type;
-        occurrences.physical_form[id] = physical.form;
-        occurrences.object_spelling[id] = physical.object_spelling;
-        occurrences.physical_flags[id] = physical.flags;
-
-        return id;
-    }
-
-    auto find_declared(lispb::ModuleHandle const module, StringId const name) const
-        -> std::optional<TypeId> {
-        auto const found{declarations_by_module_name_.find({module, name})};
-        return found == declarations_by_module_name_.end() ? std::nullopt
-                                                           : std::optional{found->second};
-    }
-
-    auto find_reference(lispb::TypeRefId const reference_id, lispb::ModuleHandle const module) const
-        -> ErrorOr<std::optional<TypeId>> {
-        using Result = ErrorOr<std::optional<TypeId>>;
-
-        auto const& references{store_.type_refs};
-        if (auto target{references.targets.find(reference_id)};
-            target != references.targets.end()) {
-            return ok<Result>(bound_types_.at(target->second));
-        }
-
-        auto const identifier{references.unprefixed(reference_id)};
-        if (auto const local{find_declared(module, identifier)}) {
-            return ok<Result>(local);
-        }
-
-        if (references.logical(reference_id)) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::unknown_logical_type_reference>(
-                {}, store_.strings().view(references.name[reference_id])));
-        }
-
-        auto const [begin, end]{declarations_by_spelling_.equal_range(identifier)};
-        return ok<Result>(begin != end && std::next(begin) == end ? std::optional{begin->second}
-                                                                  : std::nullopt);
-    }
-
-    auto bind_reference(lispb::TypeRefId const reference_id, lispb::ModuleHandle const module)
-        -> ErrorOr<ResolvedOccurrenceId> {
-        using Result = ErrorOr<ResolvedOccurrenceId>;
-
-        TypeGraph::ModuleTypeReference const key{module, reference_id};
-        if (graph_.bindings_.contains(key)) {
-            return ok<Result>(graph_.resolved(module, reference_id));
-        }
-
-        auto const reference{reference_id};
-        auto found_result{find_reference(reference_id, module)};
-        RETURN_IF_ERROR(found_result);
-        auto const found{*found_result};
-        auto resolved{
-            lispb::resolve_type_use(diagnostics_, reference, store_, found.transform([&](auto id) {
-                return graph_.cpp_spelling(id);
-            }))};
-        RETURN_IF_ERROR(resolved);
-
-        auto const semantic_type{found ? *found : raw_external(store_.type_refs.name[reference])};
-        auto const result{add_occurrence(semantic_type, resolved->cpp_type, resolved->physical)};
-        graph_.bindings_.emplace(key, result);
-
-        return ok<Result>(result);
-    }
-
-    auto resolve_cpp_occurrence(ResolvedOccurrenceId const target,
-                                lispb::ModuleHandle const module,
-                                lispb::TypeReferenceRole const& location,
-                                bool const forward,
-                                bool const preserve_existing) -> ErrorOr<ResolvedOccurrenceId> {
-        using Result = ErrorOr<ResolvedOccurrenceId>;
-
-        auto const node{graph_.occurrences().type[target]};
-        if (graph_.origin(node) != TypeOrigin::declaration) {
-            return ok<Result>(target);
-        }
-
-        if (store_.strings().view(graph_.cpp_spelling(node)).empty()) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::missing_cpp_owner>(
-                {},
-                str(graph_.name(node)),
-                lispb::type_reference_role_text(store_.strings(), location)));
-        }
-
-        if (graph_.module(node) == module || graph_.mapped(node) || forward) {
-            return ok<Result>(target);
-        }
-
-        auto& types{store_.cpp_types};
-        auto const existing{types.dependencies(graph_.occurrences().cpp_type[target])};
-        std::vector<lispb::cpp::TypeDependencyId> dependencies{existing.begin(), existing.end()};
-        auto const dependency{types.dependency(str(graph_.cpp_spelling(node)),
-                                               str(module_headers_.at(graph_.module(node))))};
-        if (std::ranges::find(dependencies, dependency) == dependencies.end()) {
-            dependencies.push_back(dependency);
-        }
-
-        auto const cpp_type{
-            types.with_dependencies(graph_.occurrences().cpp_type[target], dependencies)};
-        if (!preserve_existing) {
-            graph_.occurrences_.cpp_type[target] = cpp_type;
-            return ok<Result>(target);
-        }
-
-        if (cpp_type == graph_.occurrences().cpp_type[target]) {
-            return ok<Result>(target);
-        }
-
-        auto& occurrences{graph_.occurrences_};
-        auto const occurrence{occurrences.append()};
-        occurrences.type[occurrence] = occurrences.type[target];
-        occurrences.cpp_type[occurrence] = cpp_type;
-        occurrences.physical_form[occurrence] = occurrences.physical_form[target];
-        occurrences.object_spelling[occurrence] = occurrences.object_spelling[target];
-        occurrences.physical_flags[occurrence] = occurrences.physical_flags[target];
-
-        return ok<Result>(occurrence);
-    }
-
-    auto resolve_type_uses() -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        for (auto const module_id : manifest_.modules) {
-            if (module_id.kind() == lispb::LanguageKeyword::export_cpp) {
-                auto const module{module_id};
-                auto& forwards{graph_.forwards_[module]};
-
-                for (auto const declaration : graph_.expanded(module)) {
-                    TypeId const owner{declaration};
-                    auto bind_use = [&](lispb::TypeReferenceRole const& role,
-                                        lispb::TypeRefId const reference,
-                                        lispb::TypeReferenceKind const kind) -> DiagnosticId {
-                        using Result = DiagnosticId;
-
-                        auto const preserve_existing{
-                            graph_.bindings_.contains({module_id, reference})};
-                        auto target_result{bind_reference(reference, module_id)};
-                        RETURN_IF_ERROR(target_result);
-                        auto target{*target_result};
-
-                        auto const node{graph_.occurrences().type[target]};
-                        auto emitted{role.part != lispb::TypeReferencePart::relationship};
-
-                        if (declaration.kind() == lispb::LanguageKeyword::record) {
-                            emitted = emitted &&
-                                      (!store_.records.packed[declaration] ||
-                                       graph_.cpp_spelling(node).value ||
-                                       role.part == lispb::TypeReferencePart::enum_accessor ||
-                                       role.category == lispb::TypeReferenceCategory::function);
-                        } else if (declaration.kind() == lispb::LanguageKeyword::tagged_union) {
-                            emitted = graph_.cpp_spelling(node).value != 0;
-                        } else if (declaration.kind() == lispb::LanguageKeyword::integer_scalar) {
-                            emitted = false;
-                        }
-
-                        if (declaration.kind() == lispb::LanguageKeyword::table &&
-                            role.category == lispb::TypeReferenceCategory::member &&
-                            role.part == lispb::TypeReferencePart::direct) {
-                            emitted = !graph_.nested_table(target).value;
-                        }
-
-                        auto const signature{declaration.kind() == LanguageKeyword::record &&
-                                             kind != TypeReferenceKind::ordinary};
-                        auto const forward{forward_declaration_kind(
-                            target, signature ? kind : TypeReferenceKind::ordinary, graph_)};
-                        auto const cross_signature{
-                            signature && kind == TypeReferenceKind::function_declaration &&
-                            forward &&
-                            graph_.cpp_types()
-                                .dependencies(graph_.occurrences().cpp_type[target])
-                                .empty()};
-                        if (emitted && graph_.emits_cpp(module)) {
-                            ASSIGN_OR_RETURN(
-                                target,
-                                resolve_cpp_occurrence(
-                                    target, module_id, role, cross_signature, preserve_existing));
-                        }
-
-                        if (forward) {
-                            forward_eligible_.insert(target);
-                            if (graph_.module(node) == module || cross_signature) {
-                                forwards.emplace(node, *forward);
-                            }
-                        }
-
-                        graph_.bindings_.at({module_id, reference}) = target;
-                        if (signature && node != owner) {
-                            function_edges_.emplace_back(graph_.index(owner), node);
-                            if (!forward) {
-                                signature_edges_.emplace_back(graph_.index(owner), node);
-                            }
-                        }
-
-                        return {};
-                    };
-
-                    RETURN_IF_ERROR(lispb::visit_type_references(store_, declaration, bind_use));
-
-                    auto dependency = [&](BindingId binding) -> DiagnosticId {
-                        auto const& entry{store_.bindings.at(binding)};
-                        if (!entry.mapping.value ||
-                            store_.cpp_types.dependencies(entry.mapping).empty()) {
-                            return diagnostics_.add<DiagnosticKind::has_unknown_dependency>(
-                                {}, declaration_name(owner), str(entry.name));
-                        }
-
-                        auto const target{bound_types_.at(binding)};
-                        if (declaration.kind() == LanguageKeyword::record && target != owner) {
-                            function_edges_.emplace_back(graph_.index(owner), target);
-                        }
-
-                        return {};
-                    };
-
-                    auto functions = [&](SchemaRange<FunctionSchemaId> methods) -> DiagnosticId {
-                        for (auto method : store_.items(methods)) {
-                            for (auto name : store_.items(store_.functions.dependencies[method])) {
-                                RETURN_IF_ERROR(dependency(name));
-                            }
-                        }
-
-                        return {};
-                    };
-
-                    switch (declaration.kind()) {
-                        case LanguageKeyword::integer_scalar:
-                            ASSIGN_OR_RETURN(
-                                graph_.definitions_.scalar_relationships[owner],
-                                relationship(store_.integer_scalars.relationship[declaration],
-                                             module,
-                                             "Integer scalar"));
-                            break;
-                        case LanguageKeyword::facade:
-                            for (auto name : store_.items(
-                                     store_.facades.validation_dependencies[declaration])) {
-                                RETURN_IF_ERROR(dependency(name));
-                            }
-                            break;
-                        case LanguageKeyword::record:
-                            RETURN_IF_ERROR(functions(store_.records.functions[declaration]));
-                            break;
-                        case LanguageKeyword::table:
-                            RETURN_IF_ERROR(functions(store_.soas.functions[declaration]));
-                            RETURN_IF_ERROR(
-                                functions(store_.soas.const_view_functions[declaration]));
-                            RETURN_IF_ERROR(
-                                functions(store_.soas.mutable_view_functions[declaration]));
-                            break;
-                        default:
-                            break;
-                    }
-                }
+            auto const relation_kind{
+                store_.semantic_relations.kind[*representations.relationship[scalar]]};
+            if (is_schema_relation_unsigned_index_relation(relation_kind) &&
+                store_.integer_domains.signedness[representations.domain[scalar]]) {
+                return diagnostics_
+                    .add<DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar>(
+                        {}, ctx, relation_kind);
             }
         }
 
@@ -626,17 +238,17 @@ class TypeGraphBuilder {
     }
 
     auto relationship(std::optional<lispb::SemanticRelationId> const source,
-                      lispb::ModuleHandle const module,
-                      std::string_view const ctx) -> ErrorOr<ResolvedOccurrenceId> {
-        using Result = ErrorOr<ResolvedOccurrenceId>;
+                      std::string_view const ctx) -> ErrorOr<TypeRefId> {
+        using Result = ErrorOr<TypeRefId>;
 
         if (!source) {
-            return ok<Result>(ResolvedOccurrenceId{});
+            return ok<Result>(TypeRefId{});
         }
 
         auto const relation{*source};
-        auto const target{graph_.resolved(module, store_.semantic_relations.target[relation])};
-        if (graph_.origin(graph_.occurrences().type[target]) != TypeOrigin::declaration) {
+        auto const target{store_.semantic_relations.target[relation]};
+        if (!graph_.type(target).declaration().value ||
+            graph_.type(target).kind() == LanguageKeyword::external_type) {
             return err<Result>(
                 diagnostics_.add<
                     DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
@@ -648,12 +260,12 @@ class TypeGraphBuilder {
         return ok<Result>(target);
     }
 
-    auto enum_array_field_names(TypeGraph const& graph, ResolvedOccurrenceId index)
+    auto enum_array_field_names(TypeGraph const& graph, TypeRefId index)
         -> ErrorOr<std::vector<StringId>> {
         using Result = ErrorOr<std::vector<StringId>>;
 
         auto const& domains{graph.enum_domains()};
-        auto const enumeration{graph.occurrences().type[index].declaration()};
+        auto const enumeration{graph.type(index).declaration()};
         auto const values{domains.values(domains.find(enumeration))};
         auto const& enumerators{graph.declarations().enumerators};
 
@@ -663,7 +275,7 @@ class TypeGraphBuilder {
 
         for (auto const value : values) {
             auto const name{enumerators.serialized_name[value].value_or(enumerators.name[value])};
-            auto const key{graph.strings().view(name)};
+            auto const key{diagnostics_.strings().view(name)};
             if (key.empty() ||
                 key.find_first_not_of(
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
@@ -686,17 +298,22 @@ class TypeGraphBuilder {
     auto resolve_definition(TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const module_id{graph_.module(type)};
         auto const source{type.declaration()};
         auto& definitions{graph_.definitions_};
-        auto const& occurrences{graph_.occurrences()};
 
         switch (type.kind()) {
+            case LanguageKeyword::integer_scalar:
+                RETURN_IF_ERROR(validate_integer_scalar(source));
+                ASSIGN_OR_RETURN(
+                    definitions.scalar_relationships[type],
+                    relationship(store_.integer_scalars.relationship[source], "Integer scalar"));
+                return {};
             case lispb::LanguageKeyword::enum_array: {
+                RETURN_IF_ERROR(validate_enum_array(source));
                 auto& arrays{definitions.enum_arrays};
                 auto const& schemas{store_.enum_arrays};
-                arrays.index_type[type] = graph_.resolved(module_id, schemas.index_type[source]);
-                arrays.value_type[type] = graph_.resolved(module_id, schemas.value_type[source]);
+                arrays.index_type[type] = schemas.index_type[source];
+                arrays.value_type[type] = schemas.value_type[source];
                 if (schemas.s7_projection[source]) {
                     ASSIGN_OR_RETURN(arrays.field_names[type],
                                      enum_array_field_names(graph_, arrays.index_type[type]));
@@ -707,6 +324,13 @@ class TypeGraphBuilder {
             case lispb::LanguageKeyword::record:
             case lispb::LanguageKeyword::tagged_union: {
                 auto const tagged{type.kind() == LanguageKeyword::tagged_union};
+                if (tagged) {
+                    RETURN_IF_ERROR(validate_tagged_union(source));
+                } else {
+                    ASSIGN_OR_RETURN(definitions.records.fields[type],
+                                     record_fields(diagnostics_, graph_, source));
+                }
+
                 auto const children{tagged ? store_.tagged_unions.cases[source]
                                            : store_.records.members[source]};
 
@@ -720,17 +344,27 @@ class TypeGraphBuilder {
                     values.name[id] = authored.name[child];
 
                     if (!tagged || authored.type[child].value != 0) {
-                        values.semantic_type[id] = graph_.resolved(module_id, authored.type[child]);
+                        values.semantic_type[id] = authored.type[child];
                         if (!values.name[id].value) {
-                            values.name[id] =
-                                graph_.name(occurrences.type[values.semantic_type[id]]);
+                            values.name[id] = graph_.name(graph_.type(values.semantic_type[id]));
+                        }
+                    }
+
+                    if (!tagged && graph_.type(authored.type[child]) == TypeId::boolean() &&
+                        store_.type_refs.form[authored.type[child]] == LanguageKeyword::value) {
+                        auto const kind{authored.initializer[child].kind};
+                        if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
+                            kind != InitializerKind::type_default &&
+                            kind != InitializerKind::target) {
+                            return diagnostics_.add<DiagnosticKind::requires_a_boolean_initializer>(
+                                {}, str(authored.name[child]));
                         }
                     }
 
                     values.count[id] = authored.count[child];
                     ASSIGN_OR_RETURN(
                         values.relationship[id],
-                        relationship(authored.relationship[child], module_id, "Child occurrence"));
+                        relationship(authored.relationship[child], "Child occurrence"));
                     values.default_value[id] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
@@ -739,9 +373,8 @@ class TypeGraphBuilder {
                     auto const& schemas{store_.tagged_unions};
                     auto& types{definitions.tagged_unions};
                     auto const tag{values.append()};
-                    values.name[tag] = text("kind");
-                    values.semantic_type[tag] =
-                        graph_.resolved(module_id, schemas.tag_type[source]);
+                    values.name[tag] = diagnostics_.strings().intern("kind");
+                    values.semantic_type[tag] = schemas.tag_type[source];
 
                     auto const& domains{graph_.enum_domains()};
                     auto const domain{domains.find(schemas.tag_enum[source])};
@@ -769,10 +402,6 @@ class TypeGraphBuilder {
                         records.arguments[type],
                         resolve_record_arguments(
                             reader, diagnostics_, graph_, records.fields[type], source));
-
-                    if (reader.needs_reader()) {
-                        reader_modules_.insert(module_id);
-                    }
                 }
 
                 return {};
@@ -786,13 +415,12 @@ class TypeGraphBuilder {
 
                 for (auto const member_id : store_.items(store_.soas.members[source])) {
                     auto const member{member_id};
-                    auto const resolved{graph_.resolved(module_id, members.type[member])};
+                    auto const resolved{members.type[member]};
 
                     auto const column{column_definitions.append()};
                     column_definitions.semantic_type[column] = resolved;
                     ASSIGN_OR_RETURN(column_definitions.relationship[column],
                                      relationship(members.relationship[member],
-                                                  module_id,
                                                   std::format("SOA '{}' member '{}'",
                                                               str(store_.soas.name[source]),
                                                               str(members.name[member]))));
@@ -801,9 +429,7 @@ class TypeGraphBuilder {
 
                 soas.set_columns(type, columns);
                 soas.equivalent_type[type] =
-                    store_.soas.equivalent_type[source]
-                        .transform([&](auto id) { return graph_.resolved(module_id, id); })
-                        .value_or(ResolvedOccurrenceId{});
+                    store_.soas.equivalent_type[source].value_or(TypeRefId{});
 
                 return {};
             }
@@ -812,161 +438,53 @@ class TypeGraphBuilder {
         }
     }
 
-    auto resolve_packed_accessors() -> DiagnosticId {
-        auto const& children{store_.child_occurrences};
-
-        for (auto const type : graph_.types()) {
-            auto const source{type.declaration()};
-            if (source.kind() != LanguageKeyword::record ||
-                !graph_.emits_cpp(graph_.module(type))) {
-                continue;
-            }
-
-            auto& fields{graph_.definitions_.records.fields[type]};
-            if (is_packed_projection(graph_, type)) {
-                auto const& layout{graph_.bit_layout(type)};
-
-                for (auto& [key, accessors] : fields.accessors) {
-                    for (auto& accessor : accessors.fields) {
-                        accessor.placements = layout.members.at(accessor.member);
-
-                        for (auto const& placement : layout.elements(accessor.placements)) {
-                            if (placement.flags.discriminator()) {
-                                return diagnostics_.add<
-                                    DiagnosticKind::
-                                        enum_accessor_cannot_independently_set_packed_discriminator>(
-                                    {}, placement.path);
-                            }
-
-                            if (!placement.addressable) {
-                                return diagnostics_
-                                    .add<DiagnosticKind::
-                                             enum_accessor_needs_an_addressable_packed_member>(
-                                        {}, placement.path);
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (auto& group : fields.groups) {
-                for (auto& field : group.fields) {
-                    if (!field.storage.value && !store_.records.packed[source]) {
-                        continue;
-                    }
-
-                    auto const owner{field.storage.value
-                                         ? graph_.occurrences().type[graph_.resolved(
-                                               graph_.module(type), children.type[field.storage])]
-                                         : type};
-                    auto const& layout{graph_.bit_layout(owner)};
-                    auto const found{layout.members.find(field.member)};
-                    if (found == layout.members.end() || children.count[field.member] ||
-                        !layout.placements[found->second.begin].addressable ||
-                        layout.placements[found->second.begin].flags.discriminator()) {
-                        return diagnostics_
-                            .add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
-                                {}, str(children.name[field.member]));
-                    }
-
-                    auto const& placement{layout.placements[found->second.begin]};
-                    field.accessor = placement.path;
-                    field.logical_type = placement.type;
-                }
-            }
-        }
-
-        return {};
-    }
-
-    auto resolve_fields() -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto& fields{graph_.definitions_.records.fields};
-        std::set<DeclarationHandle> resolved_records;
-        auto& modules{store_.settings_modules};
-        auto& settings{store_.settings};
-        auto const& children{store_.child_occurrences};
-        auto const& scopes{store_.module_settings_store.namespace_name};
-        std::map<std::optional<StringId>, std::map<StringId, DeclarationHandle>> visible;
-
+    auto resolve_settings() -> DiagnosticId {
+        auto const& modules{store_.settings_modules};
+        auto const& settings{store_.settings};
+        auto const& fields{graph_.definitions_.records.fields};
         for (auto module : manifest_.modules) {
-            auto const scope{scopes[store_.module_settings(module)]};
-            auto& records{visible[scope]};
-
-            if (module.kind() == LanguageKeyword::export_cpp) {
-                for (auto record : graph_.expanded(module)) {
-                    if (record.kind() == LanguageKeyword::record) {
-                        ASSIGN_OR_RETURN(fields[TypeId{record}],
-                                         record_fields(diagnostics_, graph_, module, record));
-                        resolved_records.insert(record);
-                        records.emplace(store_.records.name[record], record);
-                    }
-                }
+            if (module.kind() != LanguageKeyword::settings_module) {
                 continue;
             }
 
-            auto const state{records.find(modules.state_name[module])};
-            if (state == records.end()) {
+            auto const state{graph_.type(modules.storage[module])};
+            if (state.kind() != LanguageKeyword::record) {
                 return diagnostics_.add<
                     DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
                     modules.span[module]);
             }
 
-            modules.storage_module[module] =
-                store_.module_settings(graph_.declaration_module(state->second));
-            auto const& groups{fields[TypeId{state->second}]};
-
             for (auto setting : store_.items(modules.settings_list[module])) {
-                auto const span{settings.span[setting]};
-                auto const group{groups.find(settings.category[setting])};
+                auto const group{fields[state].find(settings.category[setting])};
                 if (!group || group->storage.value) {
                     return diagnostics_
                         .add<DiagnosticKind::setting_category_has_no_matching_state_record_member>(
-                            span);
+                            settings.span[setting]);
                 }
 
-                auto const category{
-                    records.find(store_.type_refs.unprefixed(children.type[group->member]))};
-                if (category == records.end()) {
+                auto const category{graph_.type(store_.child_occurrences.type[group->member])};
+                if (category.kind() != LanguageKeyword::record) {
                     return diagnostics_
                         .add<DiagnosticKind::
                                  declare_the_settings_storage_record_before_the_settings_module>(
-                            span);
+                            settings.span[setting]);
                 }
 
-                auto const field{fields[TypeId{category->second}].find(settings.name[setting])};
+                auto const field{fields[category].find(settings.name[setting])};
                 if (!field) {
                     return diagnostics_
-                        .add<DiagnosticKind::setting_has_no_matching_state_record_member>(span);
+                        .add<DiagnosticKind::setting_has_no_matching_state_record_member>(
+                            settings.span[setting]);
                 }
 
-                if (field->storage.value) {
-                    auto const nested{graph_.resolved(graph_.declaration_module(category->second),
-                                                      children.type[field->storage])};
-                    if (!resolved_records.contains(
-                            graph_.occurrences().type[nested].declaration()) ||
-                        scopes[store_.module_settings(field->module)] != scope) {
-                        return diagnostics_.add<
-                            DiagnosticKind::
-                                declare_the_settings_storage_record_before_the_settings_module>(
-                            span);
-                    }
-
-                    settings.packed_storage[setting] = children.name[field->storage];
-                }
-
-                auto const reference{children.type[field->member]};
-                settings.value_type[setting] = reference;
-                auto const target{graph_.resolved(field->module, reference)};
-                graph_.bindings_.emplace(TypeGraph::ModuleTypeReference{module, reference}, target);
+                graph_.settings_[setting] = *field;
             }
         }
 
         return {};
     }
 
-    enum class Edges { tables, aggregate, complete };
+    enum class Edges { tables, aggregate };
     auto check_cycles(Edges edges) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -986,25 +504,15 @@ class TypeGraphBuilder {
                         {}, declaration_name(type));
                 }
 
-                auto name = [&](auto id) {
-                    return edges == Edges::aggregate ? declaration_name(id)
-                                                     : str(graph_.cpp_spelling(id));
-                };
-
                 std::string message;
 
                 for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
-                    message += name(*it) + " -> ";
+                    message += declaration_name(*it) + " -> ";
                 }
 
-                message += name(type);
-                if (edges == Edges::aggregate) {
-                    return diagnostics_.add<DiagnosticKind::illegal_by_value_aggregate_cycle>(
-                        {}, message);
-                }
-
-                return diagnostics_.add<DiagnosticKind::cpp_complete_definition_dependency_cycle>(
-                    {}, message);
+                message += declaration_name(type);
+                return diagnostics_.add<DiagnosticKind::illegal_by_value_aggregate_cycle>({},
+                                                                                          message);
             }
 
             state = 1;
@@ -1013,12 +521,8 @@ class TypeGraphBuilder {
 
             if (edges == Edges::tables) {
                 RETURN_IF_ERROR(resolve_table(type, follow));
-            } else if (edges == Edges::aggregate) {
-                RETURN_IF_ERROR(aggregate_edges(type, follow));
             } else {
-                for (auto target : complete_dependencies_.of(graph_.index(type))) {
-                    RETURN_IF_ERROR(follow(target));
-                }
+                RETURN_IF_ERROR(aggregate_edges(type, follow));
             }
 
             path.pop_back();
@@ -1045,9 +549,7 @@ class TypeGraphBuilder {
         }
 
         auto const& members{store_.soa_members};
-        auto const& occurrences{graph_.occurrences()};
         auto const schema{type.declaration()};
-        auto const module{graph_.module(type)};
 
         auto& table{graph_.tables_[schema]};
         table.mapped = store_.soas.equivalent_type[schema].has_value();
@@ -1055,12 +557,6 @@ class TypeGraphBuilder {
         auto append = [&](TableColumn column) -> DiagnosticId {
             auto const member{column.path.back()};
             auto const& name{column.name};
-            if (name == "column_count" || name.contains("__") || name.back() == '_') {
-                return diagnostics_.add<
-                    DiagnosticKind::single_allocation_leaf_would_generate_reserved_identifiers>(
-                    {}, name);
-            }
-
             if (!graph_.nested(member).value && !leaves.insert(name).second) {
                 return diagnostics_
                     .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>({}, name);
@@ -1084,12 +580,16 @@ class TypeGraphBuilder {
             }
 
             table.mapped &= members.equivalent_member[member].has_value();
-            auto const occurrence{graph_.resolved(module, members.type[member])};
-            auto const child{graph_.nested_table(occurrence)};
+            auto const occurrence{members.type[member]};
+            auto const target{graph_.type(occurrence)};
+            auto const child{target.kind() == LanguageKeyword::table &&
+                                     store_.type_refs.plain(occurrence)
+                                 ? target.declaration()
+                                 : DeclarationHandle{}};
             graph_.nested_.emplace(member, child);
             RETURN_IF_ERROR(append({str(name), {member}}));
             if (child.value) {
-                RETURN_IF_ERROR(follow(occurrences.type[occurrence]));
+                RETURN_IF_ERROR(follow(target));
                 auto const& nested{graph_.table(child)};
                 table.mapped &= nested.mapped;
 
@@ -1107,13 +607,12 @@ class TypeGraphBuilder {
     auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& occurrences{graph_.occurrences()};
         auto const& definitions{graph_.definitions_};
-        auto follow = [&](ResolvedOccurrenceId const reference) -> DiagnosticId {
+        auto follow = [&](TypeRefId const reference) -> DiagnosticId {
             using Result = DiagnosticId;
 
-            if (is_valid(reference) && occurrences.contains_value(reference)) {
-                RETURN_IF_ERROR(visit(occurrences.type[reference]));
+            if (is_valid(reference) && store_.type_refs.form[reference] == LanguageKeyword::value) {
+                RETURN_IF_ERROR(visit(graph_.type(reference)));
             }
 
             return {};
@@ -1146,187 +645,12 @@ class TypeGraphBuilder {
         return {};
     }
 
-    auto dependencies_of(TypeId const id) const -> std::span<TypeId const> {
-        return dependencies_.of(graph_.index(id));
-    }
-
-    void resolve_reader_includes() {
-        auto const& projections{store_.records.s7_projection};
-
-        for (auto root : graph_.types()) {
-            auto const record{root.declaration()};
-            if (record.kind() != LanguageKeyword::record || !projections[record]) {
-                continue;
-            }
-
-            auto& includes{graph_.definitions_.records.readers[root].includes};
-            auto const owner{graph_.module(root)};
-            std::vector<TypeId> pending{root};
-
-            for (std::size_t i{}; i < pending.size(); ++i) {
-                auto const type{pending[i]};
-                auto const module{graph_.module(type)};
-                if (module != owner && reader_modules_.contains(module)) {
-                    includes.push_back(
-                        {module_headers_.at(module), ReaderInclude::Kind::generated});
-                    continue;
-                }
-
-                auto const& projection{*projections[type.declaration()]};
-
-                for (auto header : store_.items(projection.reader_includes)) {
-                    includes.push_back({header, ReaderInclude::Kind::custom});
-                }
-
-                for (auto dependency : dependencies_of(type)) {
-                    auto const target{dependency.declaration()};
-                    if (target.value && target.kind() == LanguageKeyword::record &&
-                        graph_.module(dependency) != owner && projections[target] &&
-                        !std::ranges::contains(pending, dependency)) {
-                        pending.push_back(dependency);
-                    }
-                }
-            }
-        }
-    }
-
-    void build_edges() {
-        std::vector<lispb::detail::TypeDependencyEdge> edges;
-        std::vector<lispb::detail::TypeDependencyEdge> complete;
-        auto const count{graph_.slot_count()};
-        auto const& definitions{graph_.definitions_};
-        auto const& occurrences{graph_.occurrences()};
-
-        for (auto owner : graph_.types()) {
-            auto const packed{is_packed_projection(graph_, owner)};
-            auto require_complete = [&](ResolvedOccurrenceId occurrence) {
-                auto const target{occurrences.type[occurrence]};
-                if (graph_.cpp_spelling(owner).value && graph_.cpp_spelling(target).value &&
-                    !forward_eligible_.contains(occurrence)) {
-                    complete.emplace_back(graph_.index(owner), target);
-                }
-            };
-
-            auto add_occurrence = [&](ResolvedOccurrenceId occurrence, bool complete_use = false) {
-                if (!is_valid(occurrence)) {
-                    return;
-                }
-
-                auto const target{occurrences.type[occurrence]};
-                if (target != owner) {
-                    edges.emplace_back(graph_.index(owner), target);
-                }
-
-                if (complete_use) {
-                    require_complete(occurrence);
-                }
-            };
-
-            if (packed) {
-                for (auto const& placement : graph_.bit_layout(owner).placements) {
-                    auto const kind{placement.type.kind()};
-                    if (kind == LanguageKeyword::enum_ || placement.boundary ||
-                        (kind == LanguageKeyword::record &&
-                         is_packed_projection(graph_, placement.type))) {
-                        require_complete(definitions.children.semantic_type[placement.child]);
-                    }
-                }
-            }
-
-            switch (owner.kind()) {
-                case LanguageKeyword::enum_array:
-                    add_occurrence(definitions.enum_arrays.index_type[owner], true);
-                    add_occurrence(definitions.enum_arrays.value_type[owner], true);
-                    break;
-                case LanguageKeyword::facade: {
-                    auto const source{owner.declaration()};
-                    auto const module{graph_.module(owner)};
-                    auto add_reference = [&](lispb::TypeRefId reference) {
-                        add_occurrence(graph_.resolved(module, reference));
-                    };
-
-                    add_reference(store_.facades.target_type[source]);
-
-                    for (auto const method : store_.items(store_.facades.methods[source])) {
-                        add_reference(store_.functions.return_type[method]);
-
-                        for (auto const parameter :
-                             store_.items(store_.functions.parameters[method])) {
-                            add_reference(store_.parameters.type[parameter]);
-                        }
-                    }
-                    break;
-                }
-                case LanguageKeyword::integer_scalar: {
-                    add_occurrence(definitions.scalar_relationships[owner]);
-                    break;
-                }
-                case LanguageKeyword::record: {
-                    for (auto const& [key, group] : definitions.records.fields[owner].accessors) {
-                        add_occurrence(group.enumeration, true);
-                    }
-
-                    auto const& members{definitions.children};
-
-                    for (auto const member : definitions.records.members_of(owner)) {
-                        add_occurrence(members.semantic_type[member], !packed);
-                        add_occurrence(members.relationship[member]);
-                    }
-                    break;
-                }
-                case LanguageKeyword::tagged_union:
-                    add_occurrence(
-                        definitions.children.semantic_type[definitions.tagged_unions.tag[owner]]);
-
-                    for (auto const member : definitions.tagged_unions.cases_of(owner)) {
-                        add_occurrence(definitions.children.semantic_type[member.child]);
-                    }
-                    break;
-                case LanguageKeyword::table: {
-                    auto const& columns{definitions.soa_columns};
-                    add_occurrence(definitions.soas.equivalent_type[owner]);
-
-                    for (auto const column : definitions.soas.columns_of(owner)) {
-                        add_occurrence(columns.semantic_type[column], true);
-                        add_occurrence(columns.relationship[column]);
-                    }
-                    break;
-                }
-                default:
-                    break;
-            }
-        }
-
-        edges.append_range(function_edges_);
-        complete.append_range(signature_edges_);
-        complete_dependencies_ =
-            lispb::detail::dependency_ranges(count, std::move(complete), false);
-        dependencies_ = lispb::detail::dependency_ranges(count, std::move(edges), true);
-    }
-
     Diagnostics& diagnostics_;
-    lispb::Manifest const& manifest_;
-    lispb::Declarations& store_;
+    Manifest const& manifest_;
+    Declarations const& store_;
     TypeGraph graph_;
-
-    std::map<BindingId, TypeId> bound_types_;
-    std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
-    std::multimap<StringId, TypeId> declarations_by_spelling_;
-
-    std::set<ModuleHandle> reader_modules_;
-    std::set<ResolvedOccurrenceId> forward_eligible_;
-    std::vector<lispb::detail::TypeDependencyEdge> function_edges_;
-    std::vector<lispb::detail::TypeDependencyEdge> signature_edges_;
-    lispb::detail::TypeDependencies complete_dependencies_;
-    lispb::detail::TypeDependencies dependencies_;
     std::vector<TypeId> aggregate_order_;
-
-    std::map<lispb::ModuleHandle, StringId> module_headers_;
-    std::map<StringId, TypeId> raw_external_types_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
     assert(is_valid(id));
@@ -1335,44 +659,8 @@ auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
     return row;
 }
 
-auto TypeGraph::origin(TypeId const id) const -> TypeOrigin {
-    return origins_[index(id)];
-}
-
-auto TypeGraph::namespace_name(TypeId const id) const -> StringId {
-    return namespace_names_[index(id)];
-}
-
 auto TypeGraph::name(TypeId const id) const -> StringId {
     return names_[index(id)];
-}
-
-auto TypeGraph::cpp_spelling(TypeId const id) const -> StringId {
-    return cpp_spellings_[index(id)];
-}
-
-auto TypeGraph::module(TypeId const id) const -> lispb::ModuleHandle {
-    return modules_[index(id)];
-}
-
-auto TypeGraph::nested_table(ResolvedOccurrenceId const id) const -> lispb::DeclarationHandle {
-    if (!occurrences_.contains_value(id) || occurrences_.physical_flags[id].cv_qualified()) {
-        return {};
-    }
-
-    auto const declaration{occurrences_.type[id].declaration()};
-    return declaration.kind() == lispb::LanguageKeyword::table ? declaration
-                                                               : lispb::DeclarationHandle{};
-}
-
-auto TypeGraph::resolved(lispb::ModuleHandle const module, lispb::TypeRefId const reference) const
-    -> ResolvedOccurrenceId {
-    return bindings_.at({module, reference});
-}
-
-auto TypeGraph::declaration_module(lispb::DeclarationHandle declaration) const
-    -> lispb::ModuleHandle {
-    return module(TypeId{declaration});
 }
 
 auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifest)

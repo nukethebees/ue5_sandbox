@@ -18,9 +18,9 @@ struct ResolvedChildren {
 
     IndexedColumn<ChildOccurrenceId, Index> source;
     IndexedColumn<StringId, Index> name;
-    IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
+    IndexedColumn<TypeRefId, Index> semantic_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> count;
-    IndexedColumn<ResolvedOccurrenceId, Index> relationship;
+    IndexedColumn<TypeRefId, Index> relationship;
     IndexedColumn<std::optional<PackedIntegerValue>, Index> default_value;
 };
 

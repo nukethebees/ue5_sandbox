@@ -2,7 +2,6 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -57,98 +56,31 @@ class BitLayoutResolver {
 
         auto& result{layouts_[graph_.index(type)]};
         if (!result.encoded_bits) {
-            if (is_packed_projection(graph_, type) ||
-                type.kind() == LanguageKeyword::tagged_union ||
+            if (type.kind() == LanguageKeyword::tagged_union ||
                 (type.kind() == LanguageKeyword::record &&
                  graph_.declarations().records.packed[type.declaration()])) {
                 return diagnostics
                     .add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
-                        {}, graph_.strings().view(graph_.name(type)));
+                        {}, diagnostics.strings().view(graph_.name(type)));
             }
 
             return {};
         }
 
         auto const bits{*result.encoded_bits};
-        if (bits <= 64) {
-            result.storage_bits = bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
-        }
-
-        if (is_packed_projection(graph_, type) && (bits == 0 || bits > 64)) {
-            return diagnostics
-                .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>(
-                    {}, graph_.strings().view(graph_.name(type)));
-        }
-
         if (bits > 64 && type.kind() == LanguageKeyword::record &&
             !graph_.declarations().records.packed[type.declaration()]) {
             return {};
         }
 
-        if (is_packed_projection(graph_, type) && type.kind() == LanguageKeyword::record) {
-            auto const invalid{graph_.declarations().records.invalid_value[type.declaration()]};
-            if (invalid && *invalid > integer_mask(result.storage_bits)) {
-                return diagnostics.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
-                    {}, graph_.strings().view(graph_.name(type)));
-            }
-        }
-
-        root_ = type;
-        flatten(result, type, "", 0, {}, {});
+        flatten(diagnostics.strings(), result, type, "", 0, {}, {});
         if (!result.root.alternatives.empty()) {
             std::ranges::sort(
                 result.root.alternatives, {}, [](auto const& item) { return item.guard.value; });
         }
 
-        if (is_packed_projection(graph_, type)) {
-            std::ranges::stable_partition(
-                pending_, [](auto const& item) { return is_valid(item.selection.back()); });
-
-            for (auto& item : pending_) {
-                inputs(result, {}, item.selection, item.factory.inputs);
-                result.factories.push_back(std::move(item.factory));
-            }
-
-            pending_.clear();
-            RETURN_IF_ERROR(validate_names(diagnostics, result, type));
-            if (type.kind() == LanguageKeyword::integer_scalar) {
-                append(result, {.type = type, .path = "value", .bits = bits});
-            }
-
-            if (result.factories.empty()) {
-                BitFactory constructor;
-                inputs(result, {}, {}, constructor.inputs);
-
-                if (!constructor.inputs.empty()) {
-                    result.factories.push_back(std::move(constructor));
-                }
-            }
-
-            for (auto const& placement : result.placements) {
-                if (placement.type.kind() != LanguageKeyword::enum_) {
-                    continue;
-                }
-
-                auto const domain{graph_.enum_domains().find(placement.type.declaration())};
-                if (graph_.enum_domains().signedness[domain] == EnumSignedness::signed_) {
-                    return diagnostics
-                        .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
-                            {}, graph_.strings().view(graph_.name(placement.type)));
-                }
-
-                if (!graph_.strings().view(graph_.cpp_spelling(placement.type)).empty()) {
-                    continue;
-                }
-
-                if (!graph_.enum_domains().indices[domain].known) {
-                    return diagnostics
-                        .add<DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
-                            {}, graph_.strings().view(graph_.name(placement.type)));
-                }
-            }
-        }
-
         if (type.kind() == LanguageKeyword::integer_scalar) {
+            append(result, {.type = type, .path = "value", .bits = bits});
             result.default_raw_value = 0;
         } else {
             ASSIGN_OR_RETURN(result.default_raw_value, default_value(diagnostics, type, result));
@@ -166,14 +98,12 @@ class BitLayoutResolver {
     }
 
     auto child_type(ResolvedChildId const row) const -> TypeId {
-        return graph_.occurrences().type[children_.semantic_type[row]];
+        return graph_.type(children_.semantic_type[row]);
     }
 
     auto extent(ResolvedChildId id) -> std::optional<std::uint32_t> {
         auto const occurrence{children_.semantic_type[id]};
-        auto const& occurrences{graph_.occurrences()};
-        if (!occurrences.contains_value(occurrence) ||
-            occurrences.physical_flags[occurrence].cv_qualified()) {
+        if (!graph_.declarations().type_refs.plain(occurrence)) {
             return {};
         }
 
@@ -199,15 +129,9 @@ class BitLayoutResolver {
             result = graph_.declarations().integer_domains.bit_width[*scalar].get();
         } else {
             switch (type.kind()) {
-                case TypeId::external_kind: {
-                    auto const spelling{graph_.strings().view(graph_.cpp_spelling(type))};
-                    if (spelling == "bool") {
-                        result = 1;
-                    } else if (auto integer{cpp::fixed_width_integer(spelling)}) {
-                        result = static_cast<std::uint32_t>(cpp::bit_count(integer->type.width()));
-                    }
+                case LanguageKeyword::bool_:
+                    result = 1;
                     break;
-                }
                 case LanguageKeyword::enum_: {
                     auto const& domains{graph_.enum_domains()};
                     result = domains.width[domains.find(type.declaration())];
@@ -222,7 +146,7 @@ class BitLayoutResolver {
                             diagnostics
                                 .add<DiagnosticKind::
                                          tagged_union_discriminator_has_no_fixed_width_encoding>(
-                                    {}, graph_.strings().view(graph_.name(type))));
+                                    {}, diagnostics.strings().view(graph_.name(type))));
                     }
 
                     std::uint32_t payload_bits{};
@@ -240,8 +164,8 @@ class BitLayoutResolver {
                                     .add<DiagnosticKind::
                                              tagged_union_payload_has_no_fixed_width_encoding>(
                                         {},
-                                        graph_.strings().view(children_.name[child]),
-                                        graph_.strings().view(graph_.name(type))));
+                                        strings.view(children_.name[child]),
+                                        diagnostics.strings().view(graph_.name(type))));
                         }
 
                         payload_bits = std::max(payload_bits, *bits);
@@ -255,7 +179,7 @@ class BitLayoutResolver {
                             diagnostics.add<
                                 DiagnosticKind::
                                     tagged_union_discriminator_and_payload_exceed_the_encoding>(
-                                {}, graph_.strings().view(graph_.name(type))));
+                                {}, diagnostics.strings().view(graph_.name(type))));
                     }
 
                     result = specified.value_or(static_cast<std::uint32_t>(required));
@@ -286,7 +210,7 @@ class BitLayoutResolver {
                             return err<Result>(
                                 diagnostics.add<
                                     DiagnosticKind::declared_width_cannot_truncate_child_encodings>(
-                                    {}, graph_.strings().view(graph_.name(type))));
+                                    {}, diagnostics.strings().view(graph_.name(type))));
                         }
 
                         result = specified.value_or(static_cast<std::uint32_t>(total));
@@ -301,59 +225,21 @@ class BitLayoutResolver {
         return ok<Result>(result);
     }
 
-    auto tagged(TypeId type) const -> bool { return type.kind() == LanguageKeyword::tagged_union; }
-
     auto append(BitLayout& result, BitPlacement placement) const -> BitPlacementId {
         auto const id{BitPlacementId{static_cast<std::uint32_t>(result.placements.size())}};
         auto const parent{placement.parent};
         if (is_valid(parent)) {
-            auto& owner{result.placements[parent.value]};
-            placement.hidden = owner.hidden || owner.boundary;
-            placement.read_only = owner.read_only || tagged(owner.type);
-            owner.children.direct.push_back(id);
+            result.placements[parent.value].children.direct.push_back(id);
         } else {
-            placement.read_only = tagged(root_);
             result.root.direct.push_back(id);
-        }
-
-        placement.boundary = (placement.flags.alternative() || tagged(placement.type)) &&
-                             is_packed_projection(graph_, placement.type);
-        auto const kind{placement.type.kind()};
-        placement.addressable =
-            placement.bits != 0 &&
-            ((kind != LanguageKeyword::record && kind != LanguageKeyword::tagged_union) ||
-             is_packed_projection(graph_, placement.type));
-
-        if (!placement.hidden && placement.addressable) {
-            result.accessors.push_back(id);
         }
 
         result.placements.push_back(std::move(placement));
         return id;
     }
 
-    void inputs(BitLayout const& layout,
-                BitPlacementId parent,
-                std::span<BitPlacementId const> selection,
-                std::vector<BitPlacementId>& output) const {
-        for (auto id : layout.children(parent).direct) {
-            auto const& field{layout.placements[id.value]};
-            auto const selected{!selection.empty() && selection.front() == id};
-            if ((field.flags.alternative() && !selected) || field.flags.discriminator()) {
-                continue;
-            }
-
-            if (selected && selection.size() > 1) {
-                inputs(layout, id, selection.subspan(1), output);
-            } else if (field.addressable || tagged(field.type)) {
-                output.push_back(id);
-            } else {
-                inputs(layout, id, {}, output);
-            }
-        }
-    }
-
-    void flatten_tagged(BitLayout& result,
+    void flatten_tagged(Strings const& strings,
+                        BitLayout& result,
                         TypeId type,
                         std::string const& prefix,
                         std::uint32_t base,
@@ -362,8 +248,7 @@ class BitLayoutResolver {
 
         auto const tag{defs_.tagged_unions.tag[type]};
         auto const member_path = [&](ResolvedChildId child) {
-            auto const name{
-                lispb::soa_namespace_name(graph_.strings().view(children_.name[child]))};
+            auto const name{lispb::soa_namespace_name(strings.view(children_.name[child]))};
             return prefix.empty() ? name : std::format("{}_{}", prefix, name);
         };
 
@@ -406,22 +291,15 @@ class BitLayoutResolver {
             auto& siblings{is_valid(parent) ? result.placements[parent.value].children
                                             : result.root};
             siblings.alternatives.push_back({guard, payload});
-            if (is_packed_projection(graph_, root_) &&
-                (!is_valid(parent) || (!result.placements[parent.value].hidden &&
-                                       !result.placements[parent.value].boundary)) &&
-                (!is_valid(payload) || !tagged(result.placements[payload.value].type) ||
-                 result.placements[payload.value].boundary)) {
-                auto& item{pending_.emplace_back()};
-                item.factory.name = "make_" + path;
-                item.factory.guards = case_guards;
-                item.selection = ancestors_;
-                item.selection.push_back(payload);
-            }
-
             if (is_valid(payload)) {
-                ancestors_.push_back(payload);
-                flatten(result, child_type(child), path, base + tag_extent, payload, case_guards);
-                ancestors_.pop_back();
+
+                flatten(strings,
+                        result,
+                        child_type(child),
+                        path,
+                        base + tag_extent,
+                        payload,
+                        case_guards);
             }
         }
 
@@ -431,7 +309,8 @@ class BitLayoutResolver {
         }
     }
 
-    void flatten(BitLayout& result,
+    void flatten(Strings const& strings,
+                 BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
                  std::uint32_t const base,
@@ -439,7 +318,7 @@ class BitLayoutResolver {
                  std::vector<BitGuard> const& guards) {
 
         if (type.kind() == LanguageKeyword::tagged_union) {
-            return flatten_tagged(result, type, prefix, base, parent, guards);
+            return flatten_tagged(strings, result, type, prefix, base, parent, guards);
         }
 
         auto const msb{type.kind() == LanguageKeyword::record &&
@@ -449,8 +328,7 @@ class BitLayoutResolver {
         auto const first{result.placements.size()};
 
         for (auto const child : children_of(type)) {
-            auto const name{
-                lispb::soa_namespace_name(graph_.strings().view(children_.name[child]))};
+            auto const name{lispb::soa_namespace_name(strings.view(children_.name[child]))};
             auto const path{prefix.empty() ? name : std::format("{}_{}", prefix, name)};
 
             auto const child_extent{extents_[child]};
@@ -487,128 +365,15 @@ class BitLayoutResolver {
         for (auto i{first}; i < end; ++i) {
             auto const index{BitPlacementId{static_cast<std::uint32_t>(i)}};
             auto const placement{result.placements[index.value]};
-            ancestors_.push_back(index);
-            flatten(
-                result, placement.type, placement.path, placement.offset, index, placement.guards);
-            ancestors_.pop_back();
+
+            flatten(strings,
+                    result,
+                    placement.type,
+                    placement.path,
+                    placement.offset,
+                    index,
+                    placement.guards);
         }
-    }
-
-    auto validate_names(Diagnostics& diagnostics, BitLayout const& result, TypeId const type) const
-        -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        std::set<std::string> names{"Base",
-                                    "extract",
-                                    "insert",
-                                    "storage",
-                                    "storage_type",
-                                    "packed_integer_tag",
-                                    "raw_value",
-                                    "from_raw",
-                                    "from_canonical_raw",
-                                    "is_valid",
-                                    "value_"};
-        auto const& decls{graph_.declarations()};
-
-        auto const root_kind{type.kind()};
-        if (root_kind == LanguageKeyword::record || root_kind == LanguageKeyword::tagged_union) {
-            if (root_kind == LanguageKeyword::record &&
-                decls.records.invalid_value[type.declaration()]) {
-                names.insert("invalid_value");
-            }
-        } else {
-            names.insert({"value_type",
-                          "value_layout",
-                          "value",
-                          "set_value",
-                          "is_valid_value",
-                          "is_valid_value_domain"});
-        }
-
-        auto const owner_name{std::string{graph_.strings().view(graph_.name(type))}};
-        if (!names.insert(owner_name).second) {
-            return diagnostics
-                .add<DiagnosticKind::owning_type_name_collides_with_generated_cpp_member>(
-                    {}, owner_name, graph_.strings().view(graph_.name(type)));
-        }
-
-        if (root_kind == LanguageKeyword::integer_scalar) {
-            for (auto const code :
-                 decls.items(decls.integer_domains
-                                 .named_codes[decls.integer_scalars.domain[type.declaration()]])) {
-                auto const name{
-                    std::string{graph_.strings().view(decls.packed_named_codes.name[code])}};
-                if (!names.insert(name).second) {
-                    return diagnostics.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
-                        {}, name, graph_.strings().view(graph_.name(type)));
-                }
-            }
-        }
-
-        for (auto const& factory : result.factories) {
-            if (!names.insert(factory.name).second) {
-                return diagnostics.add<DiagnosticKind::flattened_packed_factory_name_collision>(
-                    {}, factory.name.substr(5), owner_name);
-            }
-        }
-
-        for (auto const& value : result.placements) {
-            if (value.hidden) {
-                continue;
-            }
-
-            auto const& accessor{value.path};
-            auto const kind{value.type.kind()};
-            auto const add_name = [&](std::string const& name) -> DiagnosticId {
-                if (!names.insert(name).second) {
-                    return diagnostics.add<DiagnosticKind::flattened_packed_cpp_name_collision_at>(
-                        {}, value.path, name, graph_.strings().view(graph_.name(type)));
-                }
-
-                return {};
-            };
-
-            auto const read_only{value.read_only};
-            if (value.boundary) {
-                RETURN_IF_ERROR(add_name(accessor));
-
-                RETURN_IF_ERROR(add_name(accessor + "_layout"));
-
-                if (!read_only) {
-                    RETURN_IF_ERROR(add_name("set_" + accessor));
-                }
-                continue;
-            }
-
-            if (kind == LanguageKeyword::record &&
-                decls.records.invalid_value[value.type.declaration()]) {
-                RETURN_IF_ERROR(add_name(accessor + "_invalid_value"));
-            }
-
-            if (!read_only) {
-                RETURN_IF_ERROR(add_name("set_" + accessor));
-            }
-
-            for (auto const& name : {accessor,
-                                     "is_valid_" + accessor,
-                                     std::format("is_valid_{}_domain", accessor),
-                                     accessor + "_layout"}) {
-                RETURN_IF_ERROR(add_name(name));
-            }
-
-            if (auto const domain{integer_domain(graph_, value.type)}) {
-                for (auto const code : decls.items(decls.integer_domains.named_codes[*domain])) {
-                    auto const name{std::format(
-                        "{}_{}",
-                        accessor,
-                        std::string{graph_.strings().view(decls.packed_named_codes.name[code])})};
-                    RETURN_IF_ERROR(add_name(name));
-                }
-            }
-        }
-
-        return {};
     }
 
     auto default_value(Diagnostics& diagnostics, TypeId const type, BitLayout const& result) const
@@ -708,7 +473,7 @@ class BitLayoutResolver {
                     return err<Result>(
                         diagnostics.add<
                             DiagnosticKind::packed_defaults_produce_the_invalid_representation>(
-                            {}, graph_.strings().view(graph_.name(current_type))));
+                            {}, diagnostics.strings().view(graph_.name(current_type))));
                 }
             }
 
@@ -723,13 +488,8 @@ class BitLayoutResolver {
                           lispb::PackedIntegerValue const value) const -> DiagnosticId {
         auto const& decls{graph_.declarations()};
         auto const kind{placement.type.kind()};
-        auto const integer{
-            cpp::fixed_width_integer(graph_.strings().view(graph_.cpp_spelling(placement.type)))};
         if (!integer_domain(graph_, placement.type) &&
-            !packed_integer_fits(value,
-                                 placement.bits,
-                                 kind == TypeId::external_kind && integer &&
-                                     integer->type.is_signed())) {
+            !packed_integer_fits(value, placement.bits, false)) {
             return diagnostics.add<DiagnosticKind::packed_default_does_not_fit_its_scalar_encoding>(
                 {}, placement.path);
         }
@@ -755,15 +515,6 @@ class BitLayoutResolver {
         return {};
     }
 
-    struct PendingFactory {
-        BitFactory factory;
-        std::vector<BitPlacementId> selection;
-    };
-
-    std::vector<PendingFactory> pending_;
-    std::vector<BitPlacementId> ancestors_;
-
-    TypeId root_;
     TypeGraph const& graph_;
     TypeDefinitions const& defs_;
     ResolvedChildren const& children_;
@@ -777,20 +528,6 @@ auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
     return BitLayoutResolver{graph}.resolve(diagnostics, order);
-}
-
-auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
-    if (graph.origin(type) != TypeOrigin::declaration || graph.mapped(type) ||
-        graph.strings().view(graph.cpp_spelling(type)).empty()) {
-        return false;
-    }
-
-    if (type.kind() == LanguageKeyword::record) {
-        return graph.declarations().records.packed[type.declaration()];
-    }
-
-    return type.kind() == LanguageKeyword::tagged_union ||
-           type.kind() == LanguageKeyword::integer_scalar;
 }
 
 }

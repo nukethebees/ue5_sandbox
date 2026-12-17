@@ -46,7 +46,6 @@ target_sources(lispb
     src/packed_named_code_schemas.cpp
     src/packed_value_lowering.cpp
     src/parameter_schemas.cpp
-    src/physical_type_use.cpp
     src/record_fields.cpp
     src/record_group_lowering.cpp
     src/record_lowering.cpp
@@ -54,8 +53,6 @@ target_sources(lispb
     src/record_schemas.cpp
     src/record_types.cpp
     src/resolved_children.cpp
-    src/resolved_occurrences.cpp
-    src/schema.cpp
     src/schema_analysis.cpp
     src/semantic_relation_schemas.cpp
     src/setting_category_schemas.cpp

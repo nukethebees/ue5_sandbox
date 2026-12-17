@@ -83,6 +83,7 @@ class Diagnostics {
         return record<kind>(span, cause.get(), diagnostic_detail::signature<kind>(), args...);
     }
 
+    auto strings() const -> Strings& { return store_; }
     auto size() const -> std::size_t { return kinds_.size(); }
     auto kind(DiagnosticId id) const -> DiagnosticKind { return kinds_[index(id)]; }
     auto span(DiagnosticId id) const -> SourceSpan { return spans_[index(id)]; }
