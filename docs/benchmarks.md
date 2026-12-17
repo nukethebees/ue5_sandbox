@@ -15,6 +15,8 @@ From the candidate checkout, compare local edits against `dev`:
 
 Replace the placeholder with the path printed by preparation. For two commits, pass `--candidate <ref>` to both commands and `--candidate-worktree <printed-candidate>` to the second. Use identical workload options both times. Read `comparison.md` in the printed run directory. Lower tick time and higher throughput favor the candidate.
 
+Fighter comparisons run the 2,000 and 4,000 fighter scripts by default. Both revisions must support `--fighter-stress` and contain identical selected scripts and `FighterSwarmBenchmark/swarm.scm`. Use a fresh baseline for the directly spawned swarms.
+
 ## Run one workload
 
 | Measure | Command |
@@ -23,6 +25,14 @@ Replace the placeholder with the path printed by preparation. For two commits, p
 | One scripted level | `./out/build/ioj/rust-tools/release/benchmark-tools ioj-simulation --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
 | Frame memory | `./out/build/ioj/rust-tools/release/benchmark-tools frame-memory-level --seconds 20` |
 | Unreal instances | `./out/build/ioj/rust-tools/release/benchmark-tools sandbox-ismc --instances 1000 --warmup-seconds 1 --seconds 2` |
+
+To select fighter workloads, pass one `--level` per script to `fighter-simulation` or `compare` in the desired order. Paths are relative to the repository root. Each script runs in a fresh process.
+
+```powershell
+./out/build/ioj/rust-tools/release/benchmark-tools fighter-simulation --level LevelScripts/FighterSwarmBenchmark/fighters-4000.scm
+```
+
+To add a workload, copy `fighters-2000.scm` beside it and change the formation dimensions. Each of the two teams gets one grid, so `#(30 10 5)` produces 3,000 fighters. Choose distinct populations for one report. The native `--fighter-stress` flag checks that the authored population stays constant through warmup and measurement without replacements.
 
 For Unreal instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision. Use `sandbox-ismc-revision-ab` for comparisons. Inspect `metrics.csv`, `result.json`, and the Insights `capture.utrace` in the printed directory.
 
@@ -52,7 +62,7 @@ Open Tracy Profiler, then run from the repository root:
 ```powershell
 cmake --preset ioj-benchmark
 cmake --build --preset ioj-headless
-.\out\build\ioj-benchmark\bin\ioj-headless.exe benchmark --level LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm --seconds 20 --fighter-stress-cap 2000 --warmup-seconds 5 --saturation-timeout-seconds 60 --wait-for-profiler 60
+.\out\build\ioj-benchmark\bin\ioj-headless.exe benchmark --level LevelScripts/FighterSwarmBenchmark/fighters-2000.scm --seconds 20 --fighter-stress --warmup-seconds 5 --saturation-timeout-seconds 60 --wait-for-profiler 60
 ```
 
 Connect to the waiting local process. After it exits, save the capture from Tracy as `.local/benchmarks/run.tracy`. With a compatible `tracy-csvexport` on PATH, locate the steady-state interval:
