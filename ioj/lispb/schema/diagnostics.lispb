@@ -1,1075 +1,679 @@
+(defmacro diagnostic (group name message) `(value ,name :display-name ,message :groups (,group)))
+
 (schema diagnostics
   :header "diagnostic_kind.h"
   :namespace lispb
   (enum DiagnosticKind
     :helpers (to-display-string)
     (value success :value 0 :display-name "Success")
-    (value packed_projection_has_no_fixed_width_encoding
-      :display-name "Packed projection has no fixed-width encoding: {}"
-      :groups (diagnostic_string))
-    (value packed_cpp_owners_require_an_encoding_between_1_and_64
-      :display-name "Packed C++ owners require an encoding between 1 and 64 bits: {}"
-      :groups (diagnostic_string))
-    (value invalid_value_exceeds_the_owning_storage
-      :display-name "Invalid value exceeds the owning storage: {}"
-      :groups (diagnostic_string))
-    (value packed_enum_members_require_an_unsigned_encoding
-      :display-name "Packed enum members require an unsigned encoding: {}"
-      :groups (diagnostic_string))
-    (value logical_only_packed_enums_require_numeric_codes
-      :display-name "Logical-only packed enums require numeric codes: {}"
-      :groups (diagnostic_string))
-    (value recursive_fixed_width_encoding
-      :display-name "Recursive fixed-width encoding: {}"
-      :groups (diagnostic_string))
-    (value tagged_union_discriminator_has_no_fixed_width_encoding
-      :display-name "Tagged union discriminator has no fixed-width encoding: {}"
-      :groups (diagnostic_string))
-    (value tagged_union_payload_has_no_fixed_width_encoding
-      :display-name "Tagged union payload '{}' has no fixed-width encoding: {}"
-      :groups (diagnostic_string_string))
-    (value tagged_union_discriminator_and_payload_exceed_the_encoding
-      :display-name "Tagged union discriminator and payload exceed the encoding: {}"
-      :groups (diagnostic_string))
-    (value declared_width_cannot_truncate_child_encodings
-      :display-name "Declared width cannot truncate child encodings: {}"
-      :groups (diagnostic_string))
-    (value owning_type_name_collides_with_generated_cpp_member
-      :display-name "Owning type name collides with generated C++ member: {}: {}"
-      :groups (diagnostic_string_string))
-    (value projected_scalar_cpp_name_collision
-      :display-name "Projected scalar C++ name collision: {}: {}"
-      :groups (diagnostic_string_string))
-    (value flattened_packed_factory_name_collision
-      :display-name "Flattened packed factory name collision: {}: {}"
-      :groups (diagnostic_string_string))
-    (value flattened_packed_cpp_name_collision_at
-      :display-name "Flattened packed C++ name collision at '{}': {}: {}"
-      :groups (diagnostic_string_string_string))
-    (value packed_defaults_require_a_scalar_occurrence
-      :display-name "Packed defaults require a scalar occurrence: {}"
-      :groups (diagnostic_string))
-    (value packed_default_does_not_fit_its_encoding
-      :display-name "Packed default does not fit its encoding: {}"
-      :groups (diagnostic_string))
-    (value packed_defaults_produce_the_invalid_representation
-      :display-name "Packed defaults produce the invalid representation: {}"
-      :groups (diagnostic_string))
-    (value packed_default_does_not_fit_its_scalar_encoding
-      :display-name "Packed default does not fit its scalar encoding: {}"
-      :groups (diagnostic_string))
-    (value packed_default_is_outside_its_scalar_domain
-      :display-name "Packed default is outside its scalar domain: {}"
-      :groups (diagnostic_string))
-    (value packed_default_is_not_a_live_enum_code
-      :display-name "Packed default is not a live enum code: {}"
-      :groups (diagnostic_string))
-    (value unknown_documentation_root
-      :display-name "Unknown documentation root: {}"
-      :groups (diagnostic_string))
-    (value expected_import_module_name
-      :display-name "expected (import module name ...)"
-      :groups (diagnostic_no_arguments))
-    (value import_requires_a_direct_manifest_dependency
-      :display-name "import requires a direct manifest dependency"
-      :groups (diagnostic_no_arguments))
-    (value module_does_not_export
-      :display-name "module '{}' does not export '{}'"
-      :groups (diagnostic_string_string))
-    (value unknown_top_level_lispb_declaration
-      :display-name "unknown top-level LispB declaration '{}'"
-      :groups (diagnostic_string))
-    (value cannot_export_an_unbound_name
-      :display-name "cannot export an unbound name"
-      :groups (diagnostic_no_arguments))
-    (value duplicate_registry_type
-      :display-name "duplicate registry type"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_top_level_declaration
-      :display-name "expected a top-level declaration"
-      :groups (diagnostic_no_arguments))
-    (value cpp_complete_definition_dependency_cycle
-      :display-name "C++ complete-definition dependency cycle: {}"
-      :groups (diagnostic_string))
-    (value invalid_s7_field_name
-      :display-name "Invalid S7 field name '{}'"
-      :groups (diagnostic_string))
-    (value duplicate_s7_field_name
-      :display-name "Duplicate S7 field name: {}"
-      :groups (diagnostic_string))
-    (value enum_string_table_exceeds_uint32_t_offsets
-      :display-name "Enum string table exceeds uint32_t offsets"
-      :groups (diagnostic_no_arguments))
-    (value no_clang_format_found_for_generated_file
-      :display-name "No .clang-format found for generated file: {}"
-      :groups (diagnostic_string))
-    (value cannot_launch_clang_format
-      :display-name "Cannot launch clang-format: {} ({})"
-      :groups (diagnostic_string_string))
-    (value clang_format_failed_for_generated_output
-      :display-name "clang-format failed for generated output"
-      :groups (diagnostic_no_arguments))
-    (value cannot_write_temporary_clang_format_input
-      :display-name "Cannot write temporary clang-format input: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_write_temporary_clang_format_file_list
-      :display-name "Cannot write temporary clang-format file list: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_read_formatted_generated_output
-      :display-name "Cannot read formatted generated output: {} ({})"
-      :groups (diagnostic_string_string))
-    (value invalid_s7_constructor_tag
-      :display-name "Invalid S7 constructor tag '{}'"
-      :groups (diagnostic_string))
-    (value duplicate_s7_record_tag
-      :display-name "Duplicate S7 record tag '{}'"
-      :groups (diagnostic_string))
-    (value duplicate_s7_record_function
-      :display-name "Duplicate S7 record function '{}'"
-      :groups (diagnostic_string))
-    (value duplicate_generated_output_path
-      :display-name "Duplicate generated output path: {}"
-      :groups (diagnostic_string))
-    (value cpp_initializer_is_below_int64_min
-      :display-name "C++ initializer is below INT64_MIN"
-      :groups (diagnostic_no_arguments))
-    (value generated_output_path_is_outside_the_output_root
-      :display-name "Generated output path is outside the output root: {}"
-      :groups (diagnostic_string))
-    (value cannot_resolve_generated_output_root
-      :display-name "Cannot resolve generated output root: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_resolve_generated_output_directory
-      :display-name "Cannot resolve generated output directory: {} ({})"
-      :groups (diagnostic_string_string))
-    (value generated_output_path_escapes_the_output_root
-      :display-name "Generated output path escapes the output root: {}"
-      :groups (diagnostic_string))
-    (value cannot_inspect_generated_output_path
-      :display-name "Cannot inspect generated output path: {} ({})"
-      :groups (diagnostic_string_string))
-    (value generated_output_file_must_not_be_a_symbolic_link
-      :display-name "Generated output file must not be a symbolic link: {}"
-      :groups (diagnostic_string))
-    (value cannot_replace_generated_file
-      :display-name "Cannot replace generated file: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_write_generated_file
-      :display-name "Cannot write generated file: {} ({})"
-      :groups (diagnostic_string_string))
-    (value failed_while_writing_generated_file
-      :display-name "Failed while writing generated file: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_lock_generated_output_inventory
-      :display-name "Cannot lock generated output inventory: {} ({})"
-      :groups (diagnostic_string_string))
-    (value invalid_generated_output_inventory
-      :display-name "Invalid generated output inventory"
-      :groups (diagnostic_no_arguments))
-    (value expected_one_entry_per_generated_output_path
-      :display-name "Expected one entry per generated output path"
-      :groups (diagnostic_no_arguments))
-    (value invalid_path_in_generated_output_inventory
-      :display-name "Invalid path in generated output inventory"
-      :groups (diagnostic_no_arguments))
-    (value conflicting_output_claim
-      :display-name "Output '{}' claimed by '{}' conflicts with '{}'"
-      :groups (diagnostic_string_string_string))
-    (value cannot_read_generated_output_inventory
-      :display-name "Cannot read generated output inventory: {} ({})"
-      :groups (diagnostic_string_string))
-    (value duplicate_or_reserved_generated_output_path
-      :display-name "Duplicate or reserved generated output path: {}"
-      :groups (diagnostic_string))
-    (value refusing_to_remove_non_generated_orphan
-      :display-name "Refusing to remove non-generated orphan: {}"
-      :groups (diagnostic_string))
-    (value enum_accessor_cannot_independently_set_packed_discriminator
-      :display-name "enum-accessor cannot independently set packed discriminator: {}"
-      :groups (diagnostic_string))
-    (value enum_accessor_needs_an_addressable_packed_member
-      :display-name "enum-accessor needs an addressable packed member: {}"
-      :groups (diagnostic_string))
-    (value group_field_has_no_independent_packed_accessor
-      :display-name "group field '{}' has no independent packed accessor"
-      :groups (diagnostic_string))
-    (value duplicate_module :display-name "duplicate module '{}'" :groups (diagnostic_string))
-    (value duplicate_module_file
-      :display-name "duplicate module file '{}'"
-      :groups (diagnostic_string))
-    (value unknown_module_dependency
-      :display-name "unknown module dependency: {} -> {}"
-      :groups (diagnostic_string_string))
-    (value module_cycle :display-name "module cycle: {}{}" :groups (diagnostic_string_string))
-    (value must_be_a_list :display-name "{} must be a list" :groups (diagnostic_string))
-    (value must_be_project_path
-      :display-name "{} must be (project-path ...)"
-      :groups (diagnostic_string))
-    (value must_be_relative :display-name "{} must be relative" :groups (diagnostic_string))
-    (value project_must_contain_exactly_one_lispb_project_form
-      :display-name "project must contain exactly one 'lispb-project' form"
-      :groups (diagnostic_no_arguments))
-    (value unsupported_lispb_language_version_expected_2
-      :display-name "unsupported Lispb language version; expected 2"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_documentation_path_and_a_list_of_root_record
-      :display-name "Expected a documentation path and a list of root record tags"
-      :groups (diagnostic_no_arguments))
-    (value record_field_inline_members_requires_a_single_packed_record_value
-      :display-name "Record '{}' field '{}': inline-members requires a single packed record value inside a native record"
-      :groups (diagnostic_string_string))
-    (value record_has_ambiguous_field
-      :display-name "Record '{}' has ambiguous field '{}'"
-      :groups (diagnostic_string_string))
-    (value record_has_constructor_argument
-      :display-name "Record '{}' has {} constructor argument '{}'"
-      :groups (diagnostic_string_string_string))
-    (value missing_registered_s7_default
-      :display-name "Record '{}' field '{}' has no registered S7 default for '{}'"
-      :groups (diagnostic_string_string_string))
-    (value record_positional_constructor_must_require_every_field
-      :display-name "Record '{}' positional constructor must require every field"
-      :groups (diagnostic_string))
-    (value record_optional_field_has_no_default
-      :display-name "Record '{}' optional field '{}' has no default"
-      :groups (diagnostic_string_string))
-    (value record_group_names_unknown_field
-      :display-name "Record group '{}' names unknown field '{}'"
-      :groups (diagnostic_string_string))
-    (value record_group_repeats_field
-      :display-name "Record group '{}' repeats field '{}'"
-      :groups (diagnostic_string_string))
-    (value s7_field_names_must_contain_lowercase_letters_digits_or_hyphens
-      :display-name "S7 field names must contain lowercase letters, digits or hyphens"
-      :groups (diagnostic_no_arguments))
-    (value unknown_cpp_type_reference
-      :display-name "Unknown C++ type reference: {}"
-      :groups (diagnostic_string))
-    (value must_be_in_the_range_got
-      :display-name "{} must be in the range {}..{}, got {}"
-      :groups (diagnostic_string_int32_int32_int32))
-    (value export_specifier_cannot_be_empty
-      :display-name "export specifier cannot be empty"
-      :groups (diagnostic_no_arguments))
-    (value requires_a_nonnegative_integer_got
-      :display-name "{} requires a nonnegative integer, got -{}"
-      :groups (diagnostic_string_uint64))
-    (value requires_a_cpp_raw_literal_got
-      :display-name "{} requires a #cpp raw literal; got #{}"
-      :groups (diagnostic_keyword_string))
-    (value expected_a_initializer
-      :display-name "expected a #{} initializer"
-      :groups (diagnostic_keyword))
-    (value expected_a_scheme_default_expression
-      :display-name "expected a Scheme default expression"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_scalar_initializer_or_s7_expression
-      :display-name "expected a scalar initializer or #s7 expression"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_scalar_initializer_or_cpp_expression
-      :display-name "expected a scalar initializer or #cpp expression"
-      :groups (diagnostic_no_arguments))
-    (value mutable_view_function
-      :display-name "view-function must be const; use mutable-view-function for a mutable receiver"
-      :groups (diagnostic_no_arguments))
-    (value append_columns_requires_an_owning_soa_function
-      :display-name "append-columns requires an owning SOA function"
-      :groups (diagnostic_no_arguments))
-    (value mask_dimensions_must_be_a_list
-      :display-name "mask-dimensions must be a list"
-      :groups (diagnostic_no_arguments))
-    (value mask_dimension_must_contain_an_index_name_and_extent_expression
-      :display-name "mask dimension must contain an index name and extent expression"
-      :groups (diagnostic_no_arguments))
-    (value table_column_may_have_only_one_relationship
-      :display-name "Table column may have only one relationship"
-      :groups (diagnostic_no_arguments))
-    (value only_one_projections_form_is_permitted
-      :display-name "only one projections form is permitted"
-      :groups (diagnostic_no_arguments))
-    (value s7_projection_is_not_supported_on_this_declaration
-      :display-name "S7 projection is not supported on this declaration"
-      :groups (diagnostic_no_arguments))
-    (value only_one_s7_projection_is_permitted
-      :display-name "only one S7 projection is permitted"
-      :groups (diagnostic_no_arguments))
-    (value only_one_cpp_projection_is_permitted
-      :display-name "only one C++ projection is permitted"
-      :groups (diagnostic_no_arguments))
-    (value helpers_must_be_a_list
-      :display-name "helpers must be a list"
-      :groups (diagnostic_no_arguments))
-    (value enum_bit_width_must_be_between_1_and_64_bits
-      :display-name "enum bit width must be between 1 and 64 bits"
-      :groups (diagnostic_no_arguments))
-    (value enum_description_must_fit_on_one_comment_line
-      :display-name "enum description must fit on one comment line"
-      :groups (diagnostic_no_arguments))
-    (value expected_pointer_or_reference_got
-      :display-name "expected 'pointer' or 'reference'; got '{}'"
-      :groups (diagnostic_string))
-    (value declare_the_settings_storage_record_before_the_settings_module
-      :display-name "Declare the settings storage record before the settings module"
-      :groups (diagnostic_no_arguments))
-    (value setting_requires_exactly_one_control_declaration
-      :display-name "setting requires exactly one control declaration"
-      :groups (diagnostic_no_arguments))
-    (value setting_category_has_no_matching_state_record_member
-      :display-name "Setting category has no matching state record member"
-      :groups (diagnostic_no_arguments))
-    (value setting_matches_multiple_state_record_members
-      :display-name "Setting matches multiple state record members"
-      :groups (diagnostic_no_arguments))
-    (value setting_has_no_matching_state_record_member
-      :display-name "Setting has no matching state record member"
-      :groups (diagnostic_no_arguments))
-    (value member_s7_requires_an_s7_projection
-      :display-name "member s7 requires an S7 projection"
-      :groups (diagnostic_no_arguments))
-    (value only_one_member_s7_form_is_permitted
-      :display-name "only one member s7 form is permitted"
-      :groups (diagnostic_no_arguments))
-    (value member_may_have_only_one_relationship
-      :display-name "member may have only one relationship"
-      :groups (diagnostic_no_arguments))
-    (value expected_enum_accessor_enum_enumerator
-      :display-name "expected :enum-accessor (@Enum Enumerator)"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_lispb_enum_reference
-      :display-name "expected a Lispb @enum reference"
-      :groups (diagnostic_no_arguments))
-    (value member_s7_requires_a_named_field
-      :display-name "member s7 requires a named field"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_numeric_bound
-      :display-name "expected a numeric bound"
-      :groups (diagnostic_no_arguments))
-    (value s7_integer_bound_is_below_the_signed_64_bit_range
-      :display-name "S7 integer bound is below the signed 64-bit range"
-      :groups (diagnostic_no_arguments))
-    (value s7_field_minimum_exceeds_maximum
-      :display-name "S7 field minimum exceeds maximum"
-      :groups (diagnostic_no_arguments))
-    (value expected_equality_or_three_way
-      :display-name "expected equality or three-way"
-      :groups (diagnostic_no_arguments))
-    (value constructor_requires_an_s7_projection
-      :display-name "constructor requires an S7 projection"
-      :groups (diagnostic_no_arguments))
-    (value duplicate_record_constructor
-      :display-name "duplicate record constructor"
-      :groups (diagnostic_no_arguments))
-    (value duplicate_constructor_argument
-      :display-name "duplicate constructor argument"
-      :groups (diagnostic_no_arguments))
-    (value expected_group_name_member
-      :display-name "expected (group Name member ...)"
-      :groups (diagnostic_no_arguments))
-    (value tagged_union_has_more_than_one_tag
-      :display-name "tagged union has more than one tag"
-      :groups (diagnostic_no_arguments))
-    (value tagged_union_requires_at_least_one_case
-      :display-name "tagged union requires at least one case"
-      :groups (diagnostic_no_arguments))
-    (value integer_scalar_may_have_only_one_relationship
-      :display-name "integer scalar may have only one relationship"
-      :groups (diagnostic_no_arguments))
-    (value operators_must_be_a_list
-      :display-name "operators must be a list"
-      :groups (diagnostic_no_arguments))
-    (value duplicate_integer_scalar_operator
-      :display-name "duplicate integer scalar operator"
-      :groups (diagnostic_no_arguments))
-    (value integer_scalar_requires_bit_width_or_both_minimum_and_maximum
-      :display-name "integer scalar requires :bit-width or both :minimum and :maximum"
-      :groups (diagnostic_no_arguments))
-    (value unknown_normal_module_declaration
-      :display-name "unknown normal module declaration '{}'"
-      :groups (diagnostic_string))
-    (value unknown_module_declaration
-      :display-name "unknown module declaration '{}'"
-      :groups (diagnostic_string))
-    (value external_integer_bit_width_must_be_in_the_range_1
-      :display-name "external integer bit width must be in the range 1..64"
-      :groups (diagnostic_no_arguments))
-    (value only_one_type_s7_form_is_permitted
-      :display-name "only one type s7 form is permitted"
-      :groups (diagnostic_no_arguments))
-    (value type_s7_requires_default
-      :display-name "type s7 requires :default"
-      :groups (diagnostic_no_arguments))
-    (value type_may_have_only_one_scalar_description
-      :display-name "type may have only one scalar description"
-      :groups (diagnostic_no_arguments))
-    (value soa_has_no_column
-      :display-name "SOA '{}' has no column '{}'"
-      :groups (diagnostic_string_string))
-    (value table_column_path_requires_a_nested_column
-      :display-name "Table column path requires a nested column: {}"
-      :groups (diagnostic_string))
-    (value cannot_open :display-name "cannot open {} ({})" :groups (diagnostic_string_string))
-    (value lispb_format_requires_one_format_form
-      :display-name ".lispb-format requires one format form"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_positive_integer
-      :display-name "expected a positive integer"
-      :groups (diagnostic_no_arguments))
-    (value unterminated_raw_string
-      :display-name "{}: unterminated raw string"
-      :groups (diagnostic_string))
-    (value missing_or_unsupported_input
-      :display-name "missing or unsupported input: {}"
-      :groups (diagnostic_string))
-    (value cannot_write :display-name "cannot write {} ({})" :groups (diagnostic_string_string))
-    (value duplicate_module_name
-      :display-name "Duplicate module name: {}"
-      :groups (diagnostic_string))
-    (value duplicate_declaration_name
-      :display-name "Duplicate declaration name: {}"
-      :groups (diagnostic_string))
-    (value ambiguous_registered_type
-      :display-name "Registered type '@{}' ambiguously matches multiple declarations of '{}'"
-      :groups (diagnostic_string_string))
-    (value external_scalar_registration_matches_a_lispb_declaration
-      :display-name "External scalar registration '@{}' matches a LispB declaration"
-      :groups (diagnostic_string))
-    (value unknown_logical_type_reference
-      :display-name "Unknown logical type reference: {}"
-      :groups (diagnostic_string))
-    (value missing_cpp_owner
-      :display-name "Logical layout schema '{}' has no C++ owner for {}"
-      :groups (diagnostic_string_string))
-    (value relationship_target_must_resolve_to_a_declared_semantic_type
-      :display-name "{} relationship target '{}' must resolve to a declared semantic type"
-      :groups (diagnostic_string_string))
-    (value cyclic_nested_soa :display-name "Cyclic nested SOA: {}" :groups (diagnostic_string))
-    (value illegal_by_value_aggregate_cycle
-      :display-name "Illegal by-value aggregate cycle: {}"
-      :groups (diagnostic_string))
-    (value ambiguous_logical_and_registered_type
-      :display-name "Ambiguous logical and registered type: {}"
-      :groups (diagnostic_string))
-    (value conflicting_scalar_descriptions_for_cpp_type
-      :display-name "Conflicting scalar descriptions for C++ type '{}'"
-      :groups (diagnostic_string))
-    (value must_not_be_empty :display-name "{} must not be empty" :groups (diagnostic_string))
-    (value must_not_be_blank :display-name "{} must not be blank" :groups (diagnostic_string))
-    (value collides_with_generated_api
-      :display-name "{} collides with generated API: {}"
-      :groups (diagnostic_string_string))
-    (value must_be_a_cpp_identifier
-      :display-name "{} must be a C++ identifier: {}"
-      :groups (diagnostic_string_string))
-    (value must_not_be_a_reserved_cpp_identifier
-      :display-name "{} must not be a reserved C++ identifier: {}"
-      :groups (diagnostic_string_string))
-    (value must_be_a_qualified_cpp_identifier
-      :display-name "{} must be a qualified C++ identifier: {}"
-      :groups (diagnostic_string_string))
-    (value contains_duplicate_name
-      :display-name "{} contains duplicate name: {}"
-      :groups (diagnostic_string_string))
-    (value offset_into_requires_an_explicit_unit
-      :display-name "{} 'offset_into' requires an explicit unit"
-      :groups (diagnostic_string))
-    (value unit_is_only_valid_for_offset_into
-      :display-name "{} unit is only valid for 'offset_into'"
-      :groups (diagnostic_string))
-    (value has_unknown_dependency
-      :display-name "{} has unknown dependency: {}"
-      :groups (diagnostic_string_string))
-    (value has_a_non_defaulted_parameter_after_a_defaulted_one
-      :display-name "{} has a non-defaulted parameter after a defaulted one"
-      :groups (diagnostic_string))
-    (value append_columns_requires_a_mutable_owner_function_without_a_body
-      :display-name "{} append-columns requires a mutable owner function without a body or constexpr"
-      :groups (diagnostic_string))
-    (value append_columns_requires_one_column_per_parameter
-      :display-name "{} append-columns requires one column per parameter"
-      :groups (diagnostic_string))
-    (value append_columns_parameters_must_be_passed_by_value_before_growth
-      :display-name "{} append-columns parameters must be passed by value before growth"
-      :groups (diagnostic_string))
-    (value constexpr_function_requires_a_generated_header_body
-      :display-name "{} constexpr function requires a generated header body"
-      :groups (diagnostic_string))
-    (value must_not_be_both_static_and_const
-      :display-name "{} must not be both static and const"
-      :groups (diagnostic_string))
-    (value must_not_be_both_inline_and_defined_in_the_source
-      :display-name "{} must not be both inline and defined in the source"
-      :groups (diagnostic_string))
-    (value function_templates_must_be_defined_in_the_header
-      :display-name "{} function templates must be defined in the header"
-      :groups (diagnostic_string))
-    (value trailing_return_type_requires_an_auto_return
-      :display-name "{} trailing return type requires an auto return"
-      :groups (diagnostic_string))
-    (value append_columns_must_return_a_row_index_or_row_id
-      :display-name "{} append-columns must return a row index or row ID"
-      :groups (diagnostic_string))
-    (value nodiscard_function_must_not_return_void
-      :display-name "{} nodiscard function must not return void"
-      :groups (diagnostic_string))
-    (value duplicate_signature :display-name "Duplicate {} signature" :groups (diagnostic_string))
-    (value module_header_must_not_be_empty
-      :display-name "Module '{}' header must not be empty"
-      :groups (diagnostic_string))
-    (value module_source_must_not_be_empty
-      :display-name "Module '{}' source must not be empty"
-      :groups (diagnostic_string))
-    (value requires_a_boolean_initializer
-      :display-name "{} requires a boolean initializer"
-      :groups (diagnostic_string))
-    (value requires_an_integer_initializer
-      :display-name "{} requires an integer initializer"
-      :groups (diagnostic_string))
-    (value integer_initializer_is_out_of_range
-      :display-name "{} integer initializer is out of range"
-      :groups (diagnostic_string))
-    (value requires_a_numeric_initializer
-      :display-name "{} requires a numeric initializer"
-      :groups (diagnostic_string))
-    (value initializer_exceeds_float_range
-      :display-name "{} initializer exceeds float range"
-      :groups (diagnostic_string))
-    (value bit_width_must_be_between_1_and_64_bits
-      :display-name "{} bit width must be between 1 and 64 bits"
-      :groups (diagnostic_string))
-    (value insufficient_enum_bit_width
-      :display-name "Enum '{}' known value domain requires at least {} bits but its semantic bit width is {}"
-      :groups (diagnostic_string_uint32_uint32))
-    (value has_an_invalid_or_duplicate_helper
-      :display-name "{} has an invalid or duplicate helper"
-      :groups (diagnostic_string))
-    (value enum_formatter_requires_the_to_string_helper
-      :display-name "Enum '{}' formatter requires the to-string helper"
-      :groups (diagnostic_string))
-    (value must_have_values :display-name "{} must have values" :groups (diagnostic_string))
-    (value enum_cycling_requires_real_values_with_known_unique_codes
-      :display-name "{} enum cycling requires real values with known, unique codes"
-      :groups (diagnostic_string))
-    (value enum_cycling_requires_known_codes
-      :display-name "{} enum cycling requires known codes"
-      :groups (diagnostic_string))
-    (value enum_string_conversions_require_known_unique_codes
-      :display-name "Enum '{}' string conversions require known, unique codes"
-      :groups (diagnostic_string))
-    (value aliases_with_the_same_numeric_value_must_have_identical_groups
-      :display-name "{} aliases with the same numeric value must have identical groups"
-      :groups (diagnostic_string))
-    (value value_requires_a_serialized_name
-      :display-name "{} value '{}' requires a serialized name"
-      :groups (diagnostic_string_string))
-    (value requires_resolved_numeric_codes
-      :display-name "{} requires resolved numeric codes"
-      :groups (diagnostic_string))
-    (value is_unknown :display-name "{} is unknown" :groups (diagnostic_string))
-    (value has_no_non_count_members
-      :display-name "{} has no non-count members"
-      :groups (diagnostic_string))
-    (value has_a_gap_in_its_numeric_values
-      :display-name "{} has a gap in its numeric values"
-      :groups (diagnostic_string))
-    (value count_does_not_name_an_enum_value
-      :display-name "{} count '{}' does not name an enum value"
-      :groups (diagnostic_string_string))
-    (value count_must_be_the_final_enum_value
-      :display-name "{} count must be the final enum value"
-      :groups (diagnostic_string))
-    (value count_must_follow_at_least_one_value
-      :display-name "{} count must follow at least one value"
-      :groups (diagnostic_string))
-    (value enum_array_count_sentinel
-      :display-name "Enum-array enum '{}' must use its generated count instead of a count sentinel"
-      :groups (diagnostic_string))
-    (value enum_array_enum_value_must_have_the_zero_based_contiguous
-      :display-name "Enum-array enum '{}' value '{}' must have the zero-based contiguous code {}"
-      :groups (diagnostic_string_string_uint64))
-    (value index_must_be_an_enum_with_enum_array_true
-      :display-name "{} index must be an enum with :enum-array true"
-      :groups (diagnostic_string))
-    (value cannot_contain_another_enum_array
-      :display-name "{} cannot contain another enum-array"
-      :groups (diagnostic_string))
-    (value conflicts_with_generated_or_declared_name
-      :display-name "{} conflicts with generated or declared name '{}'"
-      :groups (diagnostic_string_string))
-    (value must_select_at_least_one_field
-      :display-name "{} must select at least one field"
-      :groups (diagnostic_string))
-    (value packed_record_does_not_support_native_record_member_names_constraints
-      :display-name "Packed record does not support native record member names, constraints, or methods"
-      :groups (diagnostic_no_arguments))
-    (value packed_s7_member_must_be_a_single_boolean
-      :display-name "{} packed S7 member '{}' must be a single boolean"
-      :groups (diagnostic_string_string))
-    (value generated_member_names_conflicts_with_record_name
-      :display-name "Generated member_names conflicts with record name: {}"
-      :groups (diagnostic_string))
-    (value generated_member_names_conflicts_with_member_name
-      :display-name "Generated member_names conflicts with member name: {}"
-      :groups (diagnostic_string))
-    (value enum_accessor_requires_a_declared_enum
-      :display-name "{} enum-accessor requires a declared enum"
-      :groups (diagnostic_string))
-    (value unknown_accessor_enumerator
-      :display-name "{} unknown accessor enumerator {}"
-      :groups (diagnostic_string_string))
-    (value duplicate_enum_accessor_key
-      :display-name "{} duplicate enum-accessor key {}"
-      :groups (diagnostic_string_string))
-    (value packed_member_bounds_belong_to_its_scalar_definition
-      :display-name "{} packed member bounds belong to its scalar definition"
-      :groups (diagnostic_string))
-    (value count_must_be_greater_than_zero
-      :display-name "{} count must be greater than zero"
-      :groups (diagnostic_string))
-    (value enum_accessor_conflicts_with
-      :display-name "{} enum-accessor conflicts with {}"
-      :groups (diagnostic_string_string))
-    (value record_initializer_must_be_a_brace_initializer_expression_list
-      :display-name "Record initializer must be a brace initializer expression list"
-      :groups (diagnostic_no_arguments))
-    (value collides_with_a_member_or_owning_type
-      :display-name "{} collides with a member or owning type"
-      :groups (diagnostic_string))
-    (value requires_an_ordinary_header_method_or_bodyless_declaration
-      :display-name "{} requires an ordinary header method or bodyless declaration"
-      :groups (diagnostic_string))
-    (value duplicate_tagged_union_case
-      :display-name "Duplicate tagged union case: {}"
-      :groups (diagnostic_string))
-    (value tagged_union_needs_unique_nonnegative_numeric_tag_codes
-      :display-name "Tagged union '{}' needs unique nonnegative numeric tag codes"
-      :groups (diagnostic_string))
-    (value tagged_union_must_have_one_case_per_live_tag
-      :display-name "Tagged union '{}' must have one case per live tag: {}"
-      :groups (diagnostic_string_string))
-    (value tagged_union_requires_an_unsigned_tag
-      :display-name "Tagged union '{}' requires an unsigned tag"
-      :groups (diagnostic_string))
-    (value minimum_exceeds_maximum
-      :display-name "{} minimum exceeds maximum"
-      :groups (diagnostic_string))
-    (value unsigned_domain_contains_a_negative_value
-      :display-name "{} unsigned domain contains a negative value"
-      :groups (diagnostic_string))
-    (value has_duplicate_code
-      :display-name "{} has duplicate code: {}"
-      :groups (diagnostic_string_string))
-    (value has_duplicate_code_value
-      :display-name "{} has duplicate code value: {}"
-      :groups (diagnostic_string_magnitude))
-    (value is_negative_in_an_unsigned_domain
-      :display-name "{} is negative in an unsigned domain"
-      :groups (diagnostic_string))
-    (value sentinel_must_be_outside_the_live_range
-      :display-name "{} sentinel must be outside the live range"
-      :groups (diagnostic_string))
-    (value non_sentinel_must_be_inside_the_live_range
-      :display-name "{} non-sentinel must be inside the live range"
-      :groups (diagnostic_string))
-    (value domain_does_not_fit_the_supported_1_64_bit_range
-      :display-name "{} domain does not fit the supported 1-64-bit range"
-      :groups (diagnostic_string))
-    (value bit_width_must_be_in_the_range_1_64
-      :display-name "{} bit width must be in the range 1..64"
-      :groups (diagnostic_string))
-    (value bit_width_is_smaller_than_the_required_bits
-      :display-name "{} {}-bit width is smaller than the required {} bits"
-      :groups (diagnostic_string_uint32_uint32))
-    (value relationship_s_requires_an_unsigned_integer_scalar
-      :display-name "{} relationship '{:s}' requires an unsigned integer scalar"
-      :groups (diagnostic_string_keyword))
-    (value soa_must_specify_both_field_mask_name_and_field_enum
-      :display-name "SOA '{}' must specify both field-mask-name and field-enum-name"
-      :groups (diagnostic_string))
-    (value table_must_have_columns
-      :display-name "Table '{}' must have columns"
-      :groups (diagnostic_string))
-    (value soa_equivalent_constructor_requires_an_equivalent_type
-      :display-name "SOA equivalent constructor requires an equivalent type"
-      :groups (diagnostic_no_arguments))
-    (value soa_equivalent_member_mapping_requires_an_equivalent_type
-      :display-name "SOA equivalent member mapping requires an equivalent type"
-      :groups (diagnostic_no_arguments))
-    (value soa_equivalent_accessor_requires_a_member_mapping
-      :display-name "SOA equivalent accessor requires a member mapping"
-      :groups (diagnostic_no_arguments))
-    (value soa_field_mask_storage_must_be_a_leaf_column
-      :display-name "SOA '{}' field-mask storage must be a leaf column"
-      :groups (diagnostic_string))
-    (value table_column_has_mask_dimensions_but_is_not_a_mask
-      :display-name "Table '{}' column '{}' has mask dimensions but is not a mask field"
-      :groups (diagnostic_string_string))
-    (value table_column_is_a_mask_field_without_a_generated_field
-      :display-name "Table '{}' column '{}' is a mask field without a generated field mask"
-      :groups (diagnostic_string_string))
-    (value soa_mask_field_must_be_a_leaf_column
-      :display-name "SOA '{}' mask field '{}' must be a leaf column"
-      :groups (diagnostic_string_string))
-    (value soa_mask_field_has_duplicate_dimension_names
-      :display-name "SOA '{}' mask field '{}' has duplicate dimension names"
-      :groups (diagnostic_string_string))
-    (value soa_must_have_exactly_one_array_member_of_its_field
-      :display-name "SOA '{}' must have exactly one array member of its field-mask type"
-      :groups (diagnostic_string))
-    (value soa_generated_field_mask_must_contain_at_least_one_field
-      :display-name "SOA '{}' generated field mask must contain at least one field"
-      :groups (diagnostic_string))
-    (value soa_equivalent_member_mappings_must_cover_every_column
-      :display-name "SOA equivalent member mappings must cover every column"
-      :groups (diagnostic_no_arguments))
-    (value append_column_must_name_a_direct_array_member
-      :display-name "{} append column must name a direct array member: {}"
-      :groups (diagnostic_string_string))
-    (value read_only_view_functions_must_be_const
-      :display-name "{} read-only view functions must be const"
-      :groups (diagnostic_string))
-    (value out_of_line_function_requires_a_source_output
-      :display-name "{} out-of-line function requires a source output"
-      :groups (diagnostic_string))
-    (value static_function_cannot_access_a_receiver_column
-      :display-name "{} static function cannot access a receiver column"
-      :groups (diagnostic_string))
-    (value collides_with_its_owning_type
-      :display-name "{} collides with its owning type"
-      :groups (diagnostic_string))
-    (value single_allocation_leaf_would_generate_reserved_identifiers
-      :display-name "Single-allocation leaf would generate reserved identifiers: {}"
-      :groups (diagnostic_string))
-    (value member_collides_with_compact_view_api
-      :display-name "Member collides with compact view API: {}"
-      :groups (diagnostic_string))
-    (value single_allocation_flattened_leaf_name_collision
-      :display-name "Single-allocation flattened leaf name collision: {}"
-      :groups (diagnostic_string))
-    (value must_have_methods :display-name "{} must have methods" :groups (diagnostic_string))
-    (value definitions_in_source_require_a_source_output
-      :display-name "{} definitions in source require a source output"
-      :groups (diagnostic_string))
-    (value reference_targets_cannot_have_target_validation
-      :display-name "{} reference targets cannot have target validation"
-      :groups (diagnostic_string))
-    (value target_member_collides_with_bind
-      :display-name "{} target member collides with bind"
-      :groups (diagnostic_string))
-    (value method_collides_with_a_generated_member
-      :display-name "{} method '{}' collides with a generated member"
-      :groups (diagnostic_string_string))
-    (value must_have_a_source_output
-      :display-name "{} must have a source output"
-      :groups (diagnostic_string))
-    (value must_have_categories :display-name "{} must have categories" :groups (diagnostic_string))
-    (value must_have_settings :display-name "{} must have settings" :groups (diagnostic_string))
-    (value has_duplicate_category
-      :display-name "{} has duplicate category: {}"
-      :groups (diagnostic_string_string))
-    (value has_duplicate_setting
-      :display-name "{} has duplicate setting: {}"
-      :groups (diagnostic_string_string))
-    (value has_unknown_category
-      :display-name "{} has unknown category: {}"
-      :groups (diagnostic_string_string))
-    (value range_requires_min_max_and_step
-      :display-name "{} range requires min, max, and step"
-      :groups (diagnostic_string))
-    (value has_an_invalid_range :display-name "{} has an invalid range" :groups (diagnostic_string))
-    (value non_range_control_has_range_values
-      :display-name "{} non-range control has range values"
-      :groups (diagnostic_string))
-    (value choice_requires_an_options_provider
-      :display-name "{} choice requires an options provider"
-      :groups (diagnostic_string))
-    (value custom_control_requires_custom_row
-      :display-name "{} custom control requires custom_row"
-      :groups (diagnostic_string))
-    (value non_custom_control_has_custom_row
-      :display-name "{} non-custom control has custom_row"
-      :groups (diagnostic_string))
-    (value toggle_value_type_must_be_bool
-      :display-name "{} toggle value type must be bool"
-      :groups (diagnostic_string))
-    (value float_range_value_type_must_be_float
-      :display-name "{} float range value type must be float"
-      :groups (diagnostic_string))
-    (value integer_range_value_type_must_be_std_int32_t
-      :display-name "{} integer range value type must be std::int32_t"
-      :groups (diagnostic_string))
-    (value duplicate_declaration_name_in_module
-      :display-name "Duplicate declaration name in module '{}': {}"
-      :groups (diagnostic_string_string))
-    (value generated_cpp_name_collision_in_module
-      :display-name "Generated C++ name collision in module '{}': {}"
-      :groups (diagnostic_string_string))
-    (value unsupported_manifest_schema_version_expected
-      :display-name "Unsupported manifest schema version: {}; expected {}"
-      :groups (diagnostic_int32_int32))
-    (value a_deleted_function_cannot_be_an_out_of_line_definition
-      :display-name "A deleted function cannot be an out-of-line definition"
-      :groups (diagnostic_no_arguments))
-    (value an_unnamed_closure_type_must_be_named_through_its_owning
-      :display-name "An unnamed closure type must be named through its owning declaration"
-      :groups (diagnostic_no_arguments))
-    (value function_deleted_function_cannot_be_an_out_of_line_definition
-      :display-name "Function '{}' deleted function cannot be an out-of-line definition"
-      :groups (diagnostic_string))
-    (value cpp_environment_id_capacity_exceeded
-      :display-name "C++ environment ID capacity exceeded"
-      :groups (diagnostic_no_arguments))
-    (value cpp_external_declaration_id_capacity_exceeded
-      :display-name "C++ external declaration ID capacity exceeded"
-      :groups (diagnostic_no_arguments))
-    (value duplicate_binding :display-name "duplicate binding '{}'" :groups (diagnostic_string))
-    (value cyclic_definition :display-name "cyclic definition '{}'" :groups (diagnostic_string))
-    (value must_be_an_integer_got
-      :display-name "{} must be an integer, got {}"
-      :groups (diagnostic_string_string))
-    (value unbound_symbol :display-name "unbound symbol '{}'" :groups (diagnostic_string))
-    (value expected_a_numeric_literal
-      :display-name "expected a numeric literal"
-      :groups (diagnostic_no_arguments))
-    (value recursive_macro_expansion_or_expansion_limit_exceeded
-      :display-name "recursive macro expansion or expansion limit exceeded"
-      :groups (diagnostic_no_arguments))
-    (value unknown_evaluation_form
-      :display-name "unknown evaluation form"
-      :groups (diagnostic_no_arguments))
-    (value splice_requires_a_sibling_expansion_context
-      :display-name "splice requires a sibling expansion context"
-      :groups (diagnostic_no_arguments))
-    (value gensym_expects_no_arguments
-      :display-name "gensym expects no arguments"
-      :groups (diagnostic_no_arguments))
-    (value expected_let_name_value_body
-      :display-name "expected (let ((name value) ...) body)"
-      :groups (diagnostic_no_arguments))
-    (value expected_name_value_in_let
-      :display-name "expected (name value) in let"
-      :groups (diagnostic_no_arguments))
-    (value duplicate_let_binding
-      :display-name "duplicate let binding"
-      :groups (diagnostic_no_arguments))
-    (value quotation_requires_one_operand
-      :display-name "quotation requires one operand"
-      :groups (diagnostic_no_arguments))
-    (value unquote_outside_quasiquote
-      :display-name "unquote outside quasiquote"
-      :groups (diagnostic_no_arguments))
-    (value unquote_splicing_requires_a_quasiquoted_list
-      :display-name "unquote-splicing requires a quasiquoted list"
-      :groups (diagnostic_no_arguments))
-    (value expects_at_least_operands_got
-      :display-name "{} expects at least {} operands, got {}"
-      :groups (diagnostic_keyword_int32_uint64))
-    (value incompatible_operand
-      :display-name "incompatible operand {} for {}"
-      :groups (diagnostic_string_keyword))
-    (value incompatible_integer_operand
-      :display-name "incompatible operand {} for {}"
-      :groups (diagnostic_magnitude_keyword))
-    (value incompatible_float32_operand
-      :display-name "incompatible operand {} for {}"
-      :groups (diagnostic_float_keyword))
-    (value incompatible_float64_operand
-      :display-name "incompatible operand {} for {}"
-      :groups (diagnostic_double_keyword))
-    (value expected_integer_got_float32
-      :display-name "{} must be an integer, got {}"
-      :groups (diagnostic_string_float))
-    (value expected_integer_got_float64
-      :display-name "{} must be an integer, got {}"
-      :groups (diagnostic_string_double))
-    (value expected_float_got_integer
-      :display-name "{} requires a float, got {}"
-      :groups (diagnostic_string_magnitude))
-    (value float64_division_by_zero
-      :display-name "{} / {}: division by zero"
-      :groups (diagnostic_double_double))
-    (value float32_division_by_zero
-      :display-name "{} / {}: division by zero"
-      :groups (diagnostic_float_float))
-    (value floating_result_out_of_range
-      :display-name "floating result out of range"
-      :groups (diagnostic_no_arguments))
-    (value expected_number_got :display-name "expected number, got {}" :groups (diagnostic_string))
-    (value integer_division_by_zero
-      :display-name "{} / 0: division by zero"
-      :groups (diagnostic_magnitude))
-    (value integer_multiplication_overflow
-      :display-name "{} * {} overflows"
-      :groups (diagnostic_uint64_uint64))
-    (value integer_addition_or_subtraction_overflow
-      :display-name "integer overflow applying {} to magnitudes {} and {}"
-      :groups (diagnostic_keyword_uint64_uint64))
-    (value expected_for_list_pattern_sequence_body
-      :display-name "expected (for/list (pattern sequence) body)"
-      :groups (diagnostic_no_arguments))
-    (value expected_pattern_sequence_in_for_list
-      :display-name "expected (pattern sequence) in for/list"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_distinct_binding_name_in_for_list
-      :display-name "expected a distinct binding name in for/list"
-      :groups (diagnostic_no_arguments))
-    (value for_list_requires_list_syntax
-      :display-name "for/list requires list syntax"
-      :groups (diagnostic_no_arguments))
-    (value for_list_expects_a_row_with_fields
-      :display-name "for/list expects a row with {} fields"
-      :groups (diagnostic_uint64))
-    (value unquote_splicing_requires_one_operand
-      :display-name "unquote-splicing requires one operand"
-      :groups (diagnostic_no_arguments))
-    (value unquote_splicing_requires_list_syntax
-      :display-name "unquote-splicing requires list syntax"
-      :groups (diagnostic_no_arguments))
-    (value must_be_true_or_false
-      :display-name "{} must be 'true' or 'false'"
-      :groups (diagnostic_string))
-    (value is_out_of_range :display-name "{} is out of range" :groups (diagnostic_string))
-    (value requires_a_float_got
-      :display-name "{} requires a float, got {}"
-      :groups (diagnostic_string_string))
-    (value expected_form :display-name "expected '{}' form" :groups (diagnostic_keyword))
-    (value positional_count
-      :display-name "'{}' requires {} positional value{}"
-      :groups (diagnostic_keyword_uint64))
-    (value property_requires_a_value
-      :display-name "property ':{}' requires a value"
-      :groups (diagnostic_string))
-    (value duplicate_property :display-name "duplicate property ':{}'" :groups (diagnostic_string))
-    (value expected_a_property_or_nested_declaration
-      :display-name "expected a property or nested declaration"
-      :groups (diagnostic_no_arguments))
-    (value missing_required_property
-      :display-name "missing required property ':{}'"
-      :groups (diagnostic_keyword))
-    (value unknown_property :display-name "unknown property ':{}'" :groups (diagnostic_string))
-    (value nested_declaration_must_begin_with_a_symbol
-      :display-name "nested declaration must begin with a symbol"
-      :groups (diagnostic_no_arguments))
-    (value unexpected_nested_declaration
-      :display-name "unexpected nested declaration '{}'"
-      :groups (diagnostic_string))
-    (value unknown_keyword :display-name "unknown {} '{}'" :groups (diagnostic_string_string))
-    (value must_be_text_or_a_symbol
-      :display-name "{} must be text or a symbol"
-      :groups (diagnostic_string))
-    (value reserved_gensym_prefix
-      :display-name "lispb_gensym_ is reserved for generated symbols"
-      :groups (diagnostic_no_arguments))
-    (value unterminated_raw_literal_expected
-      :display-name "unterminated raw literal '#{}{{'; expected '{}'"
-      :groups (diagnostic_string_string))
-    (value invalid_numeric_literal
-      :display-name "invalid numeric literal"
-      :groups (diagnostic_no_arguments))
-    (value float32_literal_out_of_range
-      :display-name "float32 literal out of range"
-      :groups (diagnostic_no_arguments))
-    (value float64_literal_out_of_range
-      :display-name "float64 literal out of range"
-      :groups (diagnostic_no_arguments))
-    (value invalid_floating_point_literal
-      :display-name "invalid floating-point literal"
-      :groups (diagnostic_no_arguments))
-    (value integer_literal_out_of_range
-      :display-name "integer literal out of range"
-      :groups (diagnostic_no_arguments))
-    (value invalid_integer_literal
-      :display-name "invalid integer literal"
-      :groups (diagnostic_no_arguments))
-    (value unexpected_character :display-name "unexpected character '{}'" :groups (diagnostic_char))
-    (value unterminated_text_literal
-      :display-name "unterminated text literal"
-      :groups (diagnostic_no_arguments))
-    (value unsupported_text_escape
-      :display-name "unsupported text escape"
-      :groups (diagnostic_no_arguments))
-    (value expected_defmacro_name_parameters_expression
-      :display-name "expected (defmacro name (parameters...) expression)"
-      :groups (diagnostic_no_arguments))
-    (value invalid_macro_name
-      :display-name "macro name must start with a lowercase letter and not name a built-in form"
-      :groups (diagnostic_no_arguments))
-    (value rest_requires_one_final_parameter
-      :display-name "&rest requires one final parameter"
-      :groups (diagnostic_no_arguments))
-    (value invalid_or_duplicate_macro_parameter
-      :display-name "invalid or duplicate macro parameter"
-      :groups (diagnostic_no_arguments))
-    (value expected_exactly_one_expanded_expression
-      :display-name "expected exactly one expanded expression"
-      :groups (diagnostic_no_arguments))
-    (value invalid_binding_declaration
-      :display-name "invalid binding declaration"
-      :groups (diagnostic_no_arguments))
-    (value macro_expects_arguments
-      :display-name "macro '{}' expects {} arguments"
-      :groups (diagnostic_string_uint64))
-    (value macro_must_return_syntax
-      :display-name "macro must return syntax"
-      :groups (diagnostic_no_arguments))
-    (value unexpected_binding_form_define_defmacro_import_and_export_are_top
-      :display-name "unexpected binding form; define, defmacro, import and export are top-level source declarations"
-      :groups (diagnostic_no_arguments))
-    (value expected_expression
-      :display-name "expected an expression"
-      :groups (diagnostic_no_arguments))
-    (value reader_prefix_requires_an_operand
-      :display-name "reader prefix requires an operand"
-      :groups (diagnostic_no_arguments))
-    (value expected_closing_parenthesis
-      :display-name "expected ')' after expression"
-      :groups (diagnostic_no_arguments))
-    (value cannot_open_lispb_source
-      :display-name "Cannot open LispB source: {} ({})"
-      :groups (diagnostic_string_string))
-    (value unterminated_column_reference_in_soa
-      :display-name "Unterminated $column reference in SOA '{}'"
-      :groups (diagnostic_string))
-    (value invalid_column_path_in_soa
-      :display-name "Invalid $column path in SOA '{}'"
-      :groups (diagnostic_string))
-    (value expected_fmt_all_file
-      :display-name "expected fmt all <file>"
-      :groups (diagnostic_no_arguments))
-    (value expected_a_manifest_action_and_module_name
-      :display-name "Expected a manifest, action and module name"
-      :groups (diagnostic_no_arguments))
-    (value unknown_action :display-name "Unknown action: {}" :groups (diagnostic_string))
-    (value unknown_lispb_module
-      :display-name "Unknown Lispb module: {}"
-      :groups (diagnostic_string))
-    (value cannot_resolve_path
-      :display-name "Cannot resolve path: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_create_directory
-      :display-name "Cannot create directory: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_remove_file
-      :display-name "Cannot remove file: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_inspect_path
-      :display-name "Cannot inspect path: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_read_file
-      :display-name "Cannot read file: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_write_file
-      :display-name "Cannot write file: {} ({})"
-      :groups (diagnostic_string_string))
-    (value cannot_load_module :display-name "Cannot load module {}" :groups (diagnostic_string))
-    (value implicit_enumerator_overflow
-      :display-name "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range."
-      :groups (diagnostic_string_string))
-    (value explicitly_unsigned_enum_domain_contains_negative_value
-      :display-name "{}: Explicitly unsigned enum domain contains negative value {}."
-      :groups (diagnostic_string_magnitude))
-    (value enum_domain_overflow
-      :display-name "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range."
-      :groups (diagnostic_string))
+
+    (diagnostic diagnostic_char unexpected_character "unexpected character '{}'")
+
+    (diagnostic diagnostic_double_double float64_division_by_zero "{} / {}: division by zero")
+
+    (diagnostic diagnostic_double_keyword incompatible_float64_operand
+      "incompatible operand {} for {}")
+
+    (diagnostic diagnostic_float_float float32_division_by_zero "{} / {}: division by zero")
+
+    (diagnostic diagnostic_float_keyword incompatible_float32_operand
+      "incompatible operand {} for {}")
+
+    (diagnostic diagnostic_int32_int32 unsupported_manifest_schema_version_expected
+      "Unsupported manifest schema version: {}; expected {}")
+
+    (diagnostic diagnostic_keyword expected_a_initializer "expected a #{} initializer")
+    (diagnostic diagnostic_keyword expected_form "expected '{}' form")
+    (diagnostic diagnostic_keyword missing_required_property "missing required property ':{}'")
+
+    (diagnostic diagnostic_keyword_int32_uint64 expects_at_least_operands_got
+      "{} expects at least {} operands, got {}")
+
+    (diagnostic diagnostic_keyword_string requires_a_cpp_raw_literal_got
+      "{} requires a #cpp raw literal; got #{}")
+
+    (diagnostic diagnostic_keyword_uint64 positional_count "'{}' requires {} positional value{}")
+
+    (diagnostic diagnostic_keyword_uint64_uint64 integer_addition_or_subtraction_overflow
+      "integer overflow applying {} to magnitudes {} and {}")
+
+    (diagnostic diagnostic_magnitude integer_division_by_zero "{} / 0: division by zero")
+
+    (diagnostic diagnostic_magnitude_keyword incompatible_integer_operand
+      "incompatible operand {} for {}")
+
+    (diagnostic diagnostic_no_arguments expected_import_module_name
+      "expected (import module name ...)")
+    (diagnostic diagnostic_no_arguments import_requires_a_direct_manifest_dependency
+      "import requires a direct manifest dependency")
+    (diagnostic diagnostic_no_arguments cannot_export_an_unbound_name
+      "cannot export an unbound name")
+    (diagnostic diagnostic_no_arguments duplicate_registry_type "duplicate registry type")
+    (diagnostic diagnostic_no_arguments expected_a_top_level_declaration
+      "expected a top-level declaration")
+    (diagnostic diagnostic_no_arguments enum_string_table_exceeds_uint32_t_offsets
+      "Enum string table exceeds uint32_t offsets")
+    (diagnostic diagnostic_no_arguments clang_format_failed_for_generated_output
+      "clang-format failed for generated output")
+    (diagnostic diagnostic_no_arguments cpp_initializer_is_below_int64_min
+      "C++ initializer is below INT64_MIN")
+    (diagnostic diagnostic_no_arguments invalid_generated_output_inventory
+      "Invalid generated output inventory")
+    (diagnostic diagnostic_no_arguments expected_one_entry_per_generated_output_path
+      "Expected one entry per generated output path")
+    (diagnostic diagnostic_no_arguments invalid_path_in_generated_output_inventory
+      "Invalid path in generated output inventory")
+    (diagnostic diagnostic_no_arguments project_must_contain_exactly_one_lispb_project_form
+      "project must contain exactly one 'lispb-project' form")
+    (diagnostic diagnostic_no_arguments unsupported_lispb_language_version_expected_2
+      "unsupported Lispb language version; expected 2")
+    (diagnostic diagnostic_no_arguments expected_a_documentation_path_and_a_list_of_root_record
+      "Expected a documentation path and a list of root record tags")
+    (diagnostic diagnostic_no_arguments
+      s7_field_names_must_contain_lowercase_letters_digits_or_hyphens
+      "S7 field names must contain lowercase letters, digits or hyphens")
+    (diagnostic diagnostic_no_arguments export_specifier_cannot_be_empty
+      "export specifier cannot be empty")
+    (diagnostic diagnostic_no_arguments expected_a_scheme_default_expression
+      "expected a Scheme default expression")
+    (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_s7_expression
+      "expected a scalar initializer or #s7 expression")
+    (diagnostic diagnostic_no_arguments expected_a_scalar_initializer_or_cpp_expression
+      "expected a scalar initializer or #cpp expression")
+    (diagnostic diagnostic_no_arguments mutable_view_function
+      "view-function must be const; use mutable-view-function for a mutable receiver")
+    (diagnostic diagnostic_no_arguments append_columns_requires_an_owning_soa_function
+      "append-columns requires an owning SOA function")
+    (diagnostic diagnostic_no_arguments mask_dimensions_must_be_a_list
+      "mask-dimensions must be a list")
+    (diagnostic diagnostic_no_arguments
+      mask_dimension_must_contain_an_index_name_and_extent_expression
+      "mask dimension must contain an index name and extent expression")
+    (diagnostic diagnostic_no_arguments table_column_may_have_only_one_relationship
+      "Table column may have only one relationship")
+    (diagnostic diagnostic_no_arguments only_one_projections_form_is_permitted
+      "only one projections form is permitted")
+    (diagnostic diagnostic_no_arguments s7_projection_is_not_supported_on_this_declaration
+      "S7 projection is not supported on this declaration")
+    (diagnostic diagnostic_no_arguments only_one_s7_projection_is_permitted
+      "only one S7 projection is permitted")
+    (diagnostic diagnostic_no_arguments only_one_cpp_projection_is_permitted
+      "only one C++ projection is permitted")
+    (diagnostic diagnostic_no_arguments helpers_must_be_a_list "helpers must be a list")
+    (diagnostic diagnostic_no_arguments enum_bit_width_must_be_between_1_and_64_bits
+      "enum bit width must be between 1 and 64 bits")
+    (diagnostic diagnostic_no_arguments enum_description_must_fit_on_one_comment_line
+      "enum description must fit on one comment line")
+    (diagnostic diagnostic_no_arguments
+      declare_the_settings_storage_record_before_the_settings_module
+      "Declare the settings storage record before the settings module")
+    (diagnostic diagnostic_no_arguments setting_requires_exactly_one_control_declaration
+      "setting requires exactly one control declaration")
+    (diagnostic diagnostic_no_arguments setting_category_has_no_matching_state_record_member
+      "Setting category has no matching state record member")
+    (diagnostic diagnostic_no_arguments setting_matches_multiple_state_record_members
+      "Setting matches multiple state record members")
+    (diagnostic diagnostic_no_arguments setting_has_no_matching_state_record_member
+      "Setting has no matching state record member")
+    (diagnostic diagnostic_no_arguments member_s7_requires_an_s7_projection
+      "member s7 requires an S7 projection")
+    (diagnostic diagnostic_no_arguments only_one_member_s7_form_is_permitted
+      "only one member s7 form is permitted")
+    (diagnostic diagnostic_no_arguments member_may_have_only_one_relationship
+      "member may have only one relationship")
+    (diagnostic diagnostic_no_arguments expected_enum_accessor_enum_enumerator
+      "expected :enum-accessor (@Enum Enumerator)")
+    (diagnostic diagnostic_no_arguments expected_a_lispb_enum_reference
+      "expected a Lispb @enum reference")
+    (diagnostic diagnostic_no_arguments member_s7_requires_a_named_field
+      "member s7 requires a named field")
+    (diagnostic diagnostic_no_arguments expected_a_numeric_bound "expected a numeric bound")
+    (diagnostic diagnostic_no_arguments s7_integer_bound_is_below_the_signed_64_bit_range
+      "S7 integer bound is below the signed 64-bit range")
+    (diagnostic diagnostic_no_arguments s7_field_minimum_exceeds_maximum
+      "S7 field minimum exceeds maximum")
+    (diagnostic diagnostic_no_arguments expected_equality_or_three_way
+      "expected equality or three-way")
+    (diagnostic diagnostic_no_arguments constructor_requires_an_s7_projection
+      "constructor requires an S7 projection")
+    (diagnostic diagnostic_no_arguments duplicate_record_constructor "duplicate record constructor")
+    (diagnostic diagnostic_no_arguments duplicate_constructor_argument
+      "duplicate constructor argument")
+    (diagnostic diagnostic_no_arguments expected_group_name_member
+      "expected (group Name member ...)")
+    (diagnostic diagnostic_no_arguments tagged_union_has_more_than_one_tag
+      "tagged union has more than one tag")
+    (diagnostic diagnostic_no_arguments tagged_union_requires_at_least_one_case
+      "tagged union requires at least one case")
+    (diagnostic diagnostic_no_arguments integer_scalar_may_have_only_one_relationship
+      "integer scalar may have only one relationship")
+    (diagnostic diagnostic_no_arguments operators_must_be_a_list "operators must be a list")
+    (diagnostic diagnostic_no_arguments duplicate_integer_scalar_operator
+      "duplicate integer scalar operator")
+    (diagnostic diagnostic_no_arguments
+      integer_scalar_requires_bit_width_or_both_minimum_and_maximum
+      "integer scalar requires :bit-width or both :minimum and :maximum")
+    (diagnostic diagnostic_no_arguments external_integer_bit_width_must_be_in_the_range_1
+      "external integer bit width must be in the range 1..64")
+    (diagnostic diagnostic_no_arguments only_one_type_s7_form_is_permitted
+      "only one type s7 form is permitted")
+    (diagnostic diagnostic_no_arguments type_s7_requires_default "type s7 requires :default")
+    (diagnostic diagnostic_no_arguments type_may_have_only_one_scalar_description
+      "type may have only one scalar description")
+    (diagnostic diagnostic_no_arguments lispb_format_requires_one_format_form
+      ".lispb-format requires one format form")
+    (diagnostic diagnostic_no_arguments expected_a_positive_integer "expected a positive integer")
+    (diagnostic diagnostic_no_arguments
+      packed_record_does_not_support_native_record_member_names_constraints
+      "Packed record does not support native record member names, constraints, or methods")
+    (diagnostic diagnostic_no_arguments
+      record_initializer_must_be_a_brace_initializer_expression_list
+      "Record initializer must be a brace initializer expression list")
+    (diagnostic diagnostic_no_arguments soa_equivalent_constructor_requires_an_equivalent_type
+      "SOA equivalent constructor requires an equivalent type")
+    (diagnostic diagnostic_no_arguments soa_equivalent_member_mapping_requires_an_equivalent_type
+      "SOA equivalent member mapping requires an equivalent type")
+    (diagnostic diagnostic_no_arguments soa_equivalent_accessor_requires_a_member_mapping
+      "SOA equivalent accessor requires a member mapping")
+    (diagnostic diagnostic_no_arguments soa_equivalent_member_mappings_must_cover_every_column
+      "SOA equivalent member mappings must cover every column")
+    (diagnostic diagnostic_no_arguments a_deleted_function_cannot_be_an_out_of_line_definition
+      "A deleted function cannot be an out-of-line definition")
+    (diagnostic diagnostic_no_arguments an_unnamed_closure_type_must_be_named_through_its_owning
+      "An unnamed closure type must be named through its owning declaration")
+    (diagnostic diagnostic_no_arguments cpp_environment_id_capacity_exceeded
+      "C++ environment ID capacity exceeded")
+    (diagnostic diagnostic_no_arguments cpp_external_declaration_id_capacity_exceeded
+      "C++ external declaration ID capacity exceeded")
+    (diagnostic diagnostic_no_arguments expected_a_numeric_literal "expected a numeric literal")
+    (diagnostic diagnostic_no_arguments recursive_macro_expansion_or_expansion_limit_exceeded
+      "recursive macro expansion or expansion limit exceeded")
+    (diagnostic diagnostic_no_arguments unknown_evaluation_form "unknown evaluation form")
+    (diagnostic diagnostic_no_arguments splice_requires_a_sibling_expansion_context
+      "splice requires a sibling expansion context")
+    (diagnostic diagnostic_no_arguments gensym_expects_no_arguments "gensym expects no arguments")
+    (diagnostic diagnostic_no_arguments expected_let_name_value_body
+      "expected (let ((name value) ...) body)")
+    (diagnostic diagnostic_no_arguments expected_name_value_in_let "expected (name value) in let")
+    (diagnostic diagnostic_no_arguments duplicate_let_binding "duplicate let binding")
+    (diagnostic diagnostic_no_arguments quotation_requires_one_operand
+      "quotation requires one operand")
+    (diagnostic diagnostic_no_arguments unquote_outside_quasiquote "unquote outside quasiquote")
+    (diagnostic diagnostic_no_arguments unquote_splicing_requires_a_quasiquoted_list
+      "unquote-splicing requires a quasiquoted list")
+    (diagnostic diagnostic_no_arguments floating_result_out_of_range "floating result out of range")
+    (diagnostic diagnostic_no_arguments expected_for_list_pattern_sequence_body
+      "expected (for/list (pattern sequence) body)")
+    (diagnostic diagnostic_no_arguments expected_pattern_sequence_in_for_list
+      "expected (pattern sequence) in for/list")
+    (diagnostic diagnostic_no_arguments expected_a_distinct_binding_name_in_for_list
+      "expected a distinct binding name in for/list")
+    (diagnostic diagnostic_no_arguments for_list_requires_list_syntax
+      "for/list requires list syntax")
+    (diagnostic diagnostic_no_arguments unquote_splicing_requires_one_operand
+      "unquote-splicing requires one operand")
+    (diagnostic diagnostic_no_arguments unquote_splicing_requires_list_syntax
+      "unquote-splicing requires list syntax")
+    (diagnostic diagnostic_no_arguments expected_a_property_or_nested_declaration
+      "expected a property or nested declaration")
+    (diagnostic diagnostic_no_arguments nested_declaration_must_begin_with_a_symbol
+      "nested declaration must begin with a symbol")
+    (diagnostic diagnostic_no_arguments reserved_gensym_prefix
+      "lispb_gensym_ is reserved for generated symbols")
+    (diagnostic diagnostic_no_arguments invalid_numeric_literal "invalid numeric literal")
+    (diagnostic diagnostic_no_arguments float32_literal_out_of_range "float32 literal out of range")
+    (diagnostic diagnostic_no_arguments float64_literal_out_of_range "float64 literal out of range")
+    (diagnostic diagnostic_no_arguments invalid_floating_point_literal
+      "invalid floating-point literal")
+    (diagnostic diagnostic_no_arguments integer_literal_out_of_range "integer literal out of range")
+    (diagnostic diagnostic_no_arguments invalid_integer_literal "invalid integer literal")
+    (diagnostic diagnostic_no_arguments unterminated_text_literal "unterminated text literal")
+    (diagnostic diagnostic_no_arguments unsupported_text_escape "unsupported text escape")
+    (diagnostic diagnostic_no_arguments expected_defmacro_name_parameters_expression
+      "expected (defmacro name (parameters...) expression)")
+    (diagnostic diagnostic_no_arguments invalid_macro_name
+      "macro name must start with a lowercase letter and not name a built-in form")
+    (diagnostic diagnostic_no_arguments rest_requires_one_final_parameter
+      "&rest requires one final parameter")
+    (diagnostic diagnostic_no_arguments invalid_or_duplicate_macro_parameter
+      "invalid or duplicate macro parameter")
+    (diagnostic diagnostic_no_arguments expected_exactly_one_expanded_expression
+      "expected exactly one expanded expression")
+    (diagnostic diagnostic_no_arguments invalid_binding_declaration "invalid binding declaration")
+    (diagnostic diagnostic_no_arguments macro_must_return_syntax "macro must return syntax")
+    (diagnostic diagnostic_no_arguments
+      unexpected_binding_form_define_defmacro_import_and_export_are_top
+      "unexpected binding form; define, defmacro, import and export are top-level source declarations")
+    (diagnostic diagnostic_no_arguments expected_expression "expected an expression")
+    (diagnostic diagnostic_no_arguments reader_prefix_requires_an_operand
+      "reader prefix requires an operand")
+    (diagnostic diagnostic_no_arguments expected_closing_parenthesis "expected ')' after expression")
+    (diagnostic diagnostic_no_arguments expected_fmt_all_file "expected fmt all <file>")
+    (diagnostic diagnostic_no_arguments expected_a_manifest_action_and_module_name
+      "Expected a manifest, action and module name")
+
+    (diagnostic diagnostic_string packed_projection_has_no_fixed_width_encoding
+      "Packed projection has no fixed-width encoding: {}")
+    (diagnostic diagnostic_string packed_cpp_owners_require_an_encoding_between_1_and_64
+      "Packed C++ owners require an encoding between 1 and 64 bits: {}")
+    (diagnostic diagnostic_string invalid_value_exceeds_the_owning_storage
+      "Invalid value exceeds the owning storage: {}")
+    (diagnostic diagnostic_string packed_enum_members_require_an_unsigned_encoding
+      "Packed enum members require an unsigned encoding: {}")
+    (diagnostic diagnostic_string logical_only_packed_enums_require_numeric_codes
+      "Logical-only packed enums require numeric codes: {}")
+    (diagnostic diagnostic_string recursive_fixed_width_encoding
+      "Recursive fixed-width encoding: {}")
+    (diagnostic diagnostic_string tagged_union_discriminator_has_no_fixed_width_encoding
+      "Tagged union discriminator has no fixed-width encoding: {}")
+    (diagnostic diagnostic_string tagged_union_discriminator_and_payload_exceed_the_encoding
+      "Tagged union discriminator and payload exceed the encoding: {}")
+    (diagnostic diagnostic_string declared_width_cannot_truncate_child_encodings
+      "Declared width cannot truncate child encodings: {}")
+    (diagnostic diagnostic_string packed_defaults_require_a_scalar_occurrence
+      "Packed defaults require a scalar occurrence: {}")
+    (diagnostic diagnostic_string packed_default_does_not_fit_its_encoding
+      "Packed default does not fit its encoding: {}")
+    (diagnostic diagnostic_string packed_defaults_produce_the_invalid_representation
+      "Packed defaults produce the invalid representation: {}")
+    (diagnostic diagnostic_string packed_default_does_not_fit_its_scalar_encoding
+      "Packed default does not fit its scalar encoding: {}")
+    (diagnostic diagnostic_string packed_default_is_outside_its_scalar_domain
+      "Packed default is outside its scalar domain: {}")
+    (diagnostic diagnostic_string packed_default_is_not_a_live_enum_code
+      "Packed default is not a live enum code: {}")
+    (diagnostic diagnostic_string unknown_documentation_root "Unknown documentation root: {}")
+    (diagnostic diagnostic_string unknown_top_level_lispb_declaration
+      "unknown top-level LispB declaration '{}'")
+    (diagnostic diagnostic_string cpp_complete_definition_dependency_cycle
+      "C++ complete-definition dependency cycle: {}")
+    (diagnostic diagnostic_string invalid_s7_field_name "Invalid S7 field name '{}'")
+    (diagnostic diagnostic_string duplicate_s7_field_name "Duplicate S7 field name: {}")
+    (diagnostic diagnostic_string no_clang_format_found_for_generated_file
+      "No .clang-format found for generated file: {}")
+    (diagnostic diagnostic_string invalid_s7_constructor_tag "Invalid S7 constructor tag '{}'")
+    (diagnostic diagnostic_string duplicate_s7_record_tag "Duplicate S7 record tag '{}'")
+    (diagnostic diagnostic_string duplicate_s7_record_function "Duplicate S7 record function '{}'")
+    (diagnostic diagnostic_string duplicate_generated_output_path
+      "Duplicate generated output path: {}")
+    (diagnostic diagnostic_string generated_output_path_is_outside_the_output_root
+      "Generated output path is outside the output root: {}")
+    (diagnostic diagnostic_string generated_output_path_escapes_the_output_root
+      "Generated output path escapes the output root: {}")
+    (diagnostic diagnostic_string generated_output_file_must_not_be_a_symbolic_link
+      "Generated output file must not be a symbolic link: {}")
+    (diagnostic diagnostic_string duplicate_or_reserved_generated_output_path
+      "Duplicate or reserved generated output path: {}")
+    (diagnostic diagnostic_string refusing_to_remove_non_generated_orphan
+      "Refusing to remove non-generated orphan: {}")
+    (diagnostic diagnostic_string enum_accessor_cannot_independently_set_packed_discriminator
+      "enum-accessor cannot independently set packed discriminator: {}")
+    (diagnostic diagnostic_string enum_accessor_needs_an_addressable_packed_member
+      "enum-accessor needs an addressable packed member: {}")
+    (diagnostic diagnostic_string group_field_has_no_independent_packed_accessor
+      "group field '{}' has no independent packed accessor")
+    (diagnostic diagnostic_string duplicate_module "duplicate module '{}'")
+    (diagnostic diagnostic_string duplicate_module_file "duplicate module file '{}'")
+    (diagnostic diagnostic_string must_be_a_list "{} must be a list")
+    (diagnostic diagnostic_string must_be_project_path "{} must be (project-path ...)")
+    (diagnostic diagnostic_string must_be_relative "{} must be relative")
+    (diagnostic diagnostic_string record_positional_constructor_must_require_every_field
+      "Record '{}' positional constructor must require every field")
+    (diagnostic diagnostic_string unknown_cpp_type_reference "Unknown C++ type reference: {}")
+    (diagnostic diagnostic_string expected_pointer_or_reference_got
+      "expected 'pointer' or 'reference'; got '{}'")
+    (diagnostic diagnostic_string unknown_normal_module_declaration
+      "unknown normal module declaration '{}'")
+    (diagnostic diagnostic_string unknown_module_declaration "unknown module declaration '{}'")
+    (diagnostic diagnostic_string table_column_path_requires_a_nested_column
+      "Table column path requires a nested column: {}")
+    (diagnostic diagnostic_string unterminated_raw_string "{}: unterminated raw string")
+    (diagnostic diagnostic_string missing_or_unsupported_input "missing or unsupported input: {}")
+    (diagnostic diagnostic_string duplicate_module_name "Duplicate module name: {}")
+    (diagnostic diagnostic_string duplicate_declaration_name "Duplicate declaration name: {}")
+    (diagnostic diagnostic_string external_scalar_registration_matches_a_lispb_declaration
+      "External scalar registration '@{}' matches a LispB declaration")
+    (diagnostic diagnostic_string unknown_logical_type_reference
+      "Unknown logical type reference: {}")
+    (diagnostic diagnostic_string cyclic_nested_soa "Cyclic nested SOA: {}")
+    (diagnostic diagnostic_string illegal_by_value_aggregate_cycle
+      "Illegal by-value aggregate cycle: {}")
+    (diagnostic diagnostic_string ambiguous_logical_and_registered_type
+      "Ambiguous logical and registered type: {}")
+    (diagnostic diagnostic_string conflicting_scalar_descriptions_for_cpp_type
+      "Conflicting scalar descriptions for C++ type '{}'")
+    (diagnostic diagnostic_string must_not_be_empty "{} must not be empty")
+    (diagnostic diagnostic_string must_not_be_blank "{} must not be blank")
+    (diagnostic diagnostic_string offset_into_requires_an_explicit_unit
+      "{} 'offset_into' requires an explicit unit")
+    (diagnostic diagnostic_string unit_is_only_valid_for_offset_into
+      "{} unit is only valid for 'offset_into'")
+    (diagnostic diagnostic_string has_a_non_defaulted_parameter_after_a_defaulted_one
+      "{} has a non-defaulted parameter after a defaulted one")
+    (diagnostic diagnostic_string append_columns_requires_a_mutable_owner_function_without_a_body
+      "{} append-columns requires a mutable owner function without a body or constexpr")
+    (diagnostic diagnostic_string append_columns_requires_one_column_per_parameter
+      "{} append-columns requires one column per parameter")
+    (diagnostic diagnostic_string append_columns_parameters_must_be_passed_by_value_before_growth
+      "{} append-columns parameters must be passed by value before growth")
+    (diagnostic diagnostic_string constexpr_function_requires_a_generated_header_body
+      "{} constexpr function requires a generated header body")
+    (diagnostic diagnostic_string must_not_be_both_static_and_const
+      "{} must not be both static and const")
+    (diagnostic diagnostic_string must_not_be_both_inline_and_defined_in_the_source
+      "{} must not be both inline and defined in the source")
+    (diagnostic diagnostic_string function_templates_must_be_defined_in_the_header
+      "{} function templates must be defined in the header")
+    (diagnostic diagnostic_string trailing_return_type_requires_an_auto_return
+      "{} trailing return type requires an auto return")
+    (diagnostic diagnostic_string append_columns_must_return_a_row_index_or_row_id
+      "{} append-columns must return a row index or row ID")
+    (diagnostic diagnostic_string nodiscard_function_must_not_return_void
+      "{} nodiscard function must not return void")
+    (diagnostic diagnostic_string duplicate_signature "Duplicate {} signature")
+    (diagnostic diagnostic_string module_header_must_not_be_empty
+      "Module '{}' header must not be empty")
+    (diagnostic diagnostic_string module_source_must_not_be_empty
+      "Module '{}' source must not be empty")
+    (diagnostic diagnostic_string requires_a_boolean_initializer "{} requires a boolean initializer")
+    (diagnostic diagnostic_string requires_an_integer_initializer
+      "{} requires an integer initializer")
+    (diagnostic diagnostic_string integer_initializer_is_out_of_range
+      "{} integer initializer is out of range")
+    (diagnostic diagnostic_string requires_a_numeric_initializer "{} requires a numeric initializer")
+    (diagnostic diagnostic_string initializer_exceeds_float_range
+      "{} initializer exceeds float range")
+    (diagnostic diagnostic_string has_an_invalid_or_duplicate_helper
+      "{} has an invalid or duplicate helper")
+    (diagnostic diagnostic_string enum_formatter_requires_the_to_string_helper
+      "Enum '{}' formatter requires the to-string helper")
+    (diagnostic diagnostic_string must_have_values "{} must have values")
+    (diagnostic diagnostic_string enum_cycling_requires_real_values_with_known_unique_codes
+      "{} enum cycling requires real values with known, unique codes")
+    (diagnostic diagnostic_string enum_cycling_requires_known_codes
+      "{} enum cycling requires known codes")
+    (diagnostic diagnostic_string enum_string_conversions_require_known_unique_codes
+      "Enum '{}' string conversions require known, unique codes")
+    (diagnostic diagnostic_string aliases_with_the_same_numeric_value_must_have_identical_groups
+      "{} aliases with the same numeric value must have identical groups")
+    (diagnostic diagnostic_string requires_resolved_numeric_codes
+      "{} requires resolved numeric codes")
+    (diagnostic diagnostic_string is_unknown "{} is unknown")
+    (diagnostic diagnostic_string has_no_non_count_members "{} has no non-count members")
+    (diagnostic diagnostic_string has_a_gap_in_its_numeric_values
+      "{} has a gap in its numeric values")
+    (diagnostic diagnostic_string count_must_be_the_final_enum_value
+      "{} count must be the final enum value")
+    (diagnostic diagnostic_string count_must_follow_at_least_one_value
+      "{} count must follow at least one value")
+    (diagnostic diagnostic_string enum_array_count_sentinel
+      "Enum-array enum '{}' must use its generated count instead of a count sentinel")
+    (diagnostic diagnostic_string index_must_be_an_enum_with_enum_array_true
+      "{} index must be an enum with :enum-array true")
+    (diagnostic diagnostic_string cannot_contain_another_enum_array
+      "{} cannot contain another enum-array")
+    (diagnostic diagnostic_string must_select_at_least_one_field "{} must select at least one field")
+    (diagnostic diagnostic_string generated_member_names_conflicts_with_record_name
+      "Generated member_names conflicts with record name: {}")
+    (diagnostic diagnostic_string generated_member_names_conflicts_with_member_name
+      "Generated member_names conflicts with member name: {}")
+    (diagnostic diagnostic_string enum_accessor_requires_a_declared_enum
+      "{} enum-accessor requires a declared enum")
+    (diagnostic diagnostic_string packed_member_bounds_belong_to_its_scalar_definition
+      "{} packed member bounds belong to its scalar definition")
+    (diagnostic diagnostic_string count_must_be_greater_than_zero
+      "{} count must be greater than zero")
+    (diagnostic diagnostic_string collides_with_a_member_or_owning_type
+      "{} collides with a member or owning type")
+    (diagnostic diagnostic_string requires_an_ordinary_header_method_or_bodyless_declaration
+      "{} requires an ordinary header method or bodyless declaration")
+    (diagnostic diagnostic_string duplicate_tagged_union_case "Duplicate tagged union case: {}")
+    (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
+      "Tagged union '{}' needs unique nonnegative numeric tag codes")
+    (diagnostic diagnostic_string tagged_union_requires_an_unsigned_tag
+      "Tagged union '{}' requires an unsigned tag")
+    (diagnostic diagnostic_string minimum_exceeds_maximum "{} minimum exceeds maximum")
+    (diagnostic diagnostic_string unsigned_domain_contains_a_negative_value
+      "{} unsigned domain contains a negative value")
+    (diagnostic diagnostic_string is_negative_in_an_unsigned_domain
+      "{} is negative in an unsigned domain")
+    (diagnostic diagnostic_string sentinel_must_be_outside_the_live_range
+      "{} sentinel must be outside the live range")
+    (diagnostic diagnostic_string non_sentinel_must_be_inside_the_live_range
+      "{} non-sentinel must be inside the live range")
+    (diagnostic diagnostic_string domain_does_not_fit_the_supported_1_64_bit_range
+      "{} domain does not fit the supported 1-64-bit range")
+    (diagnostic diagnostic_string soa_must_specify_both_field_mask_name_and_field_enum
+      "SOA '{}' must specify both field-mask-name and field-enum-name")
+    (diagnostic diagnostic_string table_must_have_columns "Table '{}' must have columns")
+    (diagnostic diagnostic_string soa_field_mask_storage_must_be_a_leaf_column
+      "SOA '{}' field-mask storage must be a leaf column")
+    (diagnostic diagnostic_string soa_must_have_exactly_one_array_member_of_its_field
+      "SOA '{}' must have exactly one array member of its field-mask type")
+    (diagnostic diagnostic_string soa_generated_field_mask_must_contain_at_least_one_field
+      "SOA '{}' generated field mask must contain at least one field")
+    (diagnostic diagnostic_string read_only_view_functions_must_be_const
+      "{} read-only view functions must be const")
+    (diagnostic diagnostic_string out_of_line_function_requires_a_source_output
+      "{} out-of-line function requires a source output")
+    (diagnostic diagnostic_string static_function_cannot_access_a_receiver_column
+      "{} static function cannot access a receiver column")
+    (diagnostic diagnostic_string collides_with_its_owning_type "{} collides with its owning type")
+    (diagnostic diagnostic_string single_allocation_leaf_would_generate_reserved_identifiers
+      "Single-allocation leaf would generate reserved identifiers: {}")
+    (diagnostic diagnostic_string member_collides_with_compact_view_api
+      "Member collides with compact view API: {}")
+    (diagnostic diagnostic_string single_allocation_flattened_leaf_name_collision
+      "Single-allocation flattened leaf name collision: {}")
+    (diagnostic diagnostic_string must_have_methods "{} must have methods")
+    (diagnostic diagnostic_string definitions_in_source_require_a_source_output
+      "{} definitions in source require a source output")
+    (diagnostic diagnostic_string reference_targets_cannot_have_target_validation
+      "{} reference targets cannot have target validation")
+    (diagnostic diagnostic_string target_member_collides_with_bind
+      "{} target member collides with bind")
+    (diagnostic diagnostic_string must_have_a_source_output "{} must have a source output")
+    (diagnostic diagnostic_string must_have_categories "{} must have categories")
+    (diagnostic diagnostic_string must_have_settings "{} must have settings")
+    (diagnostic diagnostic_string range_requires_min_max_and_step
+      "{} range requires min, max, and step")
+    (diagnostic diagnostic_string has_an_invalid_range "{} has an invalid range")
+    (diagnostic diagnostic_string non_range_control_has_range_values
+      "{} non-range control has range values")
+    (diagnostic diagnostic_string choice_requires_an_options_provider
+      "{} choice requires an options provider")
+    (diagnostic diagnostic_string custom_control_requires_custom_row
+      "{} custom control requires custom_row")
+    (diagnostic diagnostic_string non_custom_control_has_custom_row
+      "{} non-custom control has custom_row")
+    (diagnostic diagnostic_string toggle_value_type_must_be_bool "{} toggle value type must be bool")
+    (diagnostic diagnostic_string float_range_value_type_must_be_float
+      "{} float range value type must be float")
+    (diagnostic diagnostic_string integer_range_value_type_must_be_std_int32_t
+      "{} integer range value type must be std::int32_t")
+    (diagnostic diagnostic_string function_deleted_function_cannot_be_an_out_of_line_definition
+      "Function '{}' deleted function cannot be an out-of-line definition")
+    (diagnostic diagnostic_string duplicate_binding "duplicate binding '{}'")
+    (diagnostic diagnostic_string cyclic_definition "cyclic definition '{}'")
+    (diagnostic diagnostic_string unbound_symbol "unbound symbol '{}'")
+    (diagnostic diagnostic_string expected_number_got "expected number, got {}")
+    (diagnostic diagnostic_string must_be_true_or_false "{} must be 'true' or 'false'")
+    (diagnostic diagnostic_string is_out_of_range "{} is out of range")
+    (diagnostic diagnostic_string property_requires_a_value "property ':{}' requires a value")
+    (diagnostic diagnostic_string duplicate_property "duplicate property ':{}'")
+    (diagnostic diagnostic_string unknown_property "unknown property ':{}'")
+    (diagnostic diagnostic_string unexpected_nested_declaration "unexpected nested declaration '{}'")
+    (diagnostic diagnostic_string must_be_text_or_a_symbol "{} must be text or a symbol")
+    (diagnostic diagnostic_string unterminated_column_reference_in_soa
+      "Unterminated $column reference in SOA '{}'")
+    (diagnostic diagnostic_string invalid_column_path_in_soa "Invalid $column path in SOA '{}'")
+    (diagnostic diagnostic_string unknown_action "Unknown action: {}")
+    (diagnostic diagnostic_string unknown_lispb_module "Unknown Lispb module: {}")
+    (diagnostic diagnostic_string cannot_load_module "Cannot load module {}")
+    (diagnostic diagnostic_string enum_domain_overflow
+      "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range.")
+
+    (diagnostic diagnostic_string_double expected_integer_got_float64
+      "{} must be an integer, got {}")
+
+    (diagnostic diagnostic_string_float expected_integer_got_float32 "{} must be an integer, got {}")
+
+    (diagnostic diagnostic_string_int32_int32_int32 must_be_in_the_range_got
+      "{} must be in the range {}..{}, got {}")
+
+    (diagnostic diagnostic_string_keyword relationship_s_requires_an_unsigned_integer_scalar
+      "{} relationship '{:s}' requires an unsigned integer scalar")
+    (diagnostic diagnostic_string_keyword incompatible_operand "incompatible operand {} for {}")
+
+    (diagnostic diagnostic_string_magnitude has_duplicate_code_value
+      "{} has duplicate code value: {}")
+    (diagnostic diagnostic_string_magnitude expected_float_got_integer "{} requires a float, got {}")
+    (diagnostic diagnostic_string_magnitude explicitly_unsigned_enum_domain_contains_negative_value
+      "{}: Explicitly unsigned enum domain contains negative value {}.")
+
+    (diagnostic diagnostic_string_string tagged_union_payload_has_no_fixed_width_encoding
+      "Tagged union payload '{}' has no fixed-width encoding: {}")
+    (diagnostic diagnostic_string_string owning_type_name_collides_with_generated_cpp_member
+      "Owning type name collides with generated C++ member: {}: {}")
+    (diagnostic diagnostic_string_string projected_scalar_cpp_name_collision
+      "Projected scalar C++ name collision: {}: {}")
+    (diagnostic diagnostic_string_string flattened_packed_factory_name_collision
+      "Flattened packed factory name collision: {}: {}")
+    (diagnostic diagnostic_string_string module_does_not_export "module '{}' does not export '{}'")
+    (diagnostic diagnostic_string_string cannot_launch_clang_format
+      "Cannot launch clang-format: {} ({})")
+    (diagnostic diagnostic_string_string cannot_write_temporary_clang_format_input
+      "Cannot write temporary clang-format input: {} ({})")
+    (diagnostic diagnostic_string_string cannot_write_temporary_clang_format_file_list
+      "Cannot write temporary clang-format file list: {} ({})")
+    (diagnostic diagnostic_string_string cannot_read_formatted_generated_output
+      "Cannot read formatted generated output: {} ({})")
+    (diagnostic diagnostic_string_string cannot_resolve_generated_output_root
+      "Cannot resolve generated output root: {} ({})")
+    (diagnostic diagnostic_string_string cannot_resolve_generated_output_directory
+      "Cannot resolve generated output directory: {} ({})")
+    (diagnostic diagnostic_string_string cannot_inspect_generated_output_path
+      "Cannot inspect generated output path: {} ({})")
+    (diagnostic diagnostic_string_string cannot_replace_generated_file
+      "Cannot replace generated file: {} ({})")
+    (diagnostic diagnostic_string_string cannot_write_generated_file
+      "Cannot write generated file: {} ({})")
+    (diagnostic diagnostic_string_string failed_while_writing_generated_file
+      "Failed while writing generated file: {} ({})")
+    (diagnostic diagnostic_string_string cannot_lock_generated_output_inventory
+      "Cannot lock generated output inventory: {} ({})")
+    (diagnostic diagnostic_string_string cannot_read_generated_output_inventory
+      "Cannot read generated output inventory: {} ({})")
+    (diagnostic diagnostic_string_string unknown_module_dependency
+      "unknown module dependency: {} -> {}")
+    (diagnostic diagnostic_string_string module_cycle "module cycle: {}{}")
+    (diagnostic diagnostic_string_string
+      record_field_inline_members_requires_a_single_packed_record_value
+      "Record '{}' field '{}': inline-members requires a single packed record value inside a native record")
+    (diagnostic diagnostic_string_string record_has_ambiguous_field
+      "Record '{}' has ambiguous field '{}'")
+    (diagnostic diagnostic_string_string record_optional_field_has_no_default
+      "Record '{}' optional field '{}' has no default")
+    (diagnostic diagnostic_string_string record_group_names_unknown_field
+      "Record group '{}' names unknown field '{}'")
+    (diagnostic diagnostic_string_string record_group_repeats_field
+      "Record group '{}' repeats field '{}'")
+    (diagnostic diagnostic_string_string soa_has_no_column "SOA '{}' has no column '{}'")
+    (diagnostic diagnostic_string_string cannot_open "cannot open {} ({})")
+    (diagnostic diagnostic_string_string cannot_write "cannot write {} ({})")
+    (diagnostic diagnostic_string_string ambiguous_registered_type
+      "Registered type '@{}' ambiguously matches multiple declarations of '{}'")
+    (diagnostic diagnostic_string_string missing_cpp_owner
+      "Logical layout schema '{}' has no C++ owner for {}")
+    (diagnostic diagnostic_string_string
+      relationship_target_must_resolve_to_a_declared_semantic_type
+      "{} relationship target '{}' must resolve to a declared semantic type")
+    (diagnostic diagnostic_string_string collides_with_generated_api
+      "{} collides with generated API: {}")
+    (diagnostic diagnostic_string_string must_be_a_cpp_identifier "{} must be a C++ identifier: {}")
+    (diagnostic diagnostic_string_string must_not_be_a_reserved_cpp_identifier
+      "{} must not be a reserved C++ identifier: {}")
+    (diagnostic diagnostic_string_string must_be_a_qualified_cpp_identifier
+      "{} must be a qualified C++ identifier: {}")
+    (diagnostic diagnostic_string_string contains_duplicate_name "{} contains duplicate name: {}")
+    (diagnostic diagnostic_string_string has_unknown_dependency "{} has unknown dependency: {}")
+    (diagnostic diagnostic_string_string value_requires_a_serialized_name
+      "{} value '{}' requires a serialized name")
+    (diagnostic diagnostic_string_string count_does_not_name_an_enum_value
+      "{} count '{}' does not name an enum value")
+    (diagnostic diagnostic_string_string conflicts_with_generated_or_declared_name
+      "{} conflicts with generated or declared name '{}'")
+    (diagnostic diagnostic_string_string packed_s7_member_must_be_a_single_boolean
+      "{} packed S7 member '{}' must be a single boolean")
+    (diagnostic diagnostic_string_string unknown_accessor_enumerator
+      "{} unknown accessor enumerator {}")
+    (diagnostic diagnostic_string_string duplicate_enum_accessor_key
+      "{} duplicate enum-accessor key {}")
+    (diagnostic diagnostic_string_string enum_accessor_conflicts_with
+      "{} enum-accessor conflicts with {}")
+    (diagnostic diagnostic_string_string tagged_union_must_have_one_case_per_live_tag
+      "Tagged union '{}' must have one case per live tag: {}")
+    (diagnostic diagnostic_string_string has_duplicate_code "{} has duplicate code: {}")
+    (diagnostic diagnostic_string_string table_column_has_mask_dimensions_but_is_not_a_mask
+      "Table '{}' column '{}' has mask dimensions but is not a mask field")
+    (diagnostic diagnostic_string_string table_column_is_a_mask_field_without_a_generated_field
+      "Table '{}' column '{}' is a mask field without a generated field mask")
+    (diagnostic diagnostic_string_string soa_mask_field_must_be_a_leaf_column
+      "SOA '{}' mask field '{}' must be a leaf column")
+    (diagnostic diagnostic_string_string soa_mask_field_has_duplicate_dimension_names
+      "SOA '{}' mask field '{}' has duplicate dimension names")
+    (diagnostic diagnostic_string_string append_column_must_name_a_direct_array_member
+      "{} append column must name a direct array member: {}")
+    (diagnostic diagnostic_string_string method_collides_with_a_generated_member
+      "{} method '{}' collides with a generated member")
+    (diagnostic diagnostic_string_string has_duplicate_category "{} has duplicate category: {}")
+    (diagnostic diagnostic_string_string has_duplicate_setting "{} has duplicate setting: {}")
+    (diagnostic diagnostic_string_string has_unknown_category "{} has unknown category: {}")
+    (diagnostic diagnostic_string_string duplicate_declaration_name_in_module
+      "Duplicate declaration name in module '{}': {}")
+    (diagnostic diagnostic_string_string generated_cpp_name_collision_in_module
+      "Generated C++ name collision in module '{}': {}")
+    (diagnostic diagnostic_string_string must_be_an_integer_got "{} must be an integer, got {}")
+    (diagnostic diagnostic_string_string requires_a_float_got "{} requires a float, got {}")
+    (diagnostic diagnostic_string_string unknown_keyword "unknown {} '{}'")
+    (diagnostic diagnostic_string_string unterminated_raw_literal_expected
+      "unterminated raw literal '#{}{{'; expected '{}'")
+    (diagnostic diagnostic_string_string cannot_open_lispb_source
+      "Cannot open LispB source: {} ({})")
+    (diagnostic diagnostic_string_string cannot_resolve_path "Cannot resolve path: {} ({})")
+    (diagnostic diagnostic_string_string cannot_create_directory "Cannot create directory: {} ({})")
+    (diagnostic diagnostic_string_string cannot_remove_file "Cannot remove file: {} ({})")
+    (diagnostic diagnostic_string_string cannot_inspect_path "Cannot inspect path: {} ({})")
+    (diagnostic diagnostic_string_string cannot_read_file "Cannot read file: {} ({})")
+    (diagnostic diagnostic_string_string implicit_enumerator_overflow
+      "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
+
+    (diagnostic diagnostic_string_string_string flattened_packed_cpp_name_collision_at
+      "Flattened packed C++ name collision at '{}': {}: {}")
+    (diagnostic diagnostic_string_string_string conflicting_output_claim
+      "Output '{}' claimed by '{}' conflicts with '{}'")
+    (diagnostic diagnostic_string_string_string record_has_constructor_argument
+      "Record '{}' has {} constructor argument '{}'")
+    (diagnostic diagnostic_string_string_string missing_registered_s7_default
+      "Record '{}' field '{}' has no registered S7 default for '{}'")
+
+    (diagnostic diagnostic_string_string_uint64
+      enum_array_enum_value_must_have_the_zero_based_contiguous
+      "Enum-array enum '{}' value '{}' must have the zero-based contiguous code {}")
+
+    (diagnostic diagnostic_string_uint32_uint32 insufficient_enum_bit_width
+      "Enum '{}' known value domain requires at least {} bits but its semantic bit width is {}")
+    (diagnostic diagnostic_string_uint32_uint32 bit_width_is_smaller_than_the_required_bits
+      "{} {}-bit width is smaller than the required {} bits")
+
+    (diagnostic diagnostic_string_uint64 requires_a_nonnegative_integer_got
+      "{} requires a nonnegative integer, got -{}")
+    (diagnostic diagnostic_string_uint64 macro_expects_arguments "macro '{}' expects {} arguments")
+
+    (diagnostic diagnostic_uint64 for_list_expects_a_row_with_fields
+      "for/list expects a row with {} fields")
+
+    (diagnostic diagnostic_uint64_uint64 integer_multiplication_overflow "{} * {} overflows")
     (projections (cpp))))
 
 (export diagnostics)
