@@ -24,24 +24,14 @@ struct WordSpelling : detail::WordSpellingBase {
     // macro_name
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> macro_name_layout{};
 
-    // identifier
-    static constexpr ioj::PackedField<storage_type, bool, 1, 1> identifier_layout{};
-
-    // qualified_identifier
-    static constexpr ioj::PackedField<storage_type, bool, 2, 1> qualified_identifier_layout{};
-
     // generated_name
-    static constexpr ioj::PackedField<storage_type, bool, 3, 1> generated_name_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 1, 1> generated_name_layout{};
 
     constexpr WordSpelling() noexcept = default;
     constexpr explicit WordSpelling(bool const macro_name_value,
-                                    bool const identifier_value,
-                                    bool const qualified_identifier_value,
                                     bool const generated_name_value) noexcept
         : Base{static_cast<storage_type>(
               ioj::packed_pack<decltype(macro_name_layout)>(macro_name_value) |
-              ioj::packed_pack<decltype(identifier_layout)>(identifier_value) |
-              ioj::packed_pack<decltype(qualified_identifier_layout)>(qualified_identifier_value) |
               ioj::packed_pack<decltype(generated_name_layout)>(generated_name_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(WordSpelling const&) const noexcept = default;
@@ -51,20 +41,6 @@ struct WordSpelling : detail::WordSpellingBase {
     }
     constexpr void set_macro_name(bool const value) noexcept {
         insert<decltype(macro_name_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto identifier() const noexcept -> bool {
-        return extract<decltype(identifier_layout)>();
-    }
-    constexpr void set_identifier(bool const value) noexcept {
-        insert<decltype(identifier_layout)>(value);
-    }
-
-    [[nodiscard]] constexpr auto qualified_identifier() const noexcept -> bool {
-        return extract<decltype(qualified_identifier_layout)>();
-    }
-    constexpr void set_qualified_identifier(bool const value) noexcept {
-        insert<decltype(qualified_identifier_layout)>(value);
     }
 
     [[nodiscard]] constexpr auto generated_name() const noexcept -> bool {
