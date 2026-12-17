@@ -12,7 +12,6 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
-#include <lispb/syntax/reader.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
@@ -22,8 +21,8 @@
 namespace lispb {
 auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Manifest> {
     using Result = ErrorOr<Manifest>;
-    Evaluator evaluator{ctx.expansions};
-    auto roots{expand_source(ctx.diagnostics, ctx.sources, ctx.tokens, ctx.forms, evaluator, file)};
+    Evaluator evaluator{ctx.diagnostics, ctx.sources, ctx.tokens, ctx.forms, ctx.expansions};
+    auto roots{evaluator.expand_source(file)};
     RETURN_IF_ERROR(roots);
     SchemaAnalyzer analyzer{
         ctx.diagnostics, ctx.sources, ctx.tokens, ctx.forms, evaluator, ctx.declarations};
