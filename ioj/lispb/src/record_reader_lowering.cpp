@@ -4,13 +4,11 @@
 #include "enum_group_predicates.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -87,8 +85,8 @@ class RecordReaderLowering : public CppIRBuilder {
     explicit RecordReaderLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission)
-        -> DiagnosticId {
+    void
+        lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission) {
         auto const& records{ctx.declarations.records};
         auto const type{ctx.semantic.find_declared(ctx.module, records.name[record]).value()};
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
@@ -158,7 +156,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const s7_namespace{store_text("ioj::s7")};
         if (children.empty()) {
             emission.header_global.push_back(namespace_node(s7_namespace, {metadata}));
-            return {};
+            return;
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
@@ -175,7 +173,6 @@ class RecordReaderLowering : public CppIRBuilder {
         })};
         ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
         emission.reader_declarations.push_back(reader);
-        return {};
     }
   private:
     void collect_reader_includes(LoweringContext const& ctx,
@@ -393,14 +390,10 @@ class RecordReaderLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_record_reader(LoweringContext& ctx,
+void lower_record_reader(LoweringContext& ctx,
                          DeclarationHandle const record,
-                         DeclarationEmission& emission) -> DiagnosticId {
-    if (auto error{RecordReaderLowering{ctx.ir}.lower(ctx, record, emission)}; error.value) {
-        return error;
-    }
-
-    return {};
+                         DeclarationEmission& emission) {
+    RecordReaderLowering{ctx.ir}.lower(ctx, record, emission);
 }
 
 } // namespace lispb::cpp::detail

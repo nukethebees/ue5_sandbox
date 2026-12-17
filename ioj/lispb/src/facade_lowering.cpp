@@ -3,7 +3,6 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include <ioj/enum_traits.h>
-#include <ioj/expected.h>
 
 #include <lispb/cpp/access_indentation.h>
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -17,7 +16,6 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/unary_operator.h>
-#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -40,10 +38,7 @@ class FacadeLowering : public CppIRBuilder {
   public:
     explicit FacadeLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
-    auto lower_facade(LoweringContext& ctx, DeclarationHandle facade)
-        -> ErrorOr<DeclarationEmission> {
-        using Result = ErrorOr<DeclarationEmission>;
-
+    auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission {
         auto const& facades{ctx.declarations.facades};
         auto const& method_schemas{ctx.declarations.facade_methods};
         auto const& parameter_schemas{ctx.declarations.parameters};
@@ -86,12 +81,8 @@ class FacadeLowering : public CppIRBuilder {
                 auto const name{parameter_schemas.name[parameter_row]};
                 Syntax default_syntax{};
                 if (parameter_schemas.default_value[parameter_row]) {
-                    auto lower_initializer_result{lower_initializer(
-                        ctx, *parameter_schemas.default_value[parameter_row], type)};
-                    if (!lower_initializer_result) {
-                        return ioj::err<Result>(lower_initializer_result.error());
-                    }
-                    default_syntax = *lower_initializer_result;
+                    default_syntax = lower_initializer(
+                        ctx, *parameter_schemas.default_value[parameter_row], type);
                 }
                 parameters.push_back(parameter(type, name, default_syntax));
                 auto argument{named(name)};
@@ -210,14 +201,14 @@ class FacadeLowering : public CppIRBuilder {
                 definitions.new_lines(2).add(definition(method, owner));
             }
         }
-        return ioj::ok<Result>(DeclarationEmission{.header = {std::move(declaration_node)},
-                                                   .source = definitions.build()});
+        return DeclarationEmission{.header = {std::move(declaration_node)},
+                                   .source = definitions.build()};
     }
 };
 
 } // namespace
 
-auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> ErrorOr<DeclarationEmission> {
+auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission {
     return FacadeLowering{ctx.ir}.lower_facade(ctx, facade);
 }
 

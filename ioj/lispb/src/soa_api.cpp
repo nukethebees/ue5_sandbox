@@ -4,7 +4,6 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include "soa_receiver.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -14,7 +13,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/return_syntax.h>
-#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -70,9 +68,7 @@ class SoaApiLowering : public CppIRBuilder {
     auto lower_soa_api(LoweringContext& parent_context,
                        DeclarationHandle schema,
                        SoaReceiver const receiver,
-                       std::string const& type_name) -> ErrorOr<LoweredSoa> {
-        using Result = ErrorOr<LoweredSoa>;
-
+                       std::string const& type_name) -> LoweredSoa {
         auto ctx{parent_context.for_declaration(schema)};
         auto const& soas{ctx.declarations.soas};
         auto header{node_list()};
@@ -80,7 +76,7 @@ class SoaApiLowering : public CppIRBuilder {
         for (auto const alias : ctx.declarations.items(soas.using_declarations[schema])) {
             header.add(raw(std::format("using {};", ctx.text(alias)))).new_lines(1);
         }
-        auto append = [&](SchemaRange<FunctionSchemaId> const functions) -> DiagnosticId {
+        auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
             for (auto const function_id : ctx.declarations.items(functions)) {
                 auto const& function_schemas{ctx.declarations.functions};
                 auto const row{function_schemas.index(function_id)};
@@ -122,12 +118,8 @@ class SoaApiLowering : public CppIRBuilder {
                                                     : init_list({index}, return_type)));
                     implementation = append_body.build();
                 }
-                auto lower_schema_function_result{
+                auto const spec{
                     lower_schema_function(ctx, function_id, std::move(implementation), true)};
-                if (!lower_schema_function_result) {
-                    return lower_schema_function_result.error();
-                }
-                auto const spec{*lower_schema_function_result};
                 if (function_schemas.definition_in_source[function_id]) {
                     auto const return_syntax{spec.return_syntax};
                     auto const return_spelling{type_spelling(spec.return_type)};
@@ -146,25 +138,18 @@ class SoaApiLowering : public CppIRBuilder {
                     header.add(header_function(add_function(spec))).new_lines(1);
                 }
             }
-            return {};
         };
         if (receiver == SoaReceiver::owner) {
-            if (auto error{append(soas.functions[schema])}; error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
+            append(soas.functions[schema]);
 
         } else {
-            if (auto error{append(soas.const_view_functions[schema])}; error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
+            append(soas.const_view_functions[schema]);
 
             if (receiver == SoaReceiver::mutable_view) {
-                if (auto error{append(soas.mutable_view_functions[schema])}; error.value) {
-                    return ioj::err<Result>(FailureId::make(error));
-                }
+                append(soas.mutable_view_functions[schema]);
             }
         }
-        return ioj::ok<Result>(LoweredSoa{header.build(), source.build()});
+        return LoweredSoa{header.build(), source.build()};
     }
     auto schema_rows(LoweringContext& ctx, DeclarationHandle schema) -> Nodes {
         auto const& soas{ctx.declarations.soas};
@@ -303,7 +288,7 @@ auto soa_row_operations(LoweringContext& ctx,
 auto lower_soa_api(LoweringContext& ctx,
                    DeclarationHandle schema,
                    SoaReceiver const receiver,
-                   std::string const& type_name) -> ErrorOr<LoweredSoa> {
+                   std::string const& type_name) -> LoweredSoa {
     return SoaApiLowering{ctx.ir}.lower_soa_api(ctx, schema, receiver, type_name);
 }
 

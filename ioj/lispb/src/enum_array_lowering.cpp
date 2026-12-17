@@ -2,12 +2,10 @@
 
 #include "declaration_emission.h"
 #include "lowering_context.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -26,12 +24,10 @@ class EnumArrayLowering : public CppIRBuilder {
     explicit EnumArrayLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower(LoweringContext& ctx, DeclarationHandle array) -> ErrorOr<DeclarationEmission> {
-        using Result = ErrorOr<DeclarationEmission>;
-
+    auto lower(LoweringContext& ctx, DeclarationHandle array) -> DeclarationEmission {
         auto const& arrays{ctx.declarations.enum_arrays};
         if (!arrays.cpp_projection[array]) {
-            return ioj::ok<Result>(DeclarationEmission{});
+            return DeclarationEmission{};
         }
 
         auto const index{ctx.resolve(arrays.index_type[array])};
@@ -44,7 +40,7 @@ class EnumArrayLowering : public CppIRBuilder {
         DeclarationEmission emission{.header = {using_declaration(arrays.name[array], alias)}};
         auto const& s7{arrays.s7_projection[array]};
         if (!s7) {
-            return ioj::ok<Result>(std::move(emission));
+            return emission;
         }
 
         auto const type{ctx.semantic.find_declared(ctx.module, arrays.name[array]).value()};
@@ -77,14 +73,13 @@ class EnumArrayLowering : public CppIRBuilder {
             .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
         })};
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
-        return ioj::ok<Result>(std::move(emission));
+        return emission;
     }
 };
 
 }
 
-auto lower_enum_array(LoweringContext& ctx, DeclarationHandle array)
-    -> ErrorOr<DeclarationEmission> {
+auto lower_enum_array(LoweringContext& ctx, DeclarationHandle array) -> DeclarationEmission {
     return EnumArrayLowering{ctx.ir}.lower(ctx, array);
 }
 

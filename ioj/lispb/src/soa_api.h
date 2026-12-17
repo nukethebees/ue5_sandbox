@@ -5,7 +5,6 @@
 #include "soa_receiver.h"
 
 #include <lispb/cpp/indices.h>
-#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 
@@ -24,5 +23,5 @@ auto soa_row_operations(LoweringContext& ctx,
 auto lower_soa_api(LoweringContext& ctx,
                    DeclarationHandle schema,
                    SoaReceiver receiver,
-                   std::string const& type_name) -> ErrorOr<LoweredSoa>;
+                   std::string const& type_name) -> LoweredSoa;
 }

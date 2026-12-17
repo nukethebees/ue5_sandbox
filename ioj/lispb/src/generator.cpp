@@ -337,72 +337,54 @@ static auto lower_schema_module(Diagnostics& diagnostics,
             emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
             for (auto const index :
                  declaration_emission_order(store, module_id, decls, graph, complete)) {
-                auto const declaration{decls[index]};
-                auto lower_declaration = [&]() -> ErrorOr<detail::DeclarationEmission> {
-                    using LambdaResult = ErrorOr<detail::DeclarationEmission>;
-
-                    auto const value{declaration};
-                    auto const lower_projected_packed =
-                        [&](auto const& columns) -> ErrorOr<detail::DeclarationEmission> {
-                        using LambdaResult = ErrorOr<detail::DeclarationEmission>;
-
-                        if (!columns.cpp_projection[value]) {
-                            return ioj::ok<LambdaResult>(detail::DeclarationEmission{});
-                        }
-                        return detail::lower_packed_value(
-                            ctx, value, *graph.find_declared(module_id, columns.name[value]));
-                    };
-                    switch (value.kind()) {
-                        case LanguageKeyword::integer_scalar:
-                            return lower_projected_packed(store.integer_scalars);
-                        case LanguageKeyword::record: {
-                            if (!store.records.cpp_projection[value]) {
-                                return ioj::ok<LambdaResult>(detail::DeclarationEmission{});
-                            }
-                            if (store.records.packed[value]) {
-                                auto lower_packed_value_result{detail::lower_packed_value(
-                                    ctx,
-                                    value,
-                                    *graph.find_declared(module_id, store.records.name[value]))};
-                                if (!lower_packed_value_result) {
-                                    return ioj::err<LambdaResult>(
-                                        lower_packed_value_result.error());
-                                }
-                                auto result{std::move(*lower_packed_value_result)};
-                                if (store.records.s7_projection[value]) {
-                                    if (auto error{detail::lower_record_reader(ctx, value, result)};
-                                        error.value) {
-                                        return ioj::err<LambdaResult>(FailureId::make(error));
-                                    }
-                                }
-                                return ioj::ok<LambdaResult>(std::move(result));
-                            }
-                            return detail::lower_record(ctx, value);
-                        }
-                        case LanguageKeyword::tagged_union:
-                            return lower_projected_packed(store.tagged_unions);
-                        case lispb::LanguageKeyword::table: {
-
-                            return detail::lower_soa_declaration(ctx, value);
-                        }
-                        case lispb::LanguageKeyword::facade: {
-
-                            return detail::lower_facade(ctx, value);
-                        }
-                        case LanguageKeyword::enum_array:
-                            return detail::lower_enum_array(ctx, value);
-                        case lispb::LanguageKeyword::enum_: {
-                            return detail::lower_enum(ctx, value, settings);
-                        }
-                        default:
-                            std::unreachable();
+                auto const value{decls[index]};
+                auto const lower_packed = [&](auto const& columns) -> detail::DeclarationEmission {
+                    if (!columns.cpp_projection[value]) {
+                        return {};
                     }
+                    return detail::lower_packed_value(
+                        ctx, value, *graph.find_declared(module_id, columns.name[value]));
                 };
-                auto lower_declaration_result{lower_declaration()};
-                if (!lower_declaration_result) {
-                    return ioj::err<Result>(lower_declaration_result.error());
+                switch (value.kind()) {
+                    case LanguageKeyword::integer_scalar:
+                        emissions.push_back(lower_packed(store.integer_scalars));
+                        break;
+                    case LanguageKeyword::tagged_union:
+                        emissions.push_back(lower_packed(store.tagged_unions));
+                        break;
+                    case LanguageKeyword::record: {
+                        if (!store.records.cpp_projection[value]) {
+                            emissions.emplace_back();
+                            break;
+                        }
+                        if (!store.records.packed[value]) {
+                            emissions.push_back(detail::lower_record(ctx, value));
+                            break;
+                        }
+                        emissions.push_back(lower_packed(store.records));
+                        if (store.records.s7_projection[value]) {
+                            detail::lower_record_reader(ctx, value, emissions.back());
+                        }
+                        break;
+                    }
+                    case LanguageKeyword::table:
+                        emissions.push_back(detail::lower_soa_declaration(ctx, value));
+                        break;
+                    case LanguageKeyword::facade:
+                        emissions.push_back(detail::lower_facade(ctx, value));
+                        break;
+                    case LanguageKeyword::enum_array:
+                        emissions.push_back(detail::lower_enum_array(ctx, value));
+                        break;
+                    case LanguageKeyword::enum_: {
+                        auto emission{detail::lower_enum(ctx, value, settings)};
+                        RETURN_IF_ERROR(emission);
+                        emissions.push_back(std::move(*emission));
+                        break;
+                    }
+                    default:
+                        std::unreachable();
                 }
-                emissions.push_back(std::move(*lower_declaration_result));
             }
             auto lowered{detail::assemble_module(ctx, settings, emissions)};
             result.insert(result.end(),

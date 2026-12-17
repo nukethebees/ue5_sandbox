@@ -4,13 +4,11 @@
 #include "lowering_context.h"
 #include "packed_value_internal.h"
 #include "record_group_lowering.h"
-#include <ioj/expected.h>
 #include <ioj/min_max_formatter.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
@@ -74,9 +72,7 @@ class PackedEmitter : public CppIRBuilder {
         field_metadata_.resize(layout_.placements.size());
     }
 
-    auto emit() -> ErrorOr<Nodes> {
-        using Result = ErrorOr<Nodes>;
-
+    auto emit() -> Nodes {
         auto const owner_namespace{context_.text(graph_.namespace_name(type_))};
         auto const detail_namespace{(owner_namespace.empty() ? "" : owner_namespace + "::") +
                                     "detail::"};
@@ -139,12 +135,8 @@ class PackedEmitter : public CppIRBuilder {
                 }
             }
             append(functions_, lower_enum_accessors(context_, keyed_members, true));
-            auto lower_record_groups_result{
-                lower_record_groups(context_, graph_.source_declaration(type_), type(name_))};
-            if (!lower_record_groups_result) {
-                return ioj::err<Result>(lower_record_groups_result.error());
-            }
-            append(functions_, *lower_record_groups_result);
+            append(functions_,
+                   lower_record_groups(context_, graph_.source_declaration(type_), type(name_)));
         }
         Nodes members{access()};
         members.push_back(lines(1));
@@ -196,12 +188,12 @@ class PackedEmitter : public CppIRBuilder {
                                          .export_specifier = export_specifier,
                                          .dependencies = dependencies_})};
         context_.ir.set_scope_bindings(record_id, inherited);
-        return ioj::ok<Result>(Nodes{
+        return Nodes{
             forward_declaration(name(name_), lispb::LanguageKeyword::struct_, {}, export_specifier),
             namespace_node(text("detail"), detail_members),
             record_id,
             static_assertion(external_template_call(
-                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))});
+                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
     }
   private:
     auto scalar_owner() const -> bool { return !composite(graph_.definition(type_).kind()); }
@@ -1270,14 +1262,8 @@ class PackedEmitter : public CppIRBuilder {
 } // namespace
 
 auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId type)
-    -> ErrorOr<DeclarationEmission> {
-    using Result = ErrorOr<DeclarationEmission>;
-
-    auto emit_result{PackedEmitter{ctx, type}.emit()};
-    if (!emit_result) {
-        return ioj::err<Result>(emit_result.error());
-    }
-    return ioj::ok<Result>(DeclarationEmission{.header = *emit_result});
+    -> DeclarationEmission {
+    return DeclarationEmission{.header = PackedEmitter{ctx, type}.emit()};
 }
 
 } // namespace lispb::cpp::detail

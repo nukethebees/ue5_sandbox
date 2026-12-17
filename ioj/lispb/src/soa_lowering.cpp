@@ -4,7 +4,6 @@
 #include "lowering_utils.h"
 #include "soa_api.h"
 #include "soa_receiver.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -16,7 +15,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
-#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -43,9 +41,7 @@ class SoaLowering : public CppIRBuilder {
     explicit SoaLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
     auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema)
-        -> ErrorOr<DeclarationEmission> {
-        using Result = ErrorOr<DeclarationEmission>;
-
+        -> DeclarationEmission {
         auto header{node_list()};
         auto const masks{field_mask_nodes(ctx, schema)};
         if (!masks.empty()) {
@@ -59,19 +55,11 @@ class SoaLowering : public CppIRBuilder {
         auto views{node_list()};
         auto declarations{node_list()};
         declarations.add(forward_declaration(name("Schema"))).new_lines(1);
-        auto resolved_result{emit_resolved_views(ctx, schema, view_source, declarations)};
-        if (!resolved_result) {
-            return ioj::err<Result>(resolved_result.error());
-        }
-        auto const resolved{*resolved_result};
+        auto const resolved{emit_resolved_views(ctx, schema, view_source, declarations)};
         views.append(declarations.build()).new_lines(2).append(resolved).new_lines(2);
         auto const physical_count{emit_layout(ctx, schema, views)};
         views.new_lines(2);
-        auto emit_compact_views_result{emit_compact_views(ctx, schema, view_source)};
-        if (!emit_compact_views_result) {
-            return ioj::err<Result>(emit_compact_views_result.error());
-        }
-        views.append(*emit_compact_views_result);
+        views.append(emit_compact_views(ctx, schema, view_source));
         header.add(namespace_node(namespace_name, views.build()));
         auto const source_views{view_source.build()};
         if (!source_views.empty()) {
@@ -84,13 +72,9 @@ class SoaLowering : public CppIRBuilder {
                 std::format("Columns ({} logical, {} physical):", count, physical_count)))
             .new_lines(1);
         describe_columns(ctx, schema, header, "");
-        auto emit_container_result{emit_container(ctx, schema, source)};
-        if (!emit_container_result) {
-            return ioj::err<Result>(emit_container_result.error());
-        }
-        header.add(*emit_container_result);
-        return ioj::ok<Result>(DeclarationEmission{
-            .header = header.build(), .source = source.build(), .format_generated = true});
+        header.add(emit_container(ctx, schema, source));
+        return DeclarationEmission{
+            .header = header.build(), .source = source.build(), .format_generated = true};
     }
   private:
     auto schema_namespace(LoweringContext& ctx, DeclarationHandle schema) -> std::string {
@@ -151,14 +135,8 @@ class SoaLowering : public CppIRBuilder {
     auto emit_resolved_views(LoweringContext& ctx,
                              DeclarationHandle schema,
                              NodeListBuilder& source,
-                             NodeListBuilder& declarations) -> ErrorOr<Nodes> {
-        using Result = ErrorOr<Nodes>;
-
+                             NodeListBuilder& declarations) -> Nodes {
         auto result{node_list()};
-        auto emit_pointer_views_result{emit_pointer_views(ctx, schema, source, declarations)};
-        if (!emit_pointer_views_result) {
-            return ioj::err<Result>(emit_pointer_views_result.error());
-        }
         result
             .add(using_import(
                 named_type("ioj::soa_storage_detail::ColumnReceiver", NameOrigin::global)))
@@ -171,13 +149,11 @@ class SoaLowering : public CppIRBuilder {
             .new_lines(2)
             .add(schema_node(ctx, schema))
             .new_lines(2)
-            .append(*emit_pointer_views_result);
-        return ioj::ok<Result>(result.build());
+            .append(emit_pointer_views(ctx, schema, source, declarations));
+        return result.build();
     }
     auto emit_compact_views(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& source)
-        -> ErrorOr<Nodes> {
-        using Result = ErrorOr<Nodes>;
-
+        -> Nodes {
         auto result{node_list()};
         result.append(section_header("Compact views")).new_lines(1);
         for (bool const is_const : {true, false}) {
@@ -187,11 +163,7 @@ class SoaLowering : public CppIRBuilder {
             auto children{node_list()};
             children.add(using_import(named_type("implementation_type::implementation_type")))
                 .new_lines(1);
-            auto api_result{lower_soa_api(ctx, schema, receiver, name)};
-            if (!api_result) {
-                return ioj::err<Result>(api_result.error());
-            }
-            auto api{*api_result};
+            auto api{lower_soa_api(ctx, schema, receiver, name)};
             children.append(api.header);
             if (!api.source.empty()) {
                 source.append(api.source).new_lines(2);
@@ -204,12 +176,10 @@ class SoaLowering : public CppIRBuilder {
                      ctx.declarations.soas.export_specifier[ctx.declarations.soas.index(schema)]})};
             result.add(record_id).new_lines(1).append(view_validation_nodes(name)).new_lines(1);
         }
-        return ioj::ok<Result>(result.build());
+        return result.build();
     }
     auto emit_container(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& source)
-        -> ErrorOr<NodeId> {
-        using Result = ErrorOr<NodeId>;
-
+        -> NodeId {
         auto const& soas{ctx.declarations.soas};
         auto const owner_name{soas.name[soas.index(schema)]};
         auto const scope{schema_namespace(ctx, schema)};
@@ -223,12 +193,7 @@ class SoaLowering : public CppIRBuilder {
             soa_row_operations(ctx, schema, SoaReceiver::owner, ctx.text(owner_name), owner)};
         children.add(using_import(named_type("implementation_type::implementation_type")))
             .new_lines(1);
-        auto lower_soa_api_result{
-            lower_soa_api(ctx, schema, SoaReceiver::owner, ctx.text(owner_name))};
-        if (!lower_soa_api_result) {
-            return ioj::err<Result>(lower_soa_api_result.error());
-        }
-        auto api{*lower_soa_api_result};
+        auto api{lower_soa_api(ctx, schema, SoaReceiver::owner, ctx.text(owner_name))};
         children.append(api.header);
         source.append(api.source).new_lines(2);
         auto const created_record{
@@ -236,7 +201,7 @@ class SoaLowering : public CppIRBuilder {
                         .children = children.build(),
                         .bases = {base},
                         .export_specifier = soas.export_specifier[soas.index(schema)]})};
-        return ioj::ok<Result>(created_record);
+        return created_record;
     }
     /* **************************************** */
     // Construction helpers
@@ -406,9 +371,7 @@ class SoaLowering : public CppIRBuilder {
     auto emit_pointer_views(LoweringContext& ctx,
                             DeclarationHandle schema,
                             NodeListBuilder& source,
-                            NodeListBuilder& declarations) -> ErrorOr<Nodes> {
-        using Result = ErrorOr<Nodes>;
-
+                            NodeListBuilder& declarations) -> Nodes {
         for (auto view_name : {"View", "ConstView", "CompactView", "CompactConstView"}) {
             declarations.add(forward_declaration(name(view_name))).new_lines(1);
         }
@@ -421,11 +384,7 @@ class SoaLowering : public CppIRBuilder {
             auto wrapper{node_list()};
             wrapper.add(using_import(named_type("implementation_type::implementation_type")))
                 .new_lines(1);
-            auto api_result{lower_soa_api(ctx, schema, receiver, name)};
-            if (!api_result) {
-                return ioj::err<Result>(api_result.error());
-            }
-            auto api{*api_result};
+            auto api{lower_soa_api(ctx, schema, receiver, name)};
             wrapper.append(api.header);
             if (!api.source.empty()) {
                 source.append(api.source).new_lines(1);
@@ -435,7 +394,7 @@ class SoaLowering : public CppIRBuilder {
                                         .bases = {base}})};
             result.add(type).new_lines(1);
         }
-        return ioj::ok<Result>(result.build());
+        return result.build();
     }
     auto view_validation_nodes(std::string const& name) -> Nodes {
         auto const validation{
@@ -581,8 +540,7 @@ class SoaLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema)
-    -> ErrorOr<DeclarationEmission> {
+auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
     return SoaLowering{ctx.ir}.lower_soa_declaration(ctx, schema);
 }
 

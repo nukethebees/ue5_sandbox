@@ -1,7 +1,6 @@
 #include "lowering_utils.h"
 
 #include "lowering_context.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -11,7 +10,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/return_syntax.h>
-#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -79,9 +77,7 @@ class FunctionLowering : public CppIRBuilder {
     auto lower_schema_function(LoweringContext& ctx,
                                FunctionSchemaId schema,
                                std::optional<Nodes> body,
-                               bool inline_header_definition) -> ErrorOr<FunctionDefinition> {
-        using Result = ErrorOr<FunctionDefinition>;
-
+                               bool inline_header_definition) -> FunctionDefinition {
         auto const& decls{ctx.declarations};
         auto const& functions{decls.functions};
         auto const& parameter_schemas{decls.parameters};
@@ -95,11 +91,7 @@ class FunctionLowering : public CppIRBuilder {
             }
             Syntax default_syntax{};
             if (default_value) {
-                auto lower_initializer_result{lower_initializer(ctx, *default_value, type)};
-                if (!lower_initializer_result) {
-                    return ioj::err<Result>(lower_initializer_result.error());
-                }
-                default_syntax = *lower_initializer_result;
+                default_syntax = lower_initializer(ctx, *default_value, type);
             }
             parameters.push_back(
                 parameter(type, parameter_schemas.name[parameter_id], default_syntax));
@@ -124,7 +116,7 @@ class FunctionLowering : public CppIRBuilder {
         flags.set_is_nodiscard(functions.is_nodiscard[schema] != 0);
         flags.set_define_in_header(define_in_header);
 
-        return ioj::ok<Result>(FunctionDefinition{
+        return FunctionDefinition{
             .name = this->name(functions.name[row]),
             .return_type = return_type,
             .return_syntax = trailing ? ReturnSyntax::trailing : ReturnSyntax::direct,
@@ -143,16 +135,14 @@ class FunctionLowering : public CppIRBuilder {
             .flags = flags,
             .template_declaration =
                 template_parameters ? raw_template_declaration(*template_parameters) : TemplateId{},
-            .requires_clause = constraint ? raw_expr(std_types().bool_, *constraint) : Expr{}});
+            .requires_clause = constraint ? raw_expr(std_types().bool_, *constraint) : Expr{}};
     }
 };
 
 } // namespace
 
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
-    -> ErrorOr<Syntax> {
-    using Result = ErrorOr<Syntax>;
-
+    -> Syntax {
     auto& ir{ctx.ir};
     auto const& values{ctx.declarations.initializers};
     auto const index{initializer.index};
@@ -163,29 +153,28 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
             auto const integer{values.integers[index]};
             if (integer.negative) {
                 auto const value{packed_integer_as_signed(integer)};
-                return ioj::ok<Result>(ir.literal(*value));
+                return ir.literal(*value);
             }
             if (integer.magnitude <= std::numeric_limits<int>::max()) {
-                return ioj::ok<Result>(ir.literal(static_cast<int>(integer.magnitude)));
+                return ir.literal(static_cast<int>(integer.magnitude));
             }
-            return ioj::ok<Result>(ir.literal(integer.magnitude));
+            return ir.literal(integer.magnitude);
         }
         case InitializerKind::float32:
-            return ioj::ok<Result>(ir.literal(values.float32_values[index]));
+            return ir.literal(values.float32_values[index]);
         case InitializerKind::float64:
             if (ir.types.spelling(destination) == "float") {
-                return ioj::ok<Result>(
-                    ir.literal(static_cast<float>(values.float64_values[index])));
+                return ir.literal(static_cast<float>(values.float64_values[index]));
             }
-            return ioj::ok<Result>(ir.literal(values.float64_values[index]));
+            return ir.literal(values.float64_values[index]);
         case InitializerKind::boolean:
-            return ioj::ok<Result>(ir.literal(index != 0));
+            return ir.literal(index != 0);
         case InitializerKind::string:
-            return ioj::ok<Result>(ir.string_literal(values.texts[index]));
+            return ir.string_literal(values.texts[index]);
         case InitializerKind::type_default:
-            return ioj::ok<Result>(ir.init_list({}));
+            return ir.init_list({});
         case InitializerKind::target:
-            return ioj::ok<Result>(ir.authored_fragment(values.texts[index]));
+            return ir.authored_fragment(values.texts[index]);
     }
     std::unreachable();
 }
@@ -197,7 +186,7 @@ auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTyp
 auto lower_schema_function(LoweringContext& ctx,
                            FunctionSchemaId schema,
                            std::optional<Nodes> body,
-                           bool inline_header_definition) -> ErrorOr<FunctionDefinition> {
+                           bool inline_header_definition) -> FunctionDefinition {
     return FunctionLowering{ctx.ir}.lower_schema_function(
         ctx, schema, std::move(body), inline_header_definition);
 }

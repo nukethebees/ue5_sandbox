@@ -5,7 +5,6 @@
 #include "lowering_utils.h"
 #include "record_group_lowering.h"
 #include "record_reader_lowering.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -13,7 +12,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -34,15 +32,8 @@ class RecordLowering : public CppIRBuilder {
   public:
     explicit RecordLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
-    auto lower_record(LoweringContext& ctx, DeclarationHandle schema)
-        -> ErrorOr<DeclarationEmission> {
-        using Result = ErrorOr<DeclarationEmission>;
-
-        auto result_result{record_node(ctx, schema)};
-        if (!result_result) {
-            return ioj::err<Result>(result_result.error());
-        }
-        auto result{DeclarationEmission{.header = {*result_result}}};
+    auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
+        auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
         auto const& records{ctx.declarations.records};
         auto const row{records.index(schema)};
         if (auto const policy{records.constraint_policy[row]}) {
@@ -55,27 +46,19 @@ class RecordLowering : public CppIRBuilder {
             result.header.push_back(using_declaration(records.name[row], constrained));
         }
         if (records.s7_projection[schema]) {
-            if (auto error{lower_record_reader(ctx, schema, result)}; error.value) {
-                return ioj::err<Result>(FailureId::make(error));
-            }
+            lower_record_reader(ctx, schema, result);
         }
-        return ioj::ok<Result>(std::move(result));
+        return result;
     }
   private:
-    auto record_node(LoweringContext& ctx, DeclarationHandle record_id) -> ErrorOr<NodeId> {
-        using Result = ErrorOr<NodeId>;
-
+    auto record_node(LoweringContext& ctx, DeclarationHandle record_id) -> NodeId {
         auto const& records{ctx.declarations.records};
         auto const& record_members{ctx.declarations.child_occurrences};
         auto const row{records.index(record_id)};
         auto const name{ctx.text(records.name[row]) +
                         (records.constraint_policy[row] ? "Value" : "")};
         auto members{node_list()};
-        auto lower_record_groups_result{lower_record_groups(ctx, record_id, named_type(name))};
-        if (!lower_record_groups_result) {
-            return ioj::err<Result>(lower_record_groups_result.error());
-        }
-        members.append(*lower_record_groups_result);
+        members.append(lower_record_groups(ctx, record_id, named_type(name)));
         if (records.generate_member_names[row]) {
             std::vector<Syntax> names;
             for (auto const field : ctx.declarations.items(records.members[row])) {
@@ -100,11 +83,7 @@ class RecordLowering : public CppIRBuilder {
             members.add(header_function(add_function(comparison)));
         }
         for (auto function_id : ctx.declarations.items(records.functions[row])) {
-            auto lower_schema_function_result{lower_schema_function(ctx, function_id)};
-            if (!lower_schema_function_result) {
-                return ioj::err<Result>(lower_schema_function_result.error());
-            }
-            members.add(header_function(add_function(*lower_schema_function_result)));
+            members.add(header_function(add_function(lower_schema_function(ctx, function_id))));
         }
         if (records.comparison[row] != lispb::LanguageKeyword::none ||
             !records.functions[row].empty()) {
@@ -124,24 +103,20 @@ class RecordLowering : public CppIRBuilder {
             auto const type{lower_member_type(ctx, member)};
             std::optional<Syntax> default_syntax{};
             if (initializer.kind != InitializerKind::absent) {
-                auto lower_initializer_result{lower_initializer(ctx, initializer, type)};
-                if (!lower_initializer_result) {
-                    return ioj::err<Result>(lower_initializer_result.error());
-                }
-                default_syntax = std::optional<Syntax>{*lower_initializer_result};
+                default_syntax = lower_initializer(ctx, initializer, type);
             }
             members.add(instance_member(type, record_members.name[member_row], default_syntax), 1);
         }
         auto const created_record{add_record({.name = this->name(store_text(name)),
                                               .children = members.build(),
                                               .export_specifier = records.export_specifier[row]})};
-        return ioj::ok<Result>(created_record);
+        return created_record;
     }
 };
 
 } // namespace
 
-auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> ErrorOr<DeclarationEmission> {
+auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
     return RecordLowering{ctx.ir}.lower_record(ctx, schema);
 }
 
