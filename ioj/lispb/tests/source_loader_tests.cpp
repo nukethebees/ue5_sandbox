@@ -18,7 +18,6 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -174,16 +173,15 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     (projections (cpp)))))");
     auto manifest{files_.load_ok()};
     auto const& schema{schema_at(manifest, 0)};
-    auto const schema_row{records.index(schema)};
-    auto const members{store.items(records.members[schema_row])};
+    auto const members{store.items(records.members[schema])};
     EXPECT_EQ(record_members.initializer[members[0]].kind, InitializerKind::absent);
     EXPECT_EQ(files_.text(store.initializers.texts[record_members.initializer[members[1]].index]),
               "");
     EXPECT_EQ(files_.store().initializers.integers[record_members.initializer[members[2]].index],
               lispb::SignedMagnitude{7});
-    EXPECT_EQ(records.comparison[schema_row], lispb::LanguageKeyword::three_way);
-    ASSERT_EQ(records.functions[schema_row].size(), 2U);
-    EXPECT_TRUE(store.functions.is_constexpr[store.items(records.functions[schema_row])[0]]);
+    EXPECT_EQ(records.comparison[schema], lispb::LanguageKeyword::three_way);
+    ASSERT_EQ(records.functions[schema].size(), 2U);
+    EXPECT_TRUE(store.functions.is_constexpr[store.items(records.functions[schema])[0]]);
     auto const output{render_ok(files_.ctx, manifest).front().content};
     for (auto const expected : {"int absent;",
                                 "int zero{};",
@@ -214,8 +212,7 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
     )");
     auto const manifest{files_.load_ok()};
     auto const& store{files_.store()};
-    auto const members{
-        store.items(store.records.members[store.records.index(schema_at(manifest, 0))])};
+    auto const members{store.items(store.records.members[schema_at(manifest, 0)])};
     ASSERT_EQ(members.size(), 7u);
     for (std::size_t index{2}; index < 5; ++index) {
         auto const initializer{store.child_occurrences.initializer[members[index]]};
@@ -345,12 +342,10 @@ TEST_F(SourceLoaderTest,
         auto const result{*find_test_type(graph, "values", "Result")};
         auto const c{*find_test_type(graph, "values", "C")};
         for (auto const& use : graph.type_uses()) {
-            if (graph.occurrences().type[graph.occurrences().index(graph.target(use))] == b) {
+            if (graph.occurrences().type[graph.target(use)] == b) {
                 EXPECT_EQ(graph.kind(use), TypeReferenceKind::complete_definition);
-            } else if (graph.occurrences().type[graph.occurrences().index(graph.target(use))] ==
-                           result ||
-                       graph.occurrences().type[graph.occurrences().index(graph.target(use))] ==
-                           c) {
+            } else if (graph.occurrences().type[graph.target(use)] == result ||
+                       graph.occurrences().type[graph.target(use)] == c) {
                 EXPECT_EQ(graph.kind(use), TypeReferenceKind::function_declaration);
             }
         }
@@ -493,34 +488,25 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const health{*find_test_type(graph, "vitals", "Health")};
     auto const& semantic{graph.definition(health)};
-    EXPECT_EQ(graph.definitions()
-                  .integer_scalars.bit_width[graph.definitions().integer_scalars.index(semantic)],
-              16);
-    EXPECT_EQ(
-        graph.definitions()
-            .integer_scalars.maximum_value[graph.definitions().integer_scalars.index(semantic)],
-        PackedIntegerValue{65534});
+    auto const& domains{graph.declarations().integer_domains};
+    auto const domain{graph.definitions().integer_scalars.domain[semantic]};
+    EXPECT_EQ(domains.bit_width[domain].get(), 16);
+    EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{65534});
     EXPECT_EQ(graph.bit_layout(health).storage_bits, 16U);
-    ASSERT_TRUE(lispb::schema::is_valid(
-        graph.definitions()
-            .integer_scalars.relationship[graph.definitions().integer_scalars.index(semantic)]));
-    EXPECT_EQ(graph.definitions()
-                  .integer_scalars.named_codes[graph.definitions().integer_scalars.index(semantic)]
-                  .size(),
-              1);
+    ASSERT_TRUE(
+        lispb::schema::is_valid(graph.definitions().integer_scalars.relationship[semantic]));
+    EXPECT_EQ(domains.named_codes[domain].size(), 1);
     EXPECT_EQ(graph.find_registered(graph.strings().find("health")), health);
     auto const vessel{*find_test_type(graph, "vitals", "Vessel")};
     auto const& record{graph.definition(vessel)};
-    EXPECT_EQ(graph.occurrences().type[graph.occurrences().index(
-                  graph.definitions().children.semantic_type[graph.definitions().children.index(
-                      graph.definitions().records.members_of(record)[0])])],
-              health);
+    EXPECT_EQ(
+        graph.occurrences()
+            .type[graph.definitions()
+                      .children.semantic_type[graph.definitions().records.members_of(record)[0]]],
+        health);
     auto const packed{*find_test_type(graph, "vitals", "PackedHealth")};
     auto const& field{graph.definitions().records.members_of(graph.definition(packed))[0]};
-    EXPECT_EQ(
-        graph.occurrences().type[graph.occurrences().index(
-            graph.definitions().children.semantic_type[graph.definitions().children.index(field)])],
-        health);
+    EXPECT_EQ(graph.occurrences().type[graph.definitions().children.semantic_type[field]], health);
     for (auto const consumer : {vessel,
                                 packed,
                                 *find_test_type(graph, "vitals", "Fleet"),
@@ -551,12 +537,14 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
         auto const reason{*find_test_type(graph, "reasons", "Reason")};
         auto const ctx{*find_test_type(graph, "reasons", "Context")};
         auto const& scalars{graph.definitions().integer_scalars};
-        auto const row{scalars.index(graph.definition(reason))};
+        auto const row{graph.definition(reason)};
         EXPECT_EQ(graph.bit_layout(reason).storage_bits, 8U);
         EXPECT_EQ(files_.store().integer_scalars.cpp_projection[schema_at(manifest, 0, 1)] != 0,
                   projected);
-        EXPECT_EQ(scalars.bit_width[row], 8U);
-        EXPECT_EQ(scalars.named_codes[row].size(), 2U);
+        auto const& domains{graph.declarations().integer_domains};
+        auto const domain{scalars.domain[row]};
+        EXPECT_EQ(domains.bit_width[domain].get(), 8U);
+        EXPECT_EQ(domains.named_codes[domain].size(), 2U);
         EXPECT_NE(std::ranges::find(graph.dependencies_of(reason), ctx),
                   graph.dependencies_of(reason).end());
         EXPECT_NE(std::ranges::find(graph.dependencies_of(ctx), reason),
@@ -626,39 +614,25 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
     EXPECT_EQ(graph.origin(registered), lispb::schema::TypeOrigin::registered_external);
     auto const& record{graph.definition(*find_test_type(graph, "example", "Values"))};
-    auto const float_scalar{
-        external_scalar_schema(files_.ctx.diagnostics, manifest.types, "double").value()};
-    ASSERT_TRUE(float_scalar);
-    EXPECT_EQ(RegisteredTypes::float_format(*float_scalar),
+    auto const& registry{manifest.types.registered};
+    auto const float_scalar{registry.semantics[registry.index(*manifest.types.find("double"))]};
+    EXPECT_EQ(RegisteredTypes::float_format(float_scalar),
               lispb::LanguageKeyword::ieee754_binary64);
     for (std::size_t index{1}; index < graph.definitions().records.members_of(record).size();
          ++index) {
-        auto const& node{graph.occurrences().type[graph.occurrences().index(
-            graph.definitions().children.semantic_type[graph.definitions().children.index(
-                graph.definitions().records.members_of(record)[index])])]};
+        auto const& node{
+            graph.occurrences().type[graph.definitions().children.semantic_type
+                                         [graph.definitions().records.members_of(record)[index]]]};
         EXPECT_TRUE(
             ((graph.definition(node)).kind() == lispb::schema::TypeDefinitionKind::external));
-        auto const scalar{lispb::schema::integer_domain(
-            graph,
-            graph.occurrences().type[graph.occurrences().index(
-                graph.definitions().children.semantic_type[graph.definitions().children.index(
-                    graph.definitions().records.members_of(record)[index])])])};
+        auto const scalar{lispb::schema::integer_domain(graph, node)};
         ASSERT_TRUE(scalar.has_value());
-        EXPECT_TRUE(
-            graph.definitions()
-                .integer_scalars.signedness[graph.definitions().integer_scalars.index(*scalar)]);
-        EXPECT_EQ(
-            graph.definitions()
-                .integer_scalars.bit_width[graph.definitions().integer_scalars.index(*scalar)],
-            8);
-        EXPECT_EQ(
-            graph.definitions()
-                .integer_scalars.minimum_value[graph.definitions().integer_scalars.index(*scalar)],
-            PackedIntegerValue{-128});
-        EXPECT_EQ(
-            graph.definitions()
-                .integer_scalars.maximum_value[graph.definitions().integer_scalars.index(*scalar)],
-            PackedIntegerValue{127});
+        EXPECT_TRUE(graph.declarations().integer_domains.signedness[*scalar]);
+        EXPECT_EQ(graph.declarations().integer_domains.bit_width[*scalar].get(), 8);
+        EXPECT_EQ(graph.declarations().integer_domains.minimum_value[*scalar],
+                  PackedIntegerValue{-128});
+        EXPECT_EQ(graph.declarations().integer_domains.maximum_value[*scalar],
+                  PackedIntegerValue{127});
     }
     auto const registry_input{load_type_registry(files_.ctx, files_.path("types.lispb")).value()};
     ASSERT_EQ(registry_input.sources.size(), 1u);
@@ -739,14 +713,10 @@ TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
         graph, *graph.find_registered(graph.strings().find("unsigned64")))};
     ASSERT_TRUE(signed_domain.has_value());
     ASSERT_TRUE(unsigned_domain.has_value());
-    EXPECT_EQ(
-        graph.definitions().integer_scalars.minimum_value[graph.definitions().integer_scalars.index(
-            *signed_domain)],
-        PackedIntegerValue::from_parts(true, std::uint64_t{1} << 63));
-    EXPECT_EQ(
-        graph.definitions().integer_scalars.maximum_value[graph.definitions().integer_scalars.index(
-            *unsigned_domain)],
-        PackedIntegerValue{(std::numeric_limits<std::uint64_t>::max)()});
+    EXPECT_EQ(graph.declarations().integer_domains.minimum_value[*signed_domain],
+              PackedIntegerValue::from_parts(true, std::uint64_t{1} << 63));
+    EXPECT_EQ(graph.declarations().integer_domains.maximum_value[*unsigned_domain],
+              PackedIntegerValue{(std::numeric_limits<std::uint64_t>::max)()});
 }
 
 class SourceLoaderInvalidRepresentation : public testing::TestWithParam<InvalidSourceCase> {};
@@ -794,8 +764,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     auto manifest{files_.load_ok()};
     ASSERT_TRUE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest));
     auto const& module{manifest.modules.front()};
-    auto const module_row{normal_modules.index(module)};
-    auto const declarations{store.items(normal_modules.declarations[module_row])};
+    auto const declarations{store.items(normal_modules.declarations[module])};
     ASSERT_EQ(declarations.size(), 3);
     EXPECT_EQ(files_.text(declaration_name(store, declarations[0])), "State");
     EXPECT_EQ(files_.text(declaration_name(store, declarations[1])), "Health");
@@ -806,14 +775,16 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     ASSERT_TRUE(snapshot.has_value());
     auto const& record{graph.definition(*snapshot)};
     ASSERT_EQ(graph.definitions().records.members_of(record).size(), 2);
-    EXPECT_EQ(files_.text(graph.name(graph.occurrences().type[graph.occurrences().index(
-                  graph.definitions().children.semantic_type[graph.definitions().children.index(
-                      graph.definitions().records.members_of(record)[0])])])),
-              "State");
-    EXPECT_EQ(files_.text(graph.name(graph.occurrences().type[graph.occurrences().index(
-                  graph.definitions().children.semantic_type[graph.definitions().children.index(
-                      graph.definitions().records.members_of(record)[1])])])),
-              "Health");
+    EXPECT_EQ(
+        files_.text(graph.name(
+            graph.occurrences().type[graph.definitions().children.semantic_type
+                                         [graph.definitions().records.members_of(record)[0]]])),
+        "State");
+    EXPECT_EQ(
+        files_.text(graph.name(
+            graph.occurrences().type[graph.definitions().children.semantic_type
+                                         [graph.definitions().records.members_of(record)[1]]])),
+        "Health");
 
     auto const generated{render_ok(files_.ctx, manifest, graph)};
     ASSERT_EQ(generated.size(), 1);
@@ -892,13 +863,13 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     ASSERT_EQ(manifest.modules.size(), 1);
     auto const& schema{schema_at(manifest, 0)};
     auto const& member{store.items(store.soas.members[schema])[0]};
-    auto const member_row{soa_members.index(member)};
     EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
-                  resolve_type(files_.ctx.diagnostics, soa_members.type[member_row], manifest.types)
-                      .value())),
+                  resolve_type_use(files_.ctx.diagnostics, soa_members.type[member], manifest.types)
+                      .value()
+                      .cpp_type)),
               "FHandle");
-    ASSERT_TRUE(soa_members.relationship[member_row].has_value());
-    auto const relation_row{semantic_relations.index(*soa_members.relationship[member_row])};
+    ASSERT_TRUE(soa_members.relationship[member].has_value());
+    auto const relation_row{*soa_members.relationship[member]};
     EXPECT_EQ(semantic_relations.kind[relation_row], lispb::LanguageKeyword::offset_into);
     EXPECT_EQ(files_.text(store.type_refs.name[semantic_relations.target[relation_row]]), "FData");
     EXPECT_EQ(semantic_relations.unit[relation_row], lispb::LanguageKeyword::elements);
@@ -954,23 +925,24 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const& module{manifest.modules.front()};
     ASSERT_EQ(store.normal_modules.declarations[module].size(), 2);
     auto const& value{schema_at(manifest, 0)};
-    auto const value_row{packed_values.index(value)};
-    EXPECT_EQ(files_.text(packed_values.name[value_row]), "FighterState");
-    EXPECT_TRUE(packed_values.cpp_projection[value_row]);
-    EXPECT_EQ(packed_values.bit_order[value_row], lispb::LanguageKeyword::msb_first);
-    EXPECT_EQ(packed_values.invalid_value[value_row], std::uint64_t{0x7fffffff});
-    EXPECT_TRUE(packed_values.packed[value_row]);
-    ASSERT_EQ(packed_values.members[value_row].size(), 2);
-    auto const& index{store.items(packed_values.members[value_row])[0]};
-    auto const index_row{packed_fields.index(index)};
+    EXPECT_EQ(files_.text(packed_values.name[value]), "FighterState");
+    EXPECT_TRUE(packed_values.cpp_projection[value]);
+    EXPECT_EQ(packed_values.bit_order[value], lispb::LanguageKeyword::msb_first);
+    EXPECT_EQ(packed_values.invalid_value[value], std::uint64_t{0x7fffffff});
+    EXPECT_TRUE(packed_values.packed[value]);
+    ASSERT_EQ(packed_values.members[value].size(), 2);
+    auto const& index{store.items(packed_values.members[value])[0]};
+    auto const index_row{index};
 
     auto const scalar{schema_at(manifest, 0, 1)};
-    EXPECT_EQ(store.integer_scalars.minimum_value[scalar], 0U);
-    EXPECT_EQ(store.integer_scalars.maximum_value[scalar], 1'000'000U);
-    ASSERT_EQ(store.integer_scalars.named_codes[scalar].size(), 2U);
-    auto const codes{store.items(store.integer_scalars.named_codes[scalar])};
-    auto const player_row{packed_named_codes.index(codes[0])};
-    auto const invalid_row{packed_named_codes.index(codes[1])};
+    auto const& domains{store.integer_domains};
+    auto const domain{store.integer_scalars.domain[scalar]};
+    EXPECT_EQ(domains.minimum_value[domain], 0U);
+    EXPECT_EQ(domains.maximum_value[domain], 1'000'000U);
+    ASSERT_EQ(domains.named_codes[domain].size(), 2U);
+    auto const codes{store.items(domains.named_codes[domain])};
+    auto const player_row{codes[0]};
+    auto const invalid_row{codes[1]};
     EXPECT_EQ(files_.text(packed_named_codes.name[player_row]), "Player");
     EXPECT_EQ(packed_named_codes.value[player_row], 42U);
     EXPECT_FALSE(packed_named_codes.sentinel[player_row]);
@@ -1002,23 +974,22 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
 
     auto manifest{files_.load_ok()};
     auto const& value{schema_at(manifest, 0)};
-    auto const value_row{packed_values.index(value)};
-    EXPECT_FALSE(packed_values.bit_order[value_row].has_value());
-    auto const& delta{store.items(packed_values.members[value_row])[0]};
-    auto const delta_row{packed_fields.index(delta)};
-    EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[delta_row]]),
+    EXPECT_FALSE(packed_values.bit_order[value].has_value());
+    auto const& delta{store.items(packed_values.members[value])[0]};
+    EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[delta]]),
               "@SignedDelta_deltaEncoding");
 
     auto const scalar{schema_at(manifest, 0, 1)};
-    EXPECT_EQ(store.integer_scalars.minimum_value[scalar], PackedIntegerValue{-100});
-    EXPECT_EQ(store.integer_scalars.maximum_value[scalar], PackedIntegerValue{100});
-    ASSERT_EQ(store.integer_scalars.named_codes[scalar].size(), 2U);
-    EXPECT_EQ(packed_named_codes.value[store.items(store.integer_scalars.named_codes[scalar])[0]],
+    auto const& domains{store.integer_domains};
+    auto const domain{store.integer_scalars.domain[scalar]};
+    EXPECT_EQ(domains.minimum_value[domain], PackedIntegerValue{-100});
+    EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{100});
+    ASSERT_EQ(domains.named_codes[domain].size(), 2U);
+    EXPECT_EQ(packed_named_codes.value[store.items(domains.named_codes[domain])[0]],
               PackedIntegerValue{0});
-    EXPECT_EQ(packed_named_codes.value[store.items(store.integer_scalars.named_codes[scalar])[1]],
+    EXPECT_EQ(packed_named_codes.value[store.items(domains.named_codes[domain])[1]],
               PackedIntegerValue{-128});
-    EXPECT_TRUE(
-        packed_named_codes.sentinel[store.items(store.integer_scalars.named_codes[scalar])[1]]);
+    EXPECT_TRUE(packed_named_codes.sentinel[store.items(domains.named_codes[domain])[1]]);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -1068,32 +1039,30 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     auto const& module{manifest.modules.front()};
     ASSERT_EQ(store.normal_modules.declarations[module].size(), 3U);
     auto const& scalar{schema_at(manifest, 0)};
-    auto const scalar_row{integer_scalars.index(scalar)};
-    EXPECT_EQ(files_.text(integer_scalars.name[scalar_row]), "DamageReason");
-    EXPECT_FALSE(integer_scalars.signedness[scalar_row]);
-    EXPECT_EQ(integer_scalars.minimum_value[scalar_row], PackedIntegerValue{0});
-    EXPECT_EQ(integer_scalars.maximum_value[scalar_row], PackedIntegerValue{10});
-    EXPECT_FALSE(integer_scalars.bit_width[scalar_row].has_value());
-    EXPECT_TRUE(integer_scalars.cpp_projection[scalar_row]);
-    ASSERT_EQ(integer_scalars.named_codes[scalar_row].size(), 2U);
-    EXPECT_EQ(packed_named_codes.value[store.items(integer_scalars.named_codes[scalar_row])[1]],
+    EXPECT_EQ(files_.text(integer_scalars.name[scalar]), "DamageReason");
+    auto const& domains{store.integer_domains};
+    auto const domain{integer_scalars.domain[scalar]};
+    EXPECT_FALSE(domains.signedness[domain]);
+    EXPECT_EQ(domains.minimum_value[domain], PackedIntegerValue{0});
+    EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{10});
+    EXPECT_EQ(domains.bit_width[domain].get(), 4U);
+    EXPECT_TRUE(integer_scalars.cpp_projection[scalar]);
+    ASSERT_EQ(domains.named_codes[domain].size(), 2U);
+    EXPECT_EQ(packed_named_codes.value[store.items(domains.named_codes[domain])[1]],
               PackedIntegerValue{15});
-    EXPECT_TRUE(
-        packed_named_codes.sentinel[store.items(integer_scalars.named_codes[scalar_row])[1]]);
-    ASSERT_TRUE(integer_scalars.relationship[scalar_row].has_value());
-    EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[scalar_row]],
+    EXPECT_TRUE(packed_named_codes.sentinel[store.items(domains.named_codes[domain])[1]]);
+    ASSERT_TRUE(integer_scalars.relationship[scalar].has_value());
+    EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[scalar]],
               lispb::LanguageKeyword::index_into);
-    EXPECT_EQ(
-        files_.text(
-            type_refs.name[semantic_relations.target[*integer_scalars.relationship[scalar_row]]]),
-        "EntityTable");
-    EXPECT_FALSE(semantic_relations.unit[*integer_scalars.relationship[scalar_row]].has_value());
+    EXPECT_EQ(files_.text(
+                  type_refs.name[semantic_relations.target[*integer_scalars.relationship[scalar]]]),
+              "EntityTable");
+    EXPECT_FALSE(semantic_relations.unit[*integer_scalars.relationship[scalar]].has_value());
     auto const& offset{schema_at(manifest, 0, 2)};
-    auto const offset_row{integer_scalars.index(offset)};
-    ASSERT_TRUE(integer_scalars.relationship[offset_row].has_value());
-    EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset_row]],
+    ASSERT_TRUE(integer_scalars.relationship[offset].has_value());
+    EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset]],
               lispb::LanguageKeyword::offset_into);
-    EXPECT_EQ(semantic_relations.unit[*integer_scalars.relationship[offset_row]],
+    EXPECT_EQ(semantic_relations.unit[*integer_scalars.relationship[offset]],
               lispb::LanguageKeyword::bytes);
 }
 
@@ -1114,11 +1083,10 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
 
     auto manifest{files_.load_ok()};
     auto const& schema{schema_at(manifest, 0)};
-    auto const schema_row{enums.index(schema)};
-    EXPECT_EQ(enums.bit_width[schema_row], 3);
-    EXPECT_EQ(enums.signedness[schema_row], schema::EnumSignedness::unsigned_);
+    EXPECT_EQ(enums.bit_width[schema], 3);
+    EXPECT_EQ(enums.signedness[schema], schema::EnumSignedness::unsigned_);
     EXPECT_TRUE(std::ranges::equal(
-        store.items(enums.helpers[schema_row]),
+        store.items(enums.helpers[schema]),
         std::array{lispb::LanguageKeyword::to_string, lispb::LanguageKeyword::traits}));
 }
 
@@ -1137,9 +1105,8 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
 
     auto manifest{files_.load_ok()};
     auto const& schema{schema_at(manifest, 0)};
-    auto const schema_row{enums.index(schema)};
-    EXPECT_EQ(enums.signedness[schema_row], schema::EnumSignedness::signed_);
-    EXPECT_FALSE(enums.bit_width[schema_row].has_value());
+    EXPECT_EQ(enums.signedness[schema], schema::EnumSignedness::signed_);
+    EXPECT_FALSE(enums.bit_width[schema].has_value());
 }
 
 TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
@@ -1223,7 +1190,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
 
 TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     auto& store{files_.store()};
-    auto& facade_methods{store.facade_methods};
+    auto& facade_methods{store.functions};
     auto& facades{store.facades};
     files_.write_root(R"(
 (schema facade
@@ -1246,19 +1213,18 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
 
     auto manifest{files_.load_ok()};
     auto const& facade{schema_at(manifest, 0)};
-    auto const facade_row{facades.index(facade)};
-    EXPECT_TRUE(facades.reference_target[facade_row]);
-    EXPECT_TRUE(facades.definitions_in_source[facade_row]);
-    EXPECT_EQ(facades.target_access[facade_row], lispb::LanguageKeyword::protected_);
-    EXPECT_EQ(facades.bind_access[facade_row], lispb::LanguageKeyword::protected_);
-    EXPECT_EQ(facades.method_access[facade_row], lispb::LanguageKeyword::private_);
-    auto const method_row{facade_methods.index(store.items(facades.methods[facade_row])[0])};
+    EXPECT_TRUE(facades.reference_target[facade]);
+    EXPECT_TRUE(facades.definitions_in_source[facade]);
+    EXPECT_EQ(facades.target_access[facade], lispb::LanguageKeyword::protected_);
+    EXPECT_EQ(facades.bind_access[facade], lispb::LanguageKeyword::protected_);
+    EXPECT_EQ(facades.method_access[facade], lispb::LanguageKeyword::private_);
+    auto const method_row{store.items(facades.methods[facade])[0]};
     EXPECT_EQ(files_.text(store.type_refs.suffix[facade_methods.return_type[method_row]]),
               " const&");
-    EXPECT_EQ(files_.text(facade_methods.target_name[method_row]), "get_value");
+    EXPECT_EQ(files_.text(*facade_methods.target_name[method_row]), "get_value");
     EXPECT_TRUE(facade_methods.is_const[method_row]);
     EXPECT_EQ(facade_methods.access[method_row], lispb::LanguageKeyword::protected_);
-    EXPECT_FALSE(facade_methods.access[store.items(facades.methods[facade_row])[1]]);
+    EXPECT_FALSE(facade_methods.access[store.items(facades.methods[facade])[1]]);
 }
 
 TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
@@ -1292,16 +1258,14 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
     auto manifest{files_.load_ok()};
     ASSERT_EQ(manifest.modules.size(), 2);
     auto const& soa{manifest.modules[0]};
-    auto const soa_row{normal_modules.index(soa)};
-    auto const module_row{module_settings_store.index(normal_modules.settings[soa_row])};
+    auto const module_row{normal_modules.settings[soa]};
     auto const prelude{store.items(module_settings_store.prelude_lines[module_row])};
     ASSERT_EQ(prelude.size(), 1);
     EXPECT_EQ(files_.text(prelude[0]),
               "class FForward;\r\n#define GENERATED_PATH \"C:\\\\generated\"");
     auto const& data{schema_at(manifest, 0)};
-    auto const data_row{soas.index(data)};
-    ASSERT_EQ(soas.functions[data_row].size(), 2);
-    auto const members{store.items(soas.functions[data_row])};
+    ASSERT_EQ(soas.functions[data].size(), 2);
+    auto const members{store.items(soas.functions[data])};
     auto const update_body{store.items(functions.body_lines[members[0]])};
     ASSERT_EQ(update_body.size(), 1);
     EXPECT_EQ(files_.text(update_body[0]), "if (dt <= 0.0f) {\n    return;\n}\n\nvalues[0] += dt;");
@@ -1310,9 +1274,8 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
     EXPECT_EQ(files_.text(reset_body[0]), "values[0] = 0;");
 
     auto const& facade{schema_at(manifest, 1)};
-    auto const facade_row{facades.index(facade)};
-    ASSERT_EQ(facades.validation_lines[facade_row].size(), 1);
-    EXPECT_EQ(files_.text(store.items(facades.validation_lines[facade_row])[0]),
+    ASSERT_EQ(facades.validation_lines[facade].size(), 1);
+    EXPECT_EQ(files_.text(store.items(facades.validation_lines[facade])[0]),
               "checkf(target != nullptr, TEXT(\"missing target\"));");
 }
 
@@ -1327,9 +1290,8 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
 )");
     auto manifest{files_.load_ok()};
     auto const& function{store.items(store.soas.functions[schema_at(manifest, 0)])[0]};
-    auto const function_row{functions.index(function)};
-    ASSERT_EQ(functions.body_lines[function_row].size(), 1);
-    EXPECT_EQ(files_.text(store.items(functions.body_lines[function_row])[0]), "");
+    ASSERT_EQ(functions.body_lines[function].size(), 1);
+    EXPECT_EQ(files_.text(store.items(functions.body_lines[function])[0]), "");
 
     files_.write_root(R"(
 (schema example
@@ -1372,18 +1334,15 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
 
     auto manifest{files_.load_ok()};
     auto const module{manifest.modules.back()};
-    auto const module_row{settings_modules.index(module)};
-    ASSERT_EQ(settings_modules.settings_list[module_row].size(), 1);
-    EXPECT_EQ(settings.device[store.items(settings_modules.settings_list[module_row])[0]],
+    ASSERT_EQ(settings_modules.settings_list[module].size(), 1);
+    EXPECT_EQ(settings.device[store.items(settings_modules.settings_list[module])[0]],
               lispb::LanguageKeyword::keyboard_mouse);
-    EXPECT_EQ(
-        setting_controls
-            .kind[settings.control[store.items(settings_modules.settings_list[module_row])[0]]],
-        lispb::LanguageKeyword::float_range);
-    EXPECT_EQ(
-        setting_controls
-            .step[settings.control[store.items(settings_modules.settings_list[module_row])[0]]],
-        0.5);
+    EXPECT_EQ(setting_controls
+                  .kind[settings.control[store.items(settings_modules.settings_list[module])[0]]],
+              lispb::LanguageKeyword::float_range);
+    EXPECT_EQ(setting_controls
+                  .step[settings.control[store.items(settings_modules.settings_list[module])[0]]],
+              0.5);
 }
 
 TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
@@ -1423,10 +1382,9 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
 )");
     auto manifest{files_.load_ok()};
     auto const& schema{schema_at(manifest, 0)};
-    auto const schema_row{soas.index(schema)};
-    ASSERT_EQ(soas.const_view_functions[schema_row].size(), 1U);
-    EXPECT_TRUE(store.functions.is_const[store.items(soas.const_view_functions[schema_row])[0]]);
-    ASSERT_EQ(soas.mutable_view_functions[schema_row].size(), 1U);
+    ASSERT_EQ(soas.const_view_functions[schema].size(), 1U);
+    EXPECT_TRUE(store.functions.is_const[store.items(soas.const_view_functions[schema])[0]]);
+    ASSERT_EQ(soas.mutable_view_functions[schema].size(), 1U);
     auto const generated{render_ok(files_.ctx, manifest)};
     auto const& output{generated.front().content};
     expect_contains_all(output, {"struct API Rows", "soa::Owner<"});

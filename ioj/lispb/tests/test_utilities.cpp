@@ -34,7 +34,7 @@ namespace lispb::cpp {
 auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefId {
     auto& types{ctx.declarations.type_refs};
     auto const type{types.append()};
-    types.name[types.index(type)] = ctx.strings.intern(spelling);
+    types.name[type] = ctx.strings.intern(spelling);
     if (auto logical{recognize_reference(ctx.strings, types.name[type])}) {
         types.logical_names.emplace(type, *logical);
     }

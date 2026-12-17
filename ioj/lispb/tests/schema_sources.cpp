@@ -51,13 +51,7 @@ auto load_type_registry(lispb::TestContext& compiler, std::filesystem::path cons
         compiler.diagnostics, sources, tokens, forms, evaluator, compiler.declarations};
     for (std::uint32_t index{}; index < roots.count; ++index) {
         auto form{forms.items(roots)[index]};
-        auto analyze_type_definition_result{schema.analyze_type_definition(form, result.types)};
-        RETURN_IF_ERROR(analyze_type_definition_result);
-        auto [name, type]{(*analyze_type_definition_result)};
-        if (!result.types.bind(name, type)) {
-            return err<Result>(compiler.diagnostics.add<DiagnosticKind::duplicate_registry_type>(
-                forms.token_span(tokens, form)));
-        }
+        RETURN_IF_ERROR(schema.register_type(form, result.types));
     }
     return ok<Result>(result);
 }
@@ -124,22 +118,9 @@ auto load_sources(lispb::TestContext& compiler,
 namespace lispb {
 auto resolve_test_project(TestContext& ctx, Project const& project, ProjectModuleId target)
     -> ErrorOr<schema::TypeGraph> {
-    using Result = ErrorOr<schema::TypeGraph>;
-    auto& diagnostics{ctx.diagnostics};
-    auto files{load_files(project, target, ctx.sources, diagnostics)};
-    RETURN_IF_ERROR(files);
-    RETURN_IF_ERROR(scan(ctx.sources, ctx.tokens, *files, diagnostics));
-    RETURN_IF_ERROR(parse(ctx.sources, ctx.tokens, ctx.forms, *files, diagnostics));
-    Evaluator evaluator;
-    EntryEvaluator evaluation{project, ctx.sources, ctx.tokens, ctx.forms, evaluator, diagnostics};
-    auto selected{evaluation.evaluate(*files, target)};
-    RETURN_IF_ERROR(selected);
     Manifest manifest{
         manifest_schema_version, TypeRegistry{ctx.registered_types}, ctx.declarations, {}};
-    EntryAnalysis analysis{
-        {diagnostics, ctx.sources, ctx.tokens, ctx.forms, evaluator, ctx.declarations}, manifest};
-    RETURN_IF_ERROR(analysis.register_types(selected->registry));
-    RETURN_IF_ERROR(analysis.analyze_declarations(*selected));
-    return resolve_types(manifest, diagnostics);
+    return analyze_entry(
+        project, target, ctx.sources, ctx.tokens, ctx.forms, manifest, ctx.diagnostics);
 }
 }

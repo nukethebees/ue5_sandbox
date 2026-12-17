@@ -16,7 +16,6 @@
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -208,10 +207,9 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
                 {
                     auto const soa{first_item(declarations, normal_modules.declarations[module])};
 
-                    auto const soa_row{soas.index(soa)};
-                    auto& functions{receiver == 1   ? soas.functions[soa_row]
-                                    : receiver == 2 ? soas.const_view_functions[soa_row]
-                                                    : soas.mutable_view_functions[soa_row]};
+                    auto& functions{receiver == 1   ? soas.functions[soa]
+                                    : receiver == 2 ? soas.const_view_functions[soa]
+                                                    : soas.mutable_view_functions[soa]};
                     functions = declarations.range<FunctionSchemaId>({function});
                 }
             }
@@ -229,54 +227,49 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
     };
     check(make_function(), "");
     auto function{make_function()};
-    functions_schemas.body_lines[functions_schemas.index(function)] = {};
+    functions_schemas.body_lines[function] = {};
     check(function, "constexpr function requires a generated header body");
     function = make_function();
-    functions_schemas.definition_in_source[functions_schemas.index(function)] = true;
+    functions_schemas.definition_in_source[function] = true;
     check(function, "constexpr function requires a generated header body");
     function = make_function();
-    functions_schemas.return_type[functions_schemas.index(function)] =
-        make_test_type_ref(ctx, "void");
-    functions_schemas.body_lines[functions_schemas.index(function)] =
+    functions_schemas.return_type[function] = make_test_type_ref(ctx, "void");
+    functions_schemas.body_lines[function] =
         declarations.range<lispb::StringId>({strings.intern("return;")});
     check(function, "nodiscard function must not return void");
-    functions_schemas.return_type[functions_schemas.index(function)] =
-        make_test_type_ref(ctx, "auto");
-    functions_schemas.trailing_return_type[functions_schemas.index(function)] =
-        make_test_type_ref(ctx, "void");
+    functions_schemas.return_type[function] = make_test_type_ref(ctx, "auto");
+    functions_schemas.trailing_return_type[function] = make_test_type_ref(ctx, "void");
     check(function, "nodiscard function must not return void");
     function = make_function();
-    functions_schemas.is_static[functions_schemas.index(function)] = true;
+    functions_schemas.is_static[function] = true;
     check(function, "must not be both static and const");
     function = make_function();
-    functions_schemas.is_constexpr[functions_schemas.index(function)] = false;
-    functions_schemas.is_inline[functions_schemas.index(function)] = true;
-    functions_schemas.definition_in_source[functions_schemas.index(function)] = true;
+    functions_schemas.is_constexpr[function] = false;
+    functions_schemas.is_inline[function] = true;
+    functions_schemas.definition_in_source[function] = true;
     check(function, "must not be both inline and defined in the source");
-    functions_schemas.is_inline[functions_schemas.index(function)] = false;
-    functions_schemas.template_parameters[functions_schemas.index(function)] =
-        strings.intern("typename T");
+    functions_schemas.is_inline[function] = false;
+    functions_schemas.template_parameters[function] = strings.intern("typename T");
     check(function, "function templates must be defined in the header");
 
     function = make_function();
-    functions_schemas.return_type[functions_schemas.index(function)] =
+    functions_schemas.return_type[function] =
         append_test_row(type_refs, [&](auto const new_type_refs) {
             type_refs.name[new_type_refs] = strings.intern("void");
             type_refs.suffix[new_type_refs] = strings.intern("*");
         });
-    functions_schemas.body_lines[functions_schemas.index(function)] =
+    functions_schemas.body_lines[function] =
         declarations.range<lispb::StringId>({strings.intern("return nullptr;")});
     check(function, "");
-    functions_schemas.return_type[functions_schemas.index(function)] =
-        make_test_type_ref(ctx, "auto");
-    functions_schemas.trailing_return_type[functions_schemas.index(function)] =
+    functions_schemas.return_type[function] = make_test_type_ref(ctx, "auto");
+    functions_schemas.trailing_return_type[function] =
         append_test_row(type_refs, [&](auto const new_type_refs) {
             type_refs.name[new_type_refs] = strings.intern("void");
             type_refs.suffix[new_type_refs] = strings.intern("*");
         });
     check(function, "");
-    functions_schemas.is_constexpr[functions_schemas.index(function)] = false;
-    functions_schemas.body_lines[functions_schemas.index(function)] = {};
+    functions_schemas.is_constexpr[function] = false;
+    functions_schemas.body_lines[function] = {};
     check(function, "");
 }
 
@@ -306,14 +299,12 @@ auto normal_module(TestContext& ctx,
     auto& modules{ctx.declarations.normal_modules};
     auto& settings{ctx.declarations.module_settings_store};
     auto const module{modules.append()};
-    auto const module_row{modules.index(module)};
     auto const config{settings.append()};
-    auto const settings_row{settings.index(config)};
-    settings.name[settings_row] = strings.intern("mixed");
-    settings.header[settings_row] = strings.intern("Mixed.h");
-    settings.source[settings_row] = source ? std::optional{strings.intern(*source)} : std::nullopt;
-    modules.settings[module_row] = config;
-    modules.declarations[module_row] = ctx.declarations.range(declarations);
+    settings.name[config] = strings.intern("mixed");
+    settings.header[config] = strings.intern("Mixed.h");
+    settings.source[config] = source ? std::optional{strings.intern(*source)} : std::nullopt;
+    modules.settings[module] = config;
+    modules.declarations[module] = ctx.declarations.range(declarations);
     return module;
 }
 
@@ -705,7 +696,7 @@ TEST(Validation, ValidatesEnumModuleConfiguration) {
     auto& module_settings_store{declarations.module_settings_store};
     auto& strings{ctx.strings};
     auto module{valid_enum_module(ctx)};
-    auto settings_row{module_settings_store.index(normal_modules.settings[module])};
+    auto settings_row{normal_modules.settings[module]};
     module_settings_store.namespace_name[settings_row] = strings.intern("project");
     EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
     module_settings_store.namespace_name[settings_row] = strings.intern("project::");
@@ -947,7 +938,7 @@ TEST(Validation, RejectsEmptyModuleOutputs) {
     auto& normal_modules{declarations.normal_modules};
     auto& settings{declarations.module_settings_store};
     auto const module{valid_soa_module(ctx)};
-    auto const row{settings.index(normal_modules.settings[module])};
+    auto const row{normal_modules.settings[module]};
     settings.header[row] = {};
 
     expect_invalid_module(ctx, module);
@@ -958,7 +949,7 @@ TEST(Validation, RejectsEmptyNamespace) {
     auto& declarations{ctx.declarations};
     auto& settings{declarations.module_settings_store};
     auto const module{valid_soa_module(ctx)};
-    auto const row{settings.index(declarations.normal_modules.settings[module])};
+    auto const row{declarations.normal_modules.settings[module]};
     settings.namespace_name[row] = ctx.strings.intern("");
 
     expect_invalid_module(ctx, module);
@@ -972,7 +963,7 @@ TEST(Validation, RejectsDuplicateModuleNames) {
     auto& strings{ctx.strings};
     auto const first{valid_soa_module(ctx)};
     auto const second{valid_soa_module(ctx)};
-    auto const row{settings.index(normal_modules.settings[second])};
+    auto const row{normal_modules.settings[second]};
     settings.header[row] = strings.intern("Other.h");
     settings.source[row] = strings.intern("Other.cpp");
     lispb::Manifest const manifest{
@@ -1321,13 +1312,13 @@ TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
     TestContext ctx;
     auto& declarations{ctx.declarations};
     auto& normal_modules{declarations.normal_modules};
-    auto& facade_methods{declarations.facade_methods};
+    auto& facade_methods{declarations.functions};
 
     auto& parameters_schemas{declarations.parameters};
     auto& strings{ctx.strings};
     auto module{valid_facade_module(ctx)};
     declarations.facades.methods[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::FacadeMethodId>(
+        declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(facade_methods, [&](auto const new_facade_methods) {
                 facade_methods.name[new_facade_methods] = strings.intern("bind");
                 facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "void");
@@ -1354,28 +1345,23 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
       (facade FFacade :target FTarget :friend-kind union (method reset void))))"));
 
     module = valid_facade_module(ctx);
-    facades.friends[first_item(
-        declarations, normal_modules_schemas.declarations[normal_modules_schemas.index(module)])] =
+    facades.friends[first_item(declarations, normal_modules_schemas.declarations[module])] =
         declarations.range<lispb::StringId>({strings.intern("class")});
 
     expect_invalid_module(ctx, module);
 
     module = valid_facade_module(ctx);
-    facades.target_member_name[first_item(
-        declarations, normal_modules_schemas.declarations[normal_modules_schemas.index(module)])] =
+    facades
+        .target_member_name[first_item(declarations, normal_modules_schemas.declarations[module])] =
         strings.intern("bind");
 
     expect_invalid_module(ctx, module);
 
     module = valid_facade_module(ctx);
-    declarations.facade_methods.name[first_item(
+    declarations.functions.name[first_item(
         declarations,
-        facades.methods[first_item(
-            declarations,
-            normal_modules_schemas.declarations[normal_modules_schemas.index(module)])])] =
-        facades.target_member_name[declarations
-                                       .items(normal_modules_schemas.declarations
-                                                  [declarations.normal_modules.index(module)])
+        facades.methods[first_item(declarations, normal_modules_schemas.declarations[module])])] =
+        facades.target_member_name[declarations.items(normal_modules_schemas.declarations[module])
                                        .front()];
 
     expect_invalid_module(ctx, module);
@@ -1502,13 +1488,13 @@ TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
     auto& declarations{ctx.declarations};
     auto& facades{declarations.facades};
 
-    auto& facade_methods{declarations.facade_methods};
+    auto& facade_methods{declarations.functions};
     auto& strings{ctx.strings};
     auto facade = append_test_row(facades, [&](auto const new_facades) {
         facades.name[new_facades] = strings.intern("InlineFacade");
         facades.target_type[new_facades] = make_test_type_ref(ctx, "int32");
         facades.target_member_name[new_facades] = strings.intern("target");
-        facades.methods[new_facades] = declarations.range<lispb::FacadeMethodId>(
+        facades.methods[new_facades] = declarations.range<lispb::FunctionSchemaId>(
             {append_test_row(facade_methods, [&](auto const new_facade_methods) {
                 facade_methods.name[new_facade_methods] = strings.intern("reset");
                 facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "void");

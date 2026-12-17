@@ -451,10 +451,7 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
                     .value()};
 
     Evaluator evaluator;
-    auto const minimum{
-        fields
-            .required(fixture.diagnostics, fixture.tokens, fixture.forms, LanguageKeyword::minimum)
-            .value()};
+    auto const minimum{fields.required(fixture.diagnostics, LanguageKeyword::minimum).value()};
     EXPECT_EQ(evaluator
                   .bounded_integer(fixture.diagnostics,
                                    fixture.sources,
@@ -464,9 +461,9 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
                                    "minimum")
                   .value(),
               2);
-    EXPECT_EQ(fields.optional(fixture.tokens, fixture.forms, lispb::LanguageKeyword::maximum),
+    EXPECT_EQ(fields.optional(lispb::LanguageKeyword::maximum),
               std::optional{fixture.forms.child(form, 4)});
-    EXPECT_FALSE(fields.optional(fixture.tokens, fixture.forms, lispb::LanguageKeyword::step));
+    EXPECT_FALSE(fields.optional(lispb::LanguageKeyword::step));
 }
 
 struct PropertyDiagnosticCase {
@@ -494,8 +491,7 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
         if (!fields) {
             return fields.error();
         }
-        auto minimum{fields->required(
-            fixture.diagnostics, fixture.tokens, fixture.forms, LanguageKeyword::minimum)};
+        auto minimum{fields->required(fixture.diagnostics, LanguageKeyword::minimum)};
         if (!minimum) {
             return minimum.error();
         }
