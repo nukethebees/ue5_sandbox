@@ -53,7 +53,17 @@ TEST(Diagnostics, PropagatesOneEvaluationAcrossBothResultKinds) {
         return std::make_unique<int>(1);
     };
     EXPECT_EQ(value(owned), 42);
-    EXPECT_EQ(calls, 5);
+    std::unique_ptr<int> target;
+    auto assign = [&](auto read) -> DiagnosticId {
+        using Result = DiagnosticId;
+        ASSIGN_OR_RETURN(target, read());
+        return {};
+    };
+    EXPECT_EQ(assign(owned), DiagnosticId{});
+    ASSERT_TRUE(target);
+    EXPECT_EQ(assign(failed_value), failure.get());
+    EXPECT_EQ(*target, 1);
+    EXPECT_EQ(calls, 7);
     EXPECT_EQ(diagnostics.size(), 1u);
 }
 

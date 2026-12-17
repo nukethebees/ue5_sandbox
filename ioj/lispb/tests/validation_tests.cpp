@@ -113,8 +113,7 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
                 R"((schema widths :header "Widths.h" (enum Choice :bit-width {} (value First) (projections (cpp)))))",
                 width))};
         ASSERT_FALSE(parsed);
-        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()),
-                  DiagnosticKind::enum_bit_width_must_be_between_1_and_64_bits);
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::must_be_in_the_range_got);
     }
     for (auto width : {1, 64}) {
         TestContext ctx;
@@ -126,8 +125,8 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
         auto const& store{ctx.declarations};
         auto const scalar{
             store.items(store.normal_modules.declarations[manifest.modules.front()]).front()};
-        ASSERT_TRUE(store.integer_scalars.bit_width[scalar]);
-        EXPECT_EQ(store.integer_scalars.bit_width[scalar]->get(), width);
+        EXPECT_EQ(store.integer_domains.bit_width[store.integer_scalars.domain[scalar]].get(),
+                  width);
     }
 }
 
@@ -341,16 +340,6 @@ auto enum_module_with_helpers(TestContext& ctx) -> ModuleHandle {
         .modules.front();
 }
 
-auto valid_integer_scalar_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_ok(ctx, R"(
-(schema scalars :header "Scalars.h"
-  (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
-    (code Unknown :value 0)
-    (code Invalid :value 15 :sentinel true)))
-)")
-        .modules.front();
-}
-
 TEST(Validation, RejectsInvalidEnumDefinitions) {
     TestContext ctx;
     auto& declarations{ctx.declarations};
@@ -492,58 +481,28 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                          });
 
 TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& integer_scalars{declarations.integer_scalars};
-    auto& packed_named_codes{declarations.packed_named_codes};
-    auto& strings{ctx.strings};
-    auto module{valid_integer_scalar_module(ctx)};
-    integer_scalars.bit_width[first_item(declarations, normal_modules.declarations[module])] =
-        BitWidth::make(3);
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_integer_scalar_module(ctx);
-    integer_scalars.minimum_value[first_item(declarations, normal_modules.declarations[module])] =
-        -1;
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_integer_scalar_module(ctx);
-    packed_named_codes.value[declarations.items(integer_scalars.named_codes[first_item(
-        declarations, normal_modules.declarations[module])])[1]] = 10;
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_integer_scalar_module(ctx);
-    packed_named_codes.value[declarations.items(integer_scalars.named_codes[first_item(
-        declarations, normal_modules.declarations[module])])[0]] = 11;
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_integer_scalar_module(ctx);
-    packed_named_codes.name[declarations.items(integer_scalars.named_codes[first_item(
-        declarations, normal_modules.declarations[module])])[1]] = strings.intern("Unknown");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_integer_scalar_module(ctx);
-    packed_named_codes.value[declarations.items(integer_scalars.named_codes[first_item(
-        declarations, normal_modules.declarations[module])])[1]] = 0;
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_integer_scalar_module(ctx);
-    declarations.module_settings_store.source[normal_modules.settings[module]] =
-        strings.intern("Scalars.cpp");
-
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    module = valid_integer_scalar_module(ctx);
-    auto const lowered{lower_ok(ctx, manifest_with(ctx, module))};
-    EXPECT_TRUE(lowered.empty());
-    EXPECT_TRUE(render_modules(ctx.diagnostics, ctx.ir, lowered).value().empty());
+    using K = DiagnosticKind;
+    struct Case {
+        std::string_view body;
+        K kind;
+    };
+    for (auto test :
+         {Case{":minimum 0 :maximum 7 :bit-width 3 (code Invalid :value 8 :sentinel true)",
+               K::bit_width_is_smaller_than_the_required_bits},
+          Case{":minimum -1 :maximum 10", K::unsigned_domain_contains_a_negative_value},
+          Case{":bit-width 4 (code Invalid :value 10 :sentinel true)",
+               K::sentinel_must_be_outside_the_live_range},
+          Case{":minimum 0 :maximum 10 (code Unknown :value 11)",
+               K::non_sentinel_must_be_inside_the_live_range},
+          Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::has_duplicate_code},
+          Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::has_duplicate_code_value}}) {
+        TestContext ctx;
+        auto parsed{parse_test_manifest(
+            ctx,
+            std::format("(schema scalars (integer-scalar Index :signed false {}))", test.body))};
+        ASSERT_FALSE(parsed) << test.body;
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), test.kind) << test.body;
+    }
 }
 
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
@@ -580,112 +539,48 @@ TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
               0U);
 }
 
-TEST(Validation, ValidatesMemberRelationshipUnits) {
+TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
+    using K = DiagnosticKind;
     struct Case {
-        lispb::LanguageKeyword kind;
-        std::optional<lispb::LanguageKeyword> unit;
-        char const* diagnostic;
+        std::string_view relation;
+        K expected;
     };
-    for (auto const soa : {false, true}) {
-        for (auto const test :
-             {Case{lispb::LanguageKeyword::references, std::nullopt, ""},
-              Case{lispb::LanguageKeyword::offset_into, std::nullopt, "requires an explicit unit"},
-              Case{lispb::LanguageKeyword::references,
-                   lispb::LanguageKeyword::elements,
-                   "unit is only valid for 'offset_into'"},
-              Case{lispb::LanguageKeyword::offset_into, lispb::LanguageKeyword::bytes, ""}}) {
-            SCOPED_TRACE(soa);
-            SCOPED_TRACE(test.diagnostic);
+    for (auto test :
+         {Case{"references Target", K::success},
+          Case{"offset_into Target", K::offset_into_requires_an_explicit_unit},
+          Case{"references Target :unit elements", K::unit_is_only_valid_for_offset_into},
+          Case{"offset_into Target :unit bytes", K::success}}) {
+        for (auto owner : {"(table User (column value std::uint32_t {}))",
+                           "(record User (member value std::uint32_t {}) (projections (cpp)))",
+                           "(integer-scalar User :signed false :bit-width 8 {})"}) {
             TestContext ctx;
-            auto manifest{parse_ok(ctx,
-                                   soa ? R"(
-              (schema values :header "Values.h"
-                (table Target (column values std::uint32_t))
-                (table User (column values std::uint32_t)))
-            )"
-                                       : R"(
-              (schema values :header "Values.h"
-                (record Target (member value std::uint32_t) (projections (cpp)))
-                (record User (member value std::uint32_t) (projections (cpp))))
-            )")};
-            auto& declarations{ctx.declarations};
-            auto const module{manifest.modules.front()};
-            auto const owner{
-                declarations.items(declarations.normal_modules.declarations[module])[1]};
-            auto const relation{declarations.semantic_relations.append()};
-            declarations.semantic_relations.kind[relation] = test.kind;
-            declarations.semantic_relations.unit[relation] = test.unit;
-            declarations.semantic_relations.target[relation] = make_test_type_ref(ctx, "Target");
-            if (soa) {
-                auto const member{first_item(declarations, declarations.soas.members[owner])};
-                declarations.soa_members.relationship[member] = relation;
+            auto relation{std::format("(relation {})", test.relation)};
+            auto const source{std::format(
+                R"((schema values :header "Values.h" (record Target (member value std::uint32_t) (projections (cpp))) {}))",
+                std::vformat(owner, std::make_format_args(relation)))};
+            SCOPED_TRACE(source);
+            auto manifest{parse_test_manifest(ctx, source)};
+            if (test.expected == K::success) {
+                ASSERT_TRUE(manifest);
+                EXPECT_TRUE(lower_test_manifest(ctx, *manifest));
             } else {
-                auto const member{first_item(declarations, declarations.records.members[owner])};
-                declarations.child_occurrences.relationship[member] = relation;
-            }
-            if (std::string_view{test.diagnostic}.empty()) {
-                EXPECT_TRUE(lower_test_manifest(ctx, manifest));
-            } else {
-                expect_invalid_module(ctx, module, test.diagnostic);
+                ASSERT_FALSE(manifest);
+                EXPECT_EQ(ctx.diagnostics.kind(manifest.error()), test.expected);
             }
         }
     }
-}
-
-TEST(Validation, RequiresUnsignedIndexCountAndOffsetIntegerScalars) {
-    struct Case {
-        lispb::LanguageKeyword kind;
-        bool signedness;
-        std::optional<lispb::LanguageKeyword> unit;
-        char const* diagnostic;
-    };
-    for (auto const test :
-         {Case{lispb::LanguageKeyword::index_into,
-               true,
-               std::nullopt,
-               "requires an unsigned integer scalar"},
-          Case{lispb::LanguageKeyword::count_of,
-               true,
-               std::nullopt,
-               "requires an unsigned integer scalar"},
-          Case{lispb::LanguageKeyword::offset_into,
-               true,
-               lispb::LanguageKeyword::bytes,
-               "requires an unsigned integer scalar"},
-          Case{lispb::LanguageKeyword::references, false, std::nullopt, ""},
-          Case{lispb::LanguageKeyword::offset_into,
-               false,
-               std::nullopt,
-               "requires an explicit unit"},
-          Case{lispb::LanguageKeyword::index_into,
-               false,
-               lispb::LanguageKeyword::elements,
-               "unit is only valid for 'offset_into'"},
-          Case{lispb::LanguageKeyword::offset_into, false, lispb::LanguageKeyword::bytes, ""}}) {
-        SCOPED_TRACE(test.diagnostic);
+    for (auto relation :
+         {"index_into Target", "count_of Target", "offset_into Target :unit bytes"}) {
         TestContext ctx;
-        auto const module{valid_integer_scalar_module(ctx)};
-        auto& declarations{ctx.declarations};
-        auto& scalars{declarations.integer_scalars};
-        auto const scalar{
-            first_item(declarations, declarations.normal_modules.declarations[module])};
-        if (test.signedness) {
-            scalars.signedness[scalar] = true;
-            scalars.minimum_value[scalar] = -10;
-            scalars.maximum_value[scalar] = 10;
-            scalars.named_codes[scalar] = {};
-        }
-        auto const relation{declarations.semantic_relations.append()};
-        declarations.semantic_relations.kind[relation] = test.kind;
-        declarations.semantic_relations.unit[relation] = test.unit;
-        declarations.semantic_relations.target[relation] =
-            make_test_type_ref(ctx, "@scalars/DamageReason");
-        scalars.relationship[scalar] = relation;
-        if (std::string_view{test.diagnostic}.empty()) {
-            EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-        } else {
-            expect_invalid_module(ctx, module, test.diagnostic);
-        }
+        auto manifest{
+            parse_ok(ctx,
+                     std::format("(schema values (integer-scalar Target :bit-width 8) "
+                                 "(integer-scalar User :signed true :bit-width 8 (relation {})))",
+                                 relation))};
+        auto graph{schema::resolve_type_graph(ctx.diagnostics, manifest)};
+        ASSERT_FALSE(graph);
+        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
+                  K::relationship_s_requires_an_unsigned_integer_scalar);
     }
 }
 

@@ -85,7 +85,7 @@ INSTANTIATE_TEST_SUITE_P(
     testing::Values(
         "(value One :groups A)",
         "(value One :groups (A A))",
-        "(value One :groups (bad-name))",
+        "(value One :groups (bad.name))",
         "(value One :value 0 :groups (A)) (value Two :value 0)",
         ":enum-array true (value One :value 2 :groups (A))",
         ":contiguous-groups A (value One :groups (A))",

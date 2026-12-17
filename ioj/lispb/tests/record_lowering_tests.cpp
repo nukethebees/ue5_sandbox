@@ -195,15 +195,15 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
       (schema records :header "Records.h"
-        (packed-record Flags (member active bool) (projections (cpp)))
+        (packed-record Flags (member Is-Active bool) (projections (cpp)))
         (record Config
           (member flags @Flags :inline-members true :default #cpp{}cpp#)
           (member count int :default 5)
           (member limit int :default 10)
-          (constructor limit active)
+          (constructor limit Is_Active)
           (projections (cpp) (s7 :tag "config")))))")};
     auto const output{scheme_constructors(ctx.diagnostics, resolve_ok(ctx, manifest)).value()};
-    EXPECT_TRUE(output.contains("#(:active :count :limit) #f (vector #f (lambda () 5) #f)"));
+    EXPECT_TRUE(output.contains("#(:Is-Active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 
 TEST(RecordLowering, GeneratesSettingsMemberNames) {
@@ -258,7 +258,9 @@ TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
 INSTANTIATE_TEST_SUITE_P(
     RecordLowering,
     InvalidRecordReader,
-    testing::Values("(record Config (projections (cpp) (s7)))",
+    testing::Values("(record Config (member Max-Speed int) (member Max_Speed int) (projections "
+                    "(cpp) (s7 :tag config)))",
+                    "(record Config (projections (cpp) (s7)))",
                     "(record Config (projections (s7 :tag a) (cpp) (s7 :tag b)))",
                     "(enum Key (value A) (projections (cpp) (s7 :tag key)))",
                     "(record Config :generate-s7-reader true :s7-tag legacy (projections (cpp)))",
