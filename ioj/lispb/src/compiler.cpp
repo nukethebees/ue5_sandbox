@@ -338,48 +338,44 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
     return ioj::ok<Result>(std::move(result));
 }
 auto EntryAnalysis::register_types(std::span<BindingId const> registry) -> DiagnosticId {
-    SchemaAnalyzer schemas;
     for (auto binding : registry) {
-        auto const form{evaluator.binding(binding).form};
-        auto analyze_type_definition_result{schemas.analyze_type_definition(
-            diagnostics, sources, tokens, forms, evaluator, form, manifest.types)};
+        auto const form{schemas.evaluator.binding(binding).form};
+        auto analyze_type_definition_result{schemas.analyze_type_definition(form, manifest.types)};
         if (!analyze_type_definition_result) {
             return analyze_type_definition_result.error();
         }
         auto [name, type]{*analyze_type_definition_result};
         if (!manifest.types.bind(name, type)) {
-            return diagnostics.add<DiagnosticKind::duplicate_registry_type>(
-                forms.token_span(tokens, form));
+            return schemas.diagnostics.add<DiagnosticKind::duplicate_registry_type>(
+                schemas.forms.token_span(schemas.tokens, form));
         }
     }
     return {};
 }
 auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> DiagnosticId {
-    SchemaAnalyzer schemas;
     for (auto const binding : selected.declarations) {
-        auto const form{evaluator.binding(binding).form};
-        auto head{forms.head(sources.strings(), tokens, form)};
-        if (forms.head_keyword(tokens, form) == LanguageKeyword::type) {
+        auto const form{schemas.evaluator.binding(binding).form};
+        auto head{schemas.forms.head(schemas.sources.strings(), schemas.tokens, form)};
+        if (schemas.forms.head_keyword(schemas.tokens, form) == LanguageKeyword::type) {
             if (!std::ranges::contains(selected.registry, binding)) {
-                auto analyze_type_definition_result{schemas.analyze_type_definition(
-                    diagnostics, sources, tokens, forms, evaluator, form, manifest.types)};
+                auto analyze_type_definition_result{
+                    schemas.analyze_type_definition(form, manifest.types)};
                 if (!analyze_type_definition_result) {
                     return analyze_type_definition_result.error();
                 }
             }
             continue;
         }
-        auto const kind{forms.head_keyword(tokens, form)};
+        auto const kind{schemas.forms.head_keyword(schemas.tokens, form)};
         if (!kind) {
-            return diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
-                forms.token_span(tokens, form), head);
+            return schemas.diagnostics.add<DiagnosticKind::unknown_top_level_lispb_declaration>(
+                schemas.forms.token_span(schemas.tokens, form), head);
         }
         if (*kind != LanguageKeyword::schema_module && *kind != LanguageKeyword::settings_module) {
-            return diagnostics.add<DiagnosticKind::expected_a_top_level_declaration>(
-                forms.token_span(tokens, form));
+            return schemas.diagnostics.add<DiagnosticKind::expected_a_top_level_declaration>(
+                schemas.forms.token_span(schemas.tokens, form));
         }
-        auto analyze_module_result{schemas.analyze_module(
-            diagnostics, sources, tokens, forms, evaluator, manifest.declarations, form)};
+        auto analyze_module_result{schemas.analyze_module(form)};
         if (!analyze_module_result) {
             return analyze_module_result.error();
         }
@@ -472,7 +468,8 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     cpp::CppTypes cpp_types{strings_};
     RegisteredTypes registered{cpp_types, declarations};
     Manifest manifest{manifest_schema_version, TypeRegistry{registered}, declarations, {}};
-    EntryAnalysis analysis{sources_, tokens, forms, evaluator, diagnostics_, manifest};
+    EntryAnalysis analysis{{diagnostics_, sources_, tokens, forms, evaluator, declarations},
+                           manifest};
     if (auto error{analysis.register_types(selected->registry)}; error.value) {
         return ioj::err<Result>(FailureId::make(error));
     }

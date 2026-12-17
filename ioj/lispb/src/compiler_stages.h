@@ -1,4 +1,6 @@
 #pragma once
+#include "schema_analysis.h"
+
 #include <lispb/error_or.h>
 #include <lispb/project_module_id.h>
 #include <lispb/schema/type_graph.h>
@@ -45,11 +47,7 @@ struct EntryEvaluator {
         -> ErrorOr<EntryForms>;
 };
 struct EntryAnalysis {
-    Sources& sources;
-    Tokens& tokens;
-    Forms& forms;
-    Evaluator& evaluator;
-    Diagnostics& diagnostics;
+    SchemaAnalyzer schemas;
     Manifest& manifest;
     auto register_types(std::span<BindingId const> registry) -> DiagnosticId;
     auto analyze_declarations(EntryForms const& selected) -> DiagnosticId;
