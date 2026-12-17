@@ -80,8 +80,7 @@ auto Fields::make(Diagnostics& diagnostics,
         }
     }
 
-    for (auto const id : fields.declarations_) {
-        auto const declaration{id};
+    for (auto const declaration : fields.declarations_) {
         if (!forms.is_list(tokens, declaration) &&
             tokens.reference_name(forms.token(declaration))) {
             continue;
@@ -115,7 +114,6 @@ auto Fields::optional(Tokens const& tokens, Forms const& forms, LanguageKeyword 
 }
 
 auto Fields::required(Diagnostics& diagnostics,
-
                       Tokens const& tokens,
                       Forms const& forms,
                       LanguageKeyword const name) const -> ErrorOr<FormId> {
@@ -125,34 +123,6 @@ auto Fields::required(Diagnostics& diagnostics,
     if (!value.has_value()) {
         return err<Result>(diagnostics.add<DiagnosticKind::missing_required_property>(
             forms.token_span(tokens, form_), name));
-    }
-    for (auto const index : fields.property_indices_) {
-        auto const property{forms.child(form, index)};
-        auto const keyword{tokens.keyword(forms.token(property))};
-        if (!keyword || !properties || !properties(*keyword)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
-                forms.token_span(tokens, property),
-                tokens.text(sources.strings(), forms.token(property))));
-        }
-    }
-
-    for (auto const id : fields.declarations_) {
-        auto const declaration{id};
-        if (!forms.is_list(tokens, declaration) &&
-            tokens.reference_name(forms.token(declaration))) {
-            continue;
-        }
-        auto const head{forms.head(sources.strings(), tokens, declaration)};
-        if (head.empty()) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::nested_declaration_must_begin_with_a_symbol>(
-                    forms.token_span(tokens, declaration)));
-        }
-        auto const keyword{forms.head_keyword(tokens, declaration)};
-        if (!keyword || !declarations || !declarations(*keyword)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::unexpected_nested_declaration>(
-                forms.token_span(tokens, declaration), head));
-        }
     }
     return ok<Result>(*value);
 }

@@ -2,6 +2,7 @@
 
 #include <ioj/ascii.h>
 
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>

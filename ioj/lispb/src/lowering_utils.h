@@ -4,6 +4,7 @@
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/function_schemas.h>
@@ -25,7 +26,7 @@ auto enum_count_specialization(LoweringContext& ctx, CppTypeId enum_type, std::s
 auto enum_strings_specialization(LoweringContext& ctx,
                                  std::string_view qualified,
                                  std::string_view category,
-                                 std::span<std::string const> names) -> NodeId;
+                                 std::span<std::string const> names) -> ErrorOr<NodeId>;
 
 auto lower_schema_function(LoweringContext& ctx,
                            FunctionSchemaId schema,
