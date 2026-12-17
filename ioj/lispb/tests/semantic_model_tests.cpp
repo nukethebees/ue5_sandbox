@@ -85,7 +85,7 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
                      .enumerators.sentinel[graph.enum_domains().values(enums.domain[type])[0]]);
     EXPECT_TRUE(graph.declarations()
                     .enumerators.sentinel[graph.enum_domains().values(enums.domain[type])[1]]);
-    EXPECT_NE(graph.enum_domains().count_value[graph.enum_domains().index(enums.domain[type])],
+    EXPECT_NE(graph.enum_domains().count_value[enums.domain[type]],
               graph.enum_domains().values(enums.domain[type])[1]);
 }
 
