@@ -99,7 +99,7 @@ auto configuration(Diagnostics& diagnostics, Sources& sources) -> ErrorOr<Config
     auto fields{std::move(*make_result)};
 
     auto number = [&](LanguageKeyword name, unsigned& result) -> DiagnosticId {
-        if (auto const id{fields.optional(doc.tokens, doc.forms, name)}) {
+        if (auto const id{fields.optional(name)}) {
             auto const token{doc.forms.token(*id)};
             if (doc.tokens.kind(token) != TokenKind::integer) {
                 return diagnostics.add<DiagnosticKind::expected_a_positive_integer>(

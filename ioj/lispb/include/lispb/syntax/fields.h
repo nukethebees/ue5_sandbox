@@ -3,6 +3,7 @@
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/syntax/indices.h>
+#include <lispb/syntax/source_span.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -28,21 +29,16 @@ class Fields {
                      Predicate declarations = nullptr,
                      bool allow_references = false) -> ErrorOr<Fields>;
 
-    [[nodiscard]] auto positional(Forms const& forms, std::size_t index) const -> FormId;
-    [[nodiscard]] auto optional(Tokens const& tokens,
-                                Forms const& forms,
-                                LanguageKeyword name) const -> std::optional<FormId>;
-    [[nodiscard]] auto required(Diagnostics& diagnostics,
-                                Tokens const& tokens,
-                                Forms const& forms,
-                                LanguageKeyword name) const -> ErrorOr<FormId>;
-
-    [[nodiscard]] auto declarations() const -> std::span<FormId const>;
-
+    [[nodiscard]] auto positional(std::size_t index) const -> FormId { return positionals_[index]; }
+    [[nodiscard]] auto optional(LanguageKeyword name) const -> std::optional<FormId>;
+    [[nodiscard]] auto required(Diagnostics& diagnostics, LanguageKeyword name) const
+        -> ErrorOr<FormId>;
+    [[nodiscard]] auto declarations() const -> std::span<FormId const> { return declarations_; }
   private:
     Fields() = default;
-    FormId form_;
-    std::vector<std::uint32_t> property_indices_;
+    SourceSpan span_;
+    std::vector<FormId> positionals_;
+    std::vector<std::optional<FormId>> properties_;
     std::vector<FormId> declarations_;
 };
 

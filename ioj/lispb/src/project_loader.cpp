@@ -107,7 +107,7 @@ auto analyze_project(Diagnostics& diagnostics,
     RETURN_IF_ERROR(project_fields_result);
     auto const project_fields{std::move(*project_fields_result)};
 
-    auto version_result{project_fields.required(diagnostics, tokens, forms, P::language_version)};
+    auto version_result{project_fields.required(diagnostics, P::language_version)};
     RETURN_IF_ERROR(version_result);
     auto const version{*version_result};
     auto integer_result{
@@ -120,7 +120,7 @@ auto analyze_project(Diagnostics& diagnostics,
     }
 
     Project project{sources.strings()};
-    auto required_result{project_fields.required(diagnostics, tokens, forms, P::project_root)};
+    auto required_result{project_fields.required(diagnostics, P::project_root)};
     RETURN_IF_ERROR(required_result);
     auto text_result{forms.text(diagnostics, sources, tokens, *required_result, "project root")};
     RETURN_IF_ERROR(text_result);
@@ -141,12 +141,12 @@ auto analyze_project(Diagnostics& diagnostics,
             RETURN_IF_ERROR(fields_result);
             auto const fields{std::move(*fields_result)};
 
-            auto text_result{forms.text(
-                diagnostics, sources, tokens, fields.positional(forms, 1), "module source")};
+            auto text_result{
+                forms.text(diagnostics, sources, tokens, fields.positional(1), "module source")};
             RETURN_IF_ERROR(text_result);
             auto const path{*text_result};
             auto identifier_result{forms.identifier(
-                diagnostics, sources, tokens, fields.positional(forms, 0), "module name")};
+                diagnostics, sources, tokens, fields.positional(0), "module name")};
             RETURN_IF_ERROR(identifier_result);
             auto const module_name{*identifier_result};
             std::error_code ec;
@@ -158,19 +158,19 @@ auto analyze_project(Diagnostics& diagnostics,
             StringId registry_name{};
             std::filesystem::path destination{"."};
             std::vector<StringId> dependencies;
-            if (auto imports{fields.optional(tokens, forms, P::imports)}) {
+            if (auto imports{fields.optional(P::imports)}) {
                 ASSIGN_OR_RETURN(
                     dependencies,
                     names(diagnostics, sources, tokens, forms, *imports, "module imports"));
             }
-            if (auto registry{fields.optional(tokens, forms, P::types)}) {
+            if (auto registry{fields.optional(P::types)}) {
                 ASSIGN_OR_RETURN(
                     registry_name,
                     forms.identifier(
                         diagnostics, sources, tokens, *registry, "type registry module"));
                 dependencies.push_back(registry_name);
             }
-            if (auto output{fields.optional(tokens, forms, P::output_root)}) {
+            if (auto output{fields.optional(P::output_root)}) {
                 ASSIGN_OR_RETURN(
                     destination,
                     output_path(diagnostics, sources, tokens, forms, *output, "output root"));
@@ -184,7 +184,7 @@ auto analyze_project(Diagnostics& diagnostics,
                                               dependencies)};
             RETURN_IF_ERROR(append_result);
             auto const target{*append_result};
-            if (auto const artifact{fields.optional(tokens, forms, P::artifact)}) {
+            if (auto const artifact{fields.optional(P::artifact)}) {
 
                 if (!forms.is_list(tokens, *artifact) || forms.children(*artifact).size() != 2) {
                     return diagnostics.add<

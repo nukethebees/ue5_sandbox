@@ -30,7 +30,7 @@ auto Fields::make(Diagnostics& diagnostics,
                   bool const allow_references) -> ErrorOr<Fields> {
     using Result = ErrorOr<Fields>;
     Fields fields;
-    fields.form_ = form;
+    fields.span_ = forms.token_span(tokens, form);
     if (forms.head_keyword(tokens, form) != expected_keyword) {
         return err<Result>(diagnostics.add<DiagnosticKind::expected_form>(
             forms.token_span(tokens, form), expected_keyword));
@@ -41,6 +41,7 @@ auto Fields::make(Diagnostics& diagnostics,
             forms.token_span(tokens, form), expected_keyword, positionals));
     }
 
+    fields.positionals_.assign_range(children.subspan(1, positionals));
     auto const count{children.size()};
     for (std::size_t index{positionals + 1}; index < count;) {
         auto const child{children[index]};
@@ -51,14 +52,20 @@ auto Fields::make(Diagnostics& diagnostics,
                 return err<Result>(diagnostics.add<DiagnosticKind::property_requires_a_value>(
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
-            if (std::ranges::any_of(fields.property_indices_, [&](auto previous) {
-                    return tokens.identifier(forms.token(children[previous])) ==
-                           tokens.identifier(token);
-                })) {
+            auto const keyword{tokens.keyword(token)};
+            if (!keyword || !properties || !properties(*keyword)) {
+                return err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
+                    forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
+            }
+            auto const slot{std::to_underlying(*keyword)};
+            if (slot >= fields.properties_.size()) {
+                fields.properties_.resize(slot + 1U);
+            }
+            if (fields.properties_[slot]) {
                 return err<Result>(diagnostics.add<DiagnosticKind::duplicate_property>(
                     forms.token_span(tokens, child), tokens.text(sources.strings(), token)));
             }
-            fields.property_indices_.push_back(static_cast<std::uint32_t>(index));
+            fields.properties_[slot] = children[index + 1];
             index += 2;
             continue;
         }
@@ -70,16 +77,6 @@ auto Fields::make(Diagnostics& diagnostics,
         fields.declarations_.push_back(child);
         ++index;
     }
-    for (auto const index : fields.property_indices_) {
-        auto const property{forms.child(form, index)};
-        auto const keyword{tokens.keyword(forms.token(property))};
-        if (!keyword || !properties || !properties(*keyword)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::unknown_property>(
-                forms.token_span(tokens, property),
-                tokens.text(sources.strings(), forms.token(property))));
-        }
-    }
-
     for (auto const declaration : fields.declarations_) {
         if (!forms.is_list(tokens, declaration) &&
             tokens.reference_name(forms.token(declaration))) {
@@ -99,36 +96,17 @@ auto Fields::make(Diagnostics& diagnostics,
     }
     return ok<Result>(std::move(fields));
 }
-auto Fields::positional(Forms const& forms, std::size_t const index) const -> FormId {
-    return forms.child(form_, index + 1);
+auto Fields::optional(LanguageKeyword name) const -> std::optional<FormId> {
+    auto const slot{std::to_underlying(name)};
+    return slot < properties_.size() ? properties_[slot] : std::nullopt;
 }
-
-auto Fields::optional(Tokens const& tokens, Forms const& forms, LanguageKeyword const name) const
-    -> std::optional<FormId> {
-    for (auto const index : property_indices_) {
-        if (tokens.keyword(forms.token(forms.child(form_, index))) == name) {
-            return forms.child(form_, index + 1);
-        }
-    }
-    return std::nullopt;
-}
-
-auto Fields::required(Diagnostics& diagnostics,
-                      Tokens const& tokens,
-                      Forms const& forms,
-                      LanguageKeyword const name) const -> ErrorOr<FormId> {
+auto Fields::required(Diagnostics& diagnostics, LanguageKeyword name) const -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
-
-    auto const value{optional(tokens, forms, name)};
+    auto const value{optional(name)};
     if (!value.has_value()) {
-        return err<Result>(diagnostics.add<DiagnosticKind::missing_required_property>(
-            forms.token_span(tokens, form_), name));
+        return err<Result>(diagnostics.add<DiagnosticKind::missing_required_property>(span_, name));
     }
     return ok<Result>(*value);
-}
-
-auto Fields::declarations() const -> std::span<FormId const> {
-    return declarations_;
 }
 
 } // namespace lispb
