@@ -39,12 +39,12 @@ class Sources {
     [[nodiscard]] auto span(SourceFileId file, std::uint32_t begin, std::uint32_t end) const
         -> SourceSpan;
     [[nodiscard]] auto location(SourceSpan span) const -> SourceLocation;
-    [[nodiscard]] auto strings() const -> Strings& { return *strings_; }
+    [[nodiscard]] auto strings() const -> Strings& { return strings_; }
 
     // Recheck disk-backed files on their next load; preserve unsaved document overlays.
     void refresh();
   private:
-    Strings* strings_;
+    Strings& strings_;
 
     std::vector<StringId> paths_{{}};
     std::vector<StringId> texts_{{}};

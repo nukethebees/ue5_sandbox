@@ -29,7 +29,7 @@
 namespace lispb {
 
 Sources::Sources(lispb::Strings& strings)
-    : strings_{&strings} {}
+    : strings_{strings} {}
 
 auto Sources::add(std::string_view const path, std::string_view const text) -> SourceFileId {
     assert(text.size() <= std::numeric_limits<std::uint32_t>::max());
@@ -45,15 +45,15 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
 
     // Retain both arguments before buffer growth can invalidate a caller's source views.
     std::string const path_text{path};
-    texts_.push_back(strings_->intern_retained(text));
-    paths_.push_back(strings_->intern_retained(path_text));
+    texts_.push_back(strings_.intern_retained(text));
+    paths_.push_back(strings_.intern_retained(path_text));
     lines_.push_back({lines_begin, static_cast<std::uint32_t>(line_offsets_.size()) - lines_begin});
     states_.push_back(SourceFileState::current);
     return id;
 }
 
 auto Sources::path(SourceFileId const file) const -> std::string_view {
-    return strings_->view(path_id(file));
+    return strings_.view(path_id(file));
 }
 
 auto Sources::filesystem_path(SourceFileId const file) const -> std::filesystem::path {
@@ -73,7 +73,7 @@ auto Sources::load(Diagnostics& diagnostics,
     }
     auto const path_text{absolute.generic_string()};
     std::string const displayed{display_path.empty() ? path_text : display_path};
-    auto const key{strings_->intern_retained(path_text)};
+    auto const key{strings_.intern_retained(path_text)};
     auto const found{loaded_files_.find(key)};
     if (found != loaded_files_.end() && states_[found->second.value] != SourceFileState::stale) {
         return ok<Result>(found->second);
@@ -99,7 +99,7 @@ auto Sources::load(Diagnostics& diagnostics,
 }
 
 auto Sources::text(SourceFileId const file) const -> std::string_view {
-    return strings_->view(text_id(file));
+    return strings_.view(text_id(file));
 }
 
 auto Sources::overlay(Diagnostics& diagnostics,
@@ -113,7 +113,7 @@ auto Sources::overlay(Diagnostics& diagnostics,
             diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, path.string(), ec.message()));
     }
     auto const file{add(absolute, text)};
-    auto const key{strings_->find(absolute)};
+    auto const key{strings_.find(absolute)};
     states_[file.value] = SourceFileState::overlay;
     loaded_files_.insert_or_assign(key, file);
     return ok<Result>(file);
