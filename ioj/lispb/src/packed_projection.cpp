@@ -226,10 +226,13 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
         }
 
         std::vector<BitPlacementId> selection;
-        auto factories = [&](auto&& self, BitPlacementId parent) -> void {
+        auto factories = [&](auto&& self, BitPlacementId parent, bool with_payload) -> void {
             auto const& fields{layout.children(parent)};
             for (auto const& item : fields.alternatives) {
-                if (is_valid(item.payload)) {
+                if (is_valid(item.payload) != with_payload) {
+                    continue;
+                }
+                if (with_payload) {
                     auto const& payload{layout.placements[item.payload.value]};
                     if (payload.type.kind() == LanguageKeyword::tagged_union &&
                         !output.boundary(payload)) {
@@ -253,12 +256,13 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
             for (auto id : fields.direct) {
                 if (!output.boundary(layout.placements[id.value])) {
                     selection.push_back(id);
-                    self(self, id);
+                    self(self, id, with_payload);
                     selection.pop_back();
                 }
             }
         };
-        factories(factories, {});
+        factories(factories, {}, true);
+        factories(factories, {}, false);
         RETURN_IF_ERROR(validate_names(diagnostics, graph, output, layout, type));
         if (projection.factories.empty()) {
             BitFactory constructor;

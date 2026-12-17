@@ -1009,10 +1009,10 @@ class PackedEmitter : public CppIRBuilder {
             return pack(placement.path + "_layout", input);
         }
 
-        auto const already_storage{aggregate(placement) ||
-                                   !context_.output.addressable(placement) ||
-                                   value_type(context_, placement.type, placement.bits) ==
-                                       std_types().integer(storage_bits(layout))};
+        auto const already_storage{
+            aggregate(placement) || !context_.output.addressable(placement) ||
+            type_spelling_id(value_type(context_, placement.type, placement.bits)) ==
+                type_spelling_id(std_types().integer(storage_bits(layout)))};
         return already_storage ? input : cast("storage_type", input);
     }
 
