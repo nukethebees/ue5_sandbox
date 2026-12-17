@@ -208,7 +208,7 @@ auto Forms::identifier(Diagnostics& diagnostics,
         return err<Result>(
             diagnostics.add<DiagnosticKind::reserved_gensym_prefix>(token_span(tokens, form)));
     }
-    return ok<Result>(sources.strings().intern(value));
+    return ok<Result>(value);
 }
 
 }

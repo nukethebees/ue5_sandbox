@@ -2,10 +2,12 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/schema_initializer.h>
+#include <lispb/schema/declarations/schema_range.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
@@ -43,8 +45,14 @@ struct SchemaAnalyzer {
     auto analyze_module(FormId form) -> ErrorOr<ModuleHandle>;
     auto analyze_type_definition(FormId form, TypeRegistry& registry) -> ErrorOr<TypeBinding>;
   private:
-    auto bounded_integer(FormId form, std::string_view purpose, int minimum, int maximum)
-        -> ErrorOr<int>;
+    auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
+    auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
+        -> ErrorOr<LanguageKeyword>;
+    auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
+        -> ErrorOr<SchemaRange<LanguageKeyword>>;
+    auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
+    auto optional_type(Fields const& fields, LanguageKeyword key)
+        -> ErrorOr<std::optional<TypeRefId>>;
     using StringReader = decltype(&Forms::text_id);
     auto read_fields(FormId form,
                      LanguageKeyword head,
