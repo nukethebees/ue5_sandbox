@@ -14,12 +14,9 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/output.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/output_groups.h>
-#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
 
@@ -101,9 +98,9 @@ auto check_files(Diagnostics& diagnostics,
     return ioj::ok<Result>((*compare_artifacts_result).status);
 }
 
-auto example_manifest(TestContext& ctx) -> Manifest {
-    return parse_ok(ctx,
-                    R"(
+auto example_graph(TestContext& ctx) -> TypeGraph {
+    return analyze_ok(ctx,
+                      R"(
 (external-type handle) (export-cpp (map handle "FHandle" :header "Project/Handle.h"))
         (table FData :export-specifier EXAMPLE_API
             (column handles @handle)
@@ -116,7 +113,7 @@ auto example_manifest(TestContext& ctx) -> Manifest {
 
 TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
     TestContext ctx;
-    auto const files{render_ok(ctx, example_manifest(ctx))};
+    auto const files{render_ok(ctx, example_graph(ctx))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files[0].content};
     auto const& source{files[1].content};
@@ -132,7 +129,7 @@ TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
 
 TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     TestContext ctx;
-    auto manifest{parse_ok(ctx, R"(
+    auto graph{analyze_ok(ctx, R"(
 (table FRows :field-mask-name FFieldMask :field-enum-name EField
             (column masks @FFieldMask)
             (column first @I32 :mask-field true)
@@ -142,7 +139,7 @@ TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
 (export-cpp (header "Mask.h" :source "Mask.cpp" FRows))
 )")};
 
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
     auto const& header{files.at(0).content};
     expect_contains_all(
         header,
@@ -160,12 +157,14 @@ class DuplicateOutputPaths : public testing::TestWithParam<char const*> {};
 
 TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
     TestContext ctx;
-    auto manifest{example_manifest(ctx)};
-    auto duplicate{parse_ok(
-        ctx, std::format("(record Duplicate) (export-cpp (header {} Duplicate))", GetParam()))};
-    manifest.modules.push_back(duplicate.modules.front());
+    auto const graph{analyze_ok(ctx,
+                                std::format(R"(
+(record First) (record Duplicate)
+(export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" First)
+            (header {} Duplicate)))",
+                                            GetParam()))};
 
-    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
+    EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 INSTANTIATE_TEST_SUITE_P(Generator,
@@ -175,7 +174,7 @@ INSTANTIATE_TEST_SUITE_P(Generator,
 
 TEST(Generator, RendersDeterministically) {
     TestContext ctx;
-    auto const modules{lower_ok(ctx, example_manifest(ctx))};
+    auto const modules{lower_ok(ctx, example_graph(ctx))};
     ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
     EXPECT_EQ(renderer.render_modules(modules).value().front().content,
               renderer.render_modules(modules).value().front().content);
@@ -323,8 +322,8 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
 
 TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     TestContext ctx;
-    auto manifest{parse_ok(ctx,
-                           R"(
+    auto graph{analyze_ok(ctx,
+                          R"(
 (external-type check) (external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h") (map check "check" :header "CoreMinimal.h"))
         (facade FFacade @target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
@@ -333,33 +332,29 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
 (export-cpp (header "Facade.h" :source "Facade.cpp" FFacade))
 )")};
 
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
     ASSERT_EQ(files.size(), 2);
     expect_contains_all(files[0].content, {"friend class FOwner;", "FTarget* target{nullptr};"});
     expect_contains_all(files[1].content,
                         {"void FFacade::bind(FTarget& new_target)", "return target->get(index);"});
 
-    auto& store{ctx.declarations};
-    auto module{manifest.modules.front()};
-    auto facade{store.items(store.output_groups.declarations[module]).front()};
-    store.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
-    store.output_groups.declarations[module] = store.range({facade});
-    manifest.modules.front() = module;
-    auto const struct_files{render_ok(ctx, manifest)};
+    auto const facade{graph.output_groups.declarations[graph.modules.front()].front()};
+    graph.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
+    auto const struct_files{render_ok(ctx, graph)};
     EXPECT_TRUE(struct_files[0].content.contains("friend struct FOwner;"));
 }
 
 TEST(Generator, LowersFacadeWithReferenceTarget) {
     TestContext ctx;
-    auto manifest{parse_ok(ctx,
-                           R"(
+    auto graph{analyze_ok(ctx,
+                          R"(
 (external-type target) (export-cpp (map target "FTarget" :header "Project/Target.h"))
         (facade FFacade @target target :target-storage reference (method get @I32))
 
 (export-cpp (header "Facade.h" FFacade))
 )")};
 
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
     ASSERT_EQ(files.size(), 1);
     expect_contains_all(files[0].content,
                         {"FFacade(FTarget& new_target)",
@@ -371,13 +366,13 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 
 TEST(Generator, AppliesFacadePreludeSettings) {
     TestContext ctx;
-    auto manifest{parse_ok(ctx, R"(
+    auto graph{analyze_ok(ctx, R"(
 (facade FFacade @FTarget target (method reset @Void))
 
 (export-cpp (header "Facade.h" :prelude ("class FFacadeForward;") FFacade))
 )")};
 
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
     ASSERT_EQ(files.size(), 1);
     EXPECT_TRUE(files[0].content.contains("class FFacadeForward;"));
 }

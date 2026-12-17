@@ -3,7 +3,6 @@
 #include "text_expectations.h"
 
 #include <lispb/generated_file.h>
-#include <lispb/schema/declarations/manifest.h>
 
 #include <gtest/gtest.h>
 
@@ -29,7 +28,7 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
                         ":helpers (to-serialized-string) (value Only :serialized-name \"{}\") "
                         ")",
                         std::string(length, 'x'))};
-        auto const files{render_ok(ctx, parse_ok(ctx, source))};
+        auto const files{render_ok(ctx, analyze_ok(ctx, source))};
         ASSERT_EQ(files.size(), 1);
         auto const bits{length < 255 ? 8 : length < 65535 ? 16 : 32};
         EXPECT_NE(files.front().content.find(std::format("std::array<std::uint{}_t, 2>", bits)),
@@ -41,8 +40,8 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx,
-                                 R"(
+    auto const graph{analyze_ok(ctx,
+                                R"(
 (enum NativeState
           :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
@@ -50,7 +49,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
 
 (export-cpp (header NativeEnum.h (namespace ioj::fixture NativeState)))
 )")};
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
 
     ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
@@ -88,7 +87,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
 )",
                                       helper)};
         auto const selected{
-            render_ok(selected_ctx, parse_ok(selected_ctx, source)).front().content};
+            render_ok(selected_ctx, analyze_ok(selected_ctx, source)).front().content};
         for (auto const& [candidate, candidate_spelling] : selections) {
             EXPECT_EQ(selected.contains(candidate_spelling), candidate == helper)
                 << spelling << ": " << candidate_spelling;
@@ -105,15 +104,15 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
     for (auto const enabled : {false, true}) {
         SCOPED_TRACE(enabled);
         TestContext ctx;
-        auto const manifest{parse_ok(ctx,
-                                     std::format(R"(
+        auto const graph{analyze_ok(ctx,
+                                    std::format(R"(
 (enum State :helpers (to-string {})
               (value Ready))
 
 (export-cpp (header States.h (namespace example State)))
 )",
-                                                 enabled ? "formatter" : ""))};
-        auto const output{render_ok(ctx, manifest).front().content};
+                                                enabled ? "formatter" : ""))};
+        auto const output{render_ok(ctx, graph).front().content};
         EXPECT_EQ(output.contains("ioj/enum_formatter.h"), enabled);
         EXPECT_EQ(output.contains("ioj::EnumFormatter<"), enabled);
         EXPECT_EQ(output.contains("struct formatter<"), enabled);
@@ -122,13 +121,13 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx, R"(
+    auto const graph{analyze_ok(ctx, R"(
 (enum State :helpers (formatter)
           (value Ready))
 
 (export-cpp (header States.h State))
 )")};
-    auto rendered{render_test_manifest(ctx, manifest)};
+    auto rendered{render_graph(ctx, graph)};
     ASSERT_FALSE(rendered);
     EXPECT_EQ(ctx.diagnostics.message(rendered.error()),
               "Enum 'State' formatter requires the to-string helper");
@@ -136,7 +135,7 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
 
 TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (enum SignedState :bit-width 12 :signed true
           (value Below :value -1)
           (value Above :value 1))
@@ -156,7 +155,7 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
 
 TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (enum EState :bit-width 12 :signed false
           (value Idle :value 0)
           (value Maximum :value 4095))
@@ -175,7 +174,7 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
 
 TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (integer-scalar Index :bit-width 24)
         (integer-scalar Logical :bit-width 8)
 
@@ -196,7 +195,7 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
 
 TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (enum EState (value Ready))
 
 (export-cpp (header States.h :source States.cpp (namespace project::states EState)))
@@ -212,7 +211,7 @@ TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
 
 TEST(Lowering, EmitsCountsForEnumArrays) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (enum EMode :enum-array true (value First) (value Second))
 
 (export-cpp (header Modes.h :source Modes.cpp EMode))
@@ -229,7 +228,7 @@ TEST(Lowering, EmitsCountsForEnumArrays) {
 
 TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (enum EState :enum-array true (value Ready))
 
 (export-cpp (header States.h (namespace project::states EState)))
@@ -244,7 +243,7 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
 
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx, R"(
+    auto const graph{analyze_ok(ctx, R"(
 (record VideoSettings (member vsync bool) (member frame_limit @Real))
   (record FSettingsState (member video @VideoSettings))
 
@@ -256,7 +255,7 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
   (setting frame_limit "Frame Limit" :category video
     :device controller (control choice :options-provider "frame_limits")))
 )")};
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
     auto output = [&](std::filesystem::path const& path) -> std::string_view {
         auto const file{std::ranges::find(files, path, &GeneratedFile::path)};
         if (file == files.end()) {

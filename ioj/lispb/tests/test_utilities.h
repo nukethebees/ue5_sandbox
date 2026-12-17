@@ -13,16 +13,10 @@
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
-#include <concepts>
 #include <cstddef>
 #include <optional>
 #include <source_location>
@@ -31,13 +25,6 @@
 #include <vector>
 
 namespace lispb::cpp {
-
-template <typename Store, typename Initialise>
-auto append_test_row(Store& store, Initialise initialise) {
-    auto const id{store.append()};
-    initialise(id);
-    return id;
-}
 
 template <typename Id>
 inline auto test_text(Strings const& strings, Id const id) -> std::string_view {
@@ -50,42 +37,26 @@ inline auto test_text(Strings const& strings, std::optional<Id> const id)
     return id ? std::optional{strings.view(*id)} : std::nullopt;
 }
 
-auto make_test_type_ref(TestContext& ctx,
-                        std::string_view name,
-                        LanguageKeyword form = LanguageKeyword::value) -> TypeRefId;
-
-auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>>;
-
-auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest>;
-
-auto resolve_test_graph(TestContext& ctx, Manifest const& manifest) -> ErrorOr<TypeGraph>;
-auto export_ok(TestContext& ctx, Manifest const& manifest, TypeGraph const& graph) -> CppExport;
+auto analyze_source(TestContext& ctx, std::string_view source) -> ErrorOr<TypeGraph>;
+auto check_export(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<CppExport>;
+auto export_ok(TestContext& ctx, TypeGraph const& graph) -> CppExport;
+auto lower_graph(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<std::vector<ModuleId>>;
 auto find_test_type(Strings const& strings, TypeGraph const& graph, std::string_view name)
     -> std::optional<TypeId>;
 
-auto render_test_manifest(TestContext& ctx, Manifest manifest)
-    -> ErrorOr<std::vector<GeneratedFile>>;
+auto render_graph(TestContext& ctx, TypeGraph const& graph) -> ErrorOr<std::vector<GeneratedFile>>;
 
-auto parse_ok(TestContext& ctx,
-              std::string_view source,
-              std::source_location location = std::source_location::current()) -> Manifest;
-auto resolve_ok(TestContext& ctx,
-                Manifest const& manifest,
+auto analyze_ok(TestContext& ctx,
+                std::string_view source,
                 std::source_location location = std::source_location::current()) -> TypeGraph;
 auto lower_ok(TestContext& ctx,
-              Manifest const& manifest,
+              TypeGraph const& graph,
               std::source_location location = std::source_location::current())
     -> std::vector<ModuleId>;
 auto render_ok(TestContext& ctx,
-               Manifest const& manifest,
-               std::source_location location = std::source_location::current())
-    -> std::vector<GeneratedFile>;
-auto render_ok(TestContext& ctx,
-               Manifest manifest,
                TypeGraph const& graph,
                std::source_location location = std::source_location::current())
     -> std::vector<GeneratedFile>;
-
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId>;
 
 auto collected_dependencies(CppIR const& ir, Expr expression) -> std::vector<TypeDependencyId>;

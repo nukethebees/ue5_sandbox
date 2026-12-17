@@ -3,7 +3,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/macro_expansions.h>
@@ -35,7 +34,6 @@ struct TestContext {
     MacroExpansions expansions;
     Tokens tokens;
     Forms forms;
-    Declarations declarations;
     cpp::CppTypes types{strings};
     cpp::CppIR ir{strings, types};
 };

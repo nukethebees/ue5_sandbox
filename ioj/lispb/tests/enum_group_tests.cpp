@@ -1,7 +1,6 @@
 #include "test_context.h"
 #include "test_utilities.h"
 
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/type_graph.h>
 
 #include <gtest/gtest.h>
@@ -14,27 +13,26 @@ namespace lispb::cpp {
 namespace {
 auto names(TestContext const& ctx, TypeGraph const& graph) -> std::vector<std::string> {
     auto const type{*find_test_type(ctx.strings, graph, "Example")};
-    auto const& declarations{ctx.declarations};
     std::vector<std::string> result;
-    for (auto const value : declarations.items(declarations.enums.values[type.declaration()])) {
-        result.emplace_back(ctx.strings.view(declarations.enumerators.name[value]));
+    for (auto const value : graph.enums.values[type]) {
+        result.emplace_back(ctx.strings.view(graph.enumerators.name[value]));
     }
     return result;
 }
 
 TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx,
-                                 R"(
+    auto const graph{analyze_ok(ctx,
+                                R"(
 (enum Example
             (value First :value -3 :groups (selected))
             (value Second :value 4) (value Third :value -2 :groups (selected)))
 
 (export-cpp (header "Test.h" Example))
 )")};
-    auto const graph{resolve_ok(ctx, manifest)};
+
     EXPECT_EQ(names(ctx, graph), (std::vector<std::string>{"First", "Second", "Third"}));
-    auto const files{render_ok(ctx, manifest, graph)};
+    auto const files{render_ok(ctx, graph)};
     EXPECT_NE(files.front().content.find("is_selected"), std::string::npos);
     EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
     EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);
@@ -42,7 +40,7 @@ TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
 
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
 (enum Example
         :enum-array true (value First :value 0 :groups (actionable))
         (value Last :value 1 :groups (actionable)) (value Other :value 2))
@@ -55,7 +53,7 @@ TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingE
 
 TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx, R"(
+    auto const graph{analyze_ok(ctx, R"(
 (enum Example :count Count :contiguous-groups (selected singleton)
           (value Upper :value 0 :groups (selected))
           (value First :value -2 :groups (selected))
@@ -66,7 +64,7 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
 
 (export-cpp (header "Test.h" (namespace ioj::nested Example)))
 )")};
-    auto const files{render_ok(ctx, manifest)};
+    auto const files{render_ok(ctx, graph)};
     auto const& content{files.front().content};
     EXPECT_NE(content.find("#include \"ioj/enumerator_range.h\""), std::string::npos);
     EXPECT_NE(content.find("EnumeratorRange<Example> example_selected_range{Example::First,"),
@@ -82,8 +80,8 @@ TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
     TestContext ctx;
     auto const source{
         std::format("(enum Example {}) (export-cpp (header \"Test.h\" Example))", GetParam())};
-    auto const parsed{parse_test_manifest(ctx, source)};
-    EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
+    auto const parsed{analyze_source(ctx, source)};
+    EXPECT_FALSE(parsed && render_graph(ctx, *parsed));
 }
 INSTANTIATE_TEST_SUITE_P(
     Validation,

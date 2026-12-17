@@ -26,7 +26,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>

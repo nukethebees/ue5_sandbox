@@ -6,8 +6,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>
@@ -20,10 +18,10 @@
 
 namespace single_allocation_tests {
 using lispb::TestContext;
-using lispb::cpp::parse_ok;
-using lispb::cpp::parse_test_manifest;
+using lispb::cpp::analyze_ok;
+using lispb::cpp::analyze_source;
+using lispb::cpp::render_graph;
 using lispb::cpp::render_ok;
-using lispb::cpp::render_test_manifest;
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
 
@@ -39,7 +37,7 @@ auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std:
 
 TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
         (external-type LocalToken) (external-type NestedToken) (external-type ForeignToken) (external-type LocalBase)
         (export-cpp (map LocalToken "example::Token") (map NestedToken "example::sub::Token")
                     (map ForeignToken "other::Token") (map LocalBase "example::Base")
@@ -78,11 +76,11 @@ auto schemas() -> std::string {
 
 auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<std::string> {
     using Result = lispb::ErrorOr<std::string>;
-    auto parsed{parse_test_manifest(ctx, declarations)};
+    auto parsed{analyze_source(ctx, declarations)};
     if (!parsed) {
         return ioj::err<Result>(parsed.error());
     }
-    auto files{render_test_manifest(ctx, *parsed)};
+    auto files{render_graph(ctx, *parsed)};
     if (!files) {
         return ioj::err<Result>(files.error());
     }
@@ -148,13 +146,13 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     TestContext ctx;
-    auto manifest{parse_ok(ctx, R"(
+    auto graph{analyze_ok(ctx, R"(
         (export-cpp (header "Test.h" Rows))
           (table Rows
             (column values @Real)
             (function append @U32 (parameter value @Real) :append-columns (values))
             (function append_empty @U32 :append-columns ())))")};
-    auto const& options{manifest.declarations.functions.append_columns};
+    auto const& options{graph.functions.append_columns};
     ASSERT_EQ(options.size(), 2U);
     ASSERT_TRUE(options[0]);
     ASSERT_TRUE(options[1]);
@@ -260,13 +258,13 @@ class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const
 
 TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx,
-                                 std::string{R"(
+    auto const graph{analyze_ok(ctx,
+                                std::string{R"(
         (table Rows (column values @Real))
         (export-cpp (header "Owner.h" (namespace example Rows))
                     (header "Collision.h" (namespace example::rows )"} +
-                                     GetParam() + "))) (record " + GetParam() + ")")};
-    EXPECT_FALSE(render_test_manifest(ctx, manifest));
+                                    GetParam() + "))) (record " + GetParam() + ")")};
+    EXPECT_FALSE(render_graph(ctx, graph));
 }
 
 INSTANTIATE_TEST_SUITE_P(SingleAllocationSoa,
@@ -296,7 +294,7 @@ TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
 
 TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     TestContext ctx;
-    auto const files{render_ok(ctx, parse_ok(ctx, R"(
+    auto const files{render_ok(ctx, analyze_ok(ctx, R"(
         (export-cpp (header "Api.h" :source "Api.cpp" LogicalRows))
           (table LogicalRows
             :export-specifier ROWS_API :using-declarations ("Value = float")

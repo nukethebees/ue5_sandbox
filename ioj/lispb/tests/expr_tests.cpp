@@ -19,7 +19,6 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/strings.h>
 
 #include <gtest/gtest.h>
