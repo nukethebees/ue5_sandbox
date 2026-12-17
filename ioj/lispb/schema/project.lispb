@@ -178,8 +178,6 @@
       (header "header"
         (schema_schema_module_properties schema_settings_module_properties
           schema_type_definition_properties))
-      (header_include "header-include"
-        (schema_schema_module_properties schema_settings_module_properties))
       (helpers "helpers" (schema_enum_properties))
       (operators "operators" (schema_integer_scalar_properties))
       (inline_ "inline" (schema_function_properties))

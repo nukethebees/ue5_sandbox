@@ -1,6 +1,5 @@
 (schema ioj_entity_type
   :header "ioj/levels/include/ioj/sim/entities/entity_type.h"
-  :header-include "ioj/sim/entities/entity_type.h"
   :namespace ioj::sim
   (enum EntityType
     :bit-width 8

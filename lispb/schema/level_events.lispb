@@ -2,7 +2,6 @@
 
 (schema level_entity_ref
   :header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
-  :header-include "ioj/sim/levels/level_entity_ref.h"
   :namespace ioj::sim
   (packed-index-handle LevelEntityRef))
 

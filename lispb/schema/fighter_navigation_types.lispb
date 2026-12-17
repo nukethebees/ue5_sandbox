@@ -1,6 +1,5 @@
 (schema fighter_navigation_types
   :header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
-  :header-include "ioj/sim/fighters/fighter_navigation_types.h"
   :namespace ioj::sim::fighters
   (enum NavigationRiskTier
     :helpers (traits)

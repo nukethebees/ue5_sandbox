@@ -1,6 +1,5 @@
 (schema fighters_soa
   :header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
-  :header-include "ioj/sim/fighters/fighter_entity_data.h"
   :namespace ioj::sim
   (table FighterEntityData
     (column entity_ids @ioj_unique_id)
@@ -28,7 +27,6 @@
 
 (schema capital_ships_soa
   :header "ioj/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
-  :header-include "ioj/sim/capital_ships/capital_entity_data.h"
   :namespace ioj::sim
   (table CapitalEntityData (column entity_ids @ioj_unique_id)))
 
@@ -55,7 +53,6 @@
 
 (schema missile_entities
   :header "ioj/simulation/include/ioj/sim/missiles/missile_entities.h"
-  :header-include "ioj/sim/missiles/missile_entities.h"
   :namespace ioj::sim
   (table MissileEntities
     (column entity_ids @ioj_unique_id)
@@ -88,7 +85,6 @@
 
 (schema turrets_soa
   :header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
-  :header-include "ioj/sim/turrets/turret_entity_data.h"
   :namespace ioj::sim
   (table TurretEntityData
     (column entity_ids @ioj_unique_id)

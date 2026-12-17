@@ -2,7 +2,6 @@
 
 (schema starfield_settings
   :header "ioj/levels/include/ioj/gfx/starfield_settings.h"
-  :header-include "ioj/gfx/starfield_settings.h"
   :namespace ioj::starfield
   (s7-settings-record GenerationSettings
     (:tag "generation")

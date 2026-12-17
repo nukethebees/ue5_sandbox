@@ -12,7 +12,6 @@
 
 (schema logic_payloads
   :header "ioj/levels/include/ioj/levels/logic_payloads.h"
-  :header-include "ioj/levels/logic_payloads.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
   (logic-payload EntityDestroyedExpr
@@ -56,7 +55,6 @@
 
 (schema positional_inputs
   :header "ioj/level_authoring/include/ioj/levels/authoring/positional_inputs.h"
-  :header-include "ioj/levels/authoring/positional_inputs.h"
   :namespace ioj::levels::authoring
 
   (record UnlockInput
@@ -65,7 +63,6 @@
 
 (schema entity_spawn_definition
   :header "ioj/levels/include/ioj/levels/entity_spawn_definition.h"
-  :header-include "ioj/levels/entity_spawn_definition.h"
   :namespace ioj::levels
   :prelude #cpp{
 #include <cstdint>
@@ -101,7 +98,6 @@
 
 (schema mine_placements
   :header "ioj/levels/include/ioj/levels/mine_placements.h"
-  :header-include "ioj/levels/mine_placements.h"
   :namespace ioj::levels
   (enum MinefieldShape
     :helpers (to-string traits to-serialized-string formatter)
@@ -125,7 +121,6 @@
 
 (schema level_inputs
   :header "ioj/level_authoring/include/ioj/levels/authoring/level_inputs.h"
-  :header-include "ioj/levels/authoring/level_inputs.h"
   :namespace ioj::levels::authoring
   :prelude #cpp{
 #include <ioj/world_aabb.h>

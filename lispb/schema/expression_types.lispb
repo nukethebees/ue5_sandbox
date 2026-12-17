@@ -2,7 +2,6 @@
 
 (schema level_outcome
   :header "ioj/levels/include/ioj/levels/level_outcome.h"
-  :header-include "ioj/levels/level_outcome.h"
   :namespace ioj
   (enum LevelOutcome
     :helpers (traits to-serialized-string)
@@ -13,7 +12,6 @@
 
 (schema expr_kind
   :header "ioj/core/include/ioj/expr_kind.h"
-  :header-include "ioj/expr_kind.h"
   :namespace ioj
   (enum ExprKind
     :bit-width expr-kind-bits

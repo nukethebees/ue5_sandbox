@@ -72,7 +72,6 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <iterator>
 #include <map>
@@ -236,12 +235,9 @@ class TypeGraphBuilder {
                     std::format("Duplicate module name: {}",
                                 str(store_.module_settings_store.name[module_settings]))};
             }
-            module_headers_.emplace(
-                module_id,
-                store_.module_settings_store.header_include[module_settings].value_or(text(
-                    std::filesystem::path{str(store_.module_settings_store.header[module_settings])}
-                        .filename()
-                        .generic_string())));
+            module_headers_.emplace(module_id,
+                                    text(lispb::module_include_path(str(
+                                        store_.module_settings_store.header[module_settings]))));
             if (module_id.kind() != lispb::LanguageKeyword::schema_module) {
                 continue;
             }

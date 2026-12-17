@@ -2,7 +2,6 @@
 
 (schema cpu_simd_capabilities
   :header "ioj/core/include/ioj/cpu_simd_capabilities.h"
-  :header-include "ioj/cpu_simd_capabilities.h"
   :namespace ioj
   (packed-record CpuSimdCapabilities
     :bits 32

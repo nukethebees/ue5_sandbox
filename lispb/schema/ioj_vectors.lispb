@@ -1,6 +1,5 @@
 (schema ioj_vectors_3f
   :header "ioj/core/include/ioj/vectors3f.h"
-  :header-include "ioj/vectors3f.h"
   :namespace ioj
   (table Vectors3f
     :equivalent-type @ioj_vector_3f
@@ -10,7 +9,6 @@
 
 (schema ioj_quaternion_4fs
   :header "ioj/core/include/ioj/quaternion4fs.h"
-  :header-include "ioj/quaternion4fs.h"
   :namespace ioj
   (table Quaternion4fs
     :equivalent-type @ioj_quaternion_4f

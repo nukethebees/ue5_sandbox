@@ -1,6 +1,5 @@
 (schema ioj_boost_brake_state
   :header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
-  :header-include "ioj/sim/player/space_ship_common.h"
   :namespace ioj::sim::player
   (enum BoostBrakeState
     :helpers (to-string)
@@ -38,7 +37,6 @@
 
 (schema ioj_run_end_reason
   :header "ioj/levels/include/ioj/sim/levels/run_end_reason.h"
-  :header-include "ioj/sim/levels/run_end_reason.h"
   :namespace ioj::sim
   (enum RunEndReason
     :helpers (traits to-serialized-string)

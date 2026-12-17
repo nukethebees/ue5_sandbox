@@ -3,7 +3,6 @@
 
 (schema ioj_level_state
   :header "ioj/levels/include/ioj/sim/levels/level_state.h"
-  :header-include "ioj/sim/levels/level_state.h"
   :namespace ioj::sim
   (enum LevelState
     (value Uninitialised)
@@ -14,7 +13,6 @@
 
 (schema ioj_simulation_phase
   :header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
-  :header-include "ioj/sim/time/simulation_phase.h"
   :namespace ioj::sim
   (enum SimulationPhase
     :helpers (cycle-next)
@@ -28,7 +26,6 @@
 
 (schema ioj_tick_player_ship_state
   :header "ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
-  :header-include "ioj/sim/levels/tick_player_ship_state.h"
   :namespace ioj::sim
   (enum TickPlayerShipState
     (value NotPresent)
@@ -38,13 +35,11 @@
 
 (schema ioj_collision_trace_entity_filter
   :header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
-  :header-include "ioj/sim/collision/trace_entity_filter.h"
   :namespace ioj::sim::collision
   (enum TraceEntityFilter (value None) (value ExcludeFighters) (projections (cpp))))
 
 (schema ioj_fighters_navigation_records
   :header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
-  :header-include "ioj/sim/fighters/navigation_records.h"
   :namespace ioj::sim::fighters
   (record AvoidanceFrame
     (member preferred_direction @ioj_vector_3f)
@@ -77,7 +72,6 @@
 
 (schema ioj_collision_cell_coord_bounds
   :header "ioj/simulation/include/ioj/sim/collision/cell_coord_bounds.h"
-  :header-include "ioj/sim/collision/cell_coord_bounds.h"
   :namespace ioj::sim::collision
   (record CellCoordBounds
     (member min @ioj_cell_coord)
@@ -86,7 +80,6 @@
 
 (schema ioj_collision_grid_spec
   :header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
-  :header-include "ioj/sim/collision/collision_grid_spec.h"
   :namespace ioj::sim::collision
   (record CollisionGridSpec
     (member dimensions @ioj_cell_coord)
@@ -95,7 +88,6 @@
 
 (schema ioj_collision_world_aabb
   :header "ioj/levels/include/ioj/world_aabb.h"
-  :header-include "ioj/world_aabb.h"
   :namespace ioj
   (s7-settings-record WorldAABB
     (:tag "world-aabb")
@@ -104,7 +96,6 @@
 
 (schema attack_distance_band
   :header "ioj/levels/include/ioj/settings/attack_distance_band.h"
-  :header-include "ioj/settings/attack_distance_band.h"
   :namespace ioj::settings
   :prelude ("#include <ioj/settings/attack_distance_band_policy.h>")
   (record AttackDistanceBand
@@ -119,7 +110,6 @@
 
 (schema ioj_base_sim_config_laser_weapon_sim_config
   :header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
-  :header-include "ioj/sim/lasers/laser_weapon_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record LaserWeaponSimConfig
     (:tag "laser")
@@ -130,7 +120,6 @@
 
 (schema ioj_base_sim_config_laser_sim_config
   :header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
-  :header-include "ioj/sim/lasers/laser_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record LaserSimConfig
     (:tag "laser-projectiles")
@@ -138,7 +127,6 @@
 
 (schema ioj_base_sim_config_overlap_response_config
   :header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
-  :header-include "ioj/sim/collision/overlap_response_config.h"
   :namespace ioj::sim
   (s7-settings-record OverlapResponseConfig
     (:tag "collision-grid")
@@ -150,7 +138,6 @@
 
 (schema ioj_base_sim_config_fighter_sim_config
   :header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
-  :header-include "ioj/sim/fighters/fighter_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record FighterSimConfig
     (:tag "fighters")
@@ -177,7 +164,6 @@
 
 (schema ioj_player_physical_movement_state
   :header "ioj/simulation/include/ioj/sim/player/physical_movement_state.h"
-  :header-include "ioj/sim/player/physical_movement_state.h"
   :namespace ioj::sim::player
   (record PhysicalMovementState
     :generate-member-names true
@@ -187,13 +173,11 @@
 
 (schema ioj_player_held_controls
   :header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
-  :header-include "ioj/sim/player/player_held_controls.h"
   :namespace ioj::sim::player
   (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake) (projections (cpp))))
 
 (schema ioj_player_player_flight_intent
   :header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
-  :header-include "ioj/sim/player/player_flight_intent.h"
   :namespace ioj::sim::player
   (record PlayerFlightIntent
     :generate-member-names true
@@ -205,7 +189,6 @@
 
 (schema ioj_player_flight_controller_state
   :header "ioj/simulation/include/ioj/sim/player/flight_controller_state.h"
-  :header-include "ioj/sim/player/flight_controller_state.h"
   :namespace ioj::sim::player
   (record FlightControllerState
     (member speed_response @ioj_flight_response :default #cpp{}cpp#)
@@ -217,7 +200,6 @@
 
 (schema ioj_player_player_resource_state
   :header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
-  :header-include "ioj/sim/player/player_resource_state.h"
   :namespace ioj::sim::player
   (record PlayerResourceState
     :generate-member-names true
@@ -227,7 +209,6 @@
 
 (schema ioj_player_player_presentation_state
   :header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
-  :header-include "ioj/sim/player/player_presentation_state.h"
   :namespace ioj::sim::player
   (record PlayerPresentationState
     :generate-member-names true
@@ -236,7 +217,6 @@
 
 (schema ioj_player_player_simulation_state
   :header "ioj/simulation/include/ioj/sim/player/player_simulation_state.h"
-  :header-include "ioj/sim/player/player_simulation_state.h"
   :namespace ioj::sim::player
   (record PlayerSimulationState
     (member physical ioj::sim::player::PhysicalMovementState :default #cpp{}cpp#)
@@ -247,7 +227,6 @@
 
 (schema ioj_laser_source
   :header "ioj/levels/include/ioj/sim/lasers/laser_source.h"
-  :header-include "ioj/sim/lasers/laser_source.h"
   :namespace ioj::sim
   (record LaserSource
     :comparison equality
@@ -257,7 +236,6 @@
 
 (schema ioj_index_span
   :header "ioj/core/include/ioj/index_span.h"
-  :header-include "ioj/index_span.h"
   :namespace ioj
   (record IndexSpan
     :comparison three-way
@@ -285,7 +263,6 @@
 
 (schema ioj_fighter_navigation_counters
   :header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
-  :header-include "ioj/sim/fighters/navigation_counters.h"
   :namespace ioj::sim::fighters
   (record NavigationCounters
     (member separating_fighter_count std::int32_t :default 0)
@@ -302,7 +279,6 @@
 
 (schema ioj_player_input_kind
   :header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
-  :header-include "ioj/sim/player/player_input_kind.h"
   :namespace ioj::sim::player
   (enum PlayerInputKind
     (value BoostPressed)
@@ -318,7 +294,6 @@
 
 (schema ioj_player_event_kind
   :header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
-  :header-include "ioj/sim/player/player_event_kind.h"
   :namespace ioj::sim::player
   (enum PlayerEventKind (value BoostStarted) (value BoostStopped) (projections (cpp))))
 

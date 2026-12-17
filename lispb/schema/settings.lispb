@@ -4,7 +4,6 @@
 
 (schema launch_display_mode
   :header "ioj/levels/include/ioj/settings/launch_display_mode.h"
-  :header-include "ioj/settings/launch_display_mode.h"
   :namespace ioj
   (enum LaunchDisplayMode
     :description "Selects the initial display mode."
@@ -14,7 +13,6 @@
 
 (schema game_window_mode
   :header "ioj/levels/include/ioj/settings/game_window_mode.h"
-  :header-include "ioj/settings/game_window_mode.h"
   :namespace ioj
   (enum GameWindowMode
     :helpers (traits to-display-string to-serialized-string)
@@ -23,7 +21,6 @@
 
 (schema game_quality_level
   :header "ioj/levels/include/ioj/settings/game_quality_level.h"
-  :header-include "ioj/settings/game_quality_level.h"
   :namespace ioj
   (enum GameQualityLevel
     :helpers (traits to-display-string to-serialized-string)
@@ -32,7 +29,6 @@
 
 (schema game_graphics_preset
   :header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
-  :header-include "ioj/settings/game_graphics_preset.h"
   :namespace ioj
   (enum GameGraphicsPreset
     :helpers (traits to-display-string)
@@ -45,7 +41,6 @@
 
 (schema game_anti_aliasing_method
   :header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
-  :header-include "ioj/settings/game_anti_aliasing_method.h"
   :namespace ioj
   (enum GameAntiAliasingMethod
     :helpers (traits to-display-string to-serialized-string)
@@ -54,7 +49,6 @@
 
 (schema screen_resolution
   :header "ioj/levels/include/ioj/settings/screen_resolution.h"
-  :header-include "ioj/settings/screen_resolution.h"
   :namespace ioj
   (record ScreenResolution
     :comparison equality
@@ -64,7 +58,6 @@
 
 (schema application_settings
   :header "ioj/levels/include/ioj/settings/application_settings.h"
-  :header-include "ioj/settings/application_settings.h"
   :namespace ioj
   (record ObserverSettings
     :comparison equality
@@ -88,7 +81,6 @@
 
 (schema video_settings
   :header "ioj/levels/include/ioj/settings/video_settings.h"
-  :header-include "ioj/settings/video_settings.h"
   :namespace ioj
   (packed-record VideoSettingsBitOptions
     :bits 8
@@ -124,7 +116,6 @@
 
 (schema audio_settings
   :header "ioj/levels/include/ioj/settings/audio_settings.h"
-  :header-include "ioj/settings/audio_settings.h"
   :namespace ioj
   (s7-settings-record AudioSettings
     (:tag "audio-settings")
@@ -135,7 +126,6 @@
 
 (schema controls_settings
   :header "ioj/levels/include/ioj/settings/controls_settings.h"
-  :header-include "ioj/settings/controls_settings.h"
   :namespace ioj
   (packed-record ControlSettingsBitOptions
     :bits 8
@@ -156,7 +146,6 @@
 
 (schema game_settings_state
   :header "ioj/levels/include/ioj/settings/game_settings_state.h"
-  :header-include "ioj/settings/game_settings_state.h"
   :namespace ioj
   :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
     "#include <ioj/settings/video_settings.h>")
@@ -169,7 +158,6 @@
 (settings-module game_settings
   :header "ioj/levels/include/ioj/settings/game_settings.h"
   :source "ioj/levels/src/game_settings.cpp"
-  :header-include "ioj/settings/game_settings.h"
   :namespace ioj
   :storage GameSettingsState
   (category video "Video")

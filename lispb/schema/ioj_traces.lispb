@@ -1,12 +1,10 @@
 (schema ioj_line_traces
   :header "ioj/simulation/include/ioj/sim/collision/line_traces.h"
-  :header-include "ioj/sim/collision/line_traces.h"
   :namespace ioj::sim
   (table LineTraces (column starts @ioj_vectors_3f) (column ends @ioj_vectors_3f)))
 
 (schema ioj_trace_hits
   :header "ioj/simulation/include/ioj/sim/collision/trace_hits.h"
-  :header-include "ioj/sim/collision/trace_hits.h"
   :namespace ioj::sim
   (table TraceHits
     (column locations @ioj_vectors_3f)

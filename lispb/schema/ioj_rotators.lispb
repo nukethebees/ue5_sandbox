@@ -1,5 +1,4 @@
 (schema ioj_rotators_3f
-  :header-include "ioj/rotators3f.h"
   :header "ioj/core/include/ioj/rotators3f.h"
   :namespace ioj
   (table Rotators3f

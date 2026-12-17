@@ -570,8 +570,6 @@ auto SchemaAnalyzer::analyze_module_settings(Sources const& sources,
     records.header[record_index] =
         optional_text_id(sources, tokens, forms, fields, P::header).value_or(StringId{});
     records.source[record_index] = source;
-    records.header_include[record_index] =
-        optional_text_id(sources, tokens, forms, fields, P::header_include);
     records.namespace_name[record_index] =
         optional_identifier(sources, tokens, forms, fields, P::namespace_);
     records.prelude_lines[record_index] =

@@ -21,7 +21,6 @@
 #include <lispb/strings.h>
 
 #include <cstddef>
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -43,12 +42,7 @@ auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std
 }
 
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string {
-    if (ctx.declarations.module_settings_store.header_include[settings].has_value()) {
-        return ctx.text(*ctx.declarations.module_settings_store.header_include[settings]);
-    }
-    return std::filesystem::path{ctx.text(ctx.declarations.module_settings_store.header[settings])}
-        .filename()
-        .generic_string();
+    return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
 }
 
 void append_type_dependencies(std::vector<TypeDependencyId>& result,

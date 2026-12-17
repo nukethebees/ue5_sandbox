@@ -5,7 +5,6 @@
 
 (schema spark_range_endpoints
   :header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
-  :header-include "ioj/settings/spark_range_endpoints.h"
   :namespace ioj::presentation
   (s7-settings-record SparkRangeEndpoints
     (:tag "spark-range")
@@ -14,7 +13,6 @@
 
 (schema presentation_sparks
   :header "ioj/levels/include/ioj/settings/spark_settings.h"
-  :header-include "ioj/settings/spark_settings.h"
   :namespace ioj::presentation
   (s7-settings-record SparkRendererSettings
     (:tag "gpu-sparks")
@@ -36,7 +34,6 @@
 
 (schema explosion_style_index
   :header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
-  :header-include "ioj/gfx/explosion_style_index.h"
   :namespace ioj
   ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
   (packed-index-handle ExplosionStyleIndex)
@@ -54,7 +51,6 @@
 
 (schema presentation_space_dust
   :header "ioj/levels/include/ioj/settings/space_dust.h"
-  :header-include "ioj/settings/space_dust.h"
   :namespace ioj
   (packed-record SpaceDustVisibility :bits 1 (member enabled bool) (projections (cpp)))
   (s7-settings-record SpaceDustTuning
@@ -78,7 +74,6 @@
 
 (schema presentation_styles
   :header "ioj/levels/include/ioj/settings/presentation_styles.h"
-  :header-include "ioj/settings/presentation_styles.h"
   :namespace ioj::settings
   (s7-settings-record TeamColours
     (:tag "team-colours" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
@@ -99,7 +94,6 @@
 
 (schema presentation_explosion_effect
   :header "ioj/levels/include/ioj/settings/explosion_effect.h"
-  :header-include "ioj/settings/explosion_effect.h"
   :namespace ioj::settings
   (s7-settings-record ExplosionEffect
     (:tag "explosion-effect")
@@ -114,7 +108,6 @@
 
 (schema presentation_fighters
   :header "ioj/levels/include/ioj/settings/fighter_presentation.h"
-  :header-include "ioj/settings/fighter_presentation.h"
   :namespace ioj::settings
   (s7-settings-record FighterPresentation
     (:tag "fighters-presentation")
@@ -122,7 +115,6 @@
 
 (schema presentation_capitals
   :header "ioj/levels/include/ioj/settings/capital_presentation.h"
-  :header-include "ioj/settings/capital_presentation.h"
   :namespace ioj::settings
   (s7-settings-record CapitalPresentation
     (:tag "capital-ships-presentation")
@@ -136,7 +128,6 @@
 
 (schema presentation_player
   :header "ioj/levels/include/ioj/settings/player_presentation.h"
-  :header-include "ioj/settings/player_presentation.h"
   :namespace ioj::settings
   (s7-settings-record PlayerPresentation
     (:tag "player-ship-presentation" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
@@ -147,7 +138,6 @@
 
 (schema presentation_lasers
   :header "ioj/levels/include/ioj/settings/laser_presentation.h"
-  :header-include "ioj/settings/laser_presentation.h"
   :namespace ioj::settings
   (s7-settings-record LaserPresentation
     (:tag "laser-projectiles-presentation")
@@ -157,7 +147,6 @@
 
 (schema presentation_turrets
   :header "ioj/levels/include/ioj/settings/turret_presentation.h"
-  :header-include "ioj/settings/turret_presentation.h"
   :namespace ioj::settings
   (s7-settings-record TurretPresentation
     (:tag "turrets-presentation")
@@ -168,7 +157,6 @@
 
 (schema presentation_soft_target
   :header "ioj/levels/include/ioj/settings/soft_target.h"
-  :header-include "ioj/settings/soft_target.h"
   :namespace ioj::settings
   (s7-settings-record SoftTarget
     (:tag "soft-target" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
@@ -190,7 +178,6 @@
 
 (schema presentation_entity_overlay
   :header "ioj/levels/include/ioj/settings/entity_overlay.h"
-  :header-include "ioj/settings/entity_overlay.h"
   :namespace ioj::settings
   (s7-settings-record EntityOverlay
     (:tag "entity-overlay" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
@@ -207,7 +194,6 @@
 
 (schema presentation_settings
   :header "ioj/levels/include/ioj/settings/presentation.h"
-  :header-include "ioj/settings/presentation.h"
   :namespace ioj::settings
   (packed-record DebugVisibility
     :bits 2
@@ -231,7 +217,6 @@
 
 (schema hud_changes
   :header "ioj/presentation/include/ioj/presentation/hud_changes.h"
-  :header-include "ioj/presentation/hud_changes.h"
   :namespace ioj::presentation
   (packed-record HudChanges
     :bits 3

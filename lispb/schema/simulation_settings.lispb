@@ -4,7 +4,6 @@
 
 (schema entity_limits
   :header "ioj/levels/include/ioj/settings/entity_limits.h"
-  :header-include "ioj/settings/entity_limits.h"
   :namespace ioj::settings
   (s7-settings-record EntityLimits
     (:tag "entity-limits")
@@ -17,7 +16,6 @@
 
 (schema tick_settings
   :header "ioj/levels/include/ioj/settings/tick_settings.h"
-  :header-include "ioj/settings/tick_settings.h"
   :namespace ioj::settings
   (s7-settings-record TickSettings
     (:tag "tick")
@@ -26,7 +24,6 @@
 
 (schema player_sim_config
   :header "ioj/levels/include/ioj/sim/player/player_sim_config.h"
-  :header-include "ioj/sim/player/player_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record PlayerSimConfig
     (:tag "player-ship")
@@ -58,7 +55,6 @@
 
 (schema capital_ship_sim_config
   :header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
-  :header-include "ioj/sim/capital_ships/capital_ship_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record CapitalShipSimConfig
     (:tag "capital-ships")
@@ -67,7 +63,6 @@
 
 (schema turret_sim_config
   :header "ioj/levels/include/ioj/sim/turrets/turret_sim_config.h"
-  :header-include "ioj/sim/turrets/turret_sim_config.h"
   :namespace ioj::sim
   (s7-settings-record TurretSimConfig
     (:tag "turrets")
@@ -79,7 +74,6 @@
 
 (schema hud_settings
   :header "ioj/levels/include/ioj/sim/levels/hud_settings.h"
-  :header-include "ioj/sim/levels/hud_settings.h"
   :namespace ioj::sim
   (s7-settings-record HudSettings
     (:tag "hud")
@@ -88,7 +82,6 @@
 
 (schema geometry_shapes
   :header "ioj/levels/include/ioj/settings/geometry_shapes.h"
-  :header-include "ioj/settings/geometry_shapes.h"
   :namespace ioj::settings
   (s7-settings-record MeshBounds
     (:tag "mesh-bounds")
@@ -106,7 +99,6 @@
 
 (schema entity_definitions
   :header "ioj/levels/include/ioj/settings/entity_definitions.h"
-  :header-include "ioj/settings/entity_definitions.h"
   :namespace ioj::settings
   (s7-settings-record CapitalShipDefinition
     (:tag "capital-ship-definition")
@@ -121,7 +113,6 @@
 
 (schema entity_geometry
   :header "ioj/levels/include/ioj/settings/entity_geometry.h"
-  :header-include "ioj/settings/entity_geometry.h"
   :namespace ioj::settings
   :prelude ("#include <vector>")
   (s7-settings-record EntityGeometry
@@ -141,7 +132,6 @@
 
 (schema ordnance_settings
   :header "ioj/levels/include/ioj/settings/ordnance.h"
-  :header-include "ioj/settings/ordnance.h"
   :namespace ioj::settings
   (s7-settings-record Explosion
     (:tag "explosion")
@@ -160,7 +150,6 @@
 
 (schema settings_values
   :header "ioj/levels/include/ioj/settings/settings_values.h"
-  :header-include "ioj/settings/settings_values.h"
   :namespace ioj::settings
   (s7-settings-record SettingsValues
     (:tag "settings")

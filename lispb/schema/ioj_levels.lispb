@@ -2,7 +2,6 @@
 
 (schema ioj_level_camera
   :header "ioj/levels/include/ioj/levels/level_camera_definition.h"
-  :header-include "ioj/levels/level_camera_definition.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
   (record LevelCameraDefinition
@@ -15,7 +14,6 @@
 
 (schema ioj_campaign
   :header "ioj/levels/include/ioj/levels/campaign_definition.h"
-  :header-include "ioj/levels/campaign_definition.h"
   :namespace ioj::levels
   :prelude ("#include <vector>")
   (record CampaignDefinition
@@ -28,7 +26,6 @@
 
 (schema ioj_team
   :header "ioj/levels/include/ioj/levels/team.h"
-  :header-include "ioj/levels/team.h"
   :namespace ioj
   (enum Team
     :helpers (to-string traits to-serialized-string formatter)
@@ -43,7 +40,6 @@
 
 (schema ioj_levels_entity_archetype
   :header "ioj/levels/include/ioj/levels/entity_archetype.h"
-  :header-include "ioj/levels/entity_archetype.h"
   :namespace ioj::levels
   (enum EntityArchetype
     :enum-array true
@@ -57,7 +53,6 @@
 
 (schema s7_ast_error_code
   :header "ioj/s7/data/include/ioj/s7/ast_error_code.h"
-  :header-include "ioj/s7/ast_error_code.h"
   :namespace ioj::s7
   (enum AstErrorCode
     (value FileOpenFailed)
@@ -76,7 +71,6 @@
 
 (schema ioj_levels_diagnostic_code
   :header "ioj/levels/include/ioj/levels/diagnostic_code.h"
-  :header-include "ioj/levels/diagnostic_code.h"
   :namespace ioj::levels
   (enum DiagnosticCode
     (value MissingLevelId)

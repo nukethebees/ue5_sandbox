@@ -1,6 +1,5 @@
 (schema menu_destination
   :header "ioj/levels/include/ioj/menu/menu_destination.h"
-  :header-include "ioj/menu/menu_destination.h"
   :namespace ioj
   (enum SettingsPromptResult (value Stay) (value Discard) (value Saved) (projections (cpp)))
   (tagged-union MenuDestination
@@ -20,7 +19,6 @@
 
 (schema application_work
   :header "ioj/app/application_work.h"
-  :header-include "player/application_work.h"
   :namespace ioj
   (enum ApplicationError
     :helpers (to-string)

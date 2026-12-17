@@ -1,6 +1,5 @@
 (schema ioj_cell_coords
   :header "ioj/simulation/include/ioj/sim/collision/cell_coords.h"
-  :header-include "ioj/sim/collision/cell_coords.h"
   :namespace ioj::sim::collision
   (table CellCoords
     :equivalent-type @ioj_cell_coord

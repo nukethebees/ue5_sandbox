@@ -4,7 +4,6 @@
 
 (schema score_record
   :header "ioj/profiles/include/ioj/profiles/score_record.h"
-  :header-include "ioj/profiles/score_record.h"
   :namespace ioj::profiles
   (profile-record ScoreRecord
     (:tag "score")
@@ -19,7 +18,6 @@
 
 (schema profile_metadata
   :header "ioj/profiles/include/ioj/profiles/profile_metadata.h"
-  :header-include "ioj/profiles/profile_metadata.h"
   :namespace ioj::profiles
   (profile-record ProfileMetadata
     (:tag "profile-metadata")
@@ -29,7 +27,6 @@
 
 (schema profile_snapshot
   :header "ioj/profiles/include/ioj/profiles/profile_snapshot.h"
-  :header-include "ioj/profiles/profile_snapshot.h"
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>" "#include <vector>")
   (profile-record ProfileSnapshot
@@ -40,7 +37,6 @@
 
 (schema profile_selection
   :header "ioj/profiles/include/ioj/profiles/profile_selection.h"
-  :header-include "ioj/profiles/profile_selection.h"
   :namespace ioj::profiles
   :prelude ("#include <ioj/profiles/save_version.h>")
   (profile-record ProfileSelection

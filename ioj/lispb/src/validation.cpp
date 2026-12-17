@@ -448,10 +448,6 @@ class Validator {
             throw std::invalid_argument{
                 std::format("Module '{}' source must not be empty", text(modules.name[settings]))};
         }
-        if (modules.header_include[settings].has_value()) {
-            require_value(*modules.header_include[settings],
-                          std::format("Module '{}' header include", text(modules.name[settings])));
-        }
         if (modules.namespace_name[settings].has_value()) {
             require_qualified_identifier(
                 *modules.namespace_name[settings],

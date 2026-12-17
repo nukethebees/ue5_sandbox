@@ -4,7 +4,6 @@
 
 (schema physical_button_state
   :header "ioj/levels/include/ioj/input/physical/button_state.h"
-  :header-include "ioj/input/physical/button_state.h"
   :namespace ioj
   (enum ButtonState :helpers (traits) (value Released) (value Pressed) (projections (cpp)))
   (enum WindowFocus :helpers (traits) (value Lost) (value Gained) (projections (cpp))))
@@ -18,7 +17,6 @@
 
 (schema game_input_actions
   :header "ioj/levels/include/ioj/input/logical/actions.h"
-  :header-include "ioj/input/logical/actions.h"
   :namespace ioj
   (enum DigitalAction
     :helpers (traits)
@@ -182,7 +180,6 @@
 
 (schema physical_key
   :header "ioj/levels/include/ioj/input/physical/physical_key.h"
-  :header-include "ioj/input/physical/physical_key.h"
   :namespace ioj
   (enum PhysicalKey
     :helpers (traits to-display-string to-serialized-string)
@@ -356,7 +353,6 @@
 
 (schema flight_mapping
   :header "ioj/levels/include/ioj/input/logical/flight_mapping.h"
-  :header-include "ioj/input/logical/flight_mapping.h"
   :namespace ioj
   (enum FlightMapping
     :enum-array true
@@ -393,7 +389,6 @@
 
 (schema flight_bindings
   :header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
-  :header-include "ioj/input/logical/flight_bindings.h"
   :namespace ioj
   :epilogue #cpp{
     namespace ioj::s7 {
@@ -417,7 +412,6 @@
 
 (schema player_host_actions
   :header "ioj/levels/include/ioj/input/input_actions.h"
-  :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
   (enum PlayerAction
     :helpers (traits)
@@ -440,7 +434,6 @@
 
 (schema input_command
   :header "ioj/app/include/ioj/input/input_command.h"
-  :header-include "ioj/input/input_command.h"
   :namespace ioj
   (tagged-union InputCommand
     (tag InputCommandKind :helpers (traits))
@@ -452,7 +445,6 @@
 
 (schema window_input_events
   :header "ioj/app/include/ioj/input/physical/window_input_events.h"
-  :header-include "ioj/input/physical/window_input_events.h"
   :namespace ioj
   (packed-record WindowInputEvents
     (packed-flags close_requested viewport_changed display_changed keyboard_changed)
