@@ -8,7 +8,7 @@
 
 #include <array>
 #include <cstdint>
-namespace lispb::schema {
+namespace lispb {
 using TypeDefinitionKindUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
@@ -36,13 +36,12 @@ inline constexpr std::array<TypeDefinitionKind, 4ULL> type_definition_kind_aggre
            value == TypeDefinitionKind::tagged_union;
 }
 
-} // namespace lispb::schema
+} // namespace lispb
 
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::schema::TypeDefinitionKind>
-    enum_range<lispb::schema::TypeDefinitionKind>{
-        lispb::schema::TypeDefinitionKind::external,
-        lispb::schema::TypeDefinitionKind::tagged_union,
-    };
+inline constexpr MinMax<lispb::TypeDefinitionKind> enum_range<lispb::TypeDefinitionKind>{
+    lispb::TypeDefinitionKind::external,
+    lispb::TypeDefinitionKind::tagged_union,
+};
 } // namespace ioj
