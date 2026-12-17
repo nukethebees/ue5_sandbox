@@ -2,7 +2,6 @@ lispb-outputs-v3
 diagnostic_kind.h	project-schema
 language_keyword.h	project-schema
 project_tables.h	project-schema
-schema/type_definition_kind.h	project-schema
 token_kind.h	project-schema
 value_id.h	project-schema
 word_spelling.h	project-schema
