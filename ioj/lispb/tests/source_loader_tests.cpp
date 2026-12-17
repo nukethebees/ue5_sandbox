@@ -44,6 +44,8 @@
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/resolved_children.h>
+#include <lispb/schema/soa_columns.h>
+#include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
 
@@ -454,20 +456,21 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     EXPECT_EQ(graph.bit_layout(health).storage_bits, 16U);
     ASSERT_TRUE(is_valid(graph.definitions().integer_scalars.relationship[semantic]));
     EXPECT_EQ(domains.named_codes[domain].size(), 1);
-    auto const vessel{*find_test_type(graph, "Vessel")};
-    auto const& record{graph.definition(vessel)};
-    EXPECT_EQ(
-        graph.occurrences()
-            .type[graph.definitions()
-                      .children.semantic_type[graph.definitions().records.members_of(record)[0]]],
-        health);
-    auto const packed{*find_test_type(graph, "PackedHealth")};
-    auto const& field{graph.definitions().records.members_of(graph.definition(packed))[0]};
-    EXPECT_EQ(graph.occurrences().type[graph.definitions().children.semantic_type[field]], health);
-    for (auto const consumer :
-         {vessel, packed, *find_test_type(graph, "Fleet"), *find_test_type(graph, "Other")}) {
-        expect_dependency_edge(graph, consumer, health);
+
+    auto const& definitions{graph.definitions()};
+    auto const& occurrences{graph.occurrences()};
+    for (auto const name : {"Vessel", "PackedHealth", "Other"}) {
+        auto const record{graph.definition(*find_test_type(graph, name))};
+        auto const members{definitions.records.members_of(record)};
+        ASSERT_EQ(members.size(), 1U);
+        EXPECT_EQ(occurrences.type[definitions.children.semantic_type[members.front()]], health);
     }
+
+    auto const fleet{graph.definition(*find_test_type(graph, "Fleet"))};
+    auto const columns{definitions.soas.columns_of(fleet)};
+    ASSERT_EQ(columns.size(), 1U);
+    EXPECT_EQ(occurrences.type[definitions.soa_columns.semantic_type[columns.front()]], health);
+
     auto const generated{render_ok(files_.ctx, manifest, graph)};
     auto const& header{generated.front().content};
     expect_contains_all(header, {"struct Health", "#include <cstdint>"});
@@ -498,10 +501,14 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         auto const domain{scalars.domain[row]};
         EXPECT_EQ(domains.bit_width[domain].get(), 8U);
         EXPECT_EQ(domains.named_codes[domain].size(), 2U);
-        EXPECT_NE(std::ranges::find(graph.dependencies_of(reason), ctx),
-                  graph.dependencies_of(reason).end());
-        EXPECT_NE(std::ranges::find(graph.dependencies_of(ctx), reason),
-                  graph.dependencies_of(ctx).end());
+
+        auto const reason_relationship{scalars.relationship[row]};
+        auto const context_relationship{scalars.relationship[graph.definition(ctx)]};
+        ASSERT_TRUE(is_valid(reason_relationship));
+        ASSERT_TRUE(is_valid(context_relationship));
+        EXPECT_EQ(graph.occurrences().type[reason_relationship], ctx);
+        EXPECT_EQ(graph.occurrences().type[context_relationship], reason);
+
         auto const generated{render_ok(files_.ctx, manifest, graph)};
         if (projected) {
             ASSERT_FALSE(generated.empty());

@@ -102,7 +102,7 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
         lispb::cpp::parse_test_manifest(invalid, R"((enum State (value First :value EXTERNAL)))"));
 }
 
-TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
+TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfResolvedOccurrences) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(
 (enum State :bit-width 3 :signed false
@@ -114,7 +114,7 @@ TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const state{lispb::cpp::find_test_type(graph, "State")};
     ASSERT_TRUE(state.has_value());
-    EXPECT_TRUE(graph.dependencies_of(*state).empty());
+    EXPECT_TRUE(graph.occurrences().type.empty());
 }
 
 TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
@@ -153,8 +153,6 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     auto const target{lispb::cpp::find_test_type(graph, "EntityTable")};
     ASSERT_TRUE(target.has_value());
     EXPECT_EQ(occurrences.type[relationship], *target);
-    ASSERT_EQ(graph.dependencies_of(*scalar_id).size(), 1U);
-    EXPECT_EQ(graph.dependencies_of(*scalar_id).front(), *target);
 }
 
 TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
@@ -168,7 +166,7 @@ TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
     EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
 }
 
-TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
+TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(
 (integer-scalar Health :minimum 0 :maximum 1000
@@ -193,7 +191,6 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
     EXPECT_EQ(layout.placements[0].type, health);
     EXPECT_EQ(layout.placements[0].bits, 12U);
     EXPECT_EQ(layout.storage_bits, 16U);
-    lispb::cpp::expect_dependency_edge(graph, status, health);
 }
 
 TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
@@ -238,14 +235,14 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     EXPECT_EQ(occurrences.type[members.semantic_type[row]], child);
 }
 
-TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
+TEST(SemanticTypeGraph, OrdersSoaColumnRelationshipTargetBeforeUser) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(
 (table Target (column values float))
           (table User
             (column identifiers std::uint32_t (relation index_into Target)))
 
-(export-cpp (header "Tables.h" Target User))
+(export-cpp (header "Tables.h" User Target))
 )")};
 
     auto const graph{cpp::resolve_ok(ctx, manifest)};
@@ -261,10 +258,14 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     auto const related{soa_columns.relationship[soas.columns_of(soa).front()]};
     ASSERT_TRUE(is_valid(related));
     EXPECT_EQ(occurrences.type[related], *target);
-    lispb::cpp::expect_dependency_edge(graph, *user, *target);
+
+    auto const order{graph.emission_order(graph.module(*user))};
+    ASSERT_EQ(order.size(), 2U);
+    EXPECT_EQ(order.front(), graph.source_declaration(*target));
+    EXPECT_EQ(order.back(), graph.source_declaration(*user));
 }
 
-TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
+TEST(SemanticTypeGraph, OrdersFixedArrayElementAndRelationshipTargetBeforeRecord) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(
 (record Position (member x float))
@@ -272,7 +273,7 @@ TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
           (record Path
             (member points Position :count 8 (relation member_of Table)))
 
-(export-cpp (header "Records.h" Position Table Path))
+(export-cpp (header "Records.h" Path Position Table))
 )")};
 
     auto const graph{cpp::resolve_ok(ctx, manifest)};
@@ -293,8 +294,10 @@ TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
     auto const related{record_members.relationship[records.members_of(record).front()]};
     ASSERT_TRUE(is_valid(related));
     EXPECT_EQ(occurrences.type[related], *table);
-    lispb::cpp::expect_dependency_edge(graph, *path, *position);
-    lispb::cpp::expect_dependency_edge(graph, *path, *table);
+
+    auto const order{graph.emission_order(graph.module(*path))};
+    ASSERT_EQ(order.size(), 3U);
+    EXPECT_EQ(order.back(), graph.source_declaration(*path));
 }
 
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
@@ -478,12 +481,6 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     ASSERT_TRUE(id);
     EXPECT_EQ(cpp::test_text(semantic_strings, graph.name(*id)), "LogicalRows");
     EXPECT_EQ(cpp::test_text(semantic_strings, graph.cpp_spelling(*id)), "model::LogicalRows");
-    EXPECT_EQ(graph
-                  .find_reference(ctx.diagnostics,
-                                  lispb::cpp::make_test_type_ref(ctx, "LogicalRows"),
-                                  manifest.modules.front())
-                  .value(),
-              id);
     auto const& soa{graph.definition(*id)};
     ASSERT_TRUE(is_valid(soas.equivalent_type[soa]));
     EXPECT_EQ(

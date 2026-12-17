@@ -21,9 +21,6 @@
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
-#include <gtest/gtest.h>
-
-#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <optional>
@@ -33,16 +30,6 @@
 #include <vector>
 
 namespace lispb::cpp {
-
-inline void
-    expect_dependency_edge(TypeGraph const& graph,
-                           TypeId const consumer,
-                           TypeId const dependency,
-                           std::source_location const location = std::source_location::current()) {
-    ::testing::ScopedTrace const trace{
-        location.file_name(), static_cast<int>(location.line()), "dependency edge"};
-    EXPECT_TRUE(std::ranges::contains(graph.dependencies_of(consumer), dependency));
-}
 
 template <typename Store, typename Initialise>
 auto append_test_row(Store& store, Initialise initialise) {

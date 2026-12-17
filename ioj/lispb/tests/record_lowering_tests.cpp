@@ -9,6 +9,9 @@
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/schema_version.h>
+#include <lispb/schema/indices.h>
+#include <lispb/schema/soa_columns.h>
+#include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -340,7 +343,7 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
                         {"struct First;", "struct Second;", "Second* next;", "First* next;"});
 }
 
-TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
+TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
     TestContext ctx;
     std::array<std::string_view, 2> declarations{
         R"((table A
@@ -355,8 +358,16 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
         auto const graph{resolve_ok(ctx, manifest)};
         auto const a{*find_test_type(graph, "A")};
         auto const b{*find_test_type(graph, "B")};
-        expect_dependency_edge(graph, a, b);
-        expect_dependency_edge(graph, b, a);
+        auto const& definitions{graph.definitions()};
+        auto const expect_target = [&](TypeId owner, TypeId target) {
+            auto const columns{definitions.soas.columns_of(graph.definition(owner))};
+            ASSERT_EQ(columns.size(), 1U);
+            auto const occurrence{definitions.soa_columns.semantic_type[columns.front()]};
+            EXPECT_EQ(graph.occurrences().type[occurrence], target);
+        };
+        expect_target(a, b);
+        expect_target(b, a);
+
         auto const files{render_ok(ctx, manifest, graph)};
         auto const& output{files.front().content};
         EXPECT_LT(output.find("namespace example::inner"), output.find("struct A;"));
