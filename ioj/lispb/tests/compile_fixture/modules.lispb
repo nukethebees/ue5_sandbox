@@ -6,46 +6,18 @@
   (enum Action
     :bit-width 3
     :enum-array true
-    :native-api true
     :helpers (traits to-string to-serialized-string try-parse-serialized)
-    :ordering (actionable)
     :contiguous-groups (actionable)
-    (value Timer :serialized-name "timer")
     (value Kill :groups (actionable) :serialized-name "kill")
-    (value Observe :serialized-name "observe")
     (value Move :groups (actionable) :serialized-name "move")
     (value Kills :groups (actionable) :serialized-name "kills")
+    (value Timer :serialized-name "timer")
+    (value Observe :serialized-name "observe")
     (projections (cpp)))
-  (record ActionHandle :layout packed :bits 8 (member kind @Action) (projections (cpp)))
-  (enum Priority
+  (packed-record ActionHandle :bits 8 (member kind @Action) (projections (cpp)))
+  (enum Overlap
     :enum-array true
-    :native-api true
-    :helpers (traits)
-    :ordering (b c a)
-    (value One :groups (a b))
-    (value Two :groups (a c))
-    (value Three :groups (a b c))
-    (value Four :groups (b))
-    (value Five :groups (c))
-    (value Six :groups (a))
-    (projections (cpp)))
-  (enum Automatic
-    :enum-array true
-    :native-api true
-    :helpers (traits)
-    :ordering auto
-    (value One :groups (a b))
-    (value Five :groups (c))
-    (value Six :groups (a))
-    (value Four :groups (b))
-    (value Two :groups (a c))
-    (value Three :groups (a b c))
-    (projections (cpp)))
-  (enum Manual
-    :enum-array true
-    :native-api true
     :helpers (traits cycle-next)
-    :ordering manual
     (value One :groups (a b))
     (value Two :groups (a c))
     (value Three :groups (a b c))
@@ -54,7 +26,6 @@
     (value Six :groups (a))
     (projections (cpp)))
   (enum Sparse
-    :ordering manual
     (value Positive :value 5 :groups (selected))
     (value Negative :value -3 :groups (selected))
     (value Next :value -2 :groups (selected))
@@ -100,21 +71,20 @@
 }cpp#
   (record KeyedFields
     (member count int :enum-accessor (@grouped_enum_fixture/Sparse Negative))
-    (member enabled bool :enum-accessor (@grouped_enum_fixture/Priority One))
+    (member enabled bool :enum-accessor (@grouped_enum_fixture/Overlap Two))
     (member active bool :enum-accessor (@grouped_enum_fixture/Action Move))
     (member total int :enum-accessor (@grouped_enum_fixture/Sparse Positive))
     (member weight float :enum-accessor (@grouped_enum_fixture/Action Kill))
     (projections (cpp)))
-  (record KeyedBits
-    :layout packed
+  (packed-record KeyPadding :bits 2)
+  (packed-record KeyedBits
     :bits 8
-    (member move bool :bits 1 :enum-accessor (@grouped_enum_fixture/Action Move))
-    (reserved gap :bits 2)
-    (member kill bool :bits 1 :enum-accessor (@grouped_enum_fixture/Action Kill))
+    (member move bool :enum-accessor (@grouped_enum_fixture/Action Move))
+    (member gap @KeyPadding)
+    (member kill bool :enum-accessor (@grouped_enum_fixture/Action Kill))
     (member pair bool :count 2 :enum-accessor (@grouped_enum_fixture/Sparse Positive))
     (projections (cpp)))
   (enum ReaderEnum
-    :native-api true
     :helpers (traits to-serialized-string)
     (value Mixed :serialized-name "MixedCase")
     (projections (cpp)))
@@ -232,73 +202,62 @@
 (schema field_masks_fixture
   :header "FieldMasks.h"
   :namespace codegen_compile_fixture
-  (struct FMaskRows8
-    :layout-only true
+  (table FMaskRows8
     :field-mask-name FFieldMask8
     :field-enum-name EField8
-    (member masks array FFieldMask8)
-    (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "8"))))
-  (struct FMaskRows9
-    :layout-only true
+    (column masks FFieldMask8)
+    (column values std::int32_t :mask-field true :mask-dimensions ((value_index "8"))))
+  (table FMaskRows9
     :field-mask-name FFieldMask9
     :field-enum-name EField9
-    (member masks array FFieldMask9)
-    (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "8")))
-    (member tail array std::int32_t :mask-field true))
-  (struct FMaskRows16
-    :layout-only true
+    (column masks FFieldMask9)
+    (column values std::int32_t :mask-field true :mask-dimensions ((value_index "8")))
+    (column tail std::int32_t :mask-field true))
+  (table FMaskRows16
     :field-mask-name FFieldMask16
     :field-enum-name EField16
-    (member masks array FFieldMask16)
-    (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "16"))))
-  (struct FMaskRows17
-    :layout-only true
+    (column masks FFieldMask16)
+    (column values std::int32_t :mask-field true :mask-dimensions ((value_index "16"))))
+  (table FMaskRows17
     :field-mask-name FFieldMask17
     :field-enum-name EField17
-    (member masks array FFieldMask17)
-    (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "17"))))
-  (struct FMaskRows32
-    :layout-only true
+    (column masks FFieldMask17)
+    (column values std::int32_t :mask-field true :mask-dimensions ((value_index "17"))))
+  (table FMaskRows32
     :field-mask-name FFieldMask32
     :field-enum-name EField32
-    (member masks array FFieldMask32)
-    (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "32"))))
-  (struct FMaskRows33
-    :layout-only true
+    (column masks FFieldMask32)
+    (column values std::int32_t :mask-field true :mask-dimensions ((value_index "32"))))
+  (table FMaskRows33
     :field-mask-name FFieldMask33
     :field-enum-name EField33
-    (member masks array FFieldMask33)
-    (member values array std::int32_t :mask-field true :mask-dimensions ((value_index "33")))))
+    (column masks FFieldMask33)
+    (column values std::int32_t :mask-field true :mask-dimensions ((value_index "33")))))
 
 (schema plain_enum_fixture
   :header "PlainEnums.h"
   :source "PlainEnums.cpp"
-  :header-include "PlainEnums.h"
   :namespace codegen_compile_fixture
   :prelude #cpp{// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.}cpp#
   :epilogue #cpp{// NOLINTEND(readability-enum-initial-value)}cpp#
   (enum EPlainFixture
     :enum-array true
-    :native-api true
     :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
     (value First :serialized-name first)
     (value ReadableName :display-name "Readable Name" :serialized-name readable_name)
     (projections (cpp)))
   (enum ENameOnlyFixture
-    :native-api true
     :helpers (to-string try-parse-serialized)
     (value First :serialized-name first)
     (value Second :serialized-name second)
     (projections (cpp)))
   (enum EReorderedFixture
-    :native-api true
     :helpers (to-string to-serialized-string try-parse-serialized)
     (value Later :value 2 :serialized-name later)
     (value First :value 0 :serialized-name first)
     (value Second :serialized-name second)
     (projections (cpp)))
   (enum EMissingNames
-    :native-api true
     :count Count
     :helpers (to-string to-display-string to-serialized-string traits)
     (value Unnamed :serialized-name unnamed)
@@ -335,149 +294,108 @@
     :maximum 100
     (projections (cpp)))
   (integer-scalar StandardInt :signed true :minimum -100 :maximum 100 (projections (cpp)))
-  (integer-scalar DamageCode
-    :signed false
-    :minimum 0
-    :maximum 10
-    (code laser :value 1)
-    (projections (cpp)))
+  (integer-scalar DamageCode :minimum 0 :maximum 10 (code laser :value 1) (projections (cpp)))
   (integer-scalar DamageReason
-    :signed false
     :minimum 0
     :maximum 10
-    :bit-width auto
     (code unknown :value 0)
     (code laser :value 1)
     (code invalid :value 255 :sentinel true)
     (projections (cpp)))
-  (integer-scalar Health
-    :signed false
-    :minimum 0
-    :maximum 1000
-    :bit-width auto
-    (projections (cpp))))
+  (integer-scalar Health :minimum 0 :maximum 1000 (projections (cpp))))
 
 (schema packed_value_fixture
   :header "PackedValues.h"
   :namespace codegen_compile_fixture
-  (integer-scalar Defaults_lowEncoding :signed false :bit-width 3)
+  (packed-record Padding2 :bits 2)
+  (packed-record Padding4 :bits 4)
+  (integer-scalar Defaults_lowEncoding :bit-width 3)
   (integer-scalar Defaults_deltaEncoding :signed true :bit-width 5)
-  (record Defaults
-    :layout packed
+  (packed-record Defaults
     :bits 16
     (member low @Defaults_lowEncoding :default 5)
-    (reserved gap :bits 2)
+    (member gap @Padding2)
     (member delta @Defaults_deltaEncoding :default -3)
     (projections (cpp)))
-  (integer-scalar DefaultsMsb_lowEncoding :signed false :bit-width 3)
+  (integer-scalar DefaultsMsb_lowEncoding :bit-width 3)
   (integer-scalar DefaultsMsb_deltaEncoding :signed true :bit-width 5)
-  (record DefaultsMsb
-    :layout packed
+  (packed-record DefaultsMsb
     :bits 16
     :bit-order msb-first
     (member low @DefaultsMsb_lowEncoding :default 5)
-    (reserved gap :bits 2)
+    (member gap @Padding2)
     (member delta @DefaultsMsb_deltaEncoding :default -3)
     (projections (cpp)))
-  (integer-scalar PartialDefaults_firstEncoding :signed false :bit-width 2)
-  (integer-scalar PartialDefaults_gapEncoding :signed false :bit-width 2)
-  (integer-scalar PartialDefaults_lastEncoding :signed false :bit-width 2)
-  (record PartialDefaults
-    :layout packed
+  (integer-scalar PartialDefaults_firstEncoding :bit-width 2)
+  (integer-scalar PartialDefaults_gapEncoding :bit-width 2)
+  (integer-scalar PartialDefaults_lastEncoding :bit-width 2)
+  (packed-record PartialDefaults
     :bits 8
     (member first @PartialDefaults_firstEncoding :default 1)
     (member gap @PartialDefaults_gapEncoding)
     (member last @PartialDefaults_lastEncoding :default 3)
     (projections (cpp)))
-  (integer-scalar PackedSingle_valueEncoding :signed false :bit-width 4)
-  (record PackedSingle
-    :layout packed
+  (integer-scalar PackedSingle_valueEncoding :bit-width 4)
+  (packed-record PackedSingle
     :bits 8
-    (reserved low :bits 4)
+    (member low @Padding4)
     (member value @PackedSingle_valueEncoding)
     (projections (cpp)))
-  (integer-scalar FighterState_entity_indexEncoding :signed false :bit-width 24)
-  (record FighterState
-    :layout packed
+  (integer-scalar FighterState_entity_indexEncoding :bit-width 24)
+  (packed-record FighterState
     :bits 32
     (member entity_index @FighterState_entity_indexEncoding)
-    (member state @packed_state :bits 8)
+    (member state @packed_state)
     (projections (cpp)))
-  (integer-scalar PackedByte_lowEncoding :signed false :bit-width 3)
-  (integer-scalar PackedByte_highEncoding :signed false :bit-width 4)
-  (record PackedByte
-    :layout packed
+  (integer-scalar PackedByte_lowEncoding :bit-width 3)
+  (integer-scalar PackedByte_highEncoding :bit-width 4)
+  (packed-record PackedByte
     :bits 8
     (member low @PackedByte_lowEncoding)
-    (member flag bool :bits 1)
+    (member flag bool)
     (member high @PackedByte_highEncoding)
     (projections (cpp)))
-  (integer-scalar NetworkHeader_versionEncoding :signed false :bit-width 4)
-  (record NetworkHeader
-    :layout packed
+  (integer-scalar NetworkHeader_versionEncoding :bit-width 4)
+  (packed-record NetworkHeader
     :bits 32
-    :byte-order big
     :bit-order msb-first
     (member version @NetworkHeader_versionEncoding)
-    (member kind std::uint8_t :bits 8)
-    (reserved future :bits 4)
-    (member length std::uint16_t :bits 16)
+    (member kind std::uint8_t)
+    (member future @Padding4)
+    (member length std::uint16_t)
     (projections (cpp)))
-  (integer-scalar PackedWide_valueEncoding :signed false :minimum 0 :maximum 18446744073709551615)
-  (record PackedWide
-    :layout packed
-    :bits 64
-    (member value @PackedWide_valueEncoding)
-    (projections (cpp)))
+  (integer-scalar PackedWide_valueEncoding :minimum 0 :maximum 18446744073709551615)
+  (packed-record PackedWide :bits 64 (member value @PackedWide_valueEncoding) (projections (cpp)))
   (integer-scalar SignedDelta_deltaEncoding :signed true :bit-width 17)
-  (record SignedDelta
-    :layout packed
-    :bits 32
-    (member delta @SignedDelta_deltaEncoding)
-    (reserved future :bits 15)
-    (projections (cpp)))
+  (packed-record SignedDelta :bits 32 (member delta @SignedDelta_deltaEncoding) (projections (cpp)))
   (integer-scalar SignedWide_deltaEncoding
     :signed true
     :minimum -9223372036854775808
     :maximum 9223372036854775807)
-  (record SignedWide
-    :layout packed
-    :bits 64
-    (member delta @SignedWide_deltaEncoding)
-    (projections (cpp)))
+  (packed-record SignedWide :bits 64 (member delta @SignedWide_deltaEncoding) (projections (cpp)))
   (integer-scalar SignedTemperature_temperatureEncoding
     :signed true
     :minimum -100
     :maximum 100
     (code freezing :value 0)
     (code unknown :value -128 :sentinel true))
-  (record SignedTemperature
-    :layout packed
+  (packed-record SignedTemperature
     :bits 32
-    (member temperature @SignedTemperature_temperatureEncoding
-
-    )
-    (reserved future :bits 24)
+    (member temperature @SignedTemperature_temperatureEncoding)
     (projections (cpp)))
-  (integer-scalar PackedTinyState_payloadEncoding :signed false :bit-width 6)
-  (record PackedTinyState
-    :layout packed
+  (integer-scalar PackedTinyState_payloadEncoding :bit-width 6)
+  (packed-record PackedTinyState
     :bits 8
-    (member state @tiny_state :bits 2)
+    (member state @tiny_state)
     (member payload @PackedTinyState_payloadEncoding)
     (projections (cpp)))
-  (record PackedOpaqueState
-    :layout packed
-    :bits 8
-    (member state @opaque_state :bits 7)
-    (projections (cpp)))
-  (integer-scalar CheckedValue_serialEncoding :signed false :bit-width 24)
-  (record CheckedValue
-    :layout packed
+  (packed-record PackedOpaqueState :bits 8 (member state @opaque_state) (projections (cpp)))
+  (integer-scalar CheckedValue_serialEncoding :bit-width 24)
+  (packed-record CheckedValue
     :bits 32
     :invalid-value 0x7fffffff
     (member serial @CheckedValue_serialEncoding)
-    (member state @domain_state :bits 8)
+    (member state @domain_state)
     (projections (cpp))))
 
 (schema inline_facade_fixture
@@ -503,7 +421,6 @@
 (schema source_facade_fixture
   :header "SourceFacade.h"
   :source "SourceFacade.cpp"
-  :header-include "SourceFacade.h"
   :namespace codegen_compile_fixture
   (facade FSourceFacade @target target_
     :validation #cpp{assert(target_ != nullptr);}cpp#
@@ -557,12 +474,7 @@
     (projections (cpp)))
   (record MethodProvider (function consumer MethodConsumer) (projections (cpp)))
   (record MethodArgument (projections (cpp)))
-  (integer-scalar MethodCount
-    :signed false
-    :minimum 0
-    :maximum 255
-    :bit-width 8
-    (projections (cpp)))
+  (integer-scalar MethodCount :minimum 0 :maximum 255 :bit-width 8 (projections (cpp)))
   (record CrossModuleReader
     (function make codegen_compile_fixture::ApiPair)
     (function accept void
@@ -580,7 +492,6 @@
     (projections (cpp)))
   (record SpanValue
     :comparison three-way
-    :comparison-noexcept true
     (member offset std::int32_t :default 0)
     (member count std::int32_t :default 0)
     (function end std::int32_t
@@ -674,54 +585,41 @@
   (integer-scalar LocationIndex :bit-width 32)
   (integer-scalar InstructionOffset :bit-width 24)
   (integer-scalar SignedOffset :bit-width 16 :signed true (projections (cpp)))
-  (enum Opcode
-    :bit-width 6
-    :native-api true
-    (value KillEntity)
-    (value MoveTo)
-    (value Jump)
-    (projections (cpp)))
+  (enum Opcode :bit-width 6 (value KillEntity) (value MoveTo) (value Jump) (projections (cpp)))
 
-  (record EntityId
-    :layout packed
+  (packed-record EntityId
     (member index @EntityIndex)
     (member entity_type @EntityKind)
     (projections (cpp)))
-  (record WideEntityId
-    :layout packed
+  (packed-record WideEntityId
     :bits 33
     (member index @EntityIndex)
     (member entity_type @EntityKind)
     (projections (cpp)))
-  (record NestedId
-    :layout packed
+  (packed-record NestedId
     :bits 64
     (member prefix @EntityKind)
     (member target @WideEntityId)
     (projections (cpp)))
-  (record PaddedInvalid
-    :layout packed
+  (packed-record PaddedInvalid
     :bits 9
     :invalid-value 512
     (member data @EntityKind)
     (projections (cpp)))
-  (record EmbeddedPaddedInvalid :layout packed (member nested @PaddedInvalid) (projections (cpp)))
+  (packed-record EmbeddedPaddedInvalid (member nested @PaddedInvalid) (projections (cpp)))
 
   (integer-scalar BoundedKind :bit-width 8 :minimum 0 :maximum 10)
   (record Sample (member value @EntityKind))
-  (record TaggedEnvelope
-    :layout packed
+  (packed-record TaggedEnvelope
     (member prefix @EntityKind)
     (member selection @Selection)
     (projections (cpp)))
   (tagged-union NestedSelection
-    :layout packed
     (tag NestedKind)
     (case Empty)
     (case Select @Selection)
     (projections (cpp)))
   (tagged-union Selection
-    :layout packed
     (tag SelectionKind)
     (case None)
     (case First @EntityId :value 2)
@@ -730,19 +628,14 @@
     (case Limited @BoundedKind)
     (case Sample @Sample)
     (projections (cpp)))
-  (tagged-union Flag
-    :layout packed
-    (tag FlagKind)
-    (case Off :value 2)
-    (case On)
-    (projections (cpp)))
+  (tagged-union Flag (tag FlagKind) (case Off :value 2) (case On) (projections (cpp)))
   (tagged-union LogicalChoice (tag LogicalKind) (case Absent) (case Number @BoundedKind :value 2))
   (tagged-union LogicalContainer
     (tag ContainerKind)
     (case Void)
     (case Choice @LogicalChoice)
     (projections (cpp)))
-  (record Samples :layout packed (member samples @Sample :count 4) (projections (cpp))))
+  (packed-record Samples (member samples @Sample :count 4) (projections (cpp))))
 
 (schema packed_lookup_fixture
   :header "PackedLookup.h"
@@ -756,9 +649,8 @@
     (value Last)
     (value Count)
     (projections (cpp)))
-  (record CountedValue :layout packed (member state @CountedState) (projections (cpp)))
-  (record PackedLookup
-    :layout packed
+  (packed-record CountedValue (member state @CountedState) (projections (cpp)))
+  (packed-record PackedLookup
     (member packed_insert @LookupByte)
     (member packed_extract @LookupByte)
     (projections (cpp))))

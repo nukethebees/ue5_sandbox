@@ -1,51 +1,40 @@
 (schema soa_fixture
   :header "include/soa/types.hpp"
   :source "src/types.cpp"
-  :header-include "soa/types.hpp"
   :prelude #cpp{#define IOJ_SOA_FIXTURE_API}cpp#
   :namespace ioj::soa_fixture
-  (struct Counts (member count array std::uint32_t))
+  (table Counts (column count std::uint32_t))
   (record Pair (member x float) (member y float) (projections (cpp)))
   (record Node (member next (type-ref Node :suffix "*")) (member weight float) (projections (cpp)))
   (record First (member other (type-ref Second :suffix "*")) (projections (cpp)))
   (record Second (member other (type-ref First :suffix "*")) (projections (cpp)))
 
-  (struct PointerB (member others array (type-ref PointerA :suffix "*")))
-  (struct PointerA (member others array (type-ref PointerB :suffix "*")))
+  (table PointerB (column others (type-ref PointerA :suffix "*")))
+  (table PointerA (column others (type-ref PointerB :suffix "*")))
   (record MixedRecord (member rows (type-ref MixedRows :suffix "*")) (projections (cpp)))
-  (struct MixedRows (member records array (type-ref MixedRecord :suffix "*")))
+  (table MixedRows (column records (type-ref MixedRecord :suffix "*")))
   (record Envelope
     (member pairs Pair :count 3)
     (member node Node)
     (member aligned @aligned32)
     (projections (cpp)))
-  (struct PairRows (member pairs array Pair) (member pointers array (type-ref Node :suffix "*")))
-  (struct Vectors (member xs array float) (member ys array float) (member zs array float))
-  (struct OddPairs
-    :layout-only true
-    (member first array @odd_bytes)
-    (member second array @odd_bytes))
-  (struct VectorGroups
-    :layout-only true
-    (member starts nested Vectors)
-    (member ends nested Vectors))
-  (struct SingleRows
-    (member values array int32)
-    (member positions nested Vectors)
-    (member velocities nested Vectors))
-  (struct SingleAlignmentRows
-    (member bytes array uint8)
-    (member odd nested OddPairs)
-    (member aligned32 array @aligned32)
-    (member nested nested VectorGroups)
-    (member aligned64 array @aligned64)
-    (member aligned256 array @aligned256))
+  (table PairRows (column pairs Pair) (column pointers (type-ref Node :suffix "*")))
+  (table Vectors (column xs float) (column ys float) (column zs float))
+  (table OddPairs (column first @odd_bytes) (column second @odd_bytes))
+  (table VectorGroups (column starts Vectors) (column ends Vectors))
+  (table SingleRows (column values int32) (column positions Vectors) (column velocities Vectors))
+  (table SingleAlignmentRows
+    (column bytes uint8)
+    (column odd OddPairs)
+    (column aligned32 @aligned32)
+    (column nested VectorGroups)
+    (column aligned64 @aligned64)
+    (column aligned256 @aligned256))
   (record ApiPair :comparison equality (member x float) (member y float) (projections (cpp)))
-  (struct ApiCoordinates
-    :layout-only true
+  (table ApiCoordinates
     :equivalent-type ApiPair
-    (member xs array float :equivalent-member x)
-    (member ys array float :equivalent-member y)
+    (column xs float :equivalent-member x)
+    (column ys float :equivalent-member y)
     (view-function x_at float
       :definition-in-source true
       (parameter index std::uint32_t)
@@ -55,14 +44,14 @@
       :body #cpp{auto xs = $column(xs);
 auto const count = num();
 for (std::uint32_t i{}; i < count; ++i) { xs[i] += amount; }}cpp#))
-  (struct ApiOwner
+  (table ApiOwner
     :export-specifier IOJ_SOA_FIXTURE_API
     :using-declarations ("Value = float")
     :field-mask-name ApiMask
     :field-enum-name ApiField
-    (member values array float :mask-field true)
-    (member masks array ApiMask)
-    (member positions nested ApiCoordinates)
+    (column values float :mask-field true)
+    (column masks ApiMask)
+    (column positions ApiCoordinates)
     (function append_value auto (parameter row float) :append-columns (values))
     (function append_empty std::uint32_t :definition-in-source true :append-columns ())
     (function schema_version int :static true :constexpr true :nodiscard true :body ("return 7;"))
@@ -95,13 +84,13 @@ return result;}cpp#)
     (mutable-view-function assign_first void
       (parameter value float)
       :body #cpp{$column(values)[0] = value;}cpp#))
-  (struct EquivalentOwner
+  (table EquivalentOwner
     :equivalent-type ApiPair
-    (member xs array float :equivalent-member x)
-    (member ys array float :equivalent-member y))
+    (column xs float :equivalent-member x)
+    (column ys float :equivalent-member y))
   (record ApiReference (member owner (type-ref ApiOwner :suffix "*")) (projections (cpp)))
-  (struct AccessorOwner
+  (table AccessorOwner
     :equivalent-type @vector3
-    (member horizontal array float :equivalent-member x :equivalent-accessor true)
-    (member vertical array float :equivalent-member y :equivalent-accessor true)
-    (member depth array float :equivalent-member z :equivalent-accessor true)))
+    (column horizontal float :equivalent-member x :equivalent-accessor true)
+    (column vertical float :equivalent-member y :equivalent-accessor true)
+    (column depth float :equivalent-member z :equivalent-accessor true)))

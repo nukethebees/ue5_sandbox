@@ -1,26 +1,14 @@
 (type target :spelling "FTarget" :header "compile_fixture/target.hpp")
 
-(type packed_state
-  :spelling "codegen_compile_fixture::PackedState"
-  :header "PackedEnums.h"
-  :pass-by value)
+(type packed_state :spelling "codegen_compile_fixture::PackedState" :header "PackedEnums.h")
 
-(type opaque_state
-  :spelling "codegen_compile_fixture::OpaqueState"
-  :header "PackedEnums.h"
-  :pass-by value)
+(type opaque_state :spelling "codegen_compile_fixture::OpaqueState" :header "PackedEnums.h")
 
-(type tiny_state
-  :spelling "codegen_compile_fixture::TinyState"
-  :header "PackedEnums.h"
-  :pass-by value)
+(type tiny_state :spelling "codegen_compile_fixture::TinyState" :header "PackedEnums.h")
 
-(type domain_state
-  :spelling "codegen_compile_fixture::DomainState"
-  :header "PackedEnums.h"
-  :pass-by value)
+(type domain_state :spelling "codegen_compile_fixture::DomainState" :header "PackedEnums.h")
 
-(type native_int32 :spelling "std::int32_t" :header "cstdint" :pass-by value)
+(type native_int32 :spelling "std::int32_t" :header "cstdint")
 
 (type assertion :spelling "assert" :header "cassert")
 
