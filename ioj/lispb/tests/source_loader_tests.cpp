@@ -614,8 +614,8 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
     EXPECT_EQ(graph.origin(registered), lispb::schema::TypeOrigin::registered_external);
     auto const& record{graph.definition(*find_test_type(graph, "example", "Values"))};
-    auto const& registry{manifest.types.registered};
-    auto const float_scalar{registry.semantics[registry.index(*manifest.types.find("double"))]};
+    auto const& types{manifest.types.registered};
+    auto const float_scalar{types.semantics[types.index(*manifest.types.find("real"))]};
     EXPECT_EQ(RegisteredTypes::float_format(float_scalar),
               lispb::LanguageKeyword::ieee754_binary64);
     for (std::size_t index{1}; index < graph.definitions().records.members_of(record).size();
