@@ -10,6 +10,7 @@
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
+#include <lispb/schema/declarations/integer_scalar_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -19,9 +20,7 @@
 #include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/enum_types.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/resolved_children.h>
 #include <lispb/schema/soa_columns.h>
@@ -42,6 +41,38 @@
 namespace lispb {
 namespace {
 
+TEST(SemanticTypeGraph, ResolvesForwardReferencesAcrossKindsWithMatchingRowIndices) {
+    TestContext ctx;
+    auto const manifest{cpp::parse_ok(ctx, R"(
+(packed-record Frame
+  (member phase @Phase)
+  (member count @Count)
+  (member ready bool))
+(integer-scalar Count :bit-width 5)
+(enum Phase :bit-width 2 (value Idle) (value Done))
+(export-cpp (header "Frame.h" Frame Phase Count))
+)")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
+    auto const frame{*cpp::find_test_type(graph, "Frame")};
+    auto const phase{*cpp::find_test_type(graph, "Phase")};
+    auto const count{*cpp::find_test_type(graph, "Count")};
+    auto const& layout{graph.bit_layout(frame)};
+    ASSERT_EQ(layout.placements.size(), 3U);
+    EXPECT_EQ(layout.encoded_bits, 8U);
+    EXPECT_EQ(layout.placements[0].type, phase);
+    EXPECT_EQ(layout.placements[0].bits, 2U);
+    EXPECT_EQ(layout.placements[1].type, count);
+    EXPECT_EQ(layout.placements[1].bits, 5U);
+    EXPECT_EQ(graph.origin(layout.placements[2].type), TypeOrigin::cpp_spelling);
+    EXPECT_EQ(layout.placements[2].bits, 1U);
+
+    auto const order{graph.emission_order(manifest.modules.front())};
+    ASSERT_EQ(order.size(), 3U);
+    EXPECT_EQ(order[0], phase.declaration());
+    EXPECT_EQ(order[1], count.declaration());
+    EXPECT_EQ(order[2], frame.declaration());
+}
+
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(
@@ -52,19 +83,17 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
 (export-cpp (header "States.h" State))
 )")};
     auto const graph{cpp::resolve_ok(ctx, manifest)};
-    auto const& enums{graph.definitions().enums};
-    auto const state{lispb::cpp::find_test_type(graph, "State")};
+    auto const state{cpp::find_test_type(graph, "State")};
     ASSERT_TRUE(state.has_value());
-    auto const& type{graph.definition(*state)};
-    EXPECT_EQ(enums.bit_width[type], 3);
-    EXPECT_EQ(graph.enum_domains().signedness[enums.domain[type]], EnumSignedness::unsigned_);
-    ASSERT_EQ(graph.enum_domains().values(enums.domain[type]).size(), 2U);
-    EXPECT_FALSE(graph.declarations()
-                     .enumerators.sentinel[graph.enum_domains().values(enums.domain[type])[0]]);
-    EXPECT_TRUE(graph.declarations()
-                    .enumerators.sentinel[graph.enum_domains().values(enums.domain[type])[1]]);
-    EXPECT_NE(graph.enum_domains().count_value[enums.domain[type]],
-              graph.enum_domains().values(enums.domain[type])[1]);
+    auto const& domains{graph.enum_domains()};
+    auto const domain{domains.find(state->declaration())};
+    auto const values{domains.values(domain)};
+    EXPECT_EQ(domains.width[domain], 3);
+    EXPECT_EQ(domains.signedness[domain], EnumSignedness::unsigned_);
+    ASSERT_EQ(values.size(), 2U);
+    EXPECT_FALSE(graph.declarations().enumerators.sentinel[values[0]]);
+    EXPECT_TRUE(graph.declarations().enumerators.sentinel[values[1]]);
+    EXPECT_NE(domains.count_value[domain], values[1]);
 }
 
 TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes) {
@@ -132,16 +161,12 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     ASSERT_TRUE(scalar_id.has_value());
     auto const& node{*scalar_id};
     EXPECT_FALSE(graph.cpp_spelling(node).value);
-    auto const scalar{graph.definition(node).kind() == TypeDefinitionKind::integer_scalar
-                          ? std::optional{graph.definition(node)}
-                          : std::nullopt};
-    ASSERT_TRUE(scalar.has_value());
-    auto const& scalars{graph.definitions().integer_scalars};
-    auto const relationship{scalars.relationship[*scalar]};
+    ASSERT_EQ(node.kind(), LanguageKeyword::integer_scalar);
+    auto const relationship{graph.definitions().scalar_relationships[node]};
     auto const& occurrences{graph.occurrences()};
 
     auto const& domains{graph.declarations().integer_domains};
-    auto const domain{scalars.domain[*scalar]};
+    auto const domain{declarations.integer_scalars.domain[node.declaration()]};
     EXPECT_FALSE(domains.signedness[domain]);
     EXPECT_EQ(domains.minimum_value[domain], lispb::PackedIntegerValue{0});
     EXPECT_EQ(domains.maximum_value[domain], lispb::PackedIntegerValue{10});
@@ -178,10 +203,8 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const health{*lispb::cpp::find_test_type(graph, "Health")};
     auto const status{*lispb::cpp::find_test_type(graph, "Status")};
-    auto const& scalars{graph.definitions().integer_scalars};
-    auto const scalar{graph.definition(health)};
     auto const& domains{graph.declarations().integer_domains};
-    auto const domain{scalars.domain[scalar]};
+    auto const domain{graph.declarations().integer_scalars.domain[health.declaration()]};
     EXPECT_EQ(domains.bit_width[domain].get(), 12U);
     EXPECT_EQ(domains.minimum_value[domain], lispb::PackedIntegerValue{0});
     EXPECT_EQ(domains.maximum_value[domain], lispb::PackedIntegerValue{1000});
@@ -203,9 +226,8 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
 )")};
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const header{*lispb::cpp::find_test_type(graph, "Header")};
-    auto const& records{graph.definitions().records};
-    auto const row{graph.definition(header)};
-    EXPECT_EQ(records.bit_order[row], lispb::LanguageKeyword::msb_first);
+    EXPECT_EQ(graph.declarations().records.bit_order[header.declaration()],
+              lispb::LanguageKeyword::msb_first);
     ASSERT_EQ(graph.bit_layout(header).placements.size(), 1U);
     EXPECT_EQ(graph.bit_layout(header).placements[0].offset, 24U);
 }
@@ -227,7 +249,7 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const child{lispb::cpp::find_test_type(graph, "Child").value()};
     auto const parent{lispb::cpp::find_test_type(graph, "Parent").value()};
-    auto const columns{graph.definitions().soas.columns_of(graph.definition(parent))};
+    auto const columns{graph.definitions().soas.columns_of(parent)};
     ASSERT_EQ(columns.size(), 1);
     auto const& members{graph.definitions().soa_columns};
     auto const row{columns.front()};
@@ -253,16 +275,16 @@ TEST(SemanticTypeGraph, OrdersSoaColumnRelationshipTargetBeforeUser) {
     auto const user{lispb::cpp::find_test_type(graph, "User")};
     ASSERT_TRUE(target.has_value());
     ASSERT_TRUE(user.has_value());
-    auto const& soa{graph.definition(*user)};
-    ASSERT_EQ(soas.columns_of(soa).size(), 1U);
-    auto const related{soa_columns.relationship[soas.columns_of(soa).front()]};
+    auto const columns{soas.columns_of(*user)};
+    ASSERT_EQ(columns.size(), 1U);
+    auto const related{soa_columns.relationship[columns.front()]};
     ASSERT_TRUE(is_valid(related));
     EXPECT_EQ(occurrences.type[related], *target);
 
     auto const order{graph.emission_order(graph.module(*user))};
     ASSERT_EQ(order.size(), 2U);
-    EXPECT_EQ(order.front(), graph.source_declaration(*target));
-    EXPECT_EQ(order.back(), graph.source_declaration(*user));
+    EXPECT_EQ(order.front(), target->declaration());
+    EXPECT_EQ(order.back(), user->declaration());
 }
 
 TEST(SemanticTypeGraph, OrdersFixedArrayElementAndRelationshipTargetBeforeRecord) {
@@ -286,18 +308,17 @@ TEST(SemanticTypeGraph, OrdersFixedArrayElementAndRelationshipTargetBeforeRecord
     ASSERT_TRUE(position.has_value());
     ASSERT_TRUE(table.has_value());
     ASSERT_TRUE(path.has_value());
-    auto const& record{graph.definition(*path)};
-    ASSERT_EQ(records.members_of(record).size(), 1U);
-    EXPECT_EQ(occurrences.type[record_members.semantic_type[records.members_of(record)[0]]],
-              *position);
-    EXPECT_EQ(record_members.count[records.members_of(record)[0]], 8);
-    auto const related{record_members.relationship[records.members_of(record).front()]};
+    auto const members{records.members_of(*path)};
+    ASSERT_EQ(members.size(), 1U);
+    EXPECT_EQ(occurrences.type[record_members.semantic_type[members[0]]], *position);
+    EXPECT_EQ(record_members.count[members[0]], 8);
+    auto const related{record_members.relationship[members.front()]};
     ASSERT_TRUE(is_valid(related));
     EXPECT_EQ(occurrences.type[related], *table);
 
     auto const order{graph.emission_order(graph.module(*path))};
     ASSERT_EQ(order.size(), 3U);
-    EXPECT_EQ(order.back(), graph.source_declaration(*path));
+    EXPECT_EQ(order.back(), path->declaration());
 }
 
 TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
@@ -455,11 +476,10 @@ TEST(SemanticTypeGraph, TreatsRawCppSpellingsAsExplicitExternalLeaves) {
     auto const& occurrences{graph.occurrences()};
     auto const values{lispb::cpp::find_test_type(graph, "Values")};
     ASSERT_TRUE(values.has_value());
-    auto const& soa{graph.definition(*values)};
-    ASSERT_EQ(soas.columns_of(soa).size(), 1U);
-    EXPECT_EQ(
-        graph.origin(occurrences.type[soa_columns.semantic_type[soas.columns_of(soa).front()]]),
-        TypeOrigin::cpp_spelling);
+    auto const columns{soas.columns_of(*values)};
+    ASSERT_EQ(columns.size(), 1U);
+    EXPECT_EQ(graph.origin(occurrences.type[soa_columns.semantic_type[columns.front()]]),
+              TypeOrigin::cpp_spelling);
 }
 
 TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
@@ -481,12 +501,11 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     ASSERT_TRUE(id);
     EXPECT_EQ(cpp::test_text(semantic_strings, graph.name(*id)), "LogicalRows");
     EXPECT_EQ(cpp::test_text(semantic_strings, graph.cpp_spelling(*id)), "model::LogicalRows");
-    auto const& soa{graph.definition(*id)};
-    ASSERT_TRUE(is_valid(soas.equivalent_type[soa]));
+    ASSERT_TRUE(is_valid(soas.equivalent_type[*id]));
     EXPECT_EQ(
-        cpp::test_text(semantic_strings, graph.name(occurrences.type[soas.equivalent_type[soa]])),
+        cpp::test_text(semantic_strings, graph.name(occurrences.type[soas.equivalent_type[*id]])),
         "Row");
-    auto const& reference{graph.definition(*lispb::cpp::find_test_type(graph, "Reference"))};
+    auto const reference{*cpp::find_test_type(graph, "Reference")};
     EXPECT_EQ(occurrences.type[record_members.semantic_type[records.members_of(reference).front()]],
               *id);
     EXPECT_EQ(

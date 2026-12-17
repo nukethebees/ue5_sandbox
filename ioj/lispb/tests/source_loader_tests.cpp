@@ -39,9 +39,7 @@
 #include <lispb/schema/declarations/type_reference_role.h>
 #include <lispb/schema/declarations/type_reference_traversal.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/external_types.h>
 #include <lispb/schema/integer_domain.h>
-#include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/resolved_children.h>
 #include <lispb/schema/soa_columns.h>
@@ -448,25 +446,24 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     auto manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const health{*find_test_type(graph, "Health")};
-    auto const& semantic{graph.definition(health)};
     auto const& domains{graph.declarations().integer_domains};
-    auto const domain{graph.definitions().integer_scalars.domain[semantic]};
+    auto const domain{graph.declarations().integer_scalars.domain[health.declaration()]};
     EXPECT_EQ(domains.bit_width[domain].get(), 16);
     EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{65534});
     EXPECT_EQ(graph.bit_layout(health).storage_bits, 16U);
-    ASSERT_TRUE(is_valid(graph.definitions().integer_scalars.relationship[semantic]));
+    ASSERT_TRUE(is_valid(graph.definitions().scalar_relationships[health]));
     EXPECT_EQ(domains.named_codes[domain].size(), 1);
 
     auto const& definitions{graph.definitions()};
     auto const& occurrences{graph.occurrences()};
     for (auto const name : {"Vessel", "PackedHealth", "Other"}) {
-        auto const record{graph.definition(*find_test_type(graph, name))};
+        auto const record{*find_test_type(graph, name)};
         auto const members{definitions.records.members_of(record)};
         ASSERT_EQ(members.size(), 1U);
         EXPECT_EQ(occurrences.type[definitions.children.semantic_type[members.front()]], health);
     }
 
-    auto const fleet{graph.definition(*find_test_type(graph, "Fleet"))};
+    auto const fleet{*find_test_type(graph, "Fleet")};
     auto const columns{definitions.soas.columns_of(fleet)};
     ASSERT_EQ(columns.size(), 1U);
     EXPECT_EQ(occurrences.type[definitions.soa_columns.semantic_type[columns.front()]], health);
@@ -493,17 +490,16 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         auto const graph{resolve_ok(files_.ctx, manifest)};
         auto const reason{*find_test_type(graph, "Reason")};
         auto const ctx{*find_test_type(graph, "Context")};
-        auto const& scalars{graph.definitions().integer_scalars};
-        auto const row{graph.definition(reason)};
+        auto const& relationships{graph.definitions().scalar_relationships};
         EXPECT_EQ(graph.bit_layout(reason).storage_bits, 8U);
         EXPECT_EQ(graph.cpp_spelling(reason).value != 0, projected);
         auto const& domains{graph.declarations().integer_domains};
-        auto const domain{scalars.domain[row]};
+        auto const domain{graph.declarations().integer_scalars.domain[reason.declaration()]};
         EXPECT_EQ(domains.bit_width[domain].get(), 8U);
         EXPECT_EQ(domains.named_codes[domain].size(), 2U);
 
-        auto const reason_relationship{scalars.relationship[row]};
-        auto const context_relationship{scalars.relationship[graph.definition(ctx)]};
+        auto const reason_relationship{relationships[reason]};
+        auto const context_relationship{relationships[ctx]};
         ASSERT_TRUE(is_valid(reason_relationship));
         ASSERT_TRUE(is_valid(context_relationship));
         EXPECT_EQ(graph.occurrences().type[reason_relationship], ctx);
@@ -628,17 +624,15 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const snapshot{find_test_type(graph, "Snapshot")};
     ASSERT_TRUE(snapshot.has_value());
-    auto const& record{graph.definition(*snapshot)};
-    ASSERT_EQ(graph.definitions().records.members_of(record).size(), 2);
+    auto const members{graph.definitions().records.members_of(*snapshot)};
+    ASSERT_EQ(members.size(), 2);
     EXPECT_EQ(
         files_.text(graph.name(
-            graph.occurrences().type[graph.definitions().children.semantic_type
-                                         [graph.definitions().records.members_of(record)[0]]])),
+            graph.occurrences().type[graph.definitions().children.semantic_type[members[0]]])),
         "State");
     EXPECT_EQ(
         files_.text(graph.name(
-            graph.occurrences().type[graph.definitions().children.semantic_type
-                                         [graph.definitions().records.members_of(record)[1]]])),
+            graph.occurrences().type[graph.definitions().children.semantic_type[members[1]]])),
         "Health");
 
     auto const generated{render_ok(files_.ctx, manifest, graph)};

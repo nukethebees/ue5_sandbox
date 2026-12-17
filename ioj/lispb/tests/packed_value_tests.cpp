@@ -3,6 +3,7 @@
 #include "text_expectations.h"
 #include <ioj/require.h>
 
+#include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/type_graph.h>
 
@@ -171,9 +172,8 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     auto const graph{resolve_ok(ctx, manifest)};
     auto const choice{*find_test_type(graph, "Choice")};
     auto const tag{*find_test_type(graph, "Operation")};
-    auto const definition{graph.definition(choice)};
-    EXPECT_EQ(definition.kind(), TypeDefinitionKind::tagged_union);
-    EXPECT_EQ(graph.definition(tag).kind(), TypeDefinitionKind::enumeration);
+    EXPECT_EQ(choice.kind(), LanguageKeyword::tagged_union);
+    EXPECT_EQ(tag.kind(), LanguageKeyword::enum_);
     auto const& layout{graph.bit_layout(choice)};
     EXPECT_EQ(layout.encoded_bits, 12U);
     EXPECT_EQ(layout.storage_bits, 16U);

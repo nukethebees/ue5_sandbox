@@ -16,7 +16,7 @@ auto names(TestContext const& ctx, TypeGraph const& graph) -> std::vector<std::s
     auto const& domains{graph.enum_domains()};
     auto const& declarations{ctx.declarations};
     std::vector<std::string> result;
-    for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
+    for (auto const value : domains.values(domains.find(type.declaration()))) {
         result.emplace_back(ctx.strings.view(declarations.enumerators.name[value]));
     }
     return result;

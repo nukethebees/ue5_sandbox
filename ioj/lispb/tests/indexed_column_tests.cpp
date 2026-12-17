@@ -15,8 +15,8 @@
 namespace lispb::cpp {
 namespace {
 using MemberColumn = IndexedColumn<int, OneBasedIndex<ChildOccurrenceId>>;
-using TypeColumn =
-    IndexedColumn<int, ZeroBasedIndex<TypeId, std::numeric_limits<std::uint32_t>::max()>>;
+using SoaColumn =
+    IndexedColumn<int, ZeroBasedIndex<SoaColumnId, std::numeric_limits<std::uint32_t>::max()>>;
 
 template <typename Column, typename Id>
 concept CanIndex = requires(Column& column, Id id) { column[id]; };
@@ -36,13 +36,13 @@ static_assert(std::is_same_v<decltype(std::declval<MemberColumn const&>()[ChildO
 
 TEST(IndexedColumn, UsesExplicitIndexConventionsAndNumericAccess) {
     MemberColumn members{10, 20};
-    TypeColumn types{30, 40};
+    SoaColumn columns{30, 40};
     EXPECT_EQ(members[ChildOccurrenceId{1}], 10);
-    EXPECT_EQ(types[TypeId{0}], 30);
+    EXPECT_EQ(columns[SoaColumnId{0}], 30);
     members[ChildOccurrenceId{2}] = 50;
     EXPECT_EQ(members[1], 50);
     EXPECT_EQ(std::as_const(members)[ChildOccurrenceId{2}], 50);
-    EXPECT_EQ(std::as_const(types)[TypeId{1}], 40);
+    EXPECT_EQ(std::as_const(columns)[SoaColumnId{1}], 40);
 }
 
 TEST(IndexedColumn, SupportsProxyReferencesAndCustomAllocators) {

@@ -360,7 +360,7 @@ TEST(RecordLowering, SoaPointerCyclesResolveBothTargetsInEitherSourceOrder) {
         auto const b{*find_test_type(graph, "B")};
         auto const& definitions{graph.definitions()};
         auto const expect_target = [&](TypeId owner, TypeId target) {
-            auto const columns{definitions.soas.columns_of(graph.definition(owner))};
+            auto const columns{definitions.soas.columns_of(owner)};
             ASSERT_EQ(columns.size(), 1U);
             auto const occurrence{definitions.soa_columns.semantic_type[columns.front()]};
             EXPECT_EQ(graph.occurrences().type[occurrence], target);
