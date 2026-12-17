@@ -30,7 +30,6 @@ target_sources(lispb
     src/enum_lowering.cpp
     src/enum_ordering.cpp
     src/enum_schemas.cpp
-    src/enum_storage_requirement.cpp
     src/enum_types.cpp
     src/enumerator_schemas.cpp
     src/external_types.cpp

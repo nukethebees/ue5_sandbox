@@ -93,31 +93,20 @@ void visit_type_references(Declarations const& store,
             }
         }
     };
-    auto projection = [&](auto const& columns) {
-        if (auto const& cpp{columns.cpp_projection[declaration]}; cpp && cpp->storage.value != 0) {
-            visit(role(Category::storage), cpp->storage, Kind::ordinary);
-        }
-    };
 
     switch (declaration.kind()) {
         case LanguageKeyword::enum_array:
             visit(role(Category::index), store.enum_arrays.index_type[declaration], Kind::ordinary);
             visit(role(Category::value), store.enum_arrays.value_type[declaration], Kind::ordinary);
             break;
-        case LanguageKeyword::enum_:
-            projection(store.enums);
-            optional(role(Category::underlying_type), store.enums.underlying_type[declaration]);
-            break;
         case LanguageKeyword::facade:
             visit(role(Category::target), store.facades.target_type[declaration], Kind::ordinary);
             functions(store.facade_methods, Category::method, store.facades.methods[declaration]);
             break;
         case LanguageKeyword::integer_scalar:
-            projection(store.integer_scalars);
             relationship(role(Category::value), store.integer_scalars.relationship[declaration]);
             break;
         case LanguageKeyword::record:
-            projection(store.records);
             children(store.child_occurrences, store.records.members[declaration], Category::member);
             functions(store.functions, Category::function, store.records.functions[declaration]);
             break;
@@ -133,7 +122,6 @@ void visit_type_references(Declarations const& store,
                       store.soas.mutable_view_functions[declaration]);
             break;
         case LanguageKeyword::tagged_union: {
-            projection(store.tagged_unions);
             visit(role(Category::discriminant),
                   store.tagged_unions.tag_type[declaration],
                   Kind::ordinary);

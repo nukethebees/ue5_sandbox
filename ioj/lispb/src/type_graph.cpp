@@ -283,15 +283,15 @@ class TypeGraphBuilder {
                 auto const has_physical_name{[&] {
                     switch (source.kind()) {
                         case lispb::LanguageKeyword::record:
-                            return store_.records.cpp_projection[source].has_value();
+                            return store_.records.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::tagged_union:
-                            return store_.tagged_unions.cpp_projection[source].has_value();
+                            return store_.tagged_unions.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::enum_:
-                            return store_.enums.cpp_projection[source].has_value();
+                            return store_.enums.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::enum_array:
-                            return store_.enum_arrays.cpp_projection[source].has_value();
+                            return store_.enum_arrays.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::integer_scalar:
-                            return store_.integer_scalars.cpp_projection[source].has_value();
+                            return store_.integer_scalars.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::struct_:
                             return !store_.soas.layout_only[source];
                         default:
@@ -549,13 +549,12 @@ class TypeGraphBuilder {
                             auto emitted{role.part != lispb::TypeReferencePart::relationship};
                             if (declaration.kind() == lispb::LanguageKeyword::record) {
                                 emitted = emitted &&
-                                          store_.records.cpp_projection[declaration].has_value() &&
+                                          store_.records.cpp_projection[declaration] != 0 &&
                                           (store_.records.layout[declaration] !=
                                                lispb::LanguageKeyword::packed ||
                                            role.category == lispb::TypeReferenceCategory::function);
                             } else if (declaration.kind() == lispb::LanguageKeyword::enum_array) {
-                                emitted =
-                                    store_.enum_arrays.cpp_projection[declaration].has_value();
+                                emitted = store_.enum_arrays.cpp_projection[declaration] != 0;
                             } else if (declaration.kind() == lispb::LanguageKeyword::tagged_union) {
                                 auto const dependency{graph_.occurrences().type[target]};
                                 emitted =
@@ -695,10 +694,6 @@ class TypeGraphBuilder {
                 auto const result{enums.append()};
                 auto const row{enums.index(result)};
                 enums.domain[row] = graph_.enum_domains_.find(source);
-                enums.underlying_type[row] =
-                    schemas.underlying_type[source]
-                        .transform([&](auto id) { return resolve_ref(id, module_id); })
-                        .value_or(ResolvedOccurrenceId{});
                 enums.bit_width[row] = schemas.bit_width[source];
                 return result;
             }
@@ -729,11 +724,6 @@ class TypeGraphBuilder {
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
                 scalars.relationship[scalar_index] =
                     relationship(schemas.relationship[source], module_id, "Integer scalar");
-                if (auto const& projection{schemas.cpp_projection[source]};
-                    projection && projection->storage.value != 0) {
-                    scalars.cpp_representation[scalar_index] =
-                        resolve_ref(projection->storage, module_id);
-                }
                 return result;
             }
 
@@ -770,10 +760,6 @@ class TypeGraphBuilder {
                     auto const row{types.index(id)};
                     types.layout[row] = schemas.layout[source];
                     types.bits[row] = schemas.bits[source];
-                    auto const projection{schemas.cpp_projection[source]};
-                    if (projection && projection->storage.value != 0) {
-                        types.storage_type[row] = resolve_ref(projection->storage, module_id);
-                    }
                 };
                 if (tagged) {
                     auto const& schemas{store_.tagged_unions};
@@ -796,10 +782,6 @@ class TypeGraphBuilder {
                     }
                     auto const id{types.append(tag, resolved_children, codes)};
                     types.bits[id] = schemas.bits[source];
-                    if (auto const cpp{schemas.cpp_projection[source]};
-                        cpp && cpp->storage.value != 0) {
-                        types.storage_type[id] = resolve_ref(cpp->storage, module_id);
-                    }
                     return id;
                 }
                 auto const id{definitions.records.append()};
@@ -996,13 +978,6 @@ class TypeGraphBuilder {
                     add_occurrence(definitions.enum_arrays.index_type[definition]);
                     add_occurrence(definitions.enum_arrays.value_type[definition]);
                     break;
-                case TypeDefinitionKind::enumeration: {
-                    if (auto const underlying{definitions.enums.underlying_type[definition]};
-                        is_valid(underlying)) {
-                        add_occurrence(underlying);
-                    }
-                    break;
-                }
                 case TypeDefinitionKind::facade: {
                     auto const& facades{definitions.facades};
                     auto const source{facades.source[facades.index(definition)]};
@@ -1022,10 +997,6 @@ class TypeGraphBuilder {
                 }
                 case TypeDefinitionKind::integer_scalar: {
                     auto const& scalars{definitions.integer_scalars};
-                    if (auto const representation{scalars.cpp_representation[definition]};
-                        is_valid(representation)) {
-                        add_occurrence(representation);
-                    }
                     add_relationship(scalars.relationship[definition]);
                     break;
                 }

@@ -56,17 +56,6 @@ class BitLayoutResolver {
         if (bits <= 64) {
             result.storage_bits = bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
         }
-        auto const storage{storage_type(type)};
-        if (is_valid(storage)) {
-            auto const target{graph_.occurrences().type[storage]};
-            auto const specified{lispb::cpp::detail::packed_unsigned_width(
-                graph_.strings().view(graph_.cpp_spelling(target)))};
-            if (!specified || static_cast<std::uint32_t>(*specified) < bits) {
-                fail("C++ storage must be an unsigned fixed-width integer containing the encoding",
-                     type);
-            }
-            result.storage_bits = static_cast<std::uint32_t>(*specified);
-        }
         if (is_packed_projection(graph_, type) && (bits == 0 || bits > 64)) {
             fail("Packed C++ owners require an encoding between 1 and 64 bits", type);
         }
@@ -93,20 +82,7 @@ class BitLayoutResolver {
                 }
                 auto const row{defs_.enums.index(graph_.definition(placement.type))};
                 auto const domain{defs_.enums.domain[row]};
-                auto underlying{defs_.enums.underlying_type[row]};
-                auto const source{graph_.source_declaration(placement.type)};
-                auto const& projection{graph_.declarations().enums.cpp_projection[source]};
-                if (projection && projection->storage.value != 0) {
-                    underlying =
-                        graph_.resolved(graph_.module(placement.type), projection->storage);
-                }
-                auto const signed_underlying{is_valid(underlying) &&
-                                             lispb::cpp::detail::packed_signed_width(
-                                                 graph_.strings().view(graph_.cpp_spelling(
-                                                     graph_.occurrences().type[underlying])))
-                                                 .has_value()};
-                if (signed_underlying ||
-                    graph_.enum_domains().signedness[domain] == EnumSignedness::signed_) {
+                if (graph_.enum_domains().signedness[domain] == EnumSignedness::signed_) {
                     fail("Packed enum members require an unsigned encoding", placement.type);
                 }
                 if (!graph_.strings().view(graph_.cpp_spelling(placement.type)).empty()) {
@@ -137,19 +113,6 @@ class BitLayoutResolver {
     }
     auto child_type(std::uint32_t const row) const -> TypeId {
         return graph_.occurrences().type[children_.semantic_type[row]];
-    }
-    auto storage_type(TypeId const type) const -> ResolvedOccurrenceId {
-        auto const definition{graph_.definition(type)};
-        if (definition.kind() == TypeDefinitionKind::record) {
-            return defs_.records.storage_type[definition];
-        }
-        if (definition.kind() == TypeDefinitionKind::tagged_union) {
-            return defs_.tagged_unions.storage_type[definition];
-        }
-        if (definition.kind() == TypeDefinitionKind::integer_scalar) {
-            return defs_.integer_scalars.cpp_representation[definition];
-        }
-        return {};
     }
     auto explicit_width(TypeId const type) const -> std::optional<std::uint32_t> {
         auto const definition{graph_.definition(type)};

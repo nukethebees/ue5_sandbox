@@ -23,7 +23,6 @@ struct TaggedUnionTypes {
 
     IndexedColumn<ChildOccurrenceId, Index> tag;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
-    IndexedColumn<ResolvedOccurrenceId, Index> storage_type;
     IndexedColumn<SemanticRange, Index> cases;
     std::vector<ChildOccurrenceId> case_values;
     std::vector<std::uint64_t> case_codes;

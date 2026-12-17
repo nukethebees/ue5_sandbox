@@ -3,7 +3,6 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -24,7 +23,7 @@ struct IntegerScalarSchemas {
     void clear();
 
     Column<StringId> name;
-    Column<std::optional<CppProjection>> cpp_projection;
+    Column<std::uint8_t> cpp_projection;
     Column<std::uint8_t> signedness;
     Column<PackedIntegerValue> minimum_value;
     Column<PackedIntegerValue> maximum_value;

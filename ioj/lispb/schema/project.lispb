@@ -232,7 +232,7 @@
       (spelling "spelling" (schema_type_definition_properties))
       (static_ "static" (schema_function_properties))
       (step "step" (schema_control_properties))
-      (storage "storage" (schema_cpp_projection_properties schema_settings_module_properties))
+      (storage "storage" (schema_settings_module_properties))
       (suffix "suffix" (schema_type_ref_properties))
       (tag "tag"
         (schema_tagged_union_declarations schema_s7_projection_properties schema_s7_array_properties))

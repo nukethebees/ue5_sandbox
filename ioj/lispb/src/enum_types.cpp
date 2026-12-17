@@ -5,8 +5,7 @@
 namespace lispb::schema {
 
 auto EnumTypes::append() -> TypeDefinitionId {
-    auto const row{static_cast<std::uint32_t>(underlying_type.size())};
-    underlying_type.push_back({});
+    auto const row{static_cast<std::uint32_t>(domain.size())};
     domain.push_back({});
     bit_width.push_back({});
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::enumeration) << 24) |
@@ -15,7 +14,7 @@ auto EnumTypes::append() -> TypeDefinitionId {
 auto EnumTypes::index(TypeDefinitionId const id) const -> std::uint32_t {
     assert(id.kind() == TypeDefinitionKind::enumeration);
     auto const row{id.index()};
-    assert(row < underlying_type.size());
+    assert(row < domain.size());
     return row;
 }
 

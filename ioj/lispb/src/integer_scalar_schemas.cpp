@@ -16,7 +16,7 @@ auto IntegerScalarSchemas::index(DeclarationHandle id) const -> std::uint32_t {
 auto IntegerScalarSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
-    cpp_projection.push_back({});
+    cpp_projection.push_back(false);
     name.push_back({});
     signedness.push_back({});
     minimum_value.push_back({});

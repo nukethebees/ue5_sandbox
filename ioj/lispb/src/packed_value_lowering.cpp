@@ -19,7 +19,6 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/type_graph.h>
 
@@ -626,7 +625,7 @@ class PackedEmitter : public CppIRBuilder {
                     auto const code{domains.code(domain, ordinal)};
                     auto const declaration_id{graph_.source_declaration(scalar)};
                     auto const projected{
-                        context_.declarations.enums.cpp_projection[declaration_id].has_value()};
+                        context_.declarations.enums.cpp_projection[declaration_id] != 0};
                     auto const enumerator_value{
                         projected ? scope_member(type(context_.text(graph_.cpp_spelling(scalar)),
                                                       NameOrigin::global),
@@ -682,29 +681,8 @@ class PackedEmitter : public CppIRBuilder {
         if (graph_.definition(logical).kind() == schema::TypeDefinitionKind::enumeration) {
             auto const declaration_id{graph_.source_declaration(logical)};
             auto const& enums{context_.declarations.enums};
-            if (auto const& projection{enums.cpp_projection[declaration_id]}) {
-                std::optional<std::uint32_t> underlying_bits;
-                auto const explicit_type{
-                    projection->storage.value != 0
-                        ? projection->storage
-                        : enums.underlying_type[declaration_id].value_or(TypeRefId{})};
-                if (explicit_type.value != 0) {
-                    auto const occurrence{graph_.resolved(graph_.module(logical), explicit_type)};
-                    auto const& occurrences{graph_.occurrences()};
-                    auto const underlying{occurrences.cpp_type[occurrence]};
-                    if (auto const width{packed_unsigned_width(type_spelling(underlying))}) {
-                        underlying_bits = static_cast<std::uint32_t>(*width);
-                    }
-                } else {
-                    auto const& domains{graph_.enum_domains()};
-                    if (auto const requirement{schema::derive_enum_storage_requirement(
-                            domains,
-                            domains.find(declaration_id),
-                            enums.bit_width[declaration_id])}) {
-                        underlying_bits = requirement->bit_width;
-                    }
-                }
-                if ((underlying_bits && *underlying_bits <= bits) ||
+            if (enums.cpp_projection[declaration_id]) {
+                if (graph_.bit_layout(logical).storage_bits <= bits ||
                     (checked_domain && domain_implies_width(logical, bits))) {
                     return {};
                 }

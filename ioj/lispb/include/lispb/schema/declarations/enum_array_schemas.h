@@ -3,7 +3,6 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/s7_projection.h>
@@ -23,7 +22,7 @@ struct EnumArraySchemas {
     void clear();
 
     Column<StringId> name;
-    Column<std::optional<CppProjection>> cpp_projection;
+    Column<std::uint8_t> cpp_projection;
     Column<std::optional<S7Projection>> s7_projection;
     Column<TypeRefId> index_type;
     Column<TypeRefId> value_type;

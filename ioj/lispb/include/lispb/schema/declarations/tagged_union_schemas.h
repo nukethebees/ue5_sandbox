@@ -3,7 +3,6 @@
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -29,7 +28,7 @@ struct TaggedUnionSchemas {
     Column<SchemaRange<ChildOccurrenceId>> cases;
     Column<SchemaRange<EnumeratorId>> case_values;
     Column<std::optional<std::uint32_t>> bits;
-    Column<std::optional<CppProjection>> cpp_projection;
+    Column<std::uint8_t> cpp_projection;
     Column<StringId> export_specifier;
 };
 

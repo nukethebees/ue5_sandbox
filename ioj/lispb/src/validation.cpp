@@ -1,6 +1,5 @@
 #include "validation.h"
 
-#include "packed_value_internal.h"
 #include "soa_body.h"
 #include <ioj/enum_traits.h>
 
@@ -47,11 +46,9 @@
 #include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
-#include <lispb/signed_magnitude.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -86,18 +83,6 @@ class Validator {
         , graph_{graph}
         , declarations_{manifest.declarations}
         , strings_{declarations_.strings()} {}
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-    struct EnumStorageDomain {
-        std::uint32_t bit_width{};
-        bool is_unsigned{};
-    };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
 
@@ -474,34 +459,6 @@ class Validator {
         }
     }
 
-    auto enum_storage_domain(std::string_view const spelling) -> std::optional<EnumStorageDomain> {
-        if (auto const bit_width{cpp::detail::packed_unsigned_width(spelling)}) {
-            return EnumStorageDomain{static_cast<std::uint32_t>(*bit_width), true};
-        }
-        if (auto const bit_width{cpp::detail::packed_signed_width(spelling)}) {
-            return EnumStorageDomain{static_cast<std::uint32_t>(*bit_width), false};
-        }
-        if (spelling == "int") {
-            return EnumStorageDomain{
-                static_cast<std::uint32_t>(std::numeric_limits<int>::digits + 1), false};
-        }
-        return std::nullopt;
-    }
-
-    auto enum_code_fits(lispb::SignedMagnitude const code, EnumStorageDomain const storage)
-        -> bool {
-        if (storage.is_unsigned) {
-            if (code.negative) {
-                return false;
-            }
-            return storage.bit_width == 64 ||
-                   code.magnitude < (std::uint64_t{1} << storage.bit_width);
-        }
-
-        auto const sign_magnitude{std::uint64_t{1} << (storage.bit_width - 1)};
-        return code.negative ? code.magnitude <= sign_magnitude : code.magnitude < sign_magnitude;
-    }
-
     void validate_initializer(SchemaInitializer initializer,
                               TypeRefId reference,
                               std::string const& context) {
@@ -522,9 +479,10 @@ class Validator {
                 throw std::invalid_argument{context + " requires an integer initializer"};
             }
             auto const number{values.integers[initializer.index]};
-            if (!enum_code_fits(number,
-                                {static_cast<std::uint32_t>(bit_count(integer.width())),
-                                 !integer.is_signed()})) {
+            auto const bits{static_cast<std::uint32_t>(bit_count(integer.width()))};
+            auto const fits{integer.is_signed() ? packed_integer_fits_signed(number, bits)
+                                                : packed_integer_fits_unsigned(number, bits)};
+            if (!fits) {
                 throw std::invalid_argument{context + " integer initializer is out of range"};
             }
         } else if (type == types.std.f32 || type == types.std.f64) {
@@ -540,7 +498,7 @@ class Validator {
         }
     }
 
-    void validate_enum(lispb::DeclarationHandle const& schema, TypeRegistry const& types) {
+    void validate_enum(lispb::DeclarationHandle const& schema) {
         auto const& enums{declarations_.enums};
         auto const& enumerators{declarations_.enumerators};
 
@@ -551,33 +509,10 @@ class Validator {
         auto const& domains{graph_.enum_domains()};
         auto const domain{domains.find(schema)};
         auto const domain_row{domains.index(domain)};
-        std::optional<EnumStorageDomain> storage_domain;
-        auto const& projection{enums.cpp_projection[schema]};
-        auto const underlying_reference{projection && projection->storage.value != 0
-                                            ? projection->storage
-                                            : enums.underlying_type[schema].value_or(TypeRefId{})};
-        if (underlying_reference.value != 0) {
-            validate_type(underlying_reference, enum_context + " underlying");
-            auto const underlying{resolved_type(underlying_reference)};
-            storage_domain = enum_storage_domain(std::string{types.cpp_types.spelling(underlying)});
-        } else {
-            auto const derived{lispb::schema::derive_enum_storage_requirement(
-                domains, domain, enums.bit_width[schema])};
-            if (!derived.has_value() && enums.cpp_projection[schema]) {
-                throw std::invalid_argument{
-                    std::format("{} cannot derive C++ backing storage because its semantic "
-                                "signedness or width is unknown",
-                                enum_context)};
-            }
-            if (derived) {
-                storage_domain = EnumStorageDomain{
-                    .bit_width = derived->bit_width,
-                    .is_unsigned = derived->signedness == lispb::schema::EnumSignedness::unsigned_};
-            }
-        }
         if (auto const error{domains.errors.find(domain)};
-            enums.signedness[schema] != schema::EnumSignedness::unspecified &&
-            error != domains.errors.end()) {
+            error != domains.errors.end() &&
+            (enums.cpp_projection[schema] ||
+             enums.signedness[schema] != schema::EnumSignedness::unspecified)) {
             throw std::invalid_argument{std::format("{}: {}", enum_context, error->second)};
         }
         if (enums.bit_width[schema].has_value()) {
@@ -682,13 +617,6 @@ class Validator {
                             enum_context)};
                     }
                 }
-            }
-            if (storage_domain.has_value() && code.has_value() &&
-                !enum_code_fits(*code, *storage_domain)) {
-                throw std::invalid_argument{
-                    std::format("{} value '{}' does not fit its underlying type",
-                                enum_context,
-                                text(enumerators.name[value]))};
             }
             if (enumerators.display_name[value].has_value()) {
                 require_value(*enumerators.display_name[value],
@@ -902,11 +830,6 @@ class Validator {
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
         validate_export_specifier(records.export_specifier[record],
                                   std::format("{} export specifier", record_context));
-        if (records.layout[record] == lispb::LanguageKeyword::native &&
-            records.cpp_projection[record] && records.cpp_projection[record]->storage.value != 0) {
-            throw std::invalid_argument{
-                "Native record C++ projection cannot specify integer storage"};
-        }
         if (records.layout[record] == lispb::LanguageKeyword::packed &&
             (records.generate_member_names[record] || records.constraint_policy[record] ||
              !records.functions[record].empty())) {
@@ -1193,8 +1116,7 @@ class Validator {
         }
     }
 
-    void validate_integer_scalar(lispb::DeclarationHandle const& scalar,
-                                 TypeRegistry const& types) {
+    void validate_integer_scalar(lispb::DeclarationHandle const& scalar) {
         auto const& representations{declarations_.integer_scalars};
         auto const ctx{std::format("Integer scalar '{}'", text(representations.name[scalar]))};
         require_identifier(text(representations.name[scalar]), "Integer scalar name");
@@ -1210,16 +1132,6 @@ class Validator {
                     std::format("{} relationship '{:s}' requires an unsigned integer scalar",
                                 ctx,
                                 to_serialized_string(relation_kind))};
-            }
-        }
-
-        auto const projection{representations.cpp_projection[scalar]};
-        if (projection && projection->storage.value != 0) {
-            validate_type(projection->storage, ctx + " C++ storage");
-            auto const cpp_type{resolved_type(projection->storage)};
-            if (!cpp::detail::packed_unsigned_width(types.cpp_types.spelling(cpp_type))) {
-                throw std::invalid_argument{
-                    std::format("{} C++ storage must be an unsigned fixed-width integer", ctx)};
             }
         }
     }
@@ -1727,7 +1639,7 @@ class Validator {
                         break;
                     case LanguageKeyword::enum_: {
 
-                        validate_enum(value, manifest.types);
+                        validate_enum(value);
                         break;
                     }
                     case LanguageKeyword::record: {
@@ -1740,7 +1652,7 @@ class Validator {
                         break;
                     case LanguageKeyword::integer_scalar: {
 
-                        validate_integer_scalar(value, manifest.types);
+                        validate_integer_scalar(value);
                         break;
                     }
                     case LanguageKeyword::facade: {

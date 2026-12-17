@@ -9,7 +9,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/external_scalar_id.h>
@@ -654,10 +653,9 @@ auto SchemaAnalyzer::analyze_projections(Sources& sources,
                                          Evaluator& evaluator,
                                          Declarations& declarations,
                                          lispb::Fields const& owner,
-                                         DeclarationHandle declaration)
-    -> std::optional<CppProjection> {
+                                         DeclarationHandle declaration) -> bool {
     auto const kind{declaration.kind()};
-    std::optional<CppProjection> result;
+    bool result{};
     bool seen{};
     for (auto const form : owner.declarations()) {
         if (!forms.is_list(tokens, form) ||
@@ -716,18 +714,8 @@ auto SchemaAnalyzer::analyze_projections(Sources& sources,
             }
 
             Fields const cpp{sources, tokens, forms, projection, LanguageKeyword::cpp, 0};
-            cpp.validate(sources,
-                         tokens,
-                         forms,
-                         kind == LanguageKeyword::enum_array ? nullptr
-                                                             : is_schema_cpp_projection_properties);
-            result.emplace();
-            if (auto const storage{cpp.optional(tokens, forms, P::storage)}) {
-                if (tokens.keyword(forms.token(*storage)) != LanguageKeyword::auto_) {
-                    result->storage =
-                        analyze_type_ref(sources, tokens, forms, declarations, *storage);
-                }
-            }
+            cpp.validate(sources, tokens, forms, nullptr);
+            result = true;
         }
     }
 
@@ -787,17 +775,7 @@ auto SchemaAnalyzer::analyze_enum(Sources& sources,
                                   Declarations& declarations,
                                   lispb::FormId const form,
                                   std::vector<EnumeratorId> values) -> DeclarationHandle {
-    auto const has_underlying_type{
-        forms.children(form).size() > 2 &&
-        tokens.kind(forms.token(forms.children(form)[2])) != lispb::TokenKind::attribute &&
-        (!forms.is_list(tokens, forms.children(form)[2]) ||
-         forms.head_keyword(tokens, forms.children(form)[2]) == LanguageKeyword::type_ref)};
-    Fields const fields{sources,
-                        tokens,
-                        forms,
-                        form,
-                        *forms.head_keyword(tokens, form),
-                        has_underlying_type ? 2U : 1U};
+    Fields const fields{sources, tokens, forms, form, *forms.head_keyword(tokens, form), 1};
     fields.validate(sources, tokens, forms, is_schema_enum_properties, is_schema_enum_declarations);
     for (auto const declaration : fields.declarations()) {
         if (forms.head_keyword(tokens, declaration) == LanguageKeyword::value) {
@@ -851,11 +829,6 @@ auto SchemaAnalyzer::analyze_enum(Sources& sources,
         }
     }
 
-    records.underlying_type[record_index] =
-        has_underlying_type
-            ? std::optional{analyze_type_ref(
-                  sources, tokens, forms, declarations, fields.positional(forms, 1))}
-            : std::nullopt;
     records.values[record_index] = declarations.range(values);
     records.contiguous_groups[record_index] = declarations.range(
         identifier_list_or(sources, tokens, forms, fields, P::contiguous_groups));
@@ -1537,8 +1510,8 @@ auto SchemaAnalyzer::analyze_tagged_union(Sources& sources,
             std::format("{}Kind", declarations.strings().view(unions.name[id])));
         enums.values[tag] = declarations.range(values);
     }
-    if (unions.cpp_projection[id] && !enums.cpp_projection[tag]) {
-        enums.cpp_projection[tag] = CppProjection{};
+    if (unions.cpp_projection[id]) {
+        enums.cpp_projection[tag] = true;
     }
     auto const tag_type{declarations.type_refs.append()};
     declarations.type_refs.name[tag_type] = declarations.strings().intern(

@@ -16,7 +16,7 @@ auto EnumArraySchemas::append() -> DeclarationHandle {
     auto const row{static_cast<std::uint32_t>(name.size())};
     assert(row < DeclarationHandle::index_mask);
     name.push_back({});
-    cpp_projection.push_back({});
+    cpp_projection.push_back(false);
     s7_projection.push_back({});
     index_type.push_back({});
     value_type.push_back({});

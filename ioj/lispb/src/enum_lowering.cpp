@@ -17,7 +17,6 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
-#include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -27,7 +26,6 @@
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
-#include <lispb/schema/enum_storage_requirement.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -295,38 +293,24 @@ class EnumLowering : public CppIRBuilder {
         return "::" + qualified_enum_name(ctx, settings, schema);
     }
 
-    auto enum_underlying_type(LoweringContext& ctx, DeclarationHandle schema) -> CppTypeId {
-        auto const& enums{ctx.declarations.enums};
-        if (auto const& projection{enums.cpp_projection[schema]};
-            projection && projection->storage.value != 0) {
-            return ctx.resolve(projection->storage);
-        }
-
-        if (enums.underlying_type[schema].has_value()) {
-            return ctx.resolve(*enums.underlying_type[schema]);
+    auto enum_bit_width(LoweringContext& ctx, DeclarationHandle schema) -> std::uint8_t {
+        if (auto const width{ctx.declarations.enums.bit_width[schema]}) {
+            return *width;
         }
 
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{domains.find(schema)};
-        auto const requirement{
-            schema::derive_enum_storage_requirement(domains, domain, enums.bit_width[schema])};
-        if (!requirement.has_value()) {
-            throw std::invalid_argument{std::format(
-                "Enum '{}' has no derivable C++ backing storage", ctx.text(enums.name[schema]))};
-        }
+        return *domains.minimum_required_bits[domains.find(schema)];
+    }
 
-        return std_types().integer(requirement->bit_width,
-                                   requirement->signedness == schema::EnumSignedness::signed_);
+    auto enum_underlying_type(LoweringContext& ctx, DeclarationHandle schema) -> CppTypeId {
+        auto const& domains{ctx.semantic.enum_domains()};
+        return std_types().integer(enum_bit_width(ctx, schema),
+                                   domains.signedness[domains.find(schema)] ==
+                                       schema::EnumSignedness::signed_);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, DeclarationHandle const schema) -> NodeId {
-        auto const& enums{ctx.declarations.enums};
-        auto const& domains{ctx.semantic.enum_domains()};
-        auto const width{enums.bit_width[schema].has_value()
-                             ? std::optional<std::uint8_t>{*enums.bit_width[schema]}
-                             : domains.minimum_required_bits[domains.index(domains.find(schema))]};
-        return line_comment(width ? std::format("Logical bit width: {}.", *width)
-                                  : "Logical bit width depends on the enumerator expressions.");
+        return line_comment(std::format("Logical bit width: {}.", enum_bit_width(ctx, schema)));
     }
 
     auto enum_range_declaration(LoweringContext& ctx,
@@ -406,12 +390,8 @@ class EnumLowering : public CppIRBuilder {
             return result.build();
         }
 
-        auto const underlying{type_spelling(enum_underlying_type(ctx, schema))};
-        auto const unsigned_storage{
-            std::ranges::any_of(fixed_width_integer_types, [&](auto const& entry) {
-                return !entry.type.is_signed() &&
-                       (underlying == entry.name || underlying == entry.native_name);
-            })};
+        auto const unsigned_storage{domains.signedness[domain] ==
+                                    schema::EnumSignedness::unsigned_};
         auto code = [&](std::size_t const ordinal) { return *domains.code(domain, ordinal); };
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);

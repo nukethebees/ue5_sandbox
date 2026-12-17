@@ -12,7 +12,6 @@ auto IntegerScalarTypes::append() -> TypeDefinitionId {
     bit_width.push_back({});
     named_codes.push_back({});
     relationship.push_back({});
-    cpp_representation.push_back({});
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::integer_scalar) << 24) |
                             row};
 }

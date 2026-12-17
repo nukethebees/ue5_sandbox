@@ -15,7 +15,6 @@ struct EnumTypes {
     [[nodiscard]] auto append() -> TypeDefinitionId;
     [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
 
-    IndexedColumn<ResolvedOccurrenceId, Index> underlying_type;
     IndexedColumn<EnumDomainId, Index> domain;
     IndexedColumn<std::optional<std::uint8_t>, Index> bit_width;
 };

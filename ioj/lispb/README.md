@@ -130,6 +130,10 @@ Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and
 
 A record may map keys from several enums and may use a subset of each enum. Keys must be unique within the record, including aliases for the same enum value. When all mapped members for an enum have the same access type, use `get(key)` and `set(key, value)` with a mapped runtime key.
 
+## C++ integer storage
+
+`(projections (cpp))` selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use `:bit-width` when specified, otherwise the width required by all codes, including sentinels and count values. They infer signed storage for negative codes unless `:signed` specifies the domain. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
+
 ## Integer scalar operators
 
 Use `:operators (dec-pre)` on an `integer-scalar` to generate prefix decrement. The result must fit the declared range.

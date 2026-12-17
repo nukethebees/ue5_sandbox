@@ -16,10 +16,9 @@ auto EnumSchemas::index(DeclarationHandle id) const -> std::uint32_t {
 auto EnumSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
-    cpp_projection.push_back({});
+    cpp_projection.push_back(false);
     name.push_back({});
     description.push_back({});
-    underlying_type.push_back({});
     values.push_back({});
     declared_values.push_back({});
     ordering.push_back(lispb::LanguageKeyword::manual);
@@ -38,7 +37,6 @@ void EnumSchemas::clear() {
     detail::clear_schema_columns(cpp_projection,
                                  name,
                                  description,
-                                 underlying_type,
                                  values,
                                  declared_values,
                                  ordering,

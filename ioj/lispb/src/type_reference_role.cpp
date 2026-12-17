@@ -14,17 +14,11 @@ auto type_reference_role_text(Strings const& strings, TypeReferenceRole const& r
     -> std::string {
     std::string result;
     switch (role.category) {
-        case TypeReferenceCategory::underlying_type:
-            result = "underlying type";
-            break;
         case TypeReferenceCategory::index:
             result = "index";
             break;
         case TypeReferenceCategory::value:
             result = "value";
-            break;
-        case TypeReferenceCategory::storage:
-            result = "storage";
             break;
         case TypeReferenceCategory::member:
             result = "member";

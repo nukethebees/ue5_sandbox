@@ -24,7 +24,6 @@ struct IntegerScalarTypes {
     IndexedColumn<std::uint32_t, Index> bit_width;
     IndexedColumn<lispb::SchemaRange<lispb::PackedNamedCodeId>, Index> named_codes;
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
-    IndexedColumn<ResolvedOccurrenceId, Index> cpp_representation;
 };
 
 } // namespace lispb::schema

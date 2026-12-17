@@ -1,7 +1,6 @@
 #pragma once
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/cpp_projection.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -172,7 +171,7 @@ class SchemaAnalyzer {
                              Evaluator& evaluator,
                              Declarations& declarations,
                              lispb::Fields const& owner,
-                             DeclarationHandle declaration) -> std::optional<CppProjection>;
+                             DeclarationHandle declaration) -> bool;
     auto analyze_enum_array(Sources& sources,
                             Tokens& tokens,
                             Forms& forms,

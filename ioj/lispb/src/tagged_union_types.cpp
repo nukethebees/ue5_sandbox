@@ -11,7 +11,6 @@ auto TaggedUnionTypes::append(ChildOccurrenceId const tag_member,
     auto const row{static_cast<std::uint32_t>(cases.size())};
     tag.push_back(tag_member);
     bits.emplace_back();
-    storage_type.emplace_back();
     cases.push_back({static_cast<std::uint32_t>(case_values.size()),
                      static_cast<std::uint32_t>(values.size())});
     case_values.insert(case_values.end(), values.begin(), values.end());

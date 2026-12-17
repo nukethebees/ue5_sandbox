@@ -10,7 +10,6 @@ auto RecordTypes::append() -> TypeDefinitionId {
     arguments.emplace_back();
     layout.push_back(lispb::LanguageKeyword::native);
     bits.emplace_back();
-    storage_type.emplace_back();
     invalid_raw_value.emplace_back();
     bit_order.push_back(lispb::LanguageKeyword::lsb_first);
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::record) << 24) | row};
