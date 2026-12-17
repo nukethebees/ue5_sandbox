@@ -1117,16 +1117,18 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         records.enum_accessor[record_id] =
             EnumAccessorKey{*analyze_type_ref_result2, *identifier_result2};
     }
-    auto analyze_initializer_result{analyze_initializer(*fields, P::member)};
-    RETURN_IF_ERROR(analyze_initializer_result);
     if (packed) {
         if (auto const value{fields->optional(P::default_)}) {
             ASSIGN_OR_RETURN(
                 records.packed_default[record_id],
                 evaluator.integer(diagnostics, sources, tokens, forms, *value, "member default"));
         }
-    } else if (auto const value{*analyze_initializer_result}) {
-        records.initializer[record_id] = *value;
+    } else {
+        auto value{analyze_initializer(*fields, P::member)};
+        RETURN_IF_ERROR(value);
+        if (*value) {
+            records.initializer[record_id] = **value;
+        }
     }
 
     auto boolean_or_result{boolean_or(*fields, P::inline_members)};
@@ -1397,18 +1399,28 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, bool
     auto const span{forms.token_span(tokens, form)};
     auto const ctx{external ? "External integer" : "Integer scalar"};
     std::optional<BitWidth> bit_width;
+    std::optional<FormId> width_form;
+    std::optional<FormId> sign;
     if (external) {
-        RETURN_IF_ERROR(fields.required(diagnostics, P::bit_width));
-        RETURN_IF_ERROR(fields.required(diagnostics, P::signed_));
+        ASSIGN_OR_RETURN(width_form, fields.required(diagnostics, P::bit_width));
+        ASSIGN_OR_RETURN(sign, fields.required(diagnostics, P::signed_));
+    } else {
+        width_form = fields.optional(P::bit_width);
+        sign = fields.optional(P::signed_);
     }
-    if (auto value{fields.optional(P::bit_width)}) {
+    if (width_form) {
         ASSIGN_OR_RETURN(
             bit_width,
-            width(*value, external ? "external integer bit width" : "integer scalar bit width"));
+            width(*width_form,
+                  external ? "external integer bit width" : "integer scalar bit width"));
     }
-    auto sign{boolean_or(fields, P::signed_)};
-    RETURN_IF_ERROR(sign);
-    auto const signedness{*sign};
+    bool signedness{};
+    if (sign) {
+        ASSIGN_OR_RETURN(
+            signedness,
+            evaluator.boolean(
+                diagnostics, sources, tokens, forms, *sign, to_serialized_string(P::signed_)));
+    }
     auto const lower{fields.optional(P::minimum)};
     auto const upper{fields.optional(P::maximum)};
     if (!bit_width && (!lower || !upper)) {
