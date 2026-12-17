@@ -5,6 +5,7 @@
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/lexer.h>
 #include <lispb/syntax/parser.h>
+#include <lispb/syntax/sources.h>
 
 #include <utility>
 
