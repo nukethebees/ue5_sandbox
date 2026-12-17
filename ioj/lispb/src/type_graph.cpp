@@ -217,7 +217,6 @@ class TypeGraphBuilder {
                   lispb::DeclarationHandle const source = {}) -> TypeId {
         auto const id{TypeId{static_cast<std::uint32_t>(graph_.definitions_ids_.size())}};
         graph_.origins_.push_back(identity.origin);
-        graph_.module_names_.push_back(identity.module_name);
         graph_.namespace_names_.push_back(identity.namespace_name);
         graph_.names_.push_back(identity.name);
         graph_.cpp_spellings_.push_back(spelling);
@@ -237,7 +236,6 @@ class TypeGraphBuilder {
         auto const logical{qualified_name(module_settings, name)};
         auto const id{add_type(
             {.origin = TypeOrigin::declaration,
-             .module_name = store_.module_settings_store.name[module_settings],
              .namespace_name =
                  store_.module_settings_store.namespace_name[module_settings].value_or(StringId{}),
              .name = name},
@@ -1349,10 +1347,6 @@ auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
 
 auto TypeGraph::origin(TypeId const id) const -> TypeOrigin {
     return origins_[index(id)];
-}
-
-auto TypeGraph::module_name(TypeId const id) const -> StringId {
-    return module_names_[index(id)];
 }
 
 auto TypeGraph::namespace_name(TypeId const id) const -> StringId {

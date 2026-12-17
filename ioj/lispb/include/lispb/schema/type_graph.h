@@ -82,7 +82,6 @@ class TypeGraph {
 
     auto mapped(TypeId id) const -> bool { return mapped_.contains(id); }
     auto origin(TypeId id) const -> TypeOrigin;
-    auto module_name(TypeId id) const -> StringId;
     auto namespace_name(TypeId id) const -> StringId;
     auto name(TypeId id) const -> StringId;
     auto cpp_spelling(TypeId id) const -> StringId;
@@ -153,7 +152,6 @@ class TypeGraph {
     lispb::cpp::CppTypes* cpp_types_{};
 
     std::vector<TypeOrigin> origins_;
-    std::vector<StringId> module_names_;
     std::vector<StringId> namespace_names_;
     std::vector<StringId> names_;
     std::vector<StringId> cpp_spellings_;
