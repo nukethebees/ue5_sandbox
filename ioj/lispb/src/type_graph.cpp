@@ -118,25 +118,22 @@ auto uses_forward_declaration(ResolvedOccurrenceId const reference,
                               TypeGraph const& graph,
                               lispb::TypeReferenceKind const kind) -> bool {
     auto const& occurrences{graph.occurrences()};
-    auto const row{occurrences.index(reference)};
-    auto const form{occurrences.physical_form[row]};
+    auto const form{occurrences.physical_form[reference]};
     return kind != lispb::TypeReferenceKind::complete_definition &&
-           occurrences.physical_flags[row].names_semantic_type() &&
+           occurrences.physical_flags[reference].names_semantic_type() &&
            ((kind == lispb::TypeReferenceKind::function_declaration &&
              form == lispb::PhysicalTypeForm::value) ||
             form == lispb::PhysicalTypeForm::object_pointer ||
             form == lispb::PhysicalTypeForm::lvalue_reference ||
             form == lispb::PhysicalTypeForm::rvalue_reference) &&
-           forward_declaration_kind(occurrences.type[row], graph).has_value();
+           forward_declaration_kind(occurrences.type[reference], graph).has_value();
 }
 
 auto uses_cross_module_signature_forward_declaration(ResolvedOccurrenceId const reference,
                                                      lispb::TypeReferenceKind const kind,
                                                      TypeGraph const& graph) -> bool {
     return kind == lispb::TypeReferenceKind::function_declaration &&
-           graph.cpp_types()
-               .dependencies(graph.occurrences().cpp_type[graph.occurrences().index(reference)])
-               .empty() &&
+           graph.cpp_types().dependencies(graph.occurrences().cpp_type[reference]).empty() &&
            uses_forward_declaration(reference, graph, kind);
 }
 
@@ -406,12 +403,11 @@ class TypeGraphBuilder {
                         lispb::PhysicalTypeUse const physical) -> ResolvedOccurrenceId {
         auto& occurrences{graph_.occurrences_};
         auto const id{occurrences.append()};
-        auto const row{occurrences.index(id)};
-        occurrences.type[row] = type;
-        occurrences.cpp_type[row] = cpp_type;
-        occurrences.physical_form[row] = physical.form;
-        occurrences.object_spelling[row] = physical.object_spelling;
-        occurrences.physical_flags[row] = physical.flags;
+        occurrences.type[id] = type;
+        occurrences.cpp_type[id] = cpp_type;
+        occurrences.physical_form[id] = physical.form;
+        occurrences.object_spelling[id] = physical.object_spelling;
+        occurrences.physical_flags[id] = physical.flags;
         return id;
     }
 
@@ -490,7 +486,7 @@ class TypeGraphBuilder {
                                 bool const preserve_existing) -> ErrorOr<ResolvedOccurrenceId> {
         using Result = ErrorOr<ResolvedOccurrenceId>;
 
-        auto const node{graph_.occurrences().type[graph_.occurrences().index(target)]};
+        auto const node{graph_.occurrences().type[target]};
         if (graph_.origin(node) != TypeOrigin::declaration) {
             return ok<Result>(target);
         }
@@ -508,32 +504,29 @@ class TypeGraphBuilder {
             return ok<Result>(target);
         }
         auto& types{manifest_.types.cpp_types};
-        auto const existing{
-            types.dependencies(graph_.occurrences().cpp_type[graph_.occurrences().index(target)])};
+        auto const existing{types.dependencies(graph_.occurrences().cpp_type[target])};
         std::vector<lispb::cpp::TypeDependencyId> dependencies{existing.begin(), existing.end()};
         auto const dependency{types.dependency(str(graph_.cpp_spelling(node)),
                                                str(module_headers_.at(graph_.module(node))))};
         if (std::ranges::find(dependencies, dependency) == dependencies.end()) {
             dependencies.push_back(dependency);
         }
-        auto const row{graph_.occurrences().index(target)};
         auto const cpp_type{
-            types.with_dependencies(graph_.occurrences().cpp_type[row], dependencies)};
+            types.with_dependencies(graph_.occurrences().cpp_type[target], dependencies)};
         if (!preserve_existing) {
-            graph_.occurrences_.cpp_type[row] = cpp_type;
+            graph_.occurrences_.cpp_type[target] = cpp_type;
             return ok<Result>(target);
         }
-        if (cpp_type == graph_.occurrences().cpp_type[row]) {
+        if (cpp_type == graph_.occurrences().cpp_type[target]) {
             return ok<Result>(target);
         }
         auto& occurrences{graph_.occurrences_};
         auto const occurrence{occurrences.append()};
-        auto const new_row{occurrences.index(occurrence)};
-        occurrences.type[new_row] = occurrences.type[row];
-        occurrences.cpp_type[new_row] = cpp_type;
-        occurrences.physical_form[new_row] = occurrences.physical_form[row];
-        occurrences.object_spelling[new_row] = occurrences.object_spelling[row];
-        occurrences.physical_flags[new_row] = occurrences.physical_flags[row];
+        occurrences.type[occurrence] = occurrences.type[target];
+        occurrences.cpp_type[occurrence] = cpp_type;
+        occurrences.physical_form[occurrence] = occurrences.physical_form[target];
+        occurrences.object_spelling[occurrence] = occurrences.object_spelling[target];
+        occurrences.physical_flags[occurrence] = occurrences.physical_flags[target];
         return ok<Result>(occurrence);
     }
 
@@ -690,8 +683,7 @@ class TypeGraphBuilder {
         }
         auto const relation{*source};
         auto const target{resolve_ref(store_.semantic_relations.target[relation], module)};
-        if (graph_.origin(graph_.occurrences().type[graph_.occurrences().index(target)]) !=
-            TypeOrigin::declaration) {
+        if (graph_.origin(graph_.occurrences().type[target]) != TypeOrigin::declaration) {
             return err<Result>(
                 diagnostics_.add<
                     DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
@@ -757,9 +749,8 @@ class TypeGraphBuilder {
                 auto const& schemas{store_.enums};
 
                 auto const result{enums.append()};
-                auto const row{enums.index(result)};
-                enums.domain[row] = graph_.enum_domains_.find(source);
-                enums.bit_width[row] = schemas.bit_width[source];
+                enums.domain[result] = graph_.enum_domains_.find(source);
+                enums.bit_width[result] = schemas.bit_width[source];
                 return ok<Result>(result);
             }
             case lispb::LanguageKeyword::integer_scalar: {
@@ -779,17 +770,16 @@ class TypeGraphBuilder {
                 }
                 auto& scalars{definitions.integer_scalars};
                 auto const result{scalars.append()};
-                auto const scalar_index{scalars.index(result)};
-                scalars.signedness[scalar_index] = schemas.signedness[source];
-                scalars.minimum_value[scalar_index] = schemas.minimum_value[source];
-                scalars.maximum_value[scalar_index] = schemas.maximum_value[source];
-                scalars.bit_width[scalar_index] =
-                    schemas.bit_width[source] ? schemas.bit_width[source]->get()
+                scalars.signedness[result] = schemas.signedness[source];
+                scalars.minimum_value[result] = schemas.minimum_value[source];
+                scalars.maximum_value[result] = schemas.maximum_value[source];
+                scalars.bit_width[result] = schemas.bit_width[source]
+                                              ? schemas.bit_width[source]->get()
                                               : *lispb::minimum_packed_integer_bits(
                                                     minimum, maximum, schemas.signedness[source]);
-                scalars.named_codes[scalar_index] = schemas.named_codes[source];
+                scalars.named_codes[result] = schemas.named_codes[source];
                 ASSIGN_OR_RETURN(
-                    scalars.relationship[scalar_index],
+                    scalars.relationship[result],
                     relationship(schemas.relationship[source], module_id, "Integer scalar"));
                 return ok<Result>(result);
             }
@@ -805,27 +795,25 @@ class TypeGraphBuilder {
                 auto const& authored{store_.child_occurrences};
                 for (auto const child : store_.items(children)) {
                     auto const id{values.append()};
-                    auto const row{values.index(id)};
-                    values.source[row] = child;
-                    values.name[row] = authored.name[child];
+                    values.source[id] = child;
+                    values.name[id] = authored.name[child];
                     if (!tagged || authored.type[child].value != 0) {
-                        values.semantic_type[row] = resolve_ref(authored.type[child], module_id);
-                        if (!values.name[row].value) {
-                            values.name[row] = graph_.name(
-                                occurrences.type[occurrences.index(values.semantic_type[row])]);
+                        values.semantic_type[id] = resolve_ref(authored.type[child], module_id);
+                        if (!values.name[id].value) {
+                            values.name[id] =
+                                graph_.name(occurrences.type[values.semantic_type[id]]);
                         }
                     }
-                    values.count[row] = authored.count[child];
+                    values.count[id] = authored.count[child];
                     ASSIGN_OR_RETURN(
-                        values.relationship[row],
+                        values.relationship[id],
                         relationship(authored.relationship[child], module_id, "Child occurrence"));
-                    values.default_value[row] = authored.packed_default[child];
+                    values.default_value[id] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
                 auto set_layout = [&](auto& types, auto const& schemas, TypeDefinitionId const id) {
-                    auto const row{types.index(id)};
-                    types.packed[row] = schemas.packed[source];
-                    types.bits[row] = schemas.bits[source];
+                    types.packed[id] = schemas.packed[source];
+                    types.bits[id] = schemas.bits[source];
                 };
                 if (tagged) {
                     auto const& schemas{store_.tagged_unions};
@@ -875,9 +863,8 @@ class TypeGraphBuilder {
                     }
                 }
                 set_layout(definitions.records, store_.records, id);
-                auto const row{definitions.records.index(id)};
-                definitions.records.invalid_raw_value[row] = store_.records.invalid_value[source];
-                definitions.records.bit_order[row] =
+                definitions.records.invalid_raw_value[id] = store_.records.invalid_value[source];
+                definitions.records.bit_order[id] =
                     store_.records.bit_order[source].value_or(lispb::LanguageKeyword::lsb_first);
                 return ok<Result>(id);
             }
@@ -891,9 +878,8 @@ class TypeGraphBuilder {
                     auto const member{member_id};
                     auto const resolved{resolve_ref(members.type[member], module_id)};
                     auto const column{column_definitions.append()};
-                    auto const row{column_definitions.index(column)};
-                    column_definitions.semantic_type[row] = resolved;
-                    ASSIGN_OR_RETURN(column_definitions.relationship[row],
+                    column_definitions.semantic_type[column] = resolved;
+                    ASSIGN_OR_RETURN(column_definitions.relationship[column],
                                      relationship(members.relationship[member],
                                                   module_id,
                                                   std::format("SOA '{}' member '{}'",
@@ -902,9 +888,8 @@ class TypeGraphBuilder {
                     columns.push_back(column);
                 }
                 auto const result{soas.append()};
-                auto const row{soas.index(result)};
                 soas.set_columns(result, columns);
-                soas.equivalent_type[row] =
+                soas.equivalent_type[result] =
                     store_.soas.equivalent_type[source]
                         .transform([&](auto id) { return resolve_ref(id, module_id); })
                         .value_or(ResolvedOccurrenceId{});
@@ -1057,8 +1042,8 @@ class TypeGraphBuilder {
             using Result = DiagnosticId;
 
             if (is_valid(reference) && occurrences.contains_value(reference)) {
-                RETURN_IF_ERROR(validate_aggregate_cycle(
-                    occurrences.type[occurrences.index(reference)], states, path));
+                RETURN_IF_ERROR(
+                    validate_aggregate_cycle(occurrences.type[reference], states, path));
             }
             return {};
         };
@@ -1069,8 +1054,7 @@ class TypeGraphBuilder {
                 break;
             case lispb::schema::TypeDefinitionKind::record: {
                 for (auto const id : definitions.records.members_of(definition)) {
-                    RETURN_IF_ERROR(
-                        follow(definitions.children.semantic_type[definitions.children.index(id)]));
+                    RETURN_IF_ERROR(follow(definitions.children.semantic_type[id]));
                 }
                 break;
             }

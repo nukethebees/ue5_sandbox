@@ -17,8 +17,6 @@ struct EnumeratorSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> EnumeratorId;
-    [[nodiscard]] auto index(EnumeratorId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<std::optional<SignedMagnitude>> initializer;

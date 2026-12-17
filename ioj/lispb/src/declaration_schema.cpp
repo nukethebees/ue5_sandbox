@@ -20,9 +20,8 @@ namespace {
 auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle schema)
     -> std::vector<StringId> {
     auto const& soas{declarations.soas};
-    auto const row{soas.index(schema)};
     auto& strings{declarations.strings()};
-    auto const scope{soa_namespace_name(strings.view(soas.name[row]))};
+    auto const scope{soa_namespace_name(strings.view(soas.name[schema]))};
     std::vector<StringId> result{strings.intern(scope)};
     for (auto const name : {"Schema",
                             "Layout",
@@ -34,12 +33,12 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
                             "ConstView"}) {
         result.push_back(strings.intern(std::format("{}::{}", scope, name)));
     }
-    result.push_back(soas.name[row]);
-    if (soas.field_mask_name[row]) {
-        result.push_back(*soas.field_mask_name[row]);
+    result.push_back(soas.name[schema]);
+    if (soas.field_mask_name[schema]) {
+        result.push_back(*soas.field_mask_name[schema]);
     }
-    if (soas.field_enum_name[row]) {
-        result.push_back(*soas.field_enum_name[row]);
+    if (soas.field_enum_name[schema]) {
+        result.push_back(*soas.field_enum_name[schema]);
     }
     return result;
 }
@@ -102,9 +101,7 @@ auto soa_namespace_name(std::string_view const name) -> std::string {
 }
 
 auto declaration_name(Declarations const& declarations, DeclarationHandle declaration) -> StringId {
-    auto name = [declaration](auto const& columns) {
-        return columns.name[columns.index(declaration)];
-    };
+    auto name = [declaration](auto const& columns) { return columns.name[declaration]; };
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
             return name(declarations.enums);

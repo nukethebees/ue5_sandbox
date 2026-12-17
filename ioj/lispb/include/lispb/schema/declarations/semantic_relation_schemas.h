@@ -14,8 +14,6 @@ struct SemanticRelationSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SemanticRelationId;
-    [[nodiscard]] auto index(SemanticRelationId id) const -> std::uint32_t;
-    void clear();
 
     Column<lispb::LanguageKeyword> kind;
     Column<TypeRefId> target;

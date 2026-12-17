@@ -1,10 +1,8 @@
 #pragma once
 
 namespace lispb::detail {
-
 template <typename... Columns>
-void clear_schema_columns(Columns&... columns) {
-    (columns.clear(), ...);
+void append_defaults(Columns&... columns) {
+    (columns.emplace_back(), ...);
 }
-
 }

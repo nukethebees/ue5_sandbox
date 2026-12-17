@@ -18,7 +18,7 @@ namespace lispb::cpp::detail {
 auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
     auto const occurrence{semantic.resolved(module, reference)};
     auto const& occurrences{semantic.occurrences()};
-    return occurrences.cpp_type[occurrences.index(occurrence)];
+    return occurrences.cpp_type[occurrence];
 }
 
 auto LoweringContext::for_declaration(DeclarationHandle declaration) const -> LoweringContext {

@@ -39,12 +39,10 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
         auto dependency = [&](ResolvedOccurrenceId reference) {
             if (is_valid(reference) && !graph.strings().view(graph.cpp_spelling(owner)).empty() &&
                 !graph.strings()
-                     .view(graph.cpp_spelling(
-                         graph.occurrences().type[graph.occurrences().index(reference)]))
+                     .view(graph.cpp_spelling(graph.occurrences().type[reference]))
                      .empty() &&
                 !uses_forward_declaration(reference, graph)) {
-                edges.push_back(
-                    {owner, graph.occurrences().type[graph.occurrences().index(reference)]});
+                edges.push_back({owner, graph.occurrences().type[reference]});
             }
         };
         if (is_packed_projection(graph, owner)) {
@@ -61,8 +59,7 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
                     ((kind == TypeDefinitionKind::record ||
                       kind == TypeDefinitionKind::tagged_union || tagged_payload) &&
                      is_packed_projection(graph, placement.type))) {
-                    dependency(definitions.children
-                                   .semantic_type[definitions.children.index(placement.child)]);
+                    dependency(definitions.children.semantic_type[placement.child]);
                 }
             }
             continue;
@@ -74,14 +71,13 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
                 break;
             case TypeDefinitionKind::record: {
                 for (auto const id : definitions.records.members_of(graph.definition(owner))) {
-                    dependency(definitions.children.semantic_type[definitions.children.index(id)]);
+                    dependency(definitions.children.semantic_type[id]);
                 }
                 break;
             }
             case TypeDefinitionKind::soa: {
                 for (auto const id : definitions.soas.columns_of(graph.definition(owner))) {
-                    dependency(
-                        definitions.soa_columns.semantic_type[definitions.soa_columns.index(id)]);
+                    dependency(definitions.soa_columns.semantic_type[id]);
                 }
                 break;
             }
@@ -91,12 +87,9 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
     }
     for (auto const use : graph.type_uses()) {
         if (is_record_signature(use, graph) &&
-            graph.occurrences().type[graph.occurrences().index(graph.target(use))] !=
-                *graph.owner(use) &&
+            graph.occurrences().type[graph.target(use)] != *graph.owner(use) &&
             !uses_forward_declaration(graph.target(use), graph, graph.kind(use))) {
-            edges.push_back(
-                {*graph.owner(use),
-                 graph.occurrences().type[graph.occurrences().index(graph.target(use))]});
+            edges.push_back({*graph.owner(use), graph.occurrences().type[graph.target(use)]});
         }
     }
     std::ranges::stable_sort(edges, {}, &TypeDependencyEdge::owner);

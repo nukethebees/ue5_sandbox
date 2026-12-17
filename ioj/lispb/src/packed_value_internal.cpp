@@ -35,13 +35,13 @@ auto find_integer_domain(TypeRefId const reference,
                          ModuleHandle const module) -> std::optional<schema::TypeDefinitionId> {
     auto const& decls{graph.declarations()};
     auto const& references{decls.type_refs};
-    auto const row{references.index(reference)};
-    if (!decls.strings().view(references.suffix[row]).empty() || references.nested[row]) {
+    if (!decls.strings().view(references.suffix[reference]).empty() ||
+        references.nested[reference]) {
         return std::nullopt;
     }
     auto const occurrence{graph.resolved(module, reference)};
     auto const& occurrences{graph.occurrences()};
-    return schema::integer_domain(graph, occurrences.type[occurrences.index(occurrence)]);
+    return schema::integer_domain(graph, occurrences.type[occurrence]);
 }
 
 }

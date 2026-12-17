@@ -29,7 +29,7 @@ auto resolve_type_use(Diagnostics& diagnostics,
     using Result = ErrorOr<ResolvedCppTypeUse>;
 
     auto const& references{types.declarations.type_refs};
-    auto const reference{references.index(reference_id)};
+    auto const reference{reference_id};
     auto& cpp_types{types.cpp_types};
     auto const name{std::string{cpp_types.strings().view(references.name[reference])}};
     cpp::CppTypeId result;

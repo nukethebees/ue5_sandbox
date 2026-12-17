@@ -221,8 +221,7 @@ class PackedEmitter : public CppIRBuilder {
                 !packed_signed_width(spelling)) {
                 return named_type(spelling, NameOrigin::global);
             }
-            auto const row{definitions.integer_scalars.index(*domain)};
-            return std_types().integer(bits, definitions.integer_scalars.signedness[row] != 0);
+            return std_types().integer(bits, definitions.integer_scalars.signedness[*domain] != 0);
         }
         if (packed_signed_width(ctx.text(graph.cpp_spelling(type)))) {
             return std_types().integer(bits, true);
@@ -384,9 +383,8 @@ class PackedEmitter : public CppIRBuilder {
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
         if (auto const domain{schema::integer_domain(graph_, logical)}) {
-            auto const row{definitions.integer_scalars.index(*domain)};
-            minimum = definitions.integer_scalars.minimum_value[row];
-            maximum = definitions.integer_scalars.maximum_value[row];
+            minimum = definitions.integer_scalars.minimum_value[*domain];
+            maximum = definitions.integer_scalars.maximum_value[*domain];
         } else if (definition.kind() == schema::TypeDefinitionKind::enumeration) {
             auto const declaration_id{graph_.source_declaration(logical)};
             if (!context_.declarations.enums.cpp_projection[declaration_id]) {
@@ -538,17 +536,16 @@ class PackedEmitter : public CppIRBuilder {
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
         if (auto const domain{schema::integer_domain(graph_, scalar)}) {
             auto const& scalars{definitions.integer_scalars};
-            auto const row{scalars.index(*domain)};
-            auto const signedness{scalars.signedness[row] != 0};
+            auto const signedness{scalars.signedness[*domain] != 0};
             auto const representable_minimum{PackedIntegerValue::from_parts(
                 signedness, signedness ? std::uint64_t{1} << (bits - 1) : 0)};
             auto const representable_maximum{PackedIntegerValue{mask(bits - (signedness ? 1 : 0))}};
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
-            auto lower{scalars.minimum_value[row]};
-            auto upper{scalars.maximum_value[row]};
+            auto lower{scalars.minimum_value[*domain]};
+            auto upper{scalars.maximum_value[*domain]};
             auto const& codes{context_.declarations.packed_named_codes};
-            auto const named_codes{context_.declarations.items(scalars.named_codes[row])};
+            auto const named_codes{context_.declarations.items(scalars.named_codes[*domain])};
             for (std::size_t pass{}; pass < named_codes.size(); ++pass) {
                 for (auto const id : named_codes) {
                     if (!codes.sentinel[id]) {
@@ -566,10 +563,10 @@ class PackedEmitter : public CppIRBuilder {
                 return {};
             }
             std::vector<Predicate> bounds;
-            if (representable_minimum < scalars.minimum_value[row]) {
+            if (representable_minimum < scalars.minimum_value[*domain]) {
                 bounds.push_back(binary(BinaryOperator::greater_equal, expression, minimum));
             }
-            if (scalars.maximum_value[row] < representable_maximum) {
+            if (scalars.maximum_value[*domain] < representable_maximum) {
                 bounds.push_back(binary(BinaryOperator::less_equal, expression, maximum));
             }
             std::vector<Predicate> alternatives{all(bounds)};
@@ -632,14 +629,13 @@ class PackedEmitter : public CppIRBuilder {
         auto const& definitions{graph_.definitions()};
         if (auto const domain{schema::integer_domain(graph_, logical)}) {
             auto const& scalars{definitions.integer_scalars};
-            auto const row{scalars.index(*domain)};
-            auto const signedness{scalars.signedness[row] != 0};
+            auto const signedness{scalars.signedness[*domain] != 0};
             auto const minimum{PackedIntegerValue::from_parts(
                 signedness, signedness ? std::uint64_t{1} << (bits - 1) : 0)};
             auto const maximum{PackedIntegerValue{mask(bits - (signedness ? 1 : 0))}};
             // The stored-domain predicate omits representable endpoints.
-            return scalars.maximum_value[row] < maximum &&
-                   (!signedness || minimum < scalars.minimum_value[row]);
+            return scalars.maximum_value[*domain] < maximum &&
+                   (!signedness || minimum < scalars.minimum_value[*domain]);
         }
         auto const definition{graph_.definition(logical)};
         if (definition.kind() == schema::TypeDefinitionKind::enumeration) {
@@ -762,10 +758,9 @@ class PackedEmitter : public CppIRBuilder {
             return;
         }
         auto const& scalars{graph_.definitions().integer_scalars};
-        auto const row{scalars.index(*domain)};
         auto const& codes{context_.declarations.packed_named_codes};
         auto const decoded{access_type(placement)};
-        for (auto const code : context_.declarations.items(scalars.named_codes[row])) {
+        for (auto const code : context_.declarations.items(scalars.named_codes[*domain])) {
             constant(metadata,
                      (scalar_owner() ? "" : accessor + "_") + context_.text(codes.name[code]),
                      decoded,

@@ -296,15 +296,13 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
 
     auto& records{declarations.parameters};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
-    ASSIGN_OR_RETURN(records.type[record_index], analyze_type_ref(fields->positional(forms, 1)));
+    ASSIGN_OR_RETURN(records.type[record_id], analyze_type_ref(fields->positional(forms, 1)));
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "parameter name"));
-    ASSIGN_OR_RETURN(records.default_value[record_index],
-                     analyze_initializer(*fields, P::parameter));
-    ASSIGN_OR_RETURN(records.is_pack[record_index], boolean_or(*fields, P::pack));
+    ASSIGN_OR_RETURN(records.default_value[record_id], analyze_initializer(*fields, P::parameter));
+    ASSIGN_OR_RETURN(records.is_pack[record_id], boolean_or(*fields, P::pack));
     return ok<Result>(record_id);
 }
 
@@ -361,38 +359,37 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
 
     auto& records{declarations.functions};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "function name"));
-    ASSIGN_OR_RETURN(records.return_type[record_index],
+    ASSIGN_OR_RETURN(records.return_type[record_id],
                      analyze_type_ref(fields->positional(forms, 1)));
-    records.parameters[record_index] = declarations.range(parameters);
-    records.body_lines[record_index] = declarations.range(body_lines);
+    records.parameters[record_id] = declarations.range(parameters);
+    records.body_lines[record_id] = declarations.range(body_lines);
     if (fields->optional(tokens, forms, P::append_columns)) {
         auto identifier_list_or_result{
             optional_list(*fields, P::append_columns, &Forms::identifier)};
         RETURN_IF_ERROR(identifier_list_or_result);
-        records.append_columns[record_index] =
+        records.append_columns[record_id] =
             declarations.range(std::move(*identifier_list_or_result));
     }
 
     auto identifier_list_or_result2{optional_list(*fields, P::dependencies, &Forms::identifier)};
     RETURN_IF_ERROR(identifier_list_or_result2);
-    records.dependencies[record_index] = declarations.range(std::move(*identifier_list_or_result2));
-    records.trailing_return_type[record_index] = trailing_return_type;
-    records.is_const[record_index] = is_const;
-    ASSIGN_OR_RETURN(records.is_noexcept[record_index], boolean_or(*fields, P::noexcept_));
-    records.is_static[record_index] = is_static;
-    ASSIGN_OR_RETURN(records.is_inline[record_index], boolean_or(*fields, P::inline_));
-    ASSIGN_OR_RETURN(records.definition_in_source[record_index],
+    records.dependencies[record_id] = declarations.range(std::move(*identifier_list_or_result2));
+    records.trailing_return_type[record_id] = trailing_return_type;
+    records.is_const[record_id] = is_const;
+    ASSIGN_OR_RETURN(records.is_noexcept[record_id], boolean_or(*fields, P::noexcept_));
+    records.is_static[record_id] = is_static;
+    ASSIGN_OR_RETURN(records.is_inline[record_id], boolean_or(*fields, P::inline_));
+    ASSIGN_OR_RETURN(records.definition_in_source[record_id],
                      boolean_or(*fields, P::definition_in_source));
-    ASSIGN_OR_RETURN(records.template_parameters[record_index],
+    ASSIGN_OR_RETURN(records.template_parameters[record_id],
                      optional_string(*fields, P::template_parameters));
-    ASSIGN_OR_RETURN(records.requires_clause[record_index], optional_string(*fields, P::requires_));
-    ASSIGN_OR_RETURN(records.is_constexpr[record_index], boolean_or(*fields, P::constexpr_));
-    ASSIGN_OR_RETURN(records.is_nodiscard[record_index], boolean_or(*fields, P::nodiscard));
+    ASSIGN_OR_RETURN(records.requires_clause[record_id], optional_string(*fields, P::requires_));
+    ASSIGN_OR_RETURN(records.is_constexpr[record_id], boolean_or(*fields, P::constexpr_));
+    ASSIGN_OR_RETURN(records.is_nodiscard[record_id], boolean_or(*fields, P::nodiscard));
     return ok<Result>(record_id);
 }
 
@@ -424,14 +421,13 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
             {
                 auto& records{declarations.soa_mask_dimensions};
                 auto const record_id{records.append()};
-                auto const record_index{records.index(record_id)};
-                ASSIGN_OR_RETURN(records.index_name[record_index],
+                ASSIGN_OR_RETURN(records.index_name[record_id],
                                  forms.identifier(diagnostics,
                                                   sources,
                                                   tokens,
                                                   forms.children(dimension)[0],
                                                   "mask dimension index name"));
-                ASSIGN_OR_RETURN(records.extent[record_index],
+                ASSIGN_OR_RETURN(records.extent[record_id],
                                  forms.text_id(diagnostics,
                                                sources,
                                                tokens,
@@ -454,19 +450,18 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
 
     auto& records{declarations.soa_members};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "column name"));
-    ASSIGN_OR_RETURN(records.type[record_index], analyze_type_ref(fields->positional(forms, 1)));
-    ASSIGN_OR_RETURN(records.equivalent_member[record_index],
+    ASSIGN_OR_RETURN(records.type[record_id], analyze_type_ref(fields->positional(forms, 1)));
+    ASSIGN_OR_RETURN(records.equivalent_member[record_id],
                      optional_string(*fields, P::equivalent_member, &Forms::identifier));
-    ASSIGN_OR_RETURN(records.equivalent_accessor[record_index],
+    ASSIGN_OR_RETURN(records.equivalent_accessor[record_id],
                      boolean_or(*fields, P::equivalent_accessor));
-    ASSIGN_OR_RETURN(records.mask_field[record_index], boolean_or(*fields, P::mask_field));
-    records.mask_dimensions[record_index] = declarations.range(mask_dimensions);
-    records.relationship[record_index] = relationship;
+    ASSIGN_OR_RETURN(records.mask_field[record_id], boolean_or(*fields, P::mask_field));
+    records.mask_dimensions[record_id] = declarations.range(mask_dimensions);
+    records.relationship[record_id] = relationship;
     return ok<Result>(record_id);
 }
 
@@ -509,27 +504,25 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle
 
     auto& records{declarations.soas};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "struct name"));
-    records.members[record_index] = declarations.range(members);
-    ASSIGN_OR_RETURN(records.export_specifier[record_index], analyze_export_specifier(*fields));
-    records.functions[record_index] = declarations.range(functions);
-    records.mutable_view_functions[record_index] = declarations.range(mutable_view_functions);
+    records.members[record_id] = declarations.range(members);
+    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
+    records.functions[record_id] = declarations.range(functions);
+    records.mutable_view_functions[record_id] = declarations.range(mutable_view_functions);
     auto text_id_list_or_result{optional_list(*fields, P::using_declarations)};
     RETURN_IF_ERROR(text_id_list_or_result);
-    records.using_declarations[record_index] =
-        declarations.range(std::move(*text_id_list_or_result));
-    records.equivalent_type[record_index] = equivalent_type;
-    ASSIGN_OR_RETURN(records.equivalent_constructor[record_index],
+    records.using_declarations[record_id] = declarations.range(std::move(*text_id_list_or_result));
+    records.equivalent_type[record_id] = equivalent_type;
+    ASSIGN_OR_RETURN(records.equivalent_constructor[record_id],
                      optional_string(*fields, P::equivalent_constructor));
-    ASSIGN_OR_RETURN(records.field_mask_name[record_index],
+    ASSIGN_OR_RETURN(records.field_mask_name[record_id],
                      optional_string(*fields, P::field_mask_name, &Forms::identifier));
-    ASSIGN_OR_RETURN(records.field_enum_name[record_index],
+    ASSIGN_OR_RETURN(records.field_enum_name[record_id],
                      optional_string(*fields, P::field_enum_name, &Forms::identifier));
-    records.const_view_functions[record_index] = declarations.range(const_view_functions);
+    records.const_view_functions[record_id] = declarations.range(const_view_functions);
     return ok<Result>(record_id);
 }
 
@@ -541,22 +534,21 @@ auto SchemaAnalyzer::analyze_module_settings(Fields const& fields) -> ErrorOr<Mo
     auto const source{*source_result};
     auto& records{declarations.module_settings_store};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(diagnostics, sources, tokens, fields.positional(forms, 0), "module name"));
     auto optional_text_id_result{optional_string(fields, P::header)};
     RETURN_IF_ERROR(optional_text_id_result);
-    records.header[record_index] = optional_text_id_result->value_or(StringId{});
-    records.source[record_index] = source;
-    ASSIGN_OR_RETURN(records.namespace_name[record_index],
+    records.header[record_id] = optional_text_id_result->value_or(StringId{});
+    records.source[record_id] = source;
+    ASSIGN_OR_RETURN(records.namespace_name[record_id],
                      optional_string(fields, P::namespace_, &Forms::identifier));
     auto cpp_lines_or_result{cpp_lines_or(fields, P::prelude)};
     RETURN_IF_ERROR(cpp_lines_or_result);
-    records.prelude_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result));
+    records.prelude_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result));
     auto cpp_lines_or_result2{cpp_lines_or(fields, P::epilogue)};
     RETURN_IF_ERROR(cpp_lines_or_result2);
-    records.epilogue_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result2));
+    records.epilogue_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result2));
     return ok<Result>(record_id);
 }
 
@@ -571,17 +563,16 @@ auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRela
     auto const unit{relation.optional(tokens, forms, P::unit)};
     auto& records{declarations.semantic_relations};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
-    ASSIGN_OR_RETURN(records.kind[record_index],
+    ASSIGN_OR_RETURN(records.kind[record_id],
                      forms.keyword(diagnostics,
                                    sources,
                                    tokens,
                                    relation.positional(forms, 0),
                                    "semantic relationship kind",
                                    is_schema_relation));
-    ASSIGN_OR_RETURN(records.target[record_index], analyze_type_ref(relation.positional(forms, 1)));
+    ASSIGN_OR_RETURN(records.target[record_id], analyze_type_ref(relation.positional(forms, 1)));
     if (!unit.has_value()) {
-        records.unit[record_index] = std::nullopt;
+        records.unit[record_id] = std::nullopt;
     } else {
         auto keyword_result2{forms.keyword(diagnostics,
                                            sources,
@@ -590,7 +581,7 @@ auto SchemaAnalyzer::analyze_relation(FormId const form) -> ErrorOr<SemanticRela
                                            "semantic relation unit",
                                            is_schema_relation_unit)};
         RETURN_IF_ERROR(keyword_result2);
-        records.unit[record_index] = std::optional{*keyword_result2};
+        records.unit[record_id] = std::optional{*keyword_result2};
     }
     return ok<Result>(record_id);
 }
@@ -783,12 +774,11 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
 
     auto& records{declarations.enums};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(diagnostics, sources, tokens, fields->positional(forms, 0), "enum name"));
-    ASSIGN_OR_RETURN(records.description[record_index], optional_string(*fields, P::description));
-    if (auto const description{records.description[record_index]}) {
+    ASSIGN_OR_RETURN(records.description[record_id], optional_string(*fields, P::description));
+    if (auto const description{records.description[record_id]}) {
         auto const text{sources.strings().view(*description)};
         if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
             return err<Result>(
@@ -797,27 +787,27 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, std::vector<EnumeratorId> v
         }
     }
 
-    records.values[record_index] = declarations.range(values);
+    records.values[record_id] = declarations.range(values);
     auto identifier_list_or_result{
         optional_list(*fields, P::contiguous_groups, &Forms::identifier)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    records.contiguous_groups[record_index] =
+    records.contiguous_groups[record_id] =
         declarations.range(std::move(*identifier_list_or_result));
-    ASSIGN_OR_RETURN(records.count[record_index],
+    ASSIGN_OR_RETURN(records.count[record_id],
                      optional_string(*fields, P::count, &Forms::identifier));
-    ASSIGN_OR_RETURN(records.cpp_projection[record_index], analyze_projections(*fields, record_id));
-    records.bit_width[record_index] = bit_width;
-    records.signedness[record_index] = schema::EnumSignedness::unspecified;
+    ASSIGN_OR_RETURN(records.cpp_projection[record_id], analyze_projections(*fields, record_id));
+    records.bit_width[record_id] = bit_width;
+    records.signedness[record_id] = schema::EnumSignedness::unspecified;
     if (auto const signedness{fields->optional(tokens, forms, P::signed_)}) {
         auto boolean_result{
             evaluator.boolean(diagnostics, sources, tokens, forms, *signedness, "signed")};
         RETURN_IF_ERROR(boolean_result);
-        records.signedness[record_index] =
+        records.signedness[record_id] =
             (*boolean_result) ? schema::EnumSignedness::signed_ : schema::EnumSignedness::unsigned_;
     }
 
-    ASSIGN_OR_RETURN(records.enum_array[record_index], boolean_or(*fields, P::enum_array));
-    records.helpers[record_index] = declarations.range(helpers);
+    ASSIGN_OR_RETURN(records.enum_array[record_id], boolean_or(*fields, P::enum_array));
+    records.helpers[record_id] = declarations.range(helpers);
     return ok<Result>(record_id);
 }
 
@@ -943,42 +933,41 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
 
     auto& records{declarations.facades};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "facade name"));
-    ASSIGN_OR_RETURN(records.target_type[record_index],
+    ASSIGN_OR_RETURN(records.target_type[record_id],
                      analyze_type_ref(fields->positional(forms, 1)));
-    ASSIGN_OR_RETURN(records.target_member_name[record_index],
+    ASSIGN_OR_RETURN(records.target_member_name[record_id],
                      forms.identifier(diagnostics,
                                       sources,
                                       tokens,
                                       fields->positional(forms, 2),
                                       "facade target member name"));
-    records.methods[record_index] = declarations.range(methods);
+    records.methods[record_id] = declarations.range(methods);
     auto cpp_lines_or_result{cpp_lines_or(*fields, P::validation)};
     RETURN_IF_ERROR(cpp_lines_or_result);
-    records.validation_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result));
+    records.validation_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result));
     auto identifier_list_or_result{
         optional_list(*fields, P::validation_dependencies, &Forms::identifier)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    records.validation_dependencies[record_index] =
+    records.validation_dependencies[record_id] =
         declarations.range(std::move(*identifier_list_or_result));
-    ASSIGN_OR_RETURN(records.export_specifier[record_index], analyze_export_specifier(*fields));
-    ASSIGN_OR_RETURN(records.bind_access[record_index],
+    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
+    ASSIGN_OR_RETURN(records.bind_access[record_id],
                      analyze_facade_access(*fields, P::bind_access, LanguageKeyword::public_));
-    ASSIGN_OR_RETURN(records.method_access[record_index],
+    ASSIGN_OR_RETURN(records.method_access[record_id],
                      analyze_facade_access(*fields, P::method_access, LanguageKeyword::public_));
-    ASSIGN_OR_RETURN(records.target_access[record_index],
+    ASSIGN_OR_RETURN(records.target_access[record_id],
                      analyze_facade_access(*fields, P::target_access, LanguageKeyword::private_));
     auto text_id_list_or_result{optional_list(*fields, P::friends)};
     RETURN_IF_ERROR(text_id_list_or_result);
-    records.friends[record_index] = declarations.range(std::move(*text_id_list_or_result));
-    ASSIGN_OR_RETURN(records.friend_kind[record_index], analyze_facade_friend_kind(*fields));
-    ASSIGN_OR_RETURN(records.definitions_in_source[record_index],
+    records.friends[record_id] = declarations.range(std::move(*text_id_list_or_result));
+    ASSIGN_OR_RETURN(records.friend_kind[record_id], analyze_facade_friend_kind(*fields));
+    ASSIGN_OR_RETURN(records.definitions_in_source[record_id],
                      boolean_or(*fields, P::definitions_in_source));
-    records.reference_target[record_index] = reference_target;
+    records.reference_target[record_id] = reference_target;
     return ok<Result>(record_id);
 }
 
@@ -1016,16 +1005,15 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
     };
     auto& records{declarations.setting_controls};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
-    records.kind[record_index] = kind;
-    ASSIGN_OR_RETURN(records.options_provider[record_index],
+    records.kind[record_id] = kind;
+    ASSIGN_OR_RETURN(records.options_provider[record_id],
                      optional_string(*fields, P::options_provider));
-    ASSIGN_OR_RETURN(records.availability_provider[record_index],
+    ASSIGN_OR_RETURN(records.availability_provider[record_id],
                      optional_string(*fields, P::availability_provider));
-    ASSIGN_OR_RETURN(records.minimum[record_index], optional_number(P::min));
-    ASSIGN_OR_RETURN(records.maximum[record_index], optional_number(P::max));
-    ASSIGN_OR_RETURN(records.step[record_index], optional_number(P::step));
-    ASSIGN_OR_RETURN(records.custom_row[record_index], optional_string(*fields, P::custom_row));
+    ASSIGN_OR_RETURN(records.minimum[record_id], optional_number(P::min));
+    ASSIGN_OR_RETURN(records.maximum[record_id], optional_number(P::max));
+    ASSIGN_OR_RETURN(records.step[record_id], optional_number(P::step));
+    ASSIGN_OR_RETURN(records.custom_row[record_id], optional_string(*fields, P::custom_row));
     return ok<Result>(record_id);
 }
 
@@ -1076,24 +1064,23 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
 
     auto& records{declarations.settings};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "setting name"));
     ASSIGN_OR_RETURN(
-        records.label[record_index],
+        records.label[record_id],
         forms.text_id(diagnostics, sources, tokens, fields->positional(forms, 1), "setting label"));
-    ASSIGN_OR_RETURN(records.tooltip[record_index], optional_string(*fields, P::tooltip));
+    ASSIGN_OR_RETURN(records.tooltip[record_id], optional_string(*fields, P::tooltip));
     auto required_result{fields->required(diagnostics, tokens, forms, P::category)};
     RETURN_IF_ERROR(required_result);
     ASSIGN_OR_RETURN(
-        records.category[record_index],
+        records.category[record_id],
         forms.identifier(diagnostics, sources, tokens, *required_result, "setting category"));
     auto const groups{declarations.items(declarations.records.members[storage])};
     auto const& children{declarations.child_occurrences};
     auto const group{std::ranges::find(groups,
-                                       records.category[record_index],
+                                       records.category[record_id],
                                        [&](ChildOccurrenceId id) { return children.name[id]; })};
     if (group == groups.end()) {
         return err<Result>(
@@ -1108,7 +1095,7 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
     std::optional<ChildOccurrenceId> member;
     auto bind = [&](ChildOccurrenceId field,
                     std::optional<StringId> packed_storage) -> DiagnosticId {
-        if (children.name[field] != records.name[record_index]) {
+        if (children.name[field] != records.name[record_id]) {
             return {};
         }
         if (member) {
@@ -1116,7 +1103,7 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
                 forms.token_span(tokens, form));
         }
         member = field;
-        records.packed_storage[record_index] = packed_storage;
+        records.packed_storage[record_id] = packed_storage;
         return {};
     };
     for (auto const field : declarations.items(declarations.records.members[category_record])) {
@@ -1138,9 +1125,9 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
                 forms.token_span(tokens, form)));
     }
 
-    records.value_type[record_index] = children.type[*member];
+    records.value_type[record_id] = children.type[*member];
     if (fields->optional(tokens, forms, P::device).has_value()) {
-        ASSIGN_OR_RETURN(records.device[record_index],
+        ASSIGN_OR_RETURN(records.device[record_id],
                          forms.keyword(diagnostics,
                                        sources,
                                        tokens,
@@ -1148,10 +1135,9 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
                                        "setting device",
                                        is_schema_setting_device));
     } else {
-        records.device[record_index] = LanguageKeyword::shared;
+        records.device[record_id] = LanguageKeyword::shared;
     }
-    ASSIGN_OR_RETURN(records.control[record_index],
-                     analyze_control(fields->declarations().front()));
+    ASSIGN_OR_RETURN(records.control[record_id], analyze_control(fields->declarations().front()));
     return ok<Result>(record_id);
 }
 
@@ -1229,20 +1215,19 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
 
     auto& records{declarations.child_occurrences};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "record member name"));
-    ASSIGN_OR_RETURN(records.type[record_index], analyze_type_ref(fields->positional(forms, 1)));
+    ASSIGN_OR_RETURN(records.type[record_id], analyze_type_ref(fields->positional(forms, 1)));
     if (!count.has_value()) {
-        records.count[record_index] = std::nullopt;
+        records.count[record_id] = std::nullopt;
     } else {
         auto unsigned_integer_result{unsigned_integer(*count, "record member count")};
         RETURN_IF_ERROR(unsigned_integer_result);
-        records.count[record_index] = std::optional<std::uint64_t>{*unsigned_integer_result};
+        records.count[record_id] = std::optional<std::uint64_t>{*unsigned_integer_result};
     }
-    records.relationship[record_index] = relationship;
+    records.relationship[record_id] = relationship;
     if (auto const key{fields->optional(tokens, forms, P::enum_accessor)}) {
         if (!forms.is_list(tokens, *key) || forms.children(*key).size() != 2) {
             return err<Result>(
@@ -1260,7 +1245,7 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
         auto identifier_result2{
             forms.identifier(diagnostics, sources, tokens, parts[1], "accessor enumerator")};
         RETURN_IF_ERROR(identifier_result2);
-        records.enum_accessor[record_index] =
+        records.enum_accessor[record_id] =
             EnumAccessorKey{*analyze_type_ref_result2, *identifier_result2};
     }
     auto analyze_initializer_result{analyze_initializer(*fields, P::member)};
@@ -1364,14 +1349,13 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     std::vector<RecordGroup> groups;
     auto& records{declarations.records};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "record name"));
-    ASSIGN_OR_RETURN(records.cpp_projection[record_index], analyze_projections(*fields, record_id));
+    ASSIGN_OR_RETURN(records.cpp_projection[record_id], analyze_projections(*fields, record_id));
     auto const packed{kind == LanguageKeyword::packed_record};
-    records.packed[record_index] = packed;
+    records.packed[record_id] = packed;
     auto const projected{records.s7_projection[record_id].has_value()};
 
     members.reserve(fields->declarations().size());
@@ -1438,33 +1422,33 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
         }
     }
 
-    records.members[record_index] = declarations.range(members);
-    records.groups[record_index] = declarations.range(groups);
+    records.members[record_id] = declarations.range(members);
+    records.groups[record_id] = declarations.range(groups);
 
     if (auto const bits{fields->optional(tokens, forms, P::bits)}) {
         auto bounded_integer_result{bounded_integer(*bits, "record bits", 1, 64)};
         RETURN_IF_ERROR(bounded_integer_result);
-        records.bits[record_index] = static_cast<std::uint32_t>(*bounded_integer_result);
+        records.bits[record_id] = static_cast<std::uint32_t>(*bounded_integer_result);
     }
 
     if (auto const invalid{fields->optional(tokens, forms, P::invalid_value)}) {
-        ASSIGN_OR_RETURN(records.invalid_value[record_index],
+        ASSIGN_OR_RETURN(records.invalid_value[record_id],
                          unsigned_integer(*invalid, "invalid value"));
     }
 
     if (auto const order{fields->optional(tokens, forms, P::bit_order)}) {
         ASSIGN_OR_RETURN(
-            records.bit_order[record_index],
+            records.bit_order[record_id],
             forms.keyword(diagnostics, sources, tokens, *order, "bit order", is_schema_bit_order));
     }
 
-    ASSIGN_OR_RETURN(records.export_specifier[record_index], analyze_export_specifier(*fields));
-    records.comparison[record_index] = comparison;
-    ASSIGN_OR_RETURN(records.constraint_policy[record_index],
+    ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
+    records.comparison[record_id] = comparison;
+    ASSIGN_OR_RETURN(records.constraint_policy[record_id],
                      optional_string(*fields, P::constraint_policy, &Forms::identifier));
-    ASSIGN_OR_RETURN(records.generate_member_names[record_index],
+    ASSIGN_OR_RETURN(records.generate_member_names[record_id],
                      boolean_or(*fields, P::generate_member_names));
-    records.functions[record_index] = declarations.range(functions);
+    records.functions[record_id] = declarations.range(functions);
     return ok<Result>(record_id);
 }
 
@@ -1605,8 +1589,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
         {
             auto& records{declarations.packed_named_codes};
             auto const record_id{records.append()};
-            auto const record_index{records.index(record_id)};
-            ASSIGN_OR_RETURN(records.name[record_index],
+            ASSIGN_OR_RETURN(records.name[record_id],
                              forms.identifier(diagnostics,
                                               sources,
                                               tokens,
@@ -1614,14 +1597,14 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
                                               "integer scalar code name"));
             auto required_result{code.required(diagnostics, tokens, forms, P::value)};
             RETURN_IF_ERROR(required_result);
-            ASSIGN_OR_RETURN(records.value[record_index],
+            ASSIGN_OR_RETURN(records.value[record_id],
                              evaluator.integer(diagnostics,
                                                sources,
                                                tokens,
                                                forms,
                                                *required_result,
                                                "integer scalar code value"));
-            ASSIGN_OR_RETURN(records.sentinel[record_index], boolean_or(code, P::sentinel));
+            ASSIGN_OR_RETURN(records.sentinel[record_id], boolean_or(code, P::sentinel));
             named_codes.push_back(record_id);
         }
     }
@@ -1652,15 +1635,14 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
 
     auto& records{declarations.integer_scalars};
     auto const record_id{records.append()};
-    auto const record_index{records.index(record_id)};
     ASSIGN_OR_RETURN(
-        records.name[record_index],
+        records.name[record_id],
         forms.identifier(
             diagnostics, sources, tokens, fields->positional(forms, 0), "integer scalar name"));
     auto signedness_result{boolean_or(*fields, P::signed_)};
     RETURN_IF_ERROR(signedness_result);
     auto const signedness{*signedness_result};
-    records.signedness[record_index] = signedness;
+    records.signedness[record_id] = signedness;
     auto const minimum_form{fields->optional(tokens, forms, P::minimum)};
     auto const maximum_form{fields->optional(tokens, forms, P::maximum)};
     if (!bit_width && (!minimum_form || !maximum_form)) {
@@ -1676,26 +1658,26 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
                                             : (std::uint64_t{1} << magnitude_bits) - 1};
     if (minimum_form) {
         ASSIGN_OR_RETURN(
-            records.minimum_value[record_index],
+            records.minimum_value[record_id],
             evaluator.integer(
                 diagnostics, sources, tokens, forms, *minimum_form, "integer scalar minimum"));
     } else {
-        records.minimum_value[record_index] = PackedIntegerValue::from_parts(
+        records.minimum_value[record_id] = PackedIntegerValue::from_parts(
             signedness, signedness ? std::uint64_t{1} << magnitude_bits : 0);
     }
     if (maximum_form) {
         ASSIGN_OR_RETURN(
-            records.maximum_value[record_index],
+            records.maximum_value[record_id],
             evaluator.integer(
                 diagnostics, sources, tokens, forms, *maximum_form, "integer scalar maximum"));
     } else {
-        records.maximum_value[record_index] = PackedIntegerValue{maximum};
+        records.maximum_value[record_id] = PackedIntegerValue{maximum};
     }
-    records.bit_width[record_index] = bit_width;
-    records.named_codes[record_index] = declarations.range(named_codes);
-    records.operators[record_index] = declarations.range(operators);
-    records.relationship[record_index] = relationship;
-    ASSIGN_OR_RETURN(records.cpp_projection[record_index], analyze_projections(*fields, record_id));
+    records.bit_width[record_id] = bit_width;
+    records.named_codes[record_id] = declarations.range(named_codes);
+    records.operators[record_id] = declarations.range(operators);
+    records.relationship[record_id] = relationship;
+    ASSIGN_OR_RETURN(records.cpp_projection[record_id], analyze_projections(*fields, record_id));
     return ok<Result>(record_id);
 }
 
@@ -1744,10 +1726,8 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
 
         auto& modules{declarations.normal_modules};
         auto const module{modules.append()};
-        auto const module_index{modules.index(module)};
-        ASSIGN_OR_RETURN(modules.settings[module_index], analyze_module_settings(fields));
-        ASSIGN_OR_RETURN(modules.s7_constructors[module_index],
-                         boolean_or(fields, P::s7_constructors));
+        ASSIGN_OR_RETURN(modules.settings[module], analyze_module_settings(fields));
+        ASSIGN_OR_RETURN(modules.s7_constructors[module], boolean_or(fields, P::s7_constructors));
         std::vector<DeclarationHandle> module_declarations;
         DiagnosticId first_error{};
         for (auto const declaration_id : fields.declarations()) {
@@ -1769,7 +1749,7 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
             return err<Result>(FailureId::make(first_error));
         }
 
-        modules.declarations[module_index] = declarations.range(module_declarations);
+        modules.declarations[module] = declarations.range(module_declarations);
         return ok<Result>(module);
     }
 
@@ -1813,14 +1793,13 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
                     {
                         auto& records{declarations.setting_categories};
                         auto const record_id{records.append()};
-                        auto const record_index{records.index(record_id)};
-                        ASSIGN_OR_RETURN(records.name[record_index],
+                        ASSIGN_OR_RETURN(records.name[record_id],
                                          forms.identifier(diagnostics,
                                                           sources,
                                                           tokens,
                                                           category.positional(forms, 0),
                                                           "category name"));
-                        ASSIGN_OR_RETURN(records.label[record_index],
+                        ASSIGN_OR_RETURN(records.label[record_id],
                                          forms.text_id(diagnostics,
                                                        sources,
                                                        tokens,
@@ -1849,13 +1828,12 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
 
         auto& records{declarations.settings_modules};
         auto const record_id{records.append()};
-        auto const record_index{records.index(record_id)};
-        ASSIGN_OR_RETURN(records.settings[record_index], analyze_module_settings(fields));
-        records.storage_module[record_index] = owner;
-        records.state_name[record_index] = storage;
-        ASSIGN_OR_RETURN(records.export_specifier[record_index], analyze_export_specifier(fields));
-        records.categories[record_index] = declarations.range(categories);
-        records.settings_list[record_index] = declarations.range(settings);
+        ASSIGN_OR_RETURN(records.settings[record_id], analyze_module_settings(fields));
+        records.storage_module[record_id] = owner;
+        records.state_name[record_id] = storage;
+        ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(fields));
+        records.categories[record_id] = declarations.range(categories);
+        records.settings_list[record_id] = declarations.range(settings);
         return ok<Result>(record_id);
     }
 
@@ -1924,18 +1902,17 @@ auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormI
         {
             auto& records{decls.packed_named_codes};
             auto const record_id{records.append()};
-            auto const record_index{records.index(record_id)};
             ASSIGN_OR_RETURN(
-                records.name[record_index],
+                records.name[record_id],
                 forms.identifier(
                     diagnostics, sources, tokens, code.positional(forms, 0), "code name"));
             auto required_result3{code.required(diagnostics, tokens, forms, P::value)};
             RETURN_IF_ERROR(required_result3);
             ASSIGN_OR_RETURN(
-                records.value[record_index],
+                records.value[record_id],
                 evaluator.integer(
                     diagnostics, sources, tokens, forms, *required_result3, "code value"));
-            ASSIGN_OR_RETURN(records.sentinel[record_index], boolean_or(code, P::sentinel));
+            ASSIGN_OR_RETURN(records.sentinel[record_id], boolean_or(code, P::sentinel));
             named_codes.push_back(record_id);
         }
     }

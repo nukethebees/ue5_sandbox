@@ -15,8 +15,6 @@ struct SettingSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SettingId;
-    [[nodiscard]] auto index(SettingId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<StringId> label;

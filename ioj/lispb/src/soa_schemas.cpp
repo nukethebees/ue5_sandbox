@@ -8,40 +8,22 @@
 
 namespace lispb {
 
-auto SoaSchemas::index(DeclarationHandle id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto SoaSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
-    name.push_back({});
-    members.push_back({});
-    export_specifier.push_back({});
-    functions.push_back({});
-    mutable_view_functions.push_back({});
-    using_declarations.push_back({});
-    equivalent_type.push_back({});
-    equivalent_constructor.push_back({});
-    field_mask_name.push_back({});
-    field_enum_name.push_back({});
-    const_view_functions.push_back({});
+    lispb::detail::append_defaults(name,
+                                   members,
+                                   export_specifier,
+                                   functions,
+                                   mutable_view_functions,
+                                   using_declarations,
+                                   equivalent_type,
+                                   equivalent_constructor,
+                                   field_mask_name,
+                                   field_enum_name,
+                                   const_view_functions);
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::table) << 24) |
                              (index + 1)};
-}
-void SoaSchemas::clear() {
-    detail::clear_schema_columns(name,
-                                 members,
-                                 export_specifier,
-                                 functions,
-                                 mutable_view_functions,
-                                 using_declarations,
-                                 equivalent_type,
-                                 equivalent_constructor,
-                                 field_mask_name,
-                                 field_enum_name,
-                                 const_view_functions);
 }
 
 }

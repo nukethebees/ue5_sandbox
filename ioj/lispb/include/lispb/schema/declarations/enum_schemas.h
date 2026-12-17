@@ -20,8 +20,6 @@ struct EnumSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> DeclarationHandle;
-    [[nodiscard]] auto index(DeclarationHandle id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<std::optional<StringId>> description;

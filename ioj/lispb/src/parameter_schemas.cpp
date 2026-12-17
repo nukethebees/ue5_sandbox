@@ -6,21 +6,10 @@
 
 namespace lispb {
 
-auto ParameterSchemas::index(ParameterId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < type.size());
-    return row;
-}
 auto ParameterSchemas::append() -> ParameterId {
     auto const index{static_cast<std::uint32_t>(type.size())};
-    type.push_back({});
-    name.push_back({});
-    default_value.push_back({});
-    is_pack.push_back(false);
+    lispb::detail::append_defaults(type, name, default_value, is_pack);
     return ParameterId{index + 1};
-}
-void ParameterSchemas::clear() {
-    detail::clear_schema_columns(type, name, default_value, is_pack);
 }
 
 }

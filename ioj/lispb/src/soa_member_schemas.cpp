@@ -6,30 +6,16 @@
 
 namespace lispb {
 
-auto SoaMemberSchemas::index(SoaMemberId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto SoaMemberSchemas::append() -> SoaMemberId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    name.push_back({});
-    type.push_back({});
-    equivalent_member.push_back({});
-    equivalent_accessor.push_back(false);
-    mask_field.push_back(false);
-    mask_dimensions.push_back({});
-    relationship.push_back({});
+    lispb::detail::append_defaults(name,
+                                   type,
+                                   equivalent_member,
+                                   equivalent_accessor,
+                                   mask_field,
+                                   mask_dimensions,
+                                   relationship);
     return SoaMemberId{index + 1};
-}
-void SoaMemberSchemas::clear() {
-    detail::clear_schema_columns(name,
-                                 type,
-                                 equivalent_member,
-                                 equivalent_accessor,
-                                 mask_field,
-                                 mask_dimensions,
-                                 relationship);
 }
 
 }

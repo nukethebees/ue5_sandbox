@@ -6,24 +6,11 @@
 
 namespace lispb {
 
-auto EnumeratorSchemas::index(EnumeratorId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto EnumeratorSchemas::append() -> EnumeratorId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    name.push_back({});
-    initializer.push_back({});
-    display_name.push_back({});
-    serialized_name.push_back({});
-    sentinel.push_back(false);
-    groups.push_back({});
-    return EnumeratorId{index + 1};
-}
-void EnumeratorSchemas::clear() {
-    detail::clear_schema_columns(
+    lispb::detail::append_defaults(
         name, initializer, display_name, serialized_name, sentinel, groups);
+    return EnumeratorId{index + 1};
 }
 
 }

@@ -252,7 +252,7 @@ class RecordReaderLowering : public CppIRBuilder {
     auto constraint_arguments(LoweringContext& ctx, ChildOccurrenceId field)
         -> std::vector<Syntax> {
         auto const& members{ctx.declarations.child_occurrences};
-        auto const& options{members.s7[members.index(field)]};
+        auto const& options{members.s7[field]};
         std::vector<Syntax> checks;
         auto reference = [&](std::string_view name) {
             return type_reference(

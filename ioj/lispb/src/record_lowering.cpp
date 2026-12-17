@@ -35,15 +35,14 @@ class RecordLowering : public CppIRBuilder {
     auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
         auto const& records{ctx.declarations.records};
-        auto const row{records.index(schema)};
-        if (auto const policy{records.constraint_policy[row]}) {
-            auto const name{ctx.text(records.name[row])};
+        if (auto const policy{records.constraint_policy[schema]}) {
+            auto const name{ctx.text(records.name[schema])};
             auto const constrained{template_type(
                 named_type("ioj::ConstrainedValue",
                            NameOrigin::global,
                            {dependency("ioj::ConstrainedValue", "ioj/constrained_value.h")}),
                 {named_type(name + "Value"), reference_type(intern_type(ctx.text(*policy)))})};
-            result.header.push_back(using_declaration(records.name[row], constrained));
+            result.header.push_back(using_declaration(records.name[schema], constrained));
         }
         if (records.s7_projection[schema]) {
             lower_record_reader(ctx, schema, result);
@@ -54,14 +53,13 @@ class RecordLowering : public CppIRBuilder {
     auto record_node(LoweringContext& ctx, DeclarationHandle record_id) -> NodeId {
         auto const& records{ctx.declarations.records};
         auto const& record_members{ctx.declarations.child_occurrences};
-        auto const row{records.index(record_id)};
-        auto const name{ctx.text(records.name[row]) +
-                        (records.constraint_policy[row] ? "Value" : "")};
+        auto const name{ctx.text(records.name[record_id]) +
+                        (records.constraint_policy[record_id] ? "Value" : "")};
         auto members{node_list()};
         members.append(lower_record_groups(ctx, record_id, named_type(name)));
-        if (records.generate_member_names[row]) {
+        if (records.generate_member_names[record_id]) {
             std::vector<Syntax> names;
-            for (auto const field : ctx.declarations.items(records.members[row])) {
+            for (auto const field : ctx.declarations.items(records.members[record_id])) {
                 names.push_back(string_literal(record_members.name[field]));
             }
             auto const array_type{template_type(
@@ -71,8 +69,9 @@ class RecordLowering : public CppIRBuilder {
                         2);
         }
 
-        if (records.comparison[row] != lispb::LanguageKeyword::none) {
-            auto const three_way{records.comparison[row] == lispb::LanguageKeyword::three_way};
+        if (records.comparison[record_id] != lispb::LanguageKeyword::none) {
+            auto const three_way{records.comparison[record_id] ==
+                                 lispb::LanguageKeyword::three_way};
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
                 .return_type = three_way ? intern_type("auto", {dependency("auto", "compare")})
@@ -82,34 +81,34 @@ class RecordLowering : public CppIRBuilder {
                 .receiver = FunctionReceiver::const_};
             members.add(header_function(add_function(comparison)));
         }
-        for (auto function_id : ctx.declarations.items(records.functions[row])) {
+        for (auto function_id : ctx.declarations.items(records.functions[record_id])) {
             members.add(header_function(add_function(lower_schema_function(ctx, function_id))));
         }
-        if (records.comparison[row] != lispb::LanguageKeyword::none ||
-            !records.functions[row].empty()) {
+        if (records.comparison[record_id] != lispb::LanguageKeyword::none ||
+            !records.functions[record_id].empty()) {
             members.new_lines(2);
         }
         std::vector<EnumAccessorMember> keyed_members;
-        for (auto const member : ctx.declarations.items(records.members[row])) {
+        for (auto const member : ctx.declarations.items(records.members[record_id])) {
             if (auto const key{record_members.enum_accessor[member]}) {
                 keyed_members.push_back(
                     {*key, record_members.name[member], lower_member_type(ctx, member)});
             }
         }
         members.append(lower_enum_accessors(ctx, keyed_members, false));
-        for (auto const member : ctx.declarations.items(records.members[row])) {
-            auto const member_row{record_members.index(member)};
-            auto const initializer{record_members.initializer[member_row]};
+        for (auto const member : ctx.declarations.items(records.members[record_id])) {
+            auto const initializer{record_members.initializer[member]};
             auto const type{lower_member_type(ctx, member)};
             std::optional<Syntax> default_syntax{};
             if (initializer.kind != InitializerKind::absent) {
                 default_syntax = lower_initializer(ctx, initializer, type);
             }
-            members.add(instance_member(type, record_members.name[member_row], default_syntax), 1);
+            members.add(instance_member(type, record_members.name[member], default_syntax), 1);
         }
-        auto const created_record{add_record({.name = this->name(store_text(name)),
-                                              .children = members.build(),
-                                              .export_specifier = records.export_specifier[row]})};
+        auto const created_record{
+            add_record({.name = this->name(store_text(name)),
+                        .children = members.build(),
+                        .export_specifier = records.export_specifier[record_id]})};
         return created_record;
     }
 };

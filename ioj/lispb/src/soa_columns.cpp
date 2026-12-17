@@ -10,10 +10,5 @@ auto SoaColumns::append() -> SoaColumnId {
     relationship.push_back({});
     return SoaColumnId{row};
 }
-auto SoaColumns::index(SoaColumnId const id) const -> std::uint32_t {
-    auto const row{id.value};
-    assert(row < semantic_type.size());
-    return row;
-}
 
 } // namespace lispb::schema

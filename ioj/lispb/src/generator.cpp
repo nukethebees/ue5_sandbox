@@ -143,13 +143,10 @@ class ModuleLowering : public CppIRBuilder {
                                          graph,
                                          signature ? graph.kind(use)
                                                    : TypeReferenceKind::ordinary) &&
-                (graph.module(
-                     graph.occurrences().type[graph.occurrences().index(graph.target(use))]) ==
-                     module ||
+                (graph.module(graph.occurrences().type[graph.target(use)]) == module ||
                  (signature && uses_cross_module_signature_forward_declaration(
                                    graph.target(use), graph.kind(use), graph)))) {
-                targets.insert(
-                    graph.occurrences().type[graph.occurrences().index(graph.target(use))]);
+                targets.insert(graph.occurrences().type[graph.target(use)]);
             }
         }
         auto decls{node_list()};
@@ -325,7 +322,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
     switch (module.kind()) {
         case lispb::LanguageKeyword::schema_module: {
 
-            auto const index{store.normal_modules.index(module)};
+            auto const index{module};
             if (store.normal_modules.s7_constructors[index]) {
                 return ok<Result>(std::vector<ModuleId>{});
             }

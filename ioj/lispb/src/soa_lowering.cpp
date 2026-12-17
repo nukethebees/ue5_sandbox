@@ -48,8 +48,7 @@ class SoaLowering : public CppIRBuilder {
             header.new_lines(2).append(masks).new_lines(2);
         }
         auto const& soas{ctx.declarations.soas};
-        auto const row{soas.index(schema)};
-        auto const namespace_name{store_text(soa_namespace_name(ctx.text(soas.name[row])))};
+        auto const namespace_name{store_text(soa_namespace_name(ctx.text(soas.name[schema])))};
         auto source{node_list()};
         auto view_source{node_list()};
         auto views{node_list()};
@@ -66,7 +65,7 @@ class SoaLowering : public CppIRBuilder {
             source.add(namespace_node(namespace_name, source_views)).new_lines(2);
         }
         header.new_lines(2).append(section_header("Owner")).new_lines(1);
-        auto const count{ctx.declarations.items(soas.members[row]).size()};
+        auto const count{ctx.declarations.items(soas.members[schema]).size()};
         header
             .add(line_comment(
                 std::format("Columns ({} logical, {} physical):", count, physical_count)))
@@ -168,12 +167,11 @@ class SoaLowering : public CppIRBuilder {
             if (!api.source.empty()) {
                 source.append(api.source).new_lines(2);
             }
-            auto const record_id{add_record(
-                {.name = this->name(store_text(name)),
-                 .children = children.build(),
-                 .bases = {base},
-                 .export_specifier =
-                     ctx.declarations.soas.export_specifier[ctx.declarations.soas.index(schema)]})};
+            auto const record_id{
+                add_record({.name = this->name(store_text(name)),
+                            .children = children.build(),
+                            .bases = {base},
+                            .export_specifier = ctx.declarations.soas.export_specifier[schema]})};
             result.add(record_id).new_lines(1).append(view_validation_nodes(name)).new_lines(1);
         }
         return result.build();
@@ -181,7 +179,7 @@ class SoaLowering : public CppIRBuilder {
     auto emit_container(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& source)
         -> NodeId {
         auto const& soas{ctx.declarations.soas};
-        auto const owner_name{soas.name[soas.index(schema)]};
+        auto const owner_name{soas.name[schema]};
         auto const scope{schema_namespace(ctx, schema)};
         auto children{node_list()};
         auto const owner{template_type(
@@ -196,11 +194,10 @@ class SoaLowering : public CppIRBuilder {
         auto api{lower_soa_api(ctx, schema, SoaReceiver::owner, ctx.text(owner_name))};
         children.append(api.header);
         source.append(api.source).new_lines(2);
-        auto const created_record{
-            add_record({.name = this->name(owner_name),
-                        .children = children.build(),
-                        .bases = {base},
-                        .export_specifier = soas.export_specifier[soas.index(schema)]})};
+        auto const created_record{add_record({.name = this->name(owner_name),
+                                              .children = children.build(),
+                                              .bases = {base},
+                                              .export_specifier = soas.export_specifier[schema]})};
         return created_record;
     }
     /* **************************************** */
@@ -407,14 +404,14 @@ class SoaLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const& members{decls.soa_members};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const selected{decls.items(members.mask_dimensions[members.index(member)])};
+        auto const selected{decls.items(members.mask_dimensions[member])};
         if (selected.empty()) {
             return literal(1);
         }
         Expr result;
         for (auto const dimension : selected) {
-            auto const extent{parenthesized(
-                raw_expr(std_types().size_t, dimensions.extent[dimensions.index(dimension)]))};
+            auto const extent{
+                parenthesized(raw_expr(std_types().size_t, dimensions.extent[dimension]))};
             result = result ? binary(BinaryOperator::multiply, result, extent) : extent;
         }
         return result;
@@ -423,17 +420,16 @@ class SoaLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const& members{decls.soa_members};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const selected{decls.items(members.mask_dimensions[members.index(member)])};
+        auto const selected{decls.items(members.mask_dimensions[member])};
         auto const count{selected.size()};
         Expr result;
         for (std::size_t index{}; index < count; ++index) {
-            auto term{named(dimensions.index_name[dimensions.index(selected[index])])};
+            auto term{named(dimensions.index_name[selected[index]])};
             for (auto extent_index{index + 1}; extent_index < count; ++extent_index) {
                 term =
                     binary(BinaryOperator::multiply,
                            term,
-                           raw_expr(std_types().size_t,
-                                    dimensions.extent[dimensions.index(selected[extent_index])]));
+                           raw_expr(std_types().size_t, dimensions.extent[selected[extent_index]]));
             }
             result = index == 0 ? term : binary(BinaryOperator::add, result, term);
         }
@@ -444,14 +440,13 @@ class SoaLowering : public CppIRBuilder {
         auto const& soas{decls.soas};
         auto const& members{decls.soa_members};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const row{soas.index(schema)};
-        if (!soas.field_mask_name[row].has_value()) {
+        if (!soas.field_mask_name[schema].has_value()) {
             return {};
         }
 
-        auto const mask_name{*soas.field_mask_name[row]};
-        auto const enum_name{ctx.text(*soas.field_enum_name[row])};
-        auto const selected{decls.items(soas.members[row])};
+        auto const mask_name{*soas.field_mask_name[schema]};
+        auto const enum_name{ctx.text(*soas.field_enum_name[schema])};
+        auto const selected{decls.items(soas.members[schema])};
         auto const uint8_type{std_types().u8};
         auto const int32_type{std_types().i32};
         auto const enum_type{intern_type(enum_name)};
@@ -465,11 +460,10 @@ class SoaLowering : public CppIRBuilder {
                             : literal(0);
         };
         for (auto const member : selected) {
-            auto const member_row{members.index(member)};
-            if (!members.mask_field[member_row]) {
+            if (!members.mask_field[member]) {
                 continue;
             }
-            auto const name{title_case_identifier(ctx.text(members.name[member_row]))};
+            auto const name{title_case_identifier(ctx.text(members.name[member]))};
             values.push_back(enumerator(store_text(name), next_value()));
             previous = reference(this->name(name), enum_type);
             previous_width = mask_field_width(ctx, member);
@@ -488,16 +482,15 @@ class SoaLowering : public CppIRBuilder {
             .add(using_import(named_type("Base::Base")));
 
         for (auto const member : selected) {
-            auto const member_row{members.index(member)};
-            auto const selected_dimensions{decls.items(members.mask_dimensions[member_row])};
-            if (!members.mask_field[member_row] || selected_dimensions.empty()) {
+            auto const selected_dimensions{decls.items(members.mask_dimensions[member])};
+            if (!members.mask_field[member] || selected_dimensions.empty()) {
                 continue;
             }
-            auto const name{ctx.text(members.name[member_row])};
+            auto const name{ctx.text(members.name[member])};
             std::vector<FunctionParameterId> parameters;
             for (auto const dimension : selected_dimensions) {
                 parameters.push_back(parameter(decorate_type(std_types().i32, "", " const"),
-                                               dimensions.index_name[dimensions.index(dimension)]));
+                                               dimensions.index_name[dimension]));
             }
             FunctionDefinition const function{
                 .name = this->name(name + "_field"),
@@ -525,7 +518,7 @@ class SoaLowering : public CppIRBuilder {
 
         auto const mask_type{named_type(ctx.text(mask_name))};
         auto result{node_list()};
-        result.add(enumeration(*soas.field_enum_name[row], uint8_type, values))
+        result.add(enumeration(*soas.field_enum_name[schema], uint8_type, values))
             .new_lines(1)
             .add(mask)
             .add(static_assertion(binary(BinaryOperator::equal,

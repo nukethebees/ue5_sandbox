@@ -16,8 +16,6 @@ struct FunctionSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> FunctionSchemaId;
-    [[nodiscard]] auto index(FunctionSchemaId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<TypeRefId> return_type;

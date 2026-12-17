@@ -15,8 +15,6 @@ struct SettingsModuleSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> ModuleHandle;
-    [[nodiscard]] auto index(ModuleHandle id) const -> std::uint32_t;
-    void clear();
 
     Column<ModuleSettingsId> settings;
     Column<StringId> state_name;

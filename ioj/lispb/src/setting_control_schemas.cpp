@@ -8,25 +8,12 @@
 
 namespace lispb {
 
-auto SettingControlSchemas::index(SettingControlId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < kind.size());
-    return row;
-}
 auto SettingControlSchemas::append() -> SettingControlId {
     auto const index{static_cast<std::uint32_t>(kind.size())};
     kind.push_back(LanguageKeyword::toggle);
-    options_provider.push_back({});
-    availability_provider.push_back({});
-    minimum.push_back({});
-    maximum.push_back({});
-    step.push_back({});
-    custom_row.push_back({});
+    lispb::detail::append_defaults(
+        options_provider, availability_provider, minimum, maximum, step, custom_row);
     return SettingControlId{index + 1};
-}
-void SettingControlSchemas::clear() {
-    detail::clear_schema_columns(
-        kind, options_provider, availability_provider, minimum, maximum, step, custom_row);
 }
 
 }

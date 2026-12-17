@@ -13,7 +13,6 @@ struct EnumTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::enumeration>;
 
     [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
 
     IndexedColumn<EnumDomainId, Index> domain;
     IndexedColumn<std::optional<std::uint8_t>, Index> bit_width;

@@ -17,8 +17,6 @@ struct FacadeMethodSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> FacadeMethodId;
-    [[nodiscard]] auto index(FacadeMethodId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<TypeRefId> return_type;

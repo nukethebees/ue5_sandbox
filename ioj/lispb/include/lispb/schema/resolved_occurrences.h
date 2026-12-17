@@ -15,8 +15,6 @@ struct ResolvedOccurrences {
     using Index = OneBasedIndex<ResolvedOccurrenceId>;
 
     [[nodiscard]] auto append() -> ResolvedOccurrenceId;
-    // IDs must name a row in this store; zero denotes absence at optional uses.
-    [[nodiscard]] auto index(ResolvedOccurrenceId id) const -> std::uint32_t;
     [[nodiscard]] auto contains_value(ResolvedOccurrenceId id) const -> bool;
 
     IndexedColumn<TypeId, Index> type;

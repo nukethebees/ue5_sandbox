@@ -66,15 +66,12 @@ class SettingsLowering : public CppIRBuilder {
         auto const& modules{ctx.declarations.settings_modules};
         auto const& setting_schemas{ctx.declarations.settings};
         auto const& settings_store{ctx.declarations.module_settings_store};
-        auto const module_row{modules.index(module)};
-        auto const settings{modules.settings[module_row]};
-        auto const settings_row{settings_store.index(settings)};
-        auto const setting_list{ctx.declarations.items(modules.settings_list[module_row])};
+        auto const settings{modules.settings[module]};
+        auto const setting_list{ctx.declarations.items(modules.settings_list[module])};
         std::vector<CppTypeId> setting_types;
         setting_types.reserve(setting_list.size());
         for (auto const setting : setting_list) {
-            setting_types.push_back(
-                ctx.resolve(setting_schemas.value_type[setting_schemas.index(setting)]));
+            setting_types.push_back(ctx.resolve(setting_schemas.value_type[setting]));
         }
         auto const functions{build_functions(ctx, module, setting_types)};
         auto result_result{build_type_headers(ctx, module, setting_types)};
@@ -88,11 +85,11 @@ class SettingsLowering : public CppIRBuilder {
                 (include_directory / (snake_case_type_name(type) + ".h")).generic_string()};
             header_nodes.add(include(store_text(include_value), IncludeStyle::quoted), 1);
         }
-        auto const storage_module{modules.storage_module[module_row]};
+        auto const storage_module{modules.storage_module[module]};
         auto const state_include{source_include(ctx, storage_module)};
         header_nodes.add(include(store_text(state_include), IncludeStyle::quoted), 1)
             .add(include_dependencies(), 2);
-        auto const prelude{settings_store.prelude_lines[settings_row]};
+        auto const prelude{settings_store.prelude_lines[settings]};
         if (!prelude.empty()) {
             header_nodes.add(raw(join_lines(ctx, prelude)), 2);
         }
@@ -104,16 +101,16 @@ class SettingsLowering : public CppIRBuilder {
         for (auto const setter : functions.setters) {
             declarations.add(declaration(setter), 1);
         }
-        if (auto const scope{settings_store.namespace_name[settings_row]}) {
+        if (auto const scope{settings_store.namespace_name[settings]}) {
             header_nodes.add(namespace_node(*scope, declarations.build()));
         } else {
             header_nodes.append(declarations.build());
         }
-        auto const header_file{add_file({.path = settings_store.header[settings_row],
+        auto const header_file{add_file({.path = settings_store.header[settings],
                                          .nodes = header_nodes.build(),
                                          .flags = CppFileDefinition::formatted_header})};
         CppFileId source_file;
-        if (auto const path{settings_store.source[settings_row]}) {
+        if (auto const path{settings_store.source[settings]}) {
             auto source_nodes{node_list()};
             source_nodes
                 .add(include(store_text(source_include(ctx, settings)), IncludeStyle::quoted), 1)
@@ -123,8 +120,7 @@ class SettingsLowering : public CppIRBuilder {
                                     .nodes = source_nodes.build(),
                                     .flags = CppFileDefinition::formatted_source});
         }
-        result.push_back(
-            append_module(settings_store.name[settings_row], header_file, source_file));
+        result.push_back(append_module(settings_store.name[settings], header_file, source_file));
         return ok<Result>(std::move(result));
     }
   private:
@@ -213,9 +209,8 @@ class SettingsLowering : public CppIRBuilder {
                          ModuleHandle const module,
                          std::span<CppTypeId const> const setting_types) -> SettingsFunctions {
         auto const& decls{ctx.declarations};
-        auto const module_row{decls.settings_modules.index(module)};
-        auto const state_name{ctx.text(decls.settings_modules.state_name[module_row])};
-        auto const settings{decls.items(decls.settings_modules.settings_list[module_row])};
+        auto const state_name{ctx.text(decls.settings_modules.state_name[module])};
+        auto const settings{decls.items(decls.settings_modules.settings_list[module])};
         auto const state{named("state")};
         auto const id{named("id")};
         auto const value{named("value")};
@@ -231,7 +226,7 @@ class SettingsLowering : public CppIRBuilder {
                                       .implementation = {.kind = FunctionImplementationKind::body,
                                                          .body = std::move(body)},
                                       .export_specifier =
-                                          decls.settings_modules.export_specifier[module_row]};
+                                          decls.settings_modules.export_specifier[module]};
         };
         auto span_type = [&](std::string_view element) {
             return template_type(std_types().span,
@@ -327,9 +322,8 @@ class SettingsLowering : public CppIRBuilder {
         auto const& setting_schemas{ctx.declarations.settings};
         auto const& controls{ctx.declarations.setting_controls};
         auto const& decls{ctx.declarations};
-        auto const module_row{modules.index(module)};
-        auto const settings{modules.settings[module_row]};
-        auto const setting_list{decls.items(modules.settings_list[module_row])};
+        auto const settings{modules.settings[module]};
+        auto const setting_list{decls.items(modules.settings_list[module])};
         std::vector<std::string> setting_names;
         std::vector<std::string> category_names;
         std::vector<CppTypeId> value_types;
@@ -344,8 +338,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const setting_count{setting_list.size()};
         for (std::size_t index{}; index < setting_count; ++index) {
             auto const setting{setting_list[index]};
-            auto const row{setting_schemas.index(setting)};
-            auto const control_row{controls.index(setting_schemas.control[row])};
+            auto const control_row{setting_schemas.control[setting]};
             auto const type{setting_types[index]};
             auto const type_name{setting_type_name(ctx, setting)};
             if (!std::ranges::contains(
@@ -367,7 +360,7 @@ class SettingsLowering : public CppIRBuilder {
             if (!std::ranges::contains(type_names, type_name)) {
                 type_names.push_back(type_name);
             }
-            setting_names.push_back(title_case(ctx.text(setting_schemas.name[row])));
+            setting_names.push_back(title_case(ctx.text(setting_schemas.name[setting])));
             if (auto const provider{controls.options_provider[control_row]}) {
                 option_providers.push_back(ctx.text(*provider));
             }
@@ -375,17 +368,16 @@ class SettingsLowering : public CppIRBuilder {
                 availability_providers.push_back(ctx.text(*provider));
             }
         }
-        for (auto const category : decls.items(modules.categories[module_row])) {
+        for (auto const category : decls.items(modules.categories[module])) {
             category_names.push_back(title_case(ctx.text(decls.setting_categories.name[category])));
         }
 
         auto const& settings_store{decls.module_settings_store};
-        auto const settings_row{settings_store.index(settings)};
         auto const output_directory{
-            std::filesystem::path{ctx.text(settings_store.header[settings_row])}.parent_path()};
+            std::filesystem::path{ctx.text(settings_store.header[settings])}.parent_path()};
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
-        auto const prelude{settings_store.prelude_lines[settings_row]};
+        auto const prelude{settings_store.prelude_lines[settings]};
         std::vector<ModuleId> result;
         auto emit_header = [&](std::string_view const name,
                                Nodes const& declarations,
@@ -402,7 +394,7 @@ class SettingsLowering : public CppIRBuilder {
             if (!prelude.empty()) {
                 header.add(raw(join_lines(ctx, prelude)), 2);
             }
-            if (auto const scope{settings_store.namespace_name[settings_row]}) {
+            if (auto const scope{settings_store.namespace_name[settings]}) {
                 header.add(namespace_node(*scope, declarations));
             } else {
                 header.append(declarations);
@@ -436,7 +428,7 @@ class SettingsLowering : public CppIRBuilder {
                      store_text("GameSettingValueType"), std_types().u8, value_type_enumerators),
                  2)
             .append(payload_types.build());
-        auto const scope{settings_store.namespace_name[settings_row]};
+        auto const scope{settings_store.namespace_name[settings]};
         auto const qualified_type{scope ? ctx.text(*scope) + "::GameSettingValueType"
                                         : "::GameSettingValueType"};
         auto enum_strings_specialization_result{
@@ -475,7 +467,7 @@ class SettingsLowering : public CppIRBuilder {
             auto const record_id{
                 add_record({.name = this->name(store_text(name)),
                             .children = members.build(),
-                            .export_specifier = modules.export_specifier[module_row]})};
+                            .export_specifier = modules.export_specifier[module]})};
             emit_header(name, {record_id}, includes);
         };
         emit_record_header(
@@ -515,39 +507,37 @@ class SettingsLowering : public CppIRBuilder {
         auto const& controls{ctx.declarations.setting_controls};
         auto const& category_schemas{ctx.declarations.setting_categories};
         auto const& decls{ctx.declarations};
-        auto const module_row{modules.index(module)};
-        auto const settings{modules.settings[module_row]};
+        auto const settings{modules.settings[module]};
         auto enum_value = [&](std::string_view const type, std::string_view const name) {
             return scope_member(named_type(type), name);
         };
 
         std::vector<Syntax> categories;
-        for (auto const category : decls.items(modules.categories[module_row])) {
-            auto const row{category_schemas.index(category)};
+        for (auto const category : decls.items(modules.categories[module])) {
             categories.push_back(init_list({
-                enum_value("GameSettingCategory", title_case(ctx.text(category_schemas.name[row]))),
-                text_value(ctx.text(category_schemas.label[row])),
+                enum_value("GameSettingCategory",
+                           title_case(ctx.text(category_schemas.name[category]))),
+                text_value(ctx.text(category_schemas.label[category])),
             }));
         }
         std::vector<Syntax> descriptors;
-        for (auto const setting : decls.items(modules.settings_list[module_row])) {
-            auto const row{setting_schemas.index(setting)};
-            auto const control_row{controls.index(setting_schemas.control[row])};
+        for (auto const setting : decls.items(modules.settings_list[module])) {
+            auto const control_row{setting_schemas.control[setting]};
             auto const options{controls.options_provider[control_row]};
             auto const availability{controls.availability_provider[control_row]};
             descriptors.push_back(init_list({
-                enum_value("GameSetting", title_case(ctx.text(setting_schemas.name[row]))),
+                enum_value("GameSetting", title_case(ctx.text(setting_schemas.name[setting]))),
                 enum_value("GameSettingCategory",
-                           title_case(ctx.text(setting_schemas.category[row]))),
+                           title_case(ctx.text(setting_schemas.category[setting]))),
                 enum_value("GameSettingValueType", setting_type_name(ctx, setting)),
-                enum_value("GameSettingDevice", device_name(setting_schemas.device[row])),
+                enum_value("GameSettingDevice", device_name(setting_schemas.device[setting])),
                 enum_value("SettingControlKind", control_name(controls.kind[control_row])),
                 enum_value("GameSettingOptionProvider",
                            options ? title_case(ctx.text(*options)) : "None"),
                 enum_value("GameSettingAvailabilityProvider",
                            availability ? title_case(ctx.text(*availability)) : "Always"),
-                text_value(ctx.text(setting_schemas.label[row])),
-                text_value(ctx.optional_text(setting_schemas.tooltip[row]).value_or("")),
+                text_value(ctx.text(setting_schemas.label[setting])),
+                text_value(ctx.optional_text(setting_schemas.tooltip[setting]).value_or("")),
                 literal(controls.minimum[control_row].value_or(0.0)),
                 literal(controls.maximum[control_row].value_or(0.0)),
                 literal(controls.step[control_row].value_or(0.0)),

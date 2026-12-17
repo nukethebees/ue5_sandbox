@@ -16,10 +16,8 @@ struct TypeRefs {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> TypeRefId;
-    [[nodiscard]] auto index(TypeRefId id) const -> std::uint32_t;
     auto logical(TypeRefId id) const -> ReferenceName const*;
     auto unprefixed(TypeRefId id) const -> StringId;
-    void clear();
 
     std::unordered_map<TypeRefId, ReferenceName> logical_names;
     Column<StringId> name;

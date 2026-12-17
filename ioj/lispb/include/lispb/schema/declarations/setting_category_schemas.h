@@ -12,8 +12,6 @@ struct SettingCategorySchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SettingCategoryId;
-    [[nodiscard]] auto index(SettingCategoryId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<StringId> label;

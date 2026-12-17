@@ -32,7 +32,6 @@ struct SoaTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::soa>;
 
     [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
     [[nodiscard]] auto columns_of(TypeDefinitionId id) const -> std::span<SoaColumnId const>;
     void set_columns(TypeDefinitionId id, std::span<SoaColumnId const> values);
 

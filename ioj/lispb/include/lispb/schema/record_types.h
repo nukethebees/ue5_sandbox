@@ -18,7 +18,6 @@ struct RecordTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::record>;
 
     [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
     [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ChildOccurrenceId const>;
     void set_members(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
 

@@ -1,5 +1,7 @@
 #include <lispb/schema/declarations/module_settings_store.h>
 
+#include "schema_columns.h"
+
 #include <cassert>
 #include <filesystem>
 
@@ -18,28 +20,11 @@ auto module_include_path(std::string_view const header) -> std::string {
     return file.filename().generic_string();
 }
 
-auto ModuleSettingsStore::index(ModuleSettingsId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto ModuleSettingsStore::append() -> ModuleSettingsId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    name.push_back({});
-    header.push_back({});
-    source.push_back({});
-    namespace_name.push_back({});
-    prelude_lines.push_back({});
-    epilogue_lines.push_back({});
+    lispb::detail::append_defaults(
+        name, header, source, namespace_name, prelude_lines, epilogue_lines);
     return ModuleSettingsId{index + 1};
-}
-void ModuleSettingsStore::clear() {
-    name.clear();
-    header.clear();
-    source.clear();
-    namespace_name.clear();
-    prelude_lines.clear();
-    epilogue_lines.clear();
 }
 
 }

@@ -79,19 +79,20 @@ class SoaApiLowering : public CppIRBuilder {
         auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
             for (auto const function_id : ctx.declarations.items(functions)) {
                 auto const& function_schemas{ctx.declarations.functions};
-                auto const row{function_schemas.index(function_id)};
                 auto const body{
                     expand_columns(ctx, ctx.semantic.soa_body(schema, function_id), receiver)};
                 std::vector<TypeDependencyId> dependencies;
-                for (auto const key : ctx.declarations.items(function_schemas.dependencies[row])) {
+                for (auto const key :
+                     ctx.declarations.items(function_schemas.dependencies[function_id])) {
                     append_type_dependencies(dependencies, ctx.text(key), ctx.types);
                 }
                 Nodes implementation{raw_parts(body, dependencies)};
-                if (auto const appended{function_schemas.append_columns[row]}) {
+                if (auto const appended{function_schemas.append_columns[function_id]}) {
                     auto const columns{ctx.declarations.items(*appended)};
-                    auto const parameters{ctx.declarations.items(function_schemas.parameters[row])};
+                    auto const parameters{
+                        ctx.declarations.items(function_schemas.parameters[function_id])};
                     auto const& parameter_schemas{ctx.declarations.parameters};
-                    std::string index_name{"row"};
+                    std::string index_name{"function_id"};
                     while (std::ranges::any_of(parameters, [&](auto parameter_id) {
                         return ctx.text(parameter_schemas.name[parameter_id]) == index_name;
                     })) {
@@ -110,8 +111,8 @@ class SoaApiLowering : public CppIRBuilder {
                                        named(parameter_schemas.name[parameters[column]])));
                     }
                     auto const return_type{
-                        ctx.resolve(function_schemas.trailing_return_type[row].value_or(
-                            function_schemas.return_type[row]))};
+                        ctx.resolve(function_schemas.trailing_return_type[function_id].value_or(
+                            function_schemas.return_type[function_id]))};
                     auto const spelling{type_spelling(return_type)};
                     append_body.add(return_stmt(spelling == "auto" || spelling == "decltype(auto)"
                                                     ? index
@@ -242,9 +243,8 @@ class SoaApiLowering : public CppIRBuilder {
                                  std::string_view name) -> bool {
         auto const& decls{ctx.declarations};
         auto const& soas{decls.soas};
-        auto const row{soas.index(schema)};
-        auto const functions{receiver == SoaReceiver::owner ? soas.functions[row]
-                                                            : soas.mutable_view_functions[row]};
+        auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
+                                                            : soas.mutable_view_functions[schema]};
         return std::ranges::any_of(decls.items(functions), [&](auto function_id) {
             return ctx.text(decls.functions.name[function_id]) == name;
         });

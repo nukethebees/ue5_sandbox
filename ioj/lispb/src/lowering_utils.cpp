@@ -66,9 +66,8 @@ class FunctionLowering : public CppIRBuilder {
     /* **************************************** */
     auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId {
         auto const& members{ctx.declarations.child_occurrences};
-        auto const row{members.index(member)};
-        auto const element{ctx.resolve(members.type[row])};
-        auto const count{members.count[row]};
+        auto const element{ctx.resolve(members.type[member])};
+        auto const count{members.count[member]};
         if (!count) {
             return element;
         }
@@ -81,7 +80,6 @@ class FunctionLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const& functions{decls.functions};
         auto const& parameter_schemas{decls.parameters};
-        auto const row{functions.index(schema)};
         std::vector<FunctionParameterId> parameters;
         for (auto const parameter_id : decls.items(functions.parameters[schema])) {
             auto const default_value{parameter_schemas.default_value[parameter_id]};
@@ -100,24 +98,24 @@ class FunctionLowering : public CppIRBuilder {
         for (auto const key : decls.items(functions.dependencies[schema])) {
             append_type_dependencies(dependencies, ctx.text(key), ctx.types);
         }
-        auto const define_in_header{!functions.definition_in_source[row] &&
-                                    (functions.is_inline[row] ||
-                                     !functions.body_lines[row].empty() ||
-                                     functions.append_columns[row].has_value())};
-        auto const trailing{functions.trailing_return_type[row]};
-        auto const return_type{ctx.resolve(trailing.value_or(functions.return_type[row]))};
-        auto const template_parameters{functions.template_parameters[row]};
-        auto const constraint{functions.requires_clause[row]};
+        auto const define_in_header{!functions.definition_in_source[schema] &&
+                                    (functions.is_inline[schema] ||
+                                     !functions.body_lines[schema].empty() ||
+                                     functions.append_columns[schema].has_value())};
+        auto const trailing{functions.trailing_return_type[schema]};
+        auto const return_type{ctx.resolve(trailing.value_or(functions.return_type[schema]))};
+        auto const template_parameters{functions.template_parameters[schema]};
+        auto const constraint{functions.requires_clause[schema]};
         FunctionFlags flags;
         flags.set_is_constexpr(functions.is_constexpr[schema] != 0);
-        flags.set_is_inline(inline_header_definition && !functions.definition_in_source[row]
+        flags.set_is_inline(inline_header_definition && !functions.definition_in_source[schema]
                                 ? define_in_header
                                 : functions.is_inline[schema] != 0);
         flags.set_is_nodiscard(functions.is_nodiscard[schema] != 0);
         flags.set_define_in_header(define_in_header);
 
         return FunctionDefinition{
-            .name = this->name(functions.name[row]),
+            .name = this->name(functions.name[schema]),
             .return_type = return_type,
             .return_syntax = trailing ? ReturnSyntax::trailing : ReturnSyntax::direct,
             .parameters = std::move(parameters),
@@ -126,12 +124,12 @@ class FunctionLowering : public CppIRBuilder {
                                    body ? std::move(*body)
                                         : Nodes{raw_lines(decls.items(functions.body_lines[schema]),
                                                           dependencies)}},
-            .exception_specification = {.kind = functions.is_noexcept[row]
+            .exception_specification = {.kind = functions.is_noexcept[schema]
                                                   ? FunctionExceptionKind::noexcept_
                                                   : FunctionExceptionKind::potentially_throwing},
-            .receiver = functions.is_static[row] ? FunctionReceiver::static_
-                      : functions.is_const[row]  ? FunctionReceiver::const_
-                                                 : FunctionReceiver::unqualified,
+            .receiver = functions.is_static[schema] ? FunctionReceiver::static_
+                      : functions.is_const[schema]  ? FunctionReceiver::const_
+                                                    : FunctionReceiver::unqualified,
             .flags = flags,
             .template_declaration =
                 template_parameters ? raw_template_declaration(*template_parameters) : TemplateId{},

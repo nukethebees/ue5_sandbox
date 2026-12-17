@@ -8,48 +8,26 @@
 
 namespace lispb {
 
-auto RecordSchemas::index(DeclarationHandle id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto RecordSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
-    cpp_projection.push_back(false);
-    packed.push_back(false);
-    bits.push_back({});
-    invalid_value.push_back({});
-    bit_order.push_back({});
-    name.push_back({});
-    constraint_policy.push_back({});
-    generate_member_names.push_back(false);
-    constructor.push_back({});
-    s7_projection.push_back({});
-    members.push_back({});
-    groups.push_back({});
-    export_specifier.push_back({});
     comparison.push_back(lispb::LanguageKeyword::none);
-    functions.push_back({});
+    lispb::detail::append_defaults(cpp_projection,
+                                   packed,
+                                   bits,
+                                   invalid_value,
+                                   bit_order,
+                                   name,
+                                   constraint_policy,
+                                   generate_member_names,
+                                   constructor,
+                                   s7_projection,
+                                   members,
+                                   groups,
+                                   export_specifier,
+                                   functions);
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::record) << 24) |
                              (index + 1)};
-}
-void RecordSchemas::clear() {
-    detail::clear_schema_columns(cpp_projection,
-                                 packed,
-                                 bits,
-                                 invalid_value,
-                                 bit_order,
-                                 name,
-                                 constraint_policy,
-                                 generate_member_names,
-                                 constructor,
-                                 s7_projection,
-                                 members,
-                                 groups,
-                                 export_specifier,
-                                 comparison,
-                                 functions);
 }
 
 }

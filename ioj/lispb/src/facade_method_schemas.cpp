@@ -6,25 +6,11 @@
 
 namespace lispb {
 
-auto FacadeMethodSchemas::index(FacadeMethodId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto FacadeMethodSchemas::append() -> FacadeMethodId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    name.push_back({});
-    return_type.push_back({});
-    parameters.push_back({});
-    is_const.push_back(false);
-    is_noexcept.push_back(false);
-    target_name.push_back({});
-    access.push_back({});
-    return FacadeMethodId{index + 1};
-}
-void FacadeMethodSchemas::clear() {
-    detail::clear_schema_columns(
+    lispb::detail::append_defaults(
         name, return_type, parameters, is_const, is_noexcept, target_name, access);
+    return FacadeMethodId{index + 1};
 }
 
 }

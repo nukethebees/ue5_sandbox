@@ -96,7 +96,7 @@ class Validator {
     auto resolved_type(TypeRefId id) const -> cpp::CppTypeId {
         auto const occurrence{graph_.resolved(module_, id)};
         auto const& occurrences{graph_.occurrences()};
-        return occurrences.cpp_type[occurrences.index(occurrence)];
+        return occurrences.cpp_type[occurrence];
     }
     auto require_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_value(view(id), ctx);
@@ -419,7 +419,7 @@ class Validator {
                 auto const type{declarations_.parameters.type[parameter]};
                 auto const occurrence{graph_.resolved(module_, type)};
                 auto const& occurrences{graph_.occurrences()};
-                auto const form{occurrences.physical_form[occurrences.index(occurrence)]};
+                auto const form{occurrences.physical_form[occurrence]};
                 if (form == PhysicalTypeForm::lvalue_reference ||
                     form == PhysicalTypeForm::rvalue_reference) {
                     return diagnostics_
@@ -471,15 +471,14 @@ class Validator {
                                         : return_type};
         auto const result{graph_.resolved(module_, effective_return)};
         auto const& occurrences{graph_.occurrences()};
-        auto const occurrence_row{occurrences.index(result)};
         if (functions.append_columns[function] &&
-            types.cpp_types.strings().view(occurrences.object_spelling[occurrence_row]) == "void") {
+            types.cpp_types.strings().view(occurrences.object_spelling[result]) == "void") {
             return diagnostics_
                 .add<DiagnosticKind::append_columns_must_return_a_row_index_or_row_id>({}, ctx);
         }
         if (functions.is_nodiscard[function] &&
-            occurrences.physical_form[occurrence_row] == PhysicalTypeForm::value &&
-            types.cpp_types.strings().view(occurrences.object_spelling[occurrence_row]) == "void") {
+            occurrences.physical_form[result] == PhysicalTypeForm::value &&
+            types.cpp_types.strings().view(occurrences.object_spelling[result]) == "void") {
             return diagnostics_.add<DiagnosticKind::nodiscard_function_must_not_return_void>({},
                                                                                              ctx);
         }
@@ -821,8 +820,7 @@ class Validator {
             for (std::size_t index{}; index < domain_value_count; ++index) {
                 auto const value{values[index]};
                 auto const code{domains.code(domain, index)};
-                auto const value_row{enumerators.index(value)};
-                auto const value_name{enumerators.name[value_row]};
+                auto const value_name{enumerators.name[value]};
                 if (!code.has_value() || code->negative || code->magnitude != index) {
                     return diagnostics_.add<
                         DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous>(
@@ -1286,15 +1284,14 @@ class Validator {
             int mask_storage_member_count{};
             int mask_field_count{};
             for (auto const member : declarations_.items(soas.members[schema])) {
-                auto const member_row{members.index(member)};
-                if (members.equivalent_member[member_row]) {
+                if (members.equivalent_member[member]) {
                     ++mapped_members;
                     if (!soas.equivalent_type[schema]) {
                         return diagnostics_
                             .add<DiagnosticKind::
                                      soa_equivalent_member_mapping_requires_an_equivalent_type>({});
                     }
-                } else if (members.equivalent_accessor[member_row]) {
+                } else if (members.equivalent_accessor[member]) {
                     return diagnostics_
                         .add<DiagnosticKind::soa_equivalent_accessor_requires_a_member_mapping>({});
                 }
@@ -1756,7 +1753,7 @@ class Validator {
         std::vector<lispb::DeclarationHandle> schemas;
         std::set<lispb::StringId> names;
         std::set<lispb::StringId> local_generated_names;
-        auto const settings_row{settings.index(modules.settings[modules.index(module)])};
+        auto const settings_row{modules.settings[module]};
         auto const namespace_name{settings.namespace_name[settings_row]};
         auto const prefix{namespace_name ? text(*namespace_name) + "::" : std::string{}};
         for (auto const declaration : declarations_.expanded_declarations(module)) {
@@ -1878,14 +1875,13 @@ class Validator {
                 if (declaration.kind() != LanguageKeyword::integer_scalar) {
                     continue;
                 }
-                auto const row{scalars.index(declaration)};
                 RETURN_IF_ERROR(validate_integer_domain(
-                    scalars.signedness[row] != 0,
-                    scalars.minimum_value[row],
-                    scalars.maximum_value[row],
-                    scalars.bit_width[row],
-                    scalars.named_codes[row],
-                    std::format("Integer scalar '{}'", text(scalars.name[row]))));
+                    scalars.signedness[declaration] != 0,
+                    scalars.minimum_value[declaration],
+                    scalars.maximum_value[declaration],
+                    scalars.bit_width[declaration],
+                    scalars.named_codes[declaration],
+                    std::format("Integer scalar '{}'", text(scalars.name[declaration]))));
             }
         }
         return {};

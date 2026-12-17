@@ -16,7 +16,6 @@ struct IntegerScalarTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::integer_scalar>;
 
     [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto index(TypeDefinitionId id) const -> std::uint32_t;
 
     IndexedColumn<std::uint8_t, Index> signedness;
     IndexedColumn<lispb::PackedIntegerValue, Index> minimum_value;

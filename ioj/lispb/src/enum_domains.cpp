@@ -37,7 +37,7 @@ auto EnumDomains::index(EnumDomainId const id) const -> std::uint32_t {
     return id.value - 1;
 }
 auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> EnumDomainId {
-    auto const row{declarations_->enums.index(declaration)};
+    auto const row{declaration.index()};
     auto const id{declarations_to_domains_[row]};
     assert(id.value != 0);
     return id;
@@ -83,7 +83,7 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
 }
 auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDomainId {
     auto const& store{*declarations_};
-    auto const source{store.enums.index(declaration)};
+    auto const source{declaration.index()};
     if (declarations_to_domains_[source].value != 0) {
         return declarations_to_domains_[source];
     }
@@ -107,9 +107,8 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
     auto const& enumerators{store.enumerators};
 
     for (auto const value : values(id)) {
-        auto const value_row{enumerators.index(value)};
         std::optional<SignedMagnitude> code;
-        if (auto const initializer{enumerators.initializer[value_row]}) {
+        if (auto const initializer{enumerators.initializer[value]}) {
             code = *initializer;
         } else if (!has_prior_value) {
             code = SignedMagnitude{};
@@ -122,7 +121,7 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
         has_prior_value = true;
 
         auto const is_count{store.enums.count[source] &&
-                            enumerators.name[value_row] == *store.enums.count[source]};
+                            enumerators.name[value] == *store.enums.count[source]};
         if (is_count) {
             count_value[row] = value;
         }

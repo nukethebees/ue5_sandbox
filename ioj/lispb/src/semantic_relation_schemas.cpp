@@ -1,25 +1,15 @@
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 
-#include "schema_columns.h"
-
 #include <cassert>
 
 namespace lispb {
 
-auto SemanticRelationSchemas::index(SemanticRelationId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < kind.size());
-    return row;
-}
 auto SemanticRelationSchemas::append() -> SemanticRelationId {
     auto const index{static_cast<std::uint32_t>(kind.size())};
     kind.push_back(lispb::LanguageKeyword::references);
     target.push_back({});
     unit.push_back({});
     return SemanticRelationId{index + 1};
-}
-void SemanticRelationSchemas::clear() {
-    detail::clear_schema_columns(kind, target, unit);
 }
 
 }

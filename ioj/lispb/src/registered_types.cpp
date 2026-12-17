@@ -37,8 +37,8 @@ auto RegisteredTypes::add_integer(bool const signedness,
                                declarations.items(codes),
                                [&](PackedNamedCodeId const left, PackedNamedCodeId const right) {
                                    auto const& values{declarations.packed_named_codes};
-                                   auto const lhs{values.index(left)};
-                                   auto const rhs{values.index(right)};
+                                   auto const lhs{left};
+                                   auto const rhs{right};
                                    return values.name[lhs] == values.name[rhs] &&
                                           values.value[lhs] == values.value[rhs] &&
                                           values.sentinel[lhs] == values.sentinel[rhs];

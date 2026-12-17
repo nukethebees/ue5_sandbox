@@ -19,8 +19,6 @@ struct ModuleSettingsStore {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> ModuleSettingsId;
-    [[nodiscard]] auto index(ModuleSettingsId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<StringId> header;

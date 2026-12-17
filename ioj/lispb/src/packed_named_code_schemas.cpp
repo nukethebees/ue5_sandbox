@@ -6,20 +6,10 @@
 
 namespace lispb {
 
-auto PackedNamedCodeSchemas::index(PackedNamedCodeId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto PackedNamedCodeSchemas::append() -> PackedNamedCodeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
-    name.push_back({});
-    value.push_back({});
-    sentinel.push_back({});
+    lispb::detail::append_defaults(name, value, sentinel);
     return PackedNamedCodeId{index + 1};
-}
-void PackedNamedCodeSchemas::clear() {
-    detail::clear_schema_columns(name, value, sentinel);
 }
 
 }

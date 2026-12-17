@@ -15,7 +15,6 @@ struct ChildOccurrences {
     using Index = OneBasedIndex<ChildOccurrenceId>;
 
     [[nodiscard]] auto append() -> ChildOccurrenceId;
-    [[nodiscard]] auto index(ChildOccurrenceId id) const -> std::uint32_t;
 
     IndexedColumn<lispb::ChildOccurrenceId, Index> source;
     IndexedColumn<StringId, Index> name;

@@ -15,8 +15,6 @@ struct SettingControlSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> SettingControlId;
-    [[nodiscard]] auto index(SettingControlId id) const -> std::uint32_t;
-    void clear();
 
     Column<lispb::LanguageKeyword> kind;
     Column<std::optional<StringId>> options_provider;

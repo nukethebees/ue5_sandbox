@@ -1,37 +1,17 @@
 #include <lispb/schema/declarations/child_occurrences.h>
 
+#include "schema_columns.h"
+
 #include <cassert>
 
 namespace lispb {
 
-auto ChildOccurrences::index(ChildOccurrenceId id) const -> std::uint32_t {
-    auto const row{Indexing::offset(id)};
-    assert(row < name.size());
-    return row;
-}
 auto ChildOccurrences::append() -> ChildOccurrenceId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     member_visibility.push_back(MemberVisibility::named);
-    name.push_back({});
-    type.push_back({});
-    count.push_back({});
-    enum_accessor.emplace_back();
-    relationship.push_back({});
-    initializer.push_back({});
-    s7.push_back({});
-    packed_default.push_back({});
+    lispb::detail::append_defaults(
+        name, type, count, enum_accessor, relationship, initializer, s7, packed_default);
     return ChildOccurrenceId{index + 1};
-}
-void ChildOccurrences::clear() {
-    member_visibility.clear();
-    name.clear();
-    type.clear();
-    count.clear();
-    enum_accessor.clear();
-    relationship.clear();
-    initializer.clear();
-    s7.clear();
-    packed_default.clear();
 }
 
 }

@@ -15,8 +15,6 @@ struct PackedNamedCodeSchemas {
     using Column = IndexedColumn<T, Indexing>;
 
     [[nodiscard]] auto append() -> PackedNamedCodeId;
-    [[nodiscard]] auto index(PackedNamedCodeId id) const -> std::uint32_t;
-    void clear();
 
     Column<StringId> name;
     Column<PackedIntegerValue> value;

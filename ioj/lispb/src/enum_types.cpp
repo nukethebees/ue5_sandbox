@@ -11,11 +11,5 @@ auto EnumTypes::append() -> TypeDefinitionId {
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::enumeration) << 24) |
                             row};
 }
-auto EnumTypes::index(TypeDefinitionId const id) const -> std::uint32_t {
-    assert(id.kind() == TypeDefinitionKind::enumeration);
-    auto const row{id.index()};
-    assert(row < domain.size());
-    return row;
-}
 
 } // namespace lispb::schema
