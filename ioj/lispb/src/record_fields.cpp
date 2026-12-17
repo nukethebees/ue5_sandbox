@@ -6,7 +6,6 @@
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>

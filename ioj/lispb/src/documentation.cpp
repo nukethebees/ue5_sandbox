@@ -39,10 +39,9 @@ auto documentation_roots(Diagnostics& diagnostics,
         auto const before{records.size()};
 
         for (auto const type : graph.types()) {
-            auto const record{type};
-            if (record.kind() == lispb::LanguageKeyword::record &&
-                graph.records.s7_projection[record] &&
-                graph.records.s7_projection[record]->tag == root) {
+            if (type.kind() == lispb::LanguageKeyword::record &&
+                graph.records.s7_projection[type] &&
+                graph.records.s7_projection[type]->tag == root) {
                 records.push_back(type);
             }
         }
@@ -63,10 +62,9 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
 
     for (std::size_t index{}; index < records.size(); ++index) {
         auto const type{records[index]};
-        auto const record{type};
 
         result += "\n## `";
-        result += strings.view(graph.records.s7_projection[record]->tag);
+        result += strings.view(graph.records.s7_projection[type]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
         for (auto const& path : graph.records.arguments[type]) {
@@ -79,7 +77,7 @@ auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vecto
 
             auto const member_type{graph.type(fields.type[member])};
 
-            result += graph.records.s7_projection[record]->positional ? "| `" : "| `:";
+            result += graph.records.s7_projection[type]->positional ? "| `" : "| `:";
             result += key + "` | `";
             result += strings.view(graph.name(member_type));
             result += "` |";

@@ -12,10 +12,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/function_schemas.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 

@@ -4,7 +4,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
-#include <lispb/schema/declarations/module_settings_graph.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -96,9 +95,8 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
         }
 
         if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {
-            auto const domain{id};
-            if (graph.integer_scalars.bit_width[domain].get() > bit_count(integer->type.width()) ||
-                integer->type.is_signed() != (graph.integer_scalars.signedness[domain] != 0)) {
+            if (graph.integer_scalars.bit_width[id].get() > bit_count(integer->type.width()) ||
+                integer->type.is_signed() != (graph.integer_scalars.signedness[id] != 0)) {
                 return diagnostics
                     .add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(mapping.span,
                                                                                        name);
@@ -335,8 +333,7 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
     RETURN_IF_ERROR(check_complete(diagnostics, graph, *this, required));
     auto const& projections{graph.records.s7_projection};
     for (auto root : graph.types()) {
-        auto const record{root};
-        if (record.kind() != LanguageKeyword::record || !projections[record]) {
+        if (root.kind() != LanguageKeyword::record || !projections[root]) {
             continue;
         }
 
@@ -378,10 +375,8 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                 return;
             }
 
-            TypeId const type{declaration};
-
-            for (auto targets :
-                 {dependencies.of(graph.index(type)), required.of(graph.index(type))}) {
+            for (auto targets : {dependencies.of(graph.index(declaration)),
+                                 required.of(graph.index(declaration))}) {
                 for (auto node : targets) {
                     if (module(node) == group) {
                         self(self, node);

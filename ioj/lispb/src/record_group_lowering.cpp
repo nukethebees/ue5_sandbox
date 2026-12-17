@@ -29,9 +29,8 @@ class GroupLowering : public CppIRBuilder {
     auto emit(TypeId record, CppTypeId self) -> Nodes {
         auto result{node_list()};
         auto const& declarations{ctx_.semantic};
-        TypeId const type{record};
 
-        for (auto const& group : ctx_.output.groups.at(type)) {
+        for (auto const& group : ctx_.output.groups.at(record)) {
             auto const unpack{name(group.unpack)};
 
             for (auto const read_only : {false, true}) {

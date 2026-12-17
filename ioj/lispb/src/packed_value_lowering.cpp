@@ -12,12 +12,8 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
-#include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/packed_named_code_schemas.h>
-#include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
@@ -148,14 +144,13 @@ class PackedEmitter : public CppIRBuilder {
             inherited.push_back(text(name));
         }
 
-        auto const declaration_id{type_};
         auto const kind{type_.kind()};
         StringId export_specifier{};
 
         if (kind == LanguageKeyword::record) {
-            export_specifier = context_.semantic.records.export_specifier[declaration_id];
+            export_specifier = context_.semantic.records.export_specifier[type_];
         } else if (kind == LanguageKeyword::tagged_union) {
-            export_specifier = context_.semantic.tagged_unions.export_specifier[declaration_id];
+            export_specifier = context_.semantic.tagged_unions.export_specifier[type_];
         }
 
         auto const record_id{add_record({.name = this->name(text(name_)),
@@ -840,8 +835,7 @@ class PackedEmitter : public CppIRBuilder {
                                   value_type(context_, type_, *layout.encoded_bits)));
 
         if (type_.kind() == LanguageKeyword::integer_scalar) {
-            auto const source{type_};
-            if (std::ranges::contains(graph_.integer_scalars.operators[source],
+            if (std::ranges::contains(graph_.integer_scalars.operators[type_],
                                       LanguageKeyword::dec_pre)) {
                 prefix_decrement();
             }

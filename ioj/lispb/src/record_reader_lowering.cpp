@@ -47,14 +47,14 @@ class RecordReaderLowering : public CppIRBuilder {
 
     void lower(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
         auto const& records{ctx.semantic.records};
-        TypeId const type{record};
-        auto const value_type{named_type(ctx.text(ctx.output.spelling(type)) +
+
+        auto const value_type{named_type(ctx.text(ctx.output.spelling(record)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
 
         auto const& resolved{ctx.semantic.records};
-        auto const& fields{resolved.arguments[type]};
-        auto const& requirements{resolved.readers[type]};
+        auto const& fields{resolved.arguments[record]};
+        auto const& requirements{resolved.readers[record]};
         auto const& s7{*records.s7_projection[record]};
         auto const positional{s7.positional != 0};
 
@@ -92,7 +92,7 @@ class RecordReaderLowering : public CppIRBuilder {
             .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
         })};
 
-        for (auto const& include : ctx.output.reader_includes.at(type)) {
+        for (auto const& include : ctx.output.reader_includes.at(record)) {
             emission.reader_includes.push_back(
                 include.kind == ReaderInclude::Kind::custom
                     ? include.header

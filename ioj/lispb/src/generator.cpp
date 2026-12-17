@@ -26,19 +26,9 @@
 #include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/enum_schemas.h>
-#include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_settings_graph.h>
-#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/declarations/packed_named_code_schemas.h>
-#include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
-#include <lispb/schema/declarations/soa_schemas.h>
-#include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/soa_types.h>
@@ -67,9 +57,6 @@
 
 namespace lispb::cpp {
 namespace {
-
-template <typename>
-inline constexpr bool unlowered_declaration_schema{false};
 
 class ModuleLowering : public CppIRBuilder {
   public:
@@ -140,15 +127,14 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
                                     "export"};
 
     for (auto const type : graph.types()) {
-        auto const record{type};
 
-        if ((record.kind() != LanguageKeyword::record &&
-             record.kind() != LanguageKeyword::enum_array) ||
-            !projection_of(record)) {
+        if ((type.kind() != LanguageKeyword::record &&
+             type.kind() != LanguageKeyword::enum_array) ||
+            !projection_of(type)) {
             continue;
         }
 
-        auto const& projection{*projection_of(record)};
+        auto const& projection{*projection_of(type)};
         auto const tag{text(projection.tag)};
         if (tag.empty() ||
             tag.find_first_not_of(
@@ -175,13 +161,12 @@ auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> Er
     std::string source;
 
     for (auto const& [tag, type] : tags) {
-        auto const record{type};
         std::string fields;
         std::string defaults;
         bool has_defaults{};
-        auto const& projection{*projection_of(record)};
+        auto const& projection{*projection_of(type)};
 
-        if (record.kind() == LanguageKeyword::enum_array) {
+        if (type.kind() == LanguageKeyword::enum_array) {
             for (auto const name : graph.enum_arrays.field_names[type]) {
                 std::format_to(
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));

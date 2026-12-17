@@ -21,9 +21,6 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/enum_schemas.h>
-#include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>

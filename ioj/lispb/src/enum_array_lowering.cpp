@@ -40,8 +40,7 @@ class EnumArrayLowering : public CppIRBuilder {
             return emission;
         }
 
-        TypeId const type{array};
-        auto const array_type{named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global)};
+        auto const array_type{named_type(ctx.text(ctx.output.spelling(array)), NameOrigin::global)};
         auto const projection{template_type(
             named_type("ioj::s7::EnumArrayProjection",
                        NameOrigin::global,
@@ -50,7 +49,7 @@ class EnumArrayLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
 
-        for (auto const field : ctx.semantic.enum_arrays.field_names[type]) {
+        for (auto const field : ctx.semantic.enum_arrays.field_names[array]) {
             names.push_back(string_literal(field));
         }
 

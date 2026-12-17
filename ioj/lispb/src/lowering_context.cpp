@@ -4,7 +4,6 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 

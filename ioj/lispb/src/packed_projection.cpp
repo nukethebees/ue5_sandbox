@@ -266,8 +266,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
     }
 
     for (auto const type : graph.types()) {
-        auto const source{type};
-        if (source.kind() != LanguageKeyword::record || !output.module(type).value) {
+        if (type.kind() != LanguageKeyword::record || !output.module(type).value) {
             continue;
         }
 
@@ -299,7 +298,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
 
         for (auto& group : output.groups[type]) {
             for (auto& field : group.fields) {
-                if (!field.storage.value && !graph.records.packed[source]) {
+                if (!field.storage.value && !graph.records.packed[type]) {
                     continue;
                 }
 
