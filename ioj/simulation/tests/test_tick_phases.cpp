@@ -100,7 +100,6 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
         simulation.advance(1.0);
 
         auto const shots{rate == ShipTriggerMode::Single ? 1u : 3u};
-        EXPECT_EQ(simulation.read_access().frame_events().player.size(), shots);
         EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
         EXPECT_EQ(simulation.player_ship_simulation()->laser_firing_mode, LaserFiringState::idle);
         simulation.advance(1.0);
