@@ -47,9 +47,9 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
       (schema inputs :header "Inputs.h" :namespace ioj
         (enum-array Bindings :index @Mapping :value int
           (projections (s7 :tag "bindings") (cpp)))
-        (enum Mapping :enum-array true :ordering (general)
-          (value Boost :serialized-name "Flight.Boost")
+        (enum Mapping :enum-array true
           (value Pause :serialized-name "General.Pause" :groups (general))
+          (value Boost :serialized-name "Flight.Boost")
           (projections (cpp)))))")};
     auto const graph{schema::resolve_type_graph(manifest)};
     auto const constructors{scheme_constructors(graph)};
@@ -73,7 +73,7 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
                 auto manifest{parse_test_manifest(ctx,
                                                   std::format(R"(
             (schema fields :header "Fields.h"
-              (enum Key :ordering manual
+              (enum Key
                 (value First :value -3) (value Alias :value -3) (projections (cpp)))
               (record Flags
                 (member a bool :enum-accessor (@Key First))
@@ -119,8 +119,8 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
                 (member position Position) (member values @value :count 3)
     (projections (cpp)))))",
         {{"value",
-          ctx.cpp_types().add("Value",
-                              {ctx.cpp_types().dependency("Value", "Project/Value.h")})}})};
+          ctx.cpp_types().intern("Value",
+                                 {ctx.cpp_types().dependency("Value", "Project/Value.h")})}})};
 
     auto const files{render_test_manifest(ctx, manifest)};
 
@@ -167,7 +167,7 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
     Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema records :header "Records.h"
-        (record Flags :layout packed (member active bool :bits 1) (projections (cpp)))
+        (packed-record Flags (member active bool) (projections (cpp)))
         (record Config
           (member flags @Flags :inline-members true :default #cpp{}cpp#)
           (member count int :default 5)
@@ -303,10 +303,10 @@ TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
 TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
     Compiler ctx;
     std::array<std::string_view, 2> declarations{
-        R"((struct A
-            (member others array (type-ref B :suffix "*"))))",
-        R"((struct B
-            (member others array (type-ref A :suffix "*"))))"};
+        R"((table A
+            (column others (type-ref B :suffix "*"))))",
+        R"((table B
+            (column others (type-ref A :suffix "*"))))"};
     for (int order{}; order < 2; ++order) {
         auto manifest{parse_test_manifest(
             ctx,
@@ -332,22 +332,21 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
     Compiler ctx;
     std::string source{
-        R"((schema kinds :header "Kinds.h" :source "Kinds.cpp" :header-include "Kinds.h"
+        R"((schema kinds :header "Kinds.h" :source "Kinds.cpp"
         (record Uses (projections (cpp)) )"};
     for (auto const name :
          {"Record", "Packed", "Table", "Facade", "Values", "Alias", "Tag", "External"}) {
         source += "(member p" + std::string{name} + " (type-ref " + name + R"( :suffix "*")))";
     }
     source += R"((member facade_reference (type-ref Facade :suffix "&")))
-        (struct LayoutOnly :layout-only true (member values array float))
         (record Record
     (projections (cpp)))
         (enum Tag (value Value)
     (projections (cpp)))
-        (record Packed :layout packed :bits 8 (member value std::uint8_t :bits 8)
+        (packed-record Packed :bits 8 (member value std::uint8_t)
     (projections (cpp)))
         (facade Facade External target (method reset void))
-        (struct Values (member xs array float) (member ys array float))
+        (table Values (column xs float) (column ys float))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8
     (projections (cpp)))))";
     auto manifest{parse_test_manifest(ctx, source)};
@@ -358,7 +357,7 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
     }
     expect_contains_all(output, {"class Facade;"});
     EXPECT_FALSE(output.contains("struct Facade;"));
-    for (auto const name : {"Tag", "External", "LayoutOnly"}) {
+    for (auto const name : {"Tag", "External"}) {
         EXPECT_EQ(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;
     }
     EXPECT_TRUE(output.contains("struct Alias;"));

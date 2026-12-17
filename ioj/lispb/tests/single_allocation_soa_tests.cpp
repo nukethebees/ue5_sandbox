@@ -38,17 +38,17 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
         (schema native :header "Native.h" :namespace example
-          (struct WorldAABBs (member xs array float))
-          (struct IDs (member values array std::uint32_t))
-          (struct HTTPServer (member values array std::uint32_t))
-          (struct Child (member xs array float))
-          (struct Rows
-            (member ids array std::int32_t)
-            (member nested nested Child)
-            (member local_types array example::Token)
-            (member nested_types array example::sub::Token)
-            (member foreign_types array other::Token)
-            (member shadowed_types array example::Base))))"))};
+          (table WorldAABBs (column xs float))
+          (table IDs (column values std::uint32_t))
+          (table HTTPServer (column values std::uint32_t))
+          (table Child (column xs float))
+          (table Rows
+            (column ids std::int32_t)
+            (column nested Child)
+            (column local_types example::Token)
+            (column nested_types example::sub::Token)
+            (column foreign_types other::Token)
+            (column shadowed_types example::Base))))"))};
     auto const output{generated_headers(files)};
     expect_contains_all(output,
                         {"namespace world_aabbs",
@@ -63,10 +63,10 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
 
 auto schemas() -> std::string {
     return R"(
-        (struct Child (member small array std::uint8_t) (member wide array Aligned256))
-        (struct Rows
-          (member ids array std::int32_t)
-          (member nested nested Child)))";
+        (table Child (column small std::uint8_t) (column wide Aligned256))
+        (table Rows
+          (column ids std::int32_t)
+          (column nested Child)))";
 }
 
 auto render(std::string_view declarations) -> std::string {
@@ -100,7 +100,7 @@ TEST(SingleAllocationSoa, AuthoredRowFunctionsSuppressAutomaticOverloads) {
                false}}) {
         SCOPED_TRACE(test.function);
         auto const output{
-            render("(struct Rows (member values array float) " + std::string{test.function} + ")")};
+            render("(table Rows (column values float) " + std::string{test.function} + ")")};
         EXPECT_EQ(output.contains("OwnerRowOperations<"), test.owner_operations);
         EXPECT_EQ(output.contains("ViewRowOperations<"), test.view_operations);
     }
@@ -115,15 +115,15 @@ auto changed(std::string_view from, std::string_view to) -> std::string {
 }
 
 TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
-    EXPECT_THROW(render("(struct Rows)"), std::invalid_argument);
+    EXPECT_THROW(render("(table Rows)"), std::invalid_argument);
 }
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema test :header "Test.h"
-          (struct Rows
-            (member values array float)
+          (table Rows
+            (column values float)
             (function append std::uint32_t (parameter value float) :append-columns (values))
             (function append_empty std::uint32_t :append-columns ()))))")};
     auto const& options{manifest.declarations.functions.append_columns};
@@ -137,11 +137,10 @@ TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
 class InvalidPartialAppend : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidPartialAppend, RejectsDeclaration) {
-    EXPECT_THROW(
-        render(std::string{"(struct Child (member xs array float)) (struct Rows (member values "
-                           "array float) (member nested nested Child) "} +
-               GetParam() + ")"),
-        std::exception);
+    EXPECT_THROW(render(std::string{"(table Child (column xs float)) (table Rows (column values "
+                                    "float) (column nested Child) "} +
+                        GetParam() + ")"),
+                 std::exception);
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -178,17 +177,13 @@ TEST_P(InvalidSoaMember, RejectsDeclaration) {
 INSTANTIATE_TEST_SUITE_P(
     FlatteningAndGeneratedNames,
     InvalidSoaMember,
-    testing::Values(InvalidSoaMutation{"small array", "validate array"},
-                    InvalidSoaMutation{"nested nested Child", "nested nested int"},
-                    InvalidSoaMutation{"nested nested Child", "nested nested Missing"},
+    testing::Values(InvalidSoaMutation{"small", "validate"},
+                    InvalidSoaMutation{"(column small std::uint8_t) (column wide Aligned256)",
+                                       "(column cycle Rows)"},
                     InvalidSoaMutation{
-                        "(member small array std::uint8_t) (member wide array Aligned256)",
-                        "(member cycle nested Rows)"},
-                    InvalidSoaMutation{"nested nested Child", "nested nested Opaque"},
-                    InvalidSoaMutation{
-                        "(member ids array std::int32_t)",
-                        "(member ids array std::int32_t) (member nested_small array std::int32_t)"},
-                    InvalidSoaMutation{"ids array", "trailing_ array"}));
+                        "(column ids std::int32_t)",
+                        "(column ids std::int32_t) (column nested_small std::int32_t)"},
+                    InvalidSoaMutation{"ids", "trailing_"}));
 
 class InvalidSoaDeclaration : public testing::TestWithParam<std::string> {};
 
@@ -199,17 +194,14 @@ TEST_P(InvalidSoaDeclaration, RejectsDeclaration) {
 INSTANTIATE_TEST_SUITE_P(
     GeneratedNameCollisions,
     InvalidSoaDeclaration,
-    testing::Values(
-        "(struct Counts (member column_count array std::uint32_t))",
-        "(struct Counts (member count array std::uint32_t))"
-        "(struct Rows (member column nested Counts))",
-        "(struct Counts (member count array std::uint32_t))"
-        "(struct Rows :layout-only true (member column nested Counts))",
-        schemas() + "(struct rows (member value array float))",
-        "(struct FooBar (member value array float)) (struct Foo_Bar (member value array float))"));
+    testing::Values("(table Counts (column column_count std::uint32_t))",
+                    "(table Counts (column count std::uint32_t))"
+                    "(table Rows (column column Counts))",
+                    schemas() + "(table rows (column value float))",
+                    "(table FooBar (column value float)) (table Foo_Bar (column value float))"));
 
 TEST(SingleAllocationSoa, AllowsNonconflictingOwnerAndMemberNames) {
-    EXPECT_NO_THROW(render(schemas() + "(struct RowsView (member value array float))"));
+    EXPECT_NO_THROW(render(schemas() + "(table RowsView (column value float))"));
     auto source{schemas()};
     for (auto position{source.find("Child")}; position != std::string::npos;
          position = source.find("Child", position)) {
@@ -217,12 +209,11 @@ TEST(SingleAllocationSoa, AllowsNonconflictingOwnerAndMemberNames) {
         position += 17;
     }
     EXPECT_NO_THROW(render(source));
-    EXPECT_NO_THROW(render(
-        changed("(member ids array std::int32_t)",
-                "(member ids array std::int32_t) (member layout_start array std::int32_t)")));
     EXPECT_NO_THROW(
-        render(changed("(member ids array std::int32_t)",
-                       "(member ids array std::int32_t) (member col_layout array std::int32_t)")));
+        render(changed("(column ids std::int32_t)",
+                       "(column ids std::int32_t) (column layout_start std::int32_t)")));
+    EXPECT_NO_THROW(render(changed("(column ids std::int32_t)",
+                                   "(column ids std::int32_t) (column col_layout std::int32_t)")));
 }
 
 class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const*> {};
@@ -231,7 +222,7 @@ TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
     Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, std::string{R"(
         (schema owner :header "Owner.h" :namespace example
-          (struct Rows (member values array float)))
+          (table Rows (column values float)))
         (schema collision :header "Collision.h" :namespace example::rows
           (record )"} + GetParam() + " (projections (cpp))))")};
     EXPECT_THROW(render_test_manifest(ctx, manifest), std::invalid_argument);
@@ -243,9 +234,9 @@ INSTANTIATE_TEST_SUITE_P(SingleAllocationSoa,
 
 TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
     auto const output{render(schemas() + R"(
-        (struct Grandparent
-          (member first nested Rows)
-          (member second nested Rows)))")};
+        (table Grandparent
+          (column first Rows)
+          (column second Rows)))")};
     expect_contains_all(output, {"first_nested_wide_column{", "second_nested_wide_column{"});
     expect_contains_all(output,
                         {"// Columns (2 logical, 6 physical):",
@@ -261,9 +252,9 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
         (schema api :header "Api.h" :source "Api.cpp"
-          (struct LogicalRows
+          (table LogicalRows
             :export-specifier ROWS_API :using-declarations ("Value = float")
-            (member values array float)
+            (column values float)
             (function first float :const true :body #cpp{return $column(values)[0];}cpp#)
             (function external_first float :const true :definition-in-source true
               :body #cpp{return $column(values)[0];}cpp#)
@@ -286,7 +277,7 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
 
 INSTANTIATE_TEST_SUITE_P(UnknownLogicalColumns,
                          InvalidSoaDeclaration,
-                         testing::Values(R"((struct Rows (member values array float)
+                         testing::Values(R"((table Rows (column values float)
         (function broken float :body #cpp{return $column(missing)[0];}cpp#)))"));
 
 }

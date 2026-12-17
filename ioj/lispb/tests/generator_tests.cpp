@@ -74,16 +74,15 @@ auto check_files(std::vector<GeneratedFile> files, std::filesystem::path const& 
 }
 
 auto example_manifest(Compiler& ctx) -> Manifest {
-    auto const handle{ctx.cpp_types().add(
+    auto const handle{ctx.cpp_types().intern(
         "FHandle", {ctx.cpp_types().dependency("FHandle", "Project/Handle.h")})};
     return parse_test_manifest(ctx,
                                R"(
-        (schema example :header "Generated.h" :source "Generated.cpp"
-          :header-include "Project/Generated.h" :namespace example
-          (struct FData :export-specifier EXAMPLE_API
-            (member handles array @handle)
-            (member weights array float)
-            (member more_handles array @handle))))",
+        (schema example :header "include/Project/Generated.h" :source "Generated.cpp" :namespace example
+          (table FData :export-specifier EXAMPLE_API
+            (column handles @handle)
+            (column weights float)
+            (column more_handles @handle))))",
                                {{"handle", handle}});
 }
 
@@ -107,11 +106,11 @@ TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     Compiler ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema mask :header "Mask.h" :source "Mask.cpp"
-          (struct FRows :field-mask-name FFieldMask :field-enum-name EField
-            (member masks array FFieldMask)
-            (member first array std::int32_t :mask-field true)
-            (member matrix array std::int32_t :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
-            (member last array std::int32_t :mask-field true))))")};
+          (table FRows :field-mask-name FFieldMask :field-enum-name EField
+            (column masks FFieldMask)
+            (column first std::int32_t :mask-field true)
+            (column matrix std::int32_t :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
+            (column last std::int32_t :mask-field true))))")};
 
     auto const files{render_test_manifest(ctx, manifest)};
     auto const& header{files.at(0).content};
@@ -143,7 +142,8 @@ TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
 
 INSTANTIATE_TEST_SUITE_P(Generator,
                          DuplicateOutputPaths,
-                         testing::Values("Generated.h", "generated.h"));
+                         testing::Values("include/Project/Generated.h",
+                                         "include/Project/generated.h"));
 
 TEST(Generator, RendersDeterministically) {
     Compiler ctx;
@@ -300,17 +300,17 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     auto manifest{parse_test_manifest(
         ctx,
         R"(
-        (schema facade :header "Facade.h" :source "Facade.cpp" :header-include "Project/Facade.h"
+        (schema facade :header "Facade.h" :source "Facade.cpp"
           (facade FFacade @target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
             (method get int32 (parameter index int32)))))",
         {{"target",
-          ctx.cpp_types().add("FTarget",
-                              {ctx.cpp_types().dependency("FTarget", "Project/Target.h")})}})};
+          ctx.cpp_types().intern("FTarget",
+                                 {ctx.cpp_types().dependency("FTarget", "Project/Target.h")})}})};
 
     manifest.types.add(
         "check",
-        ctx.cpp_types().add("check", {ctx.cpp_types().dependency("check", "CoreMinimal.h")}));
+        ctx.cpp_types().intern("check", {ctx.cpp_types().dependency("check", "CoreMinimal.h")}));
 
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 2);
@@ -336,8 +336,8 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
         (schema facade :header "Facade.h"
           (facade FFacade @target target :target-storage reference (method get int32))))",
         {{"target",
-          ctx.cpp_types().add("FTarget",
-                              {ctx.cpp_types().dependency("FTarget", "Project/Target.h")})}})};
+          ctx.cpp_types().intern("FTarget",
+                                 {ctx.cpp_types().dependency("FTarget", "Project/Target.h")})}})};
 
     auto const files{render_test_manifest(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);

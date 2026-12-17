@@ -94,7 +94,7 @@ void expect_invalid_module(Compiler& ctx,
 auto valid_soa_module(Compiler& ctx) -> lispb::ModuleHandle {
     return parse_test_manifest(ctx, R"(
 (schema soa :header "Soa.h" :source "Soa.cpp"
-  (struct FData (member values array int32)))
+  (table FData (column values int32)))
 )")
         .modules.front();
 }
@@ -102,10 +102,9 @@ auto valid_soa_module(Compiler& ctx) -> lispb::ModuleHandle {
 TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
     auto render = [&](std::string_view values) {
         Compiler ctx;
-        auto const source{std::format(
-            "(schema test :header \"Test.h\" :source \"Test.cpp\" "
-            "(enum State :native-api true :helpers (to-string) {} (projections (cpp))))",
-            values)};
+        auto const source{std::format("(schema test :header \"Test.h\" :source \"Test.cpp\" "
+                                      "(enum State :helpers (to-string) {} (projections (cpp))))",
+                                      values)};
         render_test_manifest(ctx, parse_test_manifest(ctx, source));
     };
     EXPECT_NO_THROW(render("(value First :value -1) (value Second :value 2)"));
@@ -229,9 +228,9 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
 auto valid_mask_soa_module(Compiler& ctx) -> lispb::ModuleHandle {
     return parse_test_manifest(ctx, R"(
 (schema soa :header "Soa.h" :source "Soa.cpp"
-  (struct FData :field-mask-name FFieldMask :field-enum-name EField
-    (member masks array FFieldMask)
-    (member values array int32 :mask-field true)))
+  (table FData :field-mask-name FFieldMask :field-enum-name EField
+    (column masks FFieldMask)
+    (column values int32 :mask-field true)))
 )")
         .modules.front();
 }
@@ -273,7 +272,6 @@ auto plain_soa(Compiler& ctx, std::string name = "Data") -> lispb::DeclarationHa
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.kind[new_soa_members] = lispb::LanguageKeyword::array;
                 soa_members.type[new_soa_members] = make_test_type_ref(ctx, "int32");
             })});
     });
@@ -291,7 +289,7 @@ auto valid_enum_module(Compiler& ctx) -> ModuleHandle {
 auto valid_native_enum_module(Compiler& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
       (schema native_enums :header "NativeEnums.h" :namespace project
-        (enum NativeMode :native-api true
+        (enum NativeMode
           (value Idle :value 0 :serialized-name "idle") (projections (cpp))))
     )")
         .modules.front();
@@ -553,8 +551,8 @@ TEST(Validation, ValidatesMemberRelationshipUnits) {
             auto manifest{parse_test_manifest(ctx,
                                               soa ? R"(
               (schema values :header "Values.h"
-                (struct Target (member values array std::uint32_t))
-                (struct User (member values array std::uint32_t)))
+                (table Target (column values std::uint32_t))
+                (table User (column values std::uint32_t)))
             )"
                                                   : R"(
               (schema values :header "Values.h"
@@ -693,7 +691,7 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
     for (auto const value : {"(value Other)", "(value Other :serialized-name \"idle\")"}) {
         Compiler ctx;
         auto const source{std::format(R"((schema test :header "Test.h"
-            (enum Mode :native-api true :helpers (try-parse-serialized)
+            (enum Mode :helpers (try-parse-serialized)
               (value Idle :serialized-name "idle") {} (projections (cpp)))))",
                                       value)};
         EXPECT_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, source)),
@@ -906,30 +904,16 @@ TEST(Validation, RejectsEmptyModuleOutputs) {
     expect_invalid_module(ctx, module);
 }
 
-struct EmptyModuleSettingCase {
-    char const* name;
-    decltype(&ModuleSettingsStore::header_include) column;
-};
-
-using EmptyModuleSetting = testing::TestWithParam<EmptyModuleSettingCase>;
-
-TEST_P(EmptyModuleSetting, RejectsPresentButEmptyValues) {
+TEST(Validation, RejectsEmptyNamespace) {
     Compiler ctx;
     auto& declarations{ctx.declarations()};
     auto& settings{declarations.module_settings_store};
     auto const module{valid_soa_module(ctx)};
     auto const row{settings.index(declarations.normal_modules.settings[module])};
-    (settings.*GetParam().column)[row] = ctx.strings().intern("");
+    settings.namespace_name[row] = ctx.strings().intern("");
 
     expect_invalid_module(ctx, module);
 }
-
-INSTANTIATE_TEST_SUITE_P(
-    Validation,
-    EmptyModuleSetting,
-    testing::Values(EmptyModuleSettingCase{"HeaderInclude", &ModuleSettingsStore::header_include},
-                    EmptyModuleSettingCase{"Namespace", &ModuleSettingsStore::namespace_name}),
-    [](testing::TestParamInfo<EmptyModuleSettingCase> const& info) { return info.param.name; });
 
 TEST(Validation, RejectsDuplicateModuleNames) {
     Compiler ctx;
@@ -950,7 +934,7 @@ TEST(Validation, RejectsDuplicateModuleNames) {
 
 TEST(Validation, RejectsInvalidTypeDependencySpellings) {
     Compiler ctx;
-    auto empty_header{ctx.cpp_types().add("FValue", {ctx.cpp_types().dependency("FValue", "")})};
+    auto empty_header{ctx.cpp_types().intern("FValue", {ctx.cpp_types().dependency("FValue", "")})};
     EXPECT_THROW(lower_test_manifest(
                      ctx, manifest_with(ctx, valid_soa_module(ctx), {{"value", empty_header}})),
                  std::invalid_argument);
@@ -972,7 +956,6 @@ TEST(Validation, RejectsDuplicateSoaMembers) {
             auto rows{std::vector(original_items.begin(), original_items.end())};
             rows.push_back(append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.kind[new_soa_members] = lispb::LanguageKeyword::array;
                 soa_members.type[new_soa_members] = make_test_type_ref(ctx, "float");
             }));
             return declarations.range(rows);
@@ -1031,9 +1014,9 @@ TEST(Validation, RejectsInvalidSoaMaskDimensions) {
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
             (schema soa :header "Soa.h" :source "Soa.cpp"
-              (struct FData :field-mask-name FFieldMask :field-enum-name EField
-                (member masks array FFieldMask)
-                (member values array int32 :mask-field true :mask-dimensions {}))))",
+              (table FData :field-mask-name FFieldMask :field-enum-name EField
+                (column masks FFieldMask)
+                (column values int32 :mask-field true :mask-dimensions {}))))",
                                                             dimensions))};
         expect_invalid_module(ctx, manifest.modules.front(), diagnostic);
     };
@@ -1089,8 +1072,8 @@ TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema soa :header "Soa.h" :source "Soa.cpp"
-        (struct FData (member values array int32))
-        (struct F_Data (member values array int32))))")};
+        (table FData (column values int32))
+        (table F_Data (column values int32))))")};
     expect_invalid_module(ctx, manifest.modules.front());
 }
 
@@ -1426,7 +1409,6 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
         soas.members[new_soas] = declarations.range<lispb::SoaMemberId>(
             {append_test_row(soa_members, [&](auto const new_soa_members) {
                 soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.kind[new_soa_members] = lispb::LanguageKeyword::array;
                 soa_members.type[new_soa_members] = make_test_type_ref(ctx, "int32");
             })});
     });
@@ -1510,7 +1492,6 @@ TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
                                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("One");
                                  })});
-                             enums.native_api[new_enums] = true;
                          }),
          append_test_row(enums, [&](auto const new_enums) {
              enums.cpp_projection[new_enums] = true;
@@ -1536,17 +1517,15 @@ INSTANTIATE_TEST_SUITE_P(
     Validation,
     IncompleteEquivalentType,
     testing::Values(
-        InvalidSchemaTextCase{"MissingType",
-                              "(struct Rows (member xs array float :equivalent-member x))"},
+        InvalidSchemaTextCase{"MissingType", "(table Rows (column xs float :equivalent-member x))"},
         InvalidSchemaTextCase{"MissingMember",
-                              "(struct Rows :equivalent-type Pair (member xs array float "
+                              "(table Rows :equivalent-type Pair (column xs float "
                               ":equivalent-accessor true))"},
         InvalidSchemaTextCase{"UnmappedMember",
-                              "(struct Rows :equivalent-type Pair (member xs array float "
-                              ":equivalent-member x) (member ys array float))"},
-        InvalidSchemaTextCase{
-            "ConstructorWithoutType",
-            "(struct Rows :equivalent-constructor make_pair (member xs array float))"}),
+                              "(table Rows :equivalent-type Pair (column xs float "
+                              ":equivalent-member x) (column ys float))"},
+        InvalidSchemaTextCase{"ConstructorWithoutType",
+                              "(table Rows :equivalent-constructor make_pair (column xs float))"}),
     [](testing::TestParamInfo<InvalidSchemaTextCase> const& info) { return info.param.name; });
 
 } // namespace

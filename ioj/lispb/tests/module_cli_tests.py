@@ -119,8 +119,8 @@ class ModuleTests(unittest.TestCase):
                   (integer-scalar Q :signed true :bit-width 8 :minimum {low} :maximum {high}
                     (projections (cpp)))
                   (integer-scalar Index :signed false :bit-width {width} (projections (cpp)))
-                  (record Flags :layout packed
-                    (member index @Index :bits {width})
+                  (packed-record Flags
+                    (member index @Index)
                     (projections (cpp))))
             """)
             self.invoke("--compile", "values")
@@ -134,7 +134,7 @@ class ModuleTests(unittest.TestCase):
         self.project('(module values "values")')
         for form, purpose in [
             ("(integer-scalar I :signed false :bit-width (+ 64 1))", "integer scalar bit width"),
-            ("(record R (member field int :bits (- 1 1)))", "member bits"),
+            ("(packed-record R :bits (- 1 1))", "record bits"),
         ]:
             with self.subTest(purpose=purpose):
                 self.write("values", f'(schema s :header "S.h" {form})')

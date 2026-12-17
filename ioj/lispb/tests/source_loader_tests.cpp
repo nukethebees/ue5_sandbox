@@ -167,7 +167,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
     auto& record_members{store.child_occurrences};
     auto& records{store.records};
     files_.write_root(R"((schema records :header "Records.h"
-      (record Value :comparison three-way :comparison-noexcept true
+      (record Value :comparison three-way
         (member absent int)
         (member zero int :default #cpp{}cpp#)
         (member explicit_value int :default 7)
@@ -275,7 +275,7 @@ INSTANTIATE_TEST_SUITE_P(
             "WrongRawTag",
             R"((record Value (member x int :default #s7{1}s7#) (projections (cpp))))"},
         InvalidSourceCase{"NoexceptWithoutComparison",
-                          R"((record Value :comparison-noexcept true (member x int)
+                          R"((record Value (member x int)
     (projections (cpp))))"},
         InvalidSourceCase{"MemberMethodNameCollision",
                           R"((record Value (member x int) (function x int)
@@ -401,7 +401,7 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAnd
         (function global Global)
     (projections (cpp))))
       (schema providers :header "Providers.h" :namespace providers
-        (struct Rows (member xs array float))
+        (table Rows (column xs float))
         (record Registered
     (projections (cpp))))
       (schema global :header "Global.h" (record Global
@@ -416,34 +416,7 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAnd
     expect_contains_none(output, {"struct Value;", "struct Registered;"});
 }
 
-TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectLayoutOnlyTypesAndCompleteDefinitionCycles) {
-    for (auto const signature :
-         {"(function make Layout)",
-          "(function make (type-ref Layout :suffix \"*\"))",
-          "(function make auto :trailing-return-type (type-ref Layout :suffix \"&\"))",
-          "(function accept void (parameter value Layout))"}) {
-        files_.write_root(std::string{R"((schema values :header "Values.h"
-          (record Consumer (projections (cpp)) )"} +
-                          signature + R"()
-          (struct Layout :layout-only true (member xs array float))))");
-        {
-            auto const message{
-                capture_exception_message<std::invalid_argument>([&] { return files_.graph(); })};
-            ASSERT_TRUE(message) << signature;
-            EXPECT_TRUE(message->contains("has no C++ owner")) << *message;
-        }
-    }
-    files_.write_root(R"((schema consumers :header "Consumers.h"
-      (record Consumer (function make (type-ref providers::Layout :suffix "*"))
-    (projections (cpp))))
-      (schema providers :header "Providers.h" :namespace providers
-        (struct Layout :layout-only true (member xs array float))))");
-    {
-        auto const message{
-            capture_exception_message<std::invalid_argument>([&] { return files_.graph(); })};
-        ASSERT_TRUE(message);
-        EXPECT_TRUE(message->contains("has no C++ owner")) << *message;
-    }
+TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
     files_.write_root(R"((schema values :header "Values.h"
       (record A (function make B :body ("return {};"))
     (projections (cpp)))
@@ -483,28 +456,24 @@ INSTANTIATE_TEST_SUITE_P(
     RemovedSoaSyntax,
     SourceLoaderInvalidDeclaration,
     testing::Values(
-        InvalidSourceCase{"VectorStorage",
-                          "(struct Rows :storage vector (member values array float))"},
+        InvalidSourceCase{"VectorStorage", "(table Rows :storage vector (column values float))"},
         InvalidSourceCase{"VectorComponents",
-                          "(struct Rows :vector-components (values) (member values array float))"},
+                          "(table Rows :vector-components (values) (column values float))"},
         InvalidSourceCase{"SingleAllocationOwner",
-                          "(struct Rows (member values array float) (single-allocation Owner))"},
-        InvalidSourceCase{"FixedOwner",
-                          "(struct Rows (member values array float) (fixed FixedRows))"},
-        InvalidSourceCase{"NestedSchema",
-                          "(struct Rows (member child nested Child :nested-schema Child))"},
+                          "(table Rows (column values float) (single-allocation Owner))"},
+        InvalidSourceCase{"FixedOwner", "(table Rows (column values float) (fixed FixedRows))"},
+        InvalidSourceCase{"NestedSchema", "(table Rows (column child Child :nested-schema Child))"},
         InvalidSourceCase{
             "VectorSoa",
             "(vector-soa Rows :value-type float :components (xs ys) :equivalent-type Point)"},
-        InvalidSourceCase{
-            "SingleAllocationAllocator",
-            "(struct Rows :single-allocation-allocator Allocator (member ids array int))"},
+        InvalidSourceCase{"SingleAllocationAllocator",
+                          "(table Rows :single-allocation-allocator Allocator (column ids int))"},
         InvalidSourceCase{"SingleAllocationVariant",
-                          "(struct Rows (member ids array int) (single-allocation Owner (variant "
+                          "(table Rows (column ids int) (single-allocation Owner (variant "
                           "Pool Allocator)))"},
-        InvalidSourceCase{"ViewName", "(struct Rows :view-name Values (member ids array int))"},
+        InvalidSourceCase{"ViewName", "(table Rows :view-name Values (column ids int))"},
         InvalidSourceCase{"ConstViewName",
-                          "(struct Rows :const-view-name ConstValues (member ids array int))"}),
+                          "(table Rows :const-view-name ConstValues (column ids int))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
@@ -512,8 +481,8 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
         R"((schema vitals :header "Vitals.h" :namespace fixture
       (record Vessel (member health Health)
     (projections (cpp)))
-      (struct Fleet (member healths array Health))
-      (record PackedHealth :layout packed :bits 16 (member health @health :bits auto)
+      (table Fleet (column healths Health))
+      (packed-record PackedHealth :bits 16 (member health @health)
     (projections (cpp)))
       (integer-scalar Health :signed false :minimum 0 :maximum 65534 :bit-width 16
         (code Invalid :value 65535 :sentinel true)
@@ -523,7 +492,7 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
         (record Other (member health @health)
     (projections (cpp)))))");
     files_.write("types.lispb", R"(
-      (type health :spelling "fixture::Health" :header "Vitals.h" :pass-by value))");
+      (type health :spelling "fixture::Health" :header "Vitals.h"))");
     auto manifest{files_.load()};
     auto const& scalar{schema_at(manifest, 0, 3)};
     EXPECT_TRUE(files_.store().integer_scalars.cpp_projection[scalar]);
@@ -610,19 +579,19 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
 TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentinels) {
     auto& store{files_.store()};
     files_.write_root(R"((schema orders :header "Orders.h"
-      (record Order :layout packed :bits 8
-        (member task @Order_taskEncoding :bits 1 :default 1)
-        (member target @Order_targetEncoding :bits 1 :default 0)
+      (packed-record Order :bits 8
+        (member task @Order_taskEncoding :default 1)
+        (member target @Order_targetEncoding :default 0)
     (projections (cpp)))
-      (record Partial :layout packed :bits 8
-        (member task @Partial_taskEncoding :bits 1 :default 1)
-        (member target @Partial_targetEncoding :bits 1)
+      (packed-record Partial :bits 8
+        (member task @Partial_taskEncoding :default 1)
+        (member target @Partial_targetEncoding)
     (projections (cpp)))
-      (record Implicit :layout packed :bits 8
-        (member task @Implicit_taskEncoding :bits 1)
+      (packed-record Implicit :bits 8
+        (member task @Implicit_taskEncoding)
     (projections (cpp)))
-      (record Invalid :layout packed :bits 8 :invalid-value 255
-        (member task @Invalid_taskEncoding :bits 1)
+      (packed-record Invalid :bits 8 :invalid-value 255
+        (member task @Invalid_taskEncoding)
     (projections (cpp)))
       (integer-scalar Order_taskEncoding :signed false :bit-width 1)
       (integer-scalar Order_targetEncoding :signed false :bit-width 1)
@@ -704,9 +673,9 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
 
 TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
     files_.write_root(R"((schema example :header "Example.h"
-      (record Packed :layout packed :bits 32
-        (member index @index :bits auto)
-        (member subset @Packed_subsetEncoding :bits 24)
+      (packed-record Packed :bits 32
+        (member index @index)
+        (member subset @Packed_subsetEncoding)
     (projections (cpp)))
       (integer-scalar Packed_subsetEncoding :signed false :bit-width 24)))");
     files_.write("types.lispb", R"(
@@ -724,15 +693,6 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
     ASSERT_EQ(output.size(), 1);
     EXPECT_FALSE(output[0].content.contains("struct NativeIndex"));
     EXPECT_TRUE(output[0].content.contains("PackedField<storage_type, NativeIndex, 0, 8>"));
-}
-
-TEST_F(SourceLoaderTest, PackedOccurrenceCannotTruncateReusableEncoding) {
-    files_.write_root(R"((schema example :header "Packed.h"
-      (integer-scalar Index :bit-width 32)
-      (record Packed :layout packed :bits 64
-        (member index @Index :bits 24)
-        (projections (cpp)))))");
-    EXPECT_THROW(files_.graph(), std::exception);
 }
 
 class SourceLoaderInvalidExternalType : public testing::TestWithParam<InvalidSourceCase> {};
@@ -829,7 +789,6 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     :signed false
     :minimum 0
     :maximum 100
-    :bit-width auto
     (projections (cpp)))
   (record Snapshot
     (member state State)
@@ -904,8 +863,8 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
   (enum f_data
     (value One)
     (projections (cpp)))
-  (struct FData
-    (member items array int32)))
+  (table FData
+    (column items int32)))
 )");
 
     EXPECT_THROW(lispb::schema::resolve_type_graph(files_.load()), std::invalid_argument);
@@ -919,14 +878,13 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 ; Shared type definition.
 (type handle
   :spelling "FHandle"
-  :header "Handle.h"
-  :pass-by value)
+  :header "Handle.h")
 )");
     files_.write("modules.lispb", R"(
 (schema example
   :header "Generated.h"
-  (struct FData
-    (member handles array @handle
+  (table FData
+    (column handles @handle
       (relation offset_into FData :unit elements))))
 )");
     auto manifest{files_.load()};
@@ -952,7 +910,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 
 TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
     files_.write_root(R"((schema native_data :header "NativeData.h"
-        (struct Data (member values array std::int32_t))))");
+        (table Data (column values std::int32_t))))");
     auto const output{files_.render(files_.load()).front().content};
     expect_contains_all(output, {"struct Data", "soa::Owner<"});
 }
@@ -979,7 +937,6 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto& store{files_.store()};
     auto& packed_fields{store.child_occurrences};
     auto& packed_named_codes{store.packed_named_codes};
-    auto& packed_reserved_bits{store.child_occurrences};
     auto& packed_values{store.records};
     auto& semantic_relations{store.semantic_relations};
     auto& type_refs{store.type_refs};
@@ -987,15 +944,12 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
 (schema packed
   :header "Packed.h"
   :namespace project
-  (record FighterState
-    :layout packed :bits 32
-    :byte-order big
+  (packed-record FighterState :bits 32
     :bit-order msb-first
     :invalid-value 0x7fffffff
     (member entity_index @FighterState_entity_indexEncoding
       (relation index_into FighterState))
-    (reserved future :bits 4)
-    (member state State :bits 8)
+    (member state State)
     (projections (cpp)))
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true)))
 )");
@@ -1007,14 +961,12 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const value_row{packed_values.index(value)};
     EXPECT_EQ(files_.text(packed_values.name[value_row]), "FighterState");
     EXPECT_TRUE(packed_values.cpp_projection[value_row]);
-    EXPECT_EQ(packed_values.byte_order[value_row], lispb::LanguageKeyword::big);
     EXPECT_EQ(packed_values.bit_order[value_row], lispb::LanguageKeyword::msb_first);
     EXPECT_EQ(packed_values.invalid_value[value_row], std::uint64_t{0x7fffffff});
-    EXPECT_EQ(packed_values.layout[value_row], lispb::LanguageKeyword::packed);
-    ASSERT_EQ(packed_values.members[value_row].size(), 3);
+    EXPECT_TRUE(packed_values.packed[value_row]);
+    ASSERT_EQ(packed_values.members[value_row].size(), 2);
     auto const& index{store.items(packed_values.members[value_row])[0]};
     auto const index_row{packed_fields.index(index)};
-    EXPECT_FALSE(packed_fields.bits[index_row].has_value());
 
     auto const scalar{schema_at(manifest, 0, 1)};
     EXPECT_EQ(store.integer_scalars.minimum_value[scalar], 0U);
@@ -1036,13 +988,6 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
         files_.text(
             type_refs.name[semantic_relations.target[*packed_fields.relationship[index_row]]]),
         "FighterState");
-    auto const& reserved{store.items(packed_values.members[value_row])[1]};
-    auto const reserved_row{packed_reserved_bits.index(reserved)};
-    EXPECT_EQ(files_.text(packed_reserved_bits.name[reserved_row]), "future");
-    EXPECT_EQ(packed_reserved_bits.bits[reserved_row], 4);
-    auto const& state{store.items(packed_values.members[value_row])[2]};
-    auto const state_row{packed_fields.index(state)};
-    EXPECT_EQ(packed_fields.bits[state_row], 8);
 }
 
 TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
@@ -1053,10 +998,8 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
     files_.write_root(R"(
 (schema packed
   :header "Packed.h"
-  (record SignedDelta
-    :layout packed :bits 32
+  (packed-record SignedDelta :bits 32
     (member delta @SignedDelta_deltaEncoding)
-    (reserved future :bits 24)
     (projections (cpp)))
       (integer-scalar SignedDelta_deltaEncoding :signed true :minimum -100 :maximum 100 (code Origin :value 0) (code Unknown :value -128 :sentinel true)))
 )");
@@ -1064,13 +1007,11 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
     auto manifest{files_.load()};
     auto const& value{schema_at(manifest, 0)};
     auto const value_row{packed_values.index(value)};
-    EXPECT_FALSE(packed_values.byte_order[value_row].has_value());
     EXPECT_FALSE(packed_values.bit_order[value_row].has_value());
     auto const& delta{store.items(packed_values.members[value_row])[0]};
     auto const delta_row{packed_fields.index(delta)};
     EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[delta_row]]),
               "@SignedDelta_deltaEncoding");
-    EXPECT_FALSE(packed_fields.bits[delta_row].has_value());
 
     auto const scalar{schema_at(manifest, 0, 1)};
     EXPECT_EQ(store.integer_scalars.minimum_value[scalar], PackedIntegerValue{-100});
@@ -1087,16 +1028,13 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
 INSTANTIATE_TEST_SUITE_P(
     PackedRecords,
     SourceLoaderInvalidDeclaration,
-    testing::Values(
-        InvalidSourceCase{"UnknownByteOrder",
-                          "(record Value :layout packed :bits 32 :byte-order middle (member "
-                          "value std::uint32_t :bits 32))"},
-        InvalidSourceCase{"UnknownBitOrder",
-                          "(record Value :layout packed :bits 32 :bit-order byte-first (member "
-                          "value std::uint32_t :bits 32))"},
-        InvalidSourceCase{"NegativeInvalidValue",
-                          "(record Value :layout packed :bits 8 :invalid-value -1 (member value "
-                          "uint8 :bits 8))"}),
+    testing::Values(InvalidSourceCase{"UnknownBitOrder",
+                                      "(packed-record Value :bits 32 :bit-order byte-first (member "
+                                      "value std::uint32_t))"},
+                    InvalidSourceCase{
+                        "NegativeInvalidValue",
+                        "(packed-record Value :bits 8 :invalid-value -1 (member value "
+                        "uint8))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
@@ -1113,7 +1051,6 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     :signed false
     :minimum 0
     :maximum 10
-    :bit-width auto
     (code Unknown :value 0)
     (code Invalid :value 15 :sentinel true)
     (relation index_into EntityTable)
@@ -1171,7 +1108,6 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
 (schema states
   :header "States.h"
   (enum State
-    :native-api true
     :helpers (to-string traits)
     :bit-width 3
     :signed false
@@ -1242,13 +1178,10 @@ INSTANTIATE_TEST_SUITE_P(
                           "(integer-scalar Index :bit-width 24 (projections (cpp :storage auto)))"},
         InvalidSourceCase{"BitWidthOutsideNativeRange", "(enum State :bit-width 65 (value Idle))"},
         InvalidSourceCase{"UnknownHelper",
-                          R"((enum State :native-api true :helpers (unknown) (value Idle :value 0)
+                          R"((enum State :helpers (unknown) (value Idle :value 0)
     (projections (cpp))))"},
         InvalidSourceCase{"NonListHelpers",
-                          R"((enum State :native-api true :helpers traits (value Idle :value 0)
-    (projections (cpp))))"},
-        InvalidSourceCase{"HelperWithoutNativeApi",
-                          R"((enum State :helpers (traits) (value Idle :value 0)
+                          R"((enum State :helpers traits (value Idle :value 0)
     (projections (cpp))))"}),
     [](auto const& info) { return info.param.name; });
 
@@ -1290,23 +1223,6 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     (projections (cpp))))
 )schema");
     EXPECT_THROW(files_.load(), std::exception);
-}
-
-TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
-    files_.write_root(R"(
-(schema packed
-  :header "Packed.h"
-  (record Value
-    :layout packed :bits 8
-    (member value uint8 :bits 1.5)
-    (projections (cpp))))
-)");
-
-    auto const message{
-        capture_exception_message<lispb::SourceError>([&] { return files_.load(); })};
-    ASSERT_TRUE(message) << "Expected manifest error";
-    EXPECT_TRUE(message->contains("modules.lispb:6:31")) << *message;
-    EXPECT_TRUE(message->contains("member bits must be an integer")) << *message;
 }
 
 TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
@@ -1361,8 +1277,8 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
         "  :header \"Generated.h\"\n"
         "  :prelude #cpp{class FForward;\n"
         "#define GENERATED_PATH \"C:\\\\generated\"}cpp#\n"
-        "  (struct FData\n"
-        "    (member values array int32)\n"
+        "  (table FData\n"
+        "    (column values int32)\n"
         "    (function update void\n"
         "      :body #cpp{if (dt <= 0.0f) {\n"
         "    return;\n"
@@ -1418,7 +1334,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     files_.write_root(R"(
 (schema example
   :header "Generated.h"
-  (struct FData
+  (table FData
     (function empty void :body #cpp{}cpp#)))
 )");
     auto manifest{files_.load()};
@@ -1430,7 +1346,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     files_.write_root(R"(
 (schema example
   :header "Generated.h"
-  (struct FData
+  (table FData
     (function wrong void :body #hlsl{return 0;}hlsl#)))
 )");
     auto const message{
@@ -1506,10 +1422,10 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     auto& soas{store.soas};
     files_.write_root(R"(
 (schema api :header "Api.h" :source "Api.cpp"
-  (struct Rows
+  (table Rows
     :export-specifier API :using-declarations ("Value = float")
     :equivalent-type ValueRow
-    (member values array float)
+    (column values float)
     (function first float :const true :body #cpp{return $column(values)[0];}cpp#)
     (function noop void :body ())
     (view-function read float :body #cpp{return $column(values)[0];}cpp#)
@@ -1532,8 +1448,8 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
 TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
     files_.write_root(R"(
 (schema api :header "Api.h"
-  (struct Rows
-    (member values array float)
+  (table Rows
+    (column values float)
     (view-function read float :const false :body #cpp{return 0;}cpp#)))
 )");
     auto const message{

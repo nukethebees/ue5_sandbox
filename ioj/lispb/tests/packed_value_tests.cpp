@@ -34,10 +34,10 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24)
         (integer-scalar Kind :bit-width 8)
-        (record EntityId :layout packed :bits 33
+        (packed-record EntityId :bits 33
           (member index @Index) (member kind @Kind)
           (projections (cpp)))
-        (record Owner :layout packed :bits 64
+        (packed-record Owner :bits 64
           (member prefix @Kind) (member target @EntityId)
           (projections (cpp))))
     )"))};
@@ -58,7 +58,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
       (schema values :header "Values.h"
         (integer-scalar Byte :bit-width 8)
         (record Sample (member value @Byte))
-        (record Samples :layout packed
+        (packed-record Samples
           (member samples @Sample :count 3) (projections (cpp))))
     )")};
     auto const graph{schema::resolve_type_graph(manifest)};
@@ -78,7 +78,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
         auto const source{std::string{R"((schema lookup :header "Lookup.h" :namespace )"} +
                           name_space + R"(
           (integer-scalar Byte :bit-width 8 (projections (cpp)))
-          (record Value :layout packed (member data @Byte) (projections (cpp)))))"};
+          (packed-record Value (member data @Byte) (projections (cpp)))))"};
         auto const lookup_files{
             render_test_manifest(lookup_context, parse_test_manifest(lookup_context, source))};
         ASSERT_EQ(lookup_files.size(), 1U);
@@ -93,7 +93,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
         Compiler hidden_context;
         auto const hidden_source{std::string{R"((schema hidden :header "Hidden.h" :namespace )"} +
                                  name_space + R"(
-          (record Hidden :layout packed
+          (packed-record Hidden
             (member packed_insert std::uint8_t) (member packed_extract std::uint8_t)
             (projections (cpp)))))"};
         auto const hidden_files{render_test_manifest(
@@ -112,7 +112,7 @@ TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
         (integer-scalar Index :bit-width 24)
         (record Target (member index @Index)))
       (schema owners :header "Owners.h"
-        (record Handle :layout packed
+        (packed-record Handle
           (member target @logical/Target)
           (projections (cpp))))
     )"))};
@@ -134,10 +134,10 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
-        (record Owner :layout packed
+        (packed-record Owner
           (member nested @Logical) (projections (cpp)))
         (record Logical (member child @Child))
-        (record Child :layout packed
+        (packed-record Child
           (member value @Byte) (projections (cpp)))
         (integer-scalar Byte :bit-width 8))
     )"))};
@@ -147,20 +147,21 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
     EXPECT_TRUE(output.contains("nested_child()"));
 }
 
-TEST(PackedRecord, ReservedAndMostSignificantFirstUseLogicalExtent) {
+TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
     Compiler ctx;
     auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Version :bit-width 4)
         (integer-scalar Length :bit-width 16)
-        (record Header :layout packed :bits 32 :bit-order msb-first :byte-order big
-          (member version @Version) (reserved future :bits 12) (member length @Length)
+        (packed-record Padding12 :bits 12)
+        (packed-record Header :bits 32 :bit-order msb-first
+          (member version @Version) (member future @Padding12) (member length @Length)
           (projections (cpp))))
     )"))};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
-    EXPECT_TRUE(placement(layout, "future").flags.reserved());
+    EXPECT_EQ(placement(layout, "future").bits, 12U);
 }
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
@@ -168,13 +169,13 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 9)
-        (tagged-union Choice :layout packed
-          (tag Operation :native-api true :helpers (to-serialized-string))
+        (tagged-union Choice
+          (tag Operation :helpers (to-serialized-string))
           (case First @Index :value 1 :serialized-name "first")
           (case Second @Index :value 5 :serialized-name "second")
           (case Empty :value 7 :serialized-name "empty")
           (projections (cpp)))
-        (record Pair :layout packed (member left @Choice) (member right @Choice)
+        (packed-record Pair (member left @Choice) (member right @Choice)
           (projections (cpp))))
     )")};
     auto const graph{schema::resolve_type_graph(manifest)};
@@ -219,18 +220,19 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     EXPECT_FALSE(layout.default_raw_value.has_value());
 }
 
-TEST(PackedRecord, DefaultsIncludeSignedValuesAndReservedBits) {
+TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
     Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Low :bit-width 3)
         (integer-scalar Delta :bit-width 5 :signed true)
-        (record Defaults :layout packed :bits 16
-          (member low @Low :default 5) (reserved gap :bits 2)
+        (packed-record Padding2 :bits 2)
+        (packed-record Defaults :bits 16
+          (member low @Low :default 5) (member gap @Padding2)
           (member delta @Delta :default -3) (projections (cpp)))
-        (record SameInvalid :layout packed :invalid-value 253
+        (packed-record SameInvalid :invalid-value 253
           (member data std::uint8_t) (projections (cpp)))
-        (record DistinctInvalid :layout packed :invalid-value 254
+        (packed-record DistinctInvalid :invalid-value 254
           (member data std::uint8_t :default 7) (projections (cpp)))
 )
     )")};
@@ -256,7 +258,7 @@ INSTANTIATE_TEST_SUITE_P(
     InvalidPackedRecord,
     testing::Values(
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed (member value @Byte :kind unsigned) (projections (cpp)))))",
+      (packed-record R (member value @Byte :kind unsigned) (projections (cpp)))))",
         R"((schema m :header "M.h" (packed-value R :storage std::uint32_t
       (field value std::uint32_t :bits 32))))",
         R"((schema m :header "M.h" (tagged-union R :discriminant std::uint8_t
@@ -270,20 +272,18 @@ INSTANTIATE_TEST_SUITE_P(
         R"((schema m (tagged-union R :bits 2 (case A std::uint8_t))))",
         R"((schema m :header "M.h" (tagged-union R (case Switch std::uint8_t) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed :bits 7 (member value @Byte) (projections (cpp)))))",
-        R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed (member value @Byte :bits 7) (projections (cpp)))))",
+      (packed-record R :bits 7 (member value @Byte) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Wide :bit-width 64)
-      (record R :layout packed (member first @Wide) (member second @Wide) (projections (cpp)))))",
-        R"((schema m :header "M.h" (record R :layout packed (member value std::string) (projections (cpp)))))",
-        R"((schema m :header "M.h" (record R :layout packed (member value @Missing) (projections (cpp)))))",
+      (packed-record R (member first @Wide) (member second @Wide) (projections (cpp)))))",
+        R"((schema m :header "M.h" (packed-record R (member value std::string) (projections (cpp)))))",
+        R"((schema m :header "M.h" (packed-record R (member value @Missing) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed (member raw_value @Byte) (projections (cpp)))))",
+      (packed-record R (member raw_value @Byte) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed (member from_canonical_raw @Byte) (projections (cpp)))))",
+      (packed-record R (member from_canonical_raw @Byte) (projections (cpp)))))",
         R"((schema m :header "M.h"
-      (record FooBar :layout packed (member data std::uint8_t :default 1) (projections (cpp)))
-      (record Foo_Bar :layout packed (member data std::uint8_t :default 2) (projections (cpp)))))",
+      (packed-record FooBar (member data std::uint8_t :default 1) (projections (cpp)))
+      (packed-record Foo_Bar (member data std::uint8_t :default 2) (projections (cpp)))))",
         R"((schema m :header "M.h"
       (integer-scalar detail :bit-width 8 (projections (cpp)))))",
         R"((schema m :header "M.h"
@@ -293,20 +293,20 @@ INSTANTIATE_TEST_SUITE_P(
       (integer-scalar Byte :bit-width 8 (projections (cpp)))
       (record detail (member data std::uint8_t) (projections (cpp)))))",
         R"((schema a :header "A.h" :namespace shared
-      (record FooBar :layout packed (member data std::uint8_t :default 1) (projections (cpp))))
+      (packed-record FooBar (member data std::uint8_t :default 1) (projections (cpp))))
       (schema b :header "B.h" :namespace shared
-      (record Foo_Bar :layout packed (member data std::uint8_t :default 2) (projections (cpp)))))",
+      (packed-record Foo_Bar (member data std::uint8_t :default 2) (projections (cpp)))))",
         R"((schema a :header "A.h" :namespace shared::detail
       (record ByteBase (member data std::uint8_t) (projections (cpp))))
       (schema b :header "B.h" :namespace shared
       (integer-scalar Byte :bit-width 8 (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8) (record Nested (member b @Byte))
-      (record R :layout packed (member a @Nested) (member a_b @Byte) (projections (cpp)))))",
+      (packed-record R (member a @Nested) (member a_b @Byte) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed (member value @Byte :default 256) (projections (cpp)))))",
+      (packed-record R (member value @Byte :default 256) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
-      (record R :layout packed (member value @Health :default 101) (projections (cpp)))))",
-        R"((schema m :header "M.h" (record R :layout packed (member self @R) (projections (cpp)))))"));
+      (packed-record R (member value @Health :default 101) (projections (cpp)))))",
+        R"((schema m :header "M.h" (packed-record R (member self @R) (projections (cpp)))))"));
 
 } // namespace
 } // namespace lispb::cpp

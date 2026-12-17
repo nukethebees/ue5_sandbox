@@ -22,80 +22,28 @@ auto names(Compiler const& ctx, schema::TypeGraph const& graph) -> std::vector<s
     return result;
 }
 
-TEST(EnumGroups, ExplicitPrioritiesPreserveTies) {
+TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
     Compiler ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
-      (schema test :header "Test.h"
-        (enum Example :enum-array true :ordering (B C A)
-          (value One :groups (A B)) (value Two :groups (A C))
-          (value Three :groups (A B C)) (value Four :groups (B))
-          (value Five :groups (C)) (value Six :groups (A))
-          (value Seven :groups (A B)) (projections (cpp)))))")};
-    auto const graph{schema::resolve_type_graph(manifest)};
-    EXPECT_EQ(names(ctx, graph),
-              (std::vector<std::string>{"Three", "One", "Seven", "Four", "Two", "Five", "Six"}));
-}
-
-TEST(EnumGroups, ManualAndAbsentOrderingPreserveCodesAndUngroupedEnums) {
-    for (auto const ordering : {"", ":ordering manual"}) {
-        Compiler ctx;
-        auto const manifest{parse_test_manifest(ctx,
-                                                std::format(R"(
-          (schema test :header "Test.h" (enum Example {}
+    auto const manifest{parse_test_manifest(ctx,
+                                            R"(
+          (schema test :header "Test.h" (enum Example
             (value First :value -3 :groups (selected))
             (value Second :value 4) (value Third :value -2 :groups (selected))
-            (projections (cpp)))))",
-                                                            ordering))};
-        auto const graph{schema::resolve_type_graph(manifest)};
-        EXPECT_EQ(names(ctx, graph), (std::vector<std::string>{"First", "Second", "Third"}));
-        auto const files{render_test_manifest(ctx, manifest)};
-        EXPECT_NE(files.front().content.find("is_selected"), std::string::npos);
-        EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
-        EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);
-    }
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (schema test :header "Test.h" (enum Example
-        (value First) (value Second) (projections (cpp)))))"))};
-    EXPECT_EQ(files.front().content.find("is_"), std::string::npos);
-}
-
-TEST(EnumGroups, AutomaticOrderingIsDeterministicAndDoesNotIncreaseFragmentation) {
-    auto const source{R"((schema test :header "Test.h" (enum Example :ordering auto
-      (value Zero) (value One :groups (A)) (value Two :groups (B))
-      (value Three :groups (A)) (value Four :groups (B)) (value Five :groups (A B))
-      (projections (cpp)))))"};
-    Compiler first;
-    auto const manifest{parse_test_manifest(first, source)};
+            (projections (cpp)))))")};
     auto const graph{schema::resolve_type_graph(manifest)};
-    auto const ordered{names(first, graph)};
-    EXPECT_LT(std::ranges::find(ordered, "One"), std::ranges::find(ordered, "Three"));
-    auto const& decls{first.declarations()};
-    auto const type{*find_test_type(graph, "test", "Example")};
-    auto const& domains{graph.enum_domains()};
-    std::size_t ranges{};
-    for (auto const group : {"A", "B"}) {
-        bool previous{};
-        for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
-            auto const member{
-                std::ranges::any_of(decls.items(decls.enumerators.groups[value]),
-                                    [&](auto id) { return first.strings().view(id) == group; })};
-            ranges += member && !previous;
-            previous = member;
-        }
-    }
-    EXPECT_LT(ranges, 5U);
-    Compiler second;
-    auto const repeat{parse_test_manifest(second, source)};
-    EXPECT_EQ(ordered, names(second, schema::resolve_type_graph(repeat)));
+    EXPECT_EQ(names(ctx, graph), (std::vector<std::string>{"First", "Second", "Third"}));
+    auto const files{render_test_manifest(ctx, manifest)};
+    EXPECT_NE(files.front().content.find("is_selected"), std::string::npos);
+    EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
+    EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);
 }
 
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (schema test :header "Test.h" (enum Example :ordering (actionable)
-        :enum-array true (value Other :value 2) (value First :value 0 :groups (actionable))
-        (value Last :value 1 :groups (actionable)) (projections (cpp)))))"))};
+      (schema test :header "Test.h" (enum Example
+        :enum-array true (value First :value 0 :groups (actionable))
+        (value Last :value 1 :groups (actionable)) (value Other :value 2) (projections (cpp)))))"))};
     EXPECT_NE(files.front().content.find("return value <= ::Example::Last;"), std::string::npos)
         << files.front().content;
 }
@@ -123,21 +71,6 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
               std::string::npos);
 }
 
-TEST(EnumGroups, ContiguousGroupsAreCertifiedAfterPriorityAndAutomaticOrdering) {
-    for (auto const ordering : {"(selected)", "auto"}) {
-        Compiler ctx;
-        auto const source{std::format(R"(
-          (schema test :header "Test.h" (enum Example
-            :ordering {} :contiguous-groups (selected)
-            (value First :groups (selected)) (value Other)
-            (value Last :groups (selected)) (projections (cpp)))))",
-                                      ordering)};
-        auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, source))};
-        EXPECT_NE(files.front().content.find("example_selected_range"), std::string::npos);
-        EXPECT_LT(files.front().content.find("Last,"), files.front().content.find("Other"));
-    }
-}
-
 class InvalidEnumGroups : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
     Compiler ctx;
@@ -150,20 +83,11 @@ INSTANTIATE_TEST_SUITE_P(
     Validation,
     InvalidEnumGroups,
     testing::Values(
-        ":ordering (missing) (value One :groups (A))",
-        ":ordering (A A) (value One :groups (A))",
-        ":ordering (A) (value One :groups (A B))",
-        ":ordering () (value One :groups (A))",
-        ":ordering unknown (value One)",
-        ":ordering priority (value One)",
         "(value One :groups A)",
         "(value One :groups (A A))",
         "(value One :groups (bad-name))",
-        ":ordering (A) (value One :value 0) (value Two :value 1 :groups (A))",
-        ":ordering auto (value One :value 9 :groups (A))",
-        ":ordering (A) (value One :value \"1 << 2\" :groups (A))",
         "(value One :value 0 :groups (A)) (value Two :value 0)",
-        ":enum-array true :ordering manual (value One :value 2 :groups (A))",
+        ":enum-array true (value One :value 2 :groups (A))",
         ":contiguous-groups A (value One :groups (A))",
         ":contiguous-groups (missing) (value One :groups (A))",
         ":contiguous-groups (A A) (value One :groups (A))",

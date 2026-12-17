@@ -144,7 +144,7 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     auto const& declarations{ctx.declarations()};
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
         (schema semantic_values :header "SemanticValues.h" :namespace project
-          (integer-scalar DamageReason :signed false :minimum 0 :maximum 10 :bit-width auto
+          (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
             (code Unknown :value 0)
             (code Invalid :value 15 :sentinel true)
             (relation offset_into project::EntityTable :unit bytes))
@@ -197,7 +197,7 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
         (integer-scalar Health :minimum 0 :maximum 1000
           (code Invalid :value 4095 :sentinel true)))
       (schema packed :header "Packed.h" :namespace project
-        (record Status :layout packed (member health @domains/Health)
+        (packed-record Status (member health @domains/Health)
           (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const health{*lispb::cpp::find_test_type(graph, "domains", "Health")};
@@ -221,7 +221,7 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
     Compiler ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
       (schema wire :header "Wire.h"
-        (record Header :layout packed :bits 32 :byte-order big :bit-order msb-first
+        (packed-record Header :bits 32 :bit-order msb-first
           (member kind std::uint8_t)
           (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
@@ -233,35 +233,17 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
     EXPECT_EQ(graph.bit_layout(header).placements[0].offset, 24U);
 }
 
-class InvalidNestedSoaType : public testing::TestWithParam<char const*> {};
-
-TEST_P(InvalidNestedSoaType, RejectsNestedMembersWithoutDeclaredSoaTypes) {
-    Compiler ctx;
-    auto const manifest{
-        lispb::cpp::parse_test_manifest(ctx,
-                                        std::string{"(schema test :header \"Test.h\" "
-                                                    "(record Record (member value float)) "
-                                                    "(struct Child (member values array float)) "
-                                                    "(struct Parent (member child nested \""} +
-                                            GetParam() + "\")))")};
-    EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
-}
-
-INSTANTIATE_TEST_SUITE_P(SemanticTypeGraph,
-                         InvalidNestedSoaType,
-                         testing::Values("Missing", "int", "Record", "Child*", "Child const"));
-
 TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     Compiler ctx;
     auto const child_type{ctx.cpp_types().intern("first::Child")};
     auto const manifest{lispb::cpp::parse_test_manifest(ctx,
                                                         R"(
         (schema first :header "First.h" :namespace first
-          (struct Child (member values array float)))
+          (table Child (column values float)))
         (schema second :header "Second.h" :namespace second
-          (struct Child (member values array int))
-          (struct Parent
-            (member child nested @first_child)
+          (table Child (column values int))
+          (table Parent
+            (column child @first_child)
             (function first float :const true
               :body #cpp{return $column(child.values)[0];}cpp#))))",
                                                         {{"first_child", child_type}})};
@@ -280,9 +262,9 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     Compiler ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
         (schema tables :header "Tables.h"
-          (struct Target (member values array float))
-          (struct User
-            (member identifiers array std::uint32_t (relation index_into Target))))
+          (table Target (column values float))
+          (table User
+            (column identifiers std::uint32_t (relation index_into Target))))
     )")};
 
     auto const graph{resolve_type_graph(manifest)};
@@ -419,7 +401,7 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
           (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
             (code Absent :value -127 :sentinel true))
           (record Child (member value @Health))
-          (record Value :layout packed )"} +
+          (packed-record Value )"} +
                           body + " (projections (cpp))))"};
         auto const manifest{lispb::cpp::parse_test_manifest(ctx, source)};
         EXPECT_THROW(resolve_type_graph(manifest), std::invalid_argument);
@@ -435,7 +417,7 @@ TEST(SemanticTypeGraph, AcceptsValidPackedSignedDefaults) {
         (integer-scalar SignedHealth :signed true :bit-width 8 :minimum -100 :maximum 100
           (code Absent :value -128 :sentinel true))
         (integer-scalar Signed :signed true :bit-width 8)
-        (record Value :layout packed
+        (packed-record Value
           (member signed_value @Signed :default -1)
           (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
@@ -449,7 +431,7 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
       (schema values :header "Values.h"
         (enum Kind :signed true :bit-width 8 (value First) (value Second)
           (projections (cpp)))
-        (record Value :layout packed (member kind @Kind) (projections (cpp)))))")};
+        (packed-record Value (member kind @Kind) (projections (cpp)))))")};
     EXPECT_THROW(resolve_type_graph(manifest), std::invalid_argument);
 }
 
@@ -509,7 +491,7 @@ TEST(SemanticTypeGraph, TreatsRawCppSpellingsAsExplicitExternalLeaves) {
     Compiler ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
         (schema values :header "Values.h"
-          (struct Values (member items array ExternalValue))))")};
+          (table Values (column items ExternalValue))))")};
     auto const graph{resolve_type_graph(manifest)};
     auto const& soas{graph.definitions().soas};
     auto const& soa_columns{graph.definitions().soa_columns};
@@ -531,8 +513,7 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
         lispb::cpp::parse_test_manifest(ctx,
                                         R"(
         (schema model :header "Model.h" :namespace model
-          (struct LogicalRows :equivalent-type Row (member values array float))
-          (struct Layout :layout-only true (member xs array float))
+          (table LogicalRows :equivalent-type Row (column values float))
           (record Reference (member owner (type-ref LogicalRows :suffix "*")) (projections (cpp)))))",
                                         {{"logical", owner_type}, {"physical", owner_type}})};
     auto const graph{resolve_type_graph(manifest)};
@@ -556,10 +537,6 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
             semantic_strings,
             graph.name(occurrences.type[occurrences.index(soas.equivalent_type[soas.index(soa)])])),
         "Row");
-    EXPECT_TRUE(
-        cpp::test_text(semantic_strings,
-                       graph.cpp_spelling(*lispb::cpp::find_test_type(graph, "model", "Layout")))
-            .empty());
     auto const& reference{
         graph.definition(*lispb::cpp::find_test_type(graph, "model", "Reference"))};
     EXPECT_EQ(occurrences.type[occurrences.index(record_members.semantic_type[record_members.index(

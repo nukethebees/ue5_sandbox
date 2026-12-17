@@ -25,7 +25,7 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
         SCOPED_TRACE(length);
         Compiler ctx;
         auto const source{
-            std::format("(schema test :header \"Test.h\" (enum State :native-api true "
+            std::format("(schema test :header \"Test.h\" (enum State "
                         ":helpers (to-serialized-string) (value Only :serialized-name \"{}\") "
                         "(projections (cpp))))",
                         std::string(length, 'x'))};
@@ -44,7 +44,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     auto const manifest{parse_test_manifest(ctx,
                                             R"(
       (schema native_enum :header NativeEnum.h :namespace ioj::fixture
-        (enum NativeState :native-api true
+        (enum NativeState
           :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
           (value Active :value 1 :display-name "Active" :serialized-name "active")
@@ -81,7 +81,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
         Compiler selected_ctx;
         auto const source{std::format(R"(
           (schema selected :header Selected.h
-            (enum State :native-api true :enum-array true :helpers ({})
+            (enum State :enum-array true :helpers ({})
               (value Idle :value 0 :serialized-name "idle")
               (projections (cpp)))))",
                                       helper)};
@@ -108,7 +108,7 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
           (schema states :header States.h :namespace example
-            (enum State :native-api true :helpers (to-string {})
+            (enum State :helpers (to-string {})
               (value Ready)
     (projections (cpp)))))",
                                                             enabled ? "formatter" : ""))};
@@ -123,7 +123,7 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
     Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema states :header States.h
-        (enum State :native-api true :helpers (formatter)
+        (enum State :helpers (formatter)
           (value Ready)
     (projections (cpp)))))")};
     try {
@@ -138,7 +138,7 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema native_enum :header NativeEnum.h :namespace fixture
-        (enum SignedState :bit-width 12 :signed true :native-api true
+        (enum SignedState :bit-width 12 :signed true
           (value Below :value -1)
           (value Above :value 1)
           (projections (cpp)))))"))};

@@ -636,9 +636,9 @@ TEST_F(AstTest, OmitsImportsIntoTheirOwningNamespaceAndRetainsOtherImports) {
     EXPECT_EQ(collected_dependencies(ir_, imported), std::vector{dependency});
 }
 
-TEST_F(AstTest, RetainsTypeStructureAndPoliciesAcrossCompositionAndDependencies) {
+TEST_F(AstTest, RetainsTypeStructureAcrossCompositionAndDependencies) {
     auto const dependency{types_.dependency("a::Token", "Token.h")};
-    auto const registered{types_.add("a::Token", {dependency}, lispb::LanguageKeyword::value)};
+    auto const registered{types_.intern("a::Token", {dependency})};
     auto const named{types_.reference(registered)};
     auto const pointer{types_.decorate(named, "", " const*")};
     auto const array{types_.template_type(types_.std.array, {pointer, types_.intern("2")})};
@@ -649,12 +649,11 @@ TEST_F(AstTest, RetainsTypeStructureAndPoliciesAcrossCompositionAndDependencies)
     EXPECT_NE(emit(array).find("std::array<Token const*, 2> value{};"), std::string::npos);
     EXPECT_NE(emit(copied).find("Token const* value{};"), std::string::npos);
     EXPECT_EQ(types_.spelling(array), "std::array<a::Token const*, 2>");
-    EXPECT_EQ(types_.parameter_passing(copied), lispb::LanguageKeyword::value);
     EXPECT_EQ(collected_dependencies(ir_, ir_.variable(array, "value")),
               (std::vector{types_.dependency("std::array", "array"), dependency}));
     EXPECT_EQ(types_.template_type(types_.std.array, {pointer, types_.intern("2")}), array);
     EXPECT_EQ(types_.derive(named, types_.spelling(named)), named);
-    EXPECT_NE(named, types_.intern("a::Token", {dependency}, lispb::LanguageKeyword::value));
+    EXPECT_NE(named, types_.intern("a::Token", {dependency}));
     EXPECT_NE(emit(types_.intern("a::Token")).find("a::Token value{};"), std::string::npos);
 }
 
