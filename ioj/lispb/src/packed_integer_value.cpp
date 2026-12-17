@@ -9,9 +9,7 @@ namespace lispb {
 auto to_string(SignedMagnitude const value) -> std::string {
     return (value.negative ? "-" : "") + std::to_string(value.magnitude);
 }
-}
 
-namespace lispb {
 auto integer_mask(std::uint32_t bits) -> std::uint64_t {
     return bits == 64 ? (std::numeric_limits<std::uint64_t>::max)()
                       : (std::uint64_t{1} << bits) - 1;
@@ -27,36 +25,16 @@ auto consecutive(PackedIntegerValue left, PackedIntegerValue right) -> bool {
 }
 
 auto packed_integer_as_signed(PackedIntegerValue const value) -> std::optional<std::int64_t> {
-    constexpr auto minimum_magnitude{std::uint64_t{1} << 63};
-    if (!value.negative) {
-        if (value.magnitude >
-            static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)())) {
-            return std::nullopt;
-        }
-        return static_cast<std::int64_t>(value.magnitude);
-    }
-    if (value.magnitude > minimum_magnitude) {
+    if (!packed_integer_fits(value, 64, true)) {
         return std::nullopt;
     }
-    if (value.magnitude == minimum_magnitude) {
+    if (!value.negative) {
+        return static_cast<std::int64_t>(value.magnitude);
+    }
+    if (value == integer_range(64, true).min) {
         return (std::numeric_limits<std::int64_t>::min)();
     }
     return -static_cast<std::int64_t>(value.magnitude);
-}
-auto packed_integer_fits_unsigned(PackedIntegerValue const value, std::uint32_t const bits)
-    -> bool {
-    if (value.negative || bits == 0 || bits > 64) {
-        return false;
-    }
-    return bits == 64 || value.magnitude < (std::uint64_t{1} << bits);
-}
-auto packed_integer_fits_signed(PackedIntegerValue const value, std::uint32_t const bits) -> bool {
-    if (bits == 0 || bits > 64) {
-        return false;
-    }
-    auto const negative_limit{bits == 64 ? (std::uint64_t{1} << 63)
-                                         : (std::uint64_t{1} << (bits - 1))};
-    return value.negative ? value.magnitude <= negative_limit : value.magnitude < negative_limit;
 }
 auto integer_range(std::uint32_t bits, bool signedness) -> ioj::MinMax<PackedIntegerValue> {
     auto const magnitude{bits - (signedness ? 1U : 0U)};
@@ -65,8 +43,11 @@ auto integer_range(std::uint32_t bits, bool signedness) -> ioj::MinMax<PackedInt
         PackedIntegerValue{integer_mask(magnitude)}};
 }
 auto packed_integer_fits(PackedIntegerValue value, std::uint32_t bits, bool signedness) -> bool {
-    return signedness ? packed_integer_fits_signed(value, bits)
-                      : packed_integer_fits_unsigned(value, bits);
+    if (!bits || bits > 64) {
+        return false;
+    }
+    auto const range{integer_range(bits, signedness)};
+    return value >= range.min && value <= range.max;
 }
 auto minimum_packed_integer_bits(PackedIntegerValue const minimum,
                                  PackedIntegerValue const maximum,

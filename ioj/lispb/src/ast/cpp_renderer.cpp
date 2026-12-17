@@ -38,6 +38,7 @@
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -839,19 +840,11 @@ auto CppRenderer::expr_precedence(Expr expr) -> int {
     }
 }
 namespace {
-auto integer_maximum(IntegerType type) -> std::uint64_t {
-    auto const value_bits{bit_count(type.width()) - type.is_signed()};
-    return value_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
-                            : (std::uint64_t{1} << value_bits) - 1;
+auto integer_bits(IntegerType type) -> std::uint32_t {
+    return static_cast<std::uint32_t>(bit_count(type.width()));
 }
-
 auto integer_contains(IntegerType type, SignedMagnitude value) -> bool {
-    if (!type.is_valid()) {
-        return false;
-    }
-    auto const maximum{integer_maximum(type)};
-    return value.negative ? type.is_signed() && value.magnitude <= maximum + 1
-                          : value.magnitude <= maximum;
+    return type.is_valid() && packed_integer_fits(value, integer_bits(type), type.is_signed());
 }
 
 auto promoted_integer_type(IntegerType type) -> IntegerType {
@@ -926,7 +919,9 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
             auto result{integer_constant(ir_.binary_exprs_.left[index])};
             auto const right{integer_constant(ir_.binary_exprs_.right[index])};
             if (!result || !right || !result->number.negative || !result->type.is_signed() ||
-                result->number.magnitude != integer_maximum(result->type) ||
+                result->number.magnitude !=
+                    integer_range(integer_bits(result->type), result->type.is_signed())
+                        .max.magnitude ||
                 right->number.negative || right->number.magnitude != 1 ||
                 right->type != IntegerType{IntegerWidth::bits_32, true}) {
                 return std::nullopt;
@@ -1026,15 +1021,14 @@ auto CppRenderer::append_integer_constant(std::string& output,
         } else if (!value.type.is_signed()) {
             suffix = "U";
         }
-    } else if (!value.number.negative &&
-               value.number.magnitude > std::numeric_limits<std::int64_t>::max()) {
+    } else if (!value.number.negative && !packed_integer_fits(value.number, 64, true)) {
         suffix = "ULL";
     }
 
-    bool const signed_minimum{value.number.negative &&
-                              value.type.width() >= IntegerWidth::bits_32 &&
-                              value.number.magnitude == integer_maximum(value.type) + 1 &&
-                              (preserve_type || value.type.width() == IntegerWidth::bits_64)};
+    bool const signed_minimum{
+        value.number.negative && value.type.width() >= IntegerWidth::bits_32 &&
+        value.number == integer_range(integer_bits(value.type), value.type.is_signed()).min &&
+        (preserve_type || value.type.width() == IntegerWidth::bits_64)};
     if (signed_minimum) {
         output += '(';
     }
@@ -1085,7 +1079,7 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
     auto convert = [&](IntegerConstant& constant) {
         if (!common.is_signed() && constant.number.negative) {
             constant.number.magnitude =
-                (std::uint64_t{0} - constant.number.magnitude) & integer_maximum(common);
+                (std::uint64_t{0} - constant.number.magnitude) & integer_mask(integer_bits(common));
             constant.number.negative = false;
         }
         constant.type = common;
