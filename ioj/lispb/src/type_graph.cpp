@@ -271,7 +271,7 @@ class TypeGraphBuilder {
                             return TypeDefinitionKind::tagged_union;
                         case lispb::LanguageKeyword::facade:
                             return TypeDefinitionKind::facade;
-                        case lispb::LanguageKeyword::struct_:
+                        case lispb::LanguageKeyword::table:
                             return TypeDefinitionKind::soa;
                         default:
                             std::unreachable();
@@ -292,7 +292,7 @@ class TypeGraphBuilder {
                             return store_.enum_arrays.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::integer_scalar:
                             return store_.integer_scalars.cpp_projection[source] != 0;
-                        case lispb::LanguageKeyword::struct_:
+                        case lispb::LanguageKeyword::table:
                             return !store_.soas.layout_only[source];
                         default:
                             return true;
@@ -562,14 +562,10 @@ class TypeGraphBuilder {
                                        lispb::LanguageKeyword::integer_scalar) {
                                 emitted = false;
                             }
-                            if (declaration.kind() == lispb::LanguageKeyword::struct_ &&
+                            if (declaration.kind() == lispb::LanguageKeyword::table &&
                                 role.category == lispb::TypeReferenceCategory::member &&
                                 role.part == lispb::TypeReferencePart::direct) {
-                                auto const soa{declaration};
-                                auto const member{
-                                    store_.items(store_.soas.members[soa])[role.index]};
-                                emitted = store_.soa_members.kind[member] !=
-                                          lispb::LanguageKeyword::nested;
+                                emitted = !graph_.nested_table(target).value;
                             }
                             if (emitted) {
                                 target = resolve_cpp_occurrence(target,
@@ -630,7 +626,7 @@ class TypeGraphBuilder {
                             functions(lispb::TypeReferenceCategory::function,
                                       store_.records.functions[declaration]);
                             break;
-                        case lispb::LanguageKeyword::struct_:
+                        case lispb::LanguageKeyword::table:
                             functions(lispb::TypeReferenceCategory::function,
                                       store_.soas.functions[declaration]);
                             functions(lispb::TypeReferenceCategory::const_view_function,
@@ -794,7 +790,7 @@ class TypeGraphBuilder {
                     store_.records.bit_order[source].value_or(lispb::LanguageKeyword::lsb_first);
                 return id;
             }
-            case lispb::LanguageKeyword::struct_: {
+            case lispb::LanguageKeyword::table: {
                 auto& column_definitions{definitions.soa_columns};
                 auto const& members{store_.soa_members};
                 auto& soas{definitions.soas};
@@ -864,28 +860,16 @@ class TypeGraphBuilder {
             auto const schema{graph_.source_declaration(type)};
             auto const module{graph_.module(type)};
             for (auto const member : store_.items(store_.soas.members[schema])) {
-                auto const row{members.index(member)};
-                if (members.kind[row] != lispb::LanguageKeyword::nested) {
-                    continue;
+                auto const occurrence{graph_.resolved(module, members.type[member])};
+                if (graph_.nested_table(occurrence).value) {
+                    self(self, occurrences.type[occurrence]);
                 }
-                auto const occurrence{graph_.resolved(module, members.type[row])};
-                auto const use{occurrences.index(occurrence)};
-                auto const nested{occurrences.type[use]};
-                if (graph_.origin(nested) != TypeOrigin::declaration ||
-                    graph_.source_declaration(nested).kind() != lispb::LanguageKeyword::struct_ ||
-                    occurrences.physical_form[use] != lispb::PhysicalTypeForm::value ||
-                    occurrences.physical_flags[use].cv_qualified()) {
-                    throw std::invalid_argument{std::format(
-                        "Nested SOA member '{}' must reference a declared SOA value type",
-                        str(members.name[row]))};
-                }
-                self(self, nested);
             }
             state = VisitState::complete;
         };
         for (auto const type : graph_.types()) {
             if (graph_.origin(type) == TypeOrigin::declaration &&
-                graph_.source_declaration(type).kind() == lispb::LanguageKeyword::struct_) {
+                graph_.source_declaration(type).kind() == lispb::LanguageKeyword::table) {
                 visit(visit, type);
             }
         }
@@ -1101,6 +1085,14 @@ auto TypeGraph::definition(TypeId const id) const -> TypeDefinitionId {
 }
 auto TypeGraph::module(TypeId const id) const -> lispb::ModuleHandle {
     return modules_[index(id)];
+}
+auto TypeGraph::nested_table(ResolvedOccurrenceId const id) const -> lispb::DeclarationHandle {
+    if (!occurrences_.contains_value(id) || occurrences_.physical_flags[id].cv_qualified()) {
+        return {};
+    }
+    auto const declaration{source_declaration(occurrences_.type[id])};
+    return declaration.kind() == lispb::LanguageKeyword::table ? declaration
+                                                               : lispb::DeclarationHandle{};
 }
 auto TypeGraph::source_declaration(TypeId const id) const -> lispb::DeclarationHandle {
     return source_declarations_[index(id)];

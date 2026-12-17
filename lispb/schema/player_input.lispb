@@ -476,25 +476,23 @@
 (schema physical_input_tables
   :header "ioj/app/include/ioj/input/physical/physical_input_tables.h"
   :namespace ioj
-  (struct PhysicalButtonsRows
-    (member keys array @input_key)
-    (member modifiers array @input_modifiers)
-    (member states array @button_edge)
-    (member repeats array bool))
+  (table PhysicalButtonsRows
+    (column keys @input_key)
+    (column modifiers @input_modifiers)
+    (column states @button_edge)
+    (column repeats bool))
 
-  (struct PhysicalPointerButtonsRows
-    (member positions array @input_point)
-    (member keys array @input_key)
-    (member states array @button_edge)
-    (member clicks array @ioj_uint8))
+  (table PhysicalPointerButtonsRows
+    (column positions @input_point)
+    (column keys @input_key)
+    (column states @button_edge)
+    (column clicks @ioj_uint8))
 
-  (struct PhysicalAxesRows (member keys array @input_key) (member positions array float))
+  (table PhysicalAxesRows (column keys @input_key) (column positions float))
 
-  (struct PhysicalMotionsRows
-    (member positions array @input_point)
-    (member deltas array @input_point))
+  (table PhysicalMotionsRows (column positions @input_point) (column deltas @input_point))
 
-  (struct PhysicalWheelsRows (member positions array @input_point) (member steps array float)))
+  (table PhysicalWheelsRows (column positions @input_point) (column steps float)))
 
 (export physical_button_state game_input_actions physical_key flight_mapping flight_bindings
   input_modifiers player_host_actions input_command window_input_events physical_event_kind

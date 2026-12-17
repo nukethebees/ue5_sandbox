@@ -359,7 +359,7 @@ static auto lower_schema_module(CppIR& ir,
                         }
                         case LanguageKeyword::tagged_union:
                             return lower_projected_packed(store.tagged_unions);
-                        case lispb::LanguageKeyword::struct_: {
+                        case lispb::LanguageKeyword::table: {
 
                             return detail::lower_soa_declaration(ctx, value);
                         }

@@ -6,7 +6,6 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
-#include <lispb/schema/resolved_occurrences.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -29,10 +28,7 @@ auto LoweringContext::for_declaration(DeclarationHandle declaration) const -> Lo
 }
 
 auto LoweringContext::nested_declaration(SoaMemberId member) const -> DeclarationHandle {
-    auto const occurrence{semantic.resolved(
-        module, declarations.soa_members.type[declarations.soa_members.index(member)])};
-    auto const& occurrences{semantic.occurrences()};
-    return semantic.source_declaration(occurrences.type[occurrences.index(occurrence)]);
+    return semantic.nested_table(semantic.resolved(module, declarations.soa_members.type[member]));
 }
 auto LoweringContext::text(StringId value) const -> std::string {
     return std::string{declarations.strings().view(value)};

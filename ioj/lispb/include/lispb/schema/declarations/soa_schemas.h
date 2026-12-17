@@ -13,7 +13,7 @@
 namespace lispb {
 
 struct SoaSchemas {
-    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::struct_>;
+    using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::table>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 

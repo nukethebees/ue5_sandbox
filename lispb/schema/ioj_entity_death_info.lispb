@@ -1,19 +1,19 @@
 (schema ioj_entity_death_info
   :header "ioj/simulation/include/ioj/sim/entities/entity_death_info.h"
   :namespace ioj::sim
-  (struct EntityDeathInfo
-    (member reasons array @ioj_death_reason)
-    (member victims array @ioj_unique_id)
-    (member killers array @ioj_unique_id)
-    (member locations array @ioj_vector_3f)))
+  (table EntityDeathInfo
+    (column reasons @ioj_death_reason)
+    (column victims @ioj_unique_id)
+    (column killers @ioj_unique_id)
+    (column locations @ioj_vector_3f)))
 (schema ioj_entity_frame_changes
   :header "ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h"
   :namespace ioj::sim
-  (struct EntityFrameChanges
-    (member kinds array @ioj_frame_change_kind)
-    (member locations array @ioj_vector_3f)
-    (member rotations array @ioj_quaternion_4f)
-    (member teams array @ioj_team)
-    (member ids array @ioj_unique_id)))
+  (table EntityFrameChanges
+    (column kinds @ioj_frame_change_kind)
+    (column locations @ioj_vector_3f)
+    (column rotations @ioj_quaternion_4f)
+    (column teams @ioj_team)
+    (column ids @ioj_unique_id)))
 
 (export ioj_entity_death_info ioj_entity_frame_changes)

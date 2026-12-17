@@ -118,7 +118,7 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
             return name(declarations.integer_scalars);
         case LanguageKeyword::record:
             return name(declarations.records);
-        case LanguageKeyword::struct_:
+        case LanguageKeyword::table:
             return name(declarations.soas);
         case LanguageKeyword::tagged_union:
             return name(declarations.tagged_unions);
@@ -167,7 +167,7 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             return declarations.integer_scalars.cpp_projection[declaration]
                      ? packed_names()
                      : std::vector<StringId>{};
-        case LanguageKeyword::struct_:
+        case LanguageKeyword::table:
             return soa_generated_cpp_names(declarations, declaration);
         default:
             return {};

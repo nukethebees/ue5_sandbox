@@ -62,6 +62,7 @@ class TypeGraph {
     auto cpp_spelling(TypeId id) const -> StringId;
     auto definition(TypeId id) const -> TypeDefinitionId;
     auto module(TypeId id) const -> lispb::ModuleHandle;
+    auto nested_table(ResolvedOccurrenceId id) const -> lispb::DeclarationHandle;
     auto source_declaration(TypeId id) const -> lispb::DeclarationHandle;
     auto types() const {
         return std::views::iota(std::uint32_t{},

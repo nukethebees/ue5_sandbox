@@ -2,8 +2,6 @@
 
 #include "schema_columns.h"
 
-#include <lispb/language_keyword.h>
-
 #include <cassert>
 
 namespace lispb {
@@ -16,7 +14,6 @@ auto SoaMemberSchemas::index(SoaMemberId id) const -> std::uint32_t {
 auto SoaMemberSchemas::append() -> SoaMemberId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     name.push_back({});
-    kind.push_back(LanguageKeyword::array);
     type.push_back({});
     equivalent_member.push_back({});
     equivalent_accessor.push_back(false);
@@ -27,7 +24,6 @@ auto SoaMemberSchemas::append() -> SoaMemberId {
 }
 void SoaMemberSchemas::clear() {
     detail::clear_schema_columns(name,
-                                 kind,
                                  type,
                                  equivalent_member,
                                  equivalent_accessor,

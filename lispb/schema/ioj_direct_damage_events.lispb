@@ -1,9 +1,9 @@
 (schema ioj_direct_damage_events
   :header "ioj/simulation/include/ioj/sim/direct_damage_events.h"
   :namespace ioj::sim
-  (struct DirectDamageEvents
-    (member damaged_entities array @ioj_unique_id)
-    (member damage_amounts array int32)
-    (member instigators array @ioj_unique_id)))
+  (table DirectDamageEvents
+    (column damaged_entities @ioj_unique_id)
+    (column damage_amounts int32)
+    (column instigators @ioj_unique_id)))
 
 (export ioj_direct_damage_events)

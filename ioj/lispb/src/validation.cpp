@@ -1145,7 +1145,8 @@ class Validator {
                                    std::format("SOA '{}' field enum", schema_name));
             }
             if (soas.members[schema].empty()) {
-                throw std::invalid_argument{std::format("SOA '{}' must have members", schema_name)};
+                throw std::invalid_argument{
+                    std::format("Table '{}' must have columns", schema_name)};
             }
             std::vector<std::string> member_names;
             if (soas.equivalent_constructor[schema] && !soas.equivalent_type[schema]) {
@@ -1168,12 +1169,12 @@ class Validator {
                         "SOA equivalent accessor requires a member mapping"};
                 }
                 auto const ctx{
-                    std::format("SOA '{}' member '{}'", schema_name, text(members.name[member]))};
+                    std::format("Table '{}' column '{}'", schema_name, text(members.name[member]))};
                 member_names.push_back(text(members.name[member]));
                 require_identifier(text(members.name[member]),
-                                   std::format("SOA '{}' member name", schema_name));
+                                   std::format("Table '{}' column name", schema_name));
                 reject_generated_name_collision(text(members.name[member]),
-                                                std::format("SOA '{}' member name", schema_name),
+                                                std::format("Table '{}' column name", schema_name),
                                                 true);
                 validate_type(members.type[member], ctx);
                 if (members.relationship[member].has_value()) {
@@ -1184,14 +1185,14 @@ class Validator {
                     declarations_.type_refs.name[members.type[member]] ==
                         *soas.field_mask_name[schema]) {
                     ++mask_storage_member_count;
-                    if (members.kind[member] != lispb::LanguageKeyword::array) {
+                    if (graph_.nested_table(graph_.resolved(module, members.type[member])).value) {
                         throw std::invalid_argument{std::format(
-                            "SOA '{}' field-mask storage must be an array member", schema_name)};
+                            "SOA '{}' field-mask storage must be a leaf column", schema_name)};
                     }
                 }
                 if (!members.mask_dimensions[member].empty() && !members.mask_field[member]) {
                     throw std::invalid_argument{std::format(
-                        "SOA '{}' member '{}' has mask dimensions but is not a mask field",
+                        "Table '{}' column '{}' has mask dimensions but is not a mask field",
                         schema_name,
                         text(members.name[member]))};
                 }
@@ -1199,13 +1200,13 @@ class Validator {
                     ++mask_field_count;
                     if (!soas.field_mask_name[schema].has_value()) {
                         throw std::invalid_argument{std::format(
-                            "SOA '{}' member '{}' is a mask field without a generated field mask",
+                            "Table '{}' column '{}' is a mask field without a generated field mask",
                             schema_name,
                             text(members.name[member]))};
                     }
-                    if (members.kind[member] != lispb::LanguageKeyword::array) {
+                    if (graph_.nested_table(graph_.resolved(module, members.type[member])).value) {
                         throw std::invalid_argument{
-                            std::format("SOA '{}' mask field '{}' must be an array member",
+                            std::format("SOA '{}' mask field '{}' must be a leaf column",
                                         schema_name,
                                         text(members.name[member]))};
                     }
@@ -1241,7 +1242,7 @@ class Validator {
                 throw std::invalid_argument{
                     "SOA equivalent member mappings must cover every column"};
             }
-            require_unique_names(member_names, std::format("SOA '{}' members", schema_name));
+            require_unique_names(member_names, std::format("Table '{}' columns", schema_name));
             validate_export_specifier(soas.export_specifier[schema],
                                       std::format("SOA '{}' export specifier", schema_name));
             for (auto const declaration : declarations_.items(soas.using_declarations[schema])) {
@@ -1267,7 +1268,8 @@ class Validator {
                                 return members.name[member];
                             })};
                             if (found == declared.end() ||
-                                members.kind[*found] != lispb::LanguageKeyword::array) {
+                                graph_.nested_table(graph_.resolved(module, members.type[*found]))
+                                    .value) {
                                 throw std::invalid_argument{std::format(
                                     "{} append column must name a direct array member: {}",
                                     ctx,
@@ -1330,9 +1332,10 @@ class Validator {
                             "Single-allocation leaf would generate reserved identifiers: {}",
                             flattened)};
                     }
-                    auto const accessor{members.kind[member] == lispb::LanguageKeyword::nested
-                                            ? "view_" + text(members.name[member])
-                                            : text(members.name[member])};
+                    auto const child{
+                        graph_.nested_table(graph_.resolved(current_module, members.type[member]))};
+                    auto const accessor{child.value ? "view_" + text(members.name[member])
+                                                    : text(members.name[member])};
                     if (!accessors.insert(accessor).second) {
                         throw std::invalid_argument{
                             std::format("Duplicate compact view accessor: {}", accessor)};
@@ -1343,17 +1346,14 @@ class Validator {
                             std::format("Member collides with compact view API: {}",
                                         text(members.name[member]))};
                     }
-                    if (members.kind[member] != lispb::LanguageKeyword::nested) {
+                    if (!child.value) {
                         if (!flattened_names.insert(flattened).second) {
                             throw std::invalid_argument{std::format(
                                 "Single-allocation flattened leaf name collision: {}", flattened)};
                         }
                         continue;
                     }
-                    auto const occurrence{graph_.resolved(current_module, members.type[member])};
-                    auto const& occurrences{graph_.occurrences()};
-                    auto const child{occurrences.type[occurrences.index(occurrence)]};
-                    self(self, graph_.source_declaration(child), graph_.module(child), flattened);
+                    self(self, child, graph_.declaration_module(child), flattened);
                 }
             };
             visit(visit, root, module, {});
@@ -1580,17 +1580,16 @@ class Validator {
             for (auto const generated_name : generated_cpp_names(declarations_, declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
-                auto const helper{declaration.kind() != LanguageKeyword::struct_ &&
+                auto const helper{declaration.kind() != LanguageKeyword::table &&
                                   relative_name.starts_with("detail::")};
                 auto namespace_collision{packed_helper_namespaces_.contains(qualified_name) &&
-                                         declaration.kind() != LanguageKeyword::struct_};
+                                         declaration.kind() != LanguageKeyword::table};
                 if (helper) {
                     auto const scope{prefix + "detail"};
                     auto const existing_scope{generated_names.find(scope)};
-                    namespace_collision =
-                        namespace_collision ||
-                        (existing_scope != generated_names.end() &&
-                         existing_scope->second.kind() != LanguageKeyword::struct_);
+                    namespace_collision = namespace_collision ||
+                                          (existing_scope != generated_names.end() &&
+                                           existing_scope->second.kind() != LanguageKeyword::table);
                     packed_helper_namespaces_.insert(scope);
                     packed_helper_names_.insert(qualified_name);
                 }
@@ -1598,8 +1597,8 @@ class Validator {
                             inserted]{generated_names.emplace(qualified_name, declaration)};
                 // Preserve ordinary cross-module ambiguity handling while reserving SoA scopes.
                 auto const soa_collision{!inserted &&
-                                         (declaration.kind() == LanguageKeyword::struct_ ||
-                                          existing->second.kind() == LanguageKeyword::struct_)};
+                                         (declaration.kind() == LanguageKeyword::table ||
+                                          existing->second.kind() == LanguageKeyword::table)};
                 auto const helper_collision{
                     !inserted && packed_helper_names_.contains(qualified_name) &&
                     declaration_name(declarations_, existing->second) != name};
@@ -1640,7 +1639,7 @@ class Validator {
                         validate_facade(value, modules.settings[module], manifest.types);
                         break;
                     }
-                    case LanguageKeyword::struct_: {
+                    case LanguageKeyword::table: {
 
                         schemas.push_back(value);
                         break;

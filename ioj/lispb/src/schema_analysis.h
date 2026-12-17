@@ -137,7 +137,7 @@ class SchemaAnalyzer {
                           Declarations& declarations,
                           lispb::FormId form,
                           bool soa_owner = false) -> FunctionSchemaId;
-    auto analyze_member(Sources& sources,
+    auto analyze_column(Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,

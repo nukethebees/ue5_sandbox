@@ -105,7 +105,7 @@ void visit_type_references(Declarations const& store,
             children(store.child_occurrences, store.records.members[declaration], Category::member);
             functions(store.functions, Category::function, store.records.functions[declaration]);
             break;
-        case LanguageKeyword::struct_:
+        case LanguageKeyword::table:
             children(store.soa_members, store.soas.members[declaration], Category::member);
             functions(store.functions, Category::function, store.soas.functions[declaration]);
             optional(role(Category::equivalent_type), store.soas.equivalent_type[declaration]);

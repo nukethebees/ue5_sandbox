@@ -2,16 +2,16 @@
   :header "ioj/simulation/include/ioj/sim/collision/line_traces.h"
   :header-include "ioj/sim/collision/line_traces.h"
   :namespace ioj::sim
-  (struct LineTraces (member starts nested @ioj_vectors_3f) (member ends nested @ioj_vectors_3f)))
+  (table LineTraces (column starts @ioj_vectors_3f) (column ends @ioj_vectors_3f)))
 
 (schema ioj_trace_hits
   :header "ioj/simulation/include/ioj/sim/collision/trace_hits.h"
   :header-include "ioj/sim/collision/trace_hits.h"
   :namespace ioj::sim
-  (struct TraceHits
-    (member locations nested @ioj_vectors_3f)
-    (member entities array @ioj_unique_id)
-    (member static_geometry_indices array @ioj_static_geometry_index)
-    (member hits array @ioj_trace_hit)))
+  (table TraceHits
+    (column locations @ioj_vectors_3f)
+    (column entities @ioj_unique_id)
+    (column static_geometry_indices @ioj_static_geometry_index)
+    (column hits @ioj_trace_hit)))
 
 (export ioj_line_traces ioj_trace_hits)

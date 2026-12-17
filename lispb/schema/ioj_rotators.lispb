@@ -2,10 +2,10 @@
   :header-include "ioj/rotators3f.h"
   :header "ioj/core/include/ioj/rotators3f.h"
   :namespace ioj
-  (struct Rotators3f
+  (table Rotators3f
     :equivalent-type @ioj_rotator_3f
-    (member pitches array float :equivalent-member pitch)
-    (member yaws array float :equivalent-member yaw)
-    (member rolls array float :equivalent-member roll)))
+    (column pitches float :equivalent-member pitch)
+    (column yaws float :equivalent-member yaw)
+    (column rolls float :equivalent-member roll)))
 
 (export ioj_rotators_3f)

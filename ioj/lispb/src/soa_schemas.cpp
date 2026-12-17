@@ -28,7 +28,7 @@ auto SoaSchemas::append() -> DeclarationHandle {
     field_mask_name.push_back({});
     field_enum_name.push_back({});
     const_view_functions.push_back({});
-    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::struct_) << 24) |
+    return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::table) << 24) |
                              (index + 1)};
 }
 void SoaSchemas::clear() {

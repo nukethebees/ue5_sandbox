@@ -442,20 +442,15 @@ auto SchemaAnalyzer::analyze_function(Sources& sources,
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_member(Sources& sources,
+auto SchemaAnalyzer::analyze_column(Sources& sources,
                                     Tokens& tokens,
                                     Forms& forms,
                                     Evaluator& evaluator,
                                     Declarations& declarations,
                                     lispb::FormId const form) -> SoaMemberId {
-    Fields const fields{sources, tokens, forms, form, LanguageKeyword::member, 3};
+    Fields const fields{sources, tokens, forms, form, LanguageKeyword::column, 2};
     fields.validate(
         sources, tokens, forms, is_schema_soa_member_properties, is_schema_member_declarations);
-    auto const kind{forms.keyword(sources,
-                                  tokens,
-                                  fields.positional(forms, 1),
-                                  "SOA member kind",
-                                  is_schema_soa_member_kind)};
     std::vector<SoaMaskDimensionId> mask_dimensions;
     if (auto const dimensions{fields.optional(tokens, forms, P::mask_dimensions)}) {
         if (!forms.is_list(tokens, *dimensions)) {
@@ -485,7 +480,7 @@ auto SchemaAnalyzer::analyze_member(Sources& sources,
     std::optional<SemanticRelationId> relationship;
     for (auto const declaration : fields.declarations()) {
         if (relationship.has_value()) {
-            forms.fail(sources, tokens, declaration, "SOA member may have only one relationship");
+            forms.fail(sources, tokens, declaration, "Table column may have only one relationship");
         }
         relationship = analyze_relation(sources, tokens, forms, declarations, declaration);
     }
@@ -494,10 +489,9 @@ auto SchemaAnalyzer::analyze_member(Sources& sources,
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
     records.name[record_index] =
-        forms.identifier(sources, tokens, fields.positional(forms, 0), "member name");
-    records.kind[record_index] = kind;
+        forms.identifier(sources, tokens, fields.positional(forms, 0), "column name");
     records.type[record_index] =
-        analyze_type_ref(sources, tokens, forms, declarations, fields.positional(forms, 2));
+        analyze_type_ref(sources, tokens, forms, declarations, fields.positional(forms, 1));
     records.equivalent_member[record_index] =
         optional_identifier(sources, tokens, forms, fields, P::equivalent_member);
     records.equivalent_accessor[record_index] =
@@ -515,7 +509,7 @@ auto SchemaAnalyzer::analyze_soa(Sources& sources,
                                  Evaluator& evaluator,
                                  Declarations& declarations,
                                  lispb::FormId const form) -> DeclarationHandle {
-    Fields const fields{sources, tokens, forms, form, LanguageKeyword::struct_, 1};
+    Fields const fields{sources, tokens, forms, form, LanguageKeyword::table, 1};
     fields.validate(sources, tokens, forms, is_schema_soa_properties, is_schema_soa_declarations);
 
     std::vector<SoaMemberId> members;
@@ -524,9 +518,9 @@ auto SchemaAnalyzer::analyze_soa(Sources& sources,
     std::vector<FunctionSchemaId> mutable_view_functions;
     for (auto const declaration : fields.declarations()) {
         auto const head{forms.head_keyword(tokens, declaration)};
-        if (head == LanguageKeyword::member) {
+        if (head == LanguageKeyword::column) {
             members.push_back(
-                analyze_member(sources, tokens, forms, evaluator, declarations, declaration));
+                analyze_column(sources, tokens, forms, evaluator, declarations, declaration));
         } else if (head == LanguageKeyword::function) {
             functions.push_back(analyze_function(
                 sources, tokens, forms, evaluator, declarations, declaration, true));
@@ -1589,7 +1583,7 @@ auto SchemaAnalyzer::analyze_normal_declaration(Sources& sources,
                 return analyze_record(sources, tokens, forms, evaluator, declarations, form, *kind);
             case LanguageKeyword::tagged_union:
                 return analyze_tagged_union(sources, tokens, forms, evaluator, declarations, form);
-            case LanguageKeyword::struct_:
+            case LanguageKeyword::table:
                 return analyze_soa(sources, tokens, forms, evaluator, declarations, form);
             case LanguageKeyword::facade:
                 return analyze_facade(sources, tokens, forms, evaluator, declarations, form);

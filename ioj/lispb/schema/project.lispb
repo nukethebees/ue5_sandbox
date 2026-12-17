@@ -103,14 +103,14 @@
       (integer_scalar "integer-scalar" (schema_declaration schema_schema_module_declarations))
       (record "record" (schema_declaration schema_schema_module_declarations))
       (packed_record "packed-record" (schema_declaration schema_schema_module_declarations))
-      (struct_ "struct" (schema_declaration cpp_record_kind schema_schema_module_declarations))
+      (struct_ "struct" (cpp_record_kind))
+      (table "table" (schema_declaration schema_schema_module_declarations))
       (facade "facade" (schema_declaration schema_schema_module_declarations))
       (tagged_union "tagged-union" (schema_declaration schema_schema_module_declarations))
       (value "value"
         (schema_enumerator_properties schema_enum_declarations schema_integer_code_properties
           schema_enum_array_properties))
-      (array "array" (schema_soa_member_kind))
-      (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
+      (nested "nested" (schema_type_ref_properties))
       (ieee754_binary16 "ieee754-binary16" (schema_float_format))
       (ieee754_binary32 "ieee754-binary32" (schema_float_format))
       (ieee754_binary64 "ieee754-binary64" (schema_float_format))
@@ -268,7 +268,8 @@
       (private_ "private" (cpp_access schema_facade_declarations))
       (type "type" (declaration_form))
       (type_ref "type-ref" ())
-      (member "member" (schema_soa_declarations schema_record_declarations))
+      (member "member" (schema_record_declarations))
+      (column "column" (schema_soa_declarations))
       (view_function "view-function" (schema_soa_declarations))
       (mutable_view_function "mutable-view-function" (schema_soa_declarations))
       (projections "projections"
@@ -303,12 +304,12 @@
 (schema project_tables
   :header "project_tables.h"
   :namespace lispb
-  (struct ProjectModules
-    (member names array @string_id)
-    (member registries array @string_id)
-    (member imports array @handle_range)
-    (member output_paths array @string_id))
-  (struct DocumentationOutputs
-    (member targets array @project_module_id)
-    (member paths array @string_id)
-    (member roots array @handle_range)))
+  (table ProjectModules
+    (column names @string_id)
+    (column registries @string_id)
+    (column imports @handle_range)
+    (column output_paths @string_id))
+  (table DocumentationOutputs
+    (column targets @project_module_id)
+    (column paths @string_id)
+    (column roots @handle_range)))
