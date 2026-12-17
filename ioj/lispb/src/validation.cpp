@@ -571,8 +571,9 @@ class Validator {
         return {};
     }
 
-    auto validate_record(lispb::DeclarationHandle const& record, TypeRegistry const& types)
-        -> DiagnosticId {
+    auto validate_record(lispb::DeclarationHandle const& record,
+                         TypeRegistry const& types,
+                         schema::RecordFields& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& records{declarations_.records};
@@ -596,58 +597,21 @@ class Validator {
                     .add<DiagnosticKind::generated_member_names_conflicts_with_record_name>(
                         {}, record_name);
             }
-            auto const check_name = [&](StringId name) -> DiagnosticId {
-                auto const value{text(name)};
-                if (value == "member_names") {
-                    return diagnostics_
-                        .add<DiagnosticKind::generated_member_names_conflicts_with_member_name>(
-                            {}, value);
-                }
-                return {};
-            };
-            for (auto const id : declarations_.items(records.members[record])) {
-                RETURN_IF_ERROR(check_name(members.name[id]));
-            }
-            for (auto const id : declarations_.items(records.functions[record])) {
-                RETURN_IF_ERROR(check_name(functions.name[id]));
-            }
         }
         if (records.constraint_policy[record]) {
             RETURN_IF_ERROR(require_qualified_identifier(*records.constraint_policy[record],
                                                          "Record constraint policy"));
         }
-        bool has_accessors{};
-        std::vector<std::string> member_names;
-
-        member_names.reserve(records.members[record].size());
         for (auto const member : declarations_.items(records.members[record])) {
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(members.name[member]))};
 
-            member_names.push_back(text(members.name[member]));
-
-            has_accessors |= members.enum_accessor[member].has_value();
             if (records.packed[record] && (members.s7[member].minimum.kind != BoundKind::absent ||
                                            members.s7[member].maximum.kind != BoundKind::absent)) {
                 return diagnostics_
                     .add<DiagnosticKind::packed_member_bounds_belong_to_its_scalar_definition>({},
                                                                                                ctx);
             }
-        }
-        RETURN_IF_ERROR(require_unique_names(member_names, record_context + " members"));
-
-        RETURN_IF_ERROR(validate_record_groups(record));
-
-        if (has_accessors) {
-            for (auto const name : {"get", "set"}) {
-                if (view(records.name[record]) == name ||
-                    std::ranges::contains(member_names, name)) {
-                    return diagnostics_.add<DiagnosticKind::enum_accessor_conflicts_with>(
-                        {}, record_context, name);
-                }
-            }
-        }
-        for (auto const member : declarations_.items(records.members[record])) {
             auto const initializer{members.initializer[member]};
             if (initializer.kind != InitializerKind::absent &&
                 initializer.kind != InitializerKind::type_default) {
@@ -665,8 +629,10 @@ class Validator {
                     {});
             }
         }
+        std::set<StringId> function_names;
         std::set<std::string> signatures;
         for (auto const function : declarations_.items(records.functions[record])) {
+            function_names.insert(functions.name[function]);
             auto const function_name{text(functions.name[function])};
             auto const ctx{std::format("{} function '{}'", record_context, function_name)};
             if (function_name != "operator[]" && function_name != "operator+" &&
@@ -675,7 +641,7 @@ class Validator {
                 RETURN_IF_ERROR(require_identifier(function_name, ctx));
             }
             if (function_name == text(records.name[record]) ||
-                std::ranges::find(member_names, function_name) != member_names.end()) {
+                fields.direct.contains(functions.name[function])) {
                 return diagnostics_.add<DiagnosticKind::collides_with_a_member_or_owning_type>({},
                                                                                                ctx);
             }
@@ -693,7 +659,24 @@ class Validator {
                     {}, ctx);
             }
         }
-        return {};
+        auto const used = [&](std::string_view name) {
+            auto const id{strings_.find(name)};
+            return fields.direct.contains(id) || function_names.contains(id);
+        };
+        if (records.generate_member_names[record] && used("member_names")) {
+            return diagnostics_
+                .add<DiagnosticKind::generated_member_names_conflicts_with_member_name>(
+                    {}, "member_names");
+        }
+        if (!fields.accessors.empty()) {
+            for (auto name : {"get", "set"}) {
+                if (view(records.name[record]) == name || used(name)) {
+                    return diagnostics_.add<DiagnosticKind::enum_accessor_conflicts_with>(
+                        {}, record_context, name);
+                }
+            }
+        }
+        return validate_record_groups(record);
     }
 
     auto validate_tagged_union(DeclarationHandle const owner) -> DiagnosticId {
@@ -1130,7 +1113,8 @@ class Validator {
 
     auto validate_normal_module(lispb::ModuleHandle const& module,
 
-                                std::map<std::string, DeclarationHandle>& generated_names)
+                                std::map<std::string, DeclarationHandle>& generated_names,
+                                std::map<DeclarationHandle, schema::RecordFields>& fields)
         -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -1187,7 +1171,7 @@ class Validator {
                         break;
                     case LanguageKeyword::record: {
 
-                        RETURN_IF_ERROR(validate_record(value, manifest_.types));
+                        RETURN_IF_ERROR(validate_record(value, manifest_.types, fields.at(value)));
 
                         break;
                     }
@@ -1224,7 +1208,7 @@ class Validator {
         return {};
     }
 
-    auto run() -> DiagnosticId {
+    auto run(std::map<DeclarationHandle, schema::RecordFields>& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& settings{declarations_.module_settings_store};
@@ -1272,7 +1256,7 @@ class Validator {
 
             switch (module.kind()) {
                 case LanguageKeyword::schema_module:
-                    RETURN_IF_ERROR(validate_normal_module(module, generated_names));
+                    RETURN_IF_ERROR(validate_normal_module(module, generated_names, fields));
                     break;
                 case LanguageKeyword::settings_module:
                     RETURN_IF_ERROR(validate_settings_module(module, manifest_.types));
@@ -1298,10 +1282,12 @@ class Validator {
 
 auto validate_manifest(Diagnostics& diagnostics,
                        Manifest const& manifest,
-                       lispb::schema::TypeGraph const& graph) -> ErrorOr<schema::SoaBodies> {
+                       lispb::schema::TypeGraph const& graph,
+                       std::map<DeclarationHandle, schema::RecordFields>& fields)
+    -> ErrorOr<schema::SoaBodies> {
     using Result = ErrorOr<schema::SoaBodies>;
     Validator validator{diagnostics, manifest, graph};
-    RETURN_IF_ERROR(validator.run());
+    RETURN_IF_ERROR(validator.run(fields));
     return ok<Result>(std::move(validator.bodies));
 }
 

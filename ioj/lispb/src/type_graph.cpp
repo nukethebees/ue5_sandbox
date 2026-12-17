@@ -162,8 +162,9 @@ class TypeGraphBuilder {
 
         RETURN_IF_ERROR(check_cycles(Edges::tables));
 
-        ASSIGN_OR_RETURN(graph_.bodies_,
-                         lispb::detail::validate_manifest(diagnostics_, manifest_, graph_));
+        ASSIGN_OR_RETURN(
+            graph_.bodies_,
+            lispb::detail::validate_manifest(diagnostics_, manifest_, graph_, fields_));
 
         RETURN_IF_ERROR(resolve_definitions(false));
 

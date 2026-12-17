@@ -39,6 +39,10 @@ auto record_fields(Diagnostics& diagnostics,
     };
     std::map<TypeId, std::set<std::string>> keys;
     for (auto const member : store.items(records.members[record])) {
+        if (!result.direct.insert(children.name[member]).second) {
+            return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
+                {}, record_name, graph.strings().view(children.name[member])));
+        }
         if (auto const key{children.enum_accessor[member]}) {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,

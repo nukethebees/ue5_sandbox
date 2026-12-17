@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,7 @@ struct Accessor {
     std::uint8_t known;
 };
 struct RecordFields {
+    std::set<StringId> direct;
     std::vector<RecordFieldPath> ordered;
     std::map<StringId, std::size_t> by_name;
     std::map<TypeId, std::vector<Accessor>> accessors;
