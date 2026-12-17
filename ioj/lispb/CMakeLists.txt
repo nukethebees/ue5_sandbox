@@ -3,6 +3,7 @@ ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 add_library(lispb STATIC)
 target_sources(lispb
   PRIVATE
+    ../core/src/require.cpp
     src/strings.cpp
     src/ast/cpp_declaration_id.cpp
     src/ast/cpp_files.cpp
