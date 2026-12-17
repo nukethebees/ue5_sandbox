@@ -2,52 +2,17 @@
 #include "test_utilities.h"
 #include <ioj/expected.h>
 
-#include <lispb/cpp/cpp_files.h>
-#include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/indices.h>
-#include <lispb/cpp/modules.h>
+#include <lispb/diagnostics.h>
 #include <lispb/generated_file.h>
-#include <lispb/generator.h>
-#include <lispb/indices.h>
-#include <lispb/language_keyword.h>
-#include <lispb/project.h>
-#include <lispb/schema/bit_width.h>
-#include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declaration_handle.h>
-#include <lispb/schema/declarations/enum_schemas.h>
-#include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/facade_schemas.h>
-#include <lispb/schema/declarations/function_schemas.h>
-#include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/output_groups.h>
-#include <lispb/schema/declarations/packed_named_code_schemas.h>
-#include <lispb/schema/declarations/parameter_schemas.h>
-#include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/schema_version.h>
-#include <lispb/schema/declarations/semantic_relation_schemas.h>
-#include <lispb/schema/declarations/setting_category_schemas.h>
-#include <lispb/schema/declarations/setting_control_schemas.h>
-#include <lispb/schema/declarations/setting_schemas.h>
-#include <lispb/schema/declarations/settings_module_schemas.h>
-#include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
-#include <lispb/schema/declarations/soa_member_schemas.h>
-#include <lispb/schema/declarations/soa_schemas.h>
-#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_signedness.h>
+#include <lispb/schema/type_graph.h>
+#include <lispb/signed_magnitude.h>
 
 #include <gtest/gtest.h>
 
-#include <cassert>
 #include <cstdint>
-#include <filesystem>
 #include <format>
-#include <map>
 #include <optional>
-#include <source_location>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -62,48 +27,26 @@
 namespace lispb::cpp {
 namespace {
 
-template <typename Id>
-auto first_item(Declarations& declarations, SchemaRange<Id> const range) -> Id {
-    auto const items{declarations.items(range)};
-    assert(!items.empty());
-    return items.front();
+void expect_rejected(std::string_view source) {
+    SCOPED_TRACE(source);
+    TestContext ctx;
+    auto const graph{analyze_source(ctx, source)};
+    EXPECT_FALSE(graph && lower_graph(ctx, *graph));
 }
 
-template <typename T>
-auto manifest_with(TestContext& ctx, T module) -> Manifest {
-    return lispb::Manifest{manifest_schema_version, ctx.declarations, {std::move(module)}};
-}
-
-template <typename Module>
-void expect_invalid_module(TestContext& ctx,
-                           Module const module,
-                           std::string_view const diagnostic = {},
-                           std::source_location const location = std::source_location::current()) {
-    ::testing::ScopedTrace const trace{
-        location.file_name(), static_cast<int>(location.line()), "invalid module"};
-    auto const failure_result{lower_test_manifest(ctx, manifest_with(ctx, module))};
-    ASSERT_FALSE(failure_result);
-    auto const id{failure_result.error().get()};
-    ASSERT_LE(id.value, ctx.diagnostics.size());
-    EXPECT_NE(ctx.diagnostics.kind(id), DiagnosticKind::success);
-    if (!diagnostic.empty()) {
-        auto const message{ctx.diagnostics.message(id)};
-        EXPECT_TRUE(message.contains(diagnostic)) << message;
-    }
-}
-
-auto valid_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_ok(ctx, R"(
-(export-cpp (header "Soa.h" :source "Soa.cpp" FData))
-(table FData (column values @I32))
-)")
-        .modules.front();
+void expect_invalid_export(std::string_view source) {
+    SCOPED_TRACE(source);
+    TestContext ctx;
+    auto const graph{analyze_ok(ctx, source)};
+    auto const result{check_export(ctx, graph)};
+    ASSERT_FALSE(result);
+    EXPECT_NE(ctx.diagnostics.kind(result.error()), DiagnosticKind::success);
 }
 
 TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
     for (auto width : {0, 65, 257}) {
         TestContext ctx;
-        auto const parsed{parse_test_manifest(
+        auto const parsed{analyze_source(
             ctx,
             std::format(
                 R"((enum Choice :bit-width {} (value First)) (export-cpp (header "Widths.h" Choice)))",
@@ -113,13 +56,10 @@ TEST(Validation, RejectsInvalidWidthsBeforeNarrowing) {
     }
     for (auto width : {1, 64}) {
         TestContext ctx;
-        auto const manifest{parse_ok(
+        auto const graph{analyze_ok(
             ctx, std::format(R"((integer-scalar Index :signed false :bit-width {}))", width))};
-        auto const& store{ctx.declarations};
-        auto const graph{resolve_ok(ctx, manifest)};
-        auto const scalar{find_test_type(ctx.strings, graph, "Index")->declaration()};
-        EXPECT_EQ(store.integer_domains.bit_width[store.integer_scalars.domain[scalar]].get(),
-                  width);
+        auto const scalar{find_test_type(ctx.strings, graph, "Index").value()};
+        EXPECT_EQ(graph.integer_scalars.bit_width[scalar].get(), width);
     }
 }
 
@@ -128,12 +68,12 @@ TEST(Validation, RejectsOutOfRangeCppLiteralsBeforeLowering) {
          {"(member number @Double :default -9223372036854775809)",
           "(function run @Void (parameter number @Double :default -9223372036854775809))"}) {
         TestContext ctx;
-        auto const manifest{parse_ok(
+        auto const graph{analyze_ok(
             ctx,
             std::format(R"((record Sample {}) (export-cpp (header "Values.h" Sample)))", member))};
-        auto const graph{resolve_test_graph(ctx, manifest)};
-        ASSERT_FALSE(graph);
-        EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
+        auto const output{check_export(ctx, graph)};
+        ASSERT_FALSE(output);
+        EXPECT_EQ(ctx.diagnostics.kind(output.error()),
                   DiagnosticKind::cpp_initializer_is_below_int64_min);
     }
 }
@@ -144,11 +84,11 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
         auto const source{std::format("(export-cpp (header \"Test.h\" :source \"Test.cpp\" State)) "
                                       "(enum State :helpers (to-string) {})",
                                       values)};
-        auto parsed{parse_test_manifest(ctx, source)};
+        auto parsed{analyze_source(ctx, source)};
         if (!parsed) {
             return ioj::err<ErrorOr<std::vector<GeneratedFile>>>(parsed.error());
         }
-        return render_test_manifest(ctx, *parsed);
+        return render_graph(ctx, *parsed);
     };
     EXPECT_TRUE(render("(value First :value -1) (value Second :value 2)"));
     EXPECT_TRUE(render("(value First :value 3) (value Second :value 7)"));
@@ -161,142 +101,67 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
 }
 
 TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& functions_schemas{declarations.functions};
-    auto& output_groups{declarations.output_groups};
-    auto& records{declarations.records};
-    auto& soas{declarations.soas};
-    auto& strings{ctx.strings};
-    auto make_function = [&] {
-        auto const function{functions_schemas.append()};
-        functions_schemas.name[function] = strings.intern("read");
-        functions_schemas.return_type[function] = make_test_type_ref(ctx, "NativeInt");
-        functions_schemas.body_lines[function] =
-            declarations.range<lispb::StringId>({strings.intern("return 7;")});
-        functions_schemas.is_const[function] = true;
-        functions_schemas.is_constexpr[function] = true;
-        functions_schemas.is_nodiscard[function] = true;
-        return function;
-    };
-    auto check = [&](lispb::FunctionSchemaId const& function, std::string_view const diagnostic) {
-        for (int receiver{}; receiver < 4; ++receiver) {
-            SCOPED_TRACE(receiver);
-            SCOPED_TRACE(diagnostic);
-            auto module{
-                receiver == 0
-                    ? parse_ok(ctx, R"((record Record) (export-cpp (header "Record.h" Record)))")
-                          .modules.front()
-                    : valid_soa_module(ctx)};
-            if (receiver == 0) {
-                auto const record{first_item(declarations, output_groups.declarations[module])};
-                records.functions[record] = declarations.range<lispb::FunctionSchemaId>({function});
-            } else {
-                {
-                    auto const soa{first_item(declarations, output_groups.declarations[module])};
-
-                    auto& functions{receiver == 1   ? soas.functions[soa]
-                                    : receiver == 2 ? soas.const_view_functions[soa]
-                                                    : soas.mutable_view_functions[soa]};
-                    functions = declarations.range<FunctionSchemaId>({function});
+    auto const check =
+        [](std::string_view result, std::string_view options, std::string_view error = {}) {
+            for (std::string_view receiver :
+                 {"record", "function", "view-function", "mutable-view-function"}) {
+                auto const record{receiver == "record"};
+                auto const source{std::format(R"(
+({} Owner {} ({} read {} :const true :nodiscard true {}))
+(export-cpp (header "Test.h" :source "Test.cpp" Owner)))",
+                                              record ? "record" : "table",
+                                              record ? "" : "(column values @I32)",
+                                              record ? "function" : receiver,
+                                              result,
+                                              options)};
+                SCOPED_TRACE(source);
+                TestContext ctx;
+                auto const graph{analyze_ok(ctx, source)};
+                auto const output{check_export(ctx, graph)};
+                if (error.empty()) {
+                    EXPECT_TRUE(output);
+                } else {
+                    ASSERT_FALSE(output);
+                    auto const message{ctx.diagnostics.message(output.error())};
+                    EXPECT_TRUE(message.contains(error)) << message;
                 }
             }
-            auto const manifest{manifest_with(ctx, module)};
-            if (diagnostic.empty()) {
-                EXPECT_TRUE(resolve_test_graph(ctx, manifest));
-            } else {
-                auto const failure_result{resolve_test_graph(ctx, manifest)};
-                ASSERT_FALSE(failure_result);
-                auto const message{ctx.diagnostics.message(failure_result.error())};
-                EXPECT_TRUE(message.contains(diagnostic)) << message;
-            }
-        }
-    };
-    check(make_function(), "");
-    auto function{make_function()};
-    functions_schemas.body_lines[function] = {};
-    check(function, "constexpr function requires a generated header body");
-    function = make_function();
-    functions_schemas.definition_in_source[function] = true;
-    check(function, "constexpr function requires a generated header body");
-    function = make_function();
-    functions_schemas.return_type[function] = make_test_type_ref(ctx, "Void");
-    functions_schemas.body_lines[function] =
-        declarations.range<lispb::StringId>({strings.intern("return;")});
-    check(function, "nodiscard function must not return void");
-    functions_schemas.return_type[function] = make_test_type_ref(ctx, "Auto");
-    functions_schemas.trailing_return_type[function] = make_test_type_ref(ctx, "Void");
-    check(function, "nodiscard function must not return void");
-    function = make_function();
-    functions_schemas.is_static[function] = true;
-    check(function, "must not be both static and const");
-    function = make_function();
-    functions_schemas.is_constexpr[function] = false;
-    functions_schemas.is_inline[function] = true;
-    functions_schemas.definition_in_source[function] = true;
-    check(function, "must not be both inline and defined in the source");
-    functions_schemas.is_inline[function] = false;
-    functions_schemas.template_parameters[function] = strings.intern("typename T");
-    check(function, "function templates must be defined in the header");
+        };
 
-    function = make_function();
-    functions_schemas.return_type[function] =
-        make_test_type_ref(ctx, "Void", LanguageKeyword::pointer);
-    functions_schemas.body_lines[function] =
-        declarations.range<lispb::StringId>({strings.intern("return nullptr;")});
-    check(function, "");
-    functions_schemas.return_type[function] = make_test_type_ref(ctx, "Auto");
-    functions_schemas.trailing_return_type[function] =
-        make_test_type_ref(ctx, "Void", LanguageKeyword::pointer);
-    check(function, "");
-    functions_schemas.is_constexpr[function] = false;
-    functions_schemas.body_lines[function] = {};
-    check(function, "");
-}
-
-auto valid_mask_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_ok(ctx, R"(
-(export-cpp (header "Soa.h" :source "Soa.cpp" FData))
-  (table FData :field-mask-name FFieldMask :field-enum-name EField
-    (column masks @FFieldMask)
-    (column values @I32 :mask-field true))
-)")
-        .modules.front();
-}
-
-auto valid_facade_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_ok(ctx, R"(
-(export-cpp (header "Facade.h" FFacade))
-  (facade FFacade @FTarget target
-    (method reset @Void))
-)")
-        .modules.front();
-}
-
-auto valid_enum_module(TestContext& ctx) -> ModuleHandle {
-    return parse_ok(ctx, R"(
-      (enum EMode (value Value))
-      (export-cpp (header "Enums.h" :source "Enums.cpp" EMode))
-    )")
-        .modules.front();
-}
-
-auto enum_module_with_helpers(TestContext& ctx) -> ModuleHandle {
-    return parse_ok(ctx, R"(
-      (enum NativeMode (value Idle :value 0 :serialized-name "idle"))
-      (export-cpp (header "NativeEnums.h" (namespace project NativeMode)))
-    )")
-        .modules.front();
+    check("@NativeInt", R"(:constexpr true :body ("return 7;"))");
+    check("@NativeInt", ":constexpr true", "constexpr function requires a generated header body");
+    check("@NativeInt",
+          R"(:constexpr true :definition-in-source true :body ("return 7;"))",
+          "constexpr function requires a generated header body");
+    check(
+        "@Void", R"(:constexpr true :body ("return;"))", "nodiscard function must not return void");
+    check("@Auto",
+          R"(:trailing-return-type @Void :constexpr true :body ("return;"))",
+          "nodiscard function must not return void");
+    check("@NativeInt",
+          R"(:static true :constexpr true :body ("return 7;"))",
+          "must not be both static and const");
+    check("@NativeInt",
+          R"(:inline true :definition-in-source true :body ("return 7;"))",
+          "must not be both inline and defined in the source");
+    check("@NativeInt",
+          R"(:template-parameters "typename T" :definition-in-source true :body ("return 7;"))",
+          "function templates must be defined in the header");
+    check("(type-ref @Void :form pointer)", R"(:constexpr true :body ("return nullptr;"))");
+    check(
+        "@Auto",
+        R"(:trailing-return-type (type-ref @Void :form pointer) :constexpr true :body ("return nullptr;"))");
+    check("@Auto", ":trailing-return-type (type-ref @Void :form pointer)");
 }
 
 void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
     TestContext ctx;
-    auto parsed{parse_test_manifest(ctx, declaration)};
+    auto parsed{analyze_source(ctx, declaration)};
     if (!parsed) {
         EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), kind) << declaration;
         return;
     }
-    auto graph{resolve_test_graph(ctx, *parsed)};
+    auto graph{check_export(ctx, *parsed)};
     ASSERT_FALSE(graph) << declaration;
     EXPECT_EQ(ctx.diagnostics.kind(graph.error()), kind) << declaration;
 }
@@ -324,38 +189,25 @@ struct EnumDomainCase {
 using EnumDomainValidation = testing::TestWithParam<EnumDomainCase>;
 
 TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& modules{declarations.output_groups};
-    auto& enums{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
     auto const& test_case{GetParam()};
-    auto const module{valid_enum_module(ctx)};
-    {
-        auto const enumeration{first_item(declarations, modules.declarations[module])};
-
-        enums.bit_width[enumeration] =
-            test_case.bit_width.transform([](auto width) { return BitWidth::make(width); });
-        enums.signedness[enumeration] = test_case.signedness;
-        if (!test_case.values.empty()) {
-            std::vector<EnumeratorId> values;
-            for (auto const& [name, initializer] : test_case.values) {
-                auto const value{enumerators.append()};
-                enumerators.name[value] = strings.intern(name);
-                enumerators.initializer[value] = initializer;
-                values.push_back(value);
-            }
-            enums.values[enumeration] = declarations.range(values);
-        }
+    std::string source{"(enum EMode"};
+    if (test_case.bit_width) {
+        source += std::format(" :bit-width {}", *test_case.bit_width);
     }
+    if (test_case.signedness != EnumSignedness::unspecified) {
+        source += std::format(" :signed {}", test_case.signedness == EnumSignedness::signed_);
+    }
+    for (auto const& [name, initializer] : test_case.values) {
+        source += std::format(" (value {} :value {})", name, to_string(initializer));
+    }
+    source += R"() (export-cpp (header "Enums.h" :source "Enums.cpp" EMode)))";
 
     if (test_case.expected_type.empty()) {
-        expect_invalid_module(ctx, module);
+        expect_rejected(source);
         return;
     }
-
-    auto const files{render_ok(ctx, manifest_with(ctx, module))};
+    TestContext ctx;
+    auto const files{render_ok(ctx, analyze_ok(ctx, source))};
     ASSERT_FALSE(files.empty());
     EXPECT_TRUE(files.front().content.contains(
         std::format("using EModeUnderlying = {};", test_case.expected_type)));
@@ -429,8 +281,8 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
           Case{":bit-width 4 (code A :value 0) (code A :value 1)", K::has_duplicate_code},
           Case{":bit-width 4 (code A :value 0) (code B :value 0)", K::has_duplicate_code_value}}) {
         TestContext ctx;
-        auto parsed{parse_test_manifest(
-            ctx, std::format("(integer-scalar Index :signed false {})", test.body))};
+        auto parsed{
+            analyze_source(ctx, std::format("(integer-scalar Index :signed false {})", test.body))};
         ASSERT_FALSE(parsed) << test.body;
         EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), test.kind) << test.body;
     }
@@ -438,7 +290,7 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
 
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     TestContext ctx;
-    EXPECT_TRUE(resolve_test_graph(ctx, parse_ok(ctx, R"(
+    EXPECT_TRUE(check_export(ctx, analyze_ok(ctx, R"(
         (integer-scalar Index :bit-width 24)
         (integer-scalar Delta :bit-width 16 :signed true)
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100)
@@ -465,25 +317,24 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
                 R"((record Target (member value @U32)) {} (export-cpp (header "Values.h" Target User)))",
                 std::vformat(owner, std::make_format_args(relation)))};
             SCOPED_TRACE(source);
-            auto manifest{parse_test_manifest(ctx, source)};
+            auto graph{analyze_source(ctx, source)};
             if (test.expected == K::success) {
-                ASSERT_TRUE(manifest);
-                EXPECT_TRUE(lower_test_manifest(ctx, *manifest));
+                ASSERT_TRUE(graph);
+                EXPECT_TRUE(lower_graph(ctx, *graph));
             } else {
-                ASSERT_FALSE(manifest);
-                EXPECT_EQ(ctx.diagnostics.kind(manifest.error()), test.expected);
+                ASSERT_FALSE(graph);
+                EXPECT_EQ(ctx.diagnostics.kind(graph.error()), test.expected);
             }
         }
     }
     for (auto relation :
          {"index_into @Target", "count_of @Target", "offset_into @Target :unit bytes"}) {
         TestContext ctx;
-        auto manifest{
-            parse_ok(ctx,
-                     std::format("(integer-scalar Target :bit-width 8) "
-                                 "(integer-scalar User :signed true :bit-width 8 (relation {}))",
-                                 relation))};
-        auto graph{resolve_test_graph(ctx, manifest)};
+        auto graph{analyze_source(
+            ctx,
+            std::format("(integer-scalar Target :bit-width 8) "
+                        "(integer-scalar User :signed true :bit-width 8 (relation {}))",
+                        relation))};
         ASSERT_FALSE(graph);
         EXPECT_EQ(ctx.diagnostics.kind(graph.error()),
                   K::relationship_s_requires_an_unsigned_integer_scalar);
@@ -492,16 +343,13 @@ TEST(Validation, ValidatesRelationshipUnitsAndSignedness) {
 
 TEST(Validation, ValidatesEnumModuleConfiguration) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& module_settings_store{declarations.module_settings_store};
-    auto& strings{ctx.strings};
-    auto module{valid_enum_module(ctx)};
-    auto settings_row{output_groups.settings[module]};
-    module_settings_store.namespace_name[settings_row] = strings.intern("project");
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-    module_settings_store.namespace_name[settings_row] = strings.intern("project::");
-    expect_invalid_module(ctx, module);
+    auto const graph{analyze_ok(ctx, R"(
+(enum EMode (value Value))
+(export-cpp (header "Enums.h" :source "Enums.cpp" (namespace project EMode))))")};
+    EXPECT_TRUE(lower_graph(ctx, graph));
+    expect_invalid_export(R"(
+(enum EMode (value Value))
+(export-cpp (header "Enums.h" :source "Enums.cpp" (namespace project:: EMode))))");
 }
 
 TEST(Validation, RejectsInvalidEnumHelpers) {
@@ -522,8 +370,8 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
             (enum Mode :helpers (try-parse-serialized)
               (value Idle :serialized-name "idle") {}))",
                                       value)};
-        auto const parsed{parse_test_manifest(ctx, source)};
-        EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
+        auto const parsed{analyze_source(ctx, source)};
+        EXPECT_FALSE(parsed && render_graph(ctx, *parsed));
     }
 }
 
@@ -534,200 +382,54 @@ TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
             (enum Key (value Idle))
             (enum-array Values :index {} :value @NativeInt))",
                                       index)};
-        auto const manifest{parse_ok(ctx, source)};
-        EXPECT_FALSE(lower_test_manifest(ctx, manifest)) << index;
+        expect_rejected(source);
     }
 }
 
 TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& enums{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
-    auto module{valid_enum_module(ctx)};
-    enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-    enumerators.initializer[first_item(
-        declarations, enums.values[first_item(declarations, output_groups.declarations[module])])] =
-        0;
-
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    for (auto const code : {2, 0, -1}) {
-        SCOPED_TRACE(code);
-        module = valid_enum_module(ctx);
-        enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-        enums.values[first_item(declarations, output_groups.declarations[module])] =
-            declarations.range<lispb::EnumeratorId>(
-                {append_test_row(enumerators,
-                                 [&](auto const new_enumerators) {
-                                     enumerators.name[new_enumerators] = strings.intern("First");
-                                     enumerators.initializer[new_enumerators] = 0;
-                                 }),
-                 append_test_row(enumerators, [&](auto const new_enumerators) {
-                     enumerators.name[new_enumerators] = strings.intern("Second");
-                     enumerators.initializer[new_enumerators] = code;
-                 })});
-
-        expect_invalid_module(ctx, module);
+    for (auto const values :
+         {"(value First :value 0)", "(value First :value 0x0) (value Second :value 1)"}) {
+        TestContext ctx;
+        auto const graph{analyze_ok(ctx,
+                                    std::format(R"(
+(enum EMode :enum-array true {})
+(export-cpp (header "Enums.h" EMode)))",
+                                                values))};
+        EXPECT_TRUE(lower_graph(ctx, graph));
     }
 
-    module = enum_module_with_helpers(ctx);
-    enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-    enums.values[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::EnumeratorId>(
-            {append_test_row(enumerators,
-                             [&](auto const new_enumerators) {
-                                 enumerators.name[new_enumerators] = strings.intern("First");
-                                 enumerators.initializer[new_enumerators] = 0x0;
-                             }),
-             append_test_row(enumerators, [&](auto const new_enumerators) {
-                 enumerators.name[new_enumerators] = strings.intern("Second");
-                 enumerators.initializer[new_enumerators] = 1;
-             })});
-
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-
-    module = valid_enum_module(ctx);
-    enums.count[first_item(declarations, output_groups.declarations[module])] =
-        strings.intern("Value");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-    enums.count[first_item(declarations, output_groups.declarations[module])] =
-        strings.intern("Missing");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-    {
-        auto const row_0{first_item(declarations, output_groups.declarations[module])};
-
-        enums.values[row_0] = [&] {
-            auto const original_items{declarations.items(enums.values[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("COUNT");
-                enumerators.initializer[new_enumerators] = std::nullopt;
-                enumerators.display_name[new_enumerators] = std::nullopt;
-            }));
-            return declarations.range(rows);
-        }();
+    for (auto const options :
+         {":enum-array true (value First :value 0) (value Second :value 2)",
+          ":enum-array true (value First :value 0) (value Second :value 0)",
+          ":enum-array true (value First :value 0) (value Second :value -1)",
+          ":count Value (value Value)",
+          ":enum-array true :count Missing (value Value)",
+          ":enum-array true :count COUNT (value Value) (value COUNT) (value After)",
+          ":enum-array true :count COUNT (value Value) (value COUNT)",
+          ":enum-array true :count COUNT (value COUNT)"}) {
+        expect_rejected(
+            std::format(R"((enum EMode {}) (export-cpp (header "Enums.h" EMode)))", options));
     }
-    {
-        auto const row_0{first_item(declarations, output_groups.declarations[module])};
-
-        enums.values[row_0] = [&] {
-            auto const original_items{declarations.items(enums.values[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("After");
-            }));
-            return declarations.range(rows);
-        }();
-    }
-    enums.count[first_item(declarations, output_groups.declarations[module])] =
-        strings.intern("COUNT");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-    {
-        auto const row_0{first_item(declarations, output_groups.declarations[module])};
-
-        enums.values[row_0] = [&] {
-            auto const original_items{declarations.items(enums.values[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("COUNT");
-            }));
-            return declarations.range(rows);
-        }();
-    }
-    enums.count[first_item(declarations, output_groups.declarations[module])] =
-        strings.intern("COUNT");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enums.enum_array[first_item(declarations, output_groups.declarations[module])] = true;
-
-    enums.values[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::EnumeratorId>(
-            {append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("COUNT");
-                enumerators.initializer[new_enumerators] = std::nullopt;
-                enumerators.display_name[new_enumerators] = std::nullopt;
-            })});
-
-    enums.count[first_item(declarations, output_groups.declarations[module])] =
-        strings.intern("COUNT");
-
-    expect_invalid_module(ctx, module);
 }
 
 TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& enums{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
-    auto module{enum_module_with_helpers(ctx)};
-    {
-        auto const row_0{first_item(declarations, output_groups.declarations[module])};
-
-        enums.values[row_0] = [&] {
-            auto const original_items{declarations.items(enums.values[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("Active");
-            }));
-            return declarations.range(rows);
-        }();
-    }
-
-    enums.bit_width[first_item(declarations, output_groups.declarations[module])] =
-        BitWidth::make(12);
-
-    enums.signedness[first_item(declarations, output_groups.declarations[module])] =
-        EnumSignedness::unsigned_;
-
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
-    enumerators.initializer[first_item(
-        declarations, enums.values[first_item(declarations, output_groups.declarations[module])])] =
-        std::numeric_limits<std::uint64_t>::max();
-
-    auto const enumeration{first_item(declarations, output_groups.declarations[module])};
-    enumerators.initializer[declarations.items(enums.values[enumeration]).back()].reset();
-    enums.bit_width[first_item(declarations, output_groups.declarations[module])].reset();
-
-    enums.signedness[first_item(declarations, output_groups.declarations[module])] =
-        EnumSignedness::unspecified;
-
-    EXPECT_FALSE(lower_test_manifest(ctx, manifest_with(ctx, module)));
+    auto const graph{analyze_ok(ctx, R"(
+(enum NativeMode :bit-width 12 :signed false (value Idle :value 0) (value Active))
+(export-cpp (header "NativeEnums.h" (namespace project NativeMode))))")};
+    EXPECT_TRUE(lower_graph(ctx, graph));
+    expect_rejected(R"(
+(enum NativeMode (value Idle :value 18446744073709551615) (value Active))
+(export-cpp (header "NativeEnums.h" (namespace project NativeMode))))");
 }
 
 TEST(Validation, RejectsEmptyNamespace) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& settings{declarations.module_settings_store};
-    auto const module{valid_soa_module(ctx)};
-    auto const row{declarations.output_groups.settings[module]};
-    settings.namespace_name[row] = ctx.strings.intern("");
-
-    expect_invalid_module(ctx, module);
+    auto graph{analyze_ok(
+        ctx, R"((table FData (column values @I32)) (export-cpp (header "Soa.h" FData)))")};
+    auto const row{graph.module_settings(graph.modules.front())};
+    graph.module_settings_store.namespace_name[row] = ctx.strings.intern("");
+    EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 TEST(Validation, RejectsInvalidExports) {
@@ -738,76 +440,35 @@ TEST(Validation, RejectsInvalidExports) {
           R"((record Value) (export-cpp (header "A.h" Value) (header "B.h" Value)))",
           R"((integer-scalar Value :bit-width 16) (export-cpp (map Value "std::uint8_t")))"}) {
         TestContext ctx;
-        auto parsed{parse_test_manifest(ctx, source)};
-        EXPECT_FALSE(parsed && lower_test_manifest(ctx, *parsed)) << source;
+        auto parsed{analyze_source(ctx, source)};
+        EXPECT_FALSE(parsed && lower_graph(ctx, *parsed)) << source;
     }
 }
 
 TEST(Validation, RejectsDuplicateSoaMembers) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& soas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto& strings{ctx.strings};
-    auto module{valid_soa_module(ctx)};
-    {
-        auto const row_0{first_item(declarations, output_groups.declarations[module])};
-
-        soas.members[row_0] = [&] {
-            auto const original_items{declarations.items(soas.members[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(soa_members, [&](auto const new_soa_members) {
-                soa_members.name[new_soa_members] = strings.intern("values");
-                soa_members.type[new_soa_members] = make_test_type_ref(ctx, "Real");
-            }));
-            return declarations.range(rows);
-        }();
-    }
-
-    expect_invalid_module(ctx, module);
+    expect_invalid_export(R"((table FData (column values @I32) (column values @Real))
+(export-cpp (header "Soa.h" FData)))");
 }
 
 TEST(Validation, RejectsIncompleteSoaFieldMaskDeclarations) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& soas{declarations.soas};
-    auto module{valid_mask_soa_module(ctx)};
-    soas.field_enum_name[first_item(declarations, output_groups.declarations[module])].reset();
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_mask_soa_module(ctx);
-    soas.field_mask_name[first_item(declarations, output_groups.declarations[module])].reset();
-
-    expect_invalid_module(ctx, module);
+    for (auto const option : {":field-mask-name FFieldMask", ":field-enum-name EField"}) {
+        expect_invalid_export(std::format(R"((table FData {}
+    (column masks @FFieldMask) (column values @I32 :mask-field true))
+(export-cpp (header "Soa.h" FData)))",
+                                          option));
+    }
 }
 
 TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& soas{declarations.soas};
-    auto& soa_members{declarations.soa_members};
-    auto module{valid_mask_soa_module(ctx)};
-    soa_members.type[first_item(
-        declarations, soas.members[first_item(declarations, output_groups.declarations[module])])] =
-        make_test_type_ref(ctx, "U8");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_mask_soa_module(ctx);
-    auto const soa{first_item(declarations, output_groups.declarations[module])};
-    soa_members.mask_field[declarations.items(soas.members[soa]).back()] = false;
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soa_members.mask_field[first_item(
-        declarations, soas.members[first_item(declarations, output_groups.declarations[module])])] =
-        true;
-
-    expect_invalid_module(ctx, module);
+    for (auto const members : {"(column masks @U8) (column values @I32 :mask-field true)",
+                               "(column masks @FFieldMask) (column values @I32)"}) {
+        expect_invalid_export(
+            std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField {})
+(export-cpp (header "Soa.h" FData)))",
+                        members));
+    }
+    expect_invalid_export(R"((table FData (column values @I32 :mask-field true))
+(export-cpp (header "Soa.h" FData)))");
 }
 
 TEST(Validation, RejectsInvalidSoaMaskDimensions) {
@@ -831,12 +492,11 @@ using InvalidSoaMemberName = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     TestContext ctx;
-    auto const manifest{parse_ok(
+    auto const graph{analyze_ok(
         ctx,
         std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} @I32)))",
                     GetParam().value))};
-    EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, manifest));
-    expect_invalid_module(ctx, manifest.modules.front());
+    EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 INSTANTIATE_TEST_SUITE_P(Validation,
@@ -853,40 +513,30 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsUnknownSoaTypeReferences) {
     TestContext ctx;
-    EXPECT_FALSE(parse_test_manifest(ctx, "(table Data (column items @missing))"));
+    EXPECT_FALSE(analyze_source(ctx, "(table Data (column items @missing))"));
 }
 
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx, R"(
+    auto const graph{analyze_ok(ctx, R"(
       (export-cpp (header "Soa.h" :source "Soa.cpp" FData F_Data))
         (table FData (column values @I32))
         (table F_Data (column values @I32)))")};
-    expect_invalid_module(ctx, manifest.modules.front());
+    EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 TEST(Validation, RejectsReservedSoaNamespaceNames) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto module{valid_soa_module(ctx)};
-    declarations.soas.name[first_item(declarations, output_groups.declarations[module])] =
-        ctx.strings.intern("Class");
-
-    expect_invalid_module(ctx, module);
+    expect_invalid_export(
+        R"((table Class (column values @I32)) (export-cpp (header "Soa.h" Class)))");
 }
 
 using BlankSoaUsingDeclaration = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(BlankSoaUsingDeclaration, RejectsBlankDeclarations) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto const module{valid_soa_module(ctx)};
-    auto const soa{declarations.items(declarations.output_groups.declarations[module]).front()};
-    declarations.soas.using_declarations[soa] =
-        declarations.range<StringId>({ctx.strings.intern(GetParam().value)});
-
-    expect_invalid_module(ctx, module);
+    expect_invalid_export(
+        std::format(R"((table FData :using-declarations ("{}") (column values @I32))
+(export-cpp (header "Soa.h" FData)))",
+                    GetParam().value));
 }
 
 INSTANTIATE_TEST_SUITE_P(Validation,
@@ -899,7 +549,7 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     TestContext ctx;
-    auto parsed{parse_test_manifest(ctx, R"(
+    auto parsed{analyze_source(ctx, R"(
       (table Data (column ids @NativeInt) (function reset @Void :dependencies (missing)))
       (export-cpp (header "Data.h" Data)))")};
     ASSERT_FALSE(parsed);
@@ -907,98 +557,25 @@ TEST(Validation, RejectsUnknownCustomSoaDependencies) {
 }
 
 TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& soas{declarations.soas};
-    auto& functions_schemas{declarations.functions};
-
-    auto& strings{ctx.strings};
-    auto module{valid_soa_module(ctx)};
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("class");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
-                functions_schemas.is_inline[new_functions] = true;
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("update");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
-                functions_schemas.is_inline[new_functions] = true;
-                functions_schemas.definition_in_source[new_functions] = true;
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("invalid_static_const");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
-                functions_schemas.is_const[new_functions] = true;
-                functions_schemas.is_static[new_functions] = true;
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("invalid_trailing_return");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
-                functions_schemas.trailing_return_type[new_functions] =
-                    make_test_type_ref(ctx, "I32");
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("invalid_template");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
-                functions_schemas.template_parameters[new_functions] = strings.intern(" \t");
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("invalid_requires");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "Void");
-                functions_schemas.requires_clause[new_functions] = strings.intern(" \t");
-            })});
-
-    expect_invalid_module(ctx, module);
+    for (auto const function : {"class @Void :inline true",
+                                "update @Void :inline true :definition-in-source true",
+                                "invalid_static_const @Void :const true :static true",
+                                "invalid_trailing_return @Void :trailing-return-type @I32",
+                                "invalid_template @Void :template-parameters \" \t\"",
+                                "invalid_requires @Void :requires \" \t\""}) {
+        expect_invalid_export(std::format(R"((table FData (column values @I32) (function {}))
+(export-cpp (header "Soa.h" :source "Soa.cpp" FData)))",
+                                          function));
+    }
 }
 
 using SoaFunctionNameCollision = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(SoaFunctionNameCollision, RejectsGeneratedApiAndTypeNames) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto const module{valid_soa_module(ctx)};
-    auto const soa{declarations.items(declarations.output_groups.declarations[module]).front()};
-    auto& functions{declarations.functions};
-    auto const function{functions.append()};
-    functions.name[function] = ctx.strings.intern(GetParam().value);
-    functions.return_type[function] = make_test_type_ref(ctx, "Void");
-    functions.is_inline[function] = true;
-    declarations.soas.functions[soa] = declarations.range<FunctionSchemaId>({function});
-
-    expect_invalid_module(ctx, module);
+    expect_invalid_export(
+        std::format(R"((table FData (column values @I32) (function {} @Void :inline true))
+(export-cpp (header "Soa.h" :source "Soa.cpp" FData)))",
+                    GetParam().value));
 }
 
 INSTANTIATE_TEST_SUITE_P(Validation,
@@ -1011,108 +588,49 @@ INSTANTIATE_TEST_SUITE_P(Validation,
                          });
 
 TEST(Validation, RejectsOutOfLineFacadesWithoutSourceOutput) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto module{valid_facade_module(ctx)};
-    declarations.facades
-        .definitions_in_source[first_item(declarations, output_groups.declarations[module])] = true;
-
-    expect_invalid_module(ctx, module);
+    expect_invalid_export(
+        R"((facade FFacade @FTarget target :definitions-in-source true (method reset @Void))
+(export-cpp (header "Facade.h" FFacade)))");
 }
 
 TEST(Validation, AllowsInlineFacadesInModulesWithSourceOutput) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto module{valid_facade_module(ctx)};
-    declarations.module_settings_store.source[output_groups.settings[module]] =
-        ctx.strings.intern("Facade.cpp");
-
-    EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
+    auto const graph{analyze_ok(ctx, R"((facade FFacade @FTarget target (method reset @Void))
+(export-cpp (header "Facade.h" :source "Facade.cpp" FFacade)))")};
+    EXPECT_TRUE(lower_graph(ctx, graph));
 }
 
 TEST(Validation, RejectsFacadeMethodsCollidingWithBind) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& facade_methods{declarations.functions};
-
-    auto& parameters_schemas{declarations.parameters};
-    auto& strings{ctx.strings};
-    auto module{valid_facade_module(ctx)};
-    declarations.facades.methods[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(facade_methods, [&](auto const new_facade_methods) {
-                facade_methods.name[new_facade_methods] = strings.intern("bind");
-                facade_methods.return_type[new_facade_methods] = make_test_type_ref(ctx, "Void");
-                facade_methods.parameters[new_facade_methods] =
-                    declarations.range<lispb::ParameterId>(
-                        {append_test_row(parameters_schemas, [&](auto const new_parameters) {
-                            parameters_schemas.type[new_parameters] =
-                                make_test_type_ref(ctx, "FTarget", LanguageKeyword::reference);
-                            parameters_schemas.name[new_parameters] = strings.intern("target");
-                        })});
-            })});
-
-    expect_invalid_module(ctx, module);
+    expect_invalid_export(R"((facade FFacade @FTarget target
+    (method bind @Void (parameter target (type-ref @FTarget :form reference))))
+(export-cpp (header "Facade.h" FFacade)))");
 }
 
 TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& facades{declarations.facades};
-    auto& strings{ctx.strings};
-    auto module{valid_facade_module(ctx)};
-    EXPECT_FALSE(parse_test_manifest(
-        ctx, R"((facade FFacade :target FTarget :friend-kind union (method reset @Void)))"));
-
-    module = valid_facade_module(ctx);
-    facades.friends[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::StringId>({strings.intern("class")});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_facade_module(ctx);
-    facades.target_member_name[first_item(declarations, output_groups.declarations[module])] =
-        strings.intern("bind");
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_facade_module(ctx);
-    declarations.functions.name[first_item(
-        declarations,
-        facades.methods[first_item(declarations, output_groups.declarations[module])])] =
-        facades.target_member_name[declarations.items(output_groups.declarations[module]).front()];
-
-    expect_invalid_module(ctx, module);
+    EXPECT_FALSE(analyze_source(
+        ctx, R"((facade FFacade @FTarget target :friend-kind union (method reset @Void)))"));
+    for (auto const body : {"target :friends (class) (method reset @Void)",
+                            "bind (method reset @Void)",
+                            "target (method target @Void)"}) {
+        expect_invalid_export(std::format(
+            R"((facade FFacade @FTarget {}) (export-cpp (header "Facade.h" FFacade)))", body));
+    }
 }
 
 TEST(Validation, RejectsInvalidSettingsDefinitions) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto const manifest{parse_ok(ctx, R"(
+    for (auto const options :
+         {"missing (control toggle)", "video (control choice)", "video (control custom)"}) {
+        expect_rejected(std::format(R"(
 (record VideoSettings (member vsync bool))
 (record Preferences (member video @VideoSettings))
 (export-cpp (header "Preferences.h" VideoSettings Preferences))
 (settings-module settings :header "Settings.h" :source "Settings.cpp"
   :storage @Preferences
   (category video "Video")
-  (setting vsync "VSync" :category video (control toggle)))
-)")};
-    auto const module{manifest.modules.back()};
-    auto const setting{
-        declarations.items(declarations.settings_modules.settings_list[module]).front()};
-    auto& settings_schemas{declarations.settings};
-    auto& kind{declarations.setting_controls.kind[settings_schemas.control[setting]]};
-    settings_schemas.category[setting] = ctx.strings.intern("missing");
-    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
-    settings_schemas.category[setting] = ctx.strings.intern("video");
-    kind = lispb::LanguageKeyword::choice;
-    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
-    kind = lispb::LanguageKeyword::custom;
-    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
+  (setting vsync "VSync" :category {})))",
+                                    options));
+    }
 }
 
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
@@ -1123,12 +641,12 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
                         R"((table Data (column values @I32)) (enum data (value One))
                            (export-cpp (header "Mixed.h" Data data)))"}) {
         TestContext ctx;
-        auto const manifest{parse_ok(ctx, schema)};
-        expect_invalid_module(ctx, manifest.modules.front());
+        auto const graph{analyze_ok(ctx, schema)};
+        EXPECT_FALSE(lower_graph(ctx, graph));
     }
 
     TestContext ctx;
-    EXPECT_TRUE(lower_test_manifest(ctx, parse_ok(ctx, R"(
+    EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
         (enum State (value One)) (record Snapshot (member value @I32))
         (export-cpp (header "Mixed.h" State Snapshot))
     )")));
@@ -1136,21 +654,21 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
 
 TEST(Validation, NormalModuleAppliesSourceRequirementsPerDeclaration) {
     TestContext ctx;
-    EXPECT_TRUE(lower_test_manifest(ctx, parse_ok(ctx, R"(
+    EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
         (facade InlineFacade @I32 target (method reset @Void))
         (export-cpp (header "Mixed.h" :source "Mixed.cpp" InlineFacade))
     )")));
     TestContext invalid;
-    auto const manifest{parse_ok(invalid, R"(
+    auto const graph{analyze_ok(invalid, R"(
         (facade InlineFacade @I32 target :definitions-in-source true (method reset @Void))
         (export-cpp (header "Mixed.h" InlineFacade))
     )")};
-    expect_invalid_module(invalid, manifest.modules.front());
+    EXPECT_FALSE(lower_graph(invalid, graph));
 }
 
 TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
     TestContext ctx;
-    EXPECT_TRUE(lower_test_manifest(ctx, parse_ok(ctx, R"(
+    EXPECT_TRUE(lower_graph(ctx, analyze_ok(ctx, R"(
         (enum NativeMode (value One)) (enum PlainMode (value One))
         (export-cpp (header "Mixed.h" NativeMode PlainMode))
     )")));
@@ -1160,9 +678,9 @@ using IncompleteEquivalentType = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {
     TestContext ctx;
-    auto manifest{
-        parse_ok(ctx, std::format("(export-cpp (header \"Test.h\" Rows)) {}", GetParam().value))};
-    EXPECT_FALSE(lower_test_manifest(ctx, std::move(manifest)));
+    auto graph{
+        analyze_ok(ctx, std::format("(export-cpp (header \"Test.h\" Rows)) {}", GetParam().value))};
+    EXPECT_FALSE(lower_graph(ctx, graph));
 }
 
 INSTANTIATE_TEST_SUITE_P(
