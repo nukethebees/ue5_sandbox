@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lispb/error_or.h>
+
 #include <filesystem>
 #include <vector>
 
@@ -14,8 +16,12 @@ struct ArtifactComparison {
     std::vector<std::filesystem::path> outdated_paths;
 };
 
-[[nodiscard]] auto compare_artifacts(Compilation const& compilation,
-                                     PublicationOptions const& options) -> ArtifactComparison;
-void publish(Compilation const& compilation, PublicationOptions const& options);
+[[nodiscard]] auto compare_artifacts(Diagnostics& diagnostics,
+                                     Compilation const& compilation,
+                                     PublicationOptions const& options)
+    -> ErrorOr<ArtifactComparison>;
+auto publish(Diagnostics& diagnostics,
+             Compilation const& compilation,
+             PublicationOptions const& options) -> DiagnosticId;
 
 } // namespace lispb
