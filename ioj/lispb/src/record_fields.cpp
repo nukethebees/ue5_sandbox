@@ -1,5 +1,6 @@
 #include <lispb/schema/record_fields.h>
 
+#include <ioj/ascii.h>
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
@@ -68,27 +69,16 @@ auto record_fields(Diagnostics& diagnostics,
     return ioj::ok<Result>(std::move(result));
 }
 
-auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) -> std::string {
-    std::string name{graph.strings().view(graph.declarations().child_occurrences.name[member])};
-    std::ranges::replace(name, '_', '-');
-    return name;
-}
-
 auto resolve_record_arguments(Diagnostics& diagnostics,
                               TypeGraph const& graph,
                               TypeRegistry const& types,
-                              ModuleHandle module,
+                              std::span<RecordFieldPath const> fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>> {
     using Result = ErrorOr<std::vector<RecordArgument>>;
 
     auto const& store{graph.declarations()};
     auto const& records{store.records};
     auto const& members{store.child_occurrences};
-    auto fields_result{record_fields(diagnostics, graph, module, record)};
-    if (!fields_result) {
-        return ioj::err<Result>(fields_result.error());
-    }
-    auto const fields{std::move(*fields_result)};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const arguments{store.items(policy.arguments)};
@@ -107,17 +97,36 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
     }
 
     std::vector<RecordArgument> result;
+    std::vector<std::string> keys;
     for (auto const path : fields) {
         auto const member{path.member};
         if (members.s7[member].flags.exclude()) {
             if (!records.packed[record] && !path.storage.value) {
                 // Direct fields retain their aggregate index even without a serialized slot.
-                result.push_back({path, {}, ArgumentKind::excluded});
+                result.push_back({path, {}, ArgumentKind::excluded, {}});
             }
             continue;
         }
 
         auto const field{members.name[member]};
+        if (records.packed[record] || path.storage.value) {
+            auto const occurrence{graph.resolved(path.module, members.type[member])};
+            if (members.count[member] ||
+                types.cpp_types.spelling(graph.occurrences().cpp_type[occurrence]) != "bool") {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
+                        {}, std::format("Record '{}'", name), graph.strings().view(field)));
+            }
+        }
+        std::string key{graph.strings().view(field)};
+        std::ranges::replace(key, '_', '-');
+        if (key.empty() || !std::ranges::all_of(key, ioj::is_lowercase_symbol_character)) {
+            return err<Result>(
+                diagnostics
+                    .add<DiagnosticKind::
+                             s7_field_names_must_contain_lowercase_letters_digits_or_hyphens>({}));
+        }
+        keys.push_back(key);
         auto value{members.initializer[member]};
         if (value.kind == InitializerKind::target) {
             value = {};
@@ -155,24 +164,26 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
                 diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
                     {}, name, graph.strings().view(field)));
         }
-        result.push_back({path, value, required ? ArgumentKind::required : ArgumentKind::optional});
+        result.push_back({path,
+                          value,
+                          required ? ArgumentKind::required : ArgumentKind::optional,
+                          std::move(key)});
+    }
+    std::ranges::sort(keys);
+    if (auto const duplicate{std::ranges::adjacent_find(keys)}; duplicate != keys.end()) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, *duplicate));
     }
     return ioj::ok<Result>(std::move(result));
 }
 
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,
-                         lispb::ModuleHandle module,
-                         lispb::DeclarationHandle record,
+                         std::span<RecordFieldPath const> fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<RecordFieldPath>> {
     using Result = ErrorOr<std::vector<RecordFieldPath>>;
 
     auto const& store{graph.declarations()};
-    auto fields_result{record_fields(diagnostics, graph, module, record)};
-    if (!fields_result) {
-        return ioj::err<Result>(fields_result.error());
-    }
-    auto const fields{std::move(*fields_result)};
     auto const group_name{graph.strings().view(group.name)};
     std::vector<RecordFieldPath> result;
     for (auto const name : store.items(group.members)) {

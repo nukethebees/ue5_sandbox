@@ -8,6 +8,7 @@ auto EnumArrayTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(index_type.size())};
     index_type.push_back({});
     value_type.push_back({});
+    field_names.emplace_back();
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::enum_array) << 24) |
                             row};
 }

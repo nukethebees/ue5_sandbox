@@ -750,6 +750,38 @@ class TypeGraphBuilder {
         return ioj::ok<Result>(target);
     }
 
+    static auto enum_array_field_names(Diagnostics& diagnostics,
+                                       TypeGraph const& graph,
+                                       ResolvedOccurrenceId index)
+        -> ErrorOr<std::vector<StringId>> {
+        using Result = ErrorOr<std::vector<StringId>>;
+
+        auto const& definitions{graph.definitions()};
+        auto const enumeration{graph.definition(graph.occurrences().type[index])};
+        auto const values{graph.enum_domains().values(definitions.enums.domain[enumeration])};
+        auto const& enumerators{graph.declarations().enumerators};
+        std::vector<StringId> names;
+        names.reserve(values.size());
+        std::set<StringId> seen;
+        for (auto const value : values) {
+            auto const name{enumerators.serialized_name[value].value_or(enumerators.name[value])};
+            auto const key{graph.strings().view(name)};
+            if (key.empty() ||
+                key.find_first_not_of(
+                    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
+                    std::string_view::npos) {
+                return ioj::err<Result>(
+                    diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key));
+            }
+            if (!seen.insert(name).second) {
+                return ioj::err<Result>(
+                    diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
+            }
+            names.push_back(name);
+        }
+        return ioj::ok<Result>(std::move(names));
+    }
+
     auto resolve_normal_definition(Diagnostics& diagnostics,
                                    lispb::ModuleHandle const module_id,
                                    lispb::DeclarationHandle const source)
@@ -765,6 +797,12 @@ class TypeGraphBuilder {
                 auto const result{arrays.append()};
                 arrays.index_type[result] = resolve_ref(schemas.index_type[source], module_id);
                 arrays.value_type[result] = resolve_ref(schemas.value_type[source], module_id);
+                if (schemas.s7_projection[source]) {
+                    auto names{
+                        enum_array_field_names(diagnostics, graph_, arrays.index_type[result])};
+                    RETURN_IF_ERROR(names);
+                    arrays.field_names[result] = std::move(*names);
+                }
                 return ioj::ok<Result>(result);
             }
             case lispb::LanguageKeyword::enum_: {
@@ -873,13 +911,27 @@ class TypeGraphBuilder {
                 }
                 auto const id{definitions.records.append()};
                 definitions.records.set_members(id, resolved_children);
-                if (store_.records.s7_projection[source]) {
-                    auto resolve_record_arguments_result{resolve_record_arguments(
-                        diagnostics, graph_, manifest_.types, module_id, source)};
-                    if (!resolve_record_arguments_result) {
-                        return ioj::err<Result>(resolve_record_arguments_result.error());
+
+                auto const groups{store_.items(store_.records.groups[source])};
+                if (!groups.empty() || store_.records.s7_projection[source] ||
+                    std::ranges::any_of(store_.items(children), [&](auto member) {
+                        return store_.child_occurrences.member_visibility[member] ==
+                               MemberVisibility::inline_members;
+                    })) {
+                    auto fields{record_fields(diagnostics, graph_, module_id, source)};
+                    RETURN_IF_ERROR(fields);
+                    for (auto const& group : groups) {
+                        auto selected{record_group_fields(diagnostics, graph_, *fields, group)};
+                        RETURN_IF_ERROR(selected);
+                        definitions.records.groups[id].push_back(
+                            {group.name, std::move(*selected)});
                     }
-                    definitions.records.arguments[id] = std::move(*resolve_record_arguments_result);
+                    if (store_.records.s7_projection[source]) {
+                        auto arguments{resolve_record_arguments(
+                            diagnostics, graph_, manifest_.types, *fields, source)};
+                        RETURN_IF_ERROR(arguments);
+                        definitions.records.arguments[id] = std::move(*arguments);
+                    }
                 }
                 set_layout(definitions.records, store_.records, id);
                 auto const row{definitions.records.index(id)};
@@ -940,6 +992,38 @@ class TypeGraphBuilder {
             if (primary != primary_pass) {
                 continue;
             }
+            static auto enum_array_field_names(
+                Diagnostics & diagnostics, TypeGraph const& graph, ResolvedOccurrenceId index)
+                -> ErrorOr<std::vector<StringId>> {
+                using Result = ErrorOr<std::vector<StringId>>;
+
+                auto const& definitions{graph.definitions()};
+                auto const enumeration{graph.definition(graph.occurrences().type[index])};
+                auto const values{
+                    graph.enum_domains().values(definitions.enums.domain[enumeration])};
+                auto const& enumerators{graph.declarations().enumerators};
+                std::vector<StringId> names;
+                names.reserve(values.size());
+                std::set<StringId> seen;
+                for (auto const value : values) {
+                    auto const name{
+                        enumerators.serialized_name[value].value_or(enumerators.name[value])};
+                    auto const key{graph.strings().view(name)};
+                    if (key.empty() ||
+                        key.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                                              "0123456789-_.?!") != std::string_view::npos) {
+                        return ioj::err<Result>(
+                            diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key));
+                    }
+                    if (!seen.insert(name).second) {
+                        return ioj::err<Result>(
+                            diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
+                    }
+                    names.push_back(name);
+                }
+                return ioj::ok<Result>(std::move(names));
+            }
+
             auto resolve_normal_definition_result{
                 resolve_normal_definition(diagnostics, graph_.module(declaration), source)};
             if (!resolve_normal_definition_result) {

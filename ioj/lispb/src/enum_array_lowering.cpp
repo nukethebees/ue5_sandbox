@@ -9,49 +9,15 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <format>
-#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
 
 namespace lispb::cpp::detail {
-
-auto enum_array_field_names(Diagnostics& diagnostics,
-                            schema::TypeGraph const& graph,
-                            schema::TypeId type) -> ErrorOr<std::vector<StringId>> {
-    using Result = ErrorOr<std::vector<StringId>>;
-
-    auto const& definitions{graph.definitions()};
-    auto const index{definitions.enum_arrays.index_type[graph.definition(type)]};
-    auto const enumeration{graph.definition(graph.occurrences().type[index])};
-    auto const values{graph.enum_domains().values(definitions.enums.domain[enumeration])};
-    auto const& enumerators{graph.declarations().enumerators};
-    std::vector<StringId> names;
-    names.reserve(values.size());
-    std::set<StringId> seen;
-    for (auto const value : values) {
-        auto const name{enumerators.serialized_name[value].value_or(enumerators.name[value])};
-        auto const key{graph.strings().view(name)};
-        if (key.empty() ||
-            key.find_first_not_of(
-                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
-                std::string_view::npos) {
-            return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key));
-        }
-        if (!seen.insert(name).second) {
-            return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
-        }
-        names.push_back(name);
-    }
-    return ioj::ok<Result>(std::move(names));
-}
 
 namespace {
 
@@ -91,12 +57,8 @@ class EnumArrayLowering : public CppIRBuilder {
             {index})};
 
         std::vector<Syntax> names;
-        auto enum_array_field_names_result{
-            enum_array_field_names(ctx.diagnostics, ctx.semantic, type)};
-        if (!enum_array_field_names_result) {
-            return ioj::err<Result>(enum_array_field_names_result.error());
-        }
-        for (auto const field : std::move(*enum_array_field_names_result)) {
+        for (auto const field :
+             ctx.semantic.definitions().enum_arrays.field_names[ctx.semantic.definition(type)]) {
             names.push_back(string_literal(field));
         }
 

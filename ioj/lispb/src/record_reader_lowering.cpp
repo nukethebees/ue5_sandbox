@@ -4,7 +4,6 @@
 #include "enum_group_predicates.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include <ioj/ascii.h>
 #include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -107,34 +106,20 @@ class RecordReaderLowering : public CppIRBuilder {
         schema.add(
             constexpr_member(std_types().string_view, store_text("tag"), string_literal(s7.tag)));
 
-        std::vector<std::string> keys;
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
         bool needs_construction{};
         for (auto const& path : fields) {
-            auto const field{path.member};
             if (path.kind == schema::ArgumentKind::excluded) {
                 names.push_back(string_literal(""));
                 continue;
             }
 
-            auto const key{schema::scheme_field_name(ctx.semantic, field)};
-            if (key.empty() || !std::ranges::all_of(key, ioj::is_lowercase_symbol_character)) {
-                return ctx.diagnostics
-                    .add<DiagnosticKind::
-                             s7_field_names_must_contain_lowercase_letters_digits_or_hyphens>({});
-            }
-            keys.push_back(key);
             if (allows_none(ctx, path)) {
                 absent.push_back(literal(names.size()));
             }
-            names.push_back(string_literal(key));
+            names.push_back(string_literal(path.key));
             needs_construction = needs_construction || requires_construction(ctx, path, packed);
-        }
-
-        std::ranges::sort(keys);
-        if (auto const duplicate{std::ranges::adjacent_find(keys)}; duplicate != keys.end()) {
-            return ctx.diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, *duplicate);
         }
 
         schema.add(array_member("field_names", std_types().string_view, names));

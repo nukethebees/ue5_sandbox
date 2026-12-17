@@ -1,12 +1,14 @@
 #pragma once
 
 #include <lispb/error_or.h>
+#include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -31,14 +33,18 @@ enum class ArgumentKind : std::uint8_t { excluded, required, optional };
 struct RecordArgument : RecordFieldPath {
     SchemaInitializer default_value;
     ArgumentKind kind{};
+    std::string key;
 };
 
-auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) -> std::string;
+struct ResolvedGroup {
+    StringId name;
+    std::vector<RecordFieldPath> fields;
+};
 
 auto resolve_record_arguments(Diagnostics& diagnostics,
                               TypeGraph const& graph,
                               TypeRegistry const& types,
-                              ModuleHandle module,
+                              std::span<RecordFieldPath const> fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>>;
 
 auto record_fields(Diagnostics& diagnostics,
@@ -47,8 +53,7 @@ auto record_fields(Diagnostics& diagnostics,
                    lispb::DeclarationHandle record) -> ErrorOr<std::vector<RecordFieldPath>>;
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,
-                         lispb::ModuleHandle module,
-                         lispb::DeclarationHandle record,
+                         std::span<RecordFieldPath const> fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<RecordFieldPath>>;
 
 }

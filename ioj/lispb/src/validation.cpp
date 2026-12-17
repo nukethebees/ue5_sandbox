@@ -50,7 +50,6 @@
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/integer_scalar_types.h>
-#include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -1007,15 +1006,6 @@ class Validator {
         auto const members{declarations_.items(records.members[record])};
         auto const groups{declarations_.items(records.groups[record])};
         if (groups.empty()) {
-            if (std::ranges::any_of(members, [&](auto member) {
-                    return children.member_visibility[member] == MemberVisibility::inline_members;
-                })) {
-                auto record_fields_result{
-                    schema::record_fields(diagnostics, graph_, module_, record)};
-                if (!record_fields_result) {
-                    return record_fields_result.error();
-                }
-            }
             return {};
         }
 
@@ -1059,11 +1049,6 @@ class Validator {
             if (group.members.empty()) {
                 return diagnostics.add<DiagnosticKind::must_select_at_least_one_field>({}, context);
             }
-            auto record_group_fields_result{
-                schema::record_group_fields(diagnostics, graph_, module_, record, group)};
-            if (!record_group_fields_result) {
-                return record_group_fields_result.error();
-            }
         }
         return {};
     }
@@ -1095,25 +1080,6 @@ class Validator {
             return diagnostics
                 .add<DiagnosticKind::
                          packed_record_does_not_support_native_record_member_names_constraints>({});
-        }
-        if (records.s7_projection[record]) {
-            auto record_fields_result{schema::record_fields(diagnostics, graph_, module_, record)};
-            if (!record_fields_result) {
-                return record_fields_result.error();
-            }
-            for (auto const path : std::move(*record_fields_result)) {
-                if ((records.packed[record] || path.storage.value) &&
-                    !members.s7[path.member].flags.exclude()) {
-                    auto const occurrence{graph_.resolved(path.module, members.type[path.member])};
-                    if (members.count[path.member] ||
-                        types.cpp_types.spelling(graph_.occurrences().cpp_type[occurrence]) !=
-                            "bool") {
-                        return diagnostics
-                            .add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
-                                {}, record_context, text(members.name[path.member]));
-                    }
-                }
-            }
         }
         if (records.generate_member_names[record]) {
             auto const record_name{text(records.name[record]) +

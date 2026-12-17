@@ -89,7 +89,7 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
                 continue;
             }
 
-            auto const key{schema::scheme_field_name(graph, member)};
+            auto const& key{path.key};
 
             auto const occurrence{graph.resolved(path.module, fields.type[member])};
             auto const member_type{graph.occurrences().type[occurrence]};

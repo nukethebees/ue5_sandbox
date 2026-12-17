@@ -236,23 +236,18 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
         bool has_defaults{};
         auto const& projection{*projection_of(record)};
         if (record.kind() == LanguageKeyword::enum_array) {
-            auto enum_array_field_names_result{
-                detail::enum_array_field_names(diagnostics, graph, type)};
-            if (!enum_array_field_names_result) {
-                return ioj::err<Result>(enum_array_field_names_result.error());
-            }
-            for (auto const name : std::move(*enum_array_field_names_result)) {
+            for (auto const name :
+                 graph.definitions().enum_arrays.field_names[graph.definition(type)]) {
                 std::format_to(
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
         } else {
             for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
-                auto const field{path.member};
                 if (path.kind == schema::ArgumentKind::excluded) {
                     continue;
                 }
 
-                auto const key{schema::scheme_field_name(graph, field)};
+                auto const& key{path.key};
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
                 if (path.kind == schema::ArgumentKind::required) {
                     defaults += " #f";

@@ -35,20 +35,17 @@ class GroupLowering : public CppIRBuilder {
 
         auto result{node_list()};
         auto const& declarations{ctx_.declarations};
-        for (auto const& group : declarations.items(declarations.records.groups[record])) {
-            auto fields_result{schema::record_group_fields(
-                ctx_.diagnostics, ctx_.semantic, ctx_.module, record, group)};
-            if (!fields_result) {
-                return ioj::err<Result>(fields_result.error());
-            }
-            auto const fields{std::move(*fields_result)};
+        auto const type{
+            ctx_.semantic.find_declared(ctx_.module, declarations.records.name[record]).value()};
+        for (auto const& group :
+             ctx_.semantic.definitions().records.groups[ctx_.semantic.definition(type)]) {
             auto const group_name{title_case_identifier(ctx_.text(group.name))};
             auto const unpack{name("unpack_" + snake_case_type_name(group_name, false))};
             for (auto const read_only : {false, true}) {
                 auto const view_name{read_only ? "Const" + group_name : group_name};
                 auto members{node_list()};
                 std::vector<Syntax> initializers;
-                for (auto const& path : fields) {
+                for (auto const& path : group.fields) {
                     auto field_result{lower_field(path, self, packed_owner, read_only)};
                     if (!field_result) {
                         return ioj::err<Result>(field_result.error());
