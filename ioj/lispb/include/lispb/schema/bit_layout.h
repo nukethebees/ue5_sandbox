@@ -22,17 +22,18 @@ struct BitGuard {
     EnumeratorId enumerator;
 };
 
-struct BitAlternativeKey {
-    auto operator<=>(BitAlternativeKey const&) const = default;
-
-    ChildOccurrenceId child;
-    BitPlacementId parent;
-};
-
 struct BitTaggedCase {
-    ChildOccurrenceId child;
-    BitPlacementId parent;
     BitGuard guard;
+    BitPlacementId payload;
+};
+struct BitChildren {
+    std::vector<BitPlacementId> direct;
+    std::vector<BitTaggedCase> alternatives;
+};
+struct BitFactory {
+    std::string name;
+    std::vector<BitGuard> guards;
+    std::vector<BitPlacementId> inputs;
 };
 
 struct BitPlacement {
@@ -44,6 +45,11 @@ struct BitPlacement {
     std::uint32_t bits{};
     lispb::BitPlacementFlags flags;
     std::vector<BitGuard> guards;
+    BitChildren children;
+    std::uint8_t boundary{};
+    std::uint8_t hidden{};
+    std::uint8_t read_only{};
+    std::uint8_t addressable{};
 };
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -51,13 +57,17 @@ struct BitPlacement {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct BitLayout {
-    auto append_placement(BitPlacement placement) -> BitPlacementId;
+    auto children(BitPlacementId parent) const -> BitChildren const& {
+        return is_valid(parent) ? placements[parent.value].children : root;
+    }
 
     std::optional<std::uint32_t> encoded_bits;
     std::uint32_t storage_bits{};
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
-    std::vector<BitTaggedCase> tagged_cases;
+    BitChildren root;
+    std::vector<BitPlacementId> accessors;
+    std::vector<BitFactory> factories;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
@@ -68,17 +78,4 @@ auto resolve_bit_layouts(Diagnostics& diagnostics,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>>;
 auto is_addressable(TypeGraph const& graph, BitPlacement const& placement) -> bool;
 auto is_packed_projection(TypeGraph const& graph, TypeId type) -> bool;
-auto is_tagged_payload_boundary(TypeGraph const& graph,
-                                TypeId root,
-                                BitLayout const& layout,
-                                BitPlacement const& placement) -> bool;
-auto inside_tagged_payload_boundary(TypeGraph const& graph,
-                                    TypeId root,
-                                    BitLayout const& layout,
-                                    BitPlacementId parent) -> bool;
-auto inside_tagged_union(TypeGraph const& graph,
-                         TypeId root,
-                         BitLayout const& layout,
-                         BitPlacement const& placement) -> bool;
-
 }
