@@ -25,7 +25,7 @@ struct FunctionSchemas {
     Column<SchemaRange<ParameterId>> parameters;
     Column<SchemaRange<StringId>> body_lines;
     Column<std::optional<SchemaRange<StringId>>> append_columns;
-    Column<SchemaRange<BindingId>> dependencies;
+    Column<SchemaRange<TypeId>> dependencies;
     Column<std::optional<TypeRefId>> trailing_return_type;
     Column<std::uint8_t> is_const;
     Column<std::uint8_t> is_noexcept;

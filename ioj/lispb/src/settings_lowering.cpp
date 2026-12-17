@@ -240,7 +240,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const type{decls.child_occurrences.type[ctx.semantic.setting(setting).member]};
 
-        return title(ctx.text(decls.type_refs.name[type]));
+        return title(ctx.text(ctx.semantic.name(ctx.semantic.type(type))));
     }
 
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
@@ -262,7 +262,7 @@ class SettingsLowering : public CppIRBuilder {
     auto build_functions(LoweringContext& ctx, ModuleHandle const module) -> SettingsFunctions {
         auto const& decls{ctx.declarations};
         auto const state_name{
-            ctx.text(decls.type_refs.name[decls.settings_modules.storage[module]])};
+            ctx.text(ctx.semantic.name(ctx.semantic.type(decls.settings_modules.storage[module])))};
         auto const settings{decls.items(decls.settings_modules.settings_list[module])};
 
         auto const state{named("state")};

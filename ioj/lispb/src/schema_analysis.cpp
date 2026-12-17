@@ -269,7 +269,7 @@ auto SchemaAnalyzer::boolean_or(Fields const& fields,
 auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
     using Result = ErrorOr<TypeRefId>;
 
-    auto& records{declarations.type_refs};
+    auto& records{graph.type_refs};
     auto const record_id{records.append()};
     auto name_form{form};
 
@@ -295,7 +295,7 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
 
     auto const token{forms.token(name_form)};
     if (forms.is_bare(tokens, name_form) && tokens.keyword(token) == P::bool_) {
-        records.name[record_id] = tokens.text_id(token);
+        records.target[record_id] = TypeId::boolean();
         return ok<Result>(record_id);
     }
 
@@ -304,8 +304,7 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
         auto const name{canonical_name(sources.strings(), reference->spelling)};
         auto const target{evaluator.lookup(file, name)};
         if (target && evaluator.binding(*target).kind == BindingKind::declaration) {
-            records.targets.emplace(record_id, *target);
-            records.name[record_id] = name;
+            records.target[record_id] = definitions.at(*target);
             return ok<Result>(record_id);
         }
     }
@@ -315,12 +314,12 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
 }
 
 auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
-    -> ErrorOr<SchemaRange<BindingId>> {
-    using Result = ErrorOr<SchemaRange<BindingId>>;
+    -> ErrorOr<SchemaRange<TypeId>> {
+    using Result = ErrorOr<SchemaRange<TypeId>>;
 
     auto names{optional_list(fields, key, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(names);
-    std::vector<BindingId> ids;
+    std::vector<TypeId> ids;
 
     for (auto name : *names) {
         auto id{evaluator.lookup(file, name)};
@@ -331,7 +330,7 @@ auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
                 sources.strings().view(name)));
         }
 
-        ids.push_back(*id);
+        ids.push_back(definitions.at(*id));
     }
 
     return ok<Result>(declarations.range(ids));
@@ -1453,8 +1452,9 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<TypeId> 
         enums.values[tag] = declarations.range(values);
     }
 
-    auto const tag_type{declarations.type_refs.append()};
-    declarations.type_refs.name[tag_type] = enums.name[tag];
+    auto const tag_type{graph.type_refs.append()};
+    graph.type_refs.target[tag_type] = tag;
+    graph.names_[graph.index(tag)] = enums.name[tag];
     unions.tag_type[id] = tag_type;
     unions.tag_enum[id] = tag;
     unions.cases[id] = declarations.range(cases);
@@ -1689,7 +1689,11 @@ auto SchemaAnalyzer::bind_file(SourceFileId source, std::span<FormId const> expa
         RETURN_IF_ERROR(name);
         auto id{evaluator.bind(source, *name, BindingKind::declaration, form, keyword)};
         RETURN_IF_ERROR(id);
-        definitions.push_back(*id);
+        if (keyword == P::tagged_union) {
+            graph.register_type(P::enum_);
+        }
+        definitions.emplace(*id,
+                            graph.register_type(keyword == P::packed_record ? P::record : keyword));
 
         return {};
     };
@@ -1783,13 +1787,13 @@ auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<Mod
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<BindingId> {
-    using Result = ErrorOr<BindingId>;
+auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     auto name{symbol(form, "exported type")};
     RETURN_IF_ERROR(name);
     auto id{evaluator.lookup(file, *name)};
-    if (!id || !declarations.bindings.contains(*id)) {
+    if (!id || !definitions.contains(*id)) {
         return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
@@ -1799,7 +1803,7 @@ auto SchemaAnalyzer::export_binding(FormId form) -> ErrorOr<BindingId> {
             forms.token_span(tokens, form), sources.strings().view(*name)));
     }
 
-    return ok<Result>(*id);
+    return ok<Result>(definitions.at(*id));
 }
 
 auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
@@ -1810,18 +1814,16 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
 
     auto id{export_binding(fields->positional(0))};
     RETURN_IF_ERROR(id);
-    auto& binding{declarations.bindings.at(*id)};
 
     auto spelling{forms.text(diagnostics, sources, tokens, fields->positional(1), "C++ spelling")};
     RETURN_IF_ERROR(spelling);
     auto header{optional_string(*fields, P::header)};
     RETURN_IF_ERROR(header);
     if (spelling->empty() || (*header && sources.strings().view(**header).empty()) ||
-        (binding.declaration.kind() != P::integer_scalar &&
-         binding.declaration.kind() != P::external_type &&
-         binding.declaration.kind() != P::floating_point)) {
+        (id->kind() != P::integer_scalar && id->kind() != P::external_type &&
+         id->kind() != P::floating_point)) {
         return diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-            forms.token_span(tokens, form), sources.strings().view(binding.name));
+            forms.token_span(tokens, form), sources.strings().view(graph.name(*id)));
     }
 
     declarations.mappings.emplace(*id,
@@ -1831,14 +1833,14 @@ auto SchemaAnalyzer::analyze_map(FormId form) -> DiagnosticId {
     return {};
 }
 
-auto SchemaAnalyzer::analyze_external(FormId form, BindingId id) -> DiagnosticId {
+auto SchemaAnalyzer::analyze_external(FormId form, TypeId id) -> DiagnosticId {
     using Result = DiagnosticId;
     auto fields{read_fields(form, P::external_type, 1, nullptr, is_external_type_declarations)};
     RETURN_IF_ERROR(fields);
-    auto& binding{declarations.bindings.at(id)};
+    auto& default_value{graph.external_defaults[id]};
 
     for (auto const& child : fields->declarations()) {
-        if (binding.s7_default.kind != InitializerKind::absent) {
+        if (default_value.kind != InitializerKind::absent) {
             return diagnostics.add<DiagnosticKind::only_one_type_s7_form_is_permitted>(
                 forms.token_span(tokens, child.form));
         }
@@ -1852,7 +1854,7 @@ auto SchemaAnalyzer::analyze_external(FormId form, BindingId id) -> DiagnosticId
                 forms.token_span(tokens, child.form));
         }
 
-        binding.s7_default = **value;
+        default_value = **value;
     }
 
     return {};
@@ -1893,14 +1895,13 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
     for (auto name : names) {
         auto binding{export_binding(name)};
         RETURN_IF_ERROR(binding);
-        auto const& type{declarations.bindings.at(*binding)};
-        if (type.declaration.kind() == P::external_type ||
-            type.declaration.kind() == P::floating_point) {
+        auto const type{*binding};
+        if (type.kind() == P::external_type || type.kind() == P::floating_point) {
             return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
                 forms.token_span(tokens, name), sources.strings().view(type.name)));
         }
 
-        members.push_back(type.declaration);
+        members.push_back(type);
     }
 
     auto& groups{declarations.output_groups};
@@ -1914,31 +1915,26 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
 auto SchemaAnalyzer::analyze(Manifest& manifest) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    for (auto id : definitions) {
+    graph.register_type(P::bool_);
+    std::rotate(graph.types_.begin(), graph.types_.end() - 1, graph.types_.end());
+    graph.finish_registration();
+    graph.names_[graph.index(TypeId::boolean())] = sources.strings().intern("bool");
+    for (auto const& [id, type] : definitions) {
         auto const& entry{evaluator.binding(id)};
         file = entry.source;
-        auto& type{declarations.bindings[id]};
-        type.name = entry.name;
-
+        graph.names_[graph.index(type)] = entry.name;
         auto const kind{entry.declaration_keyword};
-        if (kind == P::external_type || kind == P::floating_point) {
-            auto& count{kind == P::external_type ? declarations.external_count
-                                                 : declarations.float_count};
-            type.declaration = TypeId{kind, count++};
-        }
-
         if (kind == P::external_type) {
-            RETURN_IF_ERROR(analyze_external(entry.form, id));
+            RETURN_IF_ERROR(analyze_external(entry.form, type));
         } else if (kind == P::floating_point) {
             auto fields{read_fields(entry.form, P::floating_point, 1, is_float_properties)};
             RETURN_IF_ERROR(fields);
             auto format{fields->required(diagnostics, P::format)};
             RETURN_IF_ERROR(format);
-            ASSIGN_OR_RETURN(type.float_format,
+            ASSIGN_OR_RETURN(graph.float_formats[type],
                              keyword(*format, "floating-point format", is_schema_float_format));
         } else {
-            ASSIGN_OR_RETURN(type.declaration,
-                             analyze_normal_declaration({entry.form, entry.declaration_keyword}));
+            RETURN_IF_ERROR(analyze_normal_declaration({entry.form, kind}));
         }
     }
 

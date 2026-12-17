@@ -91,8 +91,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     representations.at(TypeId::boolean()) = {
         types.spelling_id(types.std.bool_), {}, {}, types.std.bool_};
 
-    for (auto const& [binding, mapping] : store.mappings) {
-        auto const id{TypeId{store.bindings.at(binding).declaration}};
+    for (auto const& [id, mapping] : store.mappings) {
         auto const name{text(mapping.spelling)};
         std::vector<TypeDependencyId> includes;
         if (mapping.header.value) {
@@ -145,7 +144,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
     }
 
-    uses.resize(refs.name.size());
+    uses.resize(refs.target.size());
     std::vector<lispb::detail::TypeDependencyEdge> edges;
     std::vector<lispb::detail::TypeDependencyEdge> complete;
     for (auto owner : graph.types()) {
@@ -243,11 +242,11 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
         }
 
-        auto check = [&](SchemaRange<BindingId> ids) -> DiagnosticId {
+        auto check = [&](SchemaRange<TypeId> ids) -> DiagnosticId {
             for (auto id : store.items(ids)) {
                 if (!store.mappings.contains(id) || !store.mappings.at(id).header.value) {
                     return diagnostics.add<DiagnosticKind::has_unknown_dependency>(
-                        {}, text(graph.name(owner)), text(store.bindings.at(id).name));
+                        {}, text(graph.name(owner)), text(graph.name(id)));
                 }
             }
             return {};

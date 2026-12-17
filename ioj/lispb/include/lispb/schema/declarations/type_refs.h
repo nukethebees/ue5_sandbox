@@ -4,10 +4,9 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/syntax/indices.h>
+#include <lispb/schema/indices.h>
 
 #include <cstdint>
-#include <unordered_map>
 
 namespace lispb {
 
@@ -21,8 +20,7 @@ struct TypeRefs {
         return form[id] == LanguageKeyword::value && !is_const[id];
     }
 
-    std::unordered_map<TypeRefId, BindingId> targets;
-    Column<StringId> name;
+    Column<TypeId> target;
     Column<LanguageKeyword> form;
     Column<std::uint8_t> is_const;
 };

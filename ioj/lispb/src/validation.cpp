@@ -1239,13 +1239,11 @@ class Validator {
         std::map<std::string, TypeId> generated_names;
         RETURN_IF_ERROR(output.resolve(diagnostics_, manifest_, graph_, types));
         for (auto const& [id, mapping] : declarations_.mappings) {
-            auto const& binding{declarations_.bindings.at(id)};
-            auto const name{text(binding.name)};
+            auto const name{text(graph_.name(id))};
             RETURN_IF_ERROR(require_value(name, "Type name"));
             RETURN_IF_ERROR(
                 require_value(mapping.spelling, std::format("Type '{}' spelling", name)));
-            for (auto dependency :
-                 types.dependencies(output.representations.at(binding.declaration).type)) {
+            for (auto dependency : types.dependencies(output.representations.at(id).type)) {
                 RETURN_IF_ERROR(validate_type_dependency(
                     types, dependency, std::format("Type '{}' dependency", name)));
             }

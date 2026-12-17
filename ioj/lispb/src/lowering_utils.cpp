@@ -50,14 +50,12 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
     return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
 }
 
-auto schema_dependencies(LoweringContext const& ctx, SchemaRange<BindingId> names)
+auto schema_dependencies(LoweringContext const& ctx, SchemaRange<TypeId> names)
     -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;
 
     for (auto name : ctx.declarations.items(names)) {
-        result.append_range(ctx.ir.types.dependencies(
-            ctx.output.representations.at(TypeId{ctx.declarations.bindings.at(name).declaration})
-                .type));
+        result.append_range(ctx.ir.types.dependencies(ctx.output.representations.at(name).type));
     }
 
     return result;

@@ -49,13 +49,6 @@ class Strings;
 
 namespace lispb {
 
-struct TypeBinding {
-    StringId name;
-    TypeId declaration;
-    LanguageKeyword float_format{};
-    SchemaInitializer s7_default;
-};
-
 struct CppMapping {
     StringId spelling;
     StringId header;
@@ -94,10 +87,9 @@ class Declarations {
         return range(std::span<Id const>{values.begin(), values.size()});
     }
 
-    std::map<BindingId, CppMapping> mappings;
-    std::uint32_t external_count{};
-    std::uint32_t float_count{};
-    std::map<BindingId, TypeBinding> bindings;
+    std::map<TypeId, CppMapping> mappings;
+    std::map<TypeId, SchemaInitializer> external_defaults;
+    std::map<TypeId, LanguageKeyword> float_formats;
     StringId constructors_path;
 
     InitializerValues initializers;
@@ -125,14 +117,11 @@ class Declarations {
     SoaMemberSchemas soa_members;
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
-    TypeRefs type_refs;
 
   private:
     template <typename Id>
     auto item_storage() const -> std::vector<Id> const& {
-        if constexpr (std::same_as<Id, BindingId>) {
-            return binding_items_;
-        } else if constexpr (std::same_as<Id, ChildOccurrenceId>) {
+        if constexpr (std::same_as<Id, ChildOccurrenceId>) {
             return child_occurrence_items_;
         } else if constexpr (std::same_as<Id, TypeRefId>) {
             return type_ref_items_;
@@ -170,7 +159,6 @@ class Declarations {
         return const_cast<std::vector<Id>&>(std::as_const(*this).item_storage<Id>());
     }
 
-    std::vector<BindingId> binding_items_;
     std::vector<ChildOccurrenceId> child_occurrence_items_;
     std::vector<TypeRefId> type_ref_items_;
     std::vector<TypeId> declaration_handle_items_;

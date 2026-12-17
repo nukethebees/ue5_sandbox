@@ -7,6 +7,7 @@
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
+#include <lispb/schema/declarations/type_refs.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/soa_types.h>
@@ -25,8 +26,10 @@ class TypeGraphBuilder;
 
 class TypeGraph {
   public:
-    TypeGraph() = default;
-    auto type(TypeRefId reference) const -> TypeId { return targets_[reference]; }
+    TypeRefs type_refs;
+    auto register_type(LanguageKeyword kind) -> TypeId;
+    void finish_registration();
+    auto type(TypeRefId reference) const -> TypeId { return type_refs.target[reference]; }
     auto setting(SettingId id) const -> RecordFieldPath { return settings_[id]; }
 
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
@@ -42,11 +45,10 @@ class TypeGraph {
     auto slot_count() const -> std::size_t { return names_.size(); }
 
   private:
-    friend TypeGraphBuilder;
+    friend struct SchemaAnalyzer;
 
     TypeDefinitions definitions_;
     EnumDomains enum_domains_;
-    IndexedColumn<TypeId, OneBasedIndex<TypeRefId>> targets_;
     IndexedColumn<RecordFieldPath, OneBasedIndex<SettingId>> settings_;
     std::map<TypeId, Table> tables_;
     std::map<SoaMemberId, TypeId> nested_;

@@ -8,12 +8,14 @@
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/syntax/fields.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <set>
 #include <span>
@@ -37,7 +39,8 @@ struct SchemaAnalyzer {
     Declarations& declarations;
 
     SourceFileId file{};
-    std::vector<BindingId> definitions;
+    TypeGraph graph;
+    std::map<BindingId, TypeId> definitions;
 
     struct Output {
         SourceFileId source;
@@ -52,11 +55,11 @@ struct SchemaAnalyzer {
     std::set<BindingId> assigned;
 
   private:
-    auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<SchemaRange<BindingId>>;
+    auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<SchemaRange<TypeId>>;
 
-    auto export_binding(FormId form) -> ErrorOr<BindingId>;
+    auto export_binding(FormId form) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
-    auto analyze_external(FormId form, BindingId id) -> DiagnosticId;
+    auto analyze_external(FormId form, TypeId id) -> DiagnosticId;
     auto analyze_header(FormId form) -> ErrorOr<ModuleHandle>;
     auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
 

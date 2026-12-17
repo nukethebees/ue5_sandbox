@@ -182,9 +182,10 @@ auto resolve_record_arguments(ReaderRequirements& reader,
             value = {};
         } else if (value.kind == InitializerKind::type_default) {
             auto const reference{members.type[member]};
-            auto const target{store.type_refs.targets.find(reference)};
-            if (target != store.type_refs.targets.end() && store.type_refs.plain(reference)) {
-                value = store.bindings.at(target->second).s7_default;
+            auto const target{graph.type(reference)};
+            if (target.kind() == LanguageKeyword::external_type &&
+                graph.type_refs.plain(reference)) {
+                value = graph.external_defaults.at(target);
             }
 
             if (value.kind == InitializerKind::type_default ||
@@ -193,7 +194,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
                     {},
                     name,
                     diagnostics.strings().view(field),
-                    diagnostics.strings().view(store.type_refs.name[reference])));
+                    diagnostics.strings().view(graph.name(target))));
             }
         }
 

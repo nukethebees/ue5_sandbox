@@ -68,27 +68,6 @@ class TypeGraphBuilder {
 
         initialize_graph();
 
-        auto register_type = [&](TypeId type, StringId name) {
-            graph_.types_.push_back(type);
-            graph_.names_[graph_.index(type)] = name;
-        };
-
-        register_type(TypeId::boolean(), diagnostics_.strings().intern("bool"));
-        for (auto const& [id, binding] : store_.bindings) {
-            auto const source{binding.declaration};
-            if (source.kind() == LanguageKeyword::tagged_union) {
-                auto const tag{store_.tagged_unions.tag_enum[source]};
-                register_type(tag, store_.enums.name[tag]);
-                graph_.targets_[store_.tagged_unions.tag_type[source]] = tag;
-            }
-
-            register_type(source, binding.name);
-        }
-
-        for (auto const& [ref, id] : store_.type_refs.targets) {
-            graph_.targets_[ref] = TypeId{store_.bindings.at(id).declaration};
-        }
-
         for (auto type : graph_.types()) {
             if (type.kind() == LanguageKeyword::enum_) {
                 RETURN_IF_ERROR(graph_.enum_domains_.append(diagnostics_, store_, type));
@@ -113,25 +92,6 @@ class TypeGraphBuilder {
         auto const enum_count{declarations.enums.name.size()};
         graph_.enum_domains_ = EnumDomains{enum_count};
 
-        std::uint32_t count{};
-        auto reserve_kind = [&](LanguageKeyword kind, std::size_t rows) {
-            graph_.bases_[std::to_underlying(kind)] = count;
-            count += static_cast<std::uint32_t>(rows);
-        };
-
-        reserve_kind(LanguageKeyword::enum_, enum_count);
-        reserve_kind(LanguageKeyword::enum_array, declarations.enum_arrays.name.size());
-        reserve_kind(LanguageKeyword::integer_scalar, declarations.integer_scalars.name.size());
-        reserve_kind(LanguageKeyword::record, declarations.records.name.size());
-        reserve_kind(LanguageKeyword::table, declarations.soas.name.size());
-        reserve_kind(LanguageKeyword::facade, declarations.facades.name.size());
-        reserve_kind(LanguageKeyword::tagged_union, declarations.tagged_unions.name.size());
-        reserve_kind(LanguageKeyword::external_type, declarations.external_count);
-        reserve_kind(LanguageKeyword::floating_point, declarations.float_count);
-        reserve_kind(LanguageKeyword::bool_, 1);
-
-        graph_.names_.resize(count);
-        graph_.targets_.resize(declarations.type_refs.name.size(), TypeId::boolean());
         graph_.settings_.resize(declarations.settings.name.size());
 
         auto& definitions{graph_.definitions_};
@@ -255,9 +215,7 @@ class TypeGraphBuilder {
             return err<Result>(
                 diagnostics_.add<
                     DiagnosticKind::relationship_target_must_resolve_to_a_declared_semantic_type>(
-                    {},
-                    ctx,
-                    str(store_.type_refs.name[store_.semantic_relations.target[relation]])));
+                    {}, ctx, declaration_name(graph_.type(target))));
         }
 
         return ok<Result>(target);
@@ -653,6 +611,20 @@ class TypeGraphBuilder {
     TypeGraph graph_;
     std::vector<TypeId> aggregate_order_;
 };
+
+auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
+    return types_.emplace_back(kind, bases_[std::to_underlying(kind)]++);
+}
+
+void TypeGraph::finish_registration() {
+    std::uint32_t offset{};
+    for (auto& base : bases_) {
+        auto const count{base};
+        base = offset;
+        offset += count;
+    }
+    names_.resize(types_.size());
+}
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
     assert(is_valid(id));
