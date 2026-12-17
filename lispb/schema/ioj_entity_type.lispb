@@ -1,31 +1,30 @@
-(schema ioj_entity_type
-  :header "ioj/levels/include/ioj/sim/entities/entity_type.h"
-  :namespace ioj::sim
-  (enum EntityType
-    :bit-width 8
-    :helpers (to-string traits to-serialized-string)
-    :enum-array true
-    (value PlayerShip
-      :display-name "Player Ship"
-      :serialized-name "player_ship"
-      :groups (damageable team_agent))
-    (value Turret
-      :display-name "Turret"
-      :serialized-name "turret"
-      :groups (damageable team_agent stationary fixed_orientation))
-    (value CapitalShip
-      :display-name "Capital Ship"
-      :serialized-name "capital_ship"
-      :groups (damageable team_agent stationary fixed_orientation))
-    (value Fighter
-      :display-name "Capital Ship Fighter"
-      :serialized-name "capital_ship_fighter"
-      :groups (damageable team_agent moving turning))
-    (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable stationary))
-    (value Missile
-      :display-name "Missile"
-      :serialized-name "missile"
-      :groups (damageable moving fixed_orientation))
-    (projections (cpp))))
+(enum EntityType
+  :bit-width 8
+  :helpers (to-string traits to-serialized-string)
+  :enum-array true
+  (value PlayerShip
+    :display-name "Player Ship"
+    :serialized-name "player_ship"
+    :groups (damageable team_agent))
+  (value Turret
+    :display-name "Turret"
+    :serialized-name "turret"
+    :groups (damageable team_agent stationary fixed_orientation))
+  (value CapitalShip
+    :display-name "Capital Ship"
+    :serialized-name "capital_ship"
+    :groups (damageable team_agent stationary fixed_orientation))
+  (value Fighter
+    :display-name "Capital Ship Fighter"
+    :serialized-name "capital_ship_fighter"
+    :groups (damageable team_agent moving turning))
+  (value Mine :display-name "Mine" :serialized-name "mine" :groups (damageable stationary))
+  (value Missile
+    :display-name "Missile"
+    :serialized-name "missile"
+    :groups (damageable moving fixed_orientation)))
 
-(export ioj_entity_type)
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/entities/entity_type.h" (namespace ioj::sim EntityType)))
+
+(export EntityType)

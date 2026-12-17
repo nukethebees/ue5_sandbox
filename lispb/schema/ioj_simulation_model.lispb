@@ -1,308 +1,301 @@
-(import s7-settings-records s7-settings-record finite-float)
+(import common-scalars Float32 Float64)
+(import ioj-entity-id EntityId)
 (import packed-flags packed-flags)
+(import s7-settings-records finite-float s7-settings-record)
+(import sandbox-types
+  ioj_cell_coord
+  ioj_flight_response
+  ioj_transform3f
+  ioj_vector_3f
+  settings_dot_product
+  settings_neighbour_threshold
+  settings_nonnegative_float
+  settings_nonnegative_int
+  settings_positive_float
+  settings_positive_health
+  settings_positive_int)
 
-(schema ioj_level_state
-  :header "ioj/levels/include/ioj/sim/levels/level_state.h"
-  :namespace ioj::sim
-  (enum LevelState
-    (value Uninitialised)
-    (value Paused)
-    (value Running)
-    (value Stopped)
-    (projections (cpp))))
+(enum LevelState (value Uninitialised) (value Paused) (value Running) (value Stopped))
 
-(schema ioj_simulation_phase
-  :header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
-  :namespace ioj::sim
-  (enum SimulationPhase
-    :helpers (cycle-next)
-    (value Preparation)
-    (value Thinking)
-    (value Action)
-    (value Resolution)
-    (value ResolutionCommit)
-    (value BetweenTicks)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim LevelState)))
 
-(schema ioj_tick_player_ship_state
-  :header "ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
-  :namespace ioj::sim
-  (enum TickPlayerShipState
-    (value NotPresent)
-    (value PresentAlive)
-    (value PresentDead)
-    (projections (cpp))))
+(enum SimulationPhase
+  :helpers (cycle-next)
+  (value Preparation)
+  (value Thinking)
+  (value Action)
+  (value Resolution)
+  (value ResolutionCommit)
+  (value BetweenTicks))
 
-(schema ioj_collision_trace_entity_filter
-  :header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
-  :namespace ioj::sim::collision
-  (enum TraceEntityFilter (value None) (value ExcludeFighters) (projections (cpp))))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
+    (namespace ioj::sim SimulationPhase)))
 
-(schema ioj_fighters_navigation_records
-  :header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
-  :namespace ioj::sim::fighters
-  (record AvoidanceFrame
-    (member preferred_direction @ioj_vector_3f)
-    (member first_lateral @ioj_vector_3f)
-    (member second_lateral @ioj_vector_3f)
-    (member roll_sin float)
-    (member roll_cos float)
-    (projections (cpp)))
-  (record NavigationRiskUpdate
-    (member tier ioj::sim::fighters::NavigationRiskTier)
-    (member lower_risk_scan_count std::uint8_t)
-    (projections (cpp)))
-  (record SeparationObservationParameters
-    (member separation_radius float)
-    (member immediate_distance_squared float)
-    (member close_distance_squared float)
-    (member memory_retention float)
-    (member separation_strength float)
-    (member integral_bias std::uint32_t)
-    (member float_bias float)
-    (projections (cpp)))
-  (record SeparationObservation
-    (member steering_memory @ioj_vector_3f)
-    (member risk_tier ioj::sim::fighters::NavigationRiskTier)
-    (projections (cpp)))
-  (record SeparationNeighbour
-    (member id @ioj_unique_id)
-    (member location @ioj_vector_3f)
-    (projections (cpp))))
+(enum TickPlayerShipState (value NotPresent) (value PresentAlive) (value PresentDead))
 
-(schema ioj_collision_cell_coord_bounds
-  :header "ioj/simulation/include/ioj/sim/collision/cell_coord_bounds.h"
-  :namespace ioj::sim::collision
-  (record CellCoordBounds
-    (member min @ioj_cell_coord)
-    (member max @ioj_cell_coord)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/levels/tick_player_ship_state.h"
+    (namespace ioj::sim TickPlayerShipState)))
 
-(schema ioj_collision_grid_spec
-  :header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
-  :namespace ioj::sim::collision
-  (record CollisionGridSpec
-    (member dimensions @ioj_cell_coord)
-    (member cell_dimensions @ioj_vector_3f)
-    (projections (cpp))))
+(enum TraceEntityFilter (value None) (value ExcludeFighters))
 
-(schema ioj_collision_world_aabb
-  :header "ioj/levels/include/ioj/world_aabb.h"
-  :namespace ioj
-  (s7-settings-record WorldAABB
-    (:tag "world-aabb")
-    (member min @ioj_vector_3f :default #cpp{}cpp#)
-    (member max @ioj_vector_3f :default #cpp{}cpp#)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/collision/trace_entity_filter.h"
+    (namespace ioj::sim::collision TraceEntityFilter)))
 
-(schema attack_distance_band
-  :header "ioj/levels/include/ioj/settings/attack_distance_band.h"
-  :namespace ioj::settings
-  :prelude ("#include <ioj/settings/attack_distance_band_policy.h>")
-  (record AttackDistanceBand
-    :generate-member-names true
-    :constraint-policy ioj::settings::attack_distance_band_policy
-    :comparison equality
-    (member minimum_ratio float :default 0.4f32)
-    (member desired_ratio float :default 0.5f32)
-    (member maximum_ratio float :default 0.6f32)
-    (constructor all)
-    (projections (cpp) (s7 :tag "attack-distance-band"))))
+(record AvoidanceFrame
+  (member preferred_direction @ioj_vector_3f)
+  (member first_lateral @ioj_vector_3f)
+  (member second_lateral @ioj_vector_3f)
+  (member roll_sin @Float32)
+  (member roll_cos @Float32))
+(record NavigationRiskUpdate
+  (member tier ioj::sim::fighters::NavigationRiskTier)
+  (member lower_risk_scan_count std::uint8_t))
+(record SeparationObservationParameters
+  (member separation_radius @Float32)
+  (member immediate_distance_squared @Float32)
+  (member close_distance_squared @Float32)
+  (member memory_retention @Float32)
+  (member separation_strength @Float32)
+  (member integral_bias std::uint32_t)
+  (member float_bias @Float32))
+(record SeparationObservation
+  (member steering_memory @ioj_vector_3f)
+  (member risk_tier ioj::sim::fighters::NavigationRiskTier))
+(record SeparationNeighbour (member id @EntityId) (member location @ioj_vector_3f))
 
-(schema ioj_base_sim_config_laser_weapon_sim_config
-  :header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
-  :namespace ioj::sim
-  (s7-settings-record LaserWeaponSimConfig
-    (:tag "laser")
-    (member damage std::int32_t :default 5)
-    (member projectile_speed @settings_positive_float :default 10000f32)
-    (member max_distance @settings_positive_float :default 10000f32)
-    (member fire_cooldown @settings_nonnegative_float :default 0.33f32)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
+    (namespace ioj::sim::fighters AvoidanceFrame NavigationRiskUpdate
+      SeparationObservationParameters SeparationObservation SeparationNeighbour)))
 
-(schema ioj_base_sim_config_laser_sim_config
-  :header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
-  :namespace ioj::sim
-  (s7-settings-record LaserSimConfig
-    (:tag "laser-projectiles")
-    (member n_preallocated_instances @settings_nonnegative_int :default 5000)))
+(record CellCoordBounds (member min @ioj_cell_coord) (member max @ioj_cell_coord))
 
-(schema ioj_base_sim_config_overlap_response_config
-  :header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
-  :namespace ioj::sim
-  (s7-settings-record OverlapResponseConfig
-    (:tag "collision-grid")
-    (member damage_per_overlap_detection @settings_positive_int :default 50)
-    (member level_size @ioj_vector_3f
-      :default #cpp{2000000.f, 2000000.f, 100000.f}cpp#
-      :finite true)
-    (member cell_size @ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp# :finite true)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/collision/cell_coord_bounds.h"
+    (namespace ioj::sim::collision CellCoordBounds)))
 
-(schema ioj_base_sim_config_fighter_sim_config
-  :header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
-  :namespace ioj::sim
-  (s7-settings-record FighterSimConfig
-    (:tag "fighters")
-    (member max_live_auto_spawned_fighters @settings_nonnegative_int :default 2000)
-    (member fire_point_distance float :default 0f32 (s7 :exclude true))
-    (member fire_dot_product_threshold @settings_dot_product :default 0.95f32)
-    (member attack_distance_band ioj::settings::AttackDistanceBand :default #cpp{}cpp#)
-    (finite-float speed 2000f32)
-    (finite-float turn_speed_unitless 1f32)
-    (member avoidance_clear_update_frequency @settings_positive_float :default 2f32)
-    (member avoidance_update_frequency @settings_positive_float :default 5f32)
-    (member avoidance_active_update_frequency @settings_positive_float :default 12f32)
-    (member avoidance_immediate_update_frequency @settings_positive_float :default 30f32)
-    (member avoidance_lookahead_time @settings_nonnegative_float :default 1f32)
-    (member avoidance_clearance_buffer @settings_nonnegative_float :default 100f32)
-    (member separation_radius @settings_positive_float :default 2000f32)
-    (member separation_strength @settings_nonnegative_float :default 1f32)
-    (member steering_memory_duration @settings_nonnegative_float :default 0.75f32)
-    (member dense_traffic_neighbour_threshold @settings_neighbour_threshold :default 4)
-    (member laser ioj::sim::LaserWeaponSimConfig :default #cpp{}cpp#)
-    (member health @settings_positive_health :default #cpp{Health{50}}cpp#)
-    (member attack_retry_cooldown @settings_nonnegative_float :default 0.15f32)
-    (finite-float los_check_buffer 100f32)))
+(record CollisionGridSpec
+  (member dimensions @ioj_cell_coord)
+  (member cell_dimensions @ioj_vector_3f))
 
-(schema ioj_player_physical_movement_state
-  :header "ioj/simulation/include/ioj/sim/player/physical_movement_state.h"
-  :namespace ioj::sim::player
-  (record PhysicalMovementState
-    :generate-member-names true
-    (member transform @ioj_transform3f :default #cpp{}cpp#)
-    (member velocity @ioj_vector_3f :default #cpp{}cpp#)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
+    (namespace ioj::sim::collision CollisionGridSpec)))
 
-(schema ioj_player_held_controls
-  :header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
-  :namespace ioj::sim::player
-  (packed-record PlayerHeldControls (packed-flags boost brake emergency_brake) (projections (cpp))))
+(s7-settings-record WorldAABB
+  (:tag "world-aabb")
+  (member min @ioj_vector_3f :default #cpp{}cpp#)
+  (member max @ioj_vector_3f :default #cpp{}cpp#))
 
-(schema ioj_player_player_flight_intent
-  :header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
-  :namespace ioj::sim::player
-  (record PlayerFlightIntent
-    :generate-member-names true
-    (member pitch float :default 0f32)
-    (member yaw float :default 0f32)
-    (member accelerator float :default 0f32)
-    (member held @ioj_player_held_controls/PlayerHeldControls :default #cpp{}cpp#)
-    (projections (cpp))))
+(export-cpp (header "ioj/levels/include/ioj/world_aabb.h" (namespace ioj WorldAABB)))
 
-(schema ioj_player_flight_controller_state
-  :header "ioj/simulation/include/ioj/sim/player/flight_controller_state.h"
-  :namespace ioj::sim::player
-  (record FlightControllerState
-    (member speed_response @ioj_flight_response :default #cpp{}cpp#)
-    (member brake_response @ioj_flight_response :default #cpp{}cpp#)
-    (member roll_angle float :default 0f32)
-    (member elapsed_since_spawn double :default 0.0)
-    (member effective_action ioj::sim::player::BoostBrakeState :default #cpp{}cpp#)
-    (projections (cpp))))
+(record AttackDistanceBand
+  :generate-member-names true
+  :constraint-policy ioj::settings::attack_distance_band_policy
+  :comparison equality
+  (member minimum_ratio @Float32 :default 0.4f32)
+  (member desired_ratio @Float32 :default 0.5f32)
+  (member maximum_ratio @Float32 :default 0.6f32)
+  (constructor all)
+  (projections (s7 :tag "attack-distance-band")))
 
-(schema ioj_player_player_resource_state
-  :header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
-  :namespace ioj::sim::player
-  (record PlayerResourceState
-    :generate-member-names true
-    (member thrust_energy float :default 1f32)
-    (member thrust_change_rate float :default 0f32)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/attack_distance_band.h"
+    :prelude ("#include <ioj/settings/attack_distance_band_policy.h>")
+    (namespace ioj::settings AttackDistanceBand)))
 
-(schema ioj_player_player_presentation_state
-  :header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
-  :namespace ioj::sim::player
-  (record PlayerPresentationState
-    :generate-member-names true
-    (member body_transform @ioj_transform3f :default #cpp{}cpp#)
-    (projections (cpp))))
+(s7-settings-record LaserWeaponSimConfig
+  (:tag "laser")
+  (member damage std::int32_t :default 5)
+  (member projectile_speed @settings_positive_float :default 10000f32)
+  (member max_distance @settings_positive_float :default 10000f32)
+  (member fire_cooldown @settings_nonnegative_float :default 0.33f32))
 
-(schema ioj_player_player_simulation_state
-  :header "ioj/simulation/include/ioj/sim/player/player_simulation_state.h"
-  :namespace ioj::sim::player
-  (record PlayerSimulationState
-    (member physical ioj::sim::player::PhysicalMovementState :default #cpp{}cpp#)
-    (member controller ioj::sim::player::FlightControllerState :default #cpp{}cpp#)
-    (member resources ioj::sim::player::PlayerResourceState :default #cpp{}cpp#)
-    (member presentation ioj::sim::player::PlayerPresentationState :default #cpp{}cpp#)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/lasers/laser_weapon_sim_config.h"
+    (namespace ioj::sim LaserWeaponSimConfig)))
 
-(schema ioj_laser_source
-  :header "ioj/levels/include/ioj/sim/lasers/laser_source.h"
-  :namespace ioj::sim
-  (record LaserSource
-    :comparison equality
-    (member team ioj::Team :default #cpp{Team::White}cpp#)
-    (member type ioj::sim::EntityType :default #cpp{EntityType::Turret}cpp#)
-    (projections (cpp))))
+(s7-settings-record LaserSimConfig
+  (:tag "laser-projectiles")
+  (member n_preallocated_instances @settings_nonnegative_int :default 5000))
 
-(schema ioj_index_span
-  :header "ioj/core/include/ioj/index_span.h"
-  :namespace ioj
-  (record IndexSpan
-    :comparison three-way
-    (member offset std::uint32_t :default 0)
-    (member count std::uint32_t :default 0)
-    (function is_empty bool
-      :const true
-      :noexcept true
-      :constexpr true
-      :nodiscard true
-      :body ("return count == 0;"))
-    (function start std::uint32_t
-      :const true
-      :noexcept true
-      :constexpr true
-      :nodiscard true
-      :body ("return offset;"))
-    (function end std::uint32_t
-      :const true
-      :noexcept true
-      :constexpr true
-      :nodiscard true
-      :body ("return offset + count;"))
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
+    (namespace ioj::sim LaserSimConfig)))
 
-(schema ioj_fighter_navigation_counters
-  :header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
-  :namespace ioj::sim::fighters
-  (record NavigationCounters
-    (member separating_fighter_count std::int32_t :default 0)
-    (member avoiding_fighter_count std::int32_t :default 0)
-    (member clear_risk_count std::int32_t :default 0)
-    (member nearby_risk_count std::int32_t :default 0)
-    (member active_risk_count std::int32_t :default 0)
-    (member immediate_risk_count std::int32_t :default 0)
-    (member separation_query_count std::int32_t :default 0)
-    (member separation_candidate_count std::int32_t :default 0)
-    (member dense_direction_selection_count std::int32_t :default 0)
-    (member hard_trace_count std::int32_t :default 0)
-    (projections (cpp))))
+(s7-settings-record OverlapResponseConfig
+  (:tag "collision-grid")
+  (member damage_per_overlap_detection @settings_positive_int :default 50)
+  (member level_size @ioj_vector_3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp# :finite true)
+  (member cell_size @ioj_vector_3f :default #cpp{5000.f, 5000.f, 20000.f}cpp# :finite true))
 
-(schema ioj_player_input_kind
-  :header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
-  :namespace ioj::sim::player
-  (enum PlayerInputKind
-    (value BoostPressed)
-    (value BoostReleased)
-    (value BrakePressed)
-    (value BrakeReleased)
-    (value EmergencyBrakePressed)
-    (value EmergencyBrakeReleased)
-    (value FirePressed)
-    (value FireReleased)
-    (value FireSecondaryPressed)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
+    (namespace ioj::sim OverlapResponseConfig)))
 
-(schema ioj_player_event_kind
-  :header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
-  :namespace ioj::sim::player
-  (enum PlayerEventKind (value BoostStarted) (value BoostStopped) (projections (cpp))))
+(s7-settings-record FighterSimConfig
+  (:tag "fighters")
+  (member max_live_auto_spawned_fighters @settings_nonnegative_int :default 2000)
+  (member fire_point_distance @Float32 :default 0f32 (s7 :exclude true))
+  (member fire_dot_product_threshold @settings_dot_product :default 0.95f32)
+  (member attack_distance_band ioj::settings::AttackDistanceBand :default #cpp{}cpp#)
+  (finite-float speed 2000f32)
+  (finite-float turn_speed_unitless 1f32)
+  (member avoidance_clear_update_frequency @settings_positive_float :default 2f32)
+  (member avoidance_update_frequency @settings_positive_float :default 5f32)
+  (member avoidance_active_update_frequency @settings_positive_float :default 12f32)
+  (member avoidance_immediate_update_frequency @settings_positive_float :default 30f32)
+  (member avoidance_lookahead_time @settings_nonnegative_float :default 1f32)
+  (member avoidance_clearance_buffer @settings_nonnegative_float :default 100f32)
+  (member separation_radius @settings_positive_float :default 2000f32)
+  (member separation_strength @settings_nonnegative_float :default 1f32)
+  (member steering_memory_duration @settings_nonnegative_float :default 0.75f32)
+  (member dense_traffic_neighbour_threshold @settings_neighbour_threshold :default 4)
+  (member laser ioj::sim::LaserWeaponSimConfig :default #cpp{}cpp#)
+  (member health @settings_positive_health :default #cpp{Health{50}}cpp#)
+  (member attack_retry_cooldown @settings_nonnegative_float :default 0.15f32)
+  (finite-float los_check_buffer 100f32))
 
-(export ioj_level_state ioj_simulation_phase ioj_tick_player_ship_state
-  ioj_collision_trace_entity_filter ioj_fighters_navigation_records ioj_collision_cell_coord_bounds
-  ioj_collision_grid_spec ioj_collision_world_aabb attack_distance_band
-  ioj_base_sim_config_laser_weapon_sim_config ioj_base_sim_config_laser_sim_config
-  ioj_base_sim_config_overlap_response_config ioj_base_sim_config_fighter_sim_config
-  ioj_player_physical_movement_state ioj_player_held_controls ioj_player_player_flight_intent
-  ioj_player_flight_controller_state ioj_player_player_resource_state
-  ioj_player_player_presentation_state ioj_player_player_simulation_state ioj_laser_source
-  ioj_index_span ioj_fighter_navigation_counters ioj_player_input_kind ioj_player_event_kind)
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/fighters/fighter_sim_config.h"
+    (namespace ioj::sim FighterSimConfig)))
+
+(record PhysicalMovementState
+  :generate-member-names true
+  (member transform @ioj_transform3f :default #cpp{}cpp#)
+  (member velocity @ioj_vector_3f :default #cpp{}cpp#))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/physical_movement_state.h"
+    (namespace ioj::sim::player PhysicalMovementState)))
+
+(packed-record PlayerHeldControls (packed-flags boost brake emergency_brake))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
+    (namespace ioj::sim::player PlayerHeldControls)))
+
+(record PlayerFlightIntent
+  :generate-member-names true
+  (member pitch @Float32 :default 0f32)
+  (member yaw @Float32 :default 0f32)
+  (member accelerator @Float32 :default 0f32)
+  (member held @PlayerHeldControls :default #cpp{}cpp#))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
+    (namespace ioj::sim::player PlayerFlightIntent)))
+
+(record FlightControllerState
+  (member speed_response @ioj_flight_response :default #cpp{}cpp#)
+  (member brake_response @ioj_flight_response :default #cpp{}cpp#)
+  (member roll_angle @Float32 :default 0f32)
+  (member elapsed_since_spawn @Float64 :default 0.0)
+  (member effective_action ioj::sim::player::BoostBrakeState :default #cpp{}cpp#))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/flight_controller_state.h"
+    (namespace ioj::sim::player FlightControllerState)))
+
+(record PlayerResourceState
+  :generate-member-names true
+  (member thrust_energy @Float32 :default 1f32)
+  (member thrust_change_rate @Float32 :default 0f32))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
+    (namespace ioj::sim::player PlayerResourceState)))
+
+(record PlayerPresentationState
+  :generate-member-names true
+  (member body_transform @ioj_transform3f :default #cpp{}cpp#))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"
+    (namespace ioj::sim::player PlayerPresentationState)))
+
+(record PlayerSimulationState
+  (member physical ioj::sim::player::PhysicalMovementState :default #cpp{}cpp#)
+  (member controller ioj::sim::player::FlightControllerState :default #cpp{}cpp#)
+  (member resources ioj::sim::player::PlayerResourceState :default #cpp{}cpp#)
+  (member presentation ioj::sim::player::PlayerPresentationState :default #cpp{}cpp#))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/player_simulation_state.h"
+    (namespace ioj::sim::player PlayerSimulationState)))
+
+(record LaserSource
+  :comparison equality
+  (member team ioj::Team :default #cpp{Team::White}cpp#)
+  (member type ioj::sim::EntityType :default #cpp{EntityType::Turret}cpp#))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace ioj::sim LaserSource)))
+
+(record IndexSpan
+  :comparison three-way
+  (member offset std::uint32_t :default 0)
+  (member count std::uint32_t :default 0)
+  (function is_empty bool
+    :const true
+    :noexcept true
+    :constexpr true
+    :nodiscard true
+    :body ("return count == 0;"))
+  (function start std::uint32_t
+    :const true
+    :noexcept true
+    :constexpr true
+    :nodiscard true
+    :body ("return offset;"))
+  (function end std::uint32_t
+    :const true
+    :noexcept true
+    :constexpr true
+    :nodiscard true
+    :body ("return offset + count;")))
+
+(export-cpp (header "ioj/core/include/ioj/index_span.h" (namespace ioj IndexSpan)))
+
+(record NavigationCounters
+  (member separating_fighter_count std::int32_t :default 0)
+  (member avoiding_fighter_count std::int32_t :default 0)
+  (member clear_risk_count std::int32_t :default 0)
+  (member nearby_risk_count std::int32_t :default 0)
+  (member active_risk_count std::int32_t :default 0)
+  (member immediate_risk_count std::int32_t :default 0)
+  (member separation_query_count std::int32_t :default 0)
+  (member separation_candidate_count std::int32_t :default 0)
+  (member dense_direction_selection_count std::int32_t :default 0)
+  (member hard_trace_count std::int32_t :default 0))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
+    (namespace ioj::sim::fighters NavigationCounters)))
+
+(enum PlayerInputKind
+  (value BoostPressed)
+  (value BoostReleased)
+  (value BrakePressed)
+  (value BrakeReleased)
+  (value EmergencyBrakePressed)
+  (value EmergencyBrakeReleased)
+  (value FirePressed)
+  (value FireReleased)
+  (value FireSecondaryPressed))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
+    (namespace ioj::sim::player PlayerInputKind)))
+
+(enum PlayerEventKind (value BoostStarted) (value BoostStopped))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
+    (namespace ioj::sim::player PlayerEventKind)))
+
+(export LaserSource)

@@ -1,0 +1,13 @@
+(defmacro phase-interface
+  (name target &rest methods)
+  `(facade
+    ,name
+    ,target simulation_
+    :bind-access private
+    :method-access private
+    :friends ("sim::LevelSim")
+    :friend-kind struct
+    :target-storage reference
+    ,@methods))
+
+(export phase-interface)

@@ -1,13 +1,14 @@
-(schema task_instruction
-  :header "ioj/simulation/include/ioj/sim/tasks/instruction.h"
-  :namespace ioj::sim::tasks
-  (packed-record MoveTo :bits 32 (member location_index std::uint32_t) (projections (cpp)))
-  (tagged-union Instruction
-    (tag InstructionKind :helpers (to-serialized-string))
-    (case Kill @ioj_unique_id :value 0 :serialized-name "kill")
-    (case Idle :value 1 :serialized-name "idle")
-    (case MoveTo @MoveTo :value 2 :serialized-name "move-to")
-    (case Jump @task_instruction_handle :value 3 :serialized-name "jump")
-    (projections (cpp))))
+(import ioj-entity-id EntityId)
+(import task-handles InstructionHandle)
 
-(export task_instruction)
+(packed-record MoveTo :bits 32 (member location_index std::uint32_t))
+(tagged-union Instruction
+  (tag InstructionKind :helpers (to-serialized-string))
+  (case Kill @EntityId :value 0 :serialized-name "kill")
+  (case Idle :value 1 :serialized-name "idle")
+  (case MoveTo @MoveTo :value 2 :serialized-name "move-to")
+  (case Jump @InstructionHandle :value 3 :serialized-name "jump"))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/tasks/instruction.h"
+    (namespace ioj::sim::tasks MoveTo Instruction)))

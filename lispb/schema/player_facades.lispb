@@ -1,0 +1,31 @@
+(import common-scalars Float32)
+(import phase-interface phase-interface)
+(import sandbox-types player_action_inputs player_resolution_inputs player_sim player_spawn_data)
+
+(phase-interface InitialisationInterface @player_sim
+  (method initialise void
+    (parameter spawn (type-ref @player_spawn_data :suffix " const&"))
+    (parameter ledger "EntityLedger&")
+    (parameter tables "EntityTables&")
+    (parameter clock "SimClock const&")
+    (parameter missile_cooldown @Float32)))
+
+(phase-interface PreparationInterface @player_sim
+  (method prepare_tick void (parameter dt "float const")))
+
+(phase-interface ThinkingInterface @player_sim
+  (method think void (parameter dt "float const") (parameter events "PlayerEvents&"))
+  (method generate_fire_commands void))
+
+(phase-interface ActionInterface @player_sim
+  (method apply_movement void (parameter inputs (type-ref @player_action_inputs :suffix " const"))))
+
+(phase-interface ResolutionInterface @player_sim
+  (method resolve_damage_events void
+    (parameter inputs (type-ref @player_resolution_inputs :suffix " const"))
+    (parameter tables "EntityTables&")))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/player/phase_interface.h"
+    (namespace ioj::sim::player InitialisationInterface PreparationInterface ThinkingInterface
+      ActionInterface ResolutionInterface)))

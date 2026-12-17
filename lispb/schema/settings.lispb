@@ -1,159 +1,159 @@
+(import common-scalars Float32)
+(import player-input FlightBindings)
+(import s7-settings-records s7-settings-record)
+(import sandbox-types int_point settings_positive_float)
 (import serialized-values serialized-values)
 
-(import s7-settings-records s7-settings-record)
+(enum LaunchDisplayMode
+  :description "Selects the initial display mode."
+  :helpers (try-parse-serialized)
+  (serialized-values (Headless "headless") (Windowed "windowed") (Borderless "borderless")))
 
-(schema launch_display_mode
-  :header "ioj/levels/include/ioj/settings/launch_display_mode.h"
-  :namespace ioj
-  (enum LaunchDisplayMode
-    :description "Selects the initial display mode."
-    :helpers (try-parse-serialized)
-    (serialized-values (Headless "headless") (Windowed "windowed") (Borderless "borderless"))
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/launch_display_mode.h"
+    (namespace ioj LaunchDisplayMode)))
 
-(schema game_window_mode
-  :header "ioj/levels/include/ioj/settings/game_window_mode.h"
-  :namespace ioj
-  (enum GameWindowMode
-    :helpers (traits to-display-string to-serialized-string)
-    (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen"))
-    (projections (cpp))))
+(enum GameWindowMode
+  :helpers (traits to-display-string to-serialized-string)
+  (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen")))
 
-(schema game_quality_level
-  :header "ioj/levels/include/ioj/settings/game_quality_level.h"
-  :namespace ioj
-  (enum GameQualityLevel
-    :helpers (traits to-display-string to-serialized-string)
-    (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic"))
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace ioj GameWindowMode)))
 
-(schema game_graphics_preset
-  :header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
-  :namespace ioj
-  (enum GameGraphicsPreset
-    :helpers (traits to-display-string)
-    (value Custom)
-    (value Low)
-    (value Medium)
-    (value High)
-    (value Epic)
-    (projections (cpp))))
+(enum GameQualityLevel
+  :helpers (traits to-display-string to-serialized-string)
+  (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic")))
 
-(schema game_anti_aliasing_method
-  :header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
-  :namespace ioj
-  (enum GameAntiAliasingMethod
-    :helpers (traits to-display-string to-serialized-string)
-    (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa"))
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/game_quality_level.h" (namespace ioj GameQualityLevel)))
 
-(schema screen_resolution
-  :header "ioj/levels/include/ioj/settings/screen_resolution.h"
-  :namespace ioj
-  (record ScreenResolution
-    :comparison equality
-    (member width std::int32_t :default 0 :positive true)
-    (member height std::int32_t :default 0 :positive true)
-    (projections (cpp) (s7 :tag "resolution" :positional true))))
+(enum GameGraphicsPreset
+  :helpers (traits to-display-string)
+  (value Custom)
+  (value Low)
+  (value Medium)
+  (value High)
+  (value Epic))
 
-(schema application_settings
-  :header "ioj/levels/include/ioj/settings/application_settings.h"
-  :namespace ioj
-  (record ObserverSettings
-    :comparison equality
-    (member max_speed @settings_positive_float :default 500000f32)
-    (member speed_step @settings_positive_float :default 5000f32)
-    (constructor all)
-    (projections (cpp) (s7 :tag "observer")))
-  (packed-record ApplicationFlags
-    :bits 8
-    (member unlock_all_levels bool)
-    (member start_levels_paused bool)
-    (member print_save_data bool)
-    (member frame_log_footer bool)
-    (projections (cpp)))
-  (record ApplicationSettings
-    :comparison equality
-    (member flags @ApplicationFlags :inline-members true :default #cpp{}cpp#)
-    (member observer @ObserverSettings :default #cpp{}cpp#)
-    (constructor all)
-    (projections (cpp) (s7 :tag "application"))))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
+    (namespace ioj GameGraphicsPreset)))
 
-(schema video_settings
-  :header "ioj/levels/include/ioj/settings/video_settings.h"
-  :namespace ioj
-  (packed-record VideoSettingsBitOptions
-    :bits 8
-    (member vsync bool)
-    (member bloom bool)
-    (member motion_blur bool)
-    (projections (cpp)))
-  (record VideoSettings
-    :comparison equality
-    :generate-member-names true
-    (member resolution @int_point :default 'default)
-    (member window_mode @game_window_mode :default #cpp{}cpp#)
-    (member bit_options @VideoSettingsBitOptions :inline-members true :default #cpp{}cpp#)
-    (member frame_rate_limit float :default 0f32 :finite true :minimum 0)
-    (member resolution_scale float :default 0f32 :finite true :minimum 50 :maximum 100)
-    (member overall_quality @game_graphics_preset :default #cpp{}cpp# (s7 :exclude true))
-    (member view_distance_quality @game_quality_level :default #cpp{}cpp#)
-    (member aa_method @game_anti_aliasing_method :default #cpp{}cpp#)
-    (member aa_quality @game_quality_level :default #cpp{}cpp#)
-    (member shadow_quality @game_quality_level :default #cpp{}cpp#)
-    (member global_illumination_quality @game_quality_level :default #cpp{}cpp#)
-    (member reflections_quality @game_quality_level :default #cpp{}cpp#)
-    (member post_processing_quality @game_quality_level :default #cpp{}cpp#)
-    (member texture_quality @game_quality_level :default #cpp{}cpp#)
-    (member effects_quality @game_quality_level :default #cpp{}cpp#)
-    (member shading_quality @game_quality_level :default #cpp{}cpp#)
-    (constructor window_mode vsync bloom motion_blur frame_rate_limit resolution_scale
-      view_distance_quality aa_method aa_quality shadow_quality global_illumination_quality
-      reflections_quality post_processing_quality texture_quality effects_quality shading_quality)
-    (projections
-      (cpp)
-      (s7 :tag "video-settings" :reader-includes ("ioj/settings/screen_resolution_reader.h")))))
+(enum GameAntiAliasingMethod
+  :helpers (traits to-display-string to-serialized-string)
+  (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa")))
 
-(schema audio_settings
-  :header "ioj/levels/include/ioj/settings/audio_settings.h"
-  :namespace ioj
-  (s7-settings-record AudioSettings
-    (:tag "audio-settings")
-    (member master_volume float :default 0f32 :finite true :minimum 0 :maximum 1)
-    (member music_volume float :default 0f32 :finite true :minimum 0 :maximum 1)
-    (member sfx_volume float :default 0f32 :finite true :minimum 0 :maximum 1)
-    (member ui_volume float :default 0f32 :finite true :minimum 0 :maximum 1)))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
+    (namespace ioj GameAntiAliasingMethod)))
 
-(schema controls_settings
-  :header "ioj/levels/include/ioj/settings/controls_settings.h"
-  :namespace ioj
-  (packed-record ControlSettingsBitOptions
-    :bits 8
-    (member invert_mouse_pitch bool)
-    (member invert_mouse_yaw bool)
-    (member invert_gamepad_pitch bool)
-    (member invert_gamepad_yaw bool)
-    (projections (cpp)))
-  (s7-settings-record ControlsSettings
-    (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
-    (member mouse_turn_sensitivity float :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
-    (member gamepad_turn_sensitivity float :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
-    (member gamepad_turn_dead_zone float :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
-    (member bit_options @ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
-    (member bindings @flight_bindings/FlightBindings :default #cpp{}cpp#)
-    (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
-    (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw)))
+(record ScreenResolution
+  :comparison equality
+  (member width std::int32_t :default 0 :positive true)
+  (member height std::int32_t :default 0 :positive true)
+  (projections (s7 :tag "resolution" :positional true)))
 
-(schema game_settings_state
-  :header "ioj/levels/include/ioj/settings/game_settings_state.h"
-  :namespace ioj
-  :prelude ("#include <ioj/settings/audio_settings.h>" "#include <ioj/settings/controls_settings.h>"
-    "#include <ioj/settings/video_settings.h>")
-  (s7-settings-record GameSettingsState
-    (:tag "user-settings")
-    (member video VideoSettings :default #cpp{}cpp#)
-    (member audio AudioSettings :default #cpp{}cpp#)
-    (member controls ControlsSettings :default #cpp{}cpp#)))
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj ScreenResolution)))
+
+(record ObserverSettings
+  :comparison equality
+  (member max_speed @settings_positive_float :default 500000f32)
+  (member speed_step @settings_positive_float :default 5000f32)
+  (constructor all)
+  (projections (s7 :tag "observer")))
+(packed-record ApplicationFlags
+  :bits 8
+  (member unlock_all_levels bool)
+  (member start_levels_paused bool)
+  (member print_save_data bool)
+  (member frame_log_footer bool))
+(record ApplicationSettings
+  :comparison equality
+  (member flags @ApplicationFlags :inline-members true :default #cpp{}cpp#)
+  (member observer @ObserverSettings :default #cpp{}cpp#)
+  (constructor all)
+  (projections (s7 :tag "application")))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/application_settings.h"
+    (namespace ioj ObserverSettings ApplicationFlags ApplicationSettings)))
+
+(packed-record VideoSettingsBitOptions
+  :bits 8
+  (member vsync bool)
+  (member bloom bool)
+  (member motion_blur bool))
+(record VideoSettings
+  :comparison equality
+  :generate-member-names true
+  (member resolution @int_point :default 'default)
+  (member window_mode @GameWindowMode :default #cpp{}cpp#)
+  (member bit_options @VideoSettingsBitOptions :inline-members true :default #cpp{}cpp#)
+  (member frame_rate_limit @Float32 :default 0f32 :finite true :minimum 0)
+  (member resolution_scale @Float32 :default 0f32 :finite true :minimum 50 :maximum 100)
+  (member overall_quality @GameGraphicsPreset :default #cpp{}cpp# (s7 :exclude true))
+  (member view_distance_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member aa_method @GameAntiAliasingMethod :default #cpp{}cpp#)
+  (member aa_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member shadow_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member global_illumination_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member reflections_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member post_processing_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member texture_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member effects_quality @GameQualityLevel :default #cpp{}cpp#)
+  (member shading_quality @GameQualityLevel :default #cpp{}cpp#)
+  (constructor window_mode vsync bloom motion_blur frame_rate_limit resolution_scale
+    view_distance_quality aa_method aa_quality shadow_quality global_illumination_quality
+    reflections_quality post_processing_quality texture_quality effects_quality shading_quality)
+  (projections
+    (s7 :tag "video-settings" :reader-includes ("ioj/settings/screen_resolution_reader.h"))))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/video_settings.h"
+    (namespace ioj VideoSettingsBitOptions VideoSettings)))
+
+(s7-settings-record AudioSettings
+  (:tag "audio-settings")
+  (member master_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member music_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member sfx_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
+  (member ui_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj AudioSettings)))
+
+(packed-record ControlSettingsBitOptions
+  :bits 8
+  (member invert_mouse_pitch bool)
+  (member invert_mouse_yaw bool)
+  (member invert_gamepad_pitch bool)
+  (member invert_gamepad_yaw bool))
+(s7-settings-record ControlsSettings
+  (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))
+  (member mouse_turn_sensitivity @Float32 :default 0f32 :finite true :minimum 0.01 :maximum 2.0)
+  (member gamepad_turn_sensitivity @Float32 :default 0f32 :finite true :minimum 0.25 :maximum 2.0)
+  (member gamepad_turn_dead_zone @Float32 :default 0f32 :finite true :minimum 0.0 :maximum 0.5)
+  (member bit_options @ControlSettingsBitOptions :inline-members true :default #cpp{}cpp#)
+  (member bindings @FlightBindings :default #cpp{}cpp#)
+  (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
+  (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/controls_settings.h"
+    (namespace ioj ControlSettingsBitOptions ControlsSettings)))
+
+(s7-settings-record GameSettingsState
+  (:tag "user-settings")
+  (member video VideoSettings :default #cpp{}cpp#)
+  (member audio AudioSettings :default #cpp{}cpp#)
+  (member controls ControlsSettings :default #cpp{}cpp#))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/game_settings_state.h"
+    :prelude ("#include <ioj/settings/audio_settings.h>"
+      "#include <ioj/settings/controls_settings.h>" "#include <ioj/settings/video_settings.h>")
+    (namespace ioj GameSettingsState)))
 
 (settings-module game_settings
   :header "ioj/levels/include/ioj/settings/game_settings.h"
@@ -277,7 +277,3 @@
     (control toggle))
 
 )
-
-(export launch_display_mode game_window_mode game_quality_level game_graphics_preset
-  game_anti_aliasing_method screen_resolution application_settings video_settings audio_settings
-  controls_settings game_settings_state game_settings)

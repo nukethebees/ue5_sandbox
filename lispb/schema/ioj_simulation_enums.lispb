@@ -1,60 +1,50 @@
-(schema ioj_boost_brake_state
-  :header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
-  :namespace ioj::sim::player
-  (enum BoostBrakeState
-    :helpers (to-string)
-    (value None)
-    (value Boost)
-    (value Brake)
-    (value EmergencyBrake)
-    (projections (cpp))))
+(enum BoostBrakeState
+  :helpers (to-string)
+  (value None)
+  (value Boost)
+  (value Brake)
+  (value EmergencyBrake))
 
-(schema ioj_ship_laser_mode
-  :header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h"
-  :namespace ioj::sim
-  (enum ShipLaserMode
-    :helpers (traits to-serialized-string)
-    (value Single :display-name "Single" :serialized-name "single")
-    (value Double :display-name "Double" :serialized-name "double")
-    (value Hyper :display-name "Hyper" :serialized-name "hyper")
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
+    (namespace ioj::sim::player BoostBrakeState)))
 
-(schema ioj_laser_firing_state
-  :header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
-  :namespace ioj::sim
-  (enum LaserFiringState (value idle) (value burst) (projections (cpp))))
+(enum ShipLaserMode
+  :helpers (traits to-serialized-string)
+  (value Single :display-name "Single" :serialized-name "single")
+  (value Double :display-name "Double" :serialized-name "double")
+  (value Hyper :display-name "Hyper" :serialized-name "hyper"))
 
-(schema ioj_ship_trigger_mode
-  :header "ioj/levels/include/ioj/sim/player/trigger_mode.h"
-  :namespace ioj::sim
-  (enum ShipTriggerMode
-    :helpers (traits to-string to-serialized-string)
-    :enum-array true
-    (value Single :display-name "Single" :serialized-name "single")
-    (value Burst3 :display-name "Burst 3" :serialized-name "burst3")
-    (value FullAuto :display-name "Full Auto" :serialized-name "full-auto")
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h" (namespace ioj::sim ShipLaserMode)))
 
-(schema ioj_run_end_reason
-  :header "ioj/levels/include/ioj/sim/levels/run_end_reason.h"
-  :namespace ioj::sim
-  (enum RunEndReason
-    :helpers (traits to-serialized-string)
-    (value LevelCompleted :serialized-name "level_completed")
-    (value DurationReached :serialized-name "duration_reached")
-    (value OrchestratorReset :serialized-name "orchestrator_reset")
-    (value WorldEnd :serialized-name "world_end")
-    (projections (cpp))))
+(enum LaserFiringState (value idle) (value burst))
 
-(schema ioj_blast_kind
-  :header "ioj/levels/include/ioj/sim/levels/blast_kind.h"
-  :namespace ioj::sim
-  (enum BlastKind
-    :helpers (traits)
-    :enum-array true
-    (value Mine)
-    (value Missile)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
+    (namespace ioj::sim LaserFiringState)))
 
-(export ioj_blast_kind ioj_boost_brake_state ioj_ship_laser_mode ioj_laser_firing_state
-  ioj_ship_trigger_mode ioj_run_end_reason)
+(enum ShipTriggerMode
+  :helpers (traits to-string to-serialized-string)
+  :enum-array true
+  (value Single :display-name "Single" :serialized-name "single")
+  (value Burst3 :display-name "Burst 3" :serialized-name "burst3")
+  (value FullAuto :display-name "Full Auto" :serialized-name "full-auto"))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ShipTriggerMode)))
+
+(enum RunEndReason
+  :helpers (traits to-serialized-string)
+  (value LevelCompleted :serialized-name "level_completed")
+  (value DurationReached :serialized-name "duration_reached")
+  (value OrchestratorReset :serialized-name "orchestrator_reset")
+  (value WorldEnd :serialized-name "world_end"))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/levels/run_end_reason.h" (namespace ioj::sim RunEndReason)))
+
+(enum BlastKind :helpers (traits) :enum-array true (value Mine) (value Missile))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace ioj::sim BlastKind)))

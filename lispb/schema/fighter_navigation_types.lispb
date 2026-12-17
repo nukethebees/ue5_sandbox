@@ -1,25 +1,25 @@
-(schema fighter_navigation_types
-  :header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
-  :namespace ioj::sim::fighters
-  (enum NavigationRiskTier
-    :helpers (traits)
-    :enum-array true
-    (value Clear)
-    (value Nearby)
-    (value Active)
-    (value Immediate)
-    (projections (cpp)))
-  ; Store the four navigation risk levels in two bits.
-  (integer-scalar NavigationRiskCode :bit-width 2 (projections (cpp)))
-  ; Update counters deliberately retain their full wrapping uint8 domain.
-  (integer-scalar NavigationScanCount :bit-width 8 (projections (cpp)))
-  (integer-scalar AvoidanceChoice
-    :signed true
-    :minimum 0
-    :maximum 7
-    :bit-width 8
-    (code direct_movement :value -1 :sentinel true)
-    (code stop_movement :value -2 :sentinel true)
-    (projections (cpp))))
+(enum NavigationRiskTier
+  :helpers (traits)
+  :enum-array true
+  (value Clear)
+  (value Nearby)
+  (value Active)
+  (value Immediate))
+; Store the four navigation risk levels in two bits.
+(integer-scalar NavigationRiskCode :bit-width 2)
+; Update counters deliberately retain their full wrapping uint8 domain.
+(integer-scalar NavigationScanCount :bit-width 8)
+(integer-scalar AvoidanceChoice
+  :signed true
+  :minimum 0
+  :maximum 7
+  :bit-width 8
+  (code direct_movement :value -1 :sentinel true)
+  (code stop_movement :value -2 :sentinel true))
 
-(export fighter_navigation_types)
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
+    (namespace ioj::sim::fighters NavigationRiskTier NavigationRiskCode NavigationScanCount
+      AvoidanceChoice)))
+
+(export AvoidanceChoice NavigationRiskCode NavigationScanCount)

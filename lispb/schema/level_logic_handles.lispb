@@ -1,35 +1,31 @@
+(import expression-types ExprKind expr-kind-bits)
 (import serialized-values serialized-values)
-(import expression-types expr-kind-bits)
 
 (define reference-bits 32)
 (define effect-kind-bits 3)
 
-(schema level_logic_handles
-  :header "ioj/levels/include/ioj/levels/logic_handles.h"
-  :namespace ioj::levels
-  (enum EffectKind
-    :bit-width effect-kind-bits
-    :helpers (traits to-serialized-string try-parse-serialized)
-    (serialized-values
-      (Win "win")
-      (ChangePoints "change-points")
-      (Stop "stop")
-      (Spawn "spawn")
-      (StartTimer "start-timer"))
-    (projections (cpp)))
-  (integer-scalar ExpressionPayloadIndex :bit-width (- reference-bits expr-kind-bits))
-  (integer-scalar EffectPayloadIndex :bit-width (- reference-bits effect-kind-bits))
-  (packed-record ExpressionRef
-    :bits reference-bits
-    :invalid-value 0xffffffff
-    (member index @ExpressionPayloadIndex)
-    (member kind @expression_expr_kind)
-    (projections (cpp)))
-  (packed-record EffectRef
-    :bits reference-bits
-    :invalid-value 0xffffffff
-    (member index @EffectPayloadIndex)
-    (member kind EffectKind)
-    (projections (cpp))))
+(enum EffectKind
+  :bit-width effect-kind-bits
+  :helpers (traits to-serialized-string try-parse-serialized)
+  (serialized-values
+    (Win "win")
+    (ChangePoints "change-points")
+    (Stop "stop")
+    (Spawn "spawn")
+    (StartTimer "start-timer")))
+(integer-scalar ExpressionPayloadIndex :bit-width (- reference-bits expr-kind-bits))
+(integer-scalar EffectPayloadIndex :bit-width (- reference-bits effect-kind-bits))
+(packed-record ExpressionRef
+  :bits reference-bits
+  :invalid-value 0xffffffff
+  (member index @ExpressionPayloadIndex)
+  (member kind @ExprKind))
+(packed-record EffectRef
+  :bits reference-bits
+  :invalid-value 0xffffffff
+  (member index @EffectPayloadIndex)
+  (member kind EffectKind))
 
-(export level_logic_handles)
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/logic_handles.h"
+    (namespace ioj::levels EffectKind ExpressionRef EffectRef)))

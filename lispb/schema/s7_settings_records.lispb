@@ -6,10 +6,10 @@
     :generate-member-names true
     ,@body
     (constructor all)
-    (projections (cpp) (s7 ,@options))))
+    (projections (s7 ,@options))))
 
 (defmacro finite-float
   (name initial &rest constraints)
-  `(member ,name float :default ,initial :finite true ,@constraints))
+  `(member ,name @Float32 :default ,initial :finite true ,@constraints))
 
 (export s7-settings-record finite-float)

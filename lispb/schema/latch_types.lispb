@@ -1,22 +1,19 @@
 (import packed-index-handle packed-index-handle)
 
-(schema latch_state
-  :header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
-  :namespace ioj::sim
-  (enum LatchState :bit-width 2 (value Unset) (value False) (value True) (projections (cpp))))
+(enum LatchState :bit-width 2 (value Unset) (value False) (value True))
 
-(schema latch_handle
-  :header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"
-  :namespace ioj::sim
-  (packed-index-handle LatchHandle))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
+    (namespace ioj::sim LatchState)))
 
-(schema latch_memory
-  :header "ioj/simulation/include/ioj/sim/expressions/latch_memory.h"
-  :namespace ioj::sim
-  (packed-record LatchMemory
-    :bits 8
-    (member pending @latch_state)
-    (member cached @latch_state)
-    (projections (cpp))))
+(packed-index-handle LatchHandle)
 
-(export latch_state latch_handle latch_memory)
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"
+    (namespace ioj::sim LatchHandle)))
+
+(packed-record LatchMemory :bits 8 (member pending @LatchState) (member cached @LatchState))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/latch_memory.h"
+    (namespace ioj::sim LatchMemory)))

@@ -1,127 +1,125 @@
+(import common-scalars Float64)
+(import sandbox-types ioj_campaign_id ioj_entity_ids ioj_level_ids ioj_string ioj_vector_3f)
 (import serialized-values serialized-values)
 
-(schema ioj_level_camera
-  :header "ioj/levels/include/ioj/levels/level_camera_definition.h"
-  :namespace ioj::levels
-  :prelude ("#include <vector>")
-  (record LevelCameraDefinition
-    :generate-member-names true
-    (member target_entity_ids @ioj_entity_ids :default #cpp{}cpp#)
-    (member offset_direction @ioj_vector_3f :default #cpp{}cpp#)
-    (member distance double :default 0.0)
-    (constructor all)
-    (projections (cpp) (s7 :tag "camera"))))
+(record LevelCameraDefinition
+  :generate-member-names true
+  (member target_entity_ids @ioj_entity_ids :default #cpp{}cpp#)
+  (member offset_direction @ioj_vector_3f :default #cpp{}cpp#)
+  (member distance @Float64 :default 0.0)
+  (constructor all)
+  (projections (s7 :tag "camera")))
 
-(schema ioj_campaign
-  :header "ioj/levels/include/ioj/levels/campaign_definition.h"
-  :namespace ioj::levels
-  :prelude ("#include <vector>")
-  (record CampaignDefinition
-    :generate-member-names true
-    (member id @ioj_campaign_id :default #cpp{}cpp#)
-    (member title @ioj_string :default #cpp{}cpp#)
-    (member level_ids @ioj_level_ids :default #cpp{}cpp#)
-    (constructor all)
-    (projections (cpp) (s7 :tag "campaign"))))
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/level_camera_definition.h"
+    :prelude ("#include <vector>")
+    (namespace ioj::levels LevelCameraDefinition)))
 
-(schema ioj_team
-  :header "ioj/levels/include/ioj/levels/team.h"
-  :namespace ioj
-  (enum Team
-    :helpers (to-string traits to-serialized-string formatter)
-    :enum-array true
-    (value White :serialized-name "white")
-    (value Red :serialized-name "red")
-    (value Green :serialized-name "green")
-    (value Blue :serialized-name "blue")
-    (value Magenta :serialized-name "magenta")
-    (value Yellow :serialized-name "yellow")
-    (projections (cpp))))
+(record CampaignDefinition
+  :generate-member-names true
+  (member id @ioj_campaign_id :default #cpp{}cpp#)
+  (member title @ioj_string :default #cpp{}cpp#)
+  (member level_ids @ioj_level_ids :default #cpp{}cpp#)
+  (constructor all)
+  (projections (s7 :tag "campaign")))
 
-(schema ioj_levels_entity_archetype
-  :header "ioj/levels/include/ioj/levels/entity_archetype.h"
-  :namespace ioj::levels
-  (enum EntityArchetype
-    :enum-array true
-    :helpers (to-string traits to-serialized-string formatter)
-    (serialized-values
-      (PlayerFighter "player-fighter")
-      (CapitalShip "capital-ship")
-      (StaticTurret "static-turret")
-      (Fighter "fighter"))
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/campaign_definition.h"
+    :prelude ("#include <vector>")
+    (namespace ioj::levels CampaignDefinition)))
 
-(schema s7_ast_error_code
-  :header "ioj/s7/data/include/ioj/s7/ast_error_code.h"
-  :namespace ioj::s7
-  (enum AstErrorCode
-    (value FileOpenFailed)
-    (value FileReadFailed)
-    (value EvaluationFailed)
-    (value UnsupportedValue)
-    (value ImproperList)
-    (value CyclicStructure)
-    (value LimitExceeded)
-    (value ExpectedRecord)
-    (value InvalidType)
-    (value InvalidNumber)
-    (value UnknownSymbol)
-    (value InvalidSymbol)
-    (projections (cpp))))
+(enum Team
+  :helpers (to-string traits to-serialized-string formatter)
+  :enum-array true
+  (value White :serialized-name "white")
+  (value Red :serialized-name "red")
+  (value Green :serialized-name "green")
+  (value Blue :serialized-name "blue")
+  (value Magenta :serialized-name "magenta")
+  (value Yellow :serialized-name "yellow"))
 
-(schema ioj_levels_diagnostic_code
-  :header "ioj/levels/include/ioj/levels/diagnostic_code.h"
-  :namespace ioj::levels
-  (enum DiagnosticCode
-    (value MissingLevelId)
-    (value MissingTitle)
-    (value InvalidParTime)
-    (value UnexpectedParTime)
-    (value MissingViewpoint)
-    (value ConflictingViewpoints)
-    (value PlayerEntityNotFound)
-    (value UnsupportedTeam)
-    (value EmptyArchetypeId)
-    (value UnsupportedArchetype)
-    (value ArchetypeRoleMismatch)
-    (value DuplicateEntityId)
-    (value InvalidPlacement)
-    (value InvalidSpawnTime)
-    (value DelayedPlayerSpawn)
-    (value MissingCameraTarget)
-    (value DuplicateCameraTarget)
-    (value CameraTargetNotFound)
-    (value InvalidCameraDistance)
-    (value InvalidCameraOffsetDirection)
-    (value InvalidLevelSize)
-    (value InvalidGridCellSize)
-    (value InvalidGridDimensions)
-    (value InvalidLogicStructure)
-    (value MissingUnlockLevelId)
-    (value DuplicateUnlockCriterion)
-    (value SelfUnlockDependency)
-    (value FileOpenFailed)
-    (value FileReadFailed)
-    (value ScriptEvaluationFailed)
-    (value UnsupportedValue)
-    (value ImproperList)
-    (value CyclicStructure)
-    (value LimitExceeded)
-    (value ExpectedRecord)
-    (value UnknownProperty)
-    (value InvalidType)
-    (value InvalidNumber)
-    (value UnknownSymbol)
-    (value InvalidSymbol)
-    (value UnsupportedEditorFeature)
-    (value MissingCampaignId)
-    (value MissingCampaignLevels)
-    (value DuplicateCampaignLevel)
-    (value DuplicateLevelId)
-    (value DuplicateCampaignId)
-    (value UnavailableLevel)
-    (value UnlockCycle)
-    (projections (cpp))))
+(export-cpp (header "ioj/levels/include/ioj/levels/team.h" (namespace ioj Team)))
 
-(export ioj_level_camera ioj_campaign ioj_team ioj_levels_entity_archetype s7_ast_error_code
-  ioj_levels_diagnostic_code)
+(enum EntityArchetype
+  :enum-array true
+  :helpers (to-string traits to-serialized-string formatter)
+  (serialized-values
+    (PlayerFighter "player-fighter")
+    (CapitalShip "capital-ship")
+    (StaticTurret "static-turret")
+    (Fighter "fighter")))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/entity_archetype.h"
+    (namespace ioj::levels EntityArchetype)))
+
+(enum AstErrorCode
+  (value FileOpenFailed)
+  (value FileReadFailed)
+  (value EvaluationFailed)
+  (value UnsupportedValue)
+  (value ImproperList)
+  (value CyclicStructure)
+  (value LimitExceeded)
+  (value ExpectedRecord)
+  (value InvalidType)
+  (value InvalidNumber)
+  (value UnknownSymbol)
+  (value InvalidSymbol))
+
+(export-cpp (header "ioj/s7/data/include/ioj/s7/ast_error_code.h" (namespace ioj::s7 AstErrorCode)))
+
+(enum DiagnosticCode
+  (value MissingLevelId)
+  (value MissingTitle)
+  (value InvalidParTime)
+  (value UnexpectedParTime)
+  (value MissingViewpoint)
+  (value ConflictingViewpoints)
+  (value PlayerEntityNotFound)
+  (value UnsupportedTeam)
+  (value EmptyArchetypeId)
+  (value UnsupportedArchetype)
+  (value ArchetypeRoleMismatch)
+  (value DuplicateEntityId)
+  (value InvalidPlacement)
+  (value InvalidSpawnTime)
+  (value DelayedPlayerSpawn)
+  (value MissingCameraTarget)
+  (value DuplicateCameraTarget)
+  (value CameraTargetNotFound)
+  (value InvalidCameraDistance)
+  (value InvalidCameraOffsetDirection)
+  (value InvalidLevelSize)
+  (value InvalidGridCellSize)
+  (value InvalidGridDimensions)
+  (value InvalidLogicStructure)
+  (value MissingUnlockLevelId)
+  (value DuplicateUnlockCriterion)
+  (value SelfUnlockDependency)
+  (value FileOpenFailed)
+  (value FileReadFailed)
+  (value ScriptEvaluationFailed)
+  (value UnsupportedValue)
+  (value ImproperList)
+  (value CyclicStructure)
+  (value LimitExceeded)
+  (value ExpectedRecord)
+  (value UnknownProperty)
+  (value InvalidType)
+  (value InvalidNumber)
+  (value UnknownSymbol)
+  (value InvalidSymbol)
+  (value UnsupportedEditorFeature)
+  (value MissingCampaignId)
+  (value MissingCampaignLevels)
+  (value DuplicateCampaignLevel)
+  (value DuplicateLevelId)
+  (value DuplicateCampaignId)
+  (value UnavailableLevel)
+  (value UnlockCycle))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/diagnostic_code.h" (namespace ioj::levels DiagnosticCode)))
+
+(export Team)

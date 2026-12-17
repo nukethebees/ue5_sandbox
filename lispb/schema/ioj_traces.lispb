@@ -1,15 +1,18 @@
-(schema ioj_line_traces
-  :header "ioj/simulation/include/ioj/sim/collision/line_traces.h"
-  :namespace ioj::sim
-  (table LineTraces (column starts @ioj_vectors_3f) (column ends @ioj_vectors_3f)))
+(import ioj-entity-id EntityId)
+(import ioj-vectors Vectors3f)
+(import query-results TraceHit)
+(import sandbox-types ioj_static_geometry_index)
 
-(schema ioj_trace_hits
-  :header "ioj/simulation/include/ioj/sim/collision/trace_hits.h"
-  :namespace ioj::sim
-  (table TraceHits
-    (column locations @ioj_vectors_3f)
-    (column entities @ioj_unique_id)
-    (column static_geometry_indices @ioj_static_geometry_index)
-    (column hits @ioj_trace_hit)))
+(table LineTraces (column starts @Vectors3f) (column ends @Vectors3f))
 
-(export ioj_line_traces ioj_trace_hits)
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/collision/line_traces.h" (namespace ioj::sim LineTraces)))
+
+(table TraceHits
+  (column locations @Vectors3f)
+  (column entities @EntityId)
+  (column static_geometry_indices @ioj_static_geometry_index)
+  (column hits @TraceHit))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/collision/trace_hits.h" (namespace ioj::sim TraceHits)))

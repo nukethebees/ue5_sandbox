@@ -1,31 +1,38 @@
-(schema level_runtime_events_change_points_events
-  :header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
-  :namespace ioj::sim
-  (table ChangePointsEvents (column deltas @points_change) (column teams @ioj_team)))
+(import common-scalars Int32)
+(import ioj-entity-type EntityType)
+(import ioj-levels Team)
+(import ioj-vectors Quaternion4fs Vectors3f)
+(import level-events LevelEventCount)
+(import sandbox-types ioj_health points_change settings_nonnegative_float settings_nonnegative_int)
 
-(schema level_spawn_tables
-  :header "ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h"
-  :namespace ioj::sim
-  (table LevelSpawnGroups
-    (column types @ioj_entity_type)
-    (column offsets int32)
-    (column counts @ioj_level_event_count))
+(table ChangePointsEvents (column deltas @points_change) (column teams @Team))
 
-  (table LevelCapitalSpawnEvents
-    (column entity_indices ioj::sim::LevelEntityRef)
-    (column locations @ioj_vectors_3f)
-    (column rotations @ioj_quaternion_4fs)
-    (column teams @ioj_team)
-    (column healths @ioj_health)
-    (column initial_fighter_spawn_delays @settings_nonnegative_float)
-    (column fighter_spawn_cooldowns @settings_nonnegative_float))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
+    (namespace ioj::sim ChangePointsEvents)))
 
-  (table LevelTurretSpawnEvents
-    (column entity_indices ioj::sim::LevelEntityRef)
-    (column locations @ioj_vectors_3f)
-    (column rotations @ioj_quaternion_4fs)
-    (column teams @ioj_team)
-    (column healths @ioj_health)
-    (column laser_damages @settings_nonnegative_int)))
+(table LevelSpawnGroups
+  (column types @EntityType)
+  (column offsets @Int32)
+  (column counts @LevelEventCount))
 
-(export level_runtime_events_change_points_events level_spawn_tables)
+(table LevelCapitalSpawnEvents
+  (column entity_indices ioj::sim::LevelEntityRef)
+  (column locations @Vectors3f)
+  (column rotations @Quaternion4fs)
+  (column teams @Team)
+  (column healths @ioj_health)
+  (column initial_fighter_spawn_delays @settings_nonnegative_float)
+  (column fighter_spawn_cooldowns @settings_nonnegative_float))
+
+(table LevelTurretSpawnEvents
+  (column entity_indices ioj::sim::LevelEntityRef)
+  (column locations @Vectors3f)
+  (column rotations @Quaternion4fs)
+  (column teams @Team)
+  (column healths @ioj_health)
+  (column laser_damages @settings_nonnegative_int))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h"
+    (namespace ioj::sim LevelSpawnGroups LevelCapitalSpawnEvents LevelTurretSpawnEvents)))

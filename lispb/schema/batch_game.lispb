@@ -1,155 +1,175 @@
-(schema fighters_soa
-  :header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
-  :namespace ioj::sim
-  (table FighterEntityData
-    (column entity_ids @ioj_unique_id)
-    (column integral_biases uint32)
-    (column float_biases float)
-    (column desired_move_locations @ioj_vectors_3f)
-    (column desired_aiming_directions @ioj_vectors_3f)
-    (column movement_directions @ioj_vectors_3f)
-    (column move_distances float)
-    (column navigation_update_countdowns_remaining_ticks int16)
-    (column navigation_update_countdowns_periods int16)
-    (column separation_steering @ioj_vectors_3f)
-    (column navigation_risk_tiers @ioj_navigation_risk_code)
-    (column navigation_lower_risk_scan_counts @ioj_navigation_scan_count)
-    (column avoidance_choice_indices @ioj_avoidance_choice)
-    (column avoidance_clear_scan_counts @ioj_navigation_scan_count)
-    (column attack_cooldowns int16)
-    (column target_ids @ioj_unique_id)
-    (column target_locations @ioj_vectors_3f)
-    (column target_velocities @ioj_vectors_3f)
-    (column intercept_times float)
-    (column target_distance_sq float)
-    (column target_radii float)
-    (column carrier_launched uint8)))
+(import common-scalars Float32 Int16 Int32 UInt32 UInt8)
+(import fighter-navigation-types AvoidanceChoice NavigationRiskCode NavigationScanCount)
+(import ioj-entity-id EntityId)
+(import ioj-levels Team)
+(import ioj-simulation-model LaserSource)
+(import ioj-vectors Quaternion4fs Vectors3f)
+(import sandbox-types ioj_health)
+(import sim-tick TickCount)
 
-(schema capital_ships_soa
-  :header "ioj/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
-  :namespace ioj::sim
-  (table CapitalEntityData (column entity_ids @ioj_unique_id)))
+(table FighterEntityData
+  (column entity_ids @EntityId)
+  (column integral_biases @UInt32)
+  (column float_biases @Float32)
+  (column desired_move_locations @Vectors3f)
+  (column desired_aiming_directions @Vectors3f)
+  (column movement_directions @Vectors3f)
+  (column move_distances @Float32)
+  (column navigation_update_countdowns_remaining_ticks @Int16)
+  (column navigation_update_countdowns_periods @Int16)
+  (column separation_steering @Vectors3f)
+  (column navigation_risk_tiers @NavigationRiskCode)
+  (column navigation_lower_risk_scan_counts @NavigationScanCount)
+  (column avoidance_choice_indices @AvoidanceChoice)
+  (column avoidance_clear_scan_counts @NavigationScanCount)
+  (column attack_cooldowns @Int16)
+  (column target_ids @EntityId)
+  (column target_locations @Vectors3f)
+  (column target_velocities @Vectors3f)
+  (column intercept_times @Float32)
+  (column target_distance_sq @Float32)
+  (column target_radii @Float32)
+  (column carrier_launched @UInt8))
 
-(schema lasers_soa_spawn_requests
-  :header "ioj/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
-  :namespace ioj::sim::lasers
-  (table LaserSpawnRequests
-    (column locations @ioj_vectors_3f)
-    (column rotations @ioj_quaternion_4fs)
-    (column base_velocities @ioj_vectors_3f)
-    (column damages int32)
-    (column speeds float)
-    (column max_distances float)
-    (column instigator_ids @ioj_unique_id)
-    (column sources @laser_source)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
+    (namespace ioj::sim FighterEntityData)))
 
-(schema missile_launch_requests
-  :header "ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h"
-  :namespace ioj::sim
-  (table MissileLaunchRequests
-    (column origins @ioj_vectors_3f)
-    (column directions @ioj_vectors_3f)
-    (column instigator_ids @ioj_unique_id)))
+(table CapitalEntityData (column entity_ids @EntityId))
 
-(schema missile_entities
-  :header "ioj/simulation/include/ioj/sim/missiles/missile_entities.h"
-  :namespace ioj::sim
-  (table MissileEntities
-    (column entity_ids @ioj_unique_id)
-    (column separated uint8)
-    (column remaining_ticks @ioj_tick_count)
-    (column instigator_ids @ioj_unique_id)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
+    (namespace ioj::sim CapitalEntityData)))
 
-(schema lasers_soa_instances
-  :header "ioj/simulation/include/ioj/sim/lasers/laser_instances.h"
-  :namespace ioj::sim::lasers
-  (table LaserInstances
-    (column sources @laser_source)
-    (column locations @ioj_vectors_3f)
-    (column rotations @ioj_quaternion_4fs)
-    (column velocities @ioj_vectors_3f)
-    (column damages int32)
-    (column lifetimes_remaining float)
-    (column instigator_ids @ioj_unique_id)
-    (column initial_lifetimes float)
-    (column spawn_times float)))
+(table LaserSpawnRequests
+  (column locations @Vectors3f)
+  (column rotations @Quaternion4fs)
+  (column base_velocities @Vectors3f)
+  (column damages @Int32)
+  (column speeds @Float32)
+  (column max_distances @Float32)
+  (column instigator_ids @EntityId)
+  (column sources @LaserSource))
 
-(schema fighter_spawn_queue_soa
-  :header "ioj/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
-  :namespace ioj::sim
-  (table FighterSpawnQueue
-    (column entity_indices ioj::sim::LevelEntityRef)
-    (column locations @ioj_vectors_3f)
-    (column directions @ioj_vectors_3f)
-    (column teams @ioj_team)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
+    (namespace ioj::sim::lasers LaserSpawnRequests)))
 
-(schema turrets_soa
-  :header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
-  :namespace ioj::sim
-  (table TurretEntityData
-    (column entity_ids @ioj_unique_id)
-    (column integral_biases uint32)
-    (column fire_point_locations @ioj_vectors_3f)
-    (column laser_cooldowns int16)
-    (column laser_damages int32)
-    (column target_refresh_countdowns_periods int16)
-    (column target_refresh_countdowns_remaining_ticks int16)
-    (column target_ids @ioj_unique_id)
-    (column target_locations @ioj_vectors_3f)
-    (column target_velocities @ioj_vectors_3f)))
+(table MissileLaunchRequests
+  (column origins @Vectors3f)
+  (column directions @Vectors3f)
+  (column instigator_ids @EntityId))
 
-(schema laser_hit_details
-  :header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
-  :namespace ioj::sim
-  (table LaserHitDetails
-    (column locations @ioj_vectors_3f)
-    (column emission_directions @ioj_vectors_3f)
-    (column sources @laser_source)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h"
+    (namespace ioj::sim MissileLaunchRequests)))
 
-(schema team_table
-  :header "ioj/simulation/include/ioj/sim/entities/team_table.h"
-  :namespace ioj::sim
-  (table TeamTable (column values @ioj_team)))
+(table MissileEntities
+  (column entity_ids @EntityId)
+  (column separated @UInt8)
+  (column remaining_ticks @TickCount)
+  (column instigator_ids @EntityId))
 
-(schema health_table
-  :header "ioj/simulation/include/ioj/sim/entities/health_table.h"
-  :namespace ioj::sim
-  (table HealthTable (column values @ioj_health)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/missiles/missile_entities.h"
+    (namespace ioj::sim MissileEntities)))
 
-(schema entity_id_columns
-  :header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
-  :namespace ioj::sim
-  (table EntityIdColumns (column entity_ids @ioj_unique_id)))
+(table LaserInstances
+  (column sources @LaserSource)
+  (column locations @Vectors3f)
+  (column rotations @Quaternion4fs)
+  (column velocities @Vectors3f)
+  (column damages @Int32)
+  (column lifetimes_remaining @Float32)
+  (column instigator_ids @EntityId)
+  (column initial_lifetimes @Float32)
+  (column spawn_times @Float32))
 
-(schema motion_columns
-  :header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"
-  :namespace ioj::sim
-  (table MotionColumns (column locations @ioj_vectors_3f) (column velocities @ioj_vectors_3f)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/lasers/laser_instances.h"
+    (namespace ioj::sim::lasers LaserInstances)))
 
-(schema stationary_locations_columns
-  :header "ioj/simulation/include/ioj/sim/entities/stationary_locations_columns.h"
-  :namespace ioj::sim
-  (table StationaryLocationsColumns (column locations @ioj_vectors_3f)))
+(table FighterSpawnQueue
+  (column entity_indices ioj::sim::LevelEntityRef)
+  (column locations @Vectors3f)
+  (column directions @Vectors3f)
+  (column teams @Team))
 
-(schema turning_orientations_columns
-  :header "ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h"
-  :namespace ioj::sim
-  (table TurningOrientationsColumns
-    (column current @ioj_quaternion_4fs)
-    (column desired @ioj_quaternion_4fs)
-    (column fractions float)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
+    (namespace ioj::sim FighterSpawnQueue)))
 
-(schema fixed_orientations_columns
-  :header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h"
-  :namespace ioj::sim
-  (table FixedOrientationsColumns (column orientations @ioj_quaternion_4fs)))
+(table TurretEntityData
+  (column entity_ids @EntityId)
+  (column integral_biases @UInt32)
+  (column fire_point_locations @Vectors3f)
+  (column laser_cooldowns @Int16)
+  (column laser_damages @Int32)
+  (column target_refresh_countdowns_periods @Int16)
+  (column target_refresh_countdowns_remaining_ticks @Int16)
+  (column target_ids @EntityId)
+  (column target_locations @Vectors3f)
+  (column target_velocities @Vectors3f))
 
-(schema display_rows
-  :header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
-  :namespace ioj::bridge
-  (table TeamAgentDisplayRows (column healths @ioj_health) (column teams @ioj_team)))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
+    (namespace ioj::sim TurretEntityData)))
 
-(export team_table health_table display_rows entity_id_columns motion_columns
-  stationary_locations_columns turning_orientations_columns fixed_orientations_columns fighters_soa
-  capital_ships_soa lasers_soa_spawn_requests lasers_soa_instances missile_launch_requests
-  missile_entities fighter_spawn_queue_soa turrets_soa laser_hit_details)
+(table LaserHitDetails
+  (column locations @Vectors3f)
+  (column emission_directions @Vectors3f)
+  (column sources @LaserSource))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
+    (namespace ioj::sim LaserHitDetails)))
+
+(table TeamTable (column values @Team))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/team_table.h" (namespace ioj::sim TeamTable)))
+
+(table HealthTable (column values @ioj_health))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/health_table.h"
+    (namespace ioj::sim HealthTable)))
+
+(table EntityIdColumns (column entity_ids @EntityId))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
+    (namespace ioj::sim EntityIdColumns)))
+
+(table MotionColumns (column locations @Vectors3f) (column velocities @Vectors3f))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"
+    (namespace ioj::sim MotionColumns)))
+
+(table StationaryLocationsColumns (column locations @Vectors3f))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/stationary_locations_columns.h"
+    (namespace ioj::sim StationaryLocationsColumns)))
+
+(table TurningOrientationsColumns
+  (column current @Quaternion4fs)
+  (column desired @Quaternion4fs)
+  (column fractions @Float32))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h"
+    (namespace ioj::sim TurningOrientationsColumns)))
+
+(table FixedOrientationsColumns (column orientations @Quaternion4fs))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h"
+    (namespace ioj::sim FixedOrientationsColumns)))
+
+(table TeamAgentDisplayRows (column healths @ioj_health) (column teams @Team))
+
+(export-cpp
+  (header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
+    (namespace ioj::bridge TeamAgentDisplayRows)))

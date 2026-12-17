@@ -1,25 +1,24 @@
-(import expression-types expr-kind-bits)
+(import expression-types ExprKind expr-kind-bits)
+(import sandbox-types LeafDataIndex)
 
 (define handle-bits 32)
 
-(schema expression_expr_handle
-  :header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
-  :namespace ioj::sim
-  (integer-scalar ExprIndex :bit-width (- handle-bits expr-kind-bits))
-  (packed-record ExprHandle
-    :bits handle-bits
-    :invalid-value 0xffffffff
-    (member index @ExprIndex)
-    (member kind @expression_expr_kind)
-    (projections (cpp))))
+(integer-scalar ExprIndex :bit-width (- handle-bits expr-kind-bits))
+(packed-record ExprHandle
+  :bits handle-bits
+  :invalid-value 0xffffffff
+  (member index @ExprIndex)
+  (member kind @ExprKind))
 
-(schema expression_leaf_data_handle
-  :header "ioj/simulation/include/ioj/sim/expressions/leaf_data_handle.h"
-  :namespace ioj::sim
-  (packed-record LeafDataHandle
-    :bits handle-bits
-    (member index @expression_leaf_data_index)
-    (member kind @expression_expr_kind)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
+    (namespace ioj::sim ExprHandle)))
 
-(export expression_expr_handle expression_leaf_data_handle)
+(packed-record LeafDataHandle
+  :bits handle-bits
+  (member index @LeafDataIndex)
+  (member kind @ExprKind))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/leaf_data_handle.h"
+    (namespace ioj::sim LeafDataHandle)))

@@ -1,15 +1,16 @@
+(import ioj-entity-type EntityType)
+
 (define entity-id-bits 32)
 (define entity-type-bits 8)
 
-(schema ioj_entity_id
-  :header "ioj/levels/include/ioj/sim/entities/entity_id.h"
-  :namespace ioj::sim
-  (integer-scalar EntityIndex :bit-width (- entity-id-bits entity-type-bits))
-  (packed-record EntityId
-    :bits entity-id-bits
-    :invalid-value 0xffffffff
-    (member index @EntityIndex)
-    (member entity_type @ioj_entity_type)
-    (projections (cpp))))
+(integer-scalar EntityIndex :bit-width (- entity-id-bits entity-type-bits))
+(packed-record EntityId
+  :bits entity-id-bits
+  :invalid-value 0xffffffff
+  (member index @EntityIndex)
+  (member entity_type @EntityType))
 
-(export ioj_entity_id)
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/entities/entity_id.h" (namespace ioj::sim EntityId)))
+
+(export EntityId)

@@ -1,12 +1,14 @@
+(import common-scalars Float32 UInt8)
+(import packed-flags packed-flags)
+(import sandbox-types input_point)
 (import serialized-values serialized-values)
 
-(import packed-flags packed-flags)
+(enum ButtonState :helpers (traits) (value Released) (value Pressed))
+(enum WindowFocus :helpers (traits) (value Lost) (value Gained))
 
-(schema physical_button_state
-  :header "ioj/levels/include/ioj/input/physical/button_state.h"
-  :namespace ioj
-  (enum ButtonState :helpers (traits) (value Released) (value Pressed) (projections (cpp)))
-  (enum WindowFocus :helpers (traits) (value Lost) (value Gained) (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/input/physical/button_state.h"
+    (namespace ioj ButtonState WindowFocus)))
 
 (defmacro action-bits
   (&rest entries)
@@ -15,148 +17,126 @@
       ((name action) entries)
       `(member ,name bool :enum-accessor (@DigitalAction ,action)))))
 
-(schema game_input_actions
-  :header "ioj/levels/include/ioj/input/logical/actions.h"
-  :namespace ioj
-  (enum DigitalAction
-    :helpers (traits)
-    (value Pause)
-    (value Boost)
-    (value Brake)
-    (value EmergencyBrake)
-    (value Fire)
-    (value FireSecondary)
-    (value HoldToSteer)
-    (value ObserverRight)
-    (value ObserverLeft)
-    (value ObserverForward)
-    (value ObserverBackward)
-    (value ObserverUp)
-    (value ObserverDown)
-    (value ObserverFast)
-    (value ObserverToggleLook)
-    (value MenuUp :groups (repeatable_navigation))
-    (value MenuDown :groups (repeatable_navigation))
-    (value MenuLeft :groups (repeatable_navigation))
-    (value MenuRight :groups (repeatable_navigation))
-    (value MenuNext)
-    (value MenuPrevious)
-    (value MenuAccept)
-    (value MenuBack)
-    (value BenchmarkNext)
-    (value BenchmarkActivate)
-    (value BenchmarkToggle)
-    (value BenchmarkEnd)
-    (projections (cpp)))
-  (enum Axis1DAction :enum-array true :helpers (traits) (value Accelerate) (projections (cpp)))
-  (enum Axis2DAction
-    :enum-array true
-    :helpers (traits)
-    (value FlightTurn)
-    (value ObserverLookDelta)
-    (projections (cpp)))
-  (enum MenuInputMode
-    :helpers (traits)
-    (value Navigation)
-    (value BindingCapture)
-    (value TextEntry)
-    (projections (cpp)))
-  (enum InputContext
-    :helpers (traits)
-    (value Menu)
-    (value Gameplay)
-    (value Observer)
-    (value Benchmark)
-    (projections (cpp)))
-  (enum ObserverLookMode (value Pointer) (value Camera) (projections (cpp)))
-  (enum MenuCommand
-    :helpers (traits)
-    (value Up)
-    (value Down)
-    (value Left)
-    (value Right)
-    (value Next)
-    (value Previous)
-    (value Accept :groups (single_press))
-    (value Back :groups (single_press))
-    (projections (cpp)))
-  (enum MenuControl
-    (value ReturnToLevels)
-    (value Launch)
-    (value BattleSpeed :groups (text_entry))
-    (value BattleDuration :groups (text_entry))
-    (value SimulationOnly)
-    (value CreateProfile)
-    (value RefreshProfiles)
-    (value ActivateProfile)
-    (value ResetProfile)
-    (value ProfileName :groups (text_entry))
-    (value ConfirmCreate)
-    (value CancelCreate)
-    (value ResetCategory)
-    (value Apply)
-    (value Save)
-    (value Discard)
-    (value Stay)
-    (value KeepDisplay)
-    (value RevertDisplay)
-    (projections (cpp)))
-  (enum MainMenuItem
-    :helpers (traits cycle-next cycle-previous)
-    (value SelectLevel)
-    (value DataArchive)
-    (value Video)
-    (value Gameplay)
-    (value Audio)
-    (value Controls)
-    (value Accessibility)
-    (value System)
-    (value Quit)
-    (projections (cpp)))
-  (enum BindingGroup
-    :helpers (traits to-string)
-    (value Flight)
-    (value Combat)
-    (value Utility)
-    (projections (cpp)))
-  (enum InputResponse
-    :helpers (traits)
-    (value TurnPointerDelta)
-    (value GamepadTurn)
-    (projections (cpp)))
-  (enum FlightAxis :helpers (traits) (value None) (value Pitch) (value Yaw) (projections (cpp)))
+(enum DigitalAction
+  :helpers (traits)
+  (value Pause)
+  (value Boost)
+  (value Brake)
+  (value EmergencyBrake)
+  (value Fire)
+  (value FireSecondary)
+  (value HoldToSteer)
+  (value ObserverRight)
+  (value ObserverLeft)
+  (value ObserverForward)
+  (value ObserverBackward)
+  (value ObserverUp)
+  (value ObserverDown)
+  (value ObserverFast)
+  (value ObserverToggleLook)
+  (value MenuUp :groups (repeatable_navigation))
+  (value MenuDown :groups (repeatable_navigation))
+  (value MenuLeft :groups (repeatable_navigation))
+  (value MenuRight :groups (repeatable_navigation))
+  (value MenuNext)
+  (value MenuPrevious)
+  (value MenuAccept)
+  (value MenuBack)
+  (value BenchmarkNext)
+  (value BenchmarkActivate)
+  (value BenchmarkToggle)
+  (value BenchmarkEnd))
+(enum Axis1DAction :enum-array true :helpers (traits) (value Accelerate))
+(enum Axis2DAction :enum-array true :helpers (traits) (value FlightTurn) (value ObserverLookDelta))
+(enum MenuInputMode :helpers (traits) (value Navigation) (value BindingCapture) (value TextEntry))
+(enum InputContext
+  :helpers (traits)
+  (value Menu)
+  (value Gameplay)
+  (value Observer)
+  (value Benchmark))
+(enum ObserverLookMode (value Pointer) (value Camera))
+(enum MenuCommand
+  :helpers (traits)
+  (value Up)
+  (value Down)
+  (value Left)
+  (value Right)
+  (value Next)
+  (value Previous)
+  (value Accept :groups (single_press))
+  (value Back :groups (single_press)))
+(enum MenuControl
+  (value ReturnToLevels)
+  (value Launch)
+  (value BattleSpeed :groups (text_entry))
+  (value BattleDuration :groups (text_entry))
+  (value SimulationOnly)
+  (value CreateProfile)
+  (value RefreshProfiles)
+  (value ActivateProfile)
+  (value ResetProfile)
+  (value ProfileName :groups (text_entry))
+  (value ConfirmCreate)
+  (value CancelCreate)
+  (value ResetCategory)
+  (value Apply)
+  (value Save)
+  (value Discard)
+  (value Stay)
+  (value KeepDisplay)
+  (value RevertDisplay))
+(enum MainMenuItem
+  :helpers (traits cycle-next cycle-previous)
+  (value SelectLevel)
+  (value DataArchive)
+  (value Video)
+  (value Gameplay)
+  (value Audio)
+  (value Controls)
+  (value Accessibility)
+  (value System)
+  (value Quit))
+(enum BindingGroup :helpers (traits to-string) (value Flight) (value Combat) (value Utility))
+(enum InputResponse :helpers (traits) (value TurnPointerDelta) (value GamepadTurn))
+(enum FlightAxis :helpers (traits) (value None) (value Pitch) (value Yaw))
 
-  (packed-record DigitalActions
-    :bits 32
-    (action-bits
-      (pause Pause)
-      (boost Boost)
-      (brake Brake)
-      (emergency_brake EmergencyBrake)
-      (fire Fire)
-      (fire_secondary FireSecondary)
-      (hold_to_steer HoldToSteer)
-      (observer_right ObserverRight)
-      (observer_left ObserverLeft)
-      (observer_forward ObserverForward)
-      (observer_backward ObserverBackward)
-      (observer_up ObserverUp)
-      (observer_down ObserverDown)
-      (observer_fast ObserverFast)
-      (observer_toggle_look ObserverToggleLook)
-      (menu_up MenuUp)
-      (menu_down MenuDown)
-      (menu_left MenuLeft)
-      (menu_right MenuRight)
-      (menu_next MenuNext)
-      (menu_previous MenuPrevious)
-      (menu_accept MenuAccept)
-      (menu_back MenuBack)
-      (benchmark_next BenchmarkNext)
-      (benchmark_activate BenchmarkActivate)
-      (benchmark_toggle BenchmarkToggle)
-      (benchmark_end BenchmarkEnd))
-    (projections (cpp))))
+(packed-record DigitalActions
+  :bits 32
+  (action-bits
+    (pause Pause)
+    (boost Boost)
+    (brake Brake)
+    (emergency_brake EmergencyBrake)
+    (fire Fire)
+    (fire_secondary FireSecondary)
+    (hold_to_steer HoldToSteer)
+    (observer_right ObserverRight)
+    (observer_left ObserverLeft)
+    (observer_forward ObserverForward)
+    (observer_backward ObserverBackward)
+    (observer_up ObserverUp)
+    (observer_down ObserverDown)
+    (observer_fast ObserverFast)
+    (observer_toggle_look ObserverToggleLook)
+    (menu_up MenuUp)
+    (menu_down MenuDown)
+    (menu_left MenuLeft)
+    (menu_right MenuRight)
+    (menu_next MenuNext)
+    (menu_previous MenuPrevious)
+    (menu_accept MenuAccept)
+    (menu_back MenuBack)
+    (benchmark_next BenchmarkNext)
+    (benchmark_activate BenchmarkActivate)
+    (benchmark_toggle BenchmarkToggle)
+    (benchmark_end BenchmarkEnd)))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/input/logical/actions.h"
+    (namespace ioj DigitalAction Axis1DAction Axis2DAction MenuInputMode InputContext
+      ObserverLookMode MenuCommand MenuControl MainMenuItem BindingGroup InputResponse FlightAxis
+      DigitalActions)))
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
@@ -178,314 +158,305 @@
       ((name code spelling label) keys)
       `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups ,groups))))
 
-(schema physical_key
-  :header "ioj/levels/include/ioj/input/physical/physical_key.h"
-  :namespace ioj
-  (enum PhysicalKey
-    :helpers (traits to-display-string to-serialized-string)
-    (value Unbound :value 0 :serialized-name "Unbound")
-    (keyboard-keys
-      (A 4 "A")
-      (B 5 "B")
-      (C 6 "C")
-      (D 7 "D")
-      (E 8 "E")
-      (F 9 "F")
-      (G 10 "G")
-      (H 11 "H")
-      (I 12 "I")
-      (J 13 "J")
-      (K 14 "K")
-      (L 15 "L")
-      (M 16 "M")
-      (N 17 "N")
-      (O 18 "O")
-      (P 19 "P")
-      (Q 20 "Q")
-      (R 21 "R")
-      (S 22 "S")
-      (T 23 "T")
-      (U 24 "U")
-      (V 25 "V")
-      (W 26 "W")
-      (X 27 "X")
-      (Y 28 "Y")
-      (Z 29 "Z")
-      (One 30 "One")
-      (Two 31 "Two")
-      (Three 32 "Three")
-      (Four 33 "Four")
-      (Five 34 "Five")
-      (Six 35 "Six")
-      (Seven 36 "Seven")
-      (Eight 37 "Eight")
-      (Nine 38 "Nine")
-      (Zero 39 "Zero")
-      (Enter 40 "Enter")
-      (Escape 41 "Escape")
-      (BackSpace 42 "BackSpace")
-      (Tab 43 "Tab")
-      (SpaceBar 44 "SpaceBar")
-      (Hyphen 45 "Hyphen")
-      (Equals 46 "Equals")
-      (LeftBracket 47 "LeftBracket")
-      (RightBracket 48 "RightBracket")
-      (Backslash 49 "Backslash")
-      (NonUSHash 50 "NonUSHash")
-      (Semicolon 51 "Semicolon")
-      (Apostrophe 52 "Apostrophe")
-      (Tilde 53 "Tilde")
-      (Comma 54 "Comma")
-      (Period 55 "Period")
-      (Slash 56 "Slash")
-      (CapsLock 57 "CapsLock")
-      (F1 58 "F1")
-      (F2 59 "F2")
-      (F3 60 "F3")
-      (F4 61 "F4")
-      (F5 62 "F5")
-      (F6 63 "F6")
-      (F7 64 "F7")
-      (F8 65 "F8")
-      (F9 66 "F9")
-      (F10 67 "F10")
-      (F11 68 "F11")
-      (F12 69 "F12")
-      (PrintScreen 70 "PrintScreen")
-      (ScrollLock 71 "ScrollLock")
-      (Pause 72 "Pause")
-      (Insert 73 "Insert")
-      (Home 74 "Home")
-      (PageUp 75 "PageUp")
-      (Delete 76 "Delete")
-      (End 77 "End")
-      (PageDown 78 "PageDown")
-      (Right 79 "Right")
-      (Left 80 "Left")
-      (Down 81 "Down")
-      (Up 82 "Up")
-      (NumLock 83 "NumLock")
-      (Divide 84 "Divide")
-      (Multiply 85 "Multiply")
-      (Subtract 86 "Subtract")
-      (Add 87 "Add")
-      (NumPadEnter 88 "NumPadEnter")
-      (NumPadOne 89 "NumPadOne")
-      (NumPadTwo 90 "NumPadTwo")
-      (NumPadThree 91 "NumPadThree")
-      (NumPadFour 92 "NumPadFour")
-      (NumPadFive 93 "NumPadFive")
-      (NumPadSix 94 "NumPadSix")
-      (NumPadSeven 95 "NumPadSeven")
-      (NumPadEight 96 "NumPadEight")
-      (NumPadNine 97 "NumPadNine")
-      (NumPadZero 98 "NumPadZero")
-      (Decimal 99 "Decimal")
-      (NonUSBackslash 100 "NonUSBackslash")
-      (VolumeMute 127 "VolumeMute")
-      (VolumeUp 128 "VolumeUp")
-      (VolumeDown 129 "VolumeDown")
-      (LeftControl 224 "LeftControl")
-      (LeftShift 225 "LeftShift")
-      (LeftAlt 226 "LeftAlt")
-      (LeftCommand 227 "LeftCommand")
-      (RightControl 228 "RightControl")
-      (RightShift 229 "RightShift")
-      (RightAlt 230 "RightAlt")
-      (RightCommand 231 "RightCommand"))
-    (labeled-keys
-      (keyboard_mouse_button)
-      (LeftMouseButton 512 "LeftMouseButton" "Left Mouse Button")
-      (RightMouseButton 513 "RightMouseButton" "Right Mouse Button")
-      (MiddleMouseButton 514 "MiddleMouseButton" "Middle Mouse Button")
-      (ThumbMouseButton 515 "ThumbMouseButton" "Thumb Mouse Button")
-      (ThumbMouseButton2 516 "ThumbMouseButton2" "Thumb Mouse Button2"))
-    (value MouseX :value 517 :serialized-name "MouseX" :display-name "Mouse X")
-    (value MouseY :value 518 :serialized-name "MouseY" :display-name "Mouse Y")
-    (value MouseScrollUp
-      :value 519
-      :serialized-name "MouseScrollUp"
-      :display-name "Mouse Scroll Up")
-    (value MouseScrollDown
-      :value 520
-      :serialized-name "MouseScrollDown"
-      :display-name "Mouse Scroll Down")
-    (value Mouse2D :value 521 :serialized-name "Mouse2D" :display-name "Mouse XY 2D-Axis")
-    (value MouseWheelAxis
-      :value 522
-      :serialized-name "MouseWheelAxis"
-      :display-name "Mouse Wheel Axis")
-    (labeled-keys
-      (gamepad_control gamepad_button)
-      (GamepadFaceButtonBottom 768 "Gamepad_FaceButton_Bottom" "Gamepad Face Button Bottom")
-      (GamepadFaceButtonRight 769 "Gamepad_FaceButton_Right" "Gamepad Face Button Right")
-      (GamepadFaceButtonTop 770 "Gamepad_FaceButton_Top" "Gamepad Face Button Top")
-      (GamepadFaceButtonLeft 771 "Gamepad_FaceButton_Left" "Gamepad Face Button Left")
-      (GamepadSpecialLeft 772 "Gamepad_Special_Left" "Gamepad Special Left")
-      (GamepadSpecialRight 773 "Gamepad_Special_Right" "Gamepad Special Right")
-      (GamepadLeftThumbstick 774 "Gamepad_LeftThumbstick" "Gamepad Left Thumbstick")
-      (GamepadRightThumbstick 775 "Gamepad_RightThumbstick" "Gamepad Right Thumbstick")
-      (GamepadLeftShoulder 776 "Gamepad_LeftShoulder" "Gamepad Left Shoulder")
-      (GamepadRightShoulder 777 "Gamepad_RightShoulder" "Gamepad Right Shoulder")
-      (GamepadDPadUp 778 "Gamepad_DPad_Up" "Gamepad D-pad Up")
-      (GamepadDPadDown 779 "Gamepad_DPad_Down" "Gamepad D-pad Down")
-      (GamepadDPadLeft 780 "Gamepad_DPad_Left" "Gamepad D-pad Left")
-      (GamepadDPadRight 781 "Gamepad_DPad_Right" "Gamepad D-pad Right"))
-    (labeled-keys
-      (gamepad_control)
-      (GamepadLeftX 782 "Gamepad_LeftX" "Gamepad Left X")
-      (GamepadLeftY 783 "Gamepad_LeftY" "Gamepad Left Y")
-      (GamepadRightX 784 "Gamepad_RightX" "Gamepad Right X")
-      (GamepadRightY 785 "Gamepad_RightY" "Gamepad Right Y")
-      (GamepadLeftTriggerAxis 786 "Gamepad_LeftTriggerAxis" "Gamepad Left Trigger Axis")
-      (GamepadRightTriggerAxis 787 "Gamepad_RightTriggerAxis" "Gamepad Right Trigger Axis")
-      (GamepadLeftStickUp 788 "Gamepad_LeftStick_Up" "Gamepad Left Stick Up")
-      (GamepadLeftStickDown 789 "Gamepad_LeftStick_Down" "Gamepad Left Stick Down")
-      (GamepadLeftStickRight 790 "Gamepad_LeftStick_Right" "Gamepad Left Stick Right")
-      (GamepadRightStickRight 791 "Gamepad_RightStick_Right" "Gamepad Right Stick Right")
-      (GamepadRightStickUp 792 "Gamepad_RightStick_Up" "Gamepad Right Stick Up")
-      (GamepadLeftTrigger 793 "Gamepad_LeftTrigger" "Gamepad Left Trigger")
-      (GamepadRightTrigger 794 "Gamepad_RightTrigger" "Gamepad Right Trigger")
-      (GamepadLeftStickLeft 795 "Gamepad_LeftStick_Left" "Gamepad Left Stick Left")
-      (GamepadRightStickLeft 796 "Gamepad_RightStick_Left" "Gamepad Right Stick Left")
-      (GamepadRightStickDown 797 "Gamepad_RightStick_Down" "Gamepad Right Stick Down"))
-    (projections (cpp))))
+(enum PhysicalKey
+  :helpers (traits to-display-string to-serialized-string)
+  (value Unbound :value 0 :serialized-name "Unbound")
+  (keyboard-keys
+    (A 4 "A")
+    (B 5 "B")
+    (C 6 "C")
+    (D 7 "D")
+    (E 8 "E")
+    (F 9 "F")
+    (G 10 "G")
+    (H 11 "H")
+    (I 12 "I")
+    (J 13 "J")
+    (K 14 "K")
+    (L 15 "L")
+    (M 16 "M")
+    (N 17 "N")
+    (O 18 "O")
+    (P 19 "P")
+    (Q 20 "Q")
+    (R 21 "R")
+    (S 22 "S")
+    (T 23 "T")
+    (U 24 "U")
+    (V 25 "V")
+    (W 26 "W")
+    (X 27 "X")
+    (Y 28 "Y")
+    (Z 29 "Z")
+    (One 30 "One")
+    (Two 31 "Two")
+    (Three 32 "Three")
+    (Four 33 "Four")
+    (Five 34 "Five")
+    (Six 35 "Six")
+    (Seven 36 "Seven")
+    (Eight 37 "Eight")
+    (Nine 38 "Nine")
+    (Zero 39 "Zero")
+    (Enter 40 "Enter")
+    (Escape 41 "Escape")
+    (BackSpace 42 "BackSpace")
+    (Tab 43 "Tab")
+    (SpaceBar 44 "SpaceBar")
+    (Hyphen 45 "Hyphen")
+    (Equals 46 "Equals")
+    (LeftBracket 47 "LeftBracket")
+    (RightBracket 48 "RightBracket")
+    (Backslash 49 "Backslash")
+    (NonUSHash 50 "NonUSHash")
+    (Semicolon 51 "Semicolon")
+    (Apostrophe 52 "Apostrophe")
+    (Tilde 53 "Tilde")
+    (Comma 54 "Comma")
+    (Period 55 "Period")
+    (Slash 56 "Slash")
+    (CapsLock 57 "CapsLock")
+    (F1 58 "F1")
+    (F2 59 "F2")
+    (F3 60 "F3")
+    (F4 61 "F4")
+    (F5 62 "F5")
+    (F6 63 "F6")
+    (F7 64 "F7")
+    (F8 65 "F8")
+    (F9 66 "F9")
+    (F10 67 "F10")
+    (F11 68 "F11")
+    (F12 69 "F12")
+    (PrintScreen 70 "PrintScreen")
+    (ScrollLock 71 "ScrollLock")
+    (Pause 72 "Pause")
+    (Insert 73 "Insert")
+    (Home 74 "Home")
+    (PageUp 75 "PageUp")
+    (Delete 76 "Delete")
+    (End 77 "End")
+    (PageDown 78 "PageDown")
+    (Right 79 "Right")
+    (Left 80 "Left")
+    (Down 81 "Down")
+    (Up 82 "Up")
+    (NumLock 83 "NumLock")
+    (Divide 84 "Divide")
+    (Multiply 85 "Multiply")
+    (Subtract 86 "Subtract")
+    (Add 87 "Add")
+    (NumPadEnter 88 "NumPadEnter")
+    (NumPadOne 89 "NumPadOne")
+    (NumPadTwo 90 "NumPadTwo")
+    (NumPadThree 91 "NumPadThree")
+    (NumPadFour 92 "NumPadFour")
+    (NumPadFive 93 "NumPadFive")
+    (NumPadSix 94 "NumPadSix")
+    (NumPadSeven 95 "NumPadSeven")
+    (NumPadEight 96 "NumPadEight")
+    (NumPadNine 97 "NumPadNine")
+    (NumPadZero 98 "NumPadZero")
+    (Decimal 99 "Decimal")
+    (NonUSBackslash 100 "NonUSBackslash")
+    (VolumeMute 127 "VolumeMute")
+    (VolumeUp 128 "VolumeUp")
+    (VolumeDown 129 "VolumeDown")
+    (LeftControl 224 "LeftControl")
+    (LeftShift 225 "LeftShift")
+    (LeftAlt 226 "LeftAlt")
+    (LeftCommand 227 "LeftCommand")
+    (RightControl 228 "RightControl")
+    (RightShift 229 "RightShift")
+    (RightAlt 230 "RightAlt")
+    (RightCommand 231 "RightCommand"))
+  (labeled-keys
+    (keyboard_mouse_button)
+    (LeftMouseButton 512 "LeftMouseButton" "Left Mouse Button")
+    (RightMouseButton 513 "RightMouseButton" "Right Mouse Button")
+    (MiddleMouseButton 514 "MiddleMouseButton" "Middle Mouse Button")
+    (ThumbMouseButton 515 "ThumbMouseButton" "Thumb Mouse Button")
+    (ThumbMouseButton2 516 "ThumbMouseButton2" "Thumb Mouse Button2"))
+  (value MouseX :value 517 :serialized-name "MouseX" :display-name "Mouse X")
+  (value MouseY :value 518 :serialized-name "MouseY" :display-name "Mouse Y")
+  (value MouseScrollUp :value 519 :serialized-name "MouseScrollUp" :display-name "Mouse Scroll Up")
+  (value MouseScrollDown
+    :value 520
+    :serialized-name "MouseScrollDown"
+    :display-name "Mouse Scroll Down")
+  (value Mouse2D :value 521 :serialized-name "Mouse2D" :display-name "Mouse XY 2D-Axis")
+  (value MouseWheelAxis
+    :value 522
+    :serialized-name "MouseWheelAxis"
+    :display-name "Mouse Wheel Axis")
+  (labeled-keys
+    (gamepad_control gamepad_button)
+    (GamepadFaceButtonBottom 768 "Gamepad_FaceButton_Bottom" "Gamepad Face Button Bottom")
+    (GamepadFaceButtonRight 769 "Gamepad_FaceButton_Right" "Gamepad Face Button Right")
+    (GamepadFaceButtonTop 770 "Gamepad_FaceButton_Top" "Gamepad Face Button Top")
+    (GamepadFaceButtonLeft 771 "Gamepad_FaceButton_Left" "Gamepad Face Button Left")
+    (GamepadSpecialLeft 772 "Gamepad_Special_Left" "Gamepad Special Left")
+    (GamepadSpecialRight 773 "Gamepad_Special_Right" "Gamepad Special Right")
+    (GamepadLeftThumbstick 774 "Gamepad_LeftThumbstick" "Gamepad Left Thumbstick")
+    (GamepadRightThumbstick 775 "Gamepad_RightThumbstick" "Gamepad Right Thumbstick")
+    (GamepadLeftShoulder 776 "Gamepad_LeftShoulder" "Gamepad Left Shoulder")
+    (GamepadRightShoulder 777 "Gamepad_RightShoulder" "Gamepad Right Shoulder")
+    (GamepadDPadUp 778 "Gamepad_DPad_Up" "Gamepad D-pad Up")
+    (GamepadDPadDown 779 "Gamepad_DPad_Down" "Gamepad D-pad Down")
+    (GamepadDPadLeft 780 "Gamepad_DPad_Left" "Gamepad D-pad Left")
+    (GamepadDPadRight 781 "Gamepad_DPad_Right" "Gamepad D-pad Right"))
+  (labeled-keys
+    (gamepad_control)
+    (GamepadLeftX 782 "Gamepad_LeftX" "Gamepad Left X")
+    (GamepadLeftY 783 "Gamepad_LeftY" "Gamepad Left Y")
+    (GamepadRightX 784 "Gamepad_RightX" "Gamepad Right X")
+    (GamepadRightY 785 "Gamepad_RightY" "Gamepad Right Y")
+    (GamepadLeftTriggerAxis 786 "Gamepad_LeftTriggerAxis" "Gamepad Left Trigger Axis")
+    (GamepadRightTriggerAxis 787 "Gamepad_RightTriggerAxis" "Gamepad Right Trigger Axis")
+    (GamepadLeftStickUp 788 "Gamepad_LeftStick_Up" "Gamepad Left Stick Up")
+    (GamepadLeftStickDown 789 "Gamepad_LeftStick_Down" "Gamepad Left Stick Down")
+    (GamepadLeftStickRight 790 "Gamepad_LeftStick_Right" "Gamepad Left Stick Right")
+    (GamepadRightStickRight 791 "Gamepad_RightStick_Right" "Gamepad Right Stick Right")
+    (GamepadRightStickUp 792 "Gamepad_RightStick_Up" "Gamepad Right Stick Up")
+    (GamepadLeftTrigger 793 "Gamepad_LeftTrigger" "Gamepad Left Trigger")
+    (GamepadRightTrigger 794 "Gamepad_RightTrigger" "Gamepad Right Trigger")
+    (GamepadLeftStickLeft 795 "Gamepad_LeftStick_Left" "Gamepad Left Stick Left")
+    (GamepadRightStickLeft 796 "Gamepad_RightStick_Left" "Gamepad Right Stick Left")
+    (GamepadRightStickDown 797 "Gamepad_RightStick_Down" "Gamepad Right Stick Down")))
 
-(schema flight_mapping
-  :header "ioj/levels/include/ioj/input/logical/flight_mapping.h"
-  :namespace ioj
-  (enum FlightMapping
-    :enum-array true
-    :helpers (traits to-serialized-string)
-    (value GeneralPauseKeyboardMouse :serialized-name "General.Pause.KeyboardMouse")
-    (value GeneralPauseGamepad :serialized-name "General.Pause.Gamepad" :groups (gamepad_mapping))
-    (value FlightPitchKeyboardMouse :serialized-name "Flight.Pitch.KeyboardMouse")
-    (value FlightPitchGamepad :serialized-name "Flight.Pitch.Gamepad" :groups (gamepad_mapping))
-    (value FlightYawKeyboardMouse :serialized-name "Flight.Yaw.KeyboardMouse")
-    (value FlightYawGamepad :serialized-name "Flight.Yaw.Gamepad" :groups (gamepad_mapping))
-    (serialized-values
-      (FlightSteerKeyboardMouse "Flight.Steer.KeyboardMouse")
-      (FlightAccelerateKeyboardMouse "Flight.Accelerate.KeyboardMouse"))
-    (value FlightAccelerateGamepad
-      :serialized-name "Flight.Accelerate.Gamepad"
-      :groups (gamepad_mapping))
-    (value FlightBrakeKeyboardMouse :serialized-name "Flight.Brake.KeyboardMouse")
-    (value FlightBrakeGamepad :serialized-name "Flight.Brake.Gamepad" :groups (gamepad_mapping))
-    (value FlightBoostKeyboardMouse :serialized-name "Flight.Boost.KeyboardMouse")
-    (value FlightBoostGamepad :serialized-name "Flight.Boost.Gamepad" :groups (gamepad_mapping))
-    (value FlightEmergencyBrakeKeyboardMouse :serialized-name "Flight.EmergencyBrake.KeyboardMouse")
-    (value FlightEmergencyBrakeGamepad
-      :serialized-name "Flight.EmergencyBrake.Gamepad"
-      :groups (gamepad_mapping))
-    (value FlightFirePrimaryKeyboardMouse :serialized-name "Flight.FirePrimary.KeyboardMouse")
-    (value FlightFirePrimaryGamepad
-      :serialized-name "Flight.FirePrimary.Gamepad"
-      :groups (gamepad_mapping))
-    (value FlightFireSecondaryKeyboardMouse :serialized-name "Flight.FireSecondary.KeyboardMouse")
-    (value FlightFireSecondaryGamepad
-      :serialized-name "Flight.FireSecondary.Gamepad"
-      :groups (gamepad_mapping))
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/input/physical/physical_key.h" (namespace ioj PhysicalKey)))
 
-(schema flight_bindings
-  :header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
-  :namespace ioj
-  :epilogue #cpp{
+(enum FlightMapping
+  :enum-array true
+  :helpers (traits to-serialized-string)
+  (value GeneralPauseKeyboardMouse :serialized-name "General.Pause.KeyboardMouse")
+  (value GeneralPauseGamepad :serialized-name "General.Pause.Gamepad" :groups (gamepad_mapping))
+  (value FlightPitchKeyboardMouse :serialized-name "Flight.Pitch.KeyboardMouse")
+  (value FlightPitchGamepad :serialized-name "Flight.Pitch.Gamepad" :groups (gamepad_mapping))
+  (value FlightYawKeyboardMouse :serialized-name "Flight.Yaw.KeyboardMouse")
+  (value FlightYawGamepad :serialized-name "Flight.Yaw.Gamepad" :groups (gamepad_mapping))
+  (serialized-values
+    (FlightSteerKeyboardMouse "Flight.Steer.KeyboardMouse")
+    (FlightAccelerateKeyboardMouse "Flight.Accelerate.KeyboardMouse"))
+  (value FlightAccelerateGamepad
+    :serialized-name "Flight.Accelerate.Gamepad"
+    :groups (gamepad_mapping))
+  (value FlightBrakeKeyboardMouse :serialized-name "Flight.Brake.KeyboardMouse")
+  (value FlightBrakeGamepad :serialized-name "Flight.Brake.Gamepad" :groups (gamepad_mapping))
+  (value FlightBoostKeyboardMouse :serialized-name "Flight.Boost.KeyboardMouse")
+  (value FlightBoostGamepad :serialized-name "Flight.Boost.Gamepad" :groups (gamepad_mapping))
+  (value FlightEmergencyBrakeKeyboardMouse :serialized-name "Flight.EmergencyBrake.KeyboardMouse")
+  (value FlightEmergencyBrakeGamepad
+    :serialized-name "Flight.EmergencyBrake.Gamepad"
+    :groups (gamepad_mapping))
+  (value FlightFirePrimaryKeyboardMouse :serialized-name "Flight.FirePrimary.KeyboardMouse")
+  (value FlightFirePrimaryGamepad
+    :serialized-name "Flight.FirePrimary.Gamepad"
+    :groups (gamepad_mapping))
+  (value FlightFireSecondaryKeyboardMouse :serialized-name "Flight.FireSecondary.KeyboardMouse")
+  (value FlightFireSecondaryGamepad
+    :serialized-name "Flight.FireSecondary.Gamepad"
+    :groups (gamepad_mapping)))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/input/logical/flight_mapping.h" (namespace ioj FlightMapping)))
+
+(enum-array FlightBindings
+  :index @FlightMapping
+  :value @PhysicalKey
+  (projections (s7 :tag "flight-bindings")))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
+    :epilogue #cpp{
     namespace ioj::s7 {
     template <>
     struct TypeReader<FlightBindings>;
     }
   }cpp#
-  (enum-array FlightBindings
-    :index @flight_mapping/FlightMapping
-    :value @physical_key/PhysicalKey
-    (projections (cpp) (s7 :tag "flight-bindings"))))
+    (namespace ioj FlightBindings)))
 
-(schema input_modifiers
-  :header "ioj/levels/include/ioj/input/physical/modifiers.h"
-  :namespace ioj::host
-  (packed-record Modifiers
-    :bits 16
-    (packed-flags left_shift right_shift left_control right_control left_alt right_alt left_command
-      right_command caps_lock)
-    (projections (cpp))))
+(packed-record Modifiers
+  :bits 16
+  (packed-flags left_shift right_shift left_control right_control left_alt right_alt left_command
+    right_command caps_lock))
 
-(schema player_host_actions
-  :header "ioj/levels/include/ioj/input/input_actions.h"
-  :namespace ioj::host
-  (enum PlayerAction
-    :helpers (traits)
-    (value OpenPause)
-    (value RequestResume)
-    (value BenchmarkNext)
-    (value BenchmarkActivate)
-    (value ToggleBenchmark)
-    (value EndBenchmark)
-    (projections (cpp)))
-  (enum BenchmarkAction (value ToggleSimulation) (value End) (projections (cpp)))
-  (enum PauseMenuItem
-    :helpers (traits cycle-next cycle-previous)
-    (value Resume)
-    (value Audio)
-    (value Controls)
-    (value LevelSelect)
-    (value Quit)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/input/physical/modifiers.h" (namespace ioj::host Modifiers)))
 
-(schema input_command
-  :header "ioj/app/include/ioj/input/input_command.h"
-  :namespace ioj
-  (tagged-union InputCommand
-    (tag InputCommandKind :helpers (traits))
-    (case Action @player_host_actions/PlayerAction)
-    (case Navigation @game_input_actions/MenuCommand)
-    (case Capture @physical_key/PhysicalKey)
-    (case ToggleFullscreen)
-    (projections (cpp))))
+(enum PlayerAction
+  :helpers (traits)
+  (value OpenPause)
+  (value RequestResume)
+  (value BenchmarkNext)
+  (value BenchmarkActivate)
+  (value ToggleBenchmark)
+  (value EndBenchmark))
+(enum BenchmarkAction (value ToggleSimulation) (value End))
+(enum PauseMenuItem
+  :helpers (traits cycle-next cycle-previous)
+  (value Resume)
+  (value Audio)
+  (value Controls)
+  (value LevelSelect)
+  (value Quit))
 
-(schema window_input_events
-  :header "ioj/app/include/ioj/input/physical/window_input_events.h"
-  :namespace ioj
-  (packed-record WindowInputEvents
-    (packed-flags close_requested viewport_changed display_changed keyboard_changed)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/levels/include/ioj/input/input_actions.h"
+    (namespace ioj::host PlayerAction BenchmarkAction PauseMenuItem)))
 
-(schema physical_event_kind
-  :header "ioj/app/include/ioj/input/physical/event_kind.h"
-  :namespace ioj
-  (enum PhysicalEventKind
-    (value Button)
-    (value PointerButton)
-    (value Axis)
-    (value PointerMotion)
-    (value Wheel)
-    (value Text)
-    (value Disconnect)
-    (value FocusGained)
-    (value FocusLost)
-    (projections (cpp))))
+(tagged-union InputCommand
+  (tag InputCommandKind :helpers (traits))
+  (case Action @PlayerAction)
+  (case Navigation @MenuCommand)
+  (case Capture @PhysicalKey)
+  (case ToggleFullscreen))
 
-(schema physical_input_tables
-  :header "ioj/app/include/ioj/input/physical/physical_input_tables.h"
-  :namespace ioj
-  (table PhysicalButtonsRows
-    (column keys @input_key)
-    (column modifiers @input_modifiers)
-    (column states @button_edge)
-    (column repeats bool))
+(export-cpp (header "ioj/app/include/ioj/input/input_command.h" (namespace ioj InputCommand)))
 
-  (table PhysicalPointerButtonsRows
-    (column positions @input_point)
-    (column keys @input_key)
-    (column states @button_edge)
-    (column clicks @ioj_uint8))
+(packed-record WindowInputEvents
+  (packed-flags close_requested viewport_changed display_changed keyboard_changed))
 
-  (table PhysicalAxesRows (column keys @input_key) (column positions float))
+(export-cpp
+  (header "ioj/app/include/ioj/input/physical/window_input_events.h"
+    (namespace ioj WindowInputEvents)))
 
-  (table PhysicalMotionsRows (column positions @input_point) (column deltas @input_point))
+(enum PhysicalEventKind
+  (value Button)
+  (value PointerButton)
+  (value Axis)
+  (value PointerMotion)
+  (value Wheel)
+  (value Text)
+  (value Disconnect)
+  (value FocusGained)
+  (value FocusLost))
 
-  (table PhysicalWheelsRows (column positions @input_point) (column steps float)))
+(export-cpp
+  (header "ioj/app/include/ioj/input/physical/event_kind.h" (namespace ioj PhysicalEventKind)))
 
-(export physical_button_state game_input_actions physical_key flight_mapping flight_bindings
-  input_modifiers player_host_actions input_command window_input_events physical_event_kind
-  physical_input_tables)
+(table PhysicalButtonsRows
+  (column keys @PhysicalKey)
+  (column modifiers @Modifiers)
+  (column states @ButtonState)
+  (column repeats bool))
+
+(table PhysicalPointerButtonsRows
+  (column positions @input_point)
+  (column keys @PhysicalKey)
+  (column states @ButtonState)
+  (column clicks @UInt8))
+
+(table PhysicalAxesRows (column keys @PhysicalKey) (column positions @Float32))
+
+(table PhysicalMotionsRows (column positions @input_point) (column deltas @input_point))
+
+(table PhysicalWheelsRows (column positions @input_point) (column steps @Float32))
+
+(export-cpp
+  (header "ioj/app/include/ioj/input/physical/physical_input_tables.h"
+    (namespace ioj PhysicalButtonsRows PhysicalPointerButtonsRows PhysicalAxesRows
+      PhysicalMotionsRows PhysicalWheelsRows)))
+
+(export FlightBindings MainMenuItem PauseMenuItem)

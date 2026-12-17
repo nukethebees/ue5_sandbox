@@ -1,32 +1,28 @@
 (import serialized-values serialized-values)
 
-(schema level_outcome
-  :header "ioj/levels/include/ioj/levels/level_outcome.h"
-  :namespace ioj
-  (enum LevelOutcome
-    :helpers (traits to-serialized-string)
-    (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped"))
-    (projections (cpp))))
+(enum LevelOutcome
+  :helpers (traits to-serialized-string)
+  (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped")))
+
+(export-cpp (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj LevelOutcome)))
 
 (define expr-kind-bits 4)
 
-(schema expr_kind
-  :header "ioj/core/include/ioj/expr_kind.h"
-  :namespace ioj
-  (enum ExprKind
-    :bit-width expr-kind-bits
-    :contiguous-groups (composite leaf)
-    :helpers (traits to-serialized-string try-parse-serialized)
-    (value All :serialized-name "all-of" :groups (composite))
-    (value Any :serialized-name "any-of" :groups (composite))
-    (value Not :serialized-name "not-of" :groups (composite))
-    (value Xor :serialized-name "xor-of" :groups (composite))
-    (value EntityDestroyed :serialized-name "entity-destroyed" :groups (leaf))
-    (value EntityReachedPosition :serialized-name "entity-reached-position" :groups (leaf))
-    (value TimerElapsed :serialized-name "timer-elapsed" :groups (leaf))
-    (value LatchedTrue :serialized-name "latched-true" :groups (leaf))
-    (value LatchedFalse :serialized-name "latched-false" :groups (leaf))
-    (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf))
-    (projections (cpp))))
+(enum ExprKind
+  :bit-width expr-kind-bits
+  :contiguous-groups (composite leaf)
+  :helpers (traits to-serialized-string try-parse-serialized)
+  (value All :serialized-name "all-of" :groups (composite))
+  (value Any :serialized-name "any-of" :groups (composite))
+  (value Not :serialized-name "not-of" :groups (composite))
+  (value Xor :serialized-name "xor-of" :groups (composite))
+  (value EntityDestroyed :serialized-name "entity-destroyed" :groups (leaf))
+  (value EntityReachedPosition :serialized-name "entity-reached-position" :groups (leaf))
+  (value TimerElapsed :serialized-name "timer-elapsed" :groups (leaf))
+  (value LatchedTrue :serialized-name "latched-true" :groups (leaf))
+  (value LatchedFalse :serialized-name "latched-false" :groups (leaf))
+  (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf)))
 
-(export level_outcome expr_kind expr-kind-bits)
+(export-cpp (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj ExprKind)))
+
+(export ExprKind expr-kind-bits)

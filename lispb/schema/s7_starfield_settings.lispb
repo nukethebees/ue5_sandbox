@@ -1,65 +1,67 @@
-(import s7-settings-records s7-settings-record finite-float)
+(import common-scalars Float32 Int32)
+(import s7-settings-records finite-float s7-settings-record)
 
-(schema starfield_settings
-  :header "ioj/levels/include/ioj/gfx/starfield_settings.h"
-  :namespace ioj::starfield
-  (s7-settings-record GenerationSettings
-    (:tag "generation")
-    (member star_count @ioj_int32 :default 10000 :minimum 1 :maximum 1000000)
-    (member random_seed @ioj_int32 :default 1337))
-  (s7-settings-record StarSettings
-    (:tag "star")
-    (finite-float scale 1.0f32 :positive true)
-    (finite-float size_multiplier 1.0f32 :nonnegative true)
-    (finite-float global_brightness 8.0f32)
-    (finite-float colour_variation_strength 0.35f32)
-    (finite-float parallax_strength 0.01f32))
-  (s7-settings-record GalacticBandSettings
-    (:tag "galactic-band")
-    (finite-float strength 0.65f32)
-    (finite-float width_degrees 15.0f32 :positive true :maximum 90))
-  (s7-settings-record StellarClusterSettings
-    (:tag "stellar-cluster")
-    (finite-float strength 0.12f32)
-    (finite-float width_degrees 4.0f32 :positive true))
-  (s7-settings-record DustLaneSettings
-    (:tag "dust-lane")
-    (finite-float strength 0.9f32)
-    (finite-float width_degrees 5.0f32 :positive true)
-    (finite-float irregularity 0.7f32))
-  (s7-settings-record BrightStarSettings
-    (:tag "bright-star")
-    (finite-float fraction 0.01f32)
-    (finite-float size_multiplier 1.75f32 :nonnegative true)
-    (finite-float brightness_multiplier 2.0f32)
-    (finite-float shape_strength 0.25f32))
-  (s7-settings-record TwinkleSettings
-    (:tag "twinkle")
-    (finite-float strength 0.1f32)
-    (finite-float speed 0.35f32))
-  (s7-settings-record GalacticHazeSettings
-    (:tag "galactic-haze")
-    (finite-float strength 0.15f32)
-    (finite-float width_degrees 18.0f32 :positive true))
-  (s7-settings-record GalacticCoreSettings
-    (:tag "galactic-core")
-    (finite-float strength 0.65f32)
-    (finite-float width_degrees 32.0f32 :positive true))
-  (s7-settings-record NebularKnotSettings
-    (:tag "nebular-knot")
-    (finite-float strength 0.18f32)
-    (finite-float size_degrees 9.0f32 :positive true))
-  (s7-settings-record Settings
-    (:tag "starfield")
-    (member generation GenerationSettings :default #cpp{}cpp#)
-    (member star StarSettings :default #cpp{}cpp#)
-    (member galactic_band GalacticBandSettings :default #cpp{}cpp#)
-    (member stellar_cluster StellarClusterSettings :default #cpp{}cpp#)
-    (member dust_lane DustLaneSettings :default #cpp{}cpp#)
-    (member bright_star BrightStarSettings :default #cpp{}cpp#)
-    (member twinkle TwinkleSettings :default #cpp{}cpp#)
-    (member galactic_haze GalacticHazeSettings :default #cpp{}cpp#)
-    (member galactic_core GalacticCoreSettings :default #cpp{}cpp#)
-    (member nebular_knot NebularKnotSettings :default #cpp{}cpp#)))
+(s7-settings-record GenerationSettings
+  (:tag "generation")
+  (member star_count @Int32 :default 10000 :minimum 1 :maximum 1000000)
+  (member random_seed @Int32 :default 1337))
+(s7-settings-record StarSettings
+  (:tag "star")
+  (finite-float scale 1.0f32 :positive true)
+  (finite-float size_multiplier 1.0f32 :nonnegative true)
+  (finite-float global_brightness 8.0f32)
+  (finite-float colour_variation_strength 0.35f32)
+  (finite-float parallax_strength 0.01f32))
+(s7-settings-record GalacticBandSettings
+  (:tag "galactic-band")
+  (finite-float strength 0.65f32)
+  (finite-float width_degrees 15.0f32 :positive true :maximum 90))
+(s7-settings-record StellarClusterSettings
+  (:tag "stellar-cluster")
+  (finite-float strength 0.12f32)
+  (finite-float width_degrees 4.0f32 :positive true))
+(s7-settings-record DustLaneSettings
+  (:tag "dust-lane")
+  (finite-float strength 0.9f32)
+  (finite-float width_degrees 5.0f32 :positive true)
+  (finite-float irregularity 0.7f32))
+(s7-settings-record BrightStarSettings
+  (:tag "bright-star")
+  (finite-float fraction 0.01f32)
+  (finite-float size_multiplier 1.75f32 :nonnegative true)
+  (finite-float brightness_multiplier 2.0f32)
+  (finite-float shape_strength 0.25f32))
+(s7-settings-record TwinkleSettings
+  (:tag "twinkle")
+  (finite-float strength 0.1f32)
+  (finite-float speed 0.35f32))
+(s7-settings-record GalacticHazeSettings
+  (:tag "galactic-haze")
+  (finite-float strength 0.15f32)
+  (finite-float width_degrees 18.0f32 :positive true))
+(s7-settings-record GalacticCoreSettings
+  (:tag "galactic-core")
+  (finite-float strength 0.65f32)
+  (finite-float width_degrees 32.0f32 :positive true))
+(s7-settings-record NebularKnotSettings
+  (:tag "nebular-knot")
+  (finite-float strength 0.18f32)
+  (finite-float size_degrees 9.0f32 :positive true))
+(s7-settings-record Settings
+  (:tag "starfield")
+  (member generation GenerationSettings :default #cpp{}cpp#)
+  (member star StarSettings :default #cpp{}cpp#)
+  (member galactic_band GalacticBandSettings :default #cpp{}cpp#)
+  (member stellar_cluster StellarClusterSettings :default #cpp{}cpp#)
+  (member dust_lane DustLaneSettings :default #cpp{}cpp#)
+  (member bright_star BrightStarSettings :default #cpp{}cpp#)
+  (member twinkle TwinkleSettings :default #cpp{}cpp#)
+  (member galactic_haze GalacticHazeSettings :default #cpp{}cpp#)
+  (member galactic_core GalacticCoreSettings :default #cpp{}cpp#)
+  (member nebular_knot NebularKnotSettings :default #cpp{}cpp#))
 
-(export starfield_settings)
+(export-cpp
+  (header "ioj/levels/include/ioj/gfx/starfield_settings.h"
+    (namespace ioj::starfield GenerationSettings StarSettings GalacticBandSettings
+      StellarClusterSettings DustLaneSettings BrightStarSettings TwinkleSettings
+      GalacticHazeSettings GalacticCoreSettings NebularKnotSettings Settings)))

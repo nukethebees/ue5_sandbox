@@ -1,18 +1,13 @@
 (import packed-index-handle packed-index-handle)
 
-(schema timer_handle
-  :header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
-  :namespace ioj::sim
-  (packed-index-handle TimerHandle))
+(packed-index-handle TimerHandle)
 
-(schema timer_state
-  :header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
-  :namespace ioj::sim::detail
-  (enum TimerState
-    :bit-width 2
-    (value NotStarted)
-    (value Started)
-    (value Finished)
-    (projections (cpp))))
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
+    (namespace ioj::sim TimerHandle)))
 
-(export timer_handle timer_state)
+(enum TimerState :bit-width 2 (value NotStarted) (value Started) (value Finished))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
+    (namespace ioj::sim::detail TimerState)))

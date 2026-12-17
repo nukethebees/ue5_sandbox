@@ -16,7 +16,7 @@
 
   (module fixture-types "ioj/lispb/tests/compile_fixture/types.lispb")
 
-  (module sandbox-types "lispb/schema/types.lispb" :imports (common-scalars))
+  (module sandbox-types "lispb/schema/types.lispb")
 
   (module compiler-ir-schema "ioj/lispb/schema/compiler_ir.lispb"
     :imports (packed-flags serialized-values))
@@ -40,63 +40,72 @@
   (module s7-settings-records "lispb/schema/s7_settings_records.lispb")
 
   (module ioj-simulation-model "lispb/schema/ioj_simulation_model.lispb"
-    :imports (s7-settings-records packed-flags))
+    :imports (common-scalars ioj-entity-id packed-flags s7-settings-records sandbox-types))
 
-  (module ioj-levels "lispb/schema/ioj_levels.lispb" :imports (serialized-values))
+  (module ioj-levels "lispb/schema/ioj_levels.lispb"
+    :imports (common-scalars sandbox-types serialized-values))
 
-  (module level-inputs "lispb/schema/level_inputs.lispb")
+  (module level-inputs "lispb/schema/level_inputs.lispb" :imports (common-scalars sandbox-types))
 
-  (module profile-saves "lispb/schema/profile_saves.lispb")
+  (module profile-saves "lispb/schema/profile_saves.lispb" :imports (sandbox-types))
 
   (module expression-types "lispb/schema/expression_types.lispb" :imports (serialized-values))
 
-  (module expression-handles "lispb/schema/expression_handles.lispb" :imports (expression-types))
+  (module expression-handles "lispb/schema/expression_handles.lispb"
+    :imports (expression-types sandbox-types))
 
   (module latch-types "lispb/schema/latch_types.lispb" :imports (packed-index-handle))
 
   (module timer-types "lispb/schema/timer_types.lispb" :imports (packed-index-handle))
 
   (module level-logic-handles "lispb/schema/level_logic_handles.lispb"
-    :imports (serialized-values expression-types))
+    :imports (expression-types serialized-values))
 
-  (module application-work "lispb/schema/application_work.lispb")
+  (module application-work "lispb/schema/application_work.lispb"
+    :imports (common-scalars player-input))
 
   (module packed-flags "lispb/schema/packed_flags.lispb")
 
   (module cpu-simd-capabilities "lispb/schema/cpu_simd_capabilities.lispb" :imports (packed-flags))
 
   (module simulation-settings "lispb/schema/simulation_settings.lispb"
-    :imports (s7-settings-records))
+    :imports (common-scalars s7-settings-records sandbox-types))
 
   (module s7-starfield-settings "lispb/schema/s7_starfield_settings.lispb"
-    :imports (s7-settings-records))
+    :imports (common-scalars s7-settings-records))
 
   (module s7-presentation-settings "lispb/schema/s7_presentation_settings.lispb"
-    :imports (s7-settings-records packed-flags packed-index-handle))
+    :imports (common-scalars packed-flags packed-index-handle s7-settings-records sandbox-types))
 
-  (module ioj-traces "lispb/schema/ioj_traces.lispb")
+  (module ioj-traces "lispb/schema/ioj_traces.lispb"
+    :imports (ioj-entity-id ioj-vectors query-results sandbox-types))
 
-  (module ioj-collision "lispb/schema/ioj_collision.lispb")
+  (module ioj-collision "lispb/schema/ioj_collision.lispb" :imports (ioj-entity-id sandbox-types))
 
-  (module ioj-entity-cell-data "lispb/schema/ioj_entity_cell_data.lispb")
+  (module ioj-entity-cell-data "lispb/schema/ioj_entity_cell_data.lispb"
+    :imports (common-scalars ioj-entity-id ioj-vectors sandbox-types))
 
-  (module ioj-world-aabbs "lispb/schema/ioj_world_aabbs.lispb")
+  (module ioj-world-aabbs "lispb/schema/ioj_world_aabbs.lispb" :imports (ioj-vectors))
 
   (module ioj-entity-life-state "lispb/schema/ioj_entity_life_state.lispb")
 
-  (module ioj-direct-damage-events "lispb/schema/ioj_direct_damage_events.lispb")
+  (module ioj-direct-damage-events "lispb/schema/ioj_direct_damage_events.lispb"
+    :imports (common-scalars ioj-entity-id))
 
-  (module ioj-entity-death-info "lispb/schema/ioj_entity_death_info.lispb")
+  (module ioj-entity-death-info "lispb/schema/ioj_entity_death_info.lispb"
+    :imports (ioj-entity-id ioj-entity-life-state ioj-levels sandbox-types))
 
-  (module ioj-entity-history "lispb/schema/ioj_entity_history.lispb")
+  (module ioj-entity-history "lispb/schema/ioj_entity_history.lispb"
+    :imports (ioj-entity-life-state sandbox-types sim-tick))
 
   (module ioj-entity-type "lispb/schema/ioj_entity_type.lispb")
 
   (module ioj-simulation-enums "lispb/schema/ioj_simulation_enums.lispb")
 
-  (module ioj-entity-id "lispb/schema/ioj_entity_id.lispb")
+  (module ioj-entity-id "lispb/schema/ioj_entity_id.lispb" :imports (ioj-entity-type))
 
-  (module task-instruction "lispb/schema/task_instruction.lispb")
+  (module task-instruction "lispb/schema/task_instruction.lispb"
+    :imports (ioj-entity-id task-handles))
 
   (module task-handles "lispb/schema/task_handles.lispb" :imports (packed-index-handle))
 
@@ -112,21 +121,41 @@
 
   (module fighter-navigation-types "lispb/schema/fighter_navigation_types.lispb")
 
-  (module ioj-vectors "lispb/schema/ioj_vectors.lispb")
+  (module ioj-vectors "lispb/schema/ioj_vectors.lispb" :imports (common-scalars sandbox-types))
 
-  (module ioj-rotators "lispb/schema/ioj_rotators.lispb")
+  (module ioj-rotators "lispb/schema/ioj_rotators.lispb" :imports (common-scalars sandbox-types))
 
-  (module level-definition "lispb/schema/level_definition.lispb")
+  (module level-definition "lispb/schema/level_definition.lispb"
+    :imports (common-scalars ioj-entity-type ioj-levels ioj-vectors level-events sandbox-types))
 
-  (module batch-game "lispb/schema/batch_game.lispb")
+  (module batch-game "lispb/schema/batch_game.lispb"
+    :imports (common-scalars fighter-navigation-types ioj-entity-id ioj-levels ioj-simulation-model
+      ioj-vectors sandbox-types sim-tick))
 
-  (module sandbox-ismc "lispb/schema/sandbox_ismc.lispb")
+  (module sandbox-ismc "lispb/schema/sandbox_ismc.lispb" :imports (sandbox-types))
 
-  (module facades "lispb/schema/facades.lispb")
+  (module phase-interface "lispb/schema/phase_interface.lispb")
 
-  (module player-input "lispb/schema/player_input.lispb" :imports (packed-flags serialized-values))
+  (module player-facades "lispb/schema/player_facades.lispb"
+    :imports (common-scalars phase-interface sandbox-types))
 
-  (module settings "lispb/schema/settings.lispb" :imports (s7-settings-records serialized-values))
+  (module lasers-facades "lispb/schema/lasers_facades.lispb"
+    :imports (phase-interface sandbox-types))
+
+  (module capital-ships-facades "lispb/schema/capital_ships_facades.lispb"
+    :imports (phase-interface sandbox-types))
+
+  (module fighters-facades "lispb/schema/fighters_facades.lispb"
+    :imports (phase-interface sandbox-types))
+
+  (module turrets-facades "lispb/schema/turrets_facades.lispb"
+    :imports (phase-interface sandbox-types))
+
+  (module player-input "lispb/schema/player_input.lispb"
+    :imports (common-scalars packed-flags sandbox-types serialized-values))
+
+  (module settings "lispb/schema/settings.lispb"
+    :imports (common-scalars player-input s7-settings-records sandbox-types serialized-values))
 
   (module sandbox-code "lispb/entries/sandbox-code.lispb"
     :imports (ioj-simulation-model ioj-levels level-inputs profile-saves expression-types
@@ -136,10 +165,10 @@
       ioj-direct-damage-events ioj-entity-death-info ioj-entity-history ioj-entity-type
       ioj-simulation-enums ioj-entity-id task-instruction task-handles health sim-tick level-events
       collision-scalars query-results fighter-navigation-types ioj-vectors ioj-rotators
-      level-definition batch-game sandbox-ismc facades player-input settings)
+      level-definition batch-game sandbox-ismc player-facades lasers-facades capital-ships-facades
+      fighters-facades turrets-facades player-input settings)
     :artifact ("LevelScripts/Settings/REFERENCE.md"
       (settings application user-settings spark-range))
-    :types sandbox-types
     :output-root (project-path "."))
 
   (module cpp-compile-fixture "ioj/lispb/tests/compile_fixture/modules.lispb"

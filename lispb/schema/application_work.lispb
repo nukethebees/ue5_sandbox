@@ -1,13 +1,16 @@
-(schema menu_destination
-  :header "ioj/levels/include/ioj/menu/menu_destination.h"
-  :namespace ioj
-  (enum SettingsPromptResult (value Stay) (value Discard) (value Saved) (projections (cpp)))
-  (tagged-union MenuDestination
-    (tag MenuDestinationKind)
-    (case None)
-    (case Page @game_input_actions/MainMenuItem)
-    (case PauseItem @player_host_actions/PauseMenuItem)
-    (projections (cpp))))
+(import common-scalars UInt16)
+(import player-input MainMenuItem PauseMenuItem)
+
+(enum SettingsPromptResult (value Stay) (value Discard) (value Saved))
+(tagged-union MenuDestination
+  (tag MenuDestinationKind)
+  (case None)
+  (case Page @MainMenuItem)
+  (case PauseItem @PauseMenuItem))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/menu/menu_destination.h"
+    (namespace ioj SettingsPromptResult MenuDestination)))
 
 (define invalid-level-index 0xffff)
 (define level-index-bits 16)
@@ -17,55 +20,51 @@
 (define loop-control-bits 3)
 (define work-payload-bits (- application-work-bits loop-control-bits))
 
-(schema application_work
-  :header "ioj/app/application_work.h"
-  :namespace ioj
-  (enum ApplicationError
-    :helpers (to-string)
-    (value LocateFiles)
-    (value LoadSettings)
-    (value OpenProfiles)
-    (value InitializeSdl)
-    (value ConfigureWindow)
-    (value SynchronizeViewport)
-    (value StartEngine)
-    (value TickEngine)
-    (value ShutdownEngine)
-    (value CriticalEngineFailure)
-    (value LoadCatalog)
-    (value LoadLevel)
-    (value InitializeLevel)
-    (value ReleaseLevelWorld)
-    (value AwaitReadiness)
-    (value ApplySettings)
-    (value SaveSettings)
-    (value SaveProfile)
-    (value SaveScore)
-    (value UnexpectedException)
-    (projections (cpp)))
-  (integer-scalar LevelIndex
-    :maximum (- invalid-level-index 1)
-    :bit-width level-index-bits
-    (code invalid :value invalid-level-index :sentinel true)
-    (projections (cpp)))
-  (packed-record LevelHandle
-    :bits (+ level-index-bits generation-bits)
-    (member index @LevelIndex)
-    (member generation @ioj_uint16)
-    (projections (cpp)))
-  (integer-scalar LaunchRequestIndex :bit-width work-payload-bits (projections (cpp)))
-  (integer-scalar ErrorHandle :bit-width work-payload-bits (projections (cpp)))
-  (tagged-union ApplicationWork
-    :bits application-work-bits
-    (tag LoopControl :bit-width loop-control-bits)
-    (case Launch @LaunchRequestIndex)
-    (case ReturnToMainMenu)
-    (case Quit)
-    (case Ready)
-    (case Completed)
-    (case RecoverToMainMenu @ErrorHandle)
-    (case CloseSettingsPrompt @menu_destination/SettingsPromptResult)
-    (case Navigate @menu_destination/MenuDestination)
-    (projections (cpp))))
+(enum ApplicationError
+  :helpers (to-string)
+  (value LocateFiles)
+  (value LoadSettings)
+  (value OpenProfiles)
+  (value InitializeSdl)
+  (value ConfigureWindow)
+  (value SynchronizeViewport)
+  (value StartEngine)
+  (value TickEngine)
+  (value ShutdownEngine)
+  (value CriticalEngineFailure)
+  (value LoadCatalog)
+  (value LoadLevel)
+  (value InitializeLevel)
+  (value ReleaseLevelWorld)
+  (value AwaitReadiness)
+  (value ApplySettings)
+  (value SaveSettings)
+  (value SaveProfile)
+  (value SaveScore)
+  (value UnexpectedException))
+(integer-scalar LevelIndex
+  :maximum (- invalid-level-index 1)
+  :bit-width level-index-bits
+  (code invalid :value invalid-level-index :sentinel true))
+(packed-record LevelHandle
+  :bits (+ level-index-bits generation-bits)
+  (member index @LevelIndex)
+  (member generation @UInt16))
+(integer-scalar LaunchRequestIndex :bit-width work-payload-bits)
+(integer-scalar ErrorHandle :bit-width work-payload-bits)
+(tagged-union ApplicationWork
+  :bits application-work-bits
+  (tag LoopControl :bit-width loop-control-bits)
+  (case Launch @LaunchRequestIndex)
+  (case ReturnToMainMenu)
+  (case Quit)
+  (case Ready)
+  (case Completed)
+  (case RecoverToMainMenu @ErrorHandle)
+  (case CloseSettingsPrompt @SettingsPromptResult)
+  (case Navigate @MenuDestination))
 
-(export menu_destination application_work)
+(export-cpp
+  (header "ioj/app/application_work.h"
+    (namespace ioj ApplicationError LevelIndex LevelHandle LaunchRequestIndex ErrorHandle
+      ApplicationWork)))

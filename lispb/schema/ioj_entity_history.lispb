@@ -1,10 +1,13 @@
-(schema ioj_entity_history
-  :header "ioj/simulation/include/ioj/sim/entities/entity_history.h"
-  :namespace ioj::sim
-  (table EntityHistory
-    (column kills @kill_count)
-    (column life_state @ioj_life_state)
-    (column death_ticks @ioj_sim_tick)
-    (column death_locations @ioj_vector_3f)))
+(import ioj-entity-life-state LifeState)
+(import sandbox-types ioj_vector_3f kill_count)
+(import sim-tick SimTick)
 
-(export ioj_entity_history)
+(table EntityHistory
+  (column kills @kill_count)
+  (column life_state @LifeState)
+  (column death_ticks @SimTick)
+  (column death_locations @ioj_vector_3f))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/entity_history.h"
+    (namespace ioj::sim EntityHistory)))
