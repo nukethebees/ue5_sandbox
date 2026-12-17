@@ -23,14 +23,12 @@ auto Diagnostics::append(DiagnosticKind kind, SourceSpan span, DiagnosticId caus
     ioj::require(cause.value <= size() && size() < std::numeric_limits<std::uint32_t>::max(),
                  "Invalid diagnostic link or capacity");
     kinds_.push_back(kind);
-    severities_.push_back(DiagnosticSeverity::error);
     spans_.push_back(span);
     causes_.push_back(cause);
     return FailureId::make(DiagnosticId{static_cast<std::uint32_t>(size())});
 }
 void Diagnostics::clear() {
     kinds_.clear();
-    severities_.clear();
     spans_.clear();
     causes_.clear();
     strings_.clear();
@@ -72,23 +70,6 @@ auto display_argument(Strings const& strings, auto value) {
 }
 template <DiagnosticKind kind>
 auto decode(DiagnosticReader& reader, Strings const& strings) -> std::string {
-    static_assert(
-        int{is_diagnostic_magnitude_keyword(kind)} + int{is_diagnostic_float_keyword(kind)} +
-            int{is_diagnostic_double_keyword(kind)} + int{is_diagnostic_string_float(kind)} +
-            int{is_diagnostic_string_double(kind)} + int{is_diagnostic_string(kind)} +
-            int{is_diagnostic_string_string(kind)} + int{is_diagnostic_string_string_string(kind)} +
-            int{is_diagnostic_no_arguments(kind)} +
-            int{is_diagnostic_string_int32_int32_int32(kind)} +
-            int{is_diagnostic_string_uint64(kind)} + int{is_diagnostic_keyword_string(kind)} +
-            int{is_diagnostic_keyword(kind)} + int{is_diagnostic_string_uint32_uint32(kind)} +
-            int{is_diagnostic_string_string_uint64(kind)} +
-            int{is_diagnostic_string_magnitude(kind)} + int{is_diagnostic_string_keyword(kind)} +
-            int{is_diagnostic_int32_int32(kind)} + int{is_diagnostic_keyword_int32_uint64(kind)} +
-            int{is_diagnostic_double_double(kind)} + int{is_diagnostic_float_float(kind)} +
-            int{is_diagnostic_magnitude(kind)} + int{is_diagnostic_uint64_uint64(kind)} +
-            int{is_diagnostic_keyword_uint64_uint64(kind)} + int{is_diagnostic_uint64(kind)} +
-            int{is_diagnostic_keyword_uint64(kind)} + int{is_diagnostic_char(kind)} ==
-        1);
     std::string result;
     reader.read<kind>([&](auto... args) {
         if constexpr (kind == DiagnosticKind::positional_count) {

@@ -2,7 +2,6 @@
 #include <ioj/require.h>
 
 #include <lispb/diagnostic_kind.h>
-#include <lispb/diagnostic_severity.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
@@ -20,64 +19,50 @@ class Sources;
 namespace diagnostic_detail {
 template <typename... T>
 struct Signature {};
+#define LISPB_DIAGNOSTIC_SIGNATURES(X)                                                         \
+    X(diagnostic_magnitude_keyword, SignedMagnitude, LanguageKeyword)                          \
+    X(diagnostic_float_keyword, float, LanguageKeyword)                                        \
+    X(diagnostic_double_keyword, double, LanguageKeyword)                                      \
+    X(diagnostic_string_float, StringId, float)                                                \
+    X(diagnostic_string_double, StringId, double)                                              \
+    X(diagnostic_string, StringId)                                                             \
+    X(diagnostic_string_string, StringId, StringId)                                            \
+    X(diagnostic_string_string_string, StringId, StringId, StringId)                           \
+    X(diagnostic_no_arguments)                                                                 \
+    X(diagnostic_string_int32_int32_int32, StringId, std::int32_t, std::int32_t, std::int32_t) \
+    X(diagnostic_string_uint64, StringId, std::uint64_t)                                       \
+    X(diagnostic_keyword_string, LanguageKeyword, StringId)                                    \
+    X(diagnostic_keyword, LanguageKeyword)                                                     \
+    X(diagnostic_string_uint32_uint32, StringId, std::uint32_t, std::uint32_t)                 \
+    X(diagnostic_string_string_uint64, StringId, StringId, std::uint64_t)                      \
+    X(diagnostic_string_magnitude, StringId, SignedMagnitude)                                  \
+    X(diagnostic_string_keyword, StringId, LanguageKeyword)                                    \
+    X(diagnostic_int32_int32, std::int32_t, std::int32_t)                                      \
+    X(diagnostic_keyword_int32_uint64, LanguageKeyword, std::int32_t, std::uint64_t)           \
+    X(diagnostic_double_double, double, double)                                                \
+    X(diagnostic_float_float, float, float)                                                    \
+    X(diagnostic_magnitude, SignedMagnitude)                                                   \
+    X(diagnostic_uint64_uint64, std::uint64_t, std::uint64_t)                                  \
+    X(diagnostic_keyword_uint64_uint64, LanguageKeyword, std::uint64_t, std::uint64_t)         \
+    X(diagnostic_uint64, std::uint64_t)                                                        \
+    X(diagnostic_keyword_uint64, LanguageKeyword, std::uint64_t)                               \
+    X(diagnostic_char, char)
 template <DiagnosticKind kind>
 consteval auto signature() {
-    if constexpr (is_diagnostic_magnitude_keyword(kind)) {
-        return Signature<SignedMagnitude, LanguageKeyword>{};
-    } else if constexpr (is_diagnostic_float_keyword(kind)) {
-        return Signature<float, LanguageKeyword>{};
-    } else if constexpr (is_diagnostic_double_keyword(kind)) {
-        return Signature<double, LanguageKeyword>{};
-    } else if constexpr (is_diagnostic_string_float(kind)) {
-        return Signature<StringId, float>{};
-    } else if constexpr (is_diagnostic_string_double(kind)) {
-        return Signature<StringId, double>{};
-    } else if constexpr (is_diagnostic_string(kind)) {
-        return Signature<StringId>{};
-    } else if constexpr (is_diagnostic_string_string(kind)) {
-        return Signature<StringId, StringId>{};
-    } else if constexpr (is_diagnostic_string_string_string(kind)) {
-        return Signature<StringId, StringId, StringId>{};
-    } else if constexpr (is_diagnostic_no_arguments(kind)) {
-        return Signature<>{};
-    } else if constexpr (is_diagnostic_string_int32_int32_int32(kind)) {
-        return Signature<StringId, std::int32_t, std::int32_t, std::int32_t>{};
-    } else if constexpr (is_diagnostic_string_uint64(kind)) {
-        return Signature<StringId, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_keyword_string(kind)) {
-        return Signature<LanguageKeyword, StringId>{};
-    } else if constexpr (is_diagnostic_keyword(kind)) {
-        return Signature<LanguageKeyword>{};
-    } else if constexpr (is_diagnostic_string_uint32_uint32(kind)) {
-        return Signature<StringId, std::uint32_t, std::uint32_t>{};
-    } else if constexpr (is_diagnostic_string_string_uint64(kind)) {
-        return Signature<StringId, StringId, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_string_magnitude(kind)) {
-        return Signature<StringId, SignedMagnitude>{};
-    } else if constexpr (is_diagnostic_string_keyword(kind)) {
-        return Signature<StringId, LanguageKeyword>{};
-    } else if constexpr (is_diagnostic_int32_int32(kind)) {
-        return Signature<std::int32_t, std::int32_t>{};
-    } else if constexpr (is_diagnostic_keyword_int32_uint64(kind)) {
-        return Signature<LanguageKeyword, std::int32_t, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_double_double(kind)) {
-        return Signature<double, double>{};
-    } else if constexpr (is_diagnostic_float_float(kind)) {
-        return Signature<float, float>{};
-    } else if constexpr (is_diagnostic_magnitude(kind)) {
-        return Signature<SignedMagnitude>{};
-    } else if constexpr (is_diagnostic_uint64_uint64(kind)) {
-        return Signature<std::uint64_t, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_keyword_uint64_uint64(kind)) {
-        return Signature<LanguageKeyword, std::uint64_t, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_uint64(kind)) {
-        return Signature<std::uint64_t>{};
-    } else if constexpr (is_diagnostic_keyword_uint64(kind)) {
-        return Signature<LanguageKeyword, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_char(kind)) {
-        return Signature<char>{};
+#define LISPB_MATCH(group, ...) \
+    +int {                      \
+        is_##group(kind)        \
     }
+    static_assert(0 LISPB_DIAGNOSTIC_SIGNATURES(LISPB_MATCH) == 1);
+#undef LISPB_MATCH
+#define LISPB_SELECT(group, ...)         \
+    if constexpr (is_##group(kind)) {    \
+        return Signature<__VA_ARGS__>{}; \
+    }
+    LISPB_DIAGNOSTIC_SIGNATURES(LISPB_SELECT)
+#undef LISPB_SELECT
 }
+#undef LISPB_DIAGNOSTIC_SIGNATURES
 
 }
 class DiagnosticReader;
@@ -97,7 +82,6 @@ class Diagnostics {
     }
     auto size() const -> std::size_t { return kinds_.size(); }
     auto kind(DiagnosticId id) const -> DiagnosticKind { return kinds_[index(id)]; }
-    auto severity(DiagnosticId id) const -> DiagnosticSeverity { return severities_[index(id)]; }
     auto span(DiagnosticId id) const -> SourceSpan { return spans_[index(id)]; }
     auto cause(DiagnosticId id) const -> DiagnosticId { return causes_[index(id)]; }
     void relocate(DiagnosticId id, SourceFileId file, std::uint32_t offset) {
@@ -169,7 +153,6 @@ class Diagnostics {
     }
     Strings& store_;
     std::vector<DiagnosticKind> kinds_;
-    std::vector<DiagnosticSeverity> severities_;
     std::vector<SourceSpan> spans_;
     std::vector<DiagnosticId> causes_;
     std::vector<StringId> strings_;
