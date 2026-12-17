@@ -87,6 +87,7 @@ class Declarations {
     FacadeMethodSchemas facade_methods;
     FacadeSchemas facades;
     FunctionSchemas functions;
+    IntegerDomains integer_domains;
     IntegerScalarSchemas integer_scalars;
     ModuleSettingsStore module_settings_store;
     NormalModuleSchemas normal_modules;

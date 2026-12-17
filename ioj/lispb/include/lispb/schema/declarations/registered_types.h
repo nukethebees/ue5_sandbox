@@ -27,14 +27,10 @@ class RegisteredTypes {
 
     auto append(cpp::CppTypeId type, ExternalScalarId scalar = {}) -> RegisteredTypeId;
     auto index(RegisteredTypeId id) const -> std::uint32_t;
-    auto add_integer(bool signedness,
-                     PackedIntegerValue minimum,
-                     PackedIntegerValue maximum,
-                     BitWidth width,
-                     SchemaRange<PackedNamedCodeId> codes) -> ExternalScalarId;
+    static auto integer(IntegerDomainId domain) -> ExternalScalarId;
+    static auto domain(ExternalScalarId scalar) -> IntegerDomainId;
+    auto equivalent(ExternalScalarId lhs, ExternalScalarId rhs) const -> bool;
     static auto add_float_format(lispb::LanguageKeyword format) -> ExternalScalarId;
-    // Require integer scalar metadata.
-    auto integer_index(ExternalScalarId scalar) const -> std::uint32_t;
     static auto float_format(ExternalScalarId scalar) -> lispb::LanguageKeyword;
 
     cpp::CppTypes& cpp_types;
@@ -42,11 +38,6 @@ class RegisteredTypes {
     std::vector<cpp::CppTypeId> cpp_type;
     std::vector<ExternalScalarId> semantics;
     std::vector<SchemaInitializer> s7_defaults;
-    std::vector<std::uint8_t> integer_signedness;
-    std::vector<PackedIntegerValue> integer_minimums;
-    std::vector<PackedIntegerValue> integer_maximums;
-    std::vector<BitWidth> integer_widths;
-    std::vector<SchemaRange<PackedNamedCodeId>> integer_codes;
 };
 
 }

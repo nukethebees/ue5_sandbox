@@ -40,6 +40,8 @@
 #include <format>
 #include <limits>
 #include <optional>
+#include <ranges>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -1503,6 +1505,146 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
     return ok<Result>(id);
 }
 
+auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, bool external)
+    -> ErrorOr<IntegerDomainId> {
+    using Result = ErrorOr<IntegerDomainId>;
+    auto const span{forms.token_span(tokens, form)};
+    auto const ctx{external ? "External integer" : "Integer scalar"};
+    std::optional<BitWidth> bit_width;
+    if (external) {
+        RETURN_IF_ERROR(fields.required(diagnostics, P::bit_width));
+        RETURN_IF_ERROR(fields.required(diagnostics, P::signed_));
+    }
+    if (auto value{fields.optional(P::bit_width)}) {
+        ASSIGN_OR_RETURN(bit_width, width(*value, "integer bit width"));
+    }
+    auto sign{boolean_or(fields, P::signed_)};
+    RETURN_IF_ERROR(sign);
+    auto const signedness{*sign};
+    auto const lower{fields.optional(P::minimum)};
+    auto const upper{fields.optional(P::maximum)};
+    if (!bit_width && (!lower || !upper)) {
+        return err<Result>(
+            diagnostics
+                .add<DiagnosticKind::integer_scalar_requires_bit_width_or_both_minimum_and_maximum>(
+                    span));
+    }
+    auto [minimum_value,
+          maximum_value]{integer_range(bit_width ? bit_width->get() : 64U, signedness)};
+    if (lower) {
+        ASSIGN_OR_RETURN(
+            minimum_value,
+            evaluator.integer(diagnostics, sources, tokens, forms, *lower, "integer minimum"));
+    }
+    if (upper) {
+        ASSIGN_OR_RETURN(
+            maximum_value,
+            evaluator.integer(diagnostics, sources, tokens, forms, *upper, "integer maximum"));
+    }
+    std::vector<PackedNamedCodeId> named_codes;
+    std::vector<PackedIntegerValue> sentinels;
+    auto& codes{declarations.packed_named_codes};
+    if (maximum_value < minimum_value) {
+        return err<Result>(diagnostics.add<DiagnosticKind::minimum_exceeds_maximum>(span, ctx));
+    }
+    if (!signedness && minimum_value.negative) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::unsigned_domain_contains_a_negative_value>(span, ctx));
+    }
+    auto required_minimum{minimum_value};
+    auto required_maximum{maximum_value};
+    std::set<StringId> code_names;
+    std::set<PackedIntegerValue> code_values;
+
+    for (auto child : fields.declarations()) {
+        if (forms.head_keyword(tokens, child) != P::code) {
+            continue;
+        }
+        auto item{read_fields(child, P::code, 1, is_schema_integer_code_properties)};
+        RETURN_IF_ERROR(item);
+        auto const code{codes.append()};
+        ASSIGN_OR_RETURN(codes.name[code], identifier(item->positional(0), "integer code name"));
+        auto operand{item->required(diagnostics, P::value)};
+        RETURN_IF_ERROR(operand);
+        ASSIGN_OR_RETURN(
+            codes.value[code],
+            evaluator.integer(diagnostics, sources, tokens, forms, *operand, "integer code value"));
+        ASSIGN_OR_RETURN(codes.sentinel[code], boolean_or(*item, P::sentinel));
+        named_codes.push_back(code);
+
+        auto const name{codes.name[code]};
+        auto const value{codes.value[code]};
+        auto const sentinel{codes.sentinel[code]};
+        auto const code_context{std::format("{} code '{}'", ctx, sources.strings().view(name))};
+
+        if (!code_names.insert(name).second) {
+            return err<Result>(diagnostics.add<DiagnosticKind::has_duplicate_code>(
+                span, ctx, sources.strings().view(name)));
+        }
+        if (!code_values.insert(value).second) {
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::has_duplicate_code_value>(span, ctx, value));
+        }
+        if (!signedness && value.negative) {
+            return err<Result>(diagnostics.add<DiagnosticKind::is_negative_in_an_unsigned_domain>(
+                span, code_context));
+        }
+        auto const inside_live_range{minimum_value <= value && value <= maximum_value};
+        if (sentinel == inside_live_range) {
+            if (sentinel) {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::sentinel_must_be_outside_the_live_range>(
+                        span, code_context));
+            }
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::non_sentinel_must_be_inside_the_live_range>(
+                    span, code_context));
+        }
+        if (sentinel) {
+            sentinels.push_back(value);
+        }
+        required_minimum = std::min(required_minimum, value);
+        required_maximum = std::max(required_maximum, value);
+    }
+    auto const minimum_bits{
+        minimum_packed_integer_bits(required_minimum, required_maximum, signedness)};
+    if (!minimum_bits.has_value()) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::domain_does_not_fit_the_supported_1_64_bit_range>(span,
+                                                                                              ctx));
+    }
+    if (bit_width.has_value() && *bit_width < *minimum_bits) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::bit_width_is_smaller_than_the_required_bits>(
+                span, ctx, bit_width->get(), *minimum_bits));
+    }
+
+    auto const effective{bit_width.value_or(BitWidth::make(*minimum_bits))};
+    auto const range{integer_range(effective.get(), signedness)};
+    std::ranges::sort(sentinels);
+    auto start{minimum_value};
+    auto end{maximum_value};
+    for (auto value : sentinels) {
+        if (consecutive(end, value)) {
+            end = value;
+        }
+    }
+    for (auto value : sentinels | std::views::reverse) {
+        if (consecutive(value, start)) {
+            start = value;
+        }
+    }
+    auto& domains{declarations.integer_domains};
+    domains.bit_width.push_back(effective);
+    domains.minimum_value.push_back(minimum_value);
+    domains.maximum_value.push_back(maximum_value);
+    domains.signedness.push_back(signedness);
+    domains.named_codes.push_back(declarations.range(named_codes));
+    domains.sentinels.push_back(std::move(sentinels));
+    domains.covers_encoding.push_back(range.min == start && range.max == end);
+    return ok<Result>(IntegerDomainId{static_cast<std::uint32_t>(domains.bit_width.size())});
+}
+
 auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<DeclarationHandle> {
     using Result = ErrorOr<DeclarationHandle>;
 
@@ -1513,92 +1655,22 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<Declar
                             is_schema_integer_scalar_declarations)};
     RETURN_IF_ERROR(fields);
 
-    std::optional<BitWidth> bit_width;
-    if (auto value{fields->optional(P::bit_width)}) {
-        ASSIGN_OR_RETURN(bit_width, width(*value, "integer scalar bit width"));
-    }
-    std::vector<PackedNamedCodeId> named_codes;
-    named_codes.reserve(fields->declarations().size());
     std::optional<SemanticRelationId> relationship;
-    for (auto const declaration : fields->declarations()) {
-        if (forms.head_keyword(tokens, declaration) == LanguageKeyword::projections) {
-            continue;
-        }
-
-        if (forms.head_keyword(tokens, declaration) == LanguageKeyword::relation) {
-            if (relationship.has_value()) {
+    for (auto child : fields->declarations()) {
+        if (forms.head_keyword(tokens, child) == P::relation) {
+            if (relationship) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::integer_scalar_may_have_only_one_relationship>(
-                        forms.token_span(tokens, declaration)));
+                        forms.token_span(tokens, child)));
             }
-            ASSIGN_OR_RETURN(relationship, analyze_relation(declaration));
-            continue;
-        }
-
-        auto code_result{
-            read_fields(declaration, LanguageKeyword::code, 1, is_schema_integer_code_properties)};
-        RETURN_IF_ERROR(code_result);
-        auto const code{std::move(*code_result)};
-
-        {
-            auto& records{declarations.packed_named_codes};
-            auto const record_id{records.append()};
-            ASSIGN_OR_RETURN(records.name[record_id],
-                             identifier(code.positional(0), "integer scalar code name"));
-            auto required_result{code.required(diagnostics, P::value)};
-            RETURN_IF_ERROR(required_result);
-            ASSIGN_OR_RETURN(records.value[record_id],
-                             evaluator.integer(diagnostics,
-                                               sources,
-                                               tokens,
-                                               forms,
-                                               *required_result,
-                                               "integer scalar code value"));
-            ASSIGN_OR_RETURN(records.sentinel[record_id], boolean_or(code, P::sentinel));
-            named_codes.push_back(record_id);
+            ASSIGN_OR_RETURN(relationship, analyze_relation(child));
         }
     }
-
     auto& records{declarations.integer_scalars};
     auto const record_id{records.append()};
     ASSIGN_OR_RETURN(records.name[record_id],
                      identifier(fields->positional(0), "integer scalar name"));
-    auto signedness_result{boolean_or(*fields, P::signed_)};
-    RETURN_IF_ERROR(signedness_result);
-    auto const signedness{*signedness_result};
-    records.signedness[record_id] = signedness;
-    auto const minimum_form{fields->optional(P::minimum)};
-    auto const maximum_form{fields->optional(P::maximum)};
-    if (!bit_width && (!minimum_form || !maximum_form)) {
-        return err<Result>(
-            diagnostics
-                .add<DiagnosticKind::integer_scalar_requires_bit_width_or_both_minimum_and_maximum>(
-                    forms.token_span(tokens, form)));
-    }
-
-    auto const width{bit_width ? bit_width->get() : 64U};
-    auto const magnitude_bits{width - (signedness ? 1U : 0U)};
-    auto const maximum{magnitude_bits == 64 ? std::numeric_limits<std::uint64_t>::max()
-                                            : (std::uint64_t{1} << magnitude_bits) - 1};
-    if (minimum_form) {
-        ASSIGN_OR_RETURN(
-            records.minimum_value[record_id],
-            evaluator.integer(
-                diagnostics, sources, tokens, forms, *minimum_form, "integer scalar minimum"));
-    } else {
-        records.minimum_value[record_id] = PackedIntegerValue::from_parts(
-            signedness, signedness ? std::uint64_t{1} << magnitude_bits : 0);
-    }
-    if (maximum_form) {
-        ASSIGN_OR_RETURN(
-            records.maximum_value[record_id],
-            evaluator.integer(
-                diagnostics, sources, tokens, forms, *maximum_form, "integer scalar maximum"));
-    } else {
-        records.maximum_value[record_id] = PackedIntegerValue{maximum};
-    }
-    records.bit_width[record_id] = bit_width;
-    records.named_codes[record_id] = declarations.range(named_codes);
+    ASSIGN_OR_RETURN(records.domain[record_id], read_integer_domain(form, *fields, false));
     ASSIGN_OR_RETURN(records.operators[record_id],
                      keywords(*fields, P::operators, is_schema_scalar_operator));
     records.relationship[record_id] = relationship;
@@ -1761,86 +1833,6 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         forms.token_span(tokens, form), forms.head(sources.strings(), tokens, form)));
 }
 
-auto SchemaAnalyzer::analyze_external_integer(RegisteredTypes& registered, FormId const form)
-    -> ErrorOr<ExternalScalarId> {
-    using Result = ErrorOr<ExternalScalarId>;
-
-    auto& decls{registered.declarations};
-    auto fields{read_fields(form,
-                            LanguageKeyword::integer,
-                            0,
-                            is_schema_external_integer_properties,
-                            is_schema_external_integer_declarations)};
-    RETURN_IF_ERROR(fields);
-
-    auto required_result{fields->required(diagnostics, P::bit_width)};
-    RETURN_IF_ERROR(required_result);
-    auto bounded_integer_result{evaluator.bounded_integer(
-        diagnostics, sources, tokens, forms, *required_result, "external integer bit width")};
-    RETURN_IF_ERROR(bounded_integer_result);
-    auto const width{*bounded_integer_result};
-    if (width < 1 || width > 64) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::external_integer_bit_width_must_be_in_the_range_1>(
-                forms.token_span(tokens, form)));
-    }
-
-    auto required_result2{fields->required(diagnostics, P::signed_)};
-    RETURN_IF_ERROR(required_result2);
-    auto boolean_result{evaluator.boolean(
-        diagnostics, sources, tokens, forms, *required_result2, "external integer signedness")};
-    RETURN_IF_ERROR(boolean_result);
-    auto const signedness{*boolean_result};
-    auto const magnitude{std::uint64_t{1} << (width - 1)};
-    auto const maximum{signedness    ? magnitude - 1
-                       : width == 64 ? (std::numeric_limits<std::uint64_t>::max)()
-                                     : (std::uint64_t{1} << width) - 1};
-    auto minimum_value{signedness ? PackedIntegerValue::from_parts(true, magnitude)
-                                  : PackedIntegerValue{0}};
-    auto maximum_value{PackedIntegerValue{maximum}};
-    if (auto const minimum{fields->optional(P::minimum)}) {
-        ASSIGN_OR_RETURN(
-            minimum_value,
-            evaluator.integer(
-                diagnostics, sources, tokens, forms, *minimum, "external integer minimum"));
-    }
-
-    if (auto const maximum_form{fields->optional(P::maximum)}) {
-        ASSIGN_OR_RETURN(
-            maximum_value,
-            evaluator.integer(
-                diagnostics, sources, tokens, forms, *maximum_form, "external integer maximum"));
-    }
-
-    std::vector<PackedNamedCodeId> named_codes;
-    for (auto const declaration : fields->declarations()) {
-        auto code_result{
-            read_fields(declaration, LanguageKeyword::code, 1, is_schema_integer_code_properties)};
-        RETURN_IF_ERROR(code_result);
-        auto const code{std::move(*code_result)};
-
-        {
-            auto& records{decls.packed_named_codes};
-            auto const record_id{records.append()};
-            ASSIGN_OR_RETURN(records.name[record_id], identifier(code.positional(0), "code name"));
-            auto required_result3{code.required(diagnostics, P::value)};
-            RETURN_IF_ERROR(required_result3);
-            ASSIGN_OR_RETURN(
-                records.value[record_id],
-                evaluator.integer(
-                    diagnostics, sources, tokens, forms, *required_result3, "code value"));
-            ASSIGN_OR_RETURN(records.sentinel[record_id], boolean_or(code, P::sentinel));
-            named_codes.push_back(record_id);
-        }
-    }
-
-    return ok<Result>(registered.add_integer(signedness,
-                                             minimum_value,
-                                             maximum_value,
-                                             BitWidth::make(static_cast<std::uint8_t>(width)),
-                                             decls.range(named_codes)));
-}
-
 auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& registry)
     -> ErrorOr<TypeBinding> {
     using Result = ErrorOr<TypeBinding>;
@@ -1897,7 +1889,15 @@ auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& re
         }
 
         if (forms.head_keyword(tokens, declaration) == LanguageKeyword::integer) {
-            ASSIGN_OR_RETURN(semantics, analyze_external_integer(registry.registered, declaration));
+            auto integer{read_fields(declaration,
+                                     P::integer,
+                                     0,
+                                     is_schema_external_integer_properties,
+                                     is_schema_external_integer_declarations)};
+            RETURN_IF_ERROR(integer);
+            auto domain{read_integer_domain(declaration, *integer, true)};
+            RETURN_IF_ERROR(domain);
+            semantics = RegisteredTypes::integer(*domain);
         } else {
             auto float_fields_result{read_fields(declaration,
                                                  LanguageKeyword::floating_point,

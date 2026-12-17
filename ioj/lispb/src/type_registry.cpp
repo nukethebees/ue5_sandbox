@@ -72,7 +72,7 @@ auto external_scalar_schema(Diagnostics& diagnostics,
                 types.cpp_types.spelling(types.registered.cpp_type[row])}) != normalized) {
             continue;
         }
-        if (result && *result != types.registered.semantics[row]) {
+        if (result && !types.registered.equivalent(*result, types.registered.semantics[row])) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
                     {}, spelling));

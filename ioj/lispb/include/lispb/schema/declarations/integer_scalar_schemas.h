@@ -11,8 +11,21 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace lispb {
+
+struct IntegerDomains {
+    template <typename T>
+    using Column = IndexedColumn<T, OneBasedIndex<IntegerDomainId>>;
+    Column<std::uint8_t> signedness;
+    Column<PackedIntegerValue> minimum_value;
+    Column<PackedIntegerValue> maximum_value;
+    Column<BitWidth> bit_width;
+    Column<SchemaRange<PackedNamedCodeId>> named_codes;
+    Column<std::vector<PackedIntegerValue>> sentinels;
+    Column<std::uint8_t> covers_encoding;
+};
 
 struct IntegerScalarSchemas {
     using Indexing = TaggedIndex<DeclarationHandle, LanguageKeyword::integer_scalar>;
@@ -23,11 +36,7 @@ struct IntegerScalarSchemas {
 
     Column<StringId> name;
     Column<std::uint8_t> cpp_projection;
-    Column<std::uint8_t> signedness;
-    Column<PackedIntegerValue> minimum_value;
-    Column<PackedIntegerValue> maximum_value;
-    Column<std::optional<BitWidth>> bit_width;
-    Column<SchemaRange<PackedNamedCodeId>> named_codes;
+    Column<IntegerDomainId> domain;
     Column<SchemaRange<lispb::LanguageKeyword>> operators;
     Column<std::optional<SemanticRelationId>> relationship;
 };

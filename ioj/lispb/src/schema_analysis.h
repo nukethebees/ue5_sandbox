@@ -109,8 +109,8 @@ struct SchemaAnalyzer {
     auto analyze_tagged_union(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_integer_scalar(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_normal_declaration(FormId form) -> ErrorOr<DeclarationHandle>;
-    auto analyze_external_integer(RegisteredTypes& registered, FormId form)
-        -> ErrorOr<ExternalScalarId>;
+    auto read_integer_domain(FormId form, Fields const& fields, bool external)
+        -> ErrorOr<IntegerDomainId>;
 };
 
 }

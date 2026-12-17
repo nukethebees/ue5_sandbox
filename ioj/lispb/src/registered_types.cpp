@@ -23,52 +23,43 @@ auto RegisteredTypes::index(RegisteredTypeId const id) const -> std::uint32_t {
     return id.value - 1;
 }
 
-auto RegisteredTypes::add_integer(bool const signedness,
-                                  PackedIntegerValue const minimum,
-                                  PackedIntegerValue const maximum,
-                                  BitWidth const width,
-                                  SchemaRange<PackedNamedCodeId> const codes) -> ExternalScalarId {
-    auto const count{integer_signedness.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        auto const range{integer_codes[index]};
-        if (integer_signedness[index] == signedness && integer_minimums[index] == minimum &&
-            integer_maximums[index] == maximum && integer_widths[index] == width &&
-            std::ranges::equal(declarations.items(range),
-                               declarations.items(codes),
-                               [&](PackedNamedCodeId const left, PackedNamedCodeId const right) {
-                                   auto const& values{declarations.packed_named_codes};
-                                   auto const lhs{left};
-                                   auto const rhs{right};
-                                   return values.name[lhs] == values.name[rhs] &&
-                                          values.value[lhs] == values.value[rhs] &&
-                                          values.sentinel[lhs] == values.sentinel[rhs];
-                               })) {
-            return {static_cast<std::uint32_t>(ExternalScalarKind::integer) << 24 |
-                    static_cast<std::uint32_t>(index)};
-        }
+auto RegisteredTypes::integer(IntegerDomainId domain) -> ExternalScalarId {
+    assert(domain.value && domain.value - 1 <= ExternalScalarId::index_mask);
+    return {static_cast<std::uint32_t>(ExternalScalarKind::integer)
+                << ExternalScalarId::kind_shift |
+            (domain.value - 1)};
+}
+auto RegisteredTypes::domain(ExternalScalarId scalar) -> IntegerDomainId {
+    assert(scalar.kind() == ExternalScalarKind::integer);
+    return IntegerDomainId{scalar.index() + 1};
+}
+auto RegisteredTypes::equivalent(ExternalScalarId lhs, ExternalScalarId rhs) const -> bool {
+    if (lhs == rhs) {
+        return true;
     }
-
-    assert(count < 0x01000000);
-    auto const id{ExternalScalarId{static_cast<std::uint32_t>(ExternalScalarKind::integer) << 24 |
-                                   static_cast<std::uint32_t>(count)}};
-    integer_signedness.push_back(signedness);
-    integer_minimums.push_back(minimum);
-    integer_maximums.push_back(maximum);
-    integer_widths.push_back(width);
-    integer_codes.push_back(codes);
-    return id;
+    if (lhs.kind() != ExternalScalarKind::integer || rhs.kind() != ExternalScalarKind::integer) {
+        return false;
+    }
+    auto const left{domain(lhs)};
+    auto const right{domain(rhs)};
+    auto const& values{declarations.integer_domains};
+    auto const& codes{declarations.packed_named_codes};
+    return values.signedness[left] == values.signedness[right] &&
+           values.minimum_value[left] == values.minimum_value[right] &&
+           values.maximum_value[left] == values.maximum_value[right] &&
+           values.bit_width[left] == values.bit_width[right] &&
+           std::ranges::equal(declarations.items(values.named_codes[left]),
+                              declarations.items(values.named_codes[right]),
+                              [&](auto a, auto b) {
+                                  return codes.name[a] == codes.name[b] &&
+                                         codes.value[a] == codes.value[b] &&
+                                         codes.sentinel[a] == codes.sentinel[b];
+                              });
 }
 auto RegisteredTypes::add_float_format(lispb::LanguageKeyword const format) -> ExternalScalarId {
     return {static_cast<std::uint32_t>(ExternalScalarKind::floating_point) << 24 |
             static_cast<std::uint32_t>(format)};
 }
-auto RegisteredTypes::integer_index(ExternalScalarId const scalar) const -> std::uint32_t {
-    assert(scalar.kind() == ExternalScalarKind::integer);
-    auto const index{scalar.index()};
-    assert(index < integer_signedness.size());
-    return index;
-}
-
 auto RegisteredTypes::float_format(ExternalScalarId const scalar) -> lispb::LanguageKeyword {
     assert(scalar.kind() == ExternalScalarKind::floating_point);
     return static_cast<lispb::LanguageKeyword>(scalar.index());
