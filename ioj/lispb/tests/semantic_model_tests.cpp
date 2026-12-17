@@ -443,8 +443,8 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     EXPECT_EQ(cpp::test_text(semantic_strings, graph.name(*id)), "LogicalRows");
     EXPECT_EQ(cpp::test_text(semantic_strings, cpp::export_ok(ctx, graph).spelling(*id)),
               "model::LogicalRows");
-    ASSERT_TRUE(is_valid(soas.equivalent_type[*id]));
-    EXPECT_EQ(cpp::test_text(semantic_strings, graph.name(graph.type(soas.equivalent_type[*id]))),
+    ASSERT_TRUE(soas.equivalent_type[*id].has_value());
+    EXPECT_EQ(cpp::test_text(semantic_strings, graph.name(graph.type(*soas.equivalent_type[*id]))),
               "Row");
     auto const reference{*cpp::find_test_type(ctx.strings, graph, "Reference")};
     EXPECT_EQ(graph.type(record_members.type[records.members[reference].front()]), *id);

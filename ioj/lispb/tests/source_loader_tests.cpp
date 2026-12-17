@@ -493,8 +493,8 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         EXPECT_EQ(storage_bits(graph.bit_layout(reason)), 8U);
         EXPECT_EQ(export_ok(files_.ctx, graph).spelling(reason).value != 0, projected);
         auto const& domains{graph.integer_scalars};
-        EXPECT_EQ(domains.bit_width[health].get(), 8U);
-        EXPECT_EQ(domains.named_codes[health].size(), 2U);
+        EXPECT_EQ(domains.bit_width[reason].get(), 8U);
+        EXPECT_EQ(domains.named_codes[reason].size(), 2U);
 
         auto const reason_relationship{relationships[reason]};
         auto const context_relationship{relationships[ctx]};
