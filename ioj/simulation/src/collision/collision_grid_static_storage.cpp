@@ -14,16 +14,15 @@ namespace ioj::sim::collision {
 /* **************************************** */
 // Storage lifecycle and building
 /* **************************************** */
-void CollisionGridStaticStorage::set_aabbs(WorldAABBs aabbs) {
-    aabbs_ = std::move(aabbs);
-}
 auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
+                                         WorldAABBs static_aabbs,
                                          std::pmr::memory_resource& scratch)
     -> std::expected<void, StaticGridBuildError> {
     using Result = std::expected<void, StaticGridBuildError>;
 
     SANDBOX_PROFILE_SCOPE("CollisionGridStaticStorage::rebuild");
 
+    aabbs_ = std::move(static_aabbs);
     range_offsets_.clear();
     range_counts_.clear();
     aabb_indices_.clear();

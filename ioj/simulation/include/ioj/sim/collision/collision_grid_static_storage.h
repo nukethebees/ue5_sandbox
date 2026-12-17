@@ -53,8 +53,9 @@ class CollisionGridStaticStorage {
         , range_counts_{&memory}
         , aabb_indices_{&memory} {}
 
-    void set_aabbs(WorldAABBs aabbs);
-    [[nodiscard]] auto rebuild(ValidCollisionGridSpec spec, std::pmr::memory_resource& scratch)
+    [[nodiscard]] auto rebuild(ValidCollisionGridSpec grid,
+                               WorldAABBs static_aabbs,
+                               std::pmr::memory_resource& scratch)
         -> std::expected<void, StaticGridBuildError>;
 
     /* **************************************** */
