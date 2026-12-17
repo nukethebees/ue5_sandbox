@@ -109,7 +109,6 @@
       (value "value"
         (schema_enumerator_properties schema_enum_declarations schema_integer_code_properties
           schema_enum_array_properties))
-      (reserved "reserved" (schema_record_declarations))
       (array "array" (schema_soa_member_kind))
       (nested "nested" (schema_soa_member_kind schema_type_ref_properties))
       (ieee754_binary16 "ieee754-binary16" (schema_float_format))
@@ -140,9 +139,7 @@
       (bit_order "bit-order" (schema_record_properties))
       (bit_width "bit-width"
         (schema_enum_properties schema_integer_scalar_properties schema_external_integer_properties))
-      (bits "bits"
-        (schema_reserved_properties schema_record_member_properties schema_record_properties
-          schema_tagged_union_properties))
+      (bits "bits" (schema_record_properties schema_tagged_union_properties))
       (body "body" (schema_function_properties))
       (byte_order "byte-order" (schema_record_properties))
       (category "category" (schema_setting_properties schema_settings_module_declarations))

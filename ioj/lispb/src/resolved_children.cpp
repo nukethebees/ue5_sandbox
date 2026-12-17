@@ -11,9 +11,7 @@ auto ChildOccurrences::append() -> ChildOccurrenceId {
     semantic_type.emplace_back();
     count.emplace_back();
     relationship.emplace_back();
-    bits.emplace_back();
     default_value.emplace_back();
-    reserved.emplace_back();
     return id;
 }
 auto ChildOccurrences::index(ChildOccurrenceId const id) const -> std::uint32_t {

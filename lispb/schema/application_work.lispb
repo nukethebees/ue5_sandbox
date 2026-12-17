@@ -55,7 +55,7 @@
   (packed-record LevelHandle
     :bits (+ level-index-bits generation-bits)
     (member index @LevelIndex)
-    (member generation @ioj_uint16 :bits generation-bits)
+    (member generation @ioj_uint16)
     (projections (cpp)))
   (integer-scalar LaunchRequestIndex :signed false :bit-width work-payload-bits (projections (cpp)))
   (integer-scalar ErrorHandle :signed false :bit-width work-payload-bits (projections (cpp)))

@@ -76,8 +76,7 @@ class BitLayoutResolver {
         }
         if (is_packed_projection(graph_, type)) {
             for (auto const& placement : result.placements) {
-                if (placement.flags.reserved() ||
-                    graph_.definition(placement.type).kind() != TypeDefinitionKind::enumeration) {
+                if (graph_.definition(placement.type).kind() != TypeDefinitionKind::enumeration) {
                     continue;
                 }
                 auto const row{defs_.enums.index(graph_.definition(placement.type))};
@@ -126,13 +125,6 @@ class BitLayoutResolver {
     }
     auto extent(ChildOccurrenceId const id) -> std::optional<std::uint32_t> {
         auto const row{children_.index(id)};
-        if (children_.reserved[row]) {
-            auto const bits{children_.bits[row]};
-            if (!bits || !*bits) {
-                throw std::invalid_argument{"Reserved child requires a positive bit extent"};
-            }
-            return bits;
-        }
         auto const occurrence{graph_.occurrences().index(children_.semantic_type[row])};
         if (graph_.occurrences().physical_form[occurrence] != lispb::PhysicalTypeForm::value ||
             graph_.occurrences().physical_flags[occurrence].cv_qualified() ||
@@ -147,17 +139,7 @@ class BitLayoutResolver {
         if (*bits && count > std::numeric_limits<std::uint32_t>::max() / *bits) {
             return std::nullopt;
         }
-        auto const required{std::uint64_t{*bits} * count};
-        if (required > std::numeric_limits<std::uint32_t>::max()) {
-            return std::nullopt;
-        }
-        auto const specified{children_.bits[row]};
-        if (specified && *specified < required) {
-            throw std::invalid_argument{
-                std::format("Child extent cannot truncate its encoding: {}",
-                            std::string{graph_.strings().view(children_.name[row])})};
-        }
-        return specified.value_or(static_cast<std::uint32_t>(required));
+        return static_cast<std::uint32_t>(*bits * count);
     }
     auto width(TypeId const type) -> std::optional<std::uint32_t> {
         auto const definition{graph_.definition(type)};
@@ -283,7 +265,7 @@ class BitLayoutResolver {
                                  .parent = parent,
                                  .offset = base,
                                  .bits = tag_bits,
-                                 .flags = lispb::BitPlacementFlags{false, true, false},
+                                 .flags = lispb::BitPlacementFlags{true, false},
                                  .guards = guards});
 
         auto const cases{defs_.tagged_unions.cases_of(definition)};
@@ -308,7 +290,7 @@ class BitLayoutResolver {
                                          .parent = parent,
                                          .offset = base + tag_extent,
                                          .bits = *width(payload_type),
-                                         .flags = lispb::BitPlacementFlags{false, false, true},
+                                         .flags = lispb::BitPlacementFlags{false, true},
                                          .guards = case_guards})};
             flatten(result, payload_type, path, base + tag_extent, index, case_guards);
         }
@@ -338,18 +320,17 @@ class BitLayoutResolver {
             auto const child_extent{*required_extent};
             auto const relative{msb ? *width(type) - cursor - child_extent : cursor};
             auto const count{children_.count[row].value_or(1)};
-            auto const encoded{children_.reserved[row] ? child_extent : *width(child_type(row))};
+            auto const encoded{*width(child_type(row))};
             for (std::uint64_t element{}; element < count; ++element) {
                 auto const element_path{children_.count[row] ? std::format("{}_{}", path, element)
                                                              : path};
                 auto const index{result.append_placement(
                     {.child = child,
-                     .type = children_.reserved[row] ? TypeId{} : child_type(row),
+                     .type = child_type(row),
                      .path = element_path,
                      .parent = parent,
                      .offset = base + relative + static_cast<std::uint32_t>(element * encoded),
                      .bits = encoded,
-                     .flags = lispb::BitPlacementFlags{children_.reserved[row] != 0, false, false},
                      .guards = guards})};
                 direct.push_back(index);
             }
@@ -357,9 +338,6 @@ class BitLayoutResolver {
         }
         for (auto const index : direct) {
             auto const placement{result.placements[index.value]};
-            if (placement.flags.reserved()) {
-                continue;
-            }
             flatten(
                 result, placement.type, placement.path, placement.offset, index, placement.guards);
         }
@@ -424,8 +402,7 @@ class BitLayoutResolver {
             }
         }
         for (auto const& value : result.placements) {
-            if (value.flags.reserved() ||
-                inside_tagged_payload_boundary(graph_, type, result, value.parent)) {
+            if (inside_tagged_payload_boundary(graph_, type, result, value.parent)) {
                 continue;
             }
             auto accessor{value.path};
@@ -493,9 +470,6 @@ class BitLayoutResolver {
         auto const count{result.placements.size()};
         for (std::size_t index{}; index < count; ++index) {
             auto const& placement{result.placements[index]};
-            if (placement.flags.reserved()) {
-                continue;
-            }
             auto const kind{graph_.definition(placement.type).kind()};
             auto const value{children_.default_value[placement.child]};
             if (!value) {
@@ -548,8 +522,7 @@ class BitLayoutResolver {
             std::set<ChildOccurrenceId> visited;
             for (std::size_t index{}; index < count; ++index) {
                 auto const& placement{result.placements[index]};
-                if (placement.parent != parent || placement.flags.reserved() ||
-                    !visited.insert(placement.child).second) {
+                if (placement.parent != parent || !visited.insert(placement.child).second) {
                     continue;
                 }
                 std::optional<std::uint64_t> child{0};
@@ -678,9 +651,6 @@ auto is_tagged_payload_boundary(TypeGraph const& graph,
                                 TypeId const root,
                                 BitLayout const& layout,
                                 BitPlacement const& placement) -> bool {
-    if (placement.flags.reserved()) {
-        return false;
-    }
     auto const owner{is_valid(placement.parent) ? layout.placements[placement.parent.value].type
                                                 : root};
     return (graph.definition(placement.type).kind() == TypeDefinitionKind::tagged_union ||

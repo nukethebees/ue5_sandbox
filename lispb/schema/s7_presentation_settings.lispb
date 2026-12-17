@@ -56,7 +56,7 @@
   :header "ioj/levels/include/ioj/settings/space_dust.h"
   :header-include "ioj/settings/space_dust.h"
   :namespace ioj
-  (packed-record SpaceDustVisibility :bits 1 (member enabled bool :bits 1) (projections (cpp)))
+  (packed-record SpaceDustVisibility :bits 1 (member enabled bool) (projections (cpp)))
   (s7-settings-record SpaceDustTuning
     (:tag "space-dust" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
     (member visibility @SpaceDustVisibility :inline-members true :default true)

@@ -29,9 +29,6 @@ auto record_fields(TypeGraph const& graph,
     };
 
     for (auto const member : store.items(records.members[record])) {
-        if (children.kind[member] == lispb::LanguageKeyword::reserved) {
-            continue;
-        }
         if (children.member_visibility[member] == lispb::MemberVisibility::named) {
             append({{}, member, module});
             continue;
@@ -54,9 +51,7 @@ auto record_fields(TypeGraph const& graph,
 
         auto const nested_module{graph.module(type)};
         for (auto const leaf : store.items(records.members[nested])) {
-            if (children.kind[leaf] != lispb::LanguageKeyword::reserved) {
-                append({member, leaf, nested_module});
-            }
+            append({member, leaf, nested_module});
         }
     }
     std::ranges::sort(names);

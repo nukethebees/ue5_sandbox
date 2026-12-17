@@ -620,31 +620,6 @@ auto SchemaAnalyzer::analyze_relation(Sources const& sources,
     return record_id;
 }
 
-auto SchemaAnalyzer::analyze_reserved(Sources& sources,
-                                      Tokens& tokens,
-                                      Forms& forms,
-                                      Evaluator& evaluator,
-                                      Declarations& declarations,
-                                      lispb::FormId const form) -> ChildOccurrenceId {
-    Fields const fields{sources, tokens, forms, form, LanguageKeyword::reserved, 1};
-    fields.validate(sources, tokens, forms, is_schema_reserved_properties);
-    auto& children{declarations.child_occurrences};
-    auto const child{children.append()};
-    children.kind[child] = lispb::LanguageKeyword::reserved;
-    children.name[child] =
-        forms.identifier(sources, tokens, fields.positional(forms, 0), "reserved region name");
-    children.bits[child] =
-        static_cast<std::uint32_t>(bounded_integer(sources,
-                                                   tokens,
-                                                   forms,
-                                                   evaluator,
-                                                   fields.required(sources, tokens, forms, P::bits),
-                                                   "reserved width",
-                                                   1,
-                                                   64));
-    return child;
-}
-
 auto SchemaAnalyzer::analyze_projections(Sources& sources,
                                          Tokens& tokens,
                                          Forms& forms,
@@ -1219,13 +1194,6 @@ auto SchemaAnalyzer::analyze_record_member(Sources& sources,
             EnumAccessorKey{analyze_type_ref(sources, tokens, forms, declarations, parts[0]),
                             forms.identifier(sources, tokens, parts[1], "accessor enumerator")};
     }
-    if (auto const bits{fields.optional(tokens, forms, P::bits)}) {
-        if (!is_auto_width(tokens, forms, *bits)) {
-            records.bits[record_index] = static_cast<std::uint32_t>(
-                bounded_integer(sources, tokens, forms, evaluator, *bits, "member bits", 1, 64));
-        }
-    }
-
     if (packed) {
         if (auto const value{fields.optional(tokens, forms, P::default_)}) {
             records.packed_default[record_id] =
@@ -1317,9 +1285,6 @@ auto SchemaAnalyzer::analyze_record(Sources& sources,
         if (forms.head_keyword(tokens, declaration) == LanguageKeyword::function) {
             functions.push_back(
                 analyze_function(sources, tokens, forms, evaluator, declarations, declaration));
-        } else if (forms.head_keyword(tokens, declaration) == LanguageKeyword::reserved) {
-            members.push_back(
-                analyze_reserved(sources, tokens, forms, evaluator, declarations, declaration));
         } else if (forms.head_keyword(tokens, declaration) == LanguageKeyword::member) {
             members.push_back(analyze_record_member(
                 sources, tokens, forms, evaluator, declarations, declaration, packed, projected));

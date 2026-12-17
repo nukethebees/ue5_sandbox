@@ -22,9 +22,7 @@ struct ChildOccurrences {
     IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> count;
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
-    IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<std::optional<lispb::PackedIntegerValue>, Index> default_value;
-    IndexedColumn<std::uint8_t, Index> reserved;
 };
 
 }

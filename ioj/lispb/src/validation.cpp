@@ -884,14 +884,6 @@ class Validator {
             require_identifier(text(members.name[member]),
                                std::format("{} member name", record_context));
             member_names.push_back(text(members.name[member]));
-            if (members.kind[member] == lispb::LanguageKeyword::reserved) {
-                if (!records.packed[record] || !members.bits[member] ||
-                    *members.bits[member] == 0) {
-                    throw std::invalid_argument{std::format(
-                        "{} reserved regions require a positive width and packed layout", ctx)};
-                }
-                continue;
-            }
             validate_type(members.type[member], ctx);
             if (auto const key{members.enum_accessor[member]}) {
                 auto const enumeration{graph_.find_reference(key->enumeration, module_)};

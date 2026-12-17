@@ -4,7 +4,7 @@
     ,name
     :bits 32
     :invalid-value 0xffffffff
-    (member index std::uint32_t :bits 32)
+    (member index std::uint32_t)
     (projections (cpp))))
 
 (export packed-index-handle)

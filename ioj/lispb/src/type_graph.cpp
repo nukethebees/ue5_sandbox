@@ -740,8 +740,7 @@ class TypeGraphBuilder {
                     auto const row{values.index(id)};
                     values.source[row] = child;
                     values.name[row] = authored.name[child];
-                    values.reserved[row] = authored.kind[child] == lispb::LanguageKeyword::reserved;
-                    if (!values.reserved[row] && (!tagged || authored.type[child].value != 0)) {
+                    if (!tagged || authored.type[child].value != 0) {
                         values.semantic_type[row] = resolve_ref(authored.type[child], module_id);
                         if (!values.name[row].value) {
                             values.name[row] = graph_.name(
@@ -751,7 +750,6 @@ class TypeGraphBuilder {
                     values.count[row] = authored.count[child];
                     values.relationship[row] =
                         relationship(authored.relationship[child], module_id, "Child occurrence");
-                    values.bits[row] = authored.bits[child];
                     values.default_value[row] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
@@ -1002,9 +1000,7 @@ class TypeGraphBuilder {
                 case TypeDefinitionKind::record: {
                     auto const& members{definitions.children};
                     for (auto const member : definitions.records.members_of(definition)) {
-                        if (!members.reserved[member]) {
-                            add_occurrence(members.semantic_type[member]);
-                        }
+                        add_occurrence(members.semantic_type[member]);
                         add_relationship(members.relationship[member]);
                     }
                     break;

@@ -9,7 +9,7 @@
     :bits entity-id-bits
     :invalid-value 0xffffffff
     (member index @EntityIndex)
-    (member entity_type @ioj_entity_type :bits entity-type-bits)
+    (member entity_type @ioj_entity_type)
     (projections (cpp))))
 
 (export ioj_entity_id)

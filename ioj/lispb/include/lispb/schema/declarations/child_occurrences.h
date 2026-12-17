@@ -1,7 +1,6 @@
 #pragma once
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/s7_field_options.h>
@@ -28,12 +27,10 @@ struct ChildOccurrences {
     [[nodiscard]] auto index(ChildOccurrenceId id) const -> std::uint32_t;
     void clear();
 
-    Column<lispb::LanguageKeyword> kind;
     Column<MemberVisibility> member_visibility;
     Column<StringId> name;
     Column<TypeRefId> type;
     Column<std::optional<std::uint64_t>> count;
-    Column<std::optional<std::uint32_t>> bits;
     Column<std::optional<EnumAccessorKey>> enum_accessor;
     Column<std::optional<SemanticRelationId>> relationship;
     Column<SchemaInitializer> initializer;

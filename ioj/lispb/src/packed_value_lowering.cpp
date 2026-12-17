@@ -115,7 +115,7 @@ class PackedEmitter : public CppIRBuilder {
         if (graph_.definition(type_).kind() == schema::TypeDefinitionKind::record) {
             std::vector<EnumAccessorMember> keyed_members;
             for (auto const& placement : layout_.placements) {
-                if (schema::is_valid(placement.parent) || placement.flags.reserved()) {
+                if (schema::is_valid(placement.parent)) {
                     continue;
                 }
                 auto const source{graph_.definitions().children.source[placement.child]};
@@ -748,7 +748,7 @@ class PackedEmitter : public CppIRBuilder {
         return composite(graph_.definition(placement.type).kind()) || projected_boundary(placement);
     }
     auto addressable(schema::BitPlacement const& placement) const -> bool {
-        return !placement.flags.reserved() && placement.bits != 0 &&
+        return placement.bits != 0 &&
                (!aggregate(placement) || schema::is_packed_projection(graph_, placement.type));
     }
     auto access_type(schema::BitPlacement const& placement) -> CppTypeId {
@@ -798,8 +798,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const count{layout_.placements.size()};
         for (std::size_t index{}; index < count; ++index) {
             auto const& placement{layout_.placements[index]};
-            if (placement.flags.reserved() || placement.bits == 0 ||
-                within_projected_boundary(placement.parent)) {
+            if (placement.bits == 0 || within_projected_boundary(placement.parent)) {
                 continue;
             }
             auto& metadata{field_metadata_[index]};
@@ -880,7 +879,7 @@ class PackedEmitter : public CppIRBuilder {
             schema::BitPlacement const empty{.child = item.child,
                                              .path = path,
                                              .parent = item.parent,
-                                             .flags = BitPlacementFlags{false, false, true},
+                                             .flags = BitPlacementFlags{false, true},
                                              .guards = std::move(guards)};
             build_constructor(&empty);
         }
@@ -961,8 +960,7 @@ class PackedEmitter : public CppIRBuilder {
         for (std::size_t index{}; index < count; ++index) {
             auto const& placement{layout_.placements[index]};
             // Tagged union cases already restrict their discriminator to live enum values.
-            if (placement.parent != parent || placement.flags.reserved() ||
-                placement.flags.discriminator()) {
+            if (placement.parent != parent || placement.flags.discriminator()) {
                 continue;
             }
             if (selected_guard && std::ranges::any_of(placement.guards, [&](auto const& guard) {
@@ -1103,7 +1101,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const count{layout_.placements.size()};
         for (std::size_t index{}; index < count; ++index) {
             auto const& placement{layout_.placements[index]};
-            if (placement.parent != parent || placement.flags.reserved()) {
+            if (placement.parent != parent) {
                 continue;
             }
             auto const contains{contains_choice(placement, choice)};
@@ -1285,7 +1283,7 @@ auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurre
             graph.definitions().children.source[placement.child] != member) {
             continue;
         }
-        if (placement.bits == 0 || placement.flags.reserved() || placement.flags.discriminator() ||
+        if (placement.bits == 0 || placement.flags.discriminator() ||
             ctx.declarations.child_occurrences.count[member] ||
             (composite(graph.definition(placement.type).kind()) &&
              !schema::is_packed_projection(graph, placement.type))) {

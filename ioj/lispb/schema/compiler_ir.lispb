@@ -127,7 +127,7 @@
     :bits integer-type-bits
     :invalid-value 0xff
     (member width @IntegerWidth)
-    (member is_signed bool :bits signed-flag-bits)
+    (member is_signed bool)
     (projections (cpp))))
 
 (schema compiler_function_flags
@@ -143,9 +143,9 @@
   :namespace lispb::cpp
   (packed-record CppFileFlags
     :bits 8
-    (member pragma_once bool :bits 1 :default 1)
-    (member clang_format_off bool :bits 1 :default 0)
-    (member format_generated bool :bits 1 :default 0)
+    (member pragma_once bool :default 1)
+    (member clang_format_off bool :default 0)
+    (member format_generated bool :default 0)
     (projections (cpp))))
 
 (schema compiler_variable_flags

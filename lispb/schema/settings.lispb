@@ -74,10 +74,10 @@
     (projections (cpp) (s7 :tag "observer")))
   (packed-record ApplicationFlags
     :bits 8
-    (member unlock_all_levels bool :bits 1)
-    (member start_levels_paused bool :bits 1)
-    (member print_save_data bool :bits 1)
-    (member frame_log_footer bool :bits 1)
+    (member unlock_all_levels bool)
+    (member start_levels_paused bool)
+    (member print_save_data bool)
+    (member frame_log_footer bool)
     (projections (cpp)))
   (record ApplicationSettings
     :comparison equality
@@ -92,9 +92,9 @@
   :namespace ioj
   (packed-record VideoSettingsBitOptions
     :bits 8
-    (member vsync bool :bits 1)
-    (member bloom bool :bits 1)
-    (member motion_blur bool :bits 1)
+    (member vsync bool)
+    (member bloom bool)
+    (member motion_blur bool)
     (projections (cpp)))
   (record VideoSettings
     :comparison equality
@@ -139,10 +139,10 @@
   :namespace ioj
   (packed-record ControlSettingsBitOptions
     :bits 8
-    (member invert_mouse_pitch bool :bits 1)
-    (member invert_mouse_yaw bool :bits 1)
-    (member invert_gamepad_pitch bool :bits 1)
-    (member invert_gamepad_yaw bool :bits 1)
+    (member invert_mouse_pitch bool)
+    (member invert_mouse_yaw bool)
+    (member invert_gamepad_pitch bool)
+    (member invert_gamepad_yaw bool)
     (projections (cpp)))
   (s7-settings-record ControlsSettings
     (:tag "controls-settings" :reader-includes ("ioj/settings/binding_value_reader.h"))

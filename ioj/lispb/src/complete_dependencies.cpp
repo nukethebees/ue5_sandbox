@@ -49,9 +49,6 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
         if (is_packed_projection(graph, owner)) {
             auto const& placements{graph.bit_layout(owner).placements};
             for (auto const& placement : placements) {
-                if (placement.flags.reserved()) {
-                    continue;
-                }
                 auto const kind{graph.definition(placement.type).kind()};
                 auto const parent_type{schema::is_valid(placement.parent)
                                            ? placements[placement.parent.value].type

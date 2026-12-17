@@ -14,7 +14,7 @@
   `(splice
     ,@(for/list
       ((name action) entries)
-      `(member ,name bool :bits 1 :enum-accessor (@DigitalAction ,action)))))
+      `(member ,name bool :enum-accessor (@DigitalAction ,action)))))
 
 (schema game_input_actions
   :header "ioj/levels/include/ioj/input/logical/actions.h"

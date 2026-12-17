@@ -1,5 +1,3 @@
-(defmacro packed-flags
-  (&rest names)
-  `(splice ,@(for/list (name names) `(member ,name bool :bits 1))))
+(defmacro packed-flags (&rest names) `(splice ,@(for/list (name names) `(member ,name bool))))
 
 (export packed-flags)

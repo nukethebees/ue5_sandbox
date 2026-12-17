@@ -75,11 +75,6 @@ void visit_type_references(Declarations const& store,
         std::uint32_t index{};
         for (auto const child : store.items(items)) {
             auto location{role(category, columns.name[child], index++)};
-            if constexpr (requires { columns.enum_accessor; }) {
-                if (columns.kind[child] == lispb::LanguageKeyword::reserved) {
-                    continue;
-                }
-            }
             visit(location, columns.type[child], Kind::ordinary);
             if constexpr (requires { columns.enum_accessor; }) {
                 if (auto const key{columns.enum_accessor[child]}) {

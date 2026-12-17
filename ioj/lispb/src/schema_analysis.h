@@ -159,12 +159,6 @@ class SchemaAnalyzer {
                           Forms const& forms,
                           Declarations& declarations,
                           lispb::FormId form) -> SemanticRelationId;
-    auto analyze_reserved(Sources& sources,
-                          Tokens& tokens,
-                          Forms& forms,
-                          Evaluator& evaluator,
-                          Declarations& declarations,
-                          lispb::FormId form) -> ChildOccurrenceId;
     auto analyze_projections(Sources& sources,
                              Tokens& tokens,
                              Forms& forms,

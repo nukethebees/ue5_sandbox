@@ -11,7 +11,6 @@
   :header "bit_placement_flags.h"
   :namespace lispb
   (packed-record BitPlacementFlags
-    (member reserved bool)
     (member discriminator bool)
     (member alternative bool)
     (projections (cpp))))

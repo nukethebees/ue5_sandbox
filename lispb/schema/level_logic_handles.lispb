@@ -23,7 +23,7 @@
     :bits reference-bits
     :invalid-value 0xffffffff
     (member index @ExpressionPayloadIndex)
-    (member kind @expression_expr_kind :bits expr-kind-bits)
+    (member kind @expression_expr_kind)
     (projections (cpp)))
   (packed-record EffectRef
     :bits reference-bits
