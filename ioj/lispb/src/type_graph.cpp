@@ -373,10 +373,8 @@ class TypeGraphBuilder {
                 auto const [begin, end]{graph_.declarations_by_spelling_.equal_range(spelling)};
                 if (begin != end) {
                     if (std::next(begin) != end) {
-                        return diagnostics
-                            .add<DiagnosticKind::
-                                     registered_type_ambiguously_matches_multiple_declarations_of>(
-                                {}, str(name), spelling_text);
+                        return diagnostics.add<DiagnosticKind::ambiguous_registered_type>(
+                            {}, str(name), spelling_text);
                     }
                     match = begin->second;
                 } else {

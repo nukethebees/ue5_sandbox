@@ -693,10 +693,8 @@ class Validator {
             enums.signedness[schema] != schema::EnumSignedness::unspecified) {
             if (auto const overflow{domains.overflowing_enumerators.find(domain)};
                 overflow != domains.overflowing_enumerators.end()) {
-                return diagnostics
-                    .add<DiagnosticKind::
-                             implicit_value_for_enumerator_overflows_the_supported_integer_range>(
-                        {}, enum_context, overflow->second);
+                return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
+                    {}, enum_context, overflow->second);
             }
             if (domains.minimum_value[domain_row] && !domains.minimum_required_bits[domain_row]) {
                 auto const minimum{*domains.minimum_value[domain_row]};

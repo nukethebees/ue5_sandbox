@@ -344,8 +344,7 @@ auto parse_inventory(Diagnostics& diagnostics, std::string const& content) -> Er
         if (!safe_relative_output_path_result) {
             return ioj::err<Result>(safe_relative_output_path_result.error());
         }
-        if (std::movesafe_relative_output_path_result->generic_string() != path ||
-            result.contains(path)) {
+        if (safe_relative_output_path_result->generic_string() != path || result.contains(path)) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::invalid_path_in_generated_output_inventory>({}));
         }
