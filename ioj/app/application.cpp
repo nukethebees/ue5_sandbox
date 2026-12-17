@@ -24,7 +24,6 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 
 #include <sandbox/profiling/scope.h>
-#include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_video.h>
@@ -214,7 +213,6 @@ auto Application::run_application_session(CliArgs const& args,
     memory::BumpResource arena{memory::BumpResource::default_capacity_bytes, memory_};
     timings.mark("Allocate level arena");
     auto previous_input{std::chrono::steady_clock::now()};
-    std::size_t benchmark_index{};
     for (auto const handle : incoming.order) {
         if (auto result{consume_reply(incoming, handle)}; !result) {
             return result;
@@ -262,22 +260,12 @@ auto Application::run_application_session(CliArgs const& args,
             case LoopControl::Launch: {
                 auto const request{work_.launches[item.launch().value()]};
                 if (args.command == CliCommand::Benchmark) {
-                    auto finished{run_benchmark_launch(request,
-                                                       args,
-                                                       benchmark_index,
-                                                       arena,
-                                                       incoming,
-                                                       next_work,
-                                                       previous_input)};
-                    if (!finished) {
-                        return std::unexpected{finished.error()};
-                    }
-                    if (*finished) {
-                        return {};
-                    }
-                } else if (auto result{run_level_session(
-                               request, nullptr, arena, incoming, next_work, previous_input)};
-                           !result) {
+                    return run_level_session(
+                        request, &args.benchmark, arena, incoming, next_work, previous_input);
+                }
+                if (auto result{run_level_session(
+                        request, nullptr, arena, incoming, next_work, previous_input)};
+                    !result) {
                     return result;
                 }
                 break;
@@ -429,9 +417,8 @@ auto Application::run_level_session(LaunchRequest request,
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
         .duration = options.simulated_duration,
     };
-    auto built{benchmark ? simulation_benchmark::compile_workload(definition, *benchmark, memory_)
-                         : sim::make_level_simulation_init_data(
-                               definition, sim::LevelSimInitData{memory_}, timing)};
+    auto built{
+        sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{memory_}, timing)};
     if (!built) {
         std::string errors;
         for (auto const& message : built.error()) {

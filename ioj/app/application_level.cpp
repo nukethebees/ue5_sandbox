@@ -232,7 +232,8 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
 
         if (benchmark && phase_ == PresentationPhase::Presenting) {
-            return run_rendered_benchmark(level, *benchmark, incoming, previous_input);
+            return run_rendered_benchmark(
+                level, level_definitions()[index->value()], *benchmark, incoming, previous_input);
         }
         SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(endpoint_);

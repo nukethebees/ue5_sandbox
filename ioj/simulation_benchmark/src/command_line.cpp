@@ -2,7 +2,6 @@
 
 #include <CLI/CLI.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <utility>
@@ -24,18 +23,10 @@ auto add_benchmark_command(CLI::App& app, BenchmarkOptions& options) -> CLI::App
                      options.profiler_connection_timeout_seconds,
                      "Wait for a profiler connection before timing, up to this many seconds")
         ->check(CLI::PositiveNumber);
-    command
-        ->add_option("--fighter-stress-cap",
-                     options.fighter_stress_cap,
-                     "Use the production fighter cap and require exact steady-state saturation")
-        ->check(CLI::PositiveNumber);
-    command
-        ->add_option("--fighter-stress-caps",
-                     options.fighter_stress_caps,
-                     "Run one fighter stress benchmark for each cap in this process")
-        ->expected(1, -1)
-        ->delimiter(',')
-        ->check(CLI::PositiveNumber);
+    command->add_flag_callback(
+        "--fighter-stress",
+        [&options] { options.mode = BenchmarkMode::FighterStress; },
+        "Require exact saturation at the level's authored fighter cap");
     command->add_option(
         "--warmup-seconds", options.warmup_seconds, "Post-saturation simulated warm-up seconds");
     command
@@ -62,20 +53,11 @@ auto validate_benchmark_options(BenchmarkOptions const& options, CLI::App const&
     if (!std::isfinite(options.saturation_timeout_seconds)) {
         return "--saturation-timeout-seconds must be finite\n";
     }
-    if (options.fighter_stress_cap.has_value() && !options.fighter_stress_caps.empty()) {
-        return "--fighter-stress-cap and --fighter-stress-caps are mutually "
-               "exclusive\n";
-    }
-    for (auto const cap : options.fighter_stress_caps) {
-        if (std::ranges::count(options.fighter_stress_caps, cap) > 1) {
-            return "--fighter-stress-caps must contain unique values\n";
-        }
-    }
-    if (!options.fighter_stress_cap.has_value() && options.fighter_stress_caps.empty() &&
+    if (options.mode != BenchmarkMode::FighterStress &&
         (benchmark.count("--warmup-seconds") > 0 ||
          benchmark.count("--saturation-timeout-seconds") > 0)) {
         return "--warmup-seconds and --saturation-timeout-seconds require "
-               "--fighter-stress-cap or --fighter-stress-caps\n";
+               "--fighter-stress\n";
     }
     return {};
 }

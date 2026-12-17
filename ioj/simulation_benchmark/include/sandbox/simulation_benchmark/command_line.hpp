@@ -5,13 +5,14 @@
 #include <filesystem>
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace CLI {
 class App;
 }
 
 namespace ioj::simulation_benchmark {
+enum class BenchmarkMode { Standard, FighterStress };
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-optional-member"
@@ -22,8 +23,7 @@ struct BenchmarkOptions {
     double simulated_seconds{};
     std::uint32_t game_speed{1};
     std::optional<double> profiler_connection_timeout_seconds{};
-    std::optional<std::int32_t> fighter_stress_cap{};
-    std::vector<std::int32_t> fighter_stress_caps{};
+    BenchmarkMode mode{BenchmarkMode::Standard};
     double warmup_seconds{5.0};
     double saturation_timeout_seconds{60.0};
 };

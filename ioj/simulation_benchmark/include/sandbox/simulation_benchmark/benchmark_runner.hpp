@@ -1,8 +1,8 @@
 #pragma once
 
 #include <ioj/frequency.h>
+#include <ioj/levels/level_definition.h>
 #include <ioj/sim/levels/level_result.h>
-#include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <sandbox/simulation_benchmark/command_line.hpp>
@@ -81,17 +81,12 @@ struct BenchmarkResult {
     -> std::expected<sim::SimTick, std::string>;
 [[nodiscard]] auto run_benchmark(BenchmarkOptions const& options)
     -> std::expected<BenchmarkResult, std::string>;
-[[nodiscard]] auto compile_workload(levels::LevelDefinition const& definition,
-                                    BenchmarkOptions const& options,
-                                    std::pmr::memory_resource& memory)
-    -> sim::LevelSimulationBuildResult;
 [[nodiscard]] auto measure_workload(BenchmarkOptions const& options,
+                                    levels::LevelDefinition const& definition,
                                     sim::LevelSim& simulation,
                                     std::pmr::memory_resource& upstream,
                                     FramePresenter presentation = {})
     -> std::expected<BenchmarkResult, std::string>;
-auto run_count(BenchmarkOptions const& options) -> std::size_t;
-auto options_for_run(BenchmarkOptions const& options, std::size_t index) -> BenchmarkOptions;
 auto run_headless(BenchmarkOptions const& options) -> int;
 [[nodiscard]] auto write_result(std::FILE* output, BenchmarkResult const& result) -> bool;
 [[nodiscard]] auto to_json(BenchmarkResult const& result) -> std::string;

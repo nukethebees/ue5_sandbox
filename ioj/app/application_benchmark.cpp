@@ -1,6 +1,5 @@
 #include "app/active_level.h"
 #include "app/application.h"
-#include "app/cli_args.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
 
@@ -28,27 +27,8 @@ auto frame_presenter(Callback& callback) -> FramePresenter {
 }
 }
 
-auto Application::run_benchmark_launch(LaunchRequest request,
-                                       CliArgs const& args,
-                                       std::size_t& run_index,
-                                       memory::BumpResource& arena,
-                                       host::UnrealMessages& incoming,
-                                       std::size_t& next_work,
-                                       std::chrono::steady_clock::time_point& previous_input)
-    -> std::expected<bool, ErrorHandle> {
-    auto const options{simulation_benchmark::options_for_run(args.benchmark, run_index++)};
-    if (auto result{
-            run_level_session(request, &options, arena, incoming, next_work, previous_input)};
-        !result) {
-        return std::unexpected{result.error()};
-    }
-    if (run_index == simulation_benchmark::run_count(args.benchmark)) {
-        return true;
-    }
-    work_.launch(request);
-    return false;
-}
 auto Application::run_rendered_benchmark(ActiveLevel& level,
+                                         levels::LevelDefinition const& definition,
                                          simulation_benchmark::BenchmarkOptions const& benchmark,
                                          host::UnrealMessages& incoming,
                                          std::chrono::steady_clock::time_point& previous_input)
@@ -91,7 +71,7 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
         }
     };
     auto result{simulation_benchmark::measure_workload(
-        benchmark, level.simulation, memory_, frame_presenter(present))};
+        benchmark, definition, level.simulation, memory_, frame_presenter(present))};
     if (!result) {
         return std::unexpected{
             errors_.add(ApplicationError::TickEngine, std::move(result.error()))};
