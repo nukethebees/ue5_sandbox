@@ -1883,7 +1883,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
         auto const type{*binding};
         if (type.kind() == P::external_type || type.kind() == P::floating_point) {
             return err<Result>(diagnostics.add<DiagnosticKind::invalid_cpp_export>(
-                forms.token_span(tokens, name), sources.strings().view(type.name)));
+                forms.token_span(tokens, name), sources.strings().view(graph.name(type))));
         }
 
         if (type.kind() == P::tagged_union) {

@@ -453,7 +453,6 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.bit_order,
                                     rows.constraint_policy,
                                     rows.generate_member_names,
-
                                     rows.readers,
                                     rows.fields,
                                     rows.arguments,

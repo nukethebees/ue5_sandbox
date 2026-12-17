@@ -86,8 +86,6 @@ class TypeGraph {
     TaggedUnionSchemas tagged_unions;
 
     TypeRefs type_refs;
-    auto register_type(LanguageKeyword kind) -> TypeId;
-    void finish_registration();
     auto type(TypeRefId reference) const -> TypeId { return type_refs.target[reference]; }
     auto setting(SettingId id) const -> RecordFieldPath { return settings_[id]; }
 
@@ -108,6 +106,9 @@ class TypeGraph {
 
   private:
     friend struct SchemaAnalyzer;
+
+    auto register_type(LanguageKeyword kind) -> TypeId;
+    void finish_registration();
 
     EnumDomains enum_domains_;
     IndexedColumn<RecordFieldPath, OneBasedIndex<SettingId>> settings_;
