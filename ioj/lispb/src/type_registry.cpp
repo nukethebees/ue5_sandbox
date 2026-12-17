@@ -57,29 +57,4 @@ auto TypeRegistry::add(StringId const name,
     return bind(name, registered.append(type, scalar));
 }
 
-auto external_scalar_schema(Diagnostics& diagnostics,
-                            TypeRegistry const& types,
-                            std::string_view const spelling)
-    -> ErrorOr<std::optional<ExternalScalarId>> {
-    using Result = ErrorOr<std::optional<ExternalScalarId>>;
-
-    auto const normalized{native_spelling(std::string{spelling})};
-    std::optional<ExternalScalarId> result;
-    for (auto const& [name, registered] : types.entries) {
-        auto const row{types.registered.index(registered)};
-        if (types.registered.semantics[row].kind() == ExternalScalarKind::none ||
-            native_spelling(std::string{
-                types.cpp_types.spelling(types.registered.cpp_type[row])}) != normalized) {
-            continue;
-        }
-        if (result && !types.registered.equivalent(*result, types.registered.semantics[row])) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
-                    {}, spelling));
-        }
-        result = types.registered.semantics[row];
-    }
-    return ok<Result>(result);
 }
-
-} // namespace lispb

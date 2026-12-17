@@ -81,11 +81,8 @@ class SoaApiLowering : public CppIRBuilder {
                 auto const& function_schemas{ctx.declarations.functions};
                 auto const body{
                     expand_columns(ctx, ctx.semantic.soa_body(schema, function_id), receiver)};
-                std::vector<TypeDependencyId> dependencies;
-                for (auto const key :
-                     ctx.declarations.items(function_schemas.dependencies[function_id])) {
-                    append_type_dependencies(dependencies, ctx.text(key), ctx.types);
-                }
+                auto dependencies{
+                    type_dependencies(ctx, function_schemas.dependencies[function_id])};
                 Nodes implementation{raw_parts(body, dependencies)};
                 if (auto const appended{function_schemas.append_columns[function_id]}) {
                     auto const columns{ctx.declarations.items(*appended)};

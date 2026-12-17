@@ -90,10 +90,8 @@ class FacadeLowering : public CppIRBuilder {
                 }
                 arguments.push_back(is_pack ? pack_expansion(argument) : Syntax{argument});
             }
-            std::vector<TypeDependencyId> validation_dependencies;
-            for (auto const key : decls.items(facades.validation_dependencies[facade])) {
-                append_type_dependencies(validation_dependencies, ctx.text(key), ctx.types);
-            }
+            auto validation_dependencies{
+                type_dependencies(ctx, facades.validation_dependencies[facade])};
             auto body{node_list()};
             if (!facades.validation_lines[facade].empty()) {
                 body.add(raw_lines(decls.items(facades.validation_lines[facade])));

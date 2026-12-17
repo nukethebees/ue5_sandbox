@@ -25,7 +25,8 @@ namespace lispb {
 
 auto resolve_type_use(Diagnostics& diagnostics,
                       TypeRefId const reference_id,
-                      TypeRegistry const& types) -> ErrorOr<ResolvedCppTypeUse> {
+                      TypeRegistry const& types,
+                      std::optional<StringId> declared) -> ErrorOr<ResolvedCppTypeUse> {
     using Result = ErrorOr<ResolvedCppTypeUse>;
 
     auto const& references{types.declarations.type_refs};
@@ -33,13 +34,22 @@ auto resolve_type_use(Diagnostics& diagnostics,
     auto& cpp_types{types.cpp_types};
     auto const name{std::string{cpp_types.strings().view(references.name[reference])}};
     cpp::CppTypeId result;
-    if (auto const* logical{references.logical(reference_id)}) {
-        auto const found{types.find(logical->spelling)};
-        if (!found.has_value()) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::unknown_cpp_type_reference>({}, name));
-        }
-        result = types.registered.cpp_type[types.registered.index(*found)];
+    auto const* logical{references.logical(reference)};
+    auto const registration{logical ? types.find(logical->spelling) : std::nullopt};
+    if (declared && !declared->value) {
+        auto const plain{!references.nested[reference] && !references.suffix[reference].value};
+        PhysicalTypeUse physical;
+        physical.form = plain ? PhysicalTypeForm::value : PhysicalTypeForm::unsupported;
+        physical.flags.set_names_semantic_type(plain);
+        return ok<Result>(ResolvedCppTypeUse{cpp_types.intern(""), physical});
+    }
+    if (registration) {
+        result = types.registered.cpp_type[types.registered.index(*registration)];
+    } else if (declared) {
+        result = cpp_types.intern(cpp_types.strings().view(*declared));
+    } else if (logical) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::unknown_logical_type_reference>({}, name));
     } else {
         auto const& spelling{name};
         if (auto integer{cpp::fixed_width_integer(name)}) {
@@ -55,7 +65,7 @@ auto resolve_type_use(Diagnostics& diagnostics,
     }
 
     result = cpp_types.reference(result);
-    auto const base{classify_physical_type_use(cpp_types, result)};
+    auto const base{result};
     std::string suffix;
     if (references.nested[reference].has_value()) {
         suffix += "::";
@@ -66,20 +76,15 @@ auto resolve_type_use(Diagnostics& diagnostics,
         result = cpp_types.decorate(result, "", suffix);
     }
     auto physical{classify_physical_type_use(cpp_types, result)};
-    physical.flags.set_names_semantic_type(!references.nested[reference].has_value() &&
-                                           cpp_types.strings().view(physical.object_spelling) ==
-                                               cpp_types.strings().view(base.object_spelling) &&
-                                           base.form == PhysicalTypeForm::value);
+    auto names{!references.nested[reference]};
+    if (names && !declared) {
+        auto const original{suffix.empty() ? physical
+                                           : classify_physical_type_use(cpp_types, base)};
+        names = original.form == PhysicalTypeForm::value &&
+                original.object_spelling == physical.object_spelling;
+    }
+    physical.flags.set_names_semantic_type(names);
     return ok<Result>(ResolvedCppTypeUse{.cpp_type = result, .physical = physical});
-}
-
-auto resolve_type(Diagnostics& diagnostics, TypeRefId const reference, TypeRegistry const& types)
-    -> ErrorOr<cpp::CppTypeId> {
-    using Result = ErrorOr<cpp::CppTypeId>;
-
-    auto resolve_type_use_result{resolve_type_use(diagnostics, reference, types)};
-    RETURN_IF_ERROR(resolve_type_use_result);
-    return ok<Result>(resolve_type_use_result->cpp_type);
 }
 
 auto native_spelling(std::string const& spelling) -> std::string {

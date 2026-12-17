@@ -52,6 +52,9 @@ class TypeGraph {
 
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
+    auto dependency_type(StringId name) const -> cpp::CppTypeId {
+        return dependency_types_.at(name);
+    }
     auto occurrences() const -> ResolvedOccurrences const& { return occurrences_; }
     auto soa_body(DeclarationHandle table, FunctionSchemaId function) const -> SoaBody const& {
         return bodies_.at(table).at(function);
@@ -140,6 +143,7 @@ class TypeGraph {
     std::vector<ResolvedOccurrenceId> use_targets_;
     std::vector<lispb::TypeReferenceKind> use_kinds_;
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
+    std::map<StringId, cpp::CppTypeId> dependency_types_;
     std::map<StringId, TypeId> registered_types_;
     std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
     std::multimap<StringId, TypeId> declarations_by_spelling_;

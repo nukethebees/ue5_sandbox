@@ -38,8 +38,6 @@ auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTyp
 
 auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string;
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string;
-void append_type_dependencies(std::vector<TypeDependencyId>& result,
-                              std::string const& key,
-                              TypeRegistry const& types);
-
-} // namespace lispb::cpp::detail
+auto type_dependencies(LoweringContext const& ctx, SchemaRange<StringId> names)
+    -> std::vector<TypeDependencyId>;
+}

@@ -280,21 +280,6 @@ class Validator {
         return {};
     }
 
-    auto validate_dependency(lispb::StringId key, TypeRegistry const& types, std::string const& ctx)
-        -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        RETURN_IF_ERROR(require_non_blank_value(key, ctx + " dependency"));
-
-        auto const found{types.find(view(key))};
-        if (!found ||
-            types.cpp_types.dependencies(types.registered.cpp_type[types.registered.index(*found)])
-                .empty()) {
-            return diagnostics_.add<DiagnosticKind::has_unknown_dependency>({}, ctx, text(key));
-        }
-        return {};
-    }
-
     auto parameter_type_names(SchemaRange<ParameterId> parameters,
                               TypeRegistry const& types,
                               std::string const& ctx,
@@ -446,9 +431,6 @@ class Validator {
                                    functions.is_const[function]))
                  .second) {
             return diagnostics_.add<DiagnosticKind::duplicate_signature>({}, ctx);
-        }
-        for (auto const dependency : declarations_.items(functions.dependencies[function])) {
-            RETURN_IF_ERROR(validate_dependency(dependency, types, ctx));
         }
         return {};
     }
@@ -1366,9 +1348,6 @@ class Validator {
             return diagnostics_.add<DiagnosticKind::target_member_collides_with_bind>(
                 {}, facade_context);
         }
-        for (auto const dependency : declarations_.items(facades.validation_dependencies[facade])) {
-            RETURN_IF_ERROR(validate_dependency(dependency, types, facade_context));
-        }
         std::set<std::string> method_signatures;
         if (!facades.reference_target[facade]) {
             method_signatures.insert(signature(
@@ -1650,10 +1629,6 @@ class Validator {
             auto const type{
                 manifest_.types.registered.cpp_type[manifest_.types.registered.index(registered)]};
             auto const type_spelling{std::string{cpp_types.spelling(type)}};
-            auto external_scalar_schema_result{
-                external_scalar_schema(diagnostics_, manifest_.types, type_spelling)};
-            RETURN_IF_ERROR(external_scalar_schema_result);
-
             RETURN_IF_ERROR(require_value(name, "Type name"));
 
             RETURN_IF_ERROR(require_value(type_spelling, std::format("Type '{}' spelling", name)));

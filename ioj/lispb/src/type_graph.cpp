@@ -322,6 +322,22 @@ class TypeGraphBuilder {
                 manifest_.types.registered
                     .cpp_type[manifest_.types.registered.index(registered)]))};
             auto const spelling_text{str(spelling)};
+            auto const& registry{manifest_.types.registered};
+            auto const row{registry.index(registered)};
+            auto const metadata{registry.semantics[row]};
+            auto const physical{registry.cpp_type[row]};
+            if (!registry.cpp_types.dependencies(physical).empty()) {
+                graph_.dependency_types_.emplace(name, physical);
+            }
+            if (metadata.kind() != ExternalScalarKind::none) {
+                auto const [prior, inserted]{
+                    scalar_by_spelling_.emplace(text(native_spelling(spelling_text)), metadata)};
+                if (!inserted && !registry.equivalent(prior->second, metadata)) {
+                    return diagnostics_
+                        .add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
+                            {}, spelling_text);
+                }
+            }
             auto const separator{spelling_text.rfind("::")};
             auto const declared_name{
                 strings.find(separator == std::string::npos
@@ -368,25 +384,19 @@ class TypeGraphBuilder {
         return {};
     }
 
-    auto raw_external(StringId const name) -> ErrorOr<TypeId> {
-        using Result = ErrorOr<TypeId>;
-
-        if (auto const found{raw_external_types_.find(name)}; found != raw_external_types_.end()) {
-            return ok<Result>(found->second);
+    auto raw_external(StringId name) -> TypeId {
+        if (auto found{raw_external_types_.find(name)}; found != raw_external_types_.end()) {
+            return found->second;
         }
-        auto external_scalar_schema_result{
-            lispb::external_scalar_schema(diagnostics_, manifest_.types, str(name))};
-        RETURN_IF_ERROR(external_scalar_schema_result);
-        auto const metadata{*external_scalar_schema_result};
-        // Keep occurrence qualifiers and emission dependencies on the resolved use.
-        auto const spelling{lispb::native_spelling(str(name))};
+        auto const spelling{text(native_spelling(str(name)))};
+        auto const found{scalar_by_spelling_.find(spelling)};
         auto const id{add_type({.origin = TypeOrigin::cpp_spelling, .name = name},
-                               text(spelling),
-                               external_type(metadata.value_or(lispb::ExternalScalarId{})))};
+                               spelling,
+                               external_type(found == scalar_by_spelling_.end() ? ExternalScalarId{}
+                                                                                : found->second))};
         raw_external_types_.emplace(name, id);
-        return ok<Result>(id);
+        return id;
     }
-
     auto add_occurrence(TypeId const type,
                         lispb::cpp::CppTypeId const cpp_type,
                         lispb::PhysicalTypeUse const physical) -> ResolvedOccurrenceId {
@@ -412,52 +422,13 @@ class TypeGraphBuilder {
         auto found_result{graph_.find_reference(diagnostics_, reference_id, module)};
         RETURN_IF_ERROR(found_result);
         auto const found{*found_result};
-        lispb::ResolvedCppTypeUse resolved;
-        TypeId semantic_type;
-        if (found) {
-            semantic_type = *found;
-            auto const spelling{str(graph_.cpp_spelling(*found))};
-            auto& types{manifest_.types.cpp_types};
-            if (spelling.empty()) {
-                resolved.cpp_type = types.intern("");
-                auto const plain{!store_.type_refs.nested[reference] &&
-                                 str(store_.type_refs.suffix[reference]).empty()};
-                resolved.physical.form =
-                    plain ? lispb::PhysicalTypeForm::value : lispb::PhysicalTypeForm::unsupported;
-                resolved.physical.flags.set_names_semantic_type(plain);
-            } else {
-                auto base{types.reference(types.intern(spelling))};
-                auto const* logical{store_.type_refs.logical(reference)};
-                if (logical && manifest_.types.find(logical->spelling)) {
-                    auto resolve_type_use_result{
-                        lispb::resolve_type_use(diagnostics_, reference, manifest_.types)};
-                    RETURN_IF_ERROR(resolve_type_use_result);
-                    base = resolve_type_use_result->cpp_type;
-                } else {
-                    std::string suffix;
-                    if (store_.type_refs.nested[reference]) {
-                        suffix += "::" + str(*store_.type_refs.nested[reference]);
-                    }
-                    suffix += str(store_.type_refs.suffix[reference]);
-                    if (!suffix.empty()) {
-                        base = types.decorate(base, "", suffix);
-                    }
-                }
-                resolved.cpp_type = base;
-                resolved.physical = lispb::classify_physical_type_use(types, base);
-                resolved.physical.flags.set_names_semantic_type(
-                    !store_.type_refs.nested[reference].has_value());
-            }
-        } else {
-            if (store_.type_refs.logical(reference)) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::unknown_logical_type_reference>(
-                    {}, str(store_.type_refs.name[reference])));
-            }
-            ASSIGN_OR_RETURN(resolved,
-                             lispb::resolve_type_use(diagnostics_, reference, manifest_.types));
-            ASSIGN_OR_RETURN(semantic_type, raw_external(store_.type_refs.name[reference]));
-        }
-        auto const result{add_occurrence(semantic_type, resolved.cpp_type, resolved.physical)};
+        auto resolved{lispb::resolve_type_use(
+            diagnostics_, reference, manifest_.types, found.transform([&](auto id) {
+                return graph_.cpp_spelling(id);
+            }))};
+        RETURN_IF_ERROR(resolved);
+        auto const semantic_type{found ? *found : raw_external(store_.type_refs.name[reference])};
+        auto const result{add_occurrence(semantic_type, resolved->cpp_type, resolved->physical)};
         graph_.bindings_.emplace(key, result);
         return ok<Result>(result);
     }
@@ -588,59 +559,57 @@ class TypeGraphBuilder {
                     };
                     RETURN_IF_ERROR(lispb::visit_type_references(store_, declaration, bind_use));
 
-                    auto registration = [&](lispb::TypeReferenceCategory const category,
-                                            StringId const name) {
-                        auto const registered{manifest_.types.find(store_.strings().view(name))};
-                        if (!registered) {
-                            return;
+                    auto registration = [&](TypeReferenceCategory category,
+                                            StringId name) -> DiagnosticId {
+                        auto const found{graph_.dependency_types_.find(name)};
+                        if (found == graph_.dependency_types_.end()) {
+                            return diagnostics_.add<DiagnosticKind::has_unknown_dependency>(
+                                {}, str(lispb::declaration_name(store_, declaration)), str(name));
                         }
-                        auto const semantic{graph_.find_registered(name)};
-                        assert(semantic);
-                        auto physical{lispb::classify_physical_type_use(
-                            manifest_.types.cpp_types,
-                            manifest_.types.registered
-                                .cpp_type[manifest_.types.registered.index(*registered)])};
+                        auto physical{
+                            classify_physical_type_use(manifest_.types.cpp_types, found->second)};
                         physical.flags.set_names_semantic_type(physical.form ==
-                                                               lispb::PhysicalTypeForm::value);
-                        add_use(module_id,
-                                declaration,
-                                category,
-                                add_occurrence(
-                                    *semantic,
-                                    manifest_.types.registered
-                                        .cpp_type[manifest_.types.registered.index(*registered)],
-                                    physical));
+                                                               PhysicalTypeForm::value);
+                        add_use(
+                            module_id,
+                            declaration,
+                            category,
+                            add_occurrence(*graph_.find_registered(name), found->second, physical));
+                        return {};
                     };
-                    auto functions =
-                        [&](lispb::TypeReferenceCategory const category,
-                            lispb::SchemaRange<lispb::FunctionSchemaId> const methods) {
-                            for (auto const method_id : store_.items(methods)) {
-                                auto const method{method_id};
-                                for (auto const name :
-                                     store_.items(store_.functions.dependencies[method])) {
-                                    registration(category, name);
-                                }
+                    auto functions = [&](lispb::TypeReferenceCategory const category,
+                                         lispb::SchemaRange<lispb::FunctionSchemaId> const methods)
+                        -> DiagnosticId {
+                        for (auto const method_id : store_.items(methods)) {
+                            auto const method{method_id};
+                            for (auto const name :
+                                 store_.items(store_.functions.dependencies[method])) {
+                                RETURN_IF_ERROR(registration(category, name));
                             }
-                        };
+                        }
+                        return {};
+                    };
                     switch (declaration.kind()) {
                         case lispb::LanguageKeyword::facade:
                             for (auto const name : store_.items(
                                      store_.facades.validation_dependencies[declaration])) {
-                                registration(lispb::TypeReferenceCategory::validation_dependency,
-                                             name);
+                                RETURN_IF_ERROR(registration(
+                                    lispb::TypeReferenceCategory::validation_dependency, name));
                             }
                             break;
                         case lispb::LanguageKeyword::record:
-                            functions(lispb::TypeReferenceCategory::function,
-                                      store_.records.functions[declaration]);
+                            RETURN_IF_ERROR(functions(lispb::TypeReferenceCategory::function,
+                                                      store_.records.functions[declaration]));
                             break;
                         case lispb::LanguageKeyword::table:
-                            functions(lispb::TypeReferenceCategory::function,
-                                      store_.soas.functions[declaration]);
-                            functions(lispb::TypeReferenceCategory::const_view_function,
-                                      store_.soas.const_view_functions[declaration]);
-                            functions(lispb::TypeReferenceCategory::view_function,
-                                      store_.soas.mutable_view_functions[declaration]);
+                            RETURN_IF_ERROR(functions(lispb::TypeReferenceCategory::function,
+                                                      store_.soas.functions[declaration]));
+                            RETURN_IF_ERROR(
+                                functions(lispb::TypeReferenceCategory::const_view_function,
+                                          store_.soas.const_view_functions[declaration]));
+                            RETURN_IF_ERROR(
+                                functions(lispb::TypeReferenceCategory::view_function,
+                                          store_.soas.mutable_view_functions[declaration]));
                             break;
                         default:
                             break;
@@ -1173,6 +1142,7 @@ class TypeGraphBuilder {
     std::map<lispb::ModuleHandle, StringId> module_headers_;
     std::map<StringId, lispb::ModuleHandle> modules_by_name_;
     std::multimap<StringId, TypeId> declarations_by_name_;
+    std::map<StringId, ExternalScalarId> scalar_by_spelling_;
     std::map<StringId, TypeId> raw_external_types_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

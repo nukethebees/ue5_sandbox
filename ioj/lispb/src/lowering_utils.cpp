@@ -18,6 +18,7 @@
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/type_registry.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <cstddef>
@@ -45,15 +46,14 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
     return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
 }
 
-void append_type_dependencies(std::vector<TypeDependencyId>& result,
-                              std::string const& key,
-                              TypeRegistry const& types) {
-    auto const found{types.find(key)};
-    auto const dependencies{
-        types.cpp_types.dependencies(types.registered.cpp_type[types.registered.index(*found)])};
-    result.insert(result.end(), dependencies.begin(), dependencies.end());
+auto type_dependencies(LoweringContext const& ctx, SchemaRange<StringId> names)
+    -> std::vector<TypeDependencyId> {
+    std::vector<TypeDependencyId> result;
+    for (auto name : ctx.declarations.items(names)) {
+        result.append_range(ctx.types.cpp_types.dependencies(ctx.semantic.dependency_type(name)));
+    }
+    return result;
 }
-
 namespace {
 
 class FunctionLowering : public CppIRBuilder {
@@ -94,10 +94,7 @@ class FunctionLowering : public CppIRBuilder {
             parameters.push_back(
                 parameter(type, parameter_schemas.name[parameter_id], default_syntax));
         }
-        std::vector<TypeDependencyId> dependencies;
-        for (auto const key : decls.items(functions.dependencies[schema])) {
-            append_type_dependencies(dependencies, ctx.text(key), ctx.types);
-        }
+        auto dependencies{type_dependencies(ctx, functions.dependencies[schema])};
         auto const define_in_header{!functions.definition_in_source[schema] &&
                                     (functions.is_inline[schema] ||
                                      !functions.body_lines[schema].empty() ||
