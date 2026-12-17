@@ -22,8 +22,5 @@ struct CompleteDependencies {
 
 auto is_record_signature(schema::TypeUseId use, schema::TypeGraph const& graph) -> bool;
 auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependencies;
-auto validate_complete_definition_cycles(Diagnostics& diagnostics,
-                                         schema::TypeGraph const& graph,
-                                         CompleteDependencies const& dependencies) -> DiagnosticId;
 
 }

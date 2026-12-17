@@ -51,6 +51,9 @@ class TypeGraph {
     TypeGraph() = default;
     TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cpp_types);
 
+    auto emission_order(ModuleHandle module) const -> std::span<DeclarationHandle const> {
+        return order_.at(module);
+    }
     auto expanded(ModuleHandle module) const -> std::span<DeclarationHandle const> {
         return expanded_.at(module);
     }
@@ -156,7 +159,7 @@ class TypeGraph {
     std::vector<lispb::TypeReferenceCategory> use_categories_;
     std::vector<ResolvedOccurrenceId> use_targets_;
     std::vector<lispb::TypeReferenceKind> use_kinds_;
-    std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_;
+    std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_, order_;
     std::map<DeclarationHandle, std::vector<StringId>> generated_names_;
     std::set<ModuleHandle> emitting_;
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;

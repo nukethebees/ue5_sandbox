@@ -107,42 +107,4 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
     return result;
 }
 
-auto validate_complete_definition_cycles(Diagnostics& diagnostics,
-                                         schema::TypeGraph const& graph,
-                                         CompleteDependencies const& dependencies) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    std::vector<bool> visited(graph.types().size());
-    std::vector<schema::TypeId> active;
-    auto visit = [&](auto&& self, schema::TypeId type) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (visited[type.value]) {
-            return {};
-        }
-        if (auto const cycle{std::ranges::find(active, type)}; cycle != active.end()) {
-            std::string message{};
-            for (auto entry{cycle}; entry != active.end(); ++entry) {
-                message += graph.strings().view(graph.cpp_spelling(*entry));
-                message += " -> ";
-            }
-            message += graph.strings().view(graph.cpp_spelling(type));
-            return diagnostics.add<DiagnosticKind::cpp_complete_definition_dependency_cycle>(
-                {}, message);
-        }
-        active.push_back(type);
-        for (auto const dependency : dependencies.of(type)) {
-            RETURN_IF_ERROR(self(self, dependency));
-        }
-        active.pop_back();
-        visited[type.value] = true;
-        return {};
-    };
-    auto const count{static_cast<std::uint32_t>(graph.types().size())};
-    for (std::uint32_t index{}; index < count; ++index) {
-        RETURN_IF_ERROR(visit(visit, schema::TypeId{index}));
-    }
-    return {};
-}
-
 }

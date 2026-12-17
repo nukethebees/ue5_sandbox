@@ -160,22 +160,46 @@ class TypeGraphBuilder {
         RETURN_IF_ERROR(resolve_definitions(true));
         RETURN_IF_ERROR(resolve_fields());
 
-        RETURN_IF_ERROR(resolve_tables());
+        RETURN_IF_ERROR(check_cycles(Edges::tables));
 
         ASSIGN_OR_RETURN(graph_.bodies_,
                          lispb::detail::validate_manifest(diagnostics_, manifest_, graph_));
 
         RETURN_IF_ERROR(resolve_definitions(false));
 
-        RETURN_IF_ERROR(validate_aggregate_cycles());
+        RETURN_IF_ERROR(check_cycles(Edges::aggregate));
 
         ASSIGN_OR_RETURN(graph_.bit_layouts_, resolve_bit_layouts(diagnostics_, graph_));
         RETURN_IF_ERROR(resolve_packed_accessors());
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
-        RETURN_IF_ERROR(lispb::detail::validate_complete_definition_cycles(
-            diagnostics_, graph_, graph_.complete_dependencies_));
-
+        RETURN_IF_ERROR(check_cycles(Edges::complete));
+        for (auto const& [module, decls] : graph_.expanded_) {
+            auto& order{graph_.order_[module]};
+            std::set<DeclarationHandle> seen;
+            auto visit = [&](auto&& self, DeclarationHandle declaration) -> void {
+                if (!seen.insert(declaration).second) {
+                    return;
+                }
+                auto const type{
+                    graph_.find_declared(module, lispb::declaration_name(store_, declaration))};
+                if (type) {
+                    for (auto edges : {graph_.dependencies_of(*type),
+                                       graph_.complete_dependencies().of(*type)}) {
+                        for (auto node : edges) {
+                            if (graph_.origin(node) == TypeOrigin::declaration &&
+                                graph_.module(node) == module) {
+                                self(self, graph_.source_declaration(node));
+                            }
+                        }
+                    }
+                }
+                order.push_back(declaration);
+            };
+            for (auto declaration : decls) {
+                visit(visit, declaration);
+            }
+        }
         return ok<Result>(std::move(graph_));
     }
   private:
@@ -970,79 +994,94 @@ class TypeGraphBuilder {
         return {};
     }
 
-    auto resolve_tables() -> DiagnosticId {
+    enum class Edges { tables, aggregate, complete };
+    auto check_cycles(Edges edges) -> DiagnosticId {
         using Result = DiagnosticId;
-
-        auto const& members{store_.soa_members};
-        auto const& occurrences{graph_.occurrences()};
-        enum class VisitState : std::uint8_t { unvisited, active, complete };
-        std::vector<VisitState> states(graph_.types().size(), VisitState::unvisited);
-        auto visit = [&](auto&& self, TypeId const type) -> DiagnosticId {
+        std::vector<std::uint8_t> states(graph_.types().size());
+        std::vector<TypeId> path;
+        auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
             using Result = DiagnosticId;
-
             auto& state{states[type.value]};
-            if (state == VisitState::complete) {
+            if (state == 2) {
                 return {};
             }
-            if (state == VisitState::active) {
-                return diagnostics_.add<DiagnosticKind::cyclic_nested_soa>({},
-                                                                           str(graph_.name(type)));
+            if (state == 1) {
+                if (edges == Edges::tables) {
+                    return diagnostics_.add<DiagnosticKind::cyclic_nested_soa>(
+                        {}, declaration_name(type));
+                }
+                auto name = [&](auto id) {
+                    return edges == Edges::aggregate ? declaration_name(id)
+                                                     : str(graph_.cpp_spelling(id));
+                };
+                std::string message;
+                for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
+                    message += name(*it) + " -> ";
+                }
+                message += name(type);
+                if (edges == Edges::aggregate) {
+                    return diagnostics_.add<DiagnosticKind::illegal_by_value_aggregate_cycle>(
+                        {}, message);
+                }
+                return diagnostics_.add<DiagnosticKind::cpp_complete_definition_dependency_cycle>(
+                    {}, message);
             }
-            state = VisitState::active;
-            auto const schema{graph_.source_declaration(type)};
-            auto const module{graph_.module(type)};
-            auto& table{graph_.tables_[schema]};
-            table.mapped = store_.soas.equivalent_type[schema].has_value();
-            for (auto member : store_.items(store_.soas.members[schema])) {
-                auto const name{members.name[member]};
-                table.direct.emplace(name, member);
-                table.mapped &= members.equivalent_member[member].has_value();
-                auto const occurrence{graph_.resolved(module, members.type[member])};
-                auto const child{graph_.nested_table(occurrence)};
-                graph_.nested_.emplace(member, child);
-                table.columns.push_back({std::string{str(name)}, {member}});
-                if (child.value) {
-                    RETURN_IF_ERROR(self(self, occurrences.type[occurrence]));
-                    auto const& nested{graph_.table(child)};
-                    table.mapped &= nested.mapped;
-                    for (auto const& leaf : nested.columns) {
-                        auto& column{table.columns.emplace_back(
-                            TableColumn{std::format("{}_{}", str(name), leaf.name), {member}})};
-                        column.path.insert(column.path.end(), leaf.path.begin(), leaf.path.end());
-                    }
+            state = 1;
+            path.push_back(type);
+            auto follow = [&](TypeId next) { return self(self, next); };
+            if (edges == Edges::tables) {
+                RETURN_IF_ERROR(resolve_table(type, follow));
+            } else if (edges == Edges::aggregate) {
+                RETURN_IF_ERROR(aggregate_edges(type, follow));
+            } else {
+                for (auto target : graph_.complete_dependencies().of(type)) {
+                    RETURN_IF_ERROR(follow(target));
                 }
             }
-            state = VisitState::complete;
+            path.pop_back();
+            state = 2;
             return {};
         };
-        for (auto const type : graph_.types()) {
-            if (graph_.origin(type) == TypeOrigin::declaration &&
-                graph_.source_declaration(type).kind() == lispb::LanguageKeyword::table) {
-                RETURN_IF_ERROR(visit(visit, type));
+        for (auto type : graph_.types()) {
+            RETURN_IF_ERROR(visit(visit, type));
+        }
+        return {};
+    }
+    auto resolve_table(TypeId type, auto follow) -> DiagnosticId {
+        using Result = DiagnosticId;
+        if (graph_.origin(type) != TypeOrigin::declaration ||
+            graph_.source_declaration(type).kind() != LanguageKeyword::table) {
+            return {};
+        }
+        auto const& members{store_.soa_members};
+        auto const& occurrences{graph_.occurrences()};
+        auto const schema{graph_.source_declaration(type)};
+        auto const module{graph_.module(type)};
+        auto& table{graph_.tables_[schema]};
+        table.mapped = store_.soas.equivalent_type[schema].has_value();
+        for (auto member : store_.items(store_.soas.members[schema])) {
+            auto const name{members.name[member]};
+            table.direct.emplace(name, member);
+            table.mapped &= members.equivalent_member[member].has_value();
+            auto const occurrence{graph_.resolved(module, members.type[member])};
+            auto const child{graph_.nested_table(occurrence)};
+            graph_.nested_.emplace(member, child);
+            table.columns.push_back({std::string{str(name)}, {member}});
+            if (child.value) {
+                RETURN_IF_ERROR(follow(occurrences.type[occurrence]));
+                auto const& nested{graph_.table(child)};
+                table.mapped &= nested.mapped;
+                for (auto const& leaf : nested.columns) {
+                    auto& column{table.columns.emplace_back(
+                        TableColumn{std::format("{}_{}", str(name), leaf.name), {member}})};
+                    column.path.insert(column.path.end(), leaf.path.begin(), leaf.path.end());
+                }
             }
         }
         return {};
     }
-
-    auto validate_aggregate_cycle(TypeId const type,
-                                  std::vector<std::uint8_t>& states,
-                                  std::vector<TypeId>& path) const -> DiagnosticId {
+    auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId {
         using Result = DiagnosticId;
-
-        if (states[type.value] == 2) {
-            return {};
-        }
-        if (states[type.value] == 1) {
-            std::string message{};
-            auto const start{std::ranges::find(path, type)};
-            for (auto current{start}; current != path.end(); ++current) {
-                message += declaration_name(*current) + " -> ";
-            }
-            return diagnostics_.add<DiagnosticKind::illegal_by_value_aggregate_cycle>(
-                {}, message + declaration_name(type));
-        }
-        states[type.value] = 1;
-        path.push_back(type);
         auto const& occurrences{graph_.occurrences()};
         auto const& definitions{graph_.definitions_};
         auto const definition{graph_.definition(type)};
@@ -1050,8 +1089,7 @@ class TypeGraphBuilder {
             using Result = DiagnosticId;
 
             if (is_valid(reference) && occurrences.contains_value(reference)) {
-                RETURN_IF_ERROR(
-                    validate_aggregate_cycle(occurrences.type[reference], states, path));
+                RETURN_IF_ERROR(visit(occurrences.type[reference]));
             }
             return {};
         };
@@ -1075,23 +1113,8 @@ class TypeGraphBuilder {
             default:
                 break;
         }
-        path.pop_back();
-        states[type.value] = 2;
         return {};
     }
-
-    auto validate_aggregate_cycles() const -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const count{graph_.types().size()};
-        std::vector<std::uint8_t> states(count);
-        std::vector<TypeId> path;
-        for (std::uint32_t index{}; index < count; ++index) {
-            RETURN_IF_ERROR(validate_aggregate_cycle(TypeId{index}, states, path));
-        }
-        return {};
-    }
-
     void build_edges() {
         std::vector<lispb::detail::TypeDependencyEdge> edges;
         auto const count{graph_.types().size()};

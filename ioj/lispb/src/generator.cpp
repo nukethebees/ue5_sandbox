@@ -80,51 +80,6 @@ namespace {
 template <typename>
 inline constexpr bool unlowered_declaration_schema{false};
 
-auto declaration_emission_order(Declarations const& store,
-                                ModuleHandle module,
-                                std::span<DeclarationHandle const> declarations,
-                                schema::TypeGraph const& graph,
-                                lispb::detail::CompleteDependencies const& complete)
-    -> std::vector<std::size_t> {
-    std::map<DeclarationHandle, std::size_t> indices;
-    auto const count{declarations.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        indices.emplace(declarations[index], index);
-    }
-    std::vector<std::size_t> order;
-    std::vector<bool> emitted(count);
-    order.reserve(count);
-    auto visit = [&](auto&& self, std::size_t index) -> void {
-        if (emitted[index]) {
-            return;
-        }
-        emitted[index] = true;
-        auto const type{graph.find_declared(module, declaration_name(store, declarations[index]))};
-        if (type) {
-            for (auto const dependency : graph.dependencies_of(*type)) {
-                auto const node{dependency};
-                auto const found{indices.find(graph.source_declaration(node))};
-                if (graph.module(node) != module || found == indices.end()) {
-                    continue;
-                }
-                self(self, found->second);
-            }
-            for (auto const dependency : complete.of(*type)) {
-                auto const node{dependency};
-                auto const found{indices.find(graph.source_declaration(node))};
-                if (graph.module(node) == module && found != indices.end()) {
-                    self(self, found->second);
-                }
-            }
-        }
-        order.push_back(index);
-    };
-    for (std::size_t index{}; index < count; ++index) {
-        visit(visit, index);
-    }
-    return order;
-}
-
 class ModuleLowering : public CppIRBuilder {
   public:
     explicit ModuleLowering(CppIR& ir)
@@ -314,7 +269,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
     using Result = ErrorOr<std::vector<ModuleId>>;
 
     ModuleLowering emitter{ir};
-    auto const& complete{graph.complete_dependencies()};
+
     auto& store{manifest.declarations};
     std::vector<ModuleId> result;
     detail::LoweringContext ctx{ir, diagnostics, store, manifest.types, graph, module_id};
@@ -327,13 +282,11 @@ static auto lower_schema_module(Diagnostics& diagnostics,
                 return ok<Result>(std::vector<ModuleId>{});
             }
             auto const settings{store.normal_modules.settings[index]};
-            auto const decls{graph.expanded(module)};
+            auto const decls{graph.emission_order(module)};
             std::vector<detail::DeclarationEmission> emissions;
             emissions.reserve(decls.size() + 1);
             emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
-            for (auto const index :
-                 declaration_emission_order(store, module_id, decls, graph, complete)) {
-                auto const value{decls[index]};
+            for (auto value : decls) {
                 auto const lower_packed = [&](auto const& columns) -> detail::DeclarationEmission {
                     if (!columns.cpp_projection[value]) {
                         return {};
