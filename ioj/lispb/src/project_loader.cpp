@@ -161,7 +161,6 @@ auto analyze_project(Diagnostics& diagnostics,
                     registry_name,
                     forms.identifier(
                         diagnostics, sources, tokens, *registry, "type registry module"));
-                dependencies.push_back(registry_name);
             }
             if (auto output{fields.optional(P::output_root)}) {
                 ASSIGN_OR_RETURN(

@@ -36,12 +36,15 @@ class Project {
     auto source(ProjectModuleId id) const -> std::filesystem::path const& {
         return source_paths_[id.value];
     }
-    auto registry(ProjectModuleId id) const -> StringId { return modules_.registries()[id.value]; }
+    auto registry(ProjectModuleId id) const -> std::optional<ProjectModuleId> {
+        return registries_[id.value];
+    }
     auto module_name(ProjectModuleId id) const -> std::string_view;
     auto output_path(ProjectModuleId id) const -> std::filesystem::path;
     auto imports(ProjectModuleId id) const -> std::span<ProjectModuleId const>;
-    auto closure(Diagnostics& diagnostics, ProjectModuleId entry) const
-        -> ErrorOr<std::vector<ProjectModuleId>>;
+    auto closure(ProjectModuleId entry) const -> std::span<ProjectModuleId const> {
+        return closures_[entry.value];
+    }
     auto append(Diagnostics& diagnostics,
                 SourceSpan location,
                 StringId name,
@@ -54,13 +57,14 @@ class Project {
     auto visit(Diagnostics& diagnostics,
                SourceSpan location,
                ProjectModuleId id,
-               std::vector<ProjectModuleId>& active,
-               std::vector<ProjectModuleId>& ordered) const -> DiagnosticId;
+               std::vector<ProjectModuleId>& active) -> DiagnosticId;
     Strings* strings_;
     ProjectModules modules_;
     std::vector<std::filesystem::path> source_paths_;
     std::vector<StringId> import_names_;
     std::vector<ProjectModuleId> edges_;
+    std::vector<std::vector<ProjectModuleId>> closures_;
+    std::vector<std::optional<ProjectModuleId>> registries_;
     std::unordered_map<StringId, ProjectModuleId> names_;
 };
 }

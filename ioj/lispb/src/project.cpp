@@ -57,11 +57,17 @@ auto Project::append(Diagnostics& diagnostics,
         return err<Result>(
             diagnostics.add<DiagnosticKind::duplicate_module_file>(location, source.string()));
     }
-    auto const range{lispb::HandleRange{static_cast<std::uint32_t>(import_names_.size()),
-                                        static_cast<std::uint32_t>(imports.size())}};
+    auto const offset{import_names_.size()};
+    import_names_.append_range(imports);
+    auto const registry_present{registry != StringId{}};
+    if (registry_present) {
+        import_names_.push_back(registry);
+    }
+    auto const range{
+        lispb::HandleRange{static_cast<std::uint32_t>(offset),
+                           static_cast<std::uint32_t>(imports.size() + registry_present)}};
     modules_.add(name, registry, range, strings_->intern(output.generic_string()));
     names_.emplace(name, id);
-    import_names_.append_range(imports);
     source_paths_.push_back(std::move(source));
     return ok<Result>(id);
 }
@@ -70,6 +76,8 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
 
     auto const modules{modules_.view().resolve()};
     auto const count{modules.num()};
+    registries_.resize(count);
+    closures_.resize(count);
     for (std::uint32_t i{}; i < count; ++i) {
         auto const range{modules.imports()[i]};
         for (auto name : std::span{import_names_}.subspan(range.offset, range.count)) {
@@ -79,24 +87,26 @@ auto Project::resolve(Diagnostics& diagnostics, SourceSpan location) -> Diagnost
                     location, strings_->view(modules.names()[i]), strings_->view(name));
             }
             edges_.push_back(found->second);
+            if (name == modules.registries()[i]) {
+                registries_[i] = found->second;
+            }
         }
     }
-    import_names_.clear();
+    std::vector<StringId>{}.swap(import_names_);
     std::vector<ProjectModuleId> active;
-    std::vector<ProjectModuleId> ordered;
     for (std::uint32_t index{}; index < count; ++index) {
-        RETURN_IF_ERROR(visit(diagnostics, location, ProjectModuleId{index}, active, ordered));
+        RETURN_IF_ERROR(visit(diagnostics, location, ProjectModuleId{index}, active));
     }
     return {};
 }
 auto Project::visit(Diagnostics& diagnostics,
                     SourceSpan location,
                     ProjectModuleId id,
-                    std::vector<ProjectModuleId>& active,
-                    std::vector<ProjectModuleId>& ordered) const -> DiagnosticId {
+                    std::vector<ProjectModuleId>& active) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    if (std::ranges::contains(ordered, id)) {
+    auto& ordered{closures_[id.value]};
+    if (!ordered.empty() && ordered.back() == id) {
         return {};
     }
     if (std::ranges::contains(active, id)) {
@@ -107,21 +117,18 @@ auto Project::visit(Diagnostics& diagnostics,
         return diagnostics.add<DiagnosticKind::module_cycle>(location, chain, module_name(id));
     }
     active.push_back(id);
+    std::vector<bool> included(module_count());
     for (auto dependency : imports(id)) {
-        RETURN_IF_ERROR(visit(diagnostics, location, dependency, active, ordered));
+        RETURN_IF_ERROR(visit(diagnostics, location, dependency, active));
+        for (auto member : closure(dependency)) {
+            if (!included[member.value]) {
+                included[member.value] = true;
+                ordered.push_back(member);
+            }
+        }
     }
     active.pop_back();
     ordered.push_back(id);
     return {};
-}
-auto Project::closure(Diagnostics& diagnostics, ProjectModuleId entry) const
-    -> ErrorOr<std::vector<ProjectModuleId>> {
-    using Result = ErrorOr<std::vector<ProjectModuleId>>;
-
-    std::vector<ProjectModuleId> active;
-    std::vector<ProjectModuleId> ordered;
-    RETURN_IF_ERROR(visit(diagnostics, {}, entry, active, ordered));
-
-    return ok<Result>(std::move(ordered));
 }
 }

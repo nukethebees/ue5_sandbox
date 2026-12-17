@@ -158,11 +158,10 @@ auto load_files(Project const& project,
                 Sources& sources,
                 Diagnostics& diagnostics) -> ErrorOr<std::vector<CompilationFile>> {
     using Result = ErrorOr<std::vector<CompilationFile>>;
-    auto closure{project.closure(diagnostics, target)};
-    RETURN_IF_ERROR(closure);
+    auto const closure{project.closure(target)};
     std::vector<CompilationFile> files;
-    files.reserve(closure->size());
-    for (auto module : *closure) {
+    files.reserve(closure.size());
+    for (auto module : closure) {
         auto const& path{project.source(module)};
         auto file{sources.load(
             diagnostics, path, path.lexically_relative(project.root).generic_string())};
@@ -207,7 +206,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
     std::vector<lispb::HandleRange> exports(project.module_count());
     std::vector<lispb::BindingId> exported;
     EntryForms result;
-    auto registry{project.find_module(project.strings().view(project.registry(entry)))};
+    auto registry{project.registry(entry)};
     for (auto const& current : files) {
         auto const module{current.module};
         auto const file{current.source};
