@@ -451,7 +451,7 @@ static auto render_files(Diagnostics& diagnostics, CppIR& ir, std::span<CppFileI
     std::vector<GeneratedFile> result;
     std::set<std::string> paths;
     result.reserve(files.size());
-    CppRenderer renderer{ir};
+    CppRenderer renderer{ir, diagnostics};
     for (auto const file : files) {
         auto const row{ir.files.index(file)};
         auto path{std::filesystem::path{ir.strings.view(ir.files.path[row])}.lexically_normal()};
@@ -461,7 +461,7 @@ static auto render_files(Diagnostics& diagnostics, CppIR& ir, std::span<CppFileI
                                                                                  path.string()));
         }
         ir.merge_adjacent_namespaces(file);
-        auto render_result{renderer.render(diagnostics, file)};
+        auto render_result{renderer.render(file)};
         if (!render_result) {
             return ioj::err<Result>(render_result.error());
         }
