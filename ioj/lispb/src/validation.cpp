@@ -706,38 +706,29 @@ class Validator {
         auto const& domains{graph_.enum_domains()};
         auto const domain{domains.find(tag)};
         auto const& children{declarations_.child_occurrences};
-        std::set<StringId> case_names;
-        for (auto const child : declarations_.items(unions.cases[owner])) {
-            if (!case_names.insert(children.name[child]).second) {
-                return diagnostics_.add<DiagnosticKind::duplicate_tagged_union_case>(
-                    {}, text(children.name[child]));
+        auto const cases{declarations_.items(unions.cases[owner])};
+        auto const& index{domains.indices[domain]};
+        if (!index.unique_codes || !index.nonnegative) {
+            return diagnostics_
+                .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({},
+                                                                                              name);
+        }
+        auto const values{domains.values(domain)};
+        auto const count{values.size()};
+        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
+            if (index.live_ordinals[ordinal] != (ordinal < cases.size())) {
+                return diagnostics_
+                    .add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
+                        {}, name, text(declarations_.enumerators.name[values[ordinal]]));
             }
-            if (children.type[child].value != 0) {
-
-                if (unions.cpp_projection[owner]) {
+        }
+        if (unions.cpp_projection[owner]) {
+            for (auto child : cases) {
+                if (children.type[child].value) {
                     RETURN_IF_ERROR(
                         require_identifier(soa_namespace_name(text(children.name[child])),
                                            std::format("{} case accessor", name)));
                 }
-            }
-        }
-
-        auto const values{domains.values(domain)};
-        std::set<std::uint64_t> codes;
-        for (std::size_t ordinal{}; ordinal < values.size(); ++ordinal) {
-            auto const value{values[ordinal]};
-            auto const& enumerators{declarations_.enumerators};
-            auto const code{domains.code(domain, ordinal)};
-            if (!code || code->negative || !codes.insert(code->magnitude).second) {
-                return diagnostics_
-                    .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>(
-                        {}, name);
-            }
-            auto const live{!enumerators.sentinel[value] && domains.count_value[domain] != value};
-            if (live != case_names.contains(enumerators.name[value])) {
-                return diagnostics_
-                    .add<DiagnosticKind::tagged_union_must_have_one_case_per_live_tag>(
-                        {}, name, text(enumerators.name[value]));
             }
         }
         if (domains.signedness[domain] == schema::EnumSignedness::signed_) {

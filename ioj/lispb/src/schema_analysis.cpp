@@ -1360,7 +1360,6 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
         return err<Result>(diagnostics.add<DiagnosticKind::tagged_union_requires_at_least_one_case>(
             forms.token_span(tokens, form)));
     }
-    unions.case_values[id] = declarations.range(values);
     auto& enums{declarations.enums};
     DeclarationHandle tag{};
     if (tag_form) {

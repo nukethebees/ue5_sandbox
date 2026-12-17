@@ -39,6 +39,9 @@ struct EnumIndex {
     std::map<StringId, ioj::MinMax<std::size_t>> ranges;
     std::vector<EnumeratorId> dense;
     std::set<SignedMagnitude> live;
+    std::vector<bool> live_ordinals;
+    std::uint8_t unique_codes{};
+    std::uint8_t nonnegative{};
     EnumeratorId first;
     EnumeratorId last;
     std::uint8_t known{1};

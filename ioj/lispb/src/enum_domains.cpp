@@ -161,6 +161,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                 target.known = 0;
             }
         }
+        info.live_ordinals.push_back(!is_count && !enumerators.sentinel[value]);
         ++ordinal;
         if (code) {
             previous = code;
@@ -171,7 +172,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                     DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                     {}, ctx);
             }
-            if (!is_count && !enumerators.sentinel[value]) {
+            if (info.live_ordinals.back()) {
                 info.live.insert(*code);
             }
         } else {
@@ -185,6 +186,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         minimum_value[id] = aliases.begin()->first;
     }
     auto const count{values(id).size()};
+    info.unique_codes = aliases.size() == count;
+    info.nonnegative = !aliases.empty() && !aliases.begin()->first.negative;
     if (store.enums.count[source]) {
         if (!count_value[id].value) {
             return diagnostics.add<DiagnosticKind::count_does_not_name_an_enum_value>(
@@ -197,8 +200,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
             return diagnostics.add<DiagnosticKind::count_must_follow_at_least_one_value>({}, ctx);
         }
     }
-    if (!aliases.empty() && aliases.size() == count && !aliases.begin()->first.negative &&
-        aliases.rbegin()->first.magnitude < count) {
+    if (info.unique_codes && info.nonnegative && aliases.rbegin()->first.magnitude < count) {
         for (auto const& entry : aliases) {
             info.dense.push_back(entry.second);
         }
@@ -290,7 +292,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     }
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_next) ||
         std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_previous)) {
-        if (aliases.size() != count) {
+        if (!info.unique_codes) {
             return diagnostics
                 .add<DiagnosticKind::enum_cycling_requires_real_values_with_known_unique_codes>(
                     {}, ctx);
@@ -300,7 +302,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         std::ranges::contains(helpers, lispb::LanguageKeyword::to_string) ||
         std::ranges::contains(helpers, lispb::LanguageKeyword::to_display_string) ||
         std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string)};
-    if (has_string_lookup && aliases.size() != count) {
+    if (has_string_lookup && !info.unique_codes) {
         return diagnostics.add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>(
             {}, name);
     }

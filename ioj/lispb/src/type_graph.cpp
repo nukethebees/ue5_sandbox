@@ -764,7 +764,8 @@ class TypeGraphBuilder {
                     auto const& by_name{domains.indices[domain].by_name};
                     std::vector<std::uint64_t> codes;
                     codes.reserve(resolved_children.size());
-                    for (auto const value : store_.items(schemas.case_values[source])) {
+                    for (auto const value :
+                         domains.values(domain).first(resolved_children.size())) {
                         auto const code{
                             domains.code(domain, by_name.at(store_.enumerators.name[value]))};
                         assert(code && !code->negative);

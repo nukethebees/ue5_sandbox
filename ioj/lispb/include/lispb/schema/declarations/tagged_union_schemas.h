@@ -23,7 +23,6 @@ struct TaggedUnionSchemas {
     Column<DeclarationHandle> tag_enum;
     Column<TypeRefId> tag_type;
     Column<SchemaRange<ChildOccurrenceId>> cases;
-    Column<SchemaRange<EnumeratorId>> case_values;
     Column<std::optional<std::uint32_t>> bits;
     Column<std::uint8_t> cpp_projection;
     Column<StringId> export_specifier;

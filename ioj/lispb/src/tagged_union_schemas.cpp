@@ -12,7 +12,7 @@ auto TaggedUnionSchemas::append() -> DeclarationHandle {
     auto const row{static_cast<std::uint32_t>(name.size())};
     assert(row < DeclarationHandle::index_mask);
     lispb::detail::append_defaults(
-        name, tag_enum, tag_type, cases, case_values, bits, cpp_projection, export_specifier);
+        name, tag_enum, tag_type, cases, bits, cpp_projection, export_specifier);
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::tagged_union)
                               << DeclarationHandle::kind_shift) |
                              (row + 1)};
