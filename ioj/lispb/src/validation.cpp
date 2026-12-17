@@ -103,12 +103,13 @@ class Validator {
         return require_qualified_identifier(view(id), ctx);
     }
 
-    auto require_unique_names(SchemaRange<StringId> names, std::string const& ctx) -> DiagnosticId {
+    auto require_unique_names(std::span<StringId const> names, std::string const& ctx)
+        -> DiagnosticId {
         using Result = DiagnosticId;
 
         std::set<StringId> seen;
 
-        for (auto name : declarations_.items(names)) {
+        for (auto name : names) {
             RETURN_IF_ERROR(require_value(name, ctx));
 
             if (!seen.insert(name).second) {
@@ -264,7 +265,7 @@ class Validator {
         return {};
     }
 
-    auto parameter_type_names(SchemaRange<ParameterId> parameters,
+    auto parameter_type_names(std::span<ParameterId const> parameters,
                               cpp::CppTypes const& types,
                               std::string const& ctx,
                               bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
@@ -275,7 +276,7 @@ class Validator {
         std::vector<std::string> type_names;
         bool has_default{};
 
-        for (auto const parameter : declarations_.items(parameters)) {
+        for (auto const parameter : parameters) {
             auto const name{text(parameter_schemas.name[parameter])};
             RETURN_IF_ERROR(require_identifier(name, ctx));
             if (!names.insert(parameter_schemas.name[parameter]).second) {
@@ -350,7 +351,7 @@ class Validator {
 
             RETURN_IF_ERROR(require_unique_names(*columns, std::format("{} append columns", ctx)));
 
-            for (auto const parameter : declarations_.items(functions.parameters[function])) {
+            for (auto const parameter : functions.parameters[function]) {
                 auto const type{declarations_.parameters.type[parameter]};
                 auto const form{type_refs.form[type]};
                 if (form == LanguageKeyword::reference ||
@@ -550,7 +551,7 @@ class Validator {
                                                          "Record constraint policy"));
         }
 
-        for (auto const member : declarations_.items(records.members[record])) {
+        for (auto const member : records.members[record]) {
             auto const ctx{
                 std::format("{} member '{}'", record_context, text(members.name[member]))};
 
@@ -585,7 +586,7 @@ class Validator {
         std::set<StringId> function_names;
         std::set<std::string> signatures;
 
-        for (auto const function : declarations_.items(records.functions[record])) {
+        for (auto const function : records.functions[record]) {
             function_names.insert(functions.name[function]);
             auto const function_name{text(functions.name[function])};
             auto const ctx{std::format("{} function '{}'", record_context, function_name)};
@@ -633,7 +634,7 @@ class Validator {
             }
         }
 
-        auto const groups{declarations_.items(records.groups[record])};
+        auto const groups{records.groups[record]};
         if (groups.empty()) {
             return {};
         }
@@ -716,7 +717,7 @@ class Validator {
             auto mapped_members{std::size_t{}};
             int mask_storage_member_count{};
 
-            for (auto const member : declarations_.items(soas.members[schema])) {
+            for (auto const member : soas.members[schema]) {
                 if (members.equivalent_member[member]) {
                     ++mapped_members;
                     if (!soas.equivalent_type[schema]) {
@@ -785,7 +786,7 @@ class Validator {
 
                 std::vector<StringId> dimension_names;
 
-                for (auto const dimension : declarations_.items(members.mask_dimensions[member])) {
+                for (auto const dimension : members.mask_dimensions[member]) {
                     auto const index_name{declarations_.soa_mask_dimensions.index_name[dimension]};
 
                     RETURN_IF_ERROR(
@@ -821,17 +822,17 @@ class Validator {
                         {});
             }
 
-            for (auto const declaration : declarations_.items(soas.using_declarations[schema])) {
+            for (auto const declaration : soas.using_declarations[schema]) {
                 RETURN_IF_ERROR(require_non_blank_value(
                     declaration, std::format("SOA '{}' using declaration", schema_name)));
             }
 
             auto validate_functions =
-                [&](SchemaRange<FunctionSchemaId> function_ids,
+                [&](std::span<FunctionSchemaId const> function_ids,
                     std::set<std::string>& function_signatures) -> DiagnosticId {
                 using Result = DiagnosticId;
 
-                for (auto const function : declarations_.items(function_ids)) {
+                for (auto const function : function_ids) {
                     auto const ctx{std::format(
                         "SOA '{}' function '{}'", schema_name, text(functions.name[function]))};
                     RETURN_IF_ERROR(validate_function(function, types, ctx, function_signatures));
@@ -900,7 +901,7 @@ class Validator {
 
         RETURN_IF_ERROR(require_unique_names(facades.friends[facade], facade_context + " friends"));
 
-        for (auto const friend_name : declarations_.items(facades.friends[facade])) {
+        for (auto const friend_name : facades.friends[facade]) {
             auto name{view(friend_name)};
             if (name.starts_with("::")) {
                 name.remove_prefix(2);
@@ -928,7 +929,7 @@ class Validator {
                 false));
         }
 
-        for (auto const method : declarations_.items(facades.methods[facade])) {
+        for (auto const method : facades.methods[facade]) {
 
             if (text(methods.name[method]) == text(facades.target_member_name[facade]) ||
                 text(methods.name[method]) == text(facades.name[facade])) {
@@ -991,7 +992,7 @@ class Validator {
 
         std::set<std::string> category_names;
 
-        for (auto const category : declarations_.items(modules.categories[module])) {
+        for (auto const category : modules.categories[module]) {
 
             RETURN_IF_ERROR(require_value(text(categories.label[category]),
                                           std::format("{} category label", ctx)));
@@ -1005,7 +1006,7 @@ class Validator {
 
         std::set<std::string> setting_names;
 
-        for (auto const setting : declarations_.items(modules.settings_list[module])) {
+        for (auto const setting : modules.settings_list[module]) {
             auto const control{settings.control[setting]};
             auto const setting_context{
                 std::format("{} setting '{}'", ctx, text(settings.name[setting]))};
@@ -1117,8 +1118,8 @@ class Validator {
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
-                for (auto item : declarations_.items(declarations_.enums.values[declaration])) {
-                    for (auto group : declarations_.items(declarations_.enumerators.groups[item])) {
+                for (auto item : declarations_.enums.values[declaration]) {
+                    for (auto group : declarations_.enumerators.groups[item]) {
                         RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
                     }
                     RETURN_IF_ERROR(require_identifier(view(declarations_.enumerators.name[item]),
@@ -1179,8 +1180,7 @@ class Validator {
                     case LanguageKeyword::tagged_union:
                         RETURN_IF_ERROR(
                             check_specifier(declarations_.tagged_unions.export_specifier[value]));
-                        for (auto child :
-                             declarations_.items(declarations_.tagged_unions.cases[value])) {
+                        for (auto child : declarations_.tagged_unions.cases[value]) {
                             auto const& children{declarations_.child_occurrences};
                             if (children.type[child].value) {
                                 RETURN_IF_ERROR(require_identifier(
@@ -1192,8 +1192,7 @@ class Validator {
                         break;
                     case LanguageKeyword::integer_scalar: {
                         auto const domain{declarations_.integer_scalars.domain[value]};
-                        for (auto code : declarations_.items(
-                                 declarations_.integer_domains.named_codes[domain])) {
+                        for (auto code : declarations_.integer_domains.named_codes[domain]) {
                             RETURN_IF_ERROR(require_identifier(
                                 view(declarations_.packed_named_codes.name[code]), "integer code"));
                         }

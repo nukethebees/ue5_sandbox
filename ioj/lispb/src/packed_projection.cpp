@@ -102,7 +102,7 @@ static auto validate_names(Diagnostics& diagnostics,
 
     if (root_kind == LanguageKeyword::integer_scalar) {
         for (auto const code :
-             decls.items(decls.integer_domains.named_codes[decls.integer_scalars.domain[type]])) {
+             decls.integer_domains.named_codes[decls.integer_scalars.domain[type]]) {
             auto const name{
                 std::string{diagnostics.strings().view(decls.packed_named_codes.name[code])}};
             if (!names.insert(name).second) {
@@ -164,7 +164,7 @@ static auto validate_names(Diagnostics& diagnostics,
         }
 
         if (auto const domain{integer_domain(decls, value.type)}) {
-            for (auto const code : decls.items(decls.integer_domains.named_codes[*domain])) {
+            for (auto const code : decls.integer_domains.named_codes[*domain]) {
                 auto const name{std::format(
                     "{}_{}",
                     accessor,

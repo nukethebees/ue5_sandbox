@@ -85,7 +85,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& modules{ctx.declarations.settings_modules};
         auto const& settings_store{ctx.declarations.module_settings_store};
         auto const settings{modules.settings[module]};
-        auto const setting_list{ctx.declarations.items(modules.settings_list[module])};
+        auto const setting_list{modules.settings_list[module]};
 
         for (auto setting : setting_list) {
             auto const type{ctx.resolve(
@@ -263,7 +263,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const state_name{
             ctx.text(ctx.semantic.name(ctx.semantic.type(decls.settings_modules.storage[module])))};
-        auto const settings{decls.items(decls.settings_modules.settings_list[module])};
+        auto const settings{decls.settings_modules.settings_list[module]};
 
         auto const state{named("state")};
         auto const id{named("id")};
@@ -373,7 +373,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const& controls{ctx.declarations.setting_controls};
         auto const& decls{ctx.declarations};
         auto const settings{modules.settings[module]};
-        auto const setting_list{decls.items(modules.settings_list[module])};
+        auto const setting_list{modules.settings_list[module]};
 
         std::vector<std::string> setting_names;
         std::vector<std::string> category_names;
@@ -419,7 +419,7 @@ class SettingsLowering : public CppIRBuilder {
             }
         }
 
-        for (auto const category : decls.items(modules.categories[module])) {
+        for (auto const category : modules.categories[module]) {
             category_names.push_back(title(ctx.text(decls.setting_categories.name[category])));
         }
 
@@ -582,7 +582,7 @@ class SettingsLowering : public CppIRBuilder {
 
         std::vector<Syntax> categories;
 
-        for (auto const category : decls.items(modules.categories[module])) {
+        for (auto const category : modules.categories[module]) {
             categories.push_back(init_list({
                 enum_value("GameSettingCategory", title(ctx.text(category_schemas.name[category]))),
                 text_value(ctx.text(category_schemas.label[category])),
@@ -591,7 +591,7 @@ class SettingsLowering : public CppIRBuilder {
 
         std::vector<Syntax> descriptors;
 
-        for (auto const setting : decls.items(modules.settings_list[module])) {
+        for (auto const setting : modules.settings_list[module]) {
             auto const control_row{setting_schemas.control[setting]};
             auto const options{controls.options_provider[control_row]};
             auto const availability{controls.availability_provider[control_row]};

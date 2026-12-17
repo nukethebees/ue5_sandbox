@@ -23,7 +23,7 @@ struct EnumeratorSchemas {
     Column<std::optional<StringId>> display_name;
     Column<std::optional<StringId>> serialized_name;
     Column<std::uint8_t> sentinel;
-    Column<SchemaRange<StringId>> groups;
+    ListColumn<StringId, Indexing> groups;
 };
 
 }

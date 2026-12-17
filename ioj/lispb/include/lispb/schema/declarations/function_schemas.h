@@ -22,10 +22,10 @@ struct FunctionSchemas {
     Column<std::optional<StringId>> target_name;
     Column<std::optional<LanguageKeyword>> access;
     Column<TypeRefId> return_type;
-    Column<SchemaRange<ParameterId>> parameters;
-    Column<SchemaRange<StringId>> body_lines;
-    Column<std::optional<SchemaRange<StringId>>> append_columns;
-    Column<SchemaRange<TypeId>> dependencies;
+    ListColumn<ParameterId, Indexing> parameters;
+    ListColumn<StringId, Indexing> body_lines;
+    Column<std::optional<std::vector<StringId>>> append_columns;
+    ListColumn<TypeId, Indexing> dependencies;
     Column<std::optional<TypeRefId>> trailing_return_type;
     Column<std::uint8_t> is_const;
     Column<std::uint8_t> is_noexcept;

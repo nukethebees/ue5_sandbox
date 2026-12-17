@@ -21,8 +21,8 @@ struct SettingsModuleSchemas {
     Column<SourceSpan> span;
     Column<TypeRefId> storage;
     Column<StringId> export_specifier;
-    Column<SchemaRange<SettingCategoryId>> categories;
-    Column<SchemaRange<SettingId>> settings_list;
+    ListColumn<SettingCategoryId, Indexing> categories;
+    ListColumn<SettingId, Indexing> settings_list;
 };
 
 }

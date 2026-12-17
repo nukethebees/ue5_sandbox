@@ -22,7 +22,7 @@ struct IntegerDomains {
     Column<PackedIntegerValue> minimum_value;
     Column<PackedIntegerValue> maximum_value;
     Column<BitWidth> bit_width;
-    Column<SchemaRange<PackedNamedCodeId>> named_codes;
+    ListColumn<PackedNamedCodeId, OneBasedIndex<IntegerDomainId>> named_codes;
     Column<std::vector<PackedIntegerValue>> sentinels;
     Column<std::uint8_t> covers_encoding;
 };
@@ -36,7 +36,7 @@ struct IntegerScalarSchemas {
 
     Column<StringId> name;
     Column<IntegerDomainId> domain;
-    Column<SchemaRange<lispb::LanguageKeyword>> operators;
+    ListColumn<lispb::LanguageKeyword, Indexing> operators;
     Column<std::optional<SemanticRelationId>> relationship;
 };
 

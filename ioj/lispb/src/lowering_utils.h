@@ -36,8 +36,8 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
     -> Syntax;
 auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId;
 
-auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string;
+auto join_lines(LoweringContext const& ctx, std::span<StringId const> values) -> std::string;
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string;
-auto schema_dependencies(LoweringContext const& ctx, SchemaRange<TypeId> names)
+auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)
     -> std::vector<TypeDependencyId>;
 }

@@ -21,14 +21,14 @@ struct FacadeSchemas {
     Column<StringId> name;
     Column<TypeRefId> target_type;
     Column<StringId> target_member_name;
-    Column<SchemaRange<FunctionSchemaId>> methods;
-    Column<SchemaRange<StringId>> validation_lines;
-    Column<SchemaRange<TypeId>> validation_dependencies;
+    ListColumn<FunctionSchemaId, Indexing> methods;
+    ListColumn<StringId, Indexing> validation_lines;
+    ListColumn<TypeId, Indexing> validation_dependencies;
     Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> bind_access;
     Column<lispb::LanguageKeyword> method_access;
     Column<lispb::LanguageKeyword> target_access;
-    Column<SchemaRange<StringId>> friends;
+    ListColumn<StringId, Indexing> friends;
     Column<lispb::LanguageKeyword> friend_kind;
     Column<std::uint8_t> definitions_in_source;
     Column<std::uint8_t> reference_target;

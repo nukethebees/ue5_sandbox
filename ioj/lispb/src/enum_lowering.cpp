@@ -143,7 +143,7 @@ class EnumLowering : public CppIRBuilder {
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
                                         NameOrigin::global)};
-        auto const helpers{ctx.declarations.items(enums.helpers[schema])};
+        auto const helpers{enums.helpers[schema]};
 
         emission.header_prefix.push_back(
             include(store_text("ioj/enum_traits.h"), IncludeStyle::quoted));
@@ -213,7 +213,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enumerators{ctx.declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
-        auto const declared_values{ctx.declarations.items(enums.values[schema])};
+        auto const declared_values{enums.values[schema]};
         auto const value_count{declared_values.size()};
 
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
@@ -253,7 +253,7 @@ class EnumLowering : public CppIRBuilder {
         std::vector<EnumValueId> values;
         values.reserve(decls.enums.values[schema].size());
 
-        for (auto const value : decls.items(decls.enums.values[schema])) {
+        for (auto const value : decls.enums.values[schema]) {
             std::optional<Syntax> initializer;
             if (auto const code{enumerators.initializer[value]}) {
                 initializer = code->negative ? literal(*packed_integer_as_signed(*code))
@@ -320,7 +320,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enumerators{declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
-        auto const values{declarations.items(declarations.enums.values[schema])};
+        auto const values{declarations.enums.values[schema]};
 
         auto result{node_list()};
         auto const unsigned_storage{domains.signedness[domain] == EnumSignedness::unsigned_};
@@ -437,7 +437,7 @@ class EnumLowering : public CppIRBuilder {
         }
 
         decls.add(enumeration(enums.name[schema], intern_type(alias), enum_values(ctx, schema)), 2);
-        auto const helpers{ctx.declarations.items(enums.helpers[schema])};
+        auto const helpers{enums.helpers[schema]};
 
         for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
             if (std::ranges::contains(helpers, helper)) {
@@ -460,7 +460,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enumerators{ctx.declarations.enumerators};
         auto const name{ctx.text(enums.name[schema])};
         auto const snake_name{snake_case_type_name(name)};
-        auto const helpers{ctx.declarations.items(enums.helpers[schema])};
+        auto const helpers{enums.helpers[schema]};
 
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
@@ -473,7 +473,7 @@ class EnumLowering : public CppIRBuilder {
         bool indexed{true};
         std::size_t ordinal{};
 
-        for (auto const value : ctx.declarations.items(enums.values[schema])) {
+        for (auto const value : enums.values[schema]) {
             auto const code{domains.code(domain, ordinal++)};
             auto const value_name{ctx.text(enumerators.name[value])};
             auto const serialized{enumerators.serialized_name[value]};
@@ -499,7 +499,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.declarations.enums};
         std::vector<StringId> values;
 
-        for (auto const value : ctx.declarations.items(enums.values[schema])) {
+        for (auto const value : enums.values[schema]) {
             auto const name{ctx.declarations.enumerators.name[value]};
             if (!enums.count[schema] || name != *enums.count[schema]) {
                 values.push_back(name);
@@ -536,12 +536,11 @@ class EnumLowering : public CppIRBuilder {
         auto const value_count{enums.values[schema].size() - (enums.count[schema] ? 1 : 0)};
         auto result{node_list()};
 
-        if (std::ranges::contains(ctx.declarations.items(enums.helpers[schema]),
-                                  lispb::LanguageKeyword::traits)) {
+        if (std::ranges::contains(enums.helpers[schema], lispb::LanguageKeyword::traits)) {
             std::vector<Syntax> values;
             values.reserve(value_count);
 
-            for (auto const value : ctx.declarations.items(enums.values[schema])) {
+            for (auto const value : enums.values[schema]) {
                 auto const name{ctx.declarations.enumerators.name[value]};
                 if (enums.count[schema] && name == *enums.count[schema]) {
                     continue;

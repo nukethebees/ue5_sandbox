@@ -242,8 +242,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
         }
 
-        auto check = [&](SchemaRange<TypeId> ids) -> DiagnosticId {
-            for (auto id : store.items(ids)) {
+        auto check = [&](std::span<TypeId const> ids) -> DiagnosticId {
+            for (auto id : ids) {
                 if (!store.mappings.contains(id) || !store.mappings.at(id).header.value) {
                     return diagnostics.add<DiagnosticKind::has_unknown_dependency>(
                         {}, text(graph.name(owner)), text(graph.name(id)));
@@ -251,8 +251,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             }
             return {};
         };
-        auto functions = [&](SchemaRange<FunctionSchemaId> methods) -> DiagnosticId {
-            for (auto method : store.items(methods)) {
+        auto functions = [&](std::span<FunctionSchemaId const> methods) -> DiagnosticId {
+            for (auto method : methods) {
                 RETURN_IF_ERROR(check(store.functions.dependencies[method]));
             }
             return {};
@@ -301,7 +301,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
             auto const& projection{*projections[type]};
 
-            for (auto header : store.items(projection.reader_includes)) {
+            for (auto header : projection.reader_includes) {
                 includes.push_back({header, ReaderInclude::Kind::custom});
             }
 

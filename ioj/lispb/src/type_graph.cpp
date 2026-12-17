@@ -154,7 +154,7 @@ class TypeGraphBuilder {
         auto const& domains{graph_.enum_domains()};
         auto const domain{domains.find(tag)};
 
-        auto const cases{store_.items(unions.cases[owner])};
+        auto const cases{unions.cases[owner]};
         auto const& index{domains.indices[domain]};
         if (!index.unique_codes || !index.nonnegative) {
             return diagnostics_
@@ -162,7 +162,7 @@ class TypeGraphBuilder {
                                                                                               name);
         }
 
-        auto const values{store_.items(store_.enums.values[tag])};
+        auto const values{store_.enums.values[tag]};
         auto const count{values.size()};
 
         for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
@@ -225,7 +225,7 @@ class TypeGraphBuilder {
         using Result = ErrorOr<std::vector<StringId>>;
 
         auto const enumeration{graph_.type(index)};
-        auto const values{store_.items(store_.enums.values[enumeration])};
+        auto const values{store_.enums.values[enumeration]};
         auto const& enumerators{store_.enumerators};
 
         std::vector<StringId> names;
@@ -297,7 +297,7 @@ class TypeGraphBuilder {
                 auto& values{definitions.children};
                 auto const& authored{store_.child_occurrences};
 
-                for (auto const child : store_.items(children)) {
+                for (auto const child : children) {
                     auto const id{values.append()};
                     values.source[id] = child;
                     values.name[id] = authored.name[child];
@@ -338,7 +338,7 @@ class TypeGraphBuilder {
                     auto const& domains{graph_.enum_domains()};
                     auto const enumeration{schemas.tag_enum[source]};
                     auto const domain{domains.find(enumeration)};
-                    auto const enumerators{store_.items(store_.enums.values[enumeration])};
+                    auto const enumerators{store_.enums.values[enumeration]};
                     std::vector<ResolvedCase> cases;
                     cases.reserve(resolved_children.size());
 
@@ -373,7 +373,7 @@ class TypeGraphBuilder {
 
                 std::vector<SoaColumnId> columns;
 
-                for (auto const member_id : store_.items(store_.soas.members[source])) {
+                for (auto const member_id : store_.soas.members[source]) {
                     auto const member{member_id};
                     auto const resolved{members.type[member]};
 
@@ -414,7 +414,7 @@ class TypeGraphBuilder {
                     modules.span[module]);
             }
 
-            for (auto setting : store_.items(modules.settings_list[module])) {
+            for (auto setting : modules.settings_list[module]) {
                 auto const group{fields[state].find(settings.category[setting])};
                 if (!group || group->storage.value) {
                     return diagnostics_
@@ -526,7 +526,7 @@ class TypeGraphBuilder {
             return {};
         };
 
-        for (auto member : store_.items(store_.soas.members[schema])) {
+        for (auto member : store_.soas.members[schema]) {
             auto const name{members.name[member]};
             if (!table.direct.emplace(name, member).second) {
                 return diagnostics_.add<DiagnosticKind::contains_duplicate_name>(

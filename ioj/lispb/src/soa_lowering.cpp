@@ -71,7 +71,7 @@ class SoaLowering : public CppIRBuilder {
         }
 
         header.new_lines(2).append(section_header("Owner")).new_lines(1);
-        auto const count{ctx.declarations.items(soas.members[schema]).size()};
+        auto const count{soas.members[schema].size()};
         header
             .add(line_comment(
                 std::format("Columns ({} logical, {} physical):", count, physical_count)))
@@ -101,7 +101,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& soas{ctx.declarations.soas};
         auto const& members{ctx.declarations.soa_members};
 
-        for (auto member : ctx.declarations.items(soas.members[schema])) {
+        for (auto member : soas.members[schema]) {
             auto label{indent + ctx.text(members.name[member]) + ":"};
             auto const child{ctx.nested_declaration(member)};
             if (!is_valid(child)) {
@@ -114,7 +114,7 @@ class SoaLowering : public CppIRBuilder {
 
             if (auto const equivalent{soas.equivalent_type[child]}) {
                 label += std::format(" {}", type_spelling(ctx.resolve(*equivalent)));
-                auto const fields{ctx.declarations.items(soas.members[child])};
+                auto const fields{soas.members[child]};
                 std::string scalar;
 
                 for (auto field : fields) {
@@ -253,7 +253,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& members{ctx.declarations.soa_members};
         std::vector<CppTypeId> types;
 
-        for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
+        for (auto member : ctx.declarations.soas.members[schema]) {
             if (auto const child{ctx.nested_declaration(member)}; is_valid(child)) {
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
@@ -329,7 +329,7 @@ class SoaLowering : public CppIRBuilder {
         auto children{node_list()};
         std::size_t index{};
 
-        for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
+        for (auto member : ctx.declarations.soas.members[schema]) {
             auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
@@ -365,7 +365,7 @@ class SoaLowering : public CppIRBuilder {
     auto child_dependencies(LoweringContext& ctx, TypeId schema) -> std::vector<TypeDependencyId> {
         std::vector<TypeDependencyId> deps;
 
-        for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
+        for (auto member : ctx.declarations.soas.members[schema]) {
             auto const child{ctx.nested_declaration(member)};
             if (!is_valid(child)) {
                 continue;
@@ -454,7 +454,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const& members{decls.soa_members};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const selected{decls.items(members.mask_dimensions[member])};
+        auto const selected{members.mask_dimensions[member]};
         if (selected.empty()) {
             return literal(1);
         }
@@ -474,7 +474,7 @@ class SoaLowering : public CppIRBuilder {
         auto const& decls{ctx.declarations};
         auto const& members{decls.soa_members};
         auto const& dimensions{decls.soa_mask_dimensions};
-        auto const selected{decls.items(members.mask_dimensions[member])};
+        auto const selected{members.mask_dimensions[member]};
         auto const count{selected.size()};
         Expr result;
 
@@ -541,7 +541,7 @@ class SoaLowering : public CppIRBuilder {
             .add(using_import(named_type("Base::Base")));
 
         for (auto const member : selected) {
-            auto const selected_dimensions{decls.items(members.mask_dimensions[member])};
+            auto const selected_dimensions{members.mask_dimensions[member]};
             if (selected_dimensions.empty()) {
                 continue;
             }

@@ -60,33 +60,6 @@ class Declarations {
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
     [[nodiscard]] auto expanded_declarations(ModuleHandle module) const -> std::vector<TypeId>;
 
-    template <typename Id>
-    [[nodiscard]] auto items(SchemaRange<Id> range) const -> std::span<Id const> {
-        return std::span<Id const>{item_storage<Id>()}.subspan(range.offset, range.count);
-    }
-
-    template <typename Id>
-    [[nodiscard]] auto range(std::span<Id const> values) -> SchemaRange<Id> {
-        auto& items{item_storage<Id>()};
-        assert(items.size() + values.size() <= std::numeric_limits<std::uint32_t>::max());
-
-        SchemaRange<Id> const result{static_cast<std::uint32_t>(items.size()),
-                                     static_cast<std::uint32_t>(values.size())};
-        items.insert(items.end(), values.begin(), values.end());
-
-        return result;
-    }
-
-    template <typename Id>
-    [[nodiscard]] auto range(std::vector<Id> const& values) -> SchemaRange<Id> {
-        return range(std::span<Id const>{values});
-    }
-
-    template <typename Id>
-    [[nodiscard]] auto range(std::initializer_list<Id> values) -> SchemaRange<Id> {
-        return range(std::span<Id const>{values.begin(), values.size()});
-    }
-
     std::map<TypeId, CppMapping> mappings;
     std::map<TypeId, SchemaInitializer> external_defaults;
     std::map<TypeId, LanguageKeyword> float_formats;
@@ -117,62 +90,6 @@ class Declarations {
     SoaMemberSchemas soa_members;
     SoaSchemas soas;
     TaggedUnionSchemas tagged_unions;
-
-  private:
-    template <typename Id>
-    auto item_storage() const -> std::vector<Id> const& {
-        if constexpr (std::same_as<Id, ChildOccurrenceId>) {
-            return child_occurrence_items_;
-        } else if constexpr (std::same_as<Id, TypeRefId>) {
-            return type_ref_items_;
-        } else if constexpr (std::same_as<Id, TypeId>) {
-            return declaration_handle_items_;
-        } else if constexpr (std::same_as<Id, EnumeratorId>) {
-            return enumerator_id_items_;
-        } else if constexpr (std::same_as<Id, FunctionSchemaId>) {
-            return function_schema_id_items_;
-        } else if constexpr (std::same_as<Id, lispb::LanguageKeyword>) {
-            return keyword_items_;
-        } else if constexpr (std::same_as<Id, PackedNamedCodeId>) {
-            return packed_named_code_id_items_;
-        } else if constexpr (std::same_as<Id, ParameterId>) {
-            return parameter_id_items_;
-        } else if constexpr (std::same_as<Id, RecordGroup>) {
-            return record_group_items_;
-        } else if constexpr (std::same_as<Id, SettingCategoryId>) {
-            return setting_category_id_items_;
-        } else if constexpr (std::same_as<Id, SettingId>) {
-            return setting_id_items_;
-        } else if constexpr (std::same_as<Id, SoaMaskDimensionId>) {
-            return soa_mask_dimension_id_items_;
-        } else if constexpr (std::same_as<Id, SoaMemberId>) {
-            return soa_member_id_items_;
-        } else if constexpr (std::same_as<Id, StringId>) {
-            return string_id_items_;
-        } else {
-            static_assert(sizeof(Id) == 0, "unsupported schema range");
-        }
-    }
-
-    template <typename Id>
-    auto item_storage() -> std::vector<Id>& {
-        return const_cast<std::vector<Id>&>(std::as_const(*this).item_storage<Id>());
-    }
-
-    std::vector<ChildOccurrenceId> child_occurrence_items_;
-    std::vector<TypeRefId> type_ref_items_;
-    std::vector<TypeId> declaration_handle_items_;
-    std::vector<EnumeratorId> enumerator_id_items_;
-    std::vector<FunctionSchemaId> function_schema_id_items_;
-    std::vector<lispb::LanguageKeyword> keyword_items_;
-    std::vector<PackedNamedCodeId> packed_named_code_id_items_;
-    std::vector<ParameterId> parameter_id_items_;
-    std::vector<RecordGroup> record_group_items_;
-    std::vector<SettingCategoryId> setting_category_id_items_;
-    std::vector<SettingId> setting_id_items_;
-    std::vector<SoaMaskDimensionId> soa_mask_dimension_id_items_;
-    std::vector<SoaMemberId> soa_member_id_items_;
-    std::vector<StringId> string_id_items_;
 };
 
 }

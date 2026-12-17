@@ -17,7 +17,7 @@ namespace lispb {
 
 struct RecordGroup {
     StringId name;
-    SchemaRange<StringId> members;
+    std::vector<StringId> members;
 };
 
 enum class ConstructorMode : std::uint8_t { inferred, all, listed };
@@ -48,11 +48,11 @@ struct RecordSchemas {
     Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
     Column<StringId> name;
-    Column<SchemaRange<ChildOccurrenceId>> members;
-    Column<SchemaRange<RecordGroup>> groups;
+    ListColumn<ChildOccurrenceId, Indexing> members;
+    ListColumn<RecordGroup, Indexing> groups;
     Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> comparison;
-    Column<SchemaRange<FunctionSchemaId>> functions;
+    ListColumn<FunctionSchemaId, Indexing> functions;
 };
 
 }

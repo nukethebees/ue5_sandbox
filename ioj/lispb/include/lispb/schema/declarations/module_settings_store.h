@@ -24,8 +24,8 @@ struct ModuleSettingsStore {
     Column<StringId> header;
     Column<std::optional<StringId>> source;
     Column<std::optional<StringId>> namespace_name;
-    Column<SchemaRange<StringId>> prelude_lines;
-    Column<SchemaRange<StringId>> epilogue_lines;
+    ListColumn<StringId, Indexing> prelude_lines;
+    ListColumn<StringId, Indexing> epilogue_lines;
 };
 
 }

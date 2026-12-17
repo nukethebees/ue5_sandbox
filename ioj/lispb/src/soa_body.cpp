@@ -30,7 +30,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
     if (auto columns{decls.functions.append_columns[function]}) {
         auto const& direct{graph.table(schema).direct};
 
-        for (auto column : decls.items(*columns)) {
+        for (auto column : *columns) {
             auto it{direct.find(column)};
             if (it == direct.end() || is_valid(graph.nested(it->second))) {
                 return diagnostics
@@ -44,7 +44,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
 
     bool first{true};
 
-    for (auto const line : decls.items(decls.functions.body_lines[function])) {
+    for (auto const line : decls.functions.body_lines[function]) {
         if (!first) {
             result.text += '\n';
         }

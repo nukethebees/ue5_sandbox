@@ -67,7 +67,7 @@ class RecordLowering : public CppIRBuilder {
         if (records.generate_member_names[record_id]) {
             std::vector<Syntax> names;
 
-            for (auto const field : ctx.declarations.items(records.members[record_id])) {
+            for (auto const field : records.members[record_id]) {
                 names.push_back(string_literal(record_members.name[field]));
             }
 
@@ -91,7 +91,7 @@ class RecordLowering : public CppIRBuilder {
             members.add(header_function(add_function(comparison)));
         }
 
-        for (auto function_id : ctx.declarations.items(records.functions[record_id])) {
+        for (auto function_id : records.functions[record_id]) {
             members.add(header_function(add_function(lower_schema_function(ctx, function_id))));
         }
 
@@ -101,7 +101,7 @@ class RecordLowering : public CppIRBuilder {
         }
 
         std::vector<CppTypeId> types;
-        auto const fields{ctx.declarations.items(records.members[record_id])};
+        auto const fields{records.members[record_id]};
         types.reserve(fields.size());
 
         for (auto member : fields) {

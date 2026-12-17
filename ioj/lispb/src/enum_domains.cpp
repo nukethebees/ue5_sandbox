@@ -45,7 +45,7 @@ auto EnumDomains::find(lispb::TypeId const declaration) const -> EnumDomainId {
 auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
     -> std::optional<SignedMagnitude> {
     auto const range{code_ranges_[id]};
-    assert(ordinal < range.count);
+    assert(ordinal < static_cast<std::uint32_t>(values.size()));
     return codes_[range.begin + ordinal];
 }
 
@@ -64,8 +64,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
     auto const row{static_cast<std::uint32_t>(code_ranges_.size())};
     auto const id{EnumDomainId{row + 1}};
     declarations_to_domains_[source] = id;
-    auto const range{store.enums.values[source]};
-    auto const values{store.items(range)};
+    auto const values{store.enums.values[declaration]};
     code_ranges_.push_back({static_cast<std::uint32_t>(codes_.size()), range.count});
 
     contiguous.emplace_back();
@@ -88,7 +87,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
 
     std::size_t ordinal{};
     auto const& enumerators{store.enumerators};
-    auto const helpers{store.items(store.enums.helpers[source])};
+    auto const helpers{store.enums.helpers[declaration]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
     std::set<StringId> serialized_names;
@@ -155,7 +154,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
                 {}, ctx, spelling);
         }
 
-        auto const groups{store.items(enumerators.groups[value])};
+        auto const groups{enumerators.groups[value]};
 
         for (auto group : groups) {
             auto it{std::ranges::find(info.groups, group, &EnumGroup::name)};
@@ -182,8 +181,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
         if (code) {
             previous = code;
             auto const [prior, inserted]{aliases.try_emplace(*code, value)};
-            if (!inserted && !std::ranges::is_permutation(
-                                 groups, store.items(enumerators.groups[prior->second]))) {
+            if (!inserted &&
+                !std::ranges::is_permutation(groups, enumerators.groups[prior->second])) {
                 return diagnostics.add<
                     DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                     {}, ctx);
@@ -242,7 +241,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
         members.erase(duplicates.begin(), duplicates.end());
     }
 
-    for (auto key : store.items(store.enums.contiguous_groups[source])) {
+    for (auto key : store.enums.contiguous_groups[declaration]) {
         auto const context{
             std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
         auto it{std::ranges::find(info.groups, key, &EnumGroup::name)};

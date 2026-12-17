@@ -22,7 +22,7 @@ struct TaggedUnionSchemas {
     Column<StringId> name;
     Column<TypeId> tag_enum;
     Column<TypeRefId> tag_type;
-    Column<SchemaRange<ChildOccurrenceId>> cases;
+    ListColumn<ChildOccurrenceId, Indexing> cases;
     Column<std::optional<std::uint32_t>> bits;
     Column<StringId> export_specifier;
 };

@@ -22,7 +22,7 @@ struct SoaMemberSchemas {
     Column<std::optional<StringId>> equivalent_member;
     Column<std::uint8_t> equivalent_accessor;
     Column<std::uint8_t> mask_field;
-    Column<SchemaRange<SoaMaskDimensionId>> mask_dimensions;
+    ListColumn<SoaMaskDimensionId, Indexing> mask_dimensions;
     Column<std::optional<SemanticRelationId>> relationship;
 };
 

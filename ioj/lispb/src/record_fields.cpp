@@ -42,7 +42,7 @@ auto record_fields(Diagnostics& diagnostics,
     std::map<TypeId, std::set<SignedMagnitude>> keys;
     std::set<EnumeratorId> unresolved;
 
-    for (auto const member : store.items(records.members[record])) {
+    for (auto const member : records.members[record]) {
         if (!result.direct.insert(children.name[member]).second) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
                 {}, record_name, diagnostics.strings().view(children.name[member])));
@@ -72,7 +72,7 @@ auto record_fields(Diagnostics& diagnostics,
             }
 
             auto const code{domains.code(domain, it->second)};
-            auto const enumerator{store.items(store.enums.values[enumeration])[it->second]};
+            auto const enumerator{store.enums.values[enumeration][it->second]};
             if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name));
@@ -101,7 +101,7 @@ auto record_fields(Diagnostics& diagnostics,
                         {}, record_name, diagnostics.strings().view(children.name[member])));
         }
 
-        for (auto const leaf : store.items(records.members[nested])) {
+        for (auto const leaf : records.members[nested]) {
             append({member, leaf});
         }
     }
@@ -254,7 +254,7 @@ auto record_group_fields(Diagnostics& diagnostics,
     auto const group_name{diagnostics.strings().view(group.name)};
     std::vector<GroupFieldPath> result;
 
-    for (auto const name : store.items(group.members)) {
+    for (auto const name : group.members) {
         auto const found{fields.find(name)};
         if (!found) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(

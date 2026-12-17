@@ -19,7 +19,7 @@ struct OutputGroups {
     [[nodiscard]] auto append() -> ModuleHandle;
 
     Column<ModuleSettingsId> settings;
-    Column<SchemaRange<TypeId>> declarations;
+    ListColumn<TypeId, Indexing> declarations;
 };
 
 }

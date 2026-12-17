@@ -96,7 +96,7 @@ auto scheme_reference(Strings const& strings,
             }
 
             if (enumeration.kind() == lispb::LanguageKeyword::enum_) {
-                for (auto const value : store.items(store.enums.values[enumeration])) {
+                for (auto const value : store.enums.values[enumeration]) {
                     result += " `'";
                     result += strings.view(store.enumerators.serialized_name[value].value_or(
                         store.enumerators.name[value]));

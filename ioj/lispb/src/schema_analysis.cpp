@@ -81,8 +81,8 @@ auto SchemaAnalyzer::keyword(FormId form, std::string_view purpose, Fields::Pred
 }
 
 auto SchemaAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate allowed)
-    -> ErrorOr<SchemaRange<P>> {
-    using Result = ErrorOr<SchemaRange<P>>;
+    -> ErrorOr<std::vector<P>> {
+    using Result = ErrorOr<std::vector<P>>;
 
     std::vector<P> values;
     if (auto list{fields.optional(key)}) {
@@ -108,7 +108,7 @@ auto SchemaAnalyzer::keywords(Fields const& fields, P key, Fields::Predicate all
         }
     }
 
-    return ok<Result>(declarations.range(values));
+    return ok<Result>(std::move(values));
 }
 
 auto SchemaAnalyzer::width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth> {
@@ -314,8 +314,8 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
 }
 
 auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
-    -> ErrorOr<SchemaRange<TypeId>> {
-    using Result = ErrorOr<SchemaRange<TypeId>>;
+    -> ErrorOr<std::vector<TypeId>> {
+    using Result = ErrorOr<std::vector<TypeId>>;
 
     auto names{optional_list(fields, key, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(names);
@@ -333,7 +333,7 @@ auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
         ids.push_back(definitions.at(*id));
     }
 
-    return ok<Result>(declarations.range(ids));
+    return ok<Result>(std::move(ids));
 }
 
 auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword context)
@@ -458,7 +458,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
                      method ? symbol(fields->positional(0), "facade method name")
                             : symbol(fields->positional(0), "function name"));
     ASSIGN_OR_RETURN(records.return_type[record_id], analyze_type_ref(fields->positional(1)));
-    records.parameters[record_id] = declarations.range(parameters);
+    records.parameters.set(record_id, parameters);
 
     ASSIGN_OR_RETURN(records.is_static[record_id], boolean_or(*fields, P::static_));
     auto const read_only{head == P::view_function && !records.is_static[record_id]};
@@ -491,16 +491,17 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
                 forms.token_span(tokens, form)));
     }
 
-    records.body_lines[record_id] = declarations.range(body_lines);
+    records.body_lines.set(record_id, body_lines);
     if (fields->optional(P::append_columns)) {
         auto identifier_list_or_result{
             optional_list(*fields, P::append_columns, &SchemaAnalyzer::symbol)};
         RETURN_IF_ERROR(identifier_list_or_result);
-        records.append_columns[record_id] =
-            declarations.range(std::move(*identifier_list_or_result));
+        records.append_columns[record_id] = std::move(*identifier_list_or_result);
     }
 
-    ASSIGN_OR_RETURN(records.dependencies[record_id], dependencies(*fields, P::dependencies));
+    auto dependencies_result{dependencies(*fields, P::dependencies)};
+    RETURN_IF_ERROR(dependencies_result);
+    records.dependencies.set(record_id, *dependencies_result);
     ASSIGN_OR_RETURN(records.trailing_return_type[record_id],
                      optional_type(*fields, P::trailing_return_type));
     ASSIGN_OR_RETURN(records.is_inline[record_id], boolean_or(*fields, P::inline_));
@@ -580,7 +581,7 @@ auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
                      boolean_or(*fields, P::equivalent_accessor));
 
     ASSIGN_OR_RETURN(records.mask_field[record_id], boolean_or(*fields, P::mask_field));
-    records.mask_dimensions[record_id] = declarations.range(mask_dimensions);
+    records.mask_dimensions.set(record_id, mask_dimensions);
     records.relationship[record_id] = relationship;
 
     return ok<Result>(record_id);
@@ -616,14 +617,14 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<TypeId> {
     auto const record_id{records.append()};
 
     ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "struct name"));
-    records.members[record_id] = declarations.range(members);
+    records.members.set(record_id, members);
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
-    records.functions[record_id] = declarations.range(functions);
-    records.mutable_view_functions[record_id] = declarations.range(mutable_view_functions);
+    records.functions.set(record_id, functions);
+    records.mutable_view_functions.set(record_id, mutable_view_functions);
 
     auto text_id_list_or_result{optional_list(*fields, P::using_declarations)};
     RETURN_IF_ERROR(text_id_list_or_result);
-    records.using_declarations[record_id] = declarations.range(std::move(*text_id_list_or_result));
+    records.using_declarations.set(record_id, *text_id_list_or_result);
 
     ASSIGN_OR_RETURN(records.equivalent_type[record_id],
                      optional_type(*fields, P::equivalent_type));
@@ -634,7 +635,7 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<TypeId> {
                      optional_string(*fields, P::field_mask_name, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.field_enum_name[record_id],
                      optional_string(*fields, P::field_enum_name, &SchemaAnalyzer::symbol));
-    records.const_view_functions[record_id] = declarations.range(const_view_functions);
+    records.const_view_functions.set(record_id, const_view_functions);
 
     return ok<Result>(record_id);
 }
@@ -665,11 +666,11 @@ auto SchemaAnalyzer::analyze_module_settings(Fields const& fields, bool header)
 
     auto cpp_lines_or_result{cpp_lines_or(fields, P::prelude)};
     RETURN_IF_ERROR(cpp_lines_or_result);
-    records.prelude_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result));
+    records.prelude_lines.set(record_id, *cpp_lines_or_result);
 
     auto cpp_lines_or_result2{cpp_lines_or(fields, P::epilogue)};
     RETURN_IF_ERROR(cpp_lines_or_result2);
-    records.epilogue_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result2));
+    records.epilogue_lines.set(record_id, *cpp_lines_or_result2);
 
     return ok<Result>(record_id);
 }
@@ -746,7 +747,7 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, TypeId declaration
         ASSIGN_OR_RETURN(s7.constructor, boolean_or(*fields, P::constructor, true));
         auto includes{optional_list(*fields, P::reader_includes)};
         RETURN_IF_ERROR(includes);
-        s7.reader_includes = declarations.range(*includes);
+        s7.reader_includes = std::move(*includes);
     }
 
     return {};
@@ -768,7 +769,7 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
 
     auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    records.groups[id] = declarations.range(std::move(*identifier_list_or_result));
+    records.groups.set(id, *identifier_list_or_result);
 
     return ok<Result>(id);
 }
@@ -825,12 +826,11 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<Enumera
         }
     }
 
-    records.values[record_id] = declarations.range(values);
+    records.values.set(record_id, values);
     auto identifier_list_or_result{
         optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
     RETURN_IF_ERROR(identifier_list_or_result);
-    records.contiguous_groups[record_id] =
-        declarations.range(std::move(*identifier_list_or_result));
+    records.contiguous_groups.set(record_id, *identifier_list_or_result);
     ASSIGN_OR_RETURN(records.count[record_id],
                      optional_string(*fields, P::count, &SchemaAnalyzer::symbol));
 
@@ -847,8 +847,9 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<Enumera
     }
 
     ASSIGN_OR_RETURN(records.enum_array[record_id], boolean_or(*fields, P::enum_array));
-    ASSIGN_OR_RETURN(records.helpers[record_id],
-                     keywords(*fields, P::helpers, is_schema_enum_helper));
+    auto helpers_result{keywords(*fields, P::helpers, is_schema_enum_helper)};
+    RETURN_IF_ERROR(helpers_result);
+    records.helpers.set(record_id, *helpers_result);
 
     return ok<Result>(record_id);
 }
@@ -939,13 +940,14 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<TypeId> {
     ASSIGN_OR_RETURN(records.target_type[record_id], analyze_type_ref(fields->positional(1)));
     ASSIGN_OR_RETURN(records.target_member_name[record_id],
                      symbol(fields->positional(2), "facade target member name"));
-    records.methods[record_id] = declarations.range(methods);
+    records.methods.set(record_id, methods);
 
     auto cpp_lines_or_result{cpp_lines_or(*fields, P::validation)};
     RETURN_IF_ERROR(cpp_lines_or_result);
-    records.validation_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result));
-    ASSIGN_OR_RETURN(records.validation_dependencies[record_id],
-                     dependencies(*fields, P::validation_dependencies));
+    records.validation_lines.set(record_id, *cpp_lines_or_result);
+    auto validation_dependencies_result{dependencies(*fields, P::validation_dependencies)};
+    RETURN_IF_ERROR(validation_dependencies_result);
+    records.validation_dependencies.set(record_id, *validation_dependencies_result);
 
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
     ASSIGN_OR_RETURN(records.bind_access[record_id],
@@ -957,7 +959,7 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<TypeId> {
 
     auto text_id_list_or_result{optional_list(*fields, P::friends)};
     RETURN_IF_ERROR(text_id_list_or_result);
-    records.friends[record_id] = declarations.range(std::move(*text_id_list_or_result));
+    records.friends.set(record_id, *text_id_list_or_result);
     ASSIGN_OR_RETURN(records.friend_kind[record_id], analyze_facade_friend_kind(*fields));
 
     ASSIGN_OR_RETURN(records.definitions_in_source[record_id],
@@ -1343,12 +1345,12 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
 
             auto identifier_result3{symbol(parts[1], "record group name")};
             RETURN_IF_ERROR(identifier_result3);
-            groups.push_back({*identifier_result3, declarations.range(names)});
+            groups.push_back({*identifier_result3, std::move(names)});
         }
     }
 
-    records.members[record_id] = declarations.range(members);
-    records.groups[record_id] = declarations.range(groups);
+    records.members.set(record_id, members);
+    records.groups.set(record_id, groups);
 
     if (auto const bits{fields->optional(P::bits)}) {
         ASSIGN_OR_RETURN(records.bits[record_id], width(*bits, "record bits"));
@@ -1370,7 +1372,7 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
                      optional_string(*fields, P::constraint_policy, &SchemaAnalyzer::symbol));
     ASSIGN_OR_RETURN(records.generate_member_names[record_id],
                      boolean_or(*fields, P::generate_member_names));
-    records.functions[record_id] = declarations.range(functions);
+    records.functions.set(record_id, functions);
 
     return ok<Result>(record_id);
 }
@@ -1449,7 +1451,7 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<TypeId> 
         tag = enums.append();
         enums.name[tag] = sources.strings().intern(
             std::format("{}Kind", sources.strings().view(unions.name[id])));
-        enums.values[tag] = declarations.range(values);
+        enums.values.set(tag, values);
     }
 
     auto const tag_type{graph.type_refs.append()};
@@ -1457,7 +1459,7 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<TypeId> 
     graph.names_[graph.index(tag)] = enums.name[tag];
     unions.tag_type[id] = tag_type;
     unions.tag_enum[id] = tag;
-    unions.cases[id] = declarations.range(cases);
+    unions.cases.set(id, cases);
 
     return ok<Result>(id);
 }
@@ -1613,7 +1615,9 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
-    domains.named_codes.push_back(declarations.range(named_codes));
+    domains.named_codes.emplace_back();
+    domains.named_codes.set(IntegerDomainId{static_cast<std::uint32_t>(domains.bit_width.size())},
+                            named_codes);
     domains.sentinels.push_back(std::move(sentinels));
     domains.covers_encoding.push_back(range.min == start && range.max == end);
 
@@ -1649,8 +1653,9 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<TypeId
 
     ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "integer scalar name"));
     ASSIGN_OR_RETURN(records.domain[record_id], read_integer_domain(form, *fields));
-    ASSIGN_OR_RETURN(records.operators[record_id],
-                     keywords(*fields, P::operators, is_schema_scalar_operator));
+    auto operators_result{keywords(*fields, P::operators, is_schema_scalar_operator)};
+    RETURN_IF_ERROR(operators_result);
+    records.operators.set(record_id, *operators_result);
     records.relationship[record_id] = relationship;
 
     return ok<Result>(record_id);
@@ -1781,8 +1786,8 @@ auto SchemaAnalyzer::analyze_settings_module(ClassifiedForm item) -> ErrorOr<Mod
 
     records.storage[record_id] = *storage;
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(fields));
-    records.categories[record_id] = declarations.range(categories);
-    records.settings_list[record_id] = declarations.range(settings);
+    records.categories.set(record_id, categories);
+    records.settings_list.set(record_id, settings);
 
     return ok<Result>(record_id);
 }
@@ -1907,7 +1912,7 @@ auto SchemaAnalyzer::analyze_header(FormId form) -> ErrorOr<ModuleHandle> {
     auto& groups{declarations.output_groups};
     auto const group{groups.append()};
     groups.settings[group] = *settings;
-    groups.declarations[group] = declarations.range(members);
+    groups.declarations.set(group, members);
 
     return ok<Result>(group);
 }

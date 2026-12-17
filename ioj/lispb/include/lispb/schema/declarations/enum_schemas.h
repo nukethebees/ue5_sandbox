@@ -23,13 +23,13 @@ struct EnumSchemas {
 
     Column<StringId> name;
     Column<std::optional<StringId>> description;
-    Column<SchemaRange<EnumeratorId>> values;
-    Column<SchemaRange<StringId>> contiguous_groups;
+    ListColumn<EnumeratorId, Indexing> values;
+    ListColumn<StringId, Indexing> contiguous_groups;
     Column<std::optional<StringId>> count;
     Column<std::optional<BitWidth>> bit_width;
     Column<EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
-    Column<SchemaRange<lispb::LanguageKeyword>> helpers;
+    ListColumn<lispb::LanguageKeyword, Indexing> helpers;
 };
 
 }

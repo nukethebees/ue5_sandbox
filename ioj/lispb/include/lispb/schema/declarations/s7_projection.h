@@ -1,9 +1,9 @@
 #pragma once
 
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/schema_range.h>
 
 #include <cstdint>
+#include <vector>
 
 namespace lispb {
 
@@ -11,7 +11,7 @@ struct S7Projection {
     StringId tag;
     std::uint8_t positional{};
     std::uint8_t constructor{true};
-    SchemaRange<StringId> reader_includes;
+    std::vector<StringId> reader_includes;
 };
 
 }

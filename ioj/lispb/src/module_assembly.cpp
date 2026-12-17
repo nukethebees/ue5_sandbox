@@ -51,8 +51,7 @@ class ModuleAssembler : public CppIRBuilder {
         header.add(include_dependencies(), 2);
 
         if (!settings_store.prelude_lines[settings].empty()) {
-            header.add(raw_lines(ctx.declarations.items(settings_store.prelude_lines[settings])),
-                       2);
+            header.add(raw_lines(settings_store.prelude_lines[settings]), 2);
         }
 
         if (settings_store.source[settings].has_value()) {
@@ -140,8 +139,7 @@ class ModuleAssembler : public CppIRBuilder {
         header.append(header_global.build());
 
         if (!settings_store.epilogue_lines[settings].empty()) {
-            header.add(raw_lines(ctx.declarations.items(settings_store.epilogue_lines[settings])),
-                       2);
+            header.add(raw_lines(settings_store.epilogue_lines[settings]), 2);
         }
 
         if (settings_store.namespace_name[settings]) {

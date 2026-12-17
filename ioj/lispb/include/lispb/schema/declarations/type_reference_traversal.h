@@ -5,7 +5,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/type_reference_category.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/declarations/type_reference_part.h>
@@ -14,6 +13,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace lispb {
 
@@ -55,13 +55,14 @@ auto visit_type_references(Declarations const& store, TypeId declaration, Visito
         return {};
     };
 
-    auto functions = [&](Category category, SchemaRange<FunctionSchemaId> methods) -> DiagnosticId {
+    auto functions = [&](Category category,
+                         std::span<FunctionSchemaId const> methods) -> DiagnosticId {
         auto const& columns{store.functions};
         using Result = DiagnosticId;
 
         std::uint32_t index{};
 
-        for (auto const method : store.items(methods)) {
+        for (auto const method : methods) {
             auto location{role(category, columns.name[method], index++)};
             auto kind{Kind::ordinary};
 
@@ -77,7 +78,7 @@ auto visit_type_references(Declarations const& store, TypeId declaration, Visito
 
             location.part = Part::parameter;
 
-            for (auto const parameter : store.items(columns.parameters[method])) {
+            for (auto const parameter : columns.parameters[method]) {
                 location.parameter = store.parameters.name[parameter];
                 auto const parameter_kind{kind != Kind::ordinary &&
                                                   store.parameters.default_value[parameter]
@@ -101,7 +102,7 @@ auto visit_type_references(Declarations const& store, TypeId declaration, Visito
 
         std::uint32_t index{};
 
-        for (auto const child : store.items(items)) {
+        for (auto const child : items) {
             auto location{role(category, columns.name[child], index++)};
             RETURN_IF_ERROR(visit(location, columns.type[child], Kind::ordinary));
 
@@ -172,7 +173,7 @@ auto visit_type_references(Declarations const& store, TypeId declaration, Visito
 
             std::uint32_t index{};
 
-            for (auto const child : store.items(store.tagged_unions.cases[declaration])) {
+            for (auto const child : store.tagged_unions.cases[declaration]) {
                 auto const location{
                     role(Category::alternative, store.child_occurrences.name[child], index++)};
                 if (auto const type{store.child_occurrences.type[child]}; type.value != 0) {

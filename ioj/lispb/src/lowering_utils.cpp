@@ -17,12 +17,12 @@
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
-#include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -30,11 +30,11 @@
 
 namespace lispb::cpp::detail {
 
-auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string {
+auto join_lines(LoweringContext const& ctx, std::span<StringId const> values) -> std::string {
     std::string result;
     bool first{true};
 
-    for (auto const value : ctx.declarations.items(values)) {
+    for (auto const value : values) {
         if (!first) {
             result += '\n';
         }
@@ -50,11 +50,11 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
     return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
 }
 
-auto schema_dependencies(LoweringContext const& ctx, SchemaRange<TypeId> names)
+auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)
     -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;
 
-    for (auto name : ctx.declarations.items(names)) {
+    for (auto name : names) {
         result.append_range(ctx.ir.types.dependencies(ctx.output.representations.at(name).type));
     }
 
@@ -91,7 +91,7 @@ class FunctionLowering : public CppIRBuilder {
         auto const& parameter_schemas{decls.parameters};
         std::vector<FunctionParameterId> parameters;
 
-        for (auto const parameter_id : decls.items(functions.parameters[schema])) {
+        for (auto const parameter_id : functions.parameters[schema]) {
             auto const default_value{parameter_schemas.default_value[parameter_id]};
             auto type{ctx.resolve(parameter_schemas.type[parameter_id])};
 
@@ -133,7 +133,7 @@ class FunctionLowering : public CppIRBuilder {
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = body ? std::move(*body)
                                             : Nodes{raw_lines(
-                                                  decls.items(functions.body_lines[schema]),
+                                                  functions.body_lines[schema],
                                                   schema_dependencies(
                                                       ctx, functions.dependencies[schema]))}},
             .exception_specification = {.kind = functions.is_noexcept[schema]

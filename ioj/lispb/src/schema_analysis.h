@@ -55,7 +55,7 @@ struct SchemaAnalyzer {
     std::set<BindingId> assigned;
 
   private:
-    auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<SchemaRange<TypeId>>;
+    auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<TypeId>>;
 
     auto export_binding(FormId form) -> ErrorOr<TypeId>;
     auto analyze_map(FormId form) -> DiagnosticId;
@@ -66,7 +66,7 @@ struct SchemaAnalyzer {
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
     auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)
-        -> ErrorOr<SchemaRange<LanguageKeyword>>;
+        -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
     auto optional_type(Fields const& fields, LanguageKeyword key)
         -> ErrorOr<std::optional<TypeRefId>>;

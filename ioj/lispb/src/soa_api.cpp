@@ -75,12 +75,12 @@ class SoaApiLowering : public CppIRBuilder {
         auto header{node_list()};
         auto source{node_list()};
 
-        for (auto const alias : ctx.declarations.items(soas.using_declarations[schema])) {
+        for (auto const alias : soas.using_declarations[schema]) {
             header.add(raw(std::format("using {};", ctx.text(alias)))).new_lines(1);
         }
 
-        auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
-            for (auto const function_id : ctx.declarations.items(functions)) {
+        auto append = [&](std::span<FunctionSchemaId const> const functions) {
+            for (auto const function_id : functions) {
                 auto const& function_schemas{ctx.declarations.functions};
                 auto const& resolved{ctx.output.bodies.at(schema).at(function_id)};
                 auto const body{expand_columns(ctx, resolved, receiver)};
@@ -90,8 +90,7 @@ class SoaApiLowering : public CppIRBuilder {
 
                 if (function_schemas.append_columns[function_id]) {
                     auto const& columns{resolved.append};
-                    auto const parameters{
-                        ctx.declarations.items(function_schemas.parameters[function_id])};
+                    auto const parameters{function_schemas.parameters[function_id]};
                     auto const& parameter_schemas{ctx.declarations.parameters};
                     std::string index_name{"row"};
 
@@ -176,7 +175,7 @@ class SoaApiLowering : public CppIRBuilder {
                 .new_lines(1);
             std::vector<Syntax> args;
 
-            for (auto member : ctx.declarations.items(soas.members[schema])) {
+            for (auto member : soas.members[schema]) {
                 auto const name{ctx.text(members.name[member])};
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
@@ -258,7 +257,7 @@ class SoaApiLowering : public CppIRBuilder {
         auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
                                                             : soas.mutable_view_functions[schema]};
 
-        return std::ranges::any_of(decls.items(functions), [&](auto function_id) {
+        return std::ranges::any_of(functions, [&](auto function_id) {
             return ctx.text(decls.functions.name[function_id]) == name;
         });
     }

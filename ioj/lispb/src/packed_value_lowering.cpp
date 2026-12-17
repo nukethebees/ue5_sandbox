@@ -569,7 +569,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const maximum{range_bound(layout, "max")};
 
             auto const& codes{declarations.packed_named_codes};
-            auto const named_codes{declarations.items(scalars.named_codes[*domain])};
+            auto const named_codes{scalars.named_codes[*domain]};
 
             if (scalars.covers_encoding[*domain]) {
                 return {};
@@ -620,7 +620,7 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const enumerators{declarations.items(declarations.enums.values[enumeration])};
+                auto const enumerators{declarations.enums.values[enumeration]};
                 auto const count_value{domains.count_value[domain]};
                 std::vector<Predicate> checks;
                 auto const count{enumerators.size()};
@@ -770,7 +770,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const& codes{declarations.packed_named_codes};
         auto const decoded{access_type(placement)};
 
-        for (auto const code : declarations.items(scalars.named_codes[*domain])) {
+        for (auto const code : scalars.named_codes[*domain]) {
             constant(metadata,
                      (scalar_owner() ? "" : accessor + "_") + context_.text(codes.name[code]),
                      decoded,
@@ -851,9 +851,8 @@ class PackedEmitter : public CppIRBuilder {
         if (type_.kind() == LanguageKeyword::integer_scalar) {
             auto const& declarations{context_.declarations};
             auto const source{type_};
-            if (std::ranges::contains(
-                    declarations.items(declarations.integer_scalars.operators[source]),
-                    LanguageKeyword::dec_pre)) {
+            if (std::ranges::contains(declarations.integer_scalars.operators[source],
+                                      LanguageKeyword::dec_pre)) {
                 prefix_decrement();
             }
         }

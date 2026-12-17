@@ -66,10 +66,10 @@ class FacadeLowering : public CppIRBuilder {
             .flags = flags};
         std::vector<FunctionId> methods;
 
-        for (auto const method : decls.items(facades.methods[facade])) {
+        for (auto const method : facades.methods[facade]) {
             std::vector<Syntax> arguments;
 
-            for (auto const parameter_id : decls.items(method_schemas.parameters[method])) {
+            for (auto const parameter_id : method_schemas.parameters[method]) {
                 auto type{ctx.resolve(parameter_schemas.type[parameter_id])};
                 auto const forwarding{type_spelling(type) == "auto&&"};
                 auto const is_pack{parameter_schemas.is_pack[parameter_id]};
@@ -90,7 +90,7 @@ class FacadeLowering : public CppIRBuilder {
             auto body{node_list()};
 
             if (!facades.validation_lines[facade].empty()) {
-                body.add(raw_lines(decls.items(facades.validation_lines[facade])));
+                body.add(raw_lines(facades.validation_lines[facade]));
             }
 
             auto const target{named(target_name)};
@@ -144,7 +144,7 @@ class FacadeLowering : public CppIRBuilder {
         };
 
         add_method(facades.bind_access[facade], binding_id);
-        auto const schemas{decls.items(facades.methods[facade])};
+        auto const schemas{facades.methods[facade]};
         auto const count{methods.size()};
 
         for (std::size_t i{}; i < count; ++i) {
@@ -154,7 +154,7 @@ class FacadeLowering : public CppIRBuilder {
 
         std::vector<StringId> friend_names;
 
-        for (auto const friend_name : decls.items(facades.friends[facade])) {
+        for (auto const friend_name : facades.friends[facade]) {
             friend_names.push_back(store_text(ctx.text(friend_name)));
         }
 
