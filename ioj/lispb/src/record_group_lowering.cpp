@@ -6,7 +6,6 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/physical_type_form.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
@@ -33,7 +32,7 @@ class GroupLowering : public CppIRBuilder {
         auto const& declarations{ctx_.declarations};
         TypeId const type{record};
 
-        for (auto const& group : ctx_.semantic.definitions().records.fields[type].groups) {
+        for (auto const& group : ctx_.output.groups.at(type)) {
             auto const unpack{name(group.unpack)};
 
             for (auto const read_only : {false, true}) {
@@ -79,12 +78,11 @@ class GroupLowering : public CppIRBuilder {
         auto const& members{ctx_.declarations.child_occurrences};
         if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};
-            auto const occurrence{ctx_.semantic.resolved(path.module, members.type[path.member])};
-            auto const& uses{ctx_.semantic.occurrences()};
-            auto const form{uses.physical_form[occurrence]};
-            if (form == PhysicalTypeForm::lvalue_reference ||
-                form == PhysicalTypeForm::rvalue_reference ||
-                uses.physical_flags[occurrence].cv_qualified()) {
+            auto const ref{members.type[path.member]};
+            auto const& uses{ctx_.declarations.type_refs};
+            auto const form{uses.form[ref]};
+            if (form == LanguageKeyword::reference || form == LanguageKeyword::rvalue_reference ||
+                uses.is_const[ref]) {
                 type = template_type(
                     named_type("std::remove_reference_t",
                                NameOrigin::global,
@@ -112,7 +110,7 @@ class GroupLowering : public CppIRBuilder {
             {type_reference(read_only ? decorate_type(owner_type, "", " const") : owner_type),
              address_of(scope_name(owner_type, path.accessor)),
              address_of(scope_name(owner_type, "set_" + path.accessor))})};
-        if (read_only && ctx_.text(ctx_.semantic.cpp_spelling(path.logical_type)) != "bool") {
+        if (read_only && path.logical_type != TypeId::boolean()) {
             return GroupField{nested_type(proxy, "value_type"),
                               call(member_name(object, path.accessor))};
         }

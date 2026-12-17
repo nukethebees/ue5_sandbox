@@ -38,12 +38,13 @@ class EnumAccessorLowering : public CppIRBuilder {
         for (auto const& [key, group] : groups) {
             for (auto const& field : group.fields) {
                 auto& value{values[field.position]};
-                value = types[packed_ ? field.placements.begin : field.position];
+                value = types[packed_ ? layout.members.at(field.member).begin : field.position];
 
                 if (packed_ && members.count[field.member]) {
-                    value =
-                        template_type(std_types().array,
-                                      {value, intern_type(std::to_string(field.placements.count))});
+                    value = template_type(
+                        std_types().array,
+                        {value,
+                         intern_type(std::to_string(layout.members.at(field.member).count))});
                 }
             }
         }
@@ -118,7 +119,7 @@ class EnumAccessorLowering : public CppIRBuilder {
             return expr_stmt(call(member_name(named("self"), setter_name), {value}));
         };
 
-        auto const placements{layout.elements(field.placements)};
+        auto const placements{layout.elements(layout.members.at(field.member))};
         if (!members.count[field.member]) {
             auto const name{store_text(placements.front().path)};
             return block({setter ? write(name, forwarded_value()) : return_stmt(read(name))});
@@ -169,7 +170,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         auto types{unsupported};
 
         for (auto const& [key, group] : groups | std::views::reverse) {
-            auto const type{ctx.semantic.occurrences().cpp_type[group.enumeration]};
+            auto const type{ctx.resolve(group.enumeration)};
             auto values{unsupported};
 
             for (auto const& field : group.fields | std::views::reverse) {
@@ -202,7 +203,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                           AccessorGroup const& group,
                           CppTypeId value,
                           bool setter) -> NodeId {
-        auto const type{ctx.semantic.occurrences().cpp_type[group.enumeration]};
+        auto const type{ctx.resolve(group.enumeration)};
         auto result{function(setter)};
         result.parameters.push_back(parameter(type, "key"));
 
@@ -239,7 +240,7 @@ class EnumAccessorLowering : public CppIRBuilder {
 
 auto lower_enum_accessors(LoweringContext& context, TypeId record, std::span<CppTypeId const> types)
     -> Nodes {
-    return EnumAccessorLowering{context.ir, is_packed_projection(context.semantic, record)}.emit(
+    return EnumAccessorLowering{context.ir, context.output.packed.contains(record)}.emit(
         context, record, types);
 }
 }

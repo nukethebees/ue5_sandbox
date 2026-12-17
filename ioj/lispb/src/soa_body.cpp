@@ -25,7 +25,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                       std::string_view ctx,
                       SoaBody& result) -> DiagnosticId {
     auto const& decls{graph.declarations()};
-    auto const schema_name{decls.strings().view(decls.soas.name[schema])};
+    auto const schema_name{diagnostics.strings().view(decls.soas.name[schema])};
 
     if (auto columns{decls.functions.append_columns[function]}) {
         auto const& direct{graph.table(schema).direct};
@@ -35,7 +35,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
             if (it == direct.end() || graph.nested(it->second).value) {
                 return diagnostics
                     .add<DiagnosticKind::append_column_must_name_a_direct_array_member>(
-                        {}, ctx, decls.strings().view(column));
+                        {}, ctx, diagnostics.strings().view(column));
             }
 
             result.append.push_back(it->second);
@@ -51,7 +51,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
 
         first = false;
         auto const offset{result.text.size()};
-        auto const body{decls.strings().view(line)};
+        auto const body{diagnostics.strings().view(line)};
         result.text += body;
 
         constexpr std::string_view marker{"$column("};
@@ -87,10 +87,10 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                 std::string key{name};
                 std::ranges::replace(key, '-', '_');
                 auto const& members{graph.table(current).direct};
-                auto const found{members.find(decls.strings().find(key))};
+                auto const found{members.find(diagnostics.strings().find(key))};
                 if (found == members.end()) {
                     return diagnostics.add<DiagnosticKind::soa_has_no_column>(
-                        {}, decls.strings().view(decls.soas.name[current]), key);
+                        {}, diagnostics.strings().view(decls.soas.name[current]), key);
                 }
 
                 auto const member{found->second};

@@ -17,10 +17,10 @@
 namespace lispb {
 namespace {
 
-auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle schema)
-    -> std::vector<StringId> {
+auto soa_generated_cpp_names(Strings& strings,
+                             Declarations const& declarations,
+                             DeclarationHandle schema) -> std::vector<StringId> {
     auto const& soas{declarations.soas};
-    auto& strings{declarations.strings()};
     auto const scope{soa_namespace_name(strings.view(soas.name[schema]))};
     std::vector<StringId> result{strings.intern(scope)};
 
@@ -126,9 +126,9 @@ auto declaration_name(Declarations const& declarations, DeclarationHandle declar
     }
 }
 
-auto generated_cpp_names(Declarations const& declarations, DeclarationHandle declaration)
-    -> std::vector<StringId> {
-    auto& strings{declarations.strings()};
+auto generated_cpp_names(Strings& strings,
+                         Declarations const& declarations,
+                         DeclarationHandle declaration) -> std::vector<StringId> {
     auto text = [&](auto id) { return std::string{strings.view(id)}; };
     auto const id{declaration_name(declarations, declaration)};
     auto const name{text(id)};
@@ -160,7 +160,7 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
         case LanguageKeyword::facade:
             return {id};
         case LanguageKeyword::table:
-            return soa_generated_cpp_names(declarations, declaration);
+            return soa_generated_cpp_names(strings, declarations, declaration);
         default:
             return {};
     }

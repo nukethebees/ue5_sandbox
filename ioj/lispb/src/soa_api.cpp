@@ -18,7 +18,6 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/declarations/physical_type_use.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
@@ -71,7 +70,7 @@ class SoaApiLowering : public CppIRBuilder {
                        DeclarationHandle schema,
                        SoaReceiver const receiver,
                        std::string const& type_name) -> LoweredSoa {
-        auto ctx{parent_context.for_declaration(schema)};
+        auto& ctx{parent_context};
         auto const& soas{ctx.declarations.soas};
         auto header{node_list()};
         auto source{node_list()};
@@ -83,7 +82,7 @@ class SoaApiLowering : public CppIRBuilder {
         auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
             for (auto const function_id : ctx.declarations.items(functions)) {
                 auto const& function_schemas{ctx.declarations.functions};
-                auto const& resolved{ctx.semantic.soa_body(schema, function_id)};
+                auto const& resolved{ctx.output.bodies.at(schema).at(function_id)};
                 auto const body{expand_columns(ctx, resolved, receiver)};
                 auto dependencies{
                     schema_dependencies(ctx, function_schemas.dependencies[function_id])};

@@ -2,6 +2,7 @@
 
 #include "lowering_context.h"
 
+#include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_flags.h>
@@ -38,7 +39,7 @@ auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std
             result += '\n';
         }
 
-        result += ctx.declarations.strings().view(value);
+        result += ctx.ir.strings.view(value);
         first = false;
     }
 
@@ -54,8 +55,9 @@ auto schema_dependencies(LoweringContext const& ctx, SchemaRange<BindingId> name
     std::vector<TypeDependencyId> result;
 
     for (auto name : ctx.declarations.items(names)) {
-        result.append_range(
-            ctx.declarations.cpp_types.dependencies(ctx.declarations.bindings.at(name).mapping));
+        result.append_range(ctx.ir.types.dependencies(
+            ctx.output.representations.at(TypeId{ctx.declarations.bindings.at(name).declaration})
+                .type));
     }
 
     return result;

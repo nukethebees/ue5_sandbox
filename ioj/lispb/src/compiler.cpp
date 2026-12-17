@@ -5,6 +5,7 @@
 
 #include <lispb/compilation.h>
 #include <lispb/cpp/cpp_ir.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/generator.h>
@@ -203,7 +204,7 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RETURN_IF_ERROR(parse(*files, tokens, forms));
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
-    Declarations declarations{strings_};
+    Declarations declarations;
     SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, declarations};
     RETURN_IF_ERROR(evaluate(project, *files, tokens, forms, evaluator, analysis));
 
@@ -213,7 +214,8 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     auto const graph{resolve_type_graph(diagnostics_, manifest)};
     RETURN_IF_ERROR(graph);
 
-    cpp::CppIR ir{strings_, declarations.cpp_types};
+    cpp::CppTypes types{strings_};
+    cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, *graph};
     auto const modules{lowerer.lower_modules(manifest)};
     RETURN_IF_ERROR(modules);

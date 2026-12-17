@@ -1,7 +1,8 @@
 #pragma once
 
+#include "cpp_export.h"
+
 #include <lispb/error_or.h>
-#include <lispb/schema.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_types.h>
@@ -12,9 +13,9 @@ class TypeGraph;
 
 namespace lispb::detail {
 
-auto validate_manifest(Diagnostics& diagnostics,
-                       Manifest const& manifest,
-                       TypeGraph const& graph,
-                       RecordTypes& records) -> ErrorOr<SoaBodies>;
+auto resolve_cpp_export(Diagnostics& diagnostics,
+                        Manifest const& manifest,
+                        TypeGraph const& graph,
+                        cpp::CppTypes& types) -> ErrorOr<cpp::CppExport>;
 
-} // namespace lispb::cpp::detail
+} // namespace lispb::detail

@@ -86,10 +86,10 @@ class SoaLowering : public CppIRBuilder {
 
   private:
     auto schema_namespace(LoweringContext& ctx, DeclarationHandle schema) -> std::string {
-        auto const scoped{ctx.for_declaration(schema)};
         auto const& decls{ctx.declarations};
         auto const& settings{decls.module_settings_store};
-        auto const namespace_name{settings.namespace_name[decls.module_settings(scoped.module)]};
+        auto const namespace_name{
+            settings.namespace_name[decls.module_settings(ctx.output.module(TypeId{schema}))]};
 
         return (namespace_name ? ctx.text(*namespace_name) + "::" : "") +
                soa_namespace_name(ctx.text(decls.soas.name[schema]));
@@ -99,34 +99,32 @@ class SoaLowering : public CppIRBuilder {
                           DeclarationHandle schema,
                           NodeListBuilder& result,
                           std::string const& indent) {
-        auto const local{ctx.for_declaration(schema)};
         auto const& soas{ctx.declarations.soas};
         auto const& members{ctx.declarations.soa_members};
 
         for (auto member : ctx.declarations.items(soas.members[schema])) {
             auto label{indent + ctx.text(members.name[member]) + ":"};
-            auto const child{local.nested_declaration(member)};
+            auto const child{ctx.nested_declaration(member)};
             if (!child.value) {
                 result
                     .add(line_comment(std::format(
-                        "{} {}", label, type_spelling(local.resolve(members.type[member])))))
+                        "{} {}", label, type_spelling(ctx.resolve(members.type[member])))))
                     .new_lines(1);
                 continue;
             }
 
             if (auto const equivalent{soas.equivalent_type[child]}) {
-                auto const nested{ctx.for_declaration(child)};
-                label += std::format(" {}", type_spelling(nested.resolve(*equivalent)));
+                label += std::format(" {}", type_spelling(ctx.resolve(*equivalent)));
                 auto const fields{ctx.declarations.items(soas.members[child])};
                 std::string scalar;
 
                 for (auto field : fields) {
-                    if (nested.nested_declaration(field).value) {
+                    if (ctx.nested_declaration(field).value) {
                         scalar.clear();
                         break;
                     }
 
-                    auto const type{type_spelling(nested.resolve(members.type[field]))};
+                    auto const type{type_spelling(ctx.resolve(members.type[field]))};
                     if (!scalar.empty() && scalar != type) {
                         scalar.clear();
                         break;
@@ -259,13 +257,12 @@ class SoaLowering : public CppIRBuilder {
         std::vector<CppTypeId> types;
 
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            if (auto const child{ctx.for_declaration(schema).nested_declaration(member)};
-                child.value) {
+            if (auto const child{ctx.nested_declaration(member)}; child.value) {
                 types.push_back(template_type(
                     named_type("ioj::soa_storage_detail::NestedColumn", NameOrigin::global),
                     {named_type(schema_namespace(ctx, child) + "::Schema", NameOrigin::global)}));
             } else {
-                types.push_back(ctx.for_declaration(schema).resolve(members.type[member]));
+                types.push_back(ctx.resolve(members.type[member]));
             }
         }
 
@@ -374,12 +371,12 @@ class SoaLowering : public CppIRBuilder {
         std::vector<TypeDependencyId> deps;
 
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            auto const child{ctx.for_declaration(schema).nested_declaration(member)};
+            auto const child{ctx.nested_declaration(member)};
             if (!child.value) {
                 continue;
             }
 
-            auto const target{ctx.for_declaration(child).module};
+            auto const target{ctx.output.module(TypeId{child})};
             if (target != ctx.module) {
                 deps.push_back(
                     dependency(schema_namespace(ctx, child),

@@ -41,8 +41,7 @@ class EnumArrayLowering : public CppIRBuilder {
         }
 
         TypeId const type{array};
-        auto const array_type{
-            named_type(ctx.text(ctx.semantic.cpp_spelling(type)), NameOrigin::global)};
+        auto const array_type{named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global)};
         auto const projection{template_type(
             named_type("ioj::s7::EnumArrayProjection",
                        NameOrigin::global,

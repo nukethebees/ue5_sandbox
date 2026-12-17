@@ -30,7 +30,6 @@ struct Accessor {
     ChildOccurrenceId member;
     EnumeratorId enumerator;
     std::size_t position;
-    SemanticRange placements{};
 };
 
 struct AccessorGroup {

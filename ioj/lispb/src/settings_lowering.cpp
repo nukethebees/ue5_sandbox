@@ -27,6 +27,7 @@
 #include <lispb/schema/declarations/setting_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -82,13 +83,13 @@ class SettingsLowering : public CppIRBuilder {
         using Result = ErrorOr<std::vector<ModuleId>>;
 
         auto const& modules{ctx.declarations.settings_modules};
-        auto const& setting_schemas{ctx.declarations.settings};
         auto const& settings_store{ctx.declarations.module_settings_store};
         auto const settings{modules.settings[module]};
         auto const setting_list{ctx.declarations.items(modules.settings_list[module])};
 
         for (auto setting : setting_list) {
-            auto const type{ctx.resolve(setting_schemas.value_type[setting])};
+            auto const type{ctx.resolve(
+                ctx.declarations.child_occurrences.type[ctx.semantic.setting(setting).member])};
             auto const it{
                 std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
                     return type_spelling_id(entry.type);
@@ -113,7 +114,8 @@ class SettingsLowering : public CppIRBuilder {
             header_nodes.add(include(store_text(include_value), IncludeStyle::quoted), 1);
         }
 
-        auto const storage_module{modules.storage_module[module]};
+        auto const storage_module{ctx.declarations.module_settings(
+            ctx.output.module(ctx.semantic.type(modules.storage[module])))};
         auto const state_include{source_include(ctx, storage_module)};
         header_nodes.add(include(store_text(state_include), IncludeStyle::quoted), 1)
             .add(include_dependencies(), 2);
@@ -236,20 +238,22 @@ class SettingsLowering : public CppIRBuilder {
 
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
         auto const& decls{ctx.declarations};
-        auto const type{decls.settings.value_type[setting]};
+        auto const type{decls.child_occurrences.type[ctx.semantic.setting(setting).member]};
 
-        return title(ctx.text(decls.type_refs.unprefixed(type)));
+        return title(ctx.text(decls.type_refs.name[type]));
     }
 
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
 
-    auto read_setting(SettingSchemas const& settings, SettingId setting, Expr state) -> Expr {
+    auto read_setting(LoweringContext const& ctx, SettingId setting, Expr state) -> Expr {
+        auto const& settings{ctx.declarations.settings};
         auto const group{member_access(state, settings.category[setting])};
         auto const name{settings.name[setting]};
 
-        if (auto const storage{settings.packed_storage[setting]}) {
-            return member_call(member_access(group, *storage), name);
+        if (auto const storage{ctx.semantic.setting(setting).storage}; storage.value) {
+            return member_call(
+                member_access(group, ctx.declarations.child_occurrences.name[storage]), name);
         }
 
         return member_access(group, name);
@@ -257,7 +261,8 @@ class SettingsLowering : public CppIRBuilder {
 
     auto build_functions(LoweringContext& ctx, ModuleHandle const module) -> SettingsFunctions {
         auto const& decls{ctx.declarations};
-        auto const state_name{ctx.text(decls.settings_modules.state_name[module])};
+        auto const state_name{
+            ctx.text(decls.type_refs.name[decls.settings_modules.storage[module]])};
         auto const settings{decls.items(decls.settings_modules.settings_list[module])};
 
         auto const state{named("state")};
@@ -301,8 +306,8 @@ class SettingsLowering : public CppIRBuilder {
         std::vector<SwitchCaseId> visitor_cases;
 
         for (auto setting : settings) {
-            auto const field{read_setting(decls.settings, setting, state)};
-            auto const other_fields{read_setting(decls.settings, setting, named("other_states"))};
+            auto const field{read_setting(ctx, setting, state)};
+            auto const other_fields{read_setting(ctx, setting, named("other_states"))};
             auto const label{scope_member(named_type("GameSetting"),
                                           title(ctx.text(decls.settings.name[setting])))};
             visitor_cases.push_back(
@@ -335,11 +340,13 @@ class SettingsLowering : public CppIRBuilder {
             for (auto setting : entry.settings) {
                 auto const name{decls.settings.name[setting]};
                 auto const group{member_access(state, decls.settings.category[setting])};
-                auto const storage{decls.settings.packed_storage[setting]};
-                auto const write{storage ? expr_stmt(member_call(member_access(group, *storage),
-                                                                 "set_" + ctx.text(name),
-                                                                 {value}))
-                                         : assignment(member_access(group, name), value)};
+                auto const storage{ctx.semantic.setting(setting).storage};
+                auto const write{
+                    storage.value ? expr_stmt(member_call(
+                                        member_access(group, decls.child_occurrences.name[storage]),
+                                        "set_" + ctx.text(name),
+                                        {value}))
+                                  : assignment(member_access(group, name), value)};
                 cases.push_back(
                     switch_case(scope_member(named_type("GameSetting"), title(ctx.text(name))),
                                 block({write, return_stmt(literal(true))}),

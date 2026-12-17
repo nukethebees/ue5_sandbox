@@ -1,4 +1,5 @@
 #pragma once
+#include "cpp_export.h"
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
@@ -24,12 +25,12 @@ namespace lispb::cpp::detail {
 struct LoweringContext {
     CppIR& ir;
     Diagnostics& diagnostics;
-    Declarations& declarations;
+    Declarations const& declarations;
     TypeGraph const& semantic;
     ModuleHandle module;
+    CppExport output;
 
     auto resolve(TypeRefId reference) const -> CppTypeId;
-    auto for_declaration(DeclarationHandle declaration) const -> LoweringContext;
     auto nested_declaration(SoaMemberId member) const -> DeclarationHandle;
     auto text(StringId value) const -> std::string;
 

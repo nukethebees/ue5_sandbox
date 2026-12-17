@@ -20,6 +20,7 @@ target_sources(lispb
     src/bit_layout.cpp
     src/child_occurrences.cpp
     src/complete_dependencies.cpp
+    src/cpp_export.cpp
     src/cpp_string.cpp
     src/declaration_schema.cpp
     src/declarations.cpp
@@ -44,6 +45,7 @@ target_sources(lispb
     src/output_groups.cpp
     src/packed_integer_value.cpp
     src/packed_named_code_schemas.cpp
+    src/packed_projection.cpp
     src/packed_value_lowering.cpp
     src/parameter_schemas.cpp
     src/record_fields.cpp

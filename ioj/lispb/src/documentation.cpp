@@ -34,7 +34,7 @@ auto documentation_roots(Diagnostics& diagnostics,
     using Result = ErrorOr<std::vector<TypeId>>;
 
     auto& store{graph.declarations()};
-    auto& strings{graph.strings()};
+    auto& strings{diagnostics.strings()};
     std::vector<TypeId> records;
 
     for (auto const root : roots) {
@@ -58,9 +58,9 @@ auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-auto scheme_reference(TypeGraph const& graph, std::vector<TypeId> records) -> std::string {
+auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vector<TypeId> records)
+    -> std::string {
     auto& store{graph.declarations()};
-    auto& strings{graph.strings()};
     auto const& fields{store.child_occurrences};
     std::string result{"# Scheme settings reference\n"};
 
@@ -80,8 +80,7 @@ auto scheme_reference(TypeGraph const& graph, std::vector<TypeId> records) -> st
 
             auto const& key{path.key};
 
-            auto const occurrence{graph.resolved(path.module, fields.type[member])};
-            auto const member_type{graph.occurrences().type[occurrence]};
+            auto const member_type{graph.type(fields.type[member])};
 
             result += store.records.s7_projection[record]->positional ? "| `" : "| `:";
             result += key + "` | `";
@@ -176,7 +175,8 @@ auto generate_documentation(Diagnostics& diagnostics,
 
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
-            compilation.add_text(std::move(path), scheme_reference(graph, std::move(records)));
+            compilation.add_text(std::move(path),
+                                 scheme_reference(project.strings(), graph, std::move(records)));
         }
 
         return {};
