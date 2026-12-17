@@ -476,7 +476,6 @@ auto CppRenderer::append_name(Diagnostics& diagnostics,
             return {};
         }
     }
-    return {};
 }
 
 /* **************************************** */
@@ -1508,8 +1507,7 @@ auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
         return {};
     };
 
-    if (auto error{append_braced_list(
-            diagnostics, output, values, ctx, followed_by_semicolon, append_element)};
+    if (auto error{append_braced_list(output, values, ctx, followed_by_semicolon, append_element)};
         error.value) {
         return error;
     }
@@ -1542,15 +1540,14 @@ auto CppRenderer::append_wrapped_initializer(Diagnostics& diagnostics,
         return {};
     };
     if (auto error{append_braced_list(
-            diagnostics, output, std::span{&value, 1}, ctx, followed_by_semicolon, append_single)};
+            output, std::span{&value, 1}, ctx, followed_by_semicolon, append_single)};
         error.value) {
         return error;
     }
 
     return {};
 }
-auto CppRenderer::append_braced_list(Diagnostics& diagnostics,
-                                     std::string& output,
+auto CppRenderer::append_braced_list(std::string& output,
                                      std::span<Syntax const> const values,
                                      RenderContext const& ctx,
                                      bool const followed_by_semicolon,
@@ -1668,7 +1665,7 @@ auto CppRenderer::append_expr(Diagnostics& diagnostics,
         case ExprKind::u8_literal:
         case ExprKind::u16_literal:
         case ExprKind::u32_literal:
-        case ExprKind::u64_literal:
+        case ExprKind::u64_literal: {
             auto append_integer_constant_result{
                 append_integer_constant(diagnostics,
                                         output,
@@ -1681,6 +1678,7 @@ auto CppRenderer::append_expr(Diagnostics& diagnostics,
             }
 
             break;
+        }
         case ExprKind::f32_literal:
             expr_detail::append_floating_literal(output, ir_.numeric_literal_exprs_.f32[index]);
             break;
@@ -2420,7 +2418,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             write(std::format("/* {} */",
                               std::string{ir_.strings.view(ir_.block_comment_nodes_.text[i])}));
             break;
-        case NodeKind::block:
+        case NodeKind::block: {
             write("{");
             output += '\n';
             auto block_environment_result{
@@ -2437,6 +2435,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
 
             close("}");
             break;
+        }
         case NodeKind::if_stmt: {
             auto branch{i};
             indent();
@@ -2572,7 +2571,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             }
             output += ';';
             break;
-        case NodeKind::assignment_stmt:
+        case NodeKind::assignment_stmt: {
             indent();
             if (auto error{expr(ir_.assignment_stmt_nodes_.target[i])}; error.value) {
                 return error;
@@ -2595,6 +2594,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
 
             output += ';';
             break;
+        }
         case NodeKind::variable_declaration_stmt: {
             auto const& variables{ir_.variable_declaration_stmt_nodes_};
             if (auto error{template_prefix(variables.template_declaration[i])}; error.value) {

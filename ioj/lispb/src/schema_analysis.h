@@ -254,7 +254,6 @@ class SchemaAnalyzer {
                          Declarations& declarations,
                          lispb::FormId form) -> ErrorOr<SettingControlId>;
     auto resolve_settings_storage(Diagnostics& diagnostics,
-                                  Sources const& sources,
                                   Tokens const& tokens,
                                   Forms const& forms,
                                   Declarations const& declarations,

@@ -1836,7 +1836,6 @@ auto SchemaAnalyzer::analyze_control(Diagnostics& diagnostics,
 }
 
 auto SchemaAnalyzer::resolve_settings_storage(Diagnostics& diagnostics,
-                                              Sources const& sources,
                                               Tokens const& tokens,
                                               Forms const& forms,
                                               Declarations const& declarations,
@@ -1944,7 +1943,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
 
     auto const group_type{declarations.type_refs.unprefixed(children.type[*group])};
     auto category_record_result{resolve_settings_storage(
-        diagnostics, sources, tokens, forms, declarations, form, group_type, scope)};
+        diagnostics, tokens, forms, declarations, form, group_type, scope)};
     if (!category_record_result) {
         return ioj::err<Result>(category_record_result.error());
     }
@@ -1967,7 +1966,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
         if (children.member_visibility[field] == MemberVisibility::inline_members) {
             auto const type{declarations.type_refs.unprefixed(children.type[field])};
             auto nested_result{resolve_settings_storage(
-                diagnostics, sources, tokens, forms, declarations, form, type, scope)};
+                diagnostics, tokens, forms, declarations, form, type, scope)};
             if (!nested_result) {
                 return ioj::err<Result>(nested_result.error());
             }
@@ -2998,7 +2997,6 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         }
         auto resolve_settings_storage_result{
             resolve_settings_storage(diagnostics,
-                                     sources,
                                      tokens,
                                      forms,
                                      declarations,

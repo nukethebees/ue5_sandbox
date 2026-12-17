@@ -17,7 +17,6 @@
 namespace lispb {
 namespace {
 auto macro_definition(Diagnostics& diagnostics,
-                      Sources const& sources,
                       Tokens const& tokens,
                       Forms const& forms,
                       FormId form) -> ErrorOr<MacroDefinition> {
@@ -126,7 +125,7 @@ class Expander {
                     values.push_back((*bind_result));
                 } else {
                     auto macro_definition_result{
-                        macro_definition(diagnostics, sources, tokens, forms, form)};
+                        macro_definition(diagnostics, tokens, forms, form)};
                     if (!macro_definition_result) {
                         return ioj::err<Result>(macro_definition_result.error());
                     }

@@ -166,6 +166,7 @@ class Diagnostics {
     diagnostic_detail::DiagnosticStream<char> characters_;
 };
 class DiagnosticReader {
+    friend class Diagnostics;
   public:
     explicit DiagnosticReader(Diagnostics const& diagnostics)
         : diagnostics_{diagnostics} {}

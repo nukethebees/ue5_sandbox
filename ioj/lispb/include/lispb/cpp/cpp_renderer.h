@@ -140,8 +140,7 @@ class CppRenderer {
                                     TypeDestination destination,
                                     RenderContext const& ctx,
                                     bool followed_by_semicolon) -> DiagnosticId;
-    auto append_braced_list(Diagnostics& diagnostics,
-                            std::string& output,
+    auto append_braced_list(std::string& output,
                             std::span<Syntax const> values,
                             RenderContext const& ctx,
                             bool followed_by_semicolon,
