@@ -1316,7 +1316,6 @@ class Validator {
                              lispb::DeclarationHandle schema,
                              lispb::ModuleHandle current_module,
                              std::string const& prefix) -> void {
-                std::set<std::string> accessors;
                 for (auto const member : declarations_.items(soas.members[schema])) {
                     auto const flattened{
                         prefix.empty() ? text(members.name[member])
@@ -1329,12 +1328,6 @@ class Validator {
                     }
                     auto const child{
                         graph_.nested_table(graph_.resolved(current_module, members.type[member]))};
-                    auto const accessor{child.value ? "view_" + text(members.name[member])
-                                                    : text(members.name[member])};
-                    if (!accessors.insert(accessor).second) {
-                        throw std::invalid_argument{
-                            std::format("Duplicate compact view accessor: {}", accessor)};
-                    }
                     if (text(members.name[member]) == "validate" ||
                         text(members.name[member]) == "capacity_blocks") {
                         throw std::invalid_argument{

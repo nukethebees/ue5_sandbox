@@ -12,8 +12,8 @@ struct LineTraceBatch {
         : starts{starts}
         , ends{ends} {}
     LineTraceBatch(LineTraces::CompactConstView traces)
-        : starts{traces.view_starts().resolve()}
-        , ends{traces.view_ends().resolve()} {}
+        : starts{traces.starts().resolve()}
+        , ends{traces.ends().resolve()} {}
 
     auto num() const noexcept -> std::uint32_t { return starts.num(); }
     void validate() const { assert(starts.num() == ends.num()); }

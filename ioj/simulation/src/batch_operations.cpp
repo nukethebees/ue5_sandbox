@@ -21,7 +21,7 @@ void gather_run(EntityTables const& tables,
                 std::span<std::uint8_t> found) {
     auto const positions{tables.locations(run.type)};
     auto const velocities{is_moving(run.type) && !speeds.is_empty()
-                              ? tables.motion(run.type).view_velocities()
+                              ? tables.motion(run.type).velocities()
                               : vectors3f::ConstView{}};
     auto const rows{tables.rows(run.type)};
     auto const end{static_cast<std::uint32_t>(run.ids.size())};

@@ -29,7 +29,6 @@
 #include <cstddef>
 #include <format>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -45,44 +44,6 @@ class SoaApiLowering : public CppIRBuilder {
     /* **************************************** */
     // Lowering
     /* **************************************** */
-    auto logical_column_access(LoweringContext& ctx,
-                               DeclarationHandle schema,
-                               std::span<std::string const> const path,
-                               Expr receiver = {},
-                               bool pointer = false) -> Expr {
-        if (path.empty()) {
-            throw std::invalid_argument{"SOA column reference cannot be empty"};
-        }
-        auto const& soas{ctx.declarations.soas};
-        auto const& columns{ctx.declarations.soa_members};
-        auto current{schema};
-        for (std::size_t index{}; index < path.size(); ++index) {
-            auto const members{ctx.declarations.items(soas.members[current])};
-            auto const found{std::ranges::find(members, path[index], [&](auto id) {
-                return ctx.declarations.strings().view(columns.name[id]);
-            })};
-            if (found == members.end()) {
-                throw std::invalid_argument{std::format(
-                    "SOA '{}' has no column '{}'", ctx.text(soas.name[current]), path[index])};
-            }
-            auto const member{*found};
-            auto const nested{ctx.for_declaration(current).nested_declaration(member)};
-            auto const name{(nested.value ? "view_" : "") + path[index]};
-            auto const accessor{!receiver ? named(name)
-                                : pointer ? pointer_member_access(receiver, name)
-                                          : member_access(receiver, name)};
-            receiver = call(accessor);
-            pointer = false;
-            if (index + 1 < path.size()) {
-                if (!nested.value) {
-                    throw std::invalid_argument{
-                        std::format("SOA column path requires a nested column: {}", path[index])};
-                }
-                current = nested;
-            }
-        }
-        return receiver;
-    }
     auto soa_row_operations(LoweringContext& ctx,
                             DeclarationHandle schema,
                             SoaReceiver receiver,
@@ -200,10 +161,7 @@ class SoaApiLowering : public CppIRBuilder {
                 .new_lines(1);
             std::vector<Syntax> args;
             for (auto member : ctx.declarations.items(soas.members[schema])) {
-                auto name{ctx.text(members.name[member])};
-                if (ctx.nested_declaration(member).value) {
-                    name = "view_" + name;
-                }
+                auto const name{ctx.text(members.name[member])};
                 args.push_back(subscript(member_call(named("columns"), name), named("index")));
             }
             auto const constructor{soas.equivalent_constructor[schema]};
@@ -304,9 +262,12 @@ class SoaApiLowering : public CppIRBuilder {
                 std::span<std::string const> const path) {
                 result.push_back(authored_fragment(body.substr(copied, begin - copied)));
                 auto const owner{receiver == SoaReceiver::owner};
-                auto const visibility{logical_column_access(
-                    ctx, schema, path, owner ? call(this->name("view")) : named("this"), !owner)};
-                result.push_back(visibility);
+                auto column{owner ? call(this->name("view")) : named("this")};
+                for (std::size_t index{}; index < path.size(); ++index) {
+                    column = call(!owner && index == 0 ? pointer_member_access(column, path[index])
+                                                       : member_access(column, path[index]));
+                }
+                result.push_back(column);
                 copied = end;
             });
         result.push_back(authored_fragment(body.substr(copied)));

@@ -153,8 +153,8 @@ void EntityTables::remove(std::span<EntityId const> victims) {
 }
 void EntityTables::update_orientations() {
     auto const rows{turning_orientations_.view(EntityType::Fighter)};
-    auto const current{rows.view_current()};
-    auto const desired{rows.view_desired()};
+    auto const current{rows.current()};
+    auto const desired{rows.desired()};
     auto const fractions{rows.fractions()};
     parallel_for(rows.num(), [=](std::uint32_t first, std::uint32_t end) {
         for (auto i{first}; i < end; ++i) {
@@ -194,8 +194,8 @@ void EntityTables::integrate_motion(float dt) {
             continue;
         }
 
-        auto const positions{rows.view_locations()};
-        auto const velocities{rows.view_velocities()};
+        auto const positions{rows.locations()};
+        auto const velocities{rows.velocities()};
         auto const position_xs{positions.xs()};
         auto const position_ys{positions.ys()};
         auto const position_zs{positions.zs()};

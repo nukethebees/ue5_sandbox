@@ -262,7 +262,7 @@ class SoaLowering : public CppIRBuilder {
                 if (auto const child{ctx.for_declaration(current).nested_declaration(member)};
                     child.value) {
                     auto const group{std::format("{}{}_view", prefix, name)};
-                    body.add(variable("auto const&", group, member_call(receiver, "view_" + name)));
+                    body.add(variable("auto const&", group, member_call(receiver, name)));
                     self(self, child, std::format("{}{}_", prefix, name), named(group));
                 } else {
                     if (!arguments.empty()) {
@@ -299,14 +299,11 @@ class SoaLowering : public CppIRBuilder {
         auto children{node_list()};
         std::size_t index{};
         for (auto member : ctx.declarations.items(ctx.declarations.soas.members[schema])) {
-            auto const name{
-                (ctx.for_declaration(schema).nested_declaration(member).value ? "view_" : "") +
-                ctx.text(members.name[member])};
             auto const access{template_call(scope_name(named_type("Columns"), "column"),
                                             {literal(std_types().size_t, std::to_string(index))},
                                             {named("self")})};
             FunctionDefinition const accessor{
-                .name = this->name(name),
+                .name = this->name(members.name[member]),
                 .return_type = intern_type("auto"),
                 .parameters = {parameter(
                     decorate_type(named_type("ColumnReceiver"), "this ", " auto&&"), "self")},

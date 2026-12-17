@@ -95,9 +95,9 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
     constexpr float fixed_spawn_offset{10.f};
     instances_.add_uninitialised(n_to_add);
     auto const output{instances_.view().right(n_to_add)};
-    auto const output_locations{output.view_locations().resolve()};
-    auto const output_rotations{output.view_rotations().resolve()};
-    auto const output_velocities{output.view_velocities().resolve()};
+    auto const output_locations{output.locations().resolve()};
+    auto const output_rotations{output.rotations().resolve()};
+    auto const output_velocities{output.velocities().resolve()};
     auto const output_sources{output.sources()};
     auto const output_damages{output.damages()};
     auto const output_instigator_ids{output.instigator_ids()};
@@ -107,9 +107,9 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 
     auto const requests_speeds{requests.speeds()};
     auto const requests_max_distances{requests.max_distances()};
-    auto const requests_rotations{requests.view_rotations().resolve()};
-    auto const requests_locations{requests.view_locations().resolve()};
-    auto const requests_base_velocities{requests.view_base_velocities().resolve()};
+    auto const requests_rotations{requests.rotations().resolve()};
+    auto const requests_locations{requests.locations().resolve()};
+    auto const requests_base_velocities{requests.base_velocities().resolve()};
     auto const requests_sources{requests.sources()};
     auto const requests_damages{requests.damages()};
     auto const requests_instigator_ids{requests.instigator_ids()};
@@ -177,8 +177,8 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const trace_ends{end_storage.view().resolve()};
     auto const trace_results{hit_storage.view()};
     auto const instances{instances_.const_view()};
-    auto const locations{instances.view_locations().const_view().resolve()};
-    auto const velocities{instances.view_velocities().const_view().resolve()};
+    auto const locations{instances.locations().const_view().resolve()};
+    auto const velocities{instances.velocities().const_view().resolve()};
     auto const lifetimes{instances.lifetimes_remaining()};
     auto const instigator_ids{instances.instigator_ids()};
 
@@ -210,7 +210,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const trace_hits{hit_storage.const_view()};
     auto const hit_flags{trace_hits.hits()};
     auto const hit_entities{trace_hits.entities()};
-    auto const hit_locations{trace_hits.view_locations().resolve()};
+    auto const hit_locations{trace_hits.locations().resolve()};
     auto const hit_count{static_cast<std::uint32_t>(
         std::ranges::count_if(hit_flags, [](auto const hit) { return hit.value() != 0; }))};
     if (hit_count > inputs.damage_queue.remaining_capacity()) {
@@ -225,7 +225,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 
     auto const writable{instances_.view()};
     auto const remaining{writable.lifetimes_remaining()};
-    auto const output_locations{writable.view_locations().resolve()};
+    auto const output_locations{writable.locations().resolve()};
 
     constexpr float safe_normal_tolerance{1.e-8f};
     for (std::uint32_t laser_index{}; laser_index < n; ++laser_index) {

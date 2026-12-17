@@ -76,7 +76,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
     entities_.add_defaulted(n_to_add);
     auto const entities{entities_.view()};
     auto const spawn_count{static_cast<std::size_t>(n_to_add)};
-    auto const entities_fire_point_locations{entities.view_fire_point_locations().resolve()};
+    auto const entities_fire_point_locations{entities.fire_point_locations().resolve()};
     auto const entities_laser_damages{entities.laser_damages()};
     auto const entities_target_refresh_countdowns_periods{
         entities.target_refresh_countdowns_periods()};
@@ -84,10 +84,10 @@ auto Sim::register_turrets(LevelTurretSpawnEvents::CompactConstView const reques
         entities.target_refresh_countdowns_remaining_ticks()};
     auto const entities_entity_ids{entities.entity_ids()};
 
-    auto const spawn_data_locations{spawn_data.view_locations().resolve()};
+    auto const spawn_data_locations{spawn_data.locations().resolve()};
     auto const spawn_data_teams{spawn_data.teams()};
     auto const spawn_data_laser_damages{spawn_data.laser_damages()};
-    auto const spawn_data_rotations{spawn_data.view_rotations().resolve()};
+    auto const spawn_data_rotations{spawn_data.rotations().resolve()};
     auto const spawn_data_healths{spawn_data.healths()};
 
     for (std::uint32_t local_index{}; local_index < n_to_add; ++local_index) {
@@ -189,8 +189,8 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     gather_motion(inputs.tables,
                   inputs.player,
                   query.prepare(target_ids),
-                  entities.view_target_locations().resolve(),
-                  entities.view_target_velocities().resolve(),
+                  entities.target_locations().resolve(),
+                  entities.target_velocities().resolve(),
                   targets);
     for (std::uint32_t row{}; row < count; ++row) {
         if (!targets[row]) {
@@ -278,7 +278,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     auto const rows{inputs.tables.rows()};
     auto const teams{inputs.tables.teams()};
     auto const ids{entities.entity_ids()};
-    auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
+    auto const fire_point_locations{entities.fire_point_locations().resolve()};
     auto const integral_biases{entities.integral_biases()};
 
     for (std::uint32_t i{begin}; i < end; ++i) {
@@ -377,8 +377,8 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     auto const spatial_rows{inputs.tables.rows(EntityType::Turret)};
     auto const teams{inputs.tables.teams()};
     auto const ids{entities.entity_ids()};
-    auto const target_locations{entities.view_target_locations().resolve()};
-    auto const fire_point_locations{entities.view_fire_point_locations().resolve()};
+    auto const target_locations{entities.target_locations().resolve()};
+    auto const fire_point_locations{entities.fire_point_locations().resolve()};
 
     for (std::uint32_t index{}; index < count; ++index) {
         auto const element{static_cast<std::size_t>(index)};
@@ -422,16 +422,16 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
     }
 
     auto const new_lasers{inputs.laser_simulation.append_spawn_requests(accepted_count)};
-    auto const laser_locations{new_lasers.view_locations().resolve()};
-    auto const laser_rotations{new_lasers.view_rotations().resolve()};
-    auto const laser_velocities{new_lasers.view_base_velocities().resolve()};
+    auto const laser_locations{new_lasers.locations().resolve()};
+    auto const laser_rotations{new_lasers.rotations().resolve()};
+    auto const laser_velocities{new_lasers.base_velocities().resolve()};
     auto const damages{new_lasers.damages()};
     auto const laser_ids{new_lasers.instigator_ids()};
     auto const laser_sources{new_lasers.sources()};
     std::ranges::fill(new_lasers.speeds(), config_.laser.projectile_speed);
     std::ranges::fill(new_lasers.max_distances(), config_.laser.max_distance);
 
-    auto const target_velocities{entities.view_target_velocities().resolve()};
+    auto const target_velocities{entities.target_velocities().resolve()};
     auto const laser_damages{entities.laser_damages()};
 
     for (std::uint32_t candidate{}; candidate < accepted_count; ++candidate) {

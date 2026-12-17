@@ -97,8 +97,8 @@ auto Sim::register_ships(LevelCapitalSpawnEvents::CompactConstView const request
         context.tables.orientations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
     auto const stationary{
         context.tables.locations(EntityType::CapitalShip).slice(first_new_index, n_to_add)};
-    auto const locations{spawn_data.view_locations().resolve()};
-    auto const rotations{spawn_data.view_rotations().resolve()};
+    auto const locations{spawn_data.locations().resolve()};
+    auto const rotations{spawn_data.rotations().resolve()};
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         healths[i] = spawn_healths[i];
         stationary.set(i, locations[i]);

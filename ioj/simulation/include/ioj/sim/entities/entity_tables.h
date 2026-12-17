@@ -42,17 +42,17 @@ struct EntityTables {
     auto turning(this auto& self) { return self.turning_orientations_.view(EntityType::Fighter); }
     auto locations(this auto& self, EntityType type) {
         if (is_moving(type)) {
-            return self.motion(type).view_locations();
+            return self.motion(type).locations();
         }
         assert(is_stationary(type));
-        return self.stationary_locations_.view(type).view_locations();
+        return self.stationary_locations_.view(type).locations();
     }
     auto orientations(this auto& self, EntityType type) {
         if (is_turning(type)) {
-            return self.turning().view_current();
+            return self.turning().current();
         }
         assert(is_fixed_orientation(type));
-        return self.fixed_orientations_.view(type).view_orientations();
+        return self.fixed_orientations_.view(type).orientations();
     }
     // Dense row to lifetime ID, per kind.
     auto ids(EntityType type) const -> std::span<EntityId const> {

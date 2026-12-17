@@ -92,8 +92,8 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                     Quaternion4f{data.player->transform.rotation});
     }
     auto const fighters{data.level_events.fighter_spawns().const_view()};
-    auto const fighter_locations{fighters.view_locations().resolve()};
-    auto const fighter_directions{fighters.view_directions().resolve()};
+    auto const fighter_locations{fighters.locations().resolve()};
+    auto const fighter_directions{fighters.directions().resolve()};
     auto const fighter_count{fighters.num()};
     for (std::uint32_t row{}; row < fighter_count; ++row) {
         check_spawn(EntityType::Fighter,
@@ -104,15 +104,15 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     auto const capital_count{capitals.num()};
     for (std::uint32_t row{}; row < capital_count; ++row) {
         check_spawn(EntityType::CapitalShip,
-                    vector_at(capitals.view_locations(), row),
-                    capitals.view_rotations().resolve()[row]);
+                    vector_at(capitals.locations(), row),
+                    capitals.rotations().resolve()[row]);
     }
     auto const turrets{data.level_events.turret_spawns().const_view()};
     auto const turret_count{turrets.num()};
     for (std::uint32_t row{}; row < turret_count; ++row) {
         check_spawn(EntityType::Turret,
-                    vector_at(turrets.view_locations(), row),
-                    turrets.view_rotations().resolve()[row]);
+                    vector_at(turrets.locations(), row),
+                    turrets.rotations().resolve()[row]);
     }
     if (!errors.empty()) {
         return ioj::err<LevelSimulationValidationResult>(std::move(errors));

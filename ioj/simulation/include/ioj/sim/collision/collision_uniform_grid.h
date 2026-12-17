@@ -102,8 +102,8 @@ struct CollisionUniformGrid {
         auto const first{component_max(lower, CellCoord{})};
         auto const last{component_min(upper, max_grid_coord())};
         auto const bounds{entity_storage_.aabbs.const_view()};
-        auto const mins{bounds.view_min_points().resolve()};
-        auto const maxs{bounds.view_max_points().resolve()};
+        auto const mins{bounds.min_points().resolve()};
+        auto const maxs{bounds.max_points().resolve()};
         auto const dimensions{spec_.ref().dimensions};
         auto const stride{dimensions.x()};
         auto const plane{stride * dimensions.y()};

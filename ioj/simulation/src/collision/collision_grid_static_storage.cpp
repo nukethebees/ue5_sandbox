@@ -43,8 +43,8 @@ auto CollisionGridStaticStorage::rebuild(ValidCollisionGridSpec const grid,
     auto const aabbs{aabbs_.const_view()};
     assert(aabbs.num() <= invalid_aabb_index);
     auto const aabb_count{static_cast<StaticGeometryIndex::value_type>(aabbs.num())};
-    auto const min_points{aabbs.view_min_points().resolve()};
-    auto const max_points{aabbs.view_max_points().resolve()};
+    auto const min_points{aabbs.min_points().resolve()};
+    auto const max_points{aabbs.max_points().resolve()};
 
     // Count AABB/cell membership and validate covered bounds.
     for (StaticGeometryIndex::value_type aabb_index{}; aabb_index < aabb_count; ++aabb_index) {

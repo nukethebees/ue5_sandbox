@@ -38,15 +38,15 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     tables.append(EntityType::Missile, ids.front().index(), count);
     local_rows_.append(ids, first);
     auto const requests{launches_.const_view()};
-    auto const origins{requests.view_origins().resolve()};
-    auto const headings{requests.view_directions().resolve()};
+    auto const origins{requests.origins().resolve()};
+    auto const headings{requests.directions().resolve()};
     auto const sources{requests.instigator_ids()};
     auto const orientations{tables.orientations(EntityType::Missile).slice(first, count)};
     auto const instigators{rows.instigator_ids()};
     auto const ticks{rows.remaining_ticks()};
     auto const motion_rows{tables.motion(EntityType::Missile).right(count)};
-    auto const locations{motion_rows.view_locations()};
-    auto const speeds{motion_rows.view_velocities()};
+    auto const locations{motion_rows.locations()};
+    auto const speeds{motion_rows.velocities()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const velocity{headings[i] * speed_.get()};
         locations.set(i, origins[i]);

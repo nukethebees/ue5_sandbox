@@ -65,8 +65,8 @@ void trace_impl(ioj::sim::collision::CollisionUniformGrid const& uniform_grid,
         if constexpr (Mode == QueryMode::TargetLineOfSight) {
             traces.set_num(count);
             auto const trace_columns{traces.view()};
-            auto const starts{trace_columns.view_starts().resolve()};
-            auto const ends{trace_columns.view_ends().resolve()};
+            auto const starts{trace_columns.starts().resolve()};
+            auto const ends{trace_columns.ends().resolve()};
             for (std::uint32_t i{}; i < count; ++i) {
                 ioj::set_vector(starts, i, request.scalar_start);
                 ioj::set_vector(ends, i, request.end_locations[i]);

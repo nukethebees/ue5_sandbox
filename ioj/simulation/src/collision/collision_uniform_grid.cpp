@@ -133,8 +133,8 @@ auto CollisionUniformGrid::gather_bounds(EntityTables const& tables,
                                          std::span<WorldAABB> bounds) const -> std::uint32_t {
     auto const built{entity_world_bounds()};
     auto const built_ids{built.entity_ids()};
-    auto const mins{built.view_min_points().resolve()};
-    auto const maxs{built.view_max_points().resolve()};
+    auto const mins{built.min_points().resolve()};
+    auto const maxs{built.max_points().resolve()};
     auto const entity_rows{tables.rows()};
     std::uint32_t count{};
     for (auto const& run : batch.populated()) {
@@ -250,12 +250,12 @@ void CollisionUniformGrid::finish_entity_grid() {
         auto const entity_count{rebuild_entity_data.num()};
 
         auto const output{storage.aabbs.view()};
-        auto const min_points{rebuild_entity_data.view_min_points().resolve()};
-        auto const max_points{rebuild_entity_data.view_max_points().resolve()};
-        auto const min_cells{rebuild_entity_data.view_min_cells().resolve()};
-        auto const max_cells{rebuild_entity_data.view_max_cells().resolve()};
-        auto const output_min_points{output.view_min_points().resolve()};
-        auto const output_max_points{output.view_max_points().resolve()};
+        auto const min_points{rebuild_entity_data.min_points().resolve()};
+        auto const max_points{rebuild_entity_data.max_points().resolve()};
+        auto const min_cells{rebuild_entity_data.min_cells().resolve()};
+        auto const max_cells{rebuild_entity_data.max_cells().resolve()};
+        auto const output_min_points{output.min_points().resolve()};
+        auto const output_max_points{output.max_points().resolve()};
         auto const entity_ids{rebuild_entity_data.entity_ids()};
 
         for (std::uint32_t entity_index{}; entity_index < entity_count; ++entity_index) {
@@ -333,10 +333,10 @@ auto CollisionUniformGrid::overlaps_impl(
         }};
     auto const static_aabbs{static_storage_.aabbs().const_view()};
     auto const entity_aabbs{entity_storage_.aabbs.const_view()};
-    auto const static_min_points{static_aabbs.view_min_points().resolve()};
-    auto const static_max_points{static_aabbs.view_max_points().resolve()};
-    auto const entity_min_points{entity_aabbs.view_min_points().resolve()};
-    auto const entity_max_points{entity_aabbs.view_max_points().resolve()};
+    auto const static_min_points{static_aabbs.min_points().resolve()};
+    auto const static_max_points{static_aabbs.max_points().resolve()};
+    auto const entity_min_points{entity_aabbs.min_points().resolve()};
+    auto const entity_max_points{entity_aabbs.max_points().resolve()};
 
     auto const dimensions{spec_.ref().dimensions};
     auto const row_stride{dimensions.x()};
@@ -489,17 +489,17 @@ void CollisionUniformGrid::trace_aabbs_impl(LineTraceBatch const traces,
     auto const max_cell_coord{max_grid_coord()};
     auto const static_aabbs{static_storage_.aabbs().const_view()};
     auto const entity_aabbs{entity_storage_.aabbs.const_view()};
-    auto const static_min_points{static_aabbs.view_min_points().resolve()};
-    auto const static_max_points{static_aabbs.view_max_points().resolve()};
-    auto const entity_min_points{entity_aabbs.view_min_points().resolve()};
-    auto const entity_max_points{entity_aabbs.view_max_points().resolve()};
+    auto const static_min_points{static_aabbs.min_points().resolve()};
+    auto const static_max_points{static_aabbs.max_points().resolve()};
+    auto const entity_min_points{entity_aabbs.min_points().resolve()};
+    auto const entity_max_points{entity_aabbs.max_points().resolve()};
 
     CellCoord cell_padding{};
     if constexpr (Kind == TraceKind::Sweep) {
         cell_padding = CellCoord{ceil(moving_half_extent / spec.cell_dimensions)};
     }
 
-    auto const hit_locations{hits.view_locations().resolve()};
+    auto const hit_locations{hits.locations().resolve()};
     auto const hit_flags{hits.hits()};
     auto const hit_entities{hits.entities()};
     auto const hit_static_indices{hits.static_geometry_indices()};

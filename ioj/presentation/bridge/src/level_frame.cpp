@@ -21,7 +21,7 @@ auto rotations(auto const& view) -> presentation::quaternion4fs::ConstView {
 }
 
 auto bounds_view(auto const& view) -> presentation::world_aabbs::ConstView {
-    return {vectors(view.view_min_points()), vectors(view.view_max_points())};
+    return {vectors(view.min_points()), vectors(view.max_points())};
 }
 
 auto instance_changes(sim::EntityFrameChanges const& events) -> presentation::InstanceChanges {
@@ -32,17 +32,16 @@ auto instance_changes(sim::EntityFrameChanges const& events) -> presentation::In
 auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::FrameEvents {
     auto const deaths{events.deaths.const_view().resolve()};
     auto const impacts{events.laser_impacts.const_view().resolve()};
-    return {events.base_tick,
-            events.ticks,
-            events.player,
-            deaths.victims(),
-            deaths.locations(),
-            {vectors(impacts.view_locations()),
-             vectors(impacts.view_emission_directions()),
-             impacts.sources()},
-            instance_changes(events.capital_changes),
-            instance_changes(events.turret_changes),
-            events.explosions};
+    return {
+        events.base_tick,
+        events.ticks,
+        events.player,
+        deaths.victims(),
+        deaths.locations(),
+        {vectors(impacts.locations()), vectors(impacts.emission_directions()), impacts.sources()},
+        instance_changes(events.capital_changes),
+        instance_changes(events.turret_changes),
+        events.explosions};
 }
 
 auto player_frame(sim::player::Sim const& player, sim::EntityTables const& tables, Team team)
@@ -136,7 +135,7 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
                     {Fighter,
                      tables.ids(Fighter),
                      vectors(tables.locations(Fighter)),
-                     vectors(tables.motion(Fighter).view_velocities()),
+                     vectors(tables.motion(Fighter).velocities()),
                      storage.fighters.const_view().healths(),
                      storage.fighters.const_view().teams()},
                     {Turret,
@@ -148,8 +147,8 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .capital_rotations = rotations(tables.orientations(CapitalShip)),
         .fighter_aim = vectors(storage.fighter_aim.const_view()),
         .turret_rotations = rotations(tables.orientations(Turret)),
-        .lasers = {vectors(lasers.view_locations()),
-                   rotations(lasers.view_rotations()),
+        .lasers = {vectors(lasers.locations()),
+                   rotations(lasers.rotations()),
                    lasers.sources(),
                    lasers.initial_lifetimes(),
                    lasers.spawn_times()},
