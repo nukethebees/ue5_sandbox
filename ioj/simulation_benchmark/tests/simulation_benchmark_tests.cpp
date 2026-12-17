@@ -63,35 +63,16 @@ TEST_F(SimulationBenchmarkCommandLine, ParsesRequiredOptions) {
 TEST_F(SimulationBenchmarkCommandLine, ParsesFighterStressOptions) {
     auto const result{parse({"--seconds",
                              "10",
-                             "--fighter-stress-cap",
-                             "4000",
+                             "--fighter-stress",
                              "--warmup-seconds",
                              "5",
                              "--saturation-timeout-seconds",
                              "30"})};
 
     ASSERT_TRUE(result.options.has_value()) << result.standard_error;
-    ASSERT_TRUE(result.options->fighter_stress_cap.has_value());
-    EXPECT_EQ(*result.options->fighter_stress_cap, 4000);
+    EXPECT_EQ(result.options->mode, BenchmarkMode::FighterStress);
     EXPECT_DOUBLE_EQ(result.options->warmup_seconds, 5.0);
     EXPECT_DOUBLE_EQ(result.options->saturation_timeout_seconds, 30.0);
-}
-
-TEST_F(SimulationBenchmarkCommandLine, ParsesOrderedCommaSeparatedFighterStressCaps) {
-    auto const result{parse({"--seconds",
-                             "10",
-                             "--fighter-stress-caps",
-                             "4000,2000",
-                             "--warmup-seconds",
-                             "5",
-                             "--saturation-timeout-seconds",
-                             "30"})};
-
-    ASSERT_TRUE(result.options.has_value()) << result.standard_error;
-    EXPECT_FALSE(result.options->fighter_stress_cap.has_value());
-    ASSERT_EQ(result.options->fighter_stress_caps.size(), 2u);
-    EXPECT_EQ(result.options->fighter_stress_caps[0], 4000);
-    EXPECT_EQ(result.options->fighter_stress_caps[1], 2000);
 }
 
 TEST(SimulationBenchmarkCommandLineWithoutLevel, RejectsMissingLevel) {
@@ -127,18 +108,20 @@ INSTANTIATE_TEST_SUITE_P(
     Options,
     InvalidSimulationBenchmarkCommandLine,
     testing::Values(
-        InvalidArguments{"DuplicateStressCaps",
-                         {"--seconds", "1", "--fighter-stress-caps", "12", "12"}},
-        InvalidArguments{"ZeroStressCap", {"--seconds", "1", "--fighter-stress-caps", "0"}},
-        InvalidArguments{"OverflowStressCap",
-                         {"--seconds", "1", "--fighter-stress-caps", "2147483648"}},
-        InvalidArguments{"FractionalStressCap", {"--seconds", "1", "--fighter-stress-caps", "1.5"}},
+        InvalidArguments{"RemovedStressCap", {"--seconds", "1", "--fighter-stress-cap", "2000"}},
+        InvalidArguments{"RemovedStressCaps",
+                         {"--seconds", "1", "--fighter-stress-caps", "2000,4000"}},
+        InvalidArguments{"NegativeWarmup",
+                         {"--seconds", "1", "--fighter-stress", "--warmup-seconds", "-1"}},
+        InvalidArguments{
+            "ZeroTimeout",
+            {"--seconds", "1", "--fighter-stress", "--saturation-timeout-seconds", "0"}},
         InvalidArguments{"NonPositiveSeconds", {"--seconds", "0"}},
         InvalidArguments{"NonPositiveGameSpeed", {"--seconds", "1", "--game-speed", "0"}},
         InvalidArguments{"NonPositiveProfilerWait", {"--seconds", "1", "--wait-for-profiler", "0"}},
-        InvalidArguments{"StressSetupWithoutFighterCap",
+        InvalidArguments{"WarmupWithoutFighterStress",
                          {"--seconds", "1", "--warmup-seconds", "5"},
-                         "--fighter-stress-cap or --fighter-stress-caps"}),
+                         "--fighter-stress"}),
     [](auto const& info) { return info.param.name; });
 
 TEST(SimulationBenchmarkCommandLineWithoutLevel, ReturnsHelpWithoutOptions) {
@@ -234,19 +217,19 @@ TEST(SimulationBenchmarkRunner, AdvancesOneTickPerCallAtAnyRequestedGameSpeed) {
 
 TEST(SimulationBenchmarkRunner, SaturatesAndMeasuresFighterStressScenario) {
     auto const level_path{std::filesystem::path{IOJ_PROJECT_SOURCE_DIR} / "LevelScripts" /
-                          "FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm"};
+                          "FighterSwarmBenchmark/fighters-2000.scm"};
     auto const result{run_benchmark({.level_path = level_path,
                                      .simulated_seconds = 0.01,
-                                     .fighter_stress_cap = 12,
-                                     .warmup_seconds = 0.0,
+                                     .mode = BenchmarkMode::FighterStress,
+                                     .warmup_seconds = 0.01,
                                      .saturation_timeout_seconds = 1.0})};
 
     ASSERT_TRUE(result.has_value()) << result.error();
-    EXPECT_EQ(result->configured_fighter_cap, 12);
-    EXPECT_EQ(result->initial_capital_ships, 512);
-    EXPECT_EQ(result->steady_state_fighters, 12);
-    EXPECT_EQ(result->minimum_measured_fighters, 12);
-    EXPECT_EQ(result->maximum_measured_fighters, 12);
+    EXPECT_EQ(result->configured_fighter_cap, 2000);
+    EXPECT_EQ(result->initial_capital_ships, 0);
+    EXPECT_EQ(result->steady_state_fighters, 2000);
+    EXPECT_EQ(result->minimum_measured_fighters, 2000);
+    EXPECT_EQ(result->maximum_measured_fighters, 2000);
     EXPECT_EQ(result->fighter_spawns_during_measurement, 0);
     EXPECT_EQ(result->measured_ticks.value(), 1);
     EXPECT_GT(result->total_simulation_ticks, result->measured_ticks);

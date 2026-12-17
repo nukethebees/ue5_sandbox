@@ -2,6 +2,7 @@
 #include "../../level_authoring/tests/settings_diff.h"
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
+#include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/testing/structural_diff.h>
 
@@ -43,7 +44,7 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     ASSERT_TRUE(source) << levels::format_diagnostics(source.error());
     ASSERT_TRUE(validate_settings(*source));
     LevelSimInitData data;
-    apply_settings(*source, data);
+    apply_settings(*source, data.collision.grid_spec, data);
     ASSERT_EQ(data.fighter_launch_points.size(), 1u);
     EXPECT_EQ(data.fighter_launch_points.front().direction, (Vector3f{0.f, 1.f, 0.f}));
     EXPECT_EQ(data.turrets.fire_point_offset, (Vector3f{20.f, 0.f, 30.f}));
@@ -53,7 +54,7 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     EXPECT_FALSE(validate_settings(*source));
     source->entity_definitions.capital_ship.launch_point_pattern.clear();
     ASSERT_TRUE(validate_settings(*source));
-    apply_settings(*source, data);
+    apply_settings(*source, data.collision.grid_spec, data);
     EXPECT_TRUE(data.fighter_launch_points.empty());
     EXPECT_EQ(data.column_launch_count, 6u);
 }
@@ -96,6 +97,7 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
     auto base{load_settings().value()};
     base.fighters.speed = 7300.f;
     base.collision_grid.level_size = {80000.f, 60000.f, 40000.f};
+    base.collision_grid.cell_size = {4000.f, 5000.f, 20000.f};
     base.collision_grid.damage_per_overlap_detection = ioj::Positive<std::int32_t>{75};
     auto const original{base};
     auto const level{ioj::levels::authoring::tests::read_test_level(R"(
@@ -106,11 +108,19 @@ TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings
           (copy-with game-settings (:fighters (:speed 7300))
             (:collision-grid (:level-size #(80000 60000 40000))
                              (:damage-per-overlap-detection 75)))
-          (:collision-grid (:cell-size #(5000 5000 20000))))))")};
+          (:collision-grid (:cell-size #(4000 5000 20000))))))")};
     ASSERT_TRUE(level) << levels::format_diagnostics(level.error());
     EXPECT_PRED_FORMAT2(structurally_equal, original, level->settings());
     EXPECT_PRED_FORMAT2(structurally_equal, original, base);
     ASSERT_TRUE(validate_settings(level->settings()));
+
+    auto const grid{level->grid_spec().get()};
+    EXPECT_EQ(grid.dimensions, (collision::CellCoord{20, 12, 2}));
+    EXPECT_EQ(grid.cell_dimensions, base.collision_grid.cell_size);
+    auto const built{make_level_simulation_init_data(*level, {}, {})};
+    ASSERT_TRUE(built);
+    EXPECT_EQ(built->collision.grid_spec.get().dimensions, grid.dimensions);
+    EXPECT_EQ(built->collision.grid_spec.get().cell_dimensions, grid.cell_dimensions);
 
     auto const legacy{ioj::levels::authoring::tests::read_test_level(R"(
       (level :id 'grid :title "Grid" :player 'player
