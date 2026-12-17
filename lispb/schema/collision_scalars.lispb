@@ -5,30 +5,16 @@
   :header "ioj/simulation/include/ioj/sim/collision/collision_scalar_types.h"
   :namespace ioj::sim::collision
   (integer-scalar StaticGeometryIndex
-    :signed false
-    :minimum 0
     :maximum maximum-valid-index
     :bit-width 32
     (code invalid :value invalid-index :sentinel true)
     (projections (cpp)))
   (integer-scalar CellIndex
-    :signed false
-    :minimum 0
     :maximum maximum-valid-index
     :bit-width 32
     (code invalid :value invalid-index :sentinel true)
     (projections (cpp)))
-  (integer-scalar GridCellCount
-    :signed false
-    :minimum 0
-    :maximum 0xffffffff
-    :bit-width 32
-    (projections (cpp)))
-  (integer-scalar SphereInBoundsResult
-    :signed false
-    :minimum 0
-    :maximum 1
-    :bit-width 1
-    (projections (cpp))))
+  (integer-scalar GridCellCount :bit-width 32 (projections (cpp)))
+  (integer-scalar SphereInBoundsResult :bit-width 1 (projections (cpp))))
 
 (export collision_scalars)

@@ -40,7 +40,6 @@ struct RecordSchemas {
     Column<std::optional<S7Projection>> s7_projection;
     Column<std::optional<std::uint64_t>> invalid_value;
     Column<std::optional<lispb::LanguageKeyword>> bit_order;
-    Column<std::optional<lispb::LanguageKeyword>> byte_order;
     Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
     Column<StringId> name;
@@ -49,7 +48,6 @@ struct RecordSchemas {
     Column<SchemaRange<RecordGroup>> groups;
     Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> comparison;
-    Column<std::uint8_t> comparison_noexcept;
     Column<SchemaRange<FunctionSchemaId>> functions;
 };
 

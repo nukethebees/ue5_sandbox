@@ -49,11 +49,6 @@ using lispb::FormId;
 using P = lispb::LanguageKeyword;
 
 namespace {
-auto is_auto_width(Tokens const& tokens, Forms const& forms, FormId const form) -> bool {
-    return forms.is_bare(tokens, form) &&
-           tokens.keyword(forms.token(form)) == LanguageKeyword::auto_;
-}
-
 auto bounded_integer(Sources& sources,
                      Tokens& tokens,
                      Forms& forms,
@@ -1338,16 +1333,9 @@ auto SchemaAnalyzer::analyze_record(Sources& sources,
             forms.keyword(sources, tokens, *order, "bit order", is_schema_bit_order);
     }
 
-    if (auto const order{fields.optional(tokens, forms, P::byte_order)}) {
-        records.byte_order[record_index] =
-            forms.keyword(sources, tokens, *order, "byte order", is_schema_byte_order);
-    }
-
     records.export_specifier[record_index] =
         analyze_export_specifier(sources, tokens, forms, fields);
     records.comparison[record_index] = comparison;
-    records.comparison_noexcept[record_index] =
-        boolean_or(sources, tokens, forms, evaluator, fields, P::comparison_noexcept);
     records.constraint_policy[record_index] =
         optional_identifier(sources, tokens, forms, fields, P::constraint_policy);
     records.generate_member_names[record_index] =
@@ -1458,11 +1446,8 @@ auto SchemaAnalyzer::analyze_integer_scalar(Sources& sources,
 
     std::optional<std::uint32_t> bit_width;
     if (auto const width{fields.optional(tokens, forms, P::bit_width)}) {
-        if (!is_auto_width(tokens, forms, *width)) {
-            auto const parsed{bounded_integer(
-                sources, tokens, forms, evaluator, *width, "integer scalar bit width", 1, 64)};
-            bit_width = static_cast<std::uint32_t>(parsed);
-        }
+        bit_width = static_cast<std::uint32_t>(bounded_integer(
+            sources, tokens, forms, evaluator, *width, "integer scalar bit width", 1, 64));
     }
 
     std::vector<PackedNamedCodeId> named_codes;

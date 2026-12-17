@@ -46,8 +46,6 @@
     (value UnexpectedException)
     (projections (cpp)))
   (integer-scalar LevelIndex
-    :signed false
-    :minimum 0
     :maximum (- invalid-level-index 1)
     :bit-width level-index-bits
     (code invalid :value invalid-level-index :sentinel true)
@@ -57,8 +55,8 @@
     (member index @LevelIndex)
     (member generation @ioj_uint16)
     (projections (cpp)))
-  (integer-scalar LaunchRequestIndex :signed false :bit-width work-payload-bits (projections (cpp)))
-  (integer-scalar ErrorHandle :signed false :bit-width work-payload-bits (projections (cpp)))
+  (integer-scalar LaunchRequestIndex :bit-width work-payload-bits (projections (cpp)))
+  (integer-scalar ErrorHandle :bit-width work-payload-bits (projections (cpp)))
   (tagged-union ApplicationWork
     :bits application-work-bits
     (tag LoopControl :bit-width loop-control-bits)

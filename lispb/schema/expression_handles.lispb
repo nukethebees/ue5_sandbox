@@ -5,7 +5,7 @@
 (schema expression_expr_handle
   :header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
   :namespace ioj::sim
-  (integer-scalar ExprIndex :signed false :bit-width (- handle-bits expr-kind-bits))
+  (integer-scalar ExprIndex :bit-width (- handle-bits expr-kind-bits))
   (packed-record ExprHandle
     :bits handle-bits
     :invalid-value 0xffffffff

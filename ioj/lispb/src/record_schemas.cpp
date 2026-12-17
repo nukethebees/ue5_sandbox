@@ -21,7 +21,6 @@ auto RecordSchemas::append() -> DeclarationHandle {
     bits.push_back({});
     invalid_value.push_back({});
     bit_order.push_back({});
-    byte_order.push_back({});
     name.push_back({});
     constraint_policy.push_back({});
     generate_member_names.push_back(false);
@@ -31,7 +30,6 @@ auto RecordSchemas::append() -> DeclarationHandle {
     groups.push_back({});
     export_specifier.push_back({});
     comparison.push_back(lispb::LanguageKeyword::none);
-    comparison_noexcept.push_back(false);
     functions.push_back({});
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::record) << 24) |
                              (index + 1)};
@@ -42,7 +40,6 @@ void RecordSchemas::clear() {
                                  bits,
                                  invalid_value,
                                  bit_order,
-                                 byte_order,
                                  name,
                                  constraint_policy,
                                  generate_member_names,
@@ -52,7 +49,6 @@ void RecordSchemas::clear() {
                                  groups,
                                  export_specifier,
                                  comparison,
-                                 comparison_noexcept,
                                  functions);
 }
 

@@ -9,12 +9,7 @@
 (schema level_events_level_event_count
   :header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
   :namespace ioj::sim
-  (integer-scalar LevelEventCount
-    :signed false
-    :minimum 0
-    :maximum 255
-    :bit-width 8
-    (projections (cpp))))
+  (integer-scalar LevelEventCount :bit-width 8 (projections (cpp))))
 
 (define event-handle-bits 32)
 (define event-kind-bits 3)
@@ -37,7 +32,7 @@
 (schema level_event_handle
   :header "ioj/simulation/include/ioj/sim/levels/event_handle.h"
   :namespace ioj::sim
-  (integer-scalar EventIndex :signed false :bit-width (- event-handle-bits event-kind-bits))
+  (integer-scalar EventIndex :bit-width (- event-handle-bits event-kind-bits))
   (packed-record EventHandle
     :bits event-handle-bits
     (member index @EventIndex)

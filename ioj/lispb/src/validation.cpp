@@ -934,10 +934,6 @@ class Validator {
                 }
             }
         }
-        if (records.comparison_noexcept[record] &&
-            records.comparison[record] == lispb::LanguageKeyword::none) {
-            throw std::invalid_argument{"Record comparison-noexcept requires a comparison"};
-        }
         for (auto const member : declarations_.items(records.members[record])) {
             auto const initializer{members.initializer[member]};
             if (initializer.kind != InitializerKind::absent &&

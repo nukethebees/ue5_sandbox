@@ -1,11 +1,6 @@
 (schema health
   :header "ioj/levels/include/ioj/sim/entities/health_type.h"
   :namespace ioj::sim
-  (integer-scalar Health
-    :signed true
-    :minimum -2147483648
-    :maximum 2147483647
-    :bit-width 32
-    (projections (cpp))))
+  (integer-scalar Health :signed true :bit-width 32 (projections (cpp))))
 
 (export health)

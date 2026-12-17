@@ -78,10 +78,6 @@ class RecordLowering : public CppIRBuilder {
                                          : std_types().bool_,
                 .parameters = {parameter(name + " const&", "")},
                 .implementation = {.kind = FunctionImplementationKind::defaulted},
-                .exception_specification = {.kind =
-                                                records.comparison_noexcept[row]
-                                                    ? FunctionExceptionKind::noexcept_
-                                                    : FunctionExceptionKind::potentially_throwing},
                 .receiver = FunctionReceiver::const_};
             members.add(header_function(add_function(comparison)));
         }

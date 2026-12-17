@@ -1,12 +1,7 @@
 (schema query_results
   :header "ioj/simulation/include/ioj/sim/collision/query_result_types.h"
   :namespace ioj::sim
-  (integer-scalar TraceHit :signed false :minimum 0 :maximum 1 :bit-width 1 (projections (cpp)))
-  (integer-scalar LineQueryResult
-    :signed false
-    :minimum 0
-    :maximum 1
-    :bit-width 1
-    (projections (cpp))))
+  (integer-scalar TraceHit :bit-width 1 (projections (cpp)))
+  (integer-scalar LineQueryResult :bit-width 1 (projections (cpp))))
 
 (export query_results)

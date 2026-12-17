@@ -251,7 +251,6 @@
   :namespace ioj::sim
   (record LaserSource
     :comparison equality
-    :comparison-noexcept true
     (member team ioj::Team :default #cpp{Team::White}cpp#)
     (member type ioj::sim::EntityType :default #cpp{EntityType::Turret}cpp#)
     (projections (cpp))))
@@ -262,7 +261,6 @@
   :namespace ioj
   (record IndexSpan
     :comparison three-way
-    :comparison-noexcept true
     (member offset std::uint32_t :default 0)
     (member count std::uint32_t :default 0)
     (function is_empty bool
