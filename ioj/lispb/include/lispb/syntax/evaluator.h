@@ -1,4 +1,5 @@
 #pragma once
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax/indices.h>
@@ -46,35 +47,43 @@ struct FileBinding {
 
 class Evaluator {
   public:
-    auto bind(Sources const& sources,
+    auto bind(Diagnostics& diagnostics,
+              Sources const& sources,
               Tokens const& tokens,
               Forms const& forms,
               SourceFileId file,
               StringId name,
               BindingKind kind,
-              FormId form) -> BindingId;
-    void bind_macro(Sources const& sources,
+              FormId form) -> ErrorOr<BindingId>;
+    auto bind_macro(Diagnostics& diagnostics,
+                    Sources const& sources,
                     Tokens const& tokens,
                     Forms const& forms,
                     SourceFileId file,
                     StringId name,
                     FormId form,
-                    MacroDefinition definition);
+                    MacroDefinition definition) -> DiagnosticId;
     auto macro(BindingId id) const -> MacroDefinition const& { return macros_.at(id); }
-    void import(Sources const& sources,
+    auto import(Diagnostics& diagnostics,
+                Sources const& sources,
                 Tokens const& tokens,
                 Forms const& forms,
                 SourceFileId file,
                 BindingId id,
-                FormId at);
+                FormId at) -> DiagnosticId;
     auto lookup(SourceFileId file, StringId name) const -> std::optional<BindingId>;
     auto binding(BindingId id) const -> FileBinding const& { return definitions_[id.value]; }
-    auto resolve(Sources& sources, Tokens& tokens, Forms& forms, BindingId id) -> ValueId;
-    auto evaluate(Sources& sources,
+    auto resolve(Diagnostics& diagnostics,
+                 Sources& sources,
+                 Tokens& tokens,
+                 Forms& forms,
+                 BindingId id) -> ErrorOr<ValueId>;
+    auto evaluate(Diagnostics& diagnostics,
+                  Sources& sources,
                   Tokens& tokens,
                   Forms& forms,
                   FormId form,
-                  EvaluationScope const& scope = {}) -> ValueId;
+                  EvaluationScope const& scope = {}) -> ErrorOr<ValueId>;
     auto syntax_value(FormId form) -> ValueId;
     auto origin(ValueId id) const -> FormId {
         return origins_[static_cast<std::size_t>(id.kind())][id.index()];
@@ -89,47 +98,49 @@ class Evaluator {
     auto boolean(ValueId id) const -> bool;
     auto string(ValueId id) const -> StringId;
     auto quoted(ValueId id) const -> FormId;
-    auto integer(Sources& sources,
+    auto integer(Diagnostics& diagnostics,
+                 Sources& sources,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
-                 std::string_view purpose) -> SignedMagnitude;
-    auto boolean(Sources& sources,
+                 std::string_view purpose) -> ErrorOr<SignedMagnitude>;
+    auto boolean(Diagnostics& diagnostics,
+                 Sources& sources,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
-                 std::string_view purpose) -> bool;
-    auto bounded_integer(Sources& sources,
+                 std::string_view purpose) -> ErrorOr<bool>;
+    auto bounded_integer(Diagnostics& diagnostics,
+                         Sources& sources,
                          Tokens& tokens,
                          Forms& forms,
                          FormId form,
-                         std::string_view purpose) -> int;
-    auto number(Sources& sources,
+                         std::string_view purpose) -> ErrorOr<int>;
+    auto number(Diagnostics& diagnostics,
+                Sources& sources,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
-                std::string_view purpose) -> double;
+                std::string_view purpose) -> ErrorOr<double>;
     auto spelling(ValueId id) const -> std::string;
   private:
-    auto collect(Sources& sources,
+    auto collect(Diagnostics& diagnostics,
+                 Sources& sources,
                  Tokens& tokens,
                  Forms& forms,
                  FormId form,
-                 EvaluationScope const& scope) -> ValueId;
+                 EvaluationScope const& scope) -> ErrorOr<ValueId>;
     auto materialize(Sources& sources, Tokens& tokens, Forms& forms, FormId form, ValueId value)
         -> FormId;
     auto append(ValueKind kind, FormId origin, std::size_t index) -> ValueId;
-    auto expand(Sources& sources,
+    auto expand(Diagnostics& diagnostics,
+                Sources& sources,
                 Tokens& tokens,
                 Forms& forms,
                 FormId form,
                 unsigned depth,
-                EvaluationScope const& scope) -> FormId;
-    [[noreturn]] void fail(Sources const& sources,
-                           Tokens const& tokens,
-                           Forms const& forms,
-                           FormId form,
-                           std::string_view message) const;
+                EvaluationScope const& scope) -> ErrorOr<FormId>;
+
     auto fresh_symbol(Sources& sources, Tokens& tokens, Forms& forms, SourceSpan span) -> FormId;
 
     std::uint64_t next_symbol_{};

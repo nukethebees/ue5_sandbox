@@ -1,30 +1,38 @@
+#include <ioj/expected.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/reader.h>
-#include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
 #include <algorithm>
 #include <format>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 namespace lispb {
 namespace {
-auto macro_definition(Sources const& sources, Tokens const& tokens, Forms const& forms, FormId form)
-    -> MacroDefinition {
+auto macro_definition(Diagnostics& diagnostics,
+                      Sources const& sources,
+                      Tokens const& tokens,
+                      Forms const& forms,
+                      FormId form) -> ErrorOr<MacroDefinition> {
+    using Result = ErrorOr<MacroDefinition>;
+
     if (forms.children(form).size() != 4 || !forms.is_bare(tokens, forms.child(form, 1)) ||
         !forms.is_list(tokens, forms.child(form, 2))) {
-        forms.fail(sources, tokens, form, "expected (defmacro name (parameters...) expression)");
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::expected_defmacro_name_parameters_expression>(
+                forms.token_span(tokens, form)));
     }
     if (!tokens.spelling(forms.token(forms.child(form, 1))).macro_name()) {
-        forms.fail(sources,
-                   tokens,
-                   form,
-                   "macro name must start with a lowercase letter and not name a built-in form");
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::macro_name_must_start_with_a_lowercase_letter_and_not>(
+                forms.token_span(tokens, form)));
     }
     MacroDefinition result;
     auto parameters{forms.children(forms.child(form, 2))};
@@ -32,7 +40,9 @@ auto macro_definition(Sources const& sources, Tokens const& tokens, Forms const&
         bool variadic{tokens.keyword(forms.token(parameters[i])) == LanguageKeyword::rest};
         if (variadic) {
             if (i + 2 != parameters.size()) {
-                forms.fail(sources, tokens, form, "&rest requires one final parameter");
+                return ioj::err<Result>(
+                    diagnostics.add<DiagnosticKind::rest_requires_one_final_parameter>(
+                        forms.token_span(tokens, form)));
             }
             ++i;
         }
@@ -41,7 +51,9 @@ auto macro_definition(Sources const& sources, Tokens const& tokens, Forms const&
         if (!forms.is_bare(tokens, parameter) ||
             tokens.keyword(forms.token(parameter)) == LanguageKeyword::rest ||
             std::ranges::contains(result.parameters, id)) {
-            forms.fail(sources, tokens, parameter, "invalid or duplicate macro parameter");
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::invalid_or_duplicate_macro_parameter>(
+                    forms.token_span(tokens, parameter)));
         }
         if (variadic) {
             result.rest = id;
@@ -50,27 +62,41 @@ auto macro_definition(Sources const& sources, Tokens const& tokens, Forms const&
         }
     }
     result.body = forms.child(form, 3);
-    return result;
+    return ioj::ok<Result>(std::move(result));
 }
 
 class Expander {
   public:
-    auto expression(Sources& sources,
+    auto expression(Diagnostics& diagnostics,
+                    Sources& sources,
                     Tokens& tokens,
                     Forms& forms,
                     Evaluator& evaluator,
-                    FormId form) -> FormId {
+                    FormId form) -> ErrorOr<FormId> {
+        using Result = ErrorOr<FormId>;
+
         std::vector<FormId> output;
-        expand(sources, tokens, forms, evaluator, form, 0, {}, output);
-        if (output.size() != 1) {
-            forms.fail(sources, tokens, form, "expected exactly one expanded expression");
+        if (auto error{expand(diagnostics, sources, tokens, forms, evaluator, form, 0, {}, output)};
+            error.value) {
+            return ioj::err<Result>(FailureId::make(error));
         }
-        return output.front();
+
+        if (output.size() != 1) {
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::expected_exactly_one_expanded_expression>(
+                    forms.token_span(tokens, form)));
+        }
+        return ioj::ok<Result>(output.front());
     }
 
-    auto
-        run(Sources& sources, Tokens& tokens, Forms& forms, Evaluator& evaluator, HandleRange roots)
-            -> HandleRange {
+    auto run(Diagnostics& diagnostics,
+             Sources& sources,
+             Tokens& tokens,
+             Forms& forms,
+             Evaluator& evaluator,
+             HandleRange roots) -> ErrorOr<HandleRange> {
+        using Result = ErrorOr<HandleRange>;
+
         std::vector<FormId> output;
         std::vector<BindingId> values;
         for (auto form : forms.items(roots)) {
@@ -79,39 +105,62 @@ class Expander {
                 if (forms.children(form).size() !=
                         (kind == LanguageKeyword::definition ? 3u : 4u) ||
                     !forms.is_bare(tokens, forms.child(form, 1))) {
-                    forms.fail(sources, tokens, form, "invalid binding declaration");
+                    return ioj::err<Result>(
+                        diagnostics.add<DiagnosticKind::invalid_binding_declaration>(
+                            forms.token_span(tokens, form)));
                 }
                 auto name{tokens.identifier(forms.token(forms.child(form, 1)))};
                 auto file{forms.token_span(tokens, form).file};
                 if (kind == LanguageKeyword::definition) {
-                    values.push_back(evaluator.bind(sources,
+                    auto bind_result{evaluator.bind(diagnostics,
+                                                    sources,
                                                     tokens,
                                                     forms,
                                                     file,
                                                     name,
                                                     BindingKind::value,
-                                                    forms.child(form, 2)));
+                                                    forms.child(form, 2))};
+                    if (!bind_result) {
+                        return ioj::err<Result>(bind_result.error());
+                    }
+                    values.push_back((*bind_result));
                 } else {
-                    evaluator.bind_macro(sources,
-                                         tokens,
-                                         forms,
-                                         file,
-                                         name,
-                                         form,
-                                         macro_definition(sources, tokens, forms, form));
+                    auto macro_definition_result{
+                        macro_definition(diagnostics, sources, tokens, forms, form)};
+                    if (!macro_definition_result) {
+                        return ioj::err<Result>(macro_definition_result.error());
+                    }
+                    if (auto error{evaluator.bind_macro(diagnostics,
+                                                        sources,
+                                                        tokens,
+                                                        forms,
+                                                        file,
+                                                        name,
+                                                        form,
+                                                        (*std::move(macro_definition_result)))};
+                        error.value) {
+                        return ioj::err<Result>(FailureId::make(error));
+                    }
                 }
             } else {
                 output.push_back(form);
             }
         }
         for (auto id : values) {
-            evaluator.resolve(sources, tokens, forms, id);
+            auto resolve_result{evaluator.resolve(diagnostics, sources, tokens, forms, id)};
+            if (!resolve_result) {
+                return ioj::err<Result>(resolve_result.error());
+            }
         }
         std::vector<FormId> expanded;
         for (auto form : output) {
-            expand(sources, tokens, forms, evaluator, form, 0, {}, expanded);
+            if (auto error{
+                    expand(diagnostics, sources, tokens, forms, evaluator, form, 0, {}, expanded)};
+                error.value) {
+                return ioj::err<Result>(FailureId::make(error));
+            }
         }
-        return forms.range(expanded);
+        return ioj::ok<Result>(forms.range(expanded));
     }
   private:
     auto traced_syntax(Tokens const& tokens, Forms& forms, FormId form, ExpansionId trace)
@@ -134,23 +183,24 @@ class Expander {
         return forms.add_list(tokens, forms.token(form), children, closing);
     }
 
-    auto evaluate_macro(Sources& sources,
+    auto evaluate_macro(Diagnostics& diagnostics,
+                        Sources& sources,
                         Tokens& tokens,
                         Forms& forms,
                         Evaluator& evaluator,
                         FormId form,
                         BindingId id,
-                        ExpansionId& expansion) -> FormId {
+                        ExpansionId& expansion) -> ErrorOr<FormId> {
+        using Result = ErrorOr<FormId>;
+
         auto const count{forms.children(form).size()};
         auto const head{forms.head(sources.strings(), tokens, form)};
         auto const name{tokens.identifier(forms.token(forms.child(form, 0)))};
         auto const& definition{evaluator.macro(id)};
         auto const parameter_count{definition.parameters.size()};
         if (count <= parameter_count || (!definition.rest.value && count != parameter_count + 1)) {
-            forms.fail(sources,
-                       tokens,
-                       form,
-                       std::format("macro '{}' expects {} arguments", head, parameter_count));
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::macro_expects_arguments>(
+                forms.token_span(tokens, form), head, parameter_count));
         }
         std::vector<Binding> bindings;
         for (std::uint32_t i{}; i < parameter_count; ++i) {
@@ -170,81 +220,89 @@ class Expander {
         }
         auto body{definition.body};
         expansion = sources.add_expansion(name, invocation, forms.token_span(tokens, body));
-        auto const value{evaluator.evaluate(sources, tokens, forms, body, {bindings})};
-        if (value.kind() != ValueKind::syntax) {
-            forms.fail(sources, tokens, body, "macro must return syntax");
+        auto value_result{
+            evaluator.evaluate(diagnostics, sources, tokens, forms, body, {bindings})};
+        if (!value_result) {
+            return ioj::err<Result>(value_result.error());
         }
-        return evaluator.quoted(value);
+        auto const value{(*value_result)};
+        if (value.kind() != ValueKind::syntax) {
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::macro_must_return_syntax>(
+                forms.token_span(tokens, body)));
+        }
+        return ioj::ok<Result>(evaluator.quoted(value));
     }
 
-    void expand(Sources& sources,
+    auto expand(Diagnostics& diagnostics,
+                Sources& sources,
                 Tokens& tokens,
                 Forms& forms,
                 Evaluator& evaluator,
                 FormId form,
                 unsigned depth,
                 ExpansionId trace,
-                std::vector<FormId>& output) {
-        try {
-            expand_into(sources, tokens, forms, evaluator, form, depth, trace, output);
-        } catch (SourceError const& error) {
-            auto& diagnostics{sources.diagnostics()};
-            if (!trace.value || diagnostics.span(error.diagnostic()).expansion.value) {
-                throw;
-            }
-
-            diagnostics.set_expansion(error.diagnostic(), trace);
-            throw SourceError{diagnostics, sources, error.diagnostic()};
+                std::vector<FormId>& output) -> DiagnosticId {
+        auto const failure{expand_into(
+            diagnostics, sources, tokens, forms, evaluator, form, depth, trace, output)};
+        if (failure.value && trace.value && !diagnostics.span(failure).expansion.value) {
+            diagnostics.set_expansion(failure, trace);
         }
+        return failure;
     }
 
-    void expand_into(Sources& sources,
+    auto expand_into(Diagnostics& diagnostics,
+                     Sources& sources,
                      Tokens& tokens,
                      Forms& forms,
                      Evaluator& evaluator,
                      FormId form,
                      unsigned depth,
                      ExpansionId& trace,
-                     std::vector<FormId>& output) {
+                     std::vector<FormId>& output) -> DiagnosticId {
         while (true) {
             if ((trace.value && ++steps_ > 100000) || depth > 128) {
-                forms.fail(
-                    sources, tokens, form, "recursive macro expansion or expansion limit exceeded");
+                return diagnostics
+                    .add<DiagnosticKind::recursive_macro_expansion_or_expansion_limit_exceeded>(
+                        forms.token_span(tokens, form));
             }
             auto head{forms.head_keyword(tokens, form)};
             if (!forms.is_list(tokens, form)) {
                 output.push_back(trace.value ? forms.add_leaf(tokens, forms.token(form), trace)
                                              : form);
-                return;
+                return {};
             }
             if (head == LanguageKeyword::quote || head == LanguageKeyword::quasiquote ||
                 head == LanguageKeyword::for_list) {
                 output.push_back(traced_syntax(tokens, forms, form, trace));
-                return;
+                return {};
             }
             if (head == LanguageKeyword::unquote || head == LanguageKeyword::unquote_splicing) {
-                forms.fail(sources, tokens, form, "unquote outside quasiquote");
+                return diagnostics.add<DiagnosticKind::unquote_outside_quasiquote>(
+                    forms.token_span(tokens, form));
             }
             if ((head && is_file_form(*head)) || head == LanguageKeyword::include) {
-                forms.fail(sources,
-                           tokens,
-                           form,
-                           "unexpected binding form; define, defmacro, import and export are "
-                           "top-level source declarations");
+                return diagnostics
+                    .add<DiagnosticKind::
+                             unexpected_binding_form_define_defmacro_import_and_export_are_top>(
+                        forms.token_span(tokens, form));
             }
             auto count{forms.children(form).size()};
             if (head == LanguageKeyword::splice) {
                 for (std::size_t i{1}; i < count; ++i) {
-                    expand(sources,
-                           tokens,
-                           forms,
-                           evaluator,
-                           forms.child(form, i),
-                           depth,
-                           trace,
-                           output);
+                    if (auto error{expand(diagnostics,
+                                          sources,
+                                          tokens,
+                                          forms,
+                                          evaluator,
+                                          forms.child(form, i),
+                                          depth,
+                                          trace,
+                                          output)};
+                        error.value) {
+                        return error;
+                    }
                 }
-                return;
+                return {};
             }
             auto const name{forms.head_symbol(tokens, form)};
             if (!name.value) {
@@ -255,14 +313,30 @@ class Expander {
                 break;
             }
 
-            form = evaluate_macro(sources, tokens, forms, evaluator, form, *id, trace);
+            auto evaluate_macro_result{
+                evaluate_macro(diagnostics, sources, tokens, forms, evaluator, form, *id, trace)};
+            if (!evaluate_macro_result) {
+                return evaluate_macro_result.error();
+            }
+            form = (*evaluate_macro_result);
             ++depth;
         }
 
         auto const count{forms.children(form).size()};
         auto const start{output.size()};
         for (std::size_t i{}; i < count; ++i) {
-            expand(sources, tokens, forms, evaluator, forms.child(form, i), depth, trace, output);
+            if (auto error{expand(diagnostics,
+                                  sources,
+                                  tokens,
+                                  forms,
+                                  evaluator,
+                                  forms.child(form, i),
+                                  depth,
+                                  trace,
+                                  output)};
+                error.value) {
+                return error;
+            }
         }
 
         auto const children{std::span{output}.subspan(start)};
@@ -276,21 +350,27 @@ class Expander {
         }
         output.resize(start);
         output.push_back(result);
+        return {};
     }
     std::size_t steps_{};
 };
 }
 
-auto expand_expression(
-    Sources& sources, Tokens& tokens, Forms& forms, Evaluator& evaluator, FormId form) -> FormId {
-    return Expander{}.expression(sources, tokens, forms, evaluator, form);
+auto expand_expression(Diagnostics& diagnostics,
+                       Sources& sources,
+                       Tokens& tokens,
+                       Forms& forms,
+                       Evaluator& evaluator,
+                       FormId form) -> ErrorOr<FormId> {
+    return Expander{}.expression(diagnostics, sources, tokens, forms, evaluator, form);
 }
 
-auto expand_forms(Sources& sources,
+auto expand_forms(Diagnostics& diagnostics,
+                  Sources& sources,
                   Tokens& tokens,
                   Forms& forms,
                   Evaluator& evaluator,
-                  HandleRange roots) -> HandleRange {
-    return Expander{}.run(sources, tokens, forms, evaluator, roots);
+                  HandleRange roots) -> ErrorOr<HandleRange> {
+    return Expander{}.run(diagnostics, sources, tokens, forms, evaluator, roots);
 }
 }
