@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    Project --> Closure["Resolved registry and ordered import closure"]
+    Project --> Closure["Ordered import closure"]
     Closure --> Lexer --> Parser --> Forms
     Forms --> Evaluation["Expansion and classified bindings"]
     Evaluation --> Syntax["Classified declarations and checked properties"]
@@ -21,7 +21,7 @@ flowchart LR
 | --- | --- |
 | Lexer | Sole owner of character classification and literal decoding. Cache the generated `LanguageKeyword` classification alongside spelling and source spans; bare words remain symbol tokens. |
 | Parser | Sole constructor of source syntax from tokens. |
-| Evaluation | Preserve the keyword and provenance of each expanded declaration through imports and exports. |
+| Evaluation | Bind local declarations and explicitly imported names per file. Collect output requests once per reachable file and exports. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
 | Type graph | Bind names to typed IDs. Validate enum codes, tag coverage, reader requirements and generated names. Resolve C++ ownership and dependencies for emitted uses. |
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
@@ -41,7 +41,7 @@ flowchart TD
     Reset -->|Clear before each compile| Refresh
     Sources -->|Preserve overlays| Refresh
     Refresh --> Local["Compilation files, tokens, forms and evaluator"]
-    Local --> Semantic["Declarations, C++ types, registry, manifest and graph"]
+    Local --> Semantic["Declarations, module bindings, C++ mappings, manifest and graph"]
     Semantic --> IR["C++ IR"]
     IR -->|Move out| Result["Caller owns artifacts and publication options"]
 ```

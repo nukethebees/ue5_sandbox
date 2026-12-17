@@ -17,7 +17,7 @@ cmake --build --preset ioj --target check-generated-code
 
 [Compiler architecture and stage contracts](ARCHITECTURE.md)
 
-Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. An entry emits its local and selectively imported declarations.
+Run `lispb lispb/project.lispb --compile sandbox-code` to compile an entry module. The manifest registers each source file once and lists its direct dependencies in `:imports`. A file introduces names from a dependency with `(import provider name ...)`. Use `(export name ...)` to expose local or imported names. Names are private to each file until exported. Compilation collects the output requests of every module reachable through `:imports` once, even when several modules depend on it.
 
 Each generated file belongs to one entry. Entries can share a directory if they write distinct paths. To transfer a path, remove the output from its current entry and recompile that entry before compiling the new owner.
 
@@ -32,8 +32,7 @@ Immutable `(define name expression)` bindings allow forward references. Imported
 
 ```lisp
 (record Foo
-  (member buffer @uint8 :count (* 1024 64))
-  (projections (cpp)))
+  (member buffer @UInt8 :count (* 1024 64)))
 ```
 
 The array count is the integer 65536. Arithmetic requires operands of one kind and preserves that precision through each operation. Addition and multiplication accept any number of operands with integer identities 0 and 1. Subtraction accepts unary negation or successive subtraction. Division needs at least two operands. It proceeds left to right, truncating each integer quotient toward zero. Overflow, division by zero and nonfinite results produce source diagnostics.
@@ -67,12 +66,30 @@ duplicate. Literal strings and native C++ expressions keep their original text.
 | `tagged-union` | A tag followed by space for the largest case |
 | `table` | A single-allocation collection of rows stored by column |
 
-Add `(projections (cpp))` to a value declaration to generate an owning C++ type. A table always generates an owner and views. Generated includes use the path after the `include/` directory, or the filename for other paths. [External scalar registry](../../lispb/schema/types.lispb)
+Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. A `map` alone binds an opaque type. See [common scalars](../../lispb/schema/common_scalars.lispb) for shared numeric types.
 
 ```lisp
+(integer-scalar UInt8 :bit-width 8)
+(floating-point Float32 :format ieee754-binary32)
+(integer-scalar GridCellCount :bit-width 32)
+
+(export-cpp
+  (map UInt8 "std::uint8_t" :header "cstdint")
+  (map Float32 "float")
+  (map Point "math::Point" :header "math/point.h")
+  (header "include/game/grid.h" (namespace game GridCellCount)))
+```
+
+A header takes an optional `:source`, `:prelude` and `:epilogue`. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
+
+```lisp
+(import ioj-vectors Vectors3f)
+
 (table LineTraces
-  (column starts @ioj_vectors_3f)
-  (column ends @ioj_vectors_3f))
+  (column starts @Vectors3f)
+  (column ends @Vectors3f))
+
+(export-cpp (header "include/game/traces.h" (namespace game LineTraces)))
 ```
 
 An unqualified table value contributes its columns recursively. Other column types store one element per row. Use `traces.starts().xs()` to access the first nested column.
@@ -87,7 +104,7 @@ Each table header contains its owner, resolved column views, layout and compact 
   (member count int :default 5 :nonnegative true)
   (member position @ioj_vector_3f :default 'default)
   (member cached_value float :default 0f32 (s7 :exclude true))
-  (projections (cpp) (s7 :tag "example")))
+  (projections (s7 :tag "example")))
 ```
 
 | Ordinary member | C++ aggregate initializer | Inferred Scheme argument |
@@ -98,11 +115,11 @@ Each table header contains its owner, resolved column views, layout and compact 
 | `:default #cpp{...}cpp#` | Authored C++, including `#cpp{}cpp#` for `{}` | Required |
 | `(s7 :exclude true)` | Unchanged | Omitted |
 
-Register the Scheme value for `'default` in the [type registry](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
+Set the Scheme value for `'default` on the corresponding [map](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
 
 Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use schema field names, including flattened packed fields. Positional records require every visible field.
 
-The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
+The top-level `(s7-constructors "LevelScripts/Libraries/constructors.scm")` form publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
 
 Each vector stores the tag followed by visible fields in declaration order. The native reader checks the tag, arity, field types and constraints. [Level inputs](../../lispb/schema/level_inputs.lispb) · [Settings](../../lispb/schema/settings.lispb)
 
@@ -112,7 +129,7 @@ Each vector stores the tag followed by visible fields in declaration order. The 
 (enum-array FlightBindings
   :index @flight_mapping/FlightMapping
   :value @physical_key/PhysicalKey
-  (projections (cpp) (s7 :tag "flight-bindings")))
+  (projections (s7 :tag "flight-bindings")))
 ```
 
 The index enum must declare `:enum-array true` and have contiguous codes starting at zero. The C++ projection emits an `EnumArray<PhysicalKey, FlightMapping>` alias. The s7 projection uses the index enum's serialized names in index order for both constructor keywords and `RecordSchema` fields. It accepts only `:tag`. [Flight bindings](../../lispb/schema/player_input.lispb)
@@ -139,8 +156,7 @@ A packed `tagged-union` owns its discriminator. Declare each case once, with an 
 (tagged-union Command
   (tag CommandKind)
   (case Move @Position)
-  (case Stop)
-  (projections (cpp)))
+  (case Stop))
 ```
 
 `Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The encoding uses the discriminator width plus the largest payload width. Enclosing packed records use this logical width.
@@ -155,7 +171,7 @@ A record may map keys from several enums and may use a subset of each enum. Keys
 
 ## C++ integer storage
 
-`(projections (cpp))` selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use `:bit-width` when specified, otherwise the width required by all codes, including sentinels and count values. They infer signed storage for negative codes unless `:signed` specifies the domain. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
+The generator selects the smallest 8-, 16-, 32- or 64-bit fixed-width integer that fits the logical width. Enums use `:bit-width` when specified, otherwise the width required by all codes, including sentinels and count values. They infer signed storage for negative codes unless `:signed` specifies the domain. Packed records, tagged unions and integer scalars always use unsigned storage, including scalars with signed values.
 
 ## Integer scalar operators
 
