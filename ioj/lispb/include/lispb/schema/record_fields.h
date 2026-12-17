@@ -79,7 +79,12 @@ struct RecordArgument : RecordFieldPath {
     std::uint8_t direct{};
 };
 
+struct ReaderInclude {
+    StringId header;
+    enum class Kind : std::uint8_t { custom, generated } kind;
+};
 struct ReaderRequirements {
+    std::vector<ReaderInclude> includes;
     std::vector<std::size_t> checked;
     std::uint8_t projected{};
     std::uint8_t construct{};

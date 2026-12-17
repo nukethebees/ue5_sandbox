@@ -51,7 +51,6 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
-        auto const packed{records.packed[record]};
         auto const definition{ctx.semantic.definition(type)};
         auto const& resolved{ctx.semantic.definitions().records};
         auto const& fields{resolved.arguments[definition]};
@@ -65,11 +64,6 @@ class RecordReaderLowering : public CppIRBuilder {
         std::vector<Syntax> names;
         std::vector<Syntax> absent;
         for (auto const& path : fields) {
-            if (path.kind == schema::ArgumentKind::excluded) {
-                names.push_back(string_literal(""));
-                continue;
-            }
-
             if (path.allows_none) {
                 absent.push_back(literal(names.size()));
             }
@@ -84,7 +78,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::vector<CppTypeId> bases;
         if (requirements.projected) {
-            bases.push_back(projection(ctx, value_type, fields, packed));
+            bases.push_back(projection(ctx, value_type, fields));
         }
         auto const metadata{add_record({
             .name = template_id(name("RecordSchema"), {type_reference(value_type)}),
@@ -94,10 +88,15 @@ class RecordReaderLowering : public CppIRBuilder {
             .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
         })};
 
-        collect_reader_includes(ctx, type, emission.reader_includes);
+        for (auto const& include : requirements.includes) {
+            emission.reader_includes.push_back(
+                include.kind == schema::ReaderInclude::Kind::custom
+                    ? include.header
+                    : store_text(record_reader_header_path(ctx.text(include.header))));
+        }
 
         auto declarations{node_list()};
-        if (!absent.empty()) {
+        if (requirements.allows_none) {
             declarations.add(array_member("allows_none", std_types().size_t, absent), 2);
         }
         if (!requirements.checked.empty()) {
@@ -131,39 +130,9 @@ class RecordReaderLowering : public CppIRBuilder {
         emission.reader_declarations.push_back(reader);
     }
   private:
-    void collect_reader_includes(LoweringContext const& ctx,
-                                 schema::TypeId root,
-                                 std::vector<StringId>& includes) {
-        auto const& records{ctx.declarations.records};
-        std::vector<schema::TypeId> pending{root};
-        for (std::size_t index{}; index < pending.size(); ++index) {
-            auto const type{pending[index]};
-            auto const module{ctx.semantic.module(type)};
-            if (module != ctx.module && ctx.semantic.has_reader(module)) {
-                auto const header{source_include(ctx, ctx.declarations.module_settings(module))};
-                includes.push_back(store_text(record_reader_header_path(header)));
-                continue;
-            }
-
-            auto const& projection{*records.s7_projection[ctx.semantic.source_declaration(type)]};
-            auto const custom{ctx.declarations.items(projection.reader_includes)};
-            includes.insert(includes.end(), custom.begin(), custom.end());
-            for (auto const dependency : ctx.semantic.dependencies_of(type)) {
-                auto const record{ctx.semantic.source_declaration(dependency)};
-                if (record.value != 0 && record.kind() == LanguageKeyword::record &&
-                    ctx.semantic.module(dependency) != ctx.module &&
-                    records.s7_projection[record] &&
-                    std::ranges::find(pending, dependency) == pending.end()) {
-                    pending.push_back(dependency);
-                }
-            }
-        }
-    }
-
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
-                    std::span<schema::RecordArgument const> fields,
-                    bool packed) -> CppTypeId {
+                    std::span<schema::RecordArgument const> fields) -> CppTypeId {
         auto const& members{ctx.declarations.child_occurrences};
         auto const descriptor{[&](std::string_view type) {
             auto const symbol{"ioj::s7::" + std::string{type}};
@@ -175,7 +144,7 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const member{path.member};
             auto const storage{path.storage};
             auto const field{members.name[member]};
-            if (!packed && !storage.value) {
+            if (path.direct || path.kind == schema::ArgumentKind::excluded) {
                 descriptors.push_back(template_type(descriptor("DirectField"),
                                                     {address_of(scope_member(value_type, field))}));
                 continue;

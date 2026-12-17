@@ -160,6 +160,7 @@ class TypeGraphBuilder {
                          resolve_bit_layouts(diagnostics_, graph_, aggregate_order_));
         RETURN_IF_ERROR(resolve_packed_accessors());
         build_edges();
+        resolve_reader_includes();
         RETURN_IF_ERROR(check_cycles(Edges::complete));
         for (auto const& [module, decls] : graph_.expanded_) {
             auto& order{graph_.order_[module]};
@@ -764,7 +765,7 @@ class TypeGraphBuilder {
                             resolve_record_arguments(
                                 reader, diagnostics_, graph_, manifest_.types, fields, source));
                         if (reader.needs_reader()) {
-                            graph_.reader_modules_.insert(module_id);
+                            reader_modules_.insert(module_id);
                         }
                     }
                 }
@@ -1106,6 +1107,39 @@ class TypeGraphBuilder {
         }
         return {};
     }
+    void resolve_reader_includes() {
+        auto const& projections{store_.records.s7_projection};
+        for (auto root : declarations_) {
+            auto const record{graph_.source_declaration(root)};
+            if (record.kind() != LanguageKeyword::record || !projections[record]) {
+                continue;
+            }
+            auto& includes{graph_.definitions_.records.readers[graph_.definition(root)].includes};
+            auto const owner{graph_.module(root)};
+            std::vector<TypeId> pending{root};
+            for (std::size_t i{}; i < pending.size(); ++i) {
+                auto const type{pending[i]};
+                auto const module{graph_.module(type)};
+                if (module != owner && reader_modules_.contains(module)) {
+                    includes.push_back(
+                        {module_headers_.at(module), ReaderInclude::Kind::generated});
+                    continue;
+                }
+                auto const& projection{*projections[graph_.source_declaration(type)]};
+                for (auto header : store_.items(projection.reader_includes)) {
+                    includes.push_back({header, ReaderInclude::Kind::custom});
+                }
+                for (auto dependency : graph_.dependencies_of(type)) {
+                    auto const target{graph_.source_declaration(dependency)};
+                    if (target.value && target.kind() == LanguageKeyword::record &&
+                        graph_.module(dependency) != owner && projections[target] &&
+                        !std::ranges::contains(pending, dependency)) {
+                        pending.push_back(dependency);
+                    }
+                }
+            }
+        }
+    }
     void build_edges() {
         std::vector<lispb::detail::TypeDependencyEdge> edges;
         std::vector<lispb::detail::TypeDependencyEdge> complete;
@@ -1215,6 +1249,7 @@ class TypeGraphBuilder {
     lispb::Declarations& store_;
     TypeGraph graph_;
     std::vector<TypeId> declarations_;
+    std::set<ModuleHandle> reader_modules_;
     std::set<ResolvedOccurrenceId> forward_eligible_;
     std::vector<lispb::detail::TypeDependencyEdge> function_edges_;
     std::vector<lispb::detail::TypeDependencyEdge> signature_edges_;
