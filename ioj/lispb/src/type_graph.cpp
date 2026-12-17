@@ -57,63 +57,17 @@
 
 namespace lispb {
 
-TypeGraph::TypeGraph(Declarations const& declarations)
-    : enum_domains_{declarations}
-    , declarations_{&declarations} {
-    std::uint32_t count{};
-    auto reserve_kind = [&](LanguageKeyword kind, std::size_t rows) {
-        bases_[std::to_underlying(kind)] = count;
-        count += static_cast<std::uint32_t>(rows);
-    };
-
-    reserve_kind(LanguageKeyword::enum_, declarations.enums.name.size());
-    reserve_kind(LanguageKeyword::enum_array, declarations.enum_arrays.name.size());
-    reserve_kind(LanguageKeyword::integer_scalar, declarations.integer_scalars.name.size());
-    reserve_kind(LanguageKeyword::record, declarations.records.name.size());
-    reserve_kind(LanguageKeyword::table, declarations.soas.name.size());
-    reserve_kind(LanguageKeyword::facade, declarations.facades.name.size());
-    reserve_kind(LanguageKeyword::tagged_union, declarations.tagged_unions.name.size());
-    reserve_kind(LanguageKeyword::external_type, declarations.external_count);
-    reserve_kind(LanguageKeyword::floating_point, declarations.float_count);
-    reserve_kind(LanguageKeyword::bool_, 1);
-
-    names_.resize(count);
-    targets_.resize(declarations.type_refs.name.size(), TypeId::boolean());
-    settings_.resize(declarations.settings.name.size());
-
-    auto& arrays{definitions_.enum_arrays};
-    auto const array_count{declarations.enum_arrays.name.size()};
-    arrays.index_type.resize(array_count);
-    arrays.value_type.resize(array_count);
-    arrays.field_names.resize(array_count);
-    definitions_.scalar_relationships.resize(declarations.integer_scalars.name.size());
-
-    auto& records{definitions_.records};
-    auto const record_count{declarations.records.name.size()};
-    records.members.resize(record_count);
-    records.fields.resize(record_count);
-    records.readers.resize(record_count);
-    records.arguments.resize(record_count);
-
-    auto const table_count{declarations.soas.name.size()};
-    definitions_.soas.columns.resize(table_count);
-    definitions_.soas.equivalent_type.resize(table_count);
-
-    auto const union_count{declarations.tagged_unions.name.size()};
-    definitions_.tagged_unions.tag.resize(union_count);
-    definitions_.tagged_unions.cases.resize(union_count);
-}
-
 class TypeGraphBuilder {
   public:
     TypeGraphBuilder(Diagnostics& diagnostics, Manifest const& manifest)
         : diagnostics_{diagnostics}
         , manifest_{manifest}
-        , store_{manifest.declarations}
-        , graph_{store_} {}
+        , store_{manifest.declarations} {}
 
     auto build() -> ErrorOr<TypeGraph> {
         using Result = ErrorOr<TypeGraph>;
+
+        initialize_graph();
 
         auto register_type = [&](TypeId type, StringId name) {
             graph_.types_.push_back(type);
@@ -155,6 +109,56 @@ class TypeGraphBuilder {
     }
 
   private:
+    void initialize_graph() {
+        auto const& declarations{store_};
+        graph_.enum_domains_ = EnumDomains{declarations};
+        graph_.declarations_ = &declarations;
+
+        std::uint32_t count{};
+        auto reserve_kind = [&](LanguageKeyword kind, std::size_t rows) {
+            graph_.bases_[std::to_underlying(kind)] = count;
+            count += static_cast<std::uint32_t>(rows);
+        };
+
+        reserve_kind(LanguageKeyword::enum_, declarations.enums.name.size());
+        reserve_kind(LanguageKeyword::enum_array, declarations.enum_arrays.name.size());
+        reserve_kind(LanguageKeyword::integer_scalar, declarations.integer_scalars.name.size());
+        reserve_kind(LanguageKeyword::record, declarations.records.name.size());
+        reserve_kind(LanguageKeyword::table, declarations.soas.name.size());
+        reserve_kind(LanguageKeyword::facade, declarations.facades.name.size());
+        reserve_kind(LanguageKeyword::tagged_union, declarations.tagged_unions.name.size());
+        reserve_kind(LanguageKeyword::external_type, declarations.external_count);
+        reserve_kind(LanguageKeyword::floating_point, declarations.float_count);
+        reserve_kind(LanguageKeyword::bool_, 1);
+
+        graph_.names_.resize(count);
+        graph_.targets_.resize(declarations.type_refs.name.size(), TypeId::boolean());
+        graph_.settings_.resize(declarations.settings.name.size());
+
+        auto& definitions{graph_.definitions_};
+        auto& arrays{definitions.enum_arrays};
+        auto const array_count{declarations.enum_arrays.name.size()};
+        arrays.index_type.resize(array_count);
+        arrays.value_type.resize(array_count);
+        arrays.field_names.resize(array_count);
+        definitions.scalar_relationships.resize(declarations.integer_scalars.name.size());
+
+        auto& records{definitions.records};
+        auto const record_count{declarations.records.name.size()};
+        records.members.resize(record_count);
+        records.fields.resize(record_count);
+        records.readers.resize(record_count);
+        records.arguments.resize(record_count);
+
+        auto const table_count{declarations.soas.name.size()};
+        definitions.soas.columns.resize(table_count);
+        definitions.soas.equivalent_type.resize(table_count);
+
+        auto const union_count{declarations.tagged_unions.name.size()};
+        definitions.tagged_unions.tag.resize(union_count);
+        definitions.tagged_unions.cases.resize(union_count);
+    }
+
     auto str(StringId id) const -> std::string {
         return std::string{diagnostics_.strings().view(id)};
     }

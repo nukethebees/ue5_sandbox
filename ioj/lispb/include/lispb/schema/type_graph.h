@@ -28,7 +28,6 @@ class TypeGraphBuilder;
 class TypeGraph {
   public:
     TypeGraph() = default;
-    explicit TypeGraph(Declarations const& declarations);
     auto type(TypeRefId reference) const -> TypeId { return targets_[reference]; }
     auto setting(SettingId id) const -> RecordFieldPath { return settings_[id]; }
 
