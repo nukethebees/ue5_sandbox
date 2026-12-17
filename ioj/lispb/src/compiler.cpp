@@ -1,6 +1,5 @@
 #include <lispb/compiler.h>
 
-#include "compiler_stages.h"
 #include "documentation.h"
 #include "schema_analysis.h"
 
@@ -19,10 +18,12 @@
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
+#include <lispb/syntax/handle_range.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/lexer.h>
 #include <lispb/syntax/parser.h>
 #include <lispb/syntax/sources.h>
+#include <lispb/syntax/token_range.h>
 #include <lispb/syntax/tokens.h>
 #include <lispb/temporary_string_scope.h>
 
@@ -34,7 +35,15 @@
 
 namespace lispb {
 
-auto EntryLoader::load_files(ProjectModuleId target) -> ErrorOr<std::vector<CompilationFile>> {
+struct Compiler::CompilationFile {
+    ProjectModuleId module;
+    SourceFileId source;
+    TokenRange tokens;
+    HandleRange roots;
+};
+
+auto Compiler::load_files(Project const& project, ProjectModuleId target)
+    -> ErrorOr<std::vector<CompilationFile>> {
     using Result = ErrorOr<std::vector<CompilationFile>>;
 
     auto const closure{project.closure(target)};
@@ -43,10 +52,10 @@ auto EntryLoader::load_files(ProjectModuleId target) -> ErrorOr<std::vector<Comp
 
     for (auto module : closure) {
         auto const& path{project.source(module)};
-        auto file{sources.load(
-            diagnostics, path, path.lexically_relative(project.root).generic_string())};
+        auto file{sources_.load(
+            diagnostics_, path, path.lexically_relative(project.root).generic_string())};
         if (!file) {
-            return err<Result>(diagnostics.add_context<DiagnosticKind::cannot_load_module>(
+            return err<Result>(diagnostics_.add_context<DiagnosticKind::cannot_load_module>(
                 {}, file.error(), project.module_name(module)));
         }
 
@@ -56,21 +65,22 @@ auto EntryLoader::load_files(ProjectModuleId target) -> ErrorOr<std::vector<Comp
     return ok<Result>(std::move(files));
 }
 
-auto EntryScanner::scan(std::span<CompilationFile> files) -> DiagnosticId {
+auto Compiler::scan(std::span<CompilationFile> files, Tokens& tokens) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto& file : files) {
-        ASSIGN_OR_RETURN(file.tokens, lex(diagnostics, sources, tokens, file.source));
+        ASSIGN_OR_RETURN(file.tokens, lex(diagnostics_, sources_, tokens, file.source));
     }
 
     return {};
 }
 
-auto EntryParser::parse(std::span<CompilationFile> files) -> DiagnosticId {
+auto Compiler::parse(std::span<CompilationFile> files, Tokens& tokens, Forms& forms)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto& file : files) {
-        auto roots{Parser{diagnostics, strings, tokens, forms, file.tokens}.parse()};
+        auto roots{Parser{diagnostics_, strings_, tokens, forms, file.tokens}.parse()};
         RETURN_IF_ERROR(roots);
 
         file.roots = *roots;
@@ -80,8 +90,12 @@ auto EntryParser::parse(std::span<CompilationFile> files) -> DiagnosticId {
     return {};
 }
 
-auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnalyzer& analysis)
-    -> DiagnosticId {
+auto Compiler::evaluate(Project const& project,
+                        std::span<CompilationFile const> files,
+                        Tokens const& tokens,
+                        Forms& forms,
+                        Evaluator& evaluator,
+                        SchemaAnalyzer& analysis) -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::vector<HandleRange> exports(project.module_count());
@@ -100,17 +114,17 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
                 export_names.append_range(forms.children(form).subspan(1));
             } else if (kind == LanguageKeyword::import_names) {
                 if (forms.children(form).size() < 3) {
-                    return diagnostics.add<DiagnosticKind::expected_import_module_name>(
+                    return diagnostics_.add<DiagnosticKind::expected_import_module_name>(
                         forms.token_span(tokens, form));
                 }
 
                 auto text_result{forms.text(
-                    diagnostics, sources, tokens, forms.child(form, 1), "import module")};
+                    diagnostics_, sources_, tokens, forms.child(form, 1), "import module")};
                 RETURN_IF_ERROR(text_result);
 
                 auto provider{project.find_module(*text_result)};
                 if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
-                    return diagnostics
+                    return diagnostics_
                         .add<DiagnosticKind::import_requires_a_direct_manifest_dependency>(
                             forms.token_span(tokens, form));
                 }
@@ -120,17 +134,17 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
 
                 for (auto requested : forms.children(form).subspan(2)) {
                     auto name_result{
-                        forms.identifier(diagnostics, sources, tokens, requested, "import name")};
+                        forms.identifier(diagnostics_, sources_, tokens, requested, "import name")};
                     RETURN_IF_ERROR(name_result);
                     auto name{*name_result};
 
                     auto found{std::ranges::find_if(
                         names, [&](auto id) { return evaluator.binding(id).name == name; })};
                     if (found == names.end()) {
-                        return diagnostics.add<DiagnosticKind::module_does_not_export>(
+                        return diagnostics_.add<DiagnosticKind::module_does_not_export>(
                             forms.token_span(tokens, requested),
                             project.module_name(*provider),
-                            sources.strings().view(name));
+                            strings_.view(name));
                     }
 
                     RETURN_IF_ERROR(evaluator.import(file, *found, requested));
@@ -148,12 +162,12 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnal
 
         for (auto form : export_names) {
             auto identifier_result2{
-                forms.identifier(diagnostics, sources, tokens, form, "export name")};
+                forms.identifier(diagnostics_, sources_, tokens, form, "export name")};
             RETURN_IF_ERROR(identifier_result2);
 
             auto id{evaluator.lookup(file, *identifier_result2)};
             if (!id) {
-                return diagnostics.add<DiagnosticKind::cannot_export_an_unbound_name>(
+                return diagnostics_.add<DiagnosticKind::cannot_export_an_unbound_name>(
                     forms.token_span(tokens, form));
             }
 
@@ -179,23 +193,19 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     reset_compilation();
     TemporaryStringScope temporary_strings{strings_};
 
-    EntryLoader loader{project, sources_, diagnostics_};
-    auto files{loader.load_files(target)};
+    auto files{load_files(project, target)};
     RETURN_IF_ERROR(files);
 
     Tokens tokens;
-    EntryScanner scanner{sources_, tokens, diagnostics_};
-    RETURN_IF_ERROR(scanner.scan(*files));
+    RETURN_IF_ERROR(scan(*files, tokens));
 
     Forms forms;
-    EntryParser parser{strings_, tokens, forms, diagnostics_};
-    RETURN_IF_ERROR(parser.parse(*files));
+    RETURN_IF_ERROR(parse(*files, tokens, forms));
 
     Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
     Declarations declarations{strings_};
     SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, declarations};
-    EntryEvaluator entry{project, sources_, tokens, forms, evaluator, diagnostics_};
-    RETURN_IF_ERROR(entry.evaluate(*files, analysis));
+    RETURN_IF_ERROR(evaluate(project, *files, tokens, forms, evaluator, analysis));
 
     Manifest manifest{manifest_schema_version, declarations, {}};
     RETURN_IF_ERROR(analysis.analyze(manifest));
