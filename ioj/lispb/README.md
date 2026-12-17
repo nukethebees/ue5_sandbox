@@ -102,11 +102,14 @@ Each table header contains its owner, resolved column views, layout and compact 
 ## S7 records and settings
 
 ```lisp
+(import common-scalars Int32 Float32)
+(import sandbox-types ioj_vector_3f)
+
 (record Example
-  (member id int)
-  (member count int :default 5 :nonnegative true)
+  (member id @Int32)
+  (member count @Int32 :default 5 :nonnegative true)
   (member position @ioj_vector_3f :default 'default)
-  (member cached_value float :default 0f32 (s7 :exclude true))
+  (member cached_value @Float32 :default 0f32 (s7 :exclude true))
   (projections (s7 :tag "example")))
 ```
 

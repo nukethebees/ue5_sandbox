@@ -107,17 +107,16 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 ```mermaid
 flowchart LR
     Domains["Integer and enum domains"] --> Cases["Ordered cases with enumerator IDs and codes"]
-    Cases --> Layout["Placements, visibility, guards and factory inputs"]
+    Cases --> Layout["Placements and guards"]
     Fields["Direct members and visible field paths"] --> Groups["Group names and ordered fields"]
     Fields --> Accessors["Accessor groups by enum occurrence"]
-    Layout --> Bind["Packed member ranges"]
+    Layout --> Bind["C++ visibility, accessors and factory inputs"]
     Groups --> Bind
     Accessors --> Bind
     Bind --> IR["C++ IR"]
     Fields --> Settings["Bound settings and controls"] --> IR
     Fields --> Keys["Constructor positions, defaults and reader flags"]
     Keys --> Readers["Readers, constructors and documentation"]
-    Layout --> IR
     Defaults["Representable C++ initializers"] --> IR
     Columns["Column paths and ordered mask members"] --> Tables["Bound append columns and body references"] --> Views["Owner and view methods"] --> IR
 ```
