@@ -93,6 +93,12 @@ class Diagnostics {
     auto severity(DiagnosticId id) const -> DiagnosticSeverity { return severities_[index(id)]; }
     auto span(DiagnosticId id) const -> SourceSpan { return spans_[index(id)]; }
     auto cause(DiagnosticId id) const -> DiagnosticId { return causes_[index(id)]; }
+    void relocate(DiagnosticId id, SourceFileId file, std::uint32_t offset) {
+        auto& location{spans_[index(id)]};
+        location.file = file;
+        location.offset += offset;
+        location.end_offset += offset;
+    }
     void set_expansion(DiagnosticId id, ExpansionId expansion) {
         spans_[index(id)].expansion = expansion;
     }

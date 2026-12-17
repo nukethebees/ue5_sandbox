@@ -1,7 +1,10 @@
 #pragma once
+#include <lispb/indices.h>
 
 #include <filesystem>
-
 namespace lispb {
-void format_source_file(std::filesystem::path const& file);
+class Sources;
+auto format_source_file(Diagnostics& diagnostics,
+                        Sources& sources,
+                        std::filesystem::path const& file) -> DiagnosticId;
 }

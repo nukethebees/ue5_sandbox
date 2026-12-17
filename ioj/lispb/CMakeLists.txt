@@ -115,7 +115,6 @@ lispb_unity_group(syntax
 )
 lispb_unity_group(sources
   src/syntax/forms.cpp
-  src/syntax/source_error.cpp
   src/syntax/source_location.cpp
   src/syntax/sources.cpp
   src/syntax/tokens.cpp

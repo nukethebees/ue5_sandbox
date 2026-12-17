@@ -1,6 +1,5 @@
 #include <lispb/syntax/source_location.h>
 
-#include <lispb/syntax/source_error.h>
 #include <lispb/syntax/source_span.h>
 #include <lispb/syntax/sources.h>
 
