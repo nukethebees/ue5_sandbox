@@ -126,8 +126,9 @@ TEST_F(SourceLoaderTest, ResolvesScalarAndMappedDefaultsForCppAndS7) {
 )");
     auto manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
-    auto const constructors{require_success(files_.ctx.diagnostics,
-                                            scheme_constructors(files_.ctx.diagnostics, graph))};
+    auto const constructors{
+        require_success(files_.ctx.diagnostics,
+                        scheme_constructors(files_.ctx.diagnostics, manifest.declarations, graph))};
     expect_contains_all(
         constructors,
         {"#(:id :max-count :position :native)", "(vector #f (lambda () 5) (lambda () #(0 0)) #f)"});
@@ -449,8 +450,8 @@ TEST_F(SourceLoaderTest, ScalarExportKeepsSemanticIdentityAndDependencies) {
     auto manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const health{*find_test_type(files_.ctx.strings, graph, "Health")};
-    auto const& domains{graph.declarations().integer_domains};
-    auto const domain{graph.declarations().integer_scalars.domain[health.declaration()]};
+    auto const& domains{manifest.declarations.integer_domains};
+    auto const domain{manifest.declarations.integer_scalars.domain[health.declaration()]};
     EXPECT_EQ(domains.bit_width[domain].get(), 16);
     EXPECT_EQ(domains.maximum_value[domain], PackedIntegerValue{65534});
     EXPECT_EQ(storage_bits(graph.bit_layout(health)), 16U);
@@ -495,8 +496,8 @@ TEST(SourceLoader, ScalarExportControlsOwningRepresentation) {
         auto const& relationships{graph.definitions().scalar_relationships};
         EXPECT_EQ(storage_bits(graph.bit_layout(reason)), 8U);
         EXPECT_EQ(export_ok(files_.ctx, manifest, graph).spelling(reason).value != 0, projected);
-        auto const& domains{graph.declarations().integer_domains};
-        auto const domain{graph.declarations().integer_scalars.domain[reason.declaration()]};
+        auto const& domains{manifest.declarations.integer_domains};
+        auto const domain{manifest.declarations.integer_scalars.domain[reason.declaration()]};
         EXPECT_EQ(domains.bit_width[domain].get(), 8U);
         EXPECT_EQ(domains.named_codes[domain].size(), 2U);
 
@@ -586,15 +587,16 @@ TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
  (integer-scalar unsigned64 :bit-width 64)
  (export-cpp (map signed64 "std::int64_t" :header "cstdint") (map unsigned64 "std::uint64_t" :header "cstdint")))");
     auto const graph{require_success(files_.ctx.diagnostics, files_.graph())};
+    auto const& store{files_.store()};
     auto const signed_domain{
-        integer_domain(graph, *find_test_type(files_.ctx.strings, graph, "signed64"))};
+        integer_domain(store, *find_test_type(files_.ctx.strings, graph, "signed64"))};
     auto const unsigned_domain{
-        integer_domain(graph, *find_test_type(files_.ctx.strings, graph, "unsigned64"))};
+        integer_domain(store, *find_test_type(files_.ctx.strings, graph, "unsigned64"))};
     ASSERT_TRUE(signed_domain.has_value());
     ASSERT_TRUE(unsigned_domain.has_value());
-    EXPECT_EQ(graph.declarations().integer_domains.minimum_value[*signed_domain],
+    EXPECT_EQ(store.integer_domains.minimum_value[*signed_domain],
               PackedIntegerValue::from_parts(true, std::uint64_t{1} << 63));
-    EXPECT_EQ(graph.declarations().integer_domains.maximum_value[*unsigned_domain],
+    EXPECT_EQ(store.integer_domains.maximum_value[*unsigned_domain],
               PackedIntegerValue{(std::numeric_limits<std::uint64_t>::max)()});
 }
 
@@ -1190,7 +1192,7 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     auto const manifest{files_.load_ok()};
     auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const module{manifest.modules.back()};
-    auto const& store{graph.declarations()};
+    auto const& store{manifest.declarations};
     auto const setting{store.items(store.settings_modules.settings_list[module])[0]};
     auto const record{store.items(store.output_groups.declarations[manifest.modules.front()])[0]};
     auto const member{store.items(store.records.members[record])[0]};

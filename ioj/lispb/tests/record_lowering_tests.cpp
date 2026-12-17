@@ -71,7 +71,8 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
       (record First (projections (s7 :tag "shared")))
       (record Second (projections (s7 :tag "second")))
       (record Special (projections (s7 :tag "special" :constructor false))))")};
-    auto const output{scheme_constructors(ctx.diagnostics, resolve_ok(ctx, manifest)).value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics, ctx.declarations, resolve_ok(ctx, manifest)).value()};
     EXPECT_TRUE(output.contains("(export second shared)"));
     EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
     EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
@@ -89,7 +90,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
           (value Pause :serialized-name "General.Pause" :groups (general))
           (value Boost :serialized-name "Flight.Boost")))")};
     auto const graph{resolve_ok(ctx, manifest)};
-    auto const constructors{scheme_constructors(ctx.diagnostics, graph).value()};
+    auto const constructors{scheme_constructors(ctx.diagnostics, ctx.declarations, graph).value()};
     EXPECT_TRUE(constructors.contains(
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
 
@@ -149,7 +150,7 @@ class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, GetParam())};
-    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, resolve_ok(ctx, manifest)));
+    EXPECT_FALSE(scheme_constructors(ctx.diagnostics, ctx.declarations, resolve_ok(ctx, manifest)));
 }
 
 INSTANTIATE_TEST_SUITE_P(RecordLowering,
@@ -225,7 +226,8 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
           (member limit @NativeInt :default 10)
           (constructor limit Is_Active)
           (projections (s7 :tag "config"))))")};
-    auto const output{scheme_constructors(ctx.diagnostics, resolve_ok(ctx, manifest)).value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics, ctx.declarations, resolve_ok(ctx, manifest)).value()};
     EXPECT_TRUE(output.contains("#(:Is-Active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 

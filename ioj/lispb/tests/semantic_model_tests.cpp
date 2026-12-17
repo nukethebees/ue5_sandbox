@@ -6,6 +6,7 @@
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
+#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -83,13 +84,15 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     auto const state{cpp::find_test_type(ctx.strings, graph, "State")};
     ASSERT_TRUE(state.has_value());
     auto const& domains{graph.enum_domains()};
-    auto const domain{domains.find(state->declaration())};
-    auto const values{domains.values(domain)};
+    auto const enumeration{state->declaration()};
+    auto const domain{domains.find(enumeration)};
+    auto const& declarations{ctx.declarations};
+    auto const values{declarations.items(declarations.enums.values[enumeration])};
     EXPECT_EQ(domains.width[domain], 3);
     EXPECT_EQ(domains.signedness[domain], EnumSignedness::unsigned_);
     ASSERT_EQ(values.size(), 2U);
-    EXPECT_FALSE(graph.declarations().enumerators.sentinel[values[0]]);
-    EXPECT_TRUE(graph.declarations().enumerators.sentinel[values[1]]);
+    EXPECT_FALSE(declarations.enumerators.sentinel[values[0]]);
+    EXPECT_TRUE(declarations.enumerators.sentinel[values[1]]);
     EXPECT_NE(domains.count_value[domain], values[1]);
 }
 
@@ -157,7 +160,7 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     ASSERT_EQ(node.kind(), LanguageKeyword::integer_scalar);
     auto const relationship{graph.definitions().scalar_relationships[node]};
 
-    auto const& domains{graph.declarations().integer_domains};
+    auto const& domains{declarations.integer_domains};
     auto const domain{declarations.integer_scalars.domain[node.declaration()]};
     EXPECT_FALSE(domains.signedness[domain]);
     EXPECT_EQ(domains.minimum_value[domain], lispb::PackedIntegerValue{0});
@@ -195,8 +198,8 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const health{*lispb::cpp::find_test_type(ctx.strings, graph, "Health")};
     auto const status{*lispb::cpp::find_test_type(ctx.strings, graph, "Status")};
-    auto const& domains{graph.declarations().integer_domains};
-    auto const domain{graph.declarations().integer_scalars.domain[health.declaration()]};
+    auto const& domains{ctx.declarations.integer_domains};
+    auto const domain{ctx.declarations.integer_scalars.domain[health.declaration()]};
     EXPECT_EQ(domains.bit_width[domain].get(), 12U);
     EXPECT_EQ(domains.minimum_value[domain], lispb::PackedIntegerValue{0});
     EXPECT_EQ(domains.maximum_value[domain], lispb::PackedIntegerValue{1000});
@@ -218,7 +221,7 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
 )")};
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const header{*lispb::cpp::find_test_type(ctx.strings, graph, "Header")};
-    EXPECT_EQ(graph.declarations().records.bit_order[header.declaration()],
+    EXPECT_EQ(ctx.declarations.records.bit_order[header.declaration()],
               lispb::LanguageKeyword::msb_first);
     ASSERT_EQ(graph.bit_layout(header).placements.size(), 1U);
     EXPECT_EQ(graph.bit_layout(header).placements[0].offset, 24U);
