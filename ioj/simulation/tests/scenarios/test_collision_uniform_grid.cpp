@@ -1,6 +1,7 @@
 #include "../support/collision_agent_storage.h"
 #include "../support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/collision_system.h>
 #include <ioj/sim/collision/collision_uniform_grid.h>
@@ -39,7 +40,8 @@ struct TraceFixture {
                  collision::CellCoord const fixture_grid_dims = trace_grid_dims,
                  Vector3f const fixture_cell_dims = trace_cell_dims,
                  std::span<EntityType const> const fixture_entity_types = {},
-                 Rotator3f const rotation = Rotator3f{}) {
+                 Rotator3f const rotation = Rotator3f{})
+        : grid{collision::ValidCollisionGridSpec::make({fixture_grid_dims, fixture_cell_dims})} {
         auto const count{static_cast<std::int32_t>(locations.size())};
         assert(fixture_entity_types.empty() ||
                static_cast<std::int32_t>(fixture_entity_types.size()) == count);
@@ -52,7 +54,6 @@ struct TraceFixture {
 
         set_entity_aabb(EntityType::CapitalShip, aabb_centre, half_extents);
 
-        grid.set_spec({fixture_grid_dims, fixture_cell_dims});
         owners.publish();
         owners.rebuild(grid, aabbs);
     }
@@ -984,10 +985,14 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceDeterministicReferen
         for (auto const cells_per_axis : {4, 16}) {
             SCOPED_TRACE(::testing::Message() << "cells per axis " << cells_per_axis);
             auto const cell_width{800.f / static_cast<float>(cells_per_axis)};
-            fixture.grid.set_spec({{cells_per_axis, cells_per_axis, cells_per_axis},
-                                   {cell_width, cell_width, cell_width}});
-            fixture.rebuild_reversed();
-            check_traces(fixture, traces);
+            TraceFixture reordered{entity_locations,
+                                   aabb_half_extents,
+                                   local_aabb_centre,
+                                   {cells_per_axis, cells_per_axis, cells_per_axis},
+                                   {cell_width, cell_width, cell_width}};
+            ASSERT_EQ(reordered.handles, fixture.handles);
+            reordered.rebuild_reversed();
+            check_traces(reordered, traces);
         }
     }
 }

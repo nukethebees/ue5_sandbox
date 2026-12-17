@@ -3,6 +3,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/world_aabbs.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
@@ -47,7 +48,8 @@ static_assert(
 namespace {
 auto make_battle_config() -> SimulationScenario {
     SimulationScenario data;
-    data.runtime.collision.grid_spec = {{16, 16, 4}, {{1000.f, 1000.f, 1000.f}}};
+    data.runtime.collision.grid_spec =
+        collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
     data.runtime.lasers.n_preallocated_instances = ::ioj::NonNegative<std::int32_t>::make(16);
     for (auto const type : EnumTraits<EntityType>::values) {
         data.runtime.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});

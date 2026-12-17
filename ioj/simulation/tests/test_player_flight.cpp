@@ -1,4 +1,5 @@
 #include "support/simulation_test_support.h"
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -20,7 +21,8 @@ namespace ioj::sim::tests {
 namespace player_flight_tests {
 auto make_data(Rotator3d const rotation = {}) -> SimulationScenario {
     SimulationScenario data;
-    data.runtime.collision.grid_spec = {{16, 16, 4}, {{100000.f, 100000.f, 100000.f}}};
+    data.runtime.collision.grid_spec =
+        collision::ValidCollisionGridSpec{{{16, 16, 4}, {100000.f, 100000.f, 100000.f}}};
     data.runtime.lasers.n_preallocated_instances = ::ioj::NonNegative<std::int32_t>::make(16);
     data.runtime.tick_memory_capacity_bytes = 1024 * 1024;
     data.runtime.phase_memory_capacity_bytes = 1024 * 1024;

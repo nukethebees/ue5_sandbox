@@ -87,7 +87,6 @@ TEST(WorldlessSpaceGameSimulation, SpatialQueryResolvesLineOfSightBatches) {
 
 TEST(SpatialQueries, RetiredBoundsBlockTracesUntilNextRebuild) {
     tests::CollisionQueryFixture fixture;
-    fixture.initialise_queries();
     auto& owners{fixture.owners};
     auto const near_id{owners.spawn(EntityType::CapitalShip, {50, 0, 0})};
     auto const far_id{owners.spawn(EntityType::CapitalShip, {250, 0, 0})};
@@ -117,7 +116,6 @@ TEST(SpatialQueries, RetiredBoundsBlockTracesUntilNextRebuild) {
 
 TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     tests::CollisionQueryFixture fixture;
-    fixture.initialise_queries();
     auto& owners{fixture.owners};
     auto const removed{owners.spawn(EntityType::Fighter, {50, 0, 0})};
     auto const survivor{owners.spawn(EntityType::Fighter, {100, 0, 0})};

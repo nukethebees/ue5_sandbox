@@ -3,6 +3,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -32,15 +33,14 @@ struct EntityMove {
 struct OverlapFixture {
     explicit OverlapFixture(Vector3f const capital_half_extents = {{10.f, 10.f, 10.f}},
                             Vector3f const capital_centre = Vector3f{},
-                            Vector3f const turret_half_extents = {{10.f, 10.f, 10.f}}) {
-        for (auto const type : EnumTraits<EntityType>::values) {
-            set_bounds(type, Vector3f{}, Vector3f{{10.f, 10.f, 10.f}});
-        }
-        set_bounds(EntityType::CapitalShip, capital_centre, capital_half_extents);
-        set_bounds(EntityType::Turret, Vector3f{}, turret_half_extents);
-
-        query_manager.initialise({{40, 40, 40}, {{50.f, 50.f, 50.f}}}, entity_bounds);
-    }
+                            Vector3f const turret_half_extents = {{10.f, 10.f, 10.f}})
+        : query_manager{collision::ValidCollisionGridSpec{{{40, 40, 40}, {50.f, 50.f, 50.f}}}, [&] {
+                            auto bounds{make_uniform_bounds({10.f, 10.f, 10.f})};
+                            bounds.set_centre(EntityType::CapitalShip, capital_centre);
+                            bounds.set_half_extents(EntityType::CapitalShip, capital_half_extents);
+                            bounds.set_half_extents(EntityType::Turret, turret_half_extents);
+                            return bounds;
+                        }()} {}
 
     void refresh_and_detect_overlaps(std::span<EntityId const> const overlap_candidates) {
         owners.refresh(query_manager);
@@ -104,11 +104,6 @@ struct OverlapFixture {
         refresh_and_detect_overlaps({});
     }
 
-    void set_bounds(EntityType const type, Vector3f const centre, Vector3f const half_extents) {
-        entity_bounds.set_centre(type, centre);
-        entity_bounds.set_half_extents(type, half_extents);
-    }
-
     collision::EntityEntityOverlaps entity_overlaps;
     collision::EntityStaticOverlaps static_overlaps;
     collision::WorldAABBs static_bounds;
@@ -116,7 +111,6 @@ struct OverlapFixture {
     // Include raw duplicate overlap pairs as well as sorting scratch in the frame budget.
     FrameMemoryResource frame_memory{overlap_frame_memory_capacity};
     SpatialQueryManager query_manager;
-    collision::EntityAABBs entity_bounds;
 };
 
 void check_single_pair(collision::EntityEntityOverlaps::CompactConstView const overlaps,

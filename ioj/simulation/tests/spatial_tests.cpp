@@ -1,4 +1,5 @@
 #include "ioj/sim/collision/collision_grid.h"
+#include <ioj/levels/collision_grid_geometry.h>
 
 #include <gtest/gtest.h>
 
@@ -6,20 +7,18 @@
 
 namespace ioj::sim::tests {
 
-TEST(CollisionGrid, ValidatesDimensionsCellSizeAndCellCount) {
-    EXPECT_TRUE(collision::is_configured({{2, 3, 4}, Vector3f{{5000.0f, 5000.0f, 20000.0f}}}));
-    EXPECT_FALSE(collision::is_configured({{0, 3, 4}, Vector3f{{5000.0f, 5000.0f, 20000.0f}}}));
-    EXPECT_FALSE(collision::is_configured({{-1, 3, 4}, Vector3f{{5000.0f, 5000.0f, 20000.0f}}}));
-    EXPECT_FALSE(collision::is_configured({{2, 3, 4}, Vector3f{{5000.0f, 0.0f, 20000.0f}}}));
-    EXPECT_FALSE(collision::is_configured({{2, 3, 4}, Vector3f{{5000.0f, -1.0f, 20000.0f}}}));
-    EXPECT_FALSE(collision::is_configured(
-        {{2, 3, 4}, Vector3f{{std::numeric_limits<float>::quiet_NaN(), 1.0f, 1.0f}}}));
-    EXPECT_FALSE(collision::is_configured(
-        {{2, 3, 4}, Vector3f{{std::numeric_limits<float>::infinity(), 1.0f, 1.0f}}}));
-    EXPECT_FALSE(collision::is_configured(
-        {{2, 3, 4}, Vector3f{{-std::numeric_limits<float>::infinity(), 1.0f, 1.0f}}}));
-    EXPECT_FALSE(collision::is_configured(
-        {{std::numeric_limits<int>::max(), 2, 1}, Vector3f{{1.0f, 1.0f, 1.0f}}}));
+TEST(CollisionGrid, ValidatesDimensionsCellSizeCellCountAndExtents) {
+    using collision::ValidCollisionGridSpec;
+    using Limits = std::numeric_limits<float>;
+    Vector3f const cell{5000.f, 5000.f, 20000.f};
+    EXPECT_TRUE(ValidCollisionGridSpec::valid({{2, 3, 4}, cell}));
+    EXPECT_FALSE(ValidCollisionGridSpec::valid({{0, 3, 4}, cell}));
+    EXPECT_FALSE(ValidCollisionGridSpec::valid({{-1, 3, 4}, cell}));
+    EXPECT_FALSE(ValidCollisionGridSpec::valid({{std::numeric_limits<int>::max(), 2, 1}, cell}));
+    for (auto const invalid :
+         {0.f, -1.f, Limits::quiet_NaN(), Limits::infinity(), -Limits::infinity(), Limits::max()}) {
+        EXPECT_FALSE(ValidCollisionGridSpec::valid({{2, 3, 4}, {invalid, 1.f, 1.f}})) << invalid;
+    }
 }
 
 TEST(CollisionGrid, CalculatesDimensionsFromWorldAndCellSizes) {

@@ -66,6 +66,10 @@ TEST(LevelDefinition, ValidatesResolvedCollisionGridSettings) {
     definition.settings.collision_grid.level_size = {100000.f, 100000.f, 100000.f};
     definition.settings.collision_grid.cell_size = {1.f, 1.f, 1.f};
     expect_error(definition, DiagnosticCode::InvalidGridDimensions);
+
+    definition.settings.collision_grid.level_size = {3.e38f, 1.f, 1.f};
+    definition.settings.collision_grid.cell_size = {2.e38f, 1.f, 1.f};
+    expect_error(definition, DiagnosticCode::InvalidGridDimensions);
 }
 
 TEST(LevelDefinition, DuplicateAuthoredEntityIdFailsValidation) {

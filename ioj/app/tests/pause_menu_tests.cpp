@@ -2,6 +2,7 @@
 #include "app/native_endpoint.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/presentation/level_init.h>
@@ -22,7 +23,8 @@ namespace ioj::tests {
 namespace {
 auto level_data() -> sim::LevelSimInitData {
     sim::LevelSimInitData data{};
-    data.collision.grid_spec = {{4, 4, 4}, {{1000.f, 1000.f, 1000.f}}};
+    data.collision.grid_spec =
+        sim::collision::ValidCollisionGridSpec{{{4, 4, 4}, {1000.f, 1000.f, 1000.f}}};
     for (auto type : EnumTraits<sim::EntityType>::values) {
         data.collision.entity_bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
     }

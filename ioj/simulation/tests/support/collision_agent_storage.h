@@ -1,8 +1,10 @@
 #pragma once
 #include "simulation_clock.h"
 #include <ioj/column_math.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_grid_entities.h>
+#include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
@@ -148,22 +150,24 @@ struct CollisionAgentStorage {
     Vector3f player_velocity{};
 };
 
-struct CollisionQueryFixture {
-    void initialise_queries() {
-        for (auto const type : EnumTraits<EntityType>::values) {
-            bounds.set_half_extents(type, {{10.f, 10.f, 10.f}});
-        }
-        queries.initialise({{8, 8, 8}, {{100.f, 100.f, 100.f}}}, bounds);
+inline auto make_uniform_bounds(Vector3f const half_extents) -> collision::EntityAABBs {
+    collision::EntityAABBs bounds;
+    for (auto const type : EnumTraits<EntityType>::values) {
+        bounds.set_half_extents(type, half_extents);
     }
+    return bounds;
+}
 
+struct CollisionQueryFixture {
     void rebuild() {
         owners.publish();
         owners.refresh(queries);
     }
 
     CollisionAgentStorage owners;
-    SpatialQueryManager queries{};
-    collision::EntityAABBs bounds;
+    SpatialQueryManager queries{
+        collision::ValidCollisionGridSpec{{{8, 8, 8}, {100.f, 100.f, 100.f}}},
+        make_uniform_bounds({10.f, 10.f, 10.f})};
 };
 
 inline auto observe_entity(CollisionAgentStorage const& owners, EntityId const id)

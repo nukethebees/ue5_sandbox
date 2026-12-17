@@ -3,6 +3,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/frame_memory_resource.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/memory/bump_resource.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -60,15 +61,9 @@ struct FrameBacking {
     FrameMemoryResource resource{256 * 1024};
 };
 
-void initialise_queries(SpatialQueryManager& manager, CollisionAgentStorage const& owners) {
-    collision::EntityAABBs bounds;
-    for (auto const type : EnumTraits<EntityType>::values) {
-        bounds.set_centre(type, {});
-        bounds.set_half_extents(type, Vector3f{{2.f, 2.f, 2.f}});
-    }
-
-    manager.initialise({{10, 10, 10}, {{10.f, 10.f, 10.f}}}, bounds);
-    owners.refresh(manager);
+auto make_queries() -> SpatialQueryManager {
+    return {collision::ValidCollisionGridSpec{{{10, 10, 10}, {10.f, 10.f, 10.f}}},
+            make_uniform_bounds({2.f, 2.f, 2.f})};
 }
 }
 
@@ -108,8 +103,8 @@ TEST(LevelLifetime, DisconnectsHudAndReturnsOverflowBeforeReusingArena) {
 TEST(QueryScratch, ExhaustionForwardsToUpstream) {
     CollisionAgentStorage owners;
     owners.publish();
-    SpatialQueryManager manager{};
-    query_scratch_detail::initialise_queries(manager, owners);
+    auto manager{query_scratch_detail::make_queries()};
+    owners.refresh(manager);
     query_scratch_detail::CountingResource upstream;
     {
         FrameMemoryResource frame{64, upstream};
@@ -128,8 +123,8 @@ TEST(QueryScratch, ConcurrentQueriesAllocateFromSharedFrameAndReleaseBeforeRecla
     CollisionAgentStorage owners;
     auto const id{owners.spawn(EntityType::CapitalShip)};
     owners.publish();
-    SpatialQueryManager manager{};
-    query_scratch_detail::initialise_queries(manager, owners);
+    auto manager{query_scratch_detail::make_queries()};
+    owners.refresh(manager);
     query_scratch_detail::FrameBacking frame;
     {
         FrameScratchScope scope{frame.resource};
@@ -167,8 +162,8 @@ TEST(QueryScratch, RangeQueryDeduplicatesUsingOnlyTheWrittenOutput) {
     CollisionAgentStorage owners;
     auto const id{owners.spawn(EntityType::CapitalShip)};
     owners.publish();
-    SpatialQueryManager manager{};
-    query_scratch_detail::initialise_queries(manager, owners);
+    auto manager{query_scratch_detail::make_queries()};
+    owners.refresh(manager);
 
     std::array<EntityId, 4> nearby;
     nearby.fill(id);
@@ -182,8 +177,8 @@ TEST(QueryScratch, OverlapOutputsReleaseBeforeScratchReclaim) {
     CollisionAgentStorage owners;
     std::array const ids{owners.spawn(EntityType::CapitalShip), owners.spawn(EntityType::Fighter)};
     owners.publish();
-    SpatialQueryManager manager{};
-    query_scratch_detail::initialise_queries(manager, owners);
+    auto manager{query_scratch_detail::make_queries()};
+    owners.refresh(manager);
     query_scratch_detail::FrameBacking frame;
     for (int epoch{}; epoch < 3; ++epoch) {
         {
@@ -209,8 +204,8 @@ TEST(QueryScratch, DamagingOverlapBurstAllocatesOnceAndReusesStorage) {
     }
 
     owners.publish();
-    SpatialQueryManager queries;
-    query_scratch_detail::initialise_queries(queries, owners);
+    auto queries{query_scratch_detail::make_queries()};
+    owners.refresh(queries);
     query_scratch_detail::FrameBacking frame;
     FrameScratchScope scope{frame.resource};
     collision::EntityEntityOverlaps entities{frame.resource};

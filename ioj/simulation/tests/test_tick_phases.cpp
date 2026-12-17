@@ -1,6 +1,7 @@
 #include "support/simulation_checks.h"
 #include "support/simulation_test_support.h"
 #include <ioj/column_math.h>
+#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/tasks/instruction.h>
@@ -21,7 +22,8 @@ static_assert(sizeof(tasks::Instruction) == 8);
 auto make_world() -> SimulationScenario {
     SimulationScenario data{};
     data.runtime.clock_settings.tick_rate = ioj::Frequency::make(10.0);
-    data.runtime.collision.grid_spec = {{16, 16, 4}, {{1000.f, 1000.f, 1000.f}}};
+    data.runtime.collision.grid_spec =
+        collision::ValidCollisionGridSpec{{{16, 16, 4}, {1000.f, 1000.f, 1000.f}}};
     data.runtime.lasers.n_preallocated_instances = ::ioj::NonNegative<std::int32_t>::make(8);
     data.runtime.collision.overlap_response.damage_per_overlap_detection =
         ioj::Positive<std::int32_t>{25};
