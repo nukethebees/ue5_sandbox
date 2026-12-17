@@ -145,7 +145,7 @@ TEST_F(ExprTest, ResolvesAliasesDefaultsReturnsAndAssignments) {
          .flags = FunctionDefinition::header_definition})};
     auto const scope{
         ir_.namespace_node(ir_.strings.intern("example"), {alias, ir_.header_function(function)})};
-    auto const output{renderer_.render(scope)};
+    auto const output{renderer_.render(diagnostics_, scope).value()};
     expect_contains_all(output, {"count = 7", "count = 8;", "return 9;"});
 }
 
@@ -158,13 +158,18 @@ TEST_F(ExprTest, SimplifiesOnlyUnambiguousNonTemplateCalls) {
     auto const first{function(types_.std.u8)};
     auto const call{ir_.expr_stmt(ir_.call(ir_.name("consume"), {ir_.literal(std::uint64_t{7})}))};
     auto const scope_name{ir_.strings.intern("example")};
-    EXPECT_NE(renderer_.render(ir_.namespace_node(scope_name, {ir_.declaration(first), call}))
-                  .find("consume(7);"),
-              std::string::npos);
+    EXPECT_NE(
+        renderer_
+            .render(diagnostics_, ir_.namespace_node(scope_name, {ir_.declaration(first), call}))
+            .value()
+            .find("consume(7);"),
+        std::string::npos);
     auto const second{function(types_.std.u64)};
     EXPECT_NE(renderer_
-                  .render(ir_.namespace_node(
-                      scope_name, {ir_.declaration(first), ir_.declaration(second), call}))
+                  .render(diagnostics_,
+                          ir_.namespace_node(
+                              scope_name, {ir_.declaration(first), ir_.declaration(second), call}))
+                  .value()
                   .find("consume(7ULL);"),
               std::string::npos);
 }
@@ -179,7 +184,8 @@ TEST_F(ExprTest, UsesAggregateMemberTypesAndNestedArrayElements) {
         ir_.name("counts"),
         ir_.init_list({ir_.literal(std::uint64_t{7}), ir_.literal(std::int64_t{-8})}))};
     auto const scope{ir_.namespace_node(ir_.strings.intern("example"), {record, value})};
-    EXPECT_NE(renderer_.render(scope).find("Counts counts{7, -8};"), std::string::npos);
+    EXPECT_NE(renderer_.render(diagnostics_, scope).value().find("Counts counts{7, -8};"),
+              std::string::npos);
     auto const inner{types_.template_type(types_.std.array, {types_.std.u8, types_.intern("2")})};
     auto const outer{types_.template_type(types_.std.array, {inner, types_.intern("1")})};
     expect_rendered(
@@ -195,10 +201,12 @@ TEST_F(ExprTest, UsesAggregateMemberTypesAndNestedArrayElements) {
                                          ir_.init_list({ir_.literal(std::uint64_t{1}),
                                                         ir_.literal(std::uint64_t{2}),
                                                         ir_.literal(std::uint64_t{3})}))};
-    EXPECT_NE(
-        renderer_.render(ir_.namespace_node(ir_.strings.intern("example"), {nested, nested_value}))
-            .find("Nested nested{1ULL, 2ULL, 3ULL};"),
-        std::string::npos);
+    EXPECT_NE(renderer_
+                  .render(diagnostics_,
+                          ir_.namespace_node(ir_.strings.intern("example"), {nested, nested_value}))
+                  .value()
+                  .find("Nested nested{1ULL, 2ULL, 3ULL};"),
+              std::string::npos);
 }
 
 TEST_F(ExprTest, KeepsDeducedLambdaReturnsSeparateAndUsesConstructorMembers) {
@@ -211,7 +219,7 @@ TEST_F(ExprTest, KeepsDeducedLambdaReturnsSeparateAndUsesConstructorMembers) {
              .kind = FunctionImplementationKind::body,
              .body = {ir_.variable(types_.intern("auto"), ir_.name("helper"), lambda),
                       ir_.return_stmt(ir_.literal(std::uint64_t{8}))}}})};
-    auto const output{renderer_.render(ir_.definition(function))};
+    auto const output{renderer_.render(diagnostics_, ir_.definition(function)).value()};
     expect_contains_all(output, {"return 7ULL;", "return 8;"});
 
     auto const constructor{ir_.add_function(
@@ -226,7 +234,7 @@ TEST_F(ExprTest, KeepsDeducedLambdaReturnsSeparateAndUsesConstructorMembers) {
         {.name = ir_.name("Counter"),
          .children = {ir_.header_function(constructor),
                       ir_.instance_member(types_.std.u8, ir_.strings.intern("count"))}})};
-    EXPECT_NE(renderer_.render(record).find("count{9}"), std::string::npos);
+    EXPECT_NE(renderer_.render(diagnostics_, record).value().find("count{9}"), std::string::npos);
 }
 
 TEST_F(ExprTest, KeepsTemplateAndAdlSensitiveCallsTyped) {
@@ -237,8 +245,11 @@ TEST_F(ExprTest, KeepsTemplateAndAdlSensitiveCallsTyped) {
          .template_declaration =
              ir_.template_declaration({ir_.type_template_parameter(ir_.strings.intern("T"))})})};
     auto const call{ir_.expr_stmt(ir_.call(ir_.name("consume"), {ir_.literal(std::uint64_t{7})}))};
-    auto const output{renderer_.render(
-        ir_.namespace_node(ir_.strings.intern("example"), {ir_.declaration(function), call}))};
+    auto const output{renderer_
+                          .render(diagnostics_,
+                                  ir_.namespace_node(ir_.strings.intern("example"),
+                                                     {ir_.declaration(function), call}))
+                          .value()};
     EXPECT_NE(output.find("consume(7ULL);"), std::string::npos);
     auto const adl_function{
         ir_.add_function({.name = ir_.name("apply"),
@@ -250,8 +261,10 @@ TEST_F(ExprTest, KeepsTemplateAndAdlSensitiveCallsTyped) {
                                {ir_.reference(ir_.name("widget"), types_.named("Widget")),
                                 ir_.literal(std::uint64_t{7})}))};
     EXPECT_NE(renderer_
-                  .render(ir_.namespace_node(ir_.strings.intern("example"),
+                  .render(diagnostics_,
+                          ir_.namespace_node(ir_.strings.intern("example"),
                                              {ir_.declaration(adl_function), adl_call}))
+                  .value()
                   .find("apply(widget, 7ULL);"),
               std::string::npos);
 }
@@ -269,7 +282,8 @@ TEST_F(ExprTest, ResolvesArrayAliasElementsInTheirDeclarationScope) {
                             ir_.variable(types_.named("a::Values", NameOrigin::global),
                                          ir_.name("values"),
                                          ir_.init_list({ir_.literal(std::uint64_t{256})}))})};
-    auto const output{renderer_.render_nodes(std::vector{declarations, use}, {}, 1)};
+    auto const output{
+        renderer_.render_nodes(diagnostics_, std::vector{declarations, use}, {}, 1).value()};
     EXPECT_NE(output.find("a::Values values{256};"), std::string::npos) << output;
 }
 namespace {
@@ -461,7 +475,7 @@ TEST_F(ExprTest, CollectsSizeofTypeDependenciesThroughArithmetic) {
     auto const file{ir_.files.add(
         {.path = ir_.strings.intern("Example.h"),
          .nodes = {ir_.include_dependencies(), ir_.definition(ir_.add_function(function))}})};
-    auto const output{CppRenderer{ir_}.render(file)};
+    auto const output{CppRenderer{ir_}.render(diagnostics_, file).value()};
     expect_contains_all(output, {"#include \"Project/Element.h\"", "return 2 * sizeof(Element);"});
 }
 
@@ -635,7 +649,7 @@ TEST_F(AstTest, RendersNestedControlFlowWithExplicitBreaksAndSpacing) {
                          ir_.block(body.build())),
          ir_.switch_case(std::nullopt, ir_.block({ir_.return_stmt(ir_.literal(false))}))})};
 
-    EXPECT_EQ(CppRenderer{ir_}.render(statement, {.indent_level = 1}),
+    EXPECT_EQ(CppRenderer{ir_}.render(diagnostics_, statement, {.indent_level = 1}).value(),
               "    switch (mode) {\n"
               "    case Mode::Ready: {\n"
               "        if (ready) {\n"
@@ -671,7 +685,9 @@ TEST_F(AstTest, VisitsBothBranchesAndAllSwitchBodiesInOrder) {
                          ir_.switch_case(ir_.literal(2), ir_.block({ir_.raw("two")})),
                          ir_.switch_case(std::nullopt, ir_.block({ir_.raw("default")}))})};
     std::vector<std::string> visited;
-    auto visit = [&](NodeId const& node) { visited.push_back(CppRenderer{ir_}.render(node)); };
+    auto visit = [&](NodeId const& node) {
+        visited.push_back(CppRenderer{ir_}.render(diagnostics_, node).value());
+    };
     ir_.for_each_child(branches, visit);
     ir_.for_each_child(cases, visit);
     EXPECT_EQ(visited, (std::vector<std::string>{"then", "else", "one", "two", "default"}));
@@ -685,7 +701,7 @@ TEST_F(AstTest, RendersUnbracedSwitchReturnsWithoutChangingOtherCases) {
                          false),
          ir_.switch_case(std::nullopt, ir_.block({ir_.return_stmt(ir_.literal(0))}))})};
     EXPECT_EQ(
-        CppRenderer{ir_}.render(selection),
+        CppRenderer{ir_}.render(diagnostics_, selection).value(),
         "switch (field) {\ncase Field::value:\n    return value;\ndefault: {\n    return 0;\n}\n}");
 }
 
@@ -713,10 +729,10 @@ TEST_F(AstTest, CollectsDeepControlFlowDependenciesOnlyForDefinitions) {
     auto const file{
         ir_.files.add({.path = ir_.strings.intern("Example.h"),
                        .nodes = {ir_.include_dependencies(), ir_.declaration(published_spec)}})};
-    EXPECT_EQ(renderer_.render(file).find("Project/"), std::string::npos);
+    EXPECT_EQ(renderer_.render(diagnostics_, file).value().find("Project/"), std::string::npos);
 
     ir_.files.set_nodes(file, {ir_.files.nodes(file).front(), ir_.definition(published_spec)});
-    auto const output{renderer_.render(file)};
+    auto const output{renderer_.render(diagnostics_, file).value()};
     for (auto const* name : {"condition_only",
                              "switch_only",
                              "case_only",
@@ -744,7 +760,7 @@ TEST_F(AstTest, DeduplicatesSharedSymbolDependenciesAndTheirNestedHeaders) {
              ir_.include_dependencies(),
              ir_.instance_member(types_.intern("auto"), ir_.strings.intern("value"), expression),
              ir_.definition(ir_.add_function(function))}})};
-    auto const output{CppRenderer{ir_}.render(file)};
+    auto const output{CppRenderer{ir_}.render(diagnostics_, file).value()};
     for (auto const* header : {"Project/Make.h", "Project/Value.h"}) {
         EXPECT_NE(output.find(header), std::string::npos);
         EXPECT_EQ(output.find(header), output.rfind(header));

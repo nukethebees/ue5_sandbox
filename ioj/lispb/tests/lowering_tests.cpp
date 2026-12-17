@@ -1,7 +1,7 @@
+#include "test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler.h>
 #include <lispb/generated_file.h>
 #include <lispb/schema/declarations/manifest.h>
 
@@ -23,13 +23,14 @@ namespace {
 TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
     for (auto const length : {254, 255, 65534, 65535}) {
         SCOPED_TRACE(length);
-        Compiler ctx;
+        TestContext ctx;
         auto const source{
             std::format("(schema test :header \"Test.h\" (enum State "
                         ":helpers (to-serialized-string) (value Only :serialized-name \"{}\") "
                         "(projections (cpp))))",
                         std::string(length, 'x'))};
-        auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, source))};
+        auto const files{
+            render_test_manifest(ctx, parse_test_manifest(ctx, source).value()).value()};
         ASSERT_EQ(files.size(), 1);
         auto const bits{length < 255 ? 8 : length < 65535 ? 16 : 32};
         EXPECT_NE(files.front().content.find(std::format("std::array<std::uint{}_t, 2>", bits)),
@@ -40,7 +41,7 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 }
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
-    Compiler ctx;
+    TestContext ctx;
     auto const manifest{parse_test_manifest(ctx,
                                             R"(
       (schema native_enum :header NativeEnum.h :namespace ioj::fixture
@@ -48,8 +49,9 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
           :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
           (value Active :value 1 :display-name "Active" :serialized-name "active")
-          (projections (cpp)))))")};
-    auto const files{render_test_manifest(ctx, manifest)};
+          (projections (cpp)))))")
+                            .value()};
+    auto const files{render_test_manifest(ctx, manifest).value()};
 
     ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
@@ -78,7 +80,7 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
         {"cycle-previous", "auto cycle_previous("},
     };
     for (auto const& [helper, spelling] : selections) {
-        Compiler selected_ctx;
+        TestContext selected_ctx;
         auto const source{std::format(R"(
           (schema selected :header Selected.h
             (enum State :enum-array true :helpers ({})
@@ -86,7 +88,8 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
               (projections (cpp)))))",
                                       helper)};
         auto const selected{
-            render_test_manifest(selected_ctx, parse_test_manifest(selected_ctx, source))
+            render_test_manifest(selected_ctx, parse_test_manifest(selected_ctx, source).value())
+                .value()
                 .front()
                 .content};
         for (auto const& [candidate, candidate_spelling] : selections) {
@@ -104,15 +107,16 @@ TEST(Lowering, EmitsStandaloneNativeEnumApi) {
 TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
     for (auto const enabled : {false, true}) {
         SCOPED_TRACE(enabled);
-        Compiler ctx;
+        TestContext ctx;
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
           (schema states :header States.h :namespace example
             (enum State :helpers (to-string {})
               (value Ready)
     (projections (cpp)))))",
-                                                            enabled ? "formatter" : ""))};
-        auto const output{render_test_manifest(ctx, manifest).front().content};
+                                                            enabled ? "formatter" : ""))
+                                .value()};
+        auto const output{render_test_manifest(ctx, manifest).value().front().content};
         EXPECT_EQ(output.contains("ioj/enum_formatter.h"), enabled);
         EXPECT_EQ(output.contains("ioj::EnumFormatter<"), enabled);
         EXPECT_EQ(output.contains("struct formatter<"), enabled);
@@ -120,28 +124,30 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
 }
 
 TEST(Lowering, EnumFormatterRequiresNameConversion) {
-    Compiler ctx;
+    TestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema states :header States.h
         (enum State :helpers (formatter)
           (value Ready)
-    (projections (cpp)))))")};
-    try {
-        static_cast<void>(render_test_manifest(ctx, manifest));
-        FAIL() << "Expected an invalid formatter declaration";
-    } catch (std::invalid_argument const& error) {
-        EXPECT_STREQ(error.what(), "Enum 'State' formatter requires the to-string helper");
-    }
+    (projections (cpp)))))")
+                            .value()};
+    auto rendered{render_test_manifest(ctx, manifest)};
+    ASSERT_FALSE(rendered);
+    EXPECT_EQ(ctx.diagnostics.message(rendered.error()),
+              "Enum 'State' formatter requires the to-string helper");
 }
 
 TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema native_enum :header NativeEnum.h :namespace fixture
         (enum SignedState :bit-width 12 :signed true
           (value Below :value -1)
           (value Above :value 1)
-          (projections (cpp)))))"))};
+          (projections (cpp)))))")
+                                              .value())
+                         .value()};
 
     ASSERT_EQ(files.size(), 1);
     auto const& header{files.front().content};
@@ -154,13 +160,16 @@ TEST(Lowering, DerivesNativeEnumBackingFromSemanticWidthAndSignedness) {
 }
 
 TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema states :header States.h :source States.cpp
         (enum EState :bit-width 12 :signed false
           (value Idle :value 0)
           (value Maximum :value 4095)
-          (projections (cpp)))))"))};
+          (projections (cpp)))))")
+                                              .value())
+                         .value()};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
 
@@ -172,12 +181,15 @@ TEST(Lowering, DerivesFixedWidthEnumBackingWithoutNativeHelpers) {
 }
 
 TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24 (projections (cpp)))
         (integer-scalar Logical :bit-width 8))
-    )"))};
+    )")
+                                              .value())
+                         .value()};
     ASSERT_EQ(files.size(), 1U);
     auto const& output{files.front().content};
     EXPECT_TRUE(output.contains("PackedValueBase<Index, ioj::PackedStorage<std::uint32_t, 24>"));
@@ -192,10 +204,13 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
 }
 
 TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema states :header States.h :source States.cpp :namespace project::states
-        (enum EState (value Ready) (projections (cpp)))))"))};
+        (enum EState (value Ready) (projections (cpp)))))")
+                                              .value())
+                         .value()};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
 
@@ -206,10 +221,13 @@ TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
 }
 
 TEST(Lowering, EmitsCountsForEnumArrays) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema modes :header Modes.h :source Modes.cpp
-        (enum EMode :enum-array true (value First) (value Second) (projections (cpp)))))"))};
+        (enum EMode :enum-array true (value First) (value Second) (projections (cpp)))))")
+                                              .value())
+                         .value()};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
 
@@ -221,10 +239,13 @@ TEST(Lowering, EmitsCountsForEnumArrays) {
 }
 
 TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema states :header States.h :namespace project::states
-        (enum EState :enum-array true (value Ready) (projections (cpp)))))"))};
+        (enum EState :enum-array true (value Ready) (projections (cpp)))))")
+                                              .value())
+                         .value()};
 
     ASSERT_EQ(files.size(), 1);
     expect_contains_all(
@@ -234,7 +255,7 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
 }
 
 TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
-    Compiler ctx;
+    TestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
 (schema preferences :namespace game :header "Preferences.h"
   (record VideoSettings (member vsync bool) (member frame_limit float) (projections (cpp)))
@@ -245,8 +266,9 @@ TEST(Lowering, GeneratesTypedSettingsApiAndRuntimeDescriptors) {
   (setting vsync "VSync" :category video (control toggle))
   (setting frame_limit "Frame Limit" :category video
     :device controller (control choice :options-provider "frame_limits")))
-)")};
-    auto const files{render_test_manifest(ctx, manifest)};
+)")
+                            .value()};
+    auto const files{render_test_manifest(ctx, manifest).value()};
     auto output = [&](std::filesystem::path const& path) -> std::string_view {
         auto const file{std::ranges::find(files, path, &GeneratedFile::path)};
         if (file == files.end()) {

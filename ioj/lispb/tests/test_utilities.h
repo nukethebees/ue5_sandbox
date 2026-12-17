@@ -1,13 +1,14 @@
 #pragma once
 
 #include "schema_sources.h"
+#include "test_context.h"
 
-#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
+#include <lispb/error_or.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -33,16 +34,6 @@
 #include <vector>
 
 namespace lispb::cpp {
-
-template <typename Exception, typename Operation>
-auto capture_exception_message(Operation operation) -> std::optional<std::string> {
-    try {
-        operation();
-    } catch (Exception const& error) {
-        return std::string{error.what()};
-    }
-    return std::nullopt;
-}
 
 inline void
     expect_dependency_edge(schema::TypeGraph const& graph,
@@ -86,26 +77,28 @@ inline auto test_items(Declarations const& declarations, SchemaRange<Id> const r
     }
 }
 
-auto make_test_type_ref(Compiler& ctx, std::string_view spelling) -> TypeRefId;
+auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefId;
 
 struct TestTypeRegistration {
     std::string_view name;
     CppTypeId type;
 };
 
-auto make_test_registry(Compiler& ctx, std::vector<TestTypeRegistration> const& entries = {})
+auto make_test_registry(TestContext& ctx, std::vector<TestTypeRegistration> const& entries = {})
     -> TypeRegistry;
 
-auto lower_test_manifest(Compiler& ctx, Manifest manifest) -> std::vector<ModuleId>;
+auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>>;
 
-auto parse_test_manifest(Compiler& ctx,
+auto parse_test_manifest(TestContext& ctx,
                          std::string_view source,
-                         std::vector<TestTypeRegistration> const& registrations = {}) -> Manifest;
+                         std::vector<TestTypeRegistration> const& registrations = {})
+    -> ErrorOr<Manifest>;
 
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
     -> std::optional<schema::TypeId>;
 
-auto render_test_manifest(Compiler& ctx, Manifest manifest) -> std::vector<GeneratedFile>;
+auto render_test_manifest(TestContext& ctx, Manifest manifest)
+    -> ErrorOr<std::vector<GeneratedFile>>;
 
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId>;
 

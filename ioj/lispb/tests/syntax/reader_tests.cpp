@@ -1,3 +1,5 @@
+#include <ioj/expected.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/format_expansion.h>
 #include <lispb/language_keyword.h>
@@ -9,7 +11,6 @@
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/lexer.h>
 #include <lispb/syntax/reader.h>
-#include <lispb/syntax/source_error.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/token_range.h>
 #include <lispb/syntax/tokens.h>
@@ -30,16 +31,21 @@ namespace {
 struct Fixture {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
-    Sources sources{strings, diagnostics};
+    Sources sources{strings};
     Tokens tokens;
     Forms forms;
 
-    auto read(std::string_view path, std::string_view source) -> std::span<FormId const> {
-        return forms.items(read_forms(sources, tokens, forms, sources.add(path, source)));
+    auto read(std::string_view path, std::string_view source) -> ErrorOr<std::span<FormId const>> {
+        using Result = ErrorOr<std::span<FormId const>>;
+        auto roots{read_forms(diagnostics, sources, tokens, forms, sources.add(path, source))};
+        if (!roots) {
+            return ioj::err<Result>(roots.error());
+        }
+        return ioj::ok<Result>(forms.items(*roots));
     }
 
-    auto lex_source(std::string_view path, std::string_view source) -> TokenRange {
-        return lex(sources, tokens, sources.add(path, source));
+    auto lex_source(std::string_view path, std::string_view source) -> ErrorOr<TokenRange> {
+        return lex(diagnostics, sources, tokens, sources.add(path, source));
     }
 };
 
@@ -47,7 +53,7 @@ TEST(Lexer, RecordsTypedLiteralsAndReservedWords) {
     Fixture fixture;
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
-    auto const roots{fixture.read("tokens", "import record :header -0xFF 5f32 1.5 true")};
+    auto const roots{fixture.read("tokens", "import record :header -0xFF 5f32 1.5 true").value()};
     EXPECT_EQ(tokens.keyword(forms.token(roots[0])), LanguageKeyword::import_names);
     EXPECT_EQ(tokens.kind(forms.token(roots[1])), TokenKind::symbol);
     EXPECT_EQ(tokens.keyword(forms.token(roots[1])), LanguageKeyword::record);
@@ -87,7 +93,7 @@ TEST(Lexer, ReadsSignedIntegersInEachRadix) {
           Case{"-0B1010", -10},
           Case{"18446744073709551615", maximum},
           Case{"-0xFFFFFFFFFFFFFFFF", SignedMagnitude::from_parts(true, maximum)}}) {
-        auto const token{forms.token(fixture.read(test.spelling, test.spelling).front())};
+        auto const token{forms.token(fixture.read(test.spelling, test.spelling).value().front())};
         ASSERT_EQ(tokens.kind(token), TokenKind::integer) << test.spelling;
         EXPECT_EQ(tokens.literal_integer(token), test.value) << test.spelling;
         EXPECT_EQ(tokens.text(fixture.strings, token), test.spelling);
@@ -112,7 +118,7 @@ TEST(Lexer, ReadsDecimalAndScientificFloat32Literals) {
                              Case{"16777217f32", 16777216.f},
                              Case{"1e-45f32", std::numeric_limits<float>::denorm_min()},
                              Case{"-0f32", -0.f}}) {
-        auto const token{forms.token(fixture.read(test.spelling, test.spelling).front())};
+        auto const token{forms.token(fixture.read(test.spelling, test.spelling).value().front())};
         ASSERT_EQ(tokens.kind(token), TokenKind::float32) << test.spelling;
         auto const value{tokens.literal_float32(token)};
         EXPECT_EQ(value, test.value) << test.spelling;
@@ -140,7 +146,7 @@ TEST(Lexer, ReadsDecimalAndScientificFloat64Literals) {
                              Case{"5e-324f64", std::numeric_limits<double>::denorm_min()},
                              Case{"-0e0", -0.},
                              Case{"-0f64", -0.}}) {
-        auto const token{forms.token(fixture.read(test.spelling, test.spelling).front())};
+        auto const token{forms.token(fixture.read(test.spelling, test.spelling).value().front())};
         ASSERT_EQ(tokens.kind(token), TokenKind::float64) << test.spelling;
         auto const value{tokens.literal_float64(token)};
         EXPECT_EQ(value, test.value) << test.spelling;
@@ -156,14 +162,13 @@ TEST(Lexer, RejectsMalformedNumericLiteralsAtTheirSpans) {
         SCOPED_TRACE(spelling);
         Fixture fixture;
         auto const source{std::string{"\n  "} + spelling};
-        try {
-            static_cast<void>(fixture.lex_source("number", source));
-            FAIL() << "Expected invalid literal";
-        } catch (SourceError const& error) {
-            auto const span{fixture.diagnostics.span(error.diagnostic())};
+        auto const failed{fixture.lex_source("number", source)};
+        ASSERT_FALSE(failed);
+        {
+            auto const span{fixture.diagnostics.span(failed.error())};
             EXPECT_EQ(span.offset, 3u);
             EXPECT_EQ(span.end_offset, source.size());
-            EXPECT_TRUE(fixture.diagnostics.message(error.diagnostic()).contains("literal"));
+            EXPECT_TRUE(fixture.diagnostics.message(failed.error()).contains("literal"));
         }
     }
 }
@@ -181,22 +186,24 @@ TEST(Lexer, RejectsOutOfRangeNumericLiterals) {
           "-1e-400f64"}) {
         SCOPED_TRACE(spelling);
         Fixture fixture;
-        try {
-            static_cast<void>(fixture.lex_source("overflow", spelling));
-            FAIL() << "Expected range error";
-        } catch (SourceError const& error) {
-            EXPECT_TRUE(fixture.diagnostics.message(error.diagnostic()).contains("out of range"));
-        }
+        auto const failed{fixture.lex_source("overflow", spelling)};
+        ASSERT_FALSE(failed);
+        { EXPECT_TRUE(fixture.diagnostics.message(failed.error()).contains("out of range")); }
     }
 }
 
 TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     Fixture fixture;
     Evaluator evaluator;
-    auto const roots{fixture.read("scalars", R"(false (let ((text "true")) text))")};
+    auto const roots{fixture.read("scalars", R"(false (let ((text "true")) text))").value()};
     auto const boolean{
-        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[0])};
-    auto const string{evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[1])};
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[0])
+            .value()};
+    auto const string{
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[1])
+            .value()};
     ASSERT_EQ(boolean.kind(), ValueKind::boolean);
     EXPECT_FALSE(evaluator.boolean(boolean));
     ASSERT_EQ(string.kind(), ValueKind::string);
@@ -206,24 +213,38 @@ TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
 TEST(SemanticEvaluation, FloatLiteralsRoundAtTheirOwnPrecisionAfterEachOperation) {
     Fixture fixture;
     Evaluator evaluator;
-    auto const roots{fixture.read("precision",
-                                  "(+ 16777216f32 1e0f32 1f32) (+ 16777216f64 1e0 1.) "
-                                  "(+ 010 -0b11 0xff) (- 0f32) (/ -0f64 1e0)")};
+    auto const roots{fixture
+                         .read("precision",
+                               "(+ 16777216f32 1e0f32 1f32) (+ 16777216f64 1e0 1.) "
+                               "(+ 010 -0b11 0xff) (- 0f32) (/ -0f64 1e0)")
+                         .value()};
     auto const float32_sum{
-        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[0])};
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[0])
+            .value()};
     auto const float64_sum{
-        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[1])};
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[1])
+            .value()};
     ASSERT_EQ(float32_sum.kind(), ValueKind::float32);
     ASSERT_EQ(float64_sum.kind(), ValueKind::float64);
     EXPECT_EQ(evaluator.float32(float32_sum), 16777216.f);
     EXPECT_EQ(evaluator.float64(float64_sum), 16777218.0);
-    EXPECT_EQ(evaluator.integer(
-                  evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[2])),
-              SignedMagnitude{262});
+    EXPECT_EQ(
+        evaluator.integer(
+            evaluator
+                .evaluate(
+                    fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[2])
+                .value()),
+        SignedMagnitude{262});
     EXPECT_TRUE(std::signbit(evaluator.float32(
-        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[3]))));
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[3])
+            .value())));
     EXPECT_TRUE(std::signbit(evaluator.float64(
-        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, roots[4]))));
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, roots[4])
+            .value())));
 }
 
 TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues) {
@@ -237,12 +258,14 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
     )")};
     Evaluator evaluator;
     auto const expansion{
-        expand_source(fixture.sources, fixture.tokens, fixture.forms, evaluator, file)};
+        expand_source(
+            fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, evaluator, file)
+            .value()};
     auto const original{forms.items(expansion).front()};
     auto const formatted{format_expansion(fixture.strings, tokens, forms, expansion)};
     EXPECT_TRUE(formatted.contains("f32"));
     EXPECT_FALSE(formatted.contains("f64"));
-    auto const reread{fixture.read("round-trip", formatted).front()};
+    auto const reread{fixture.read("round-trip", formatted).value().front()};
     auto const children{forms.children(reread)};
     ASSERT_EQ(children.size(), 6u);
     for (std::size_t index{1}; index < children.size(); ++index) {
@@ -262,26 +285,35 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
 TEST(SemanticEvaluation, RejectsNumericBindingNames) {
     Fixture fixture;
     Evaluator evaluator;
-    auto const form{fixture.read("bad-binding", "(let ((010 2)) 010)").front()};
-    EXPECT_THROW(evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form),
-                 SourceError);
+    auto const form{fixture.read("bad-binding", "(let ((010 2)) 010)").value().front()};
+    EXPECT_FALSE(evaluator.evaluate(
+        fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form));
 }
 TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     Fixture fixture;
-    auto form = fixture.read("nested", "(+ 1 (* 2 3))").front();
+    auto form = fixture.read("nested", "(+ 1 (* 2 3))").value().front();
     Evaluator evaluator;
-    auto result = evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form);
+    auto result =
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form)
+            .value();
     EXPECT_EQ(evaluator.integer(result), SignedMagnitude{7});
     EXPECT_EQ(evaluator.origin(result), form);
-    auto templ = fixture.read("template", "`(/ input ,(* 2 4))").front();
-    auto expanded =
-        evaluator.quoted(evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, templ));
+    auto templ = fixture.read("template", "`(/ input ,(* 2 4))").value().front();
+    auto expanded = evaluator.quoted(
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, templ)
+            .value());
     auto const literal{fixture.forms.child(expanded, 2)};
     ASSERT_EQ(fixture.tokens.kind(fixture.forms.token(literal)), TokenKind::integer);
     EXPECT_EQ(fixture.tokens.literal_integer(fixture.forms.token(literal)), SignedMagnitude{8});
-    EXPECT_EQ(evaluator.integer(
-                  evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, literal)),
-              SignedMagnitude{8});
+    EXPECT_EQ(
+        evaluator.integer(
+            evaluator
+                .evaluate(
+                    fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, literal)
+                .value()),
+        SignedMagnitude{8});
     EXPECT_EQ(fixture.forms.head(fixture.strings,
                                  fixture.tokens,
                                  fixture.forms.child(fixture.forms.child(templ, 1), 2)),
@@ -298,9 +330,13 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
     Evaluator evaluator;
-    auto const parsed{read_forms(fixture.sources, fixture.tokens, fixture.forms, file)};
+    auto const parsed{
+        read_forms(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, file)
+            .value()};
     auto roots{forms.items(
-        expand_forms(fixture.sources, fixture.tokens, fixture.forms, evaluator, parsed))};
+        expand_forms(
+            fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, evaluator, parsed)
+            .value())};
     ASSERT_EQ(roots.size(), 2u);
     auto first{forms.children(roots[0])};
     auto second{forms.children(roots[1])};
@@ -324,11 +360,11 @@ TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
                        "(+ 1 'x)"}) {
         Fixture fixture;
         Evaluator evaluator;
-        EXPECT_THROW(evaluator.evaluate(fixture.sources,
+        EXPECT_FALSE(evaluator.evaluate(fixture.diagnostics,
+                                        fixture.sources,
                                         fixture.tokens,
                                         fixture.forms,
-                                        fixture.read("invalid", input).front()),
-                     SourceError);
+                                        fixture.read("invalid", input).value().front()));
     }
 }
 
@@ -351,19 +387,24 @@ TEST(SemanticEvaluation, FoldsHomogeneousOperandsLeftToRight) {
         Fixture fixture;
         Evaluator evaluator;
         EXPECT_EQ(
-            evaluator.spelling(evaluator.evaluate(fixture.sources,
-                                                  fixture.tokens,
-                                                  fixture.forms,
-                                                  fixture.read("arithmetic", test.input).front())),
+            evaluator.spelling(evaluator
+                                   .evaluate(fixture.diagnostics,
+                                             fixture.sources,
+                                             fixture.tokens,
+                                             fixture.forms,
+                                             fixture.read("arithmetic", test.input).value().front())
+                                   .value()),
             test.result);
     }
 }
 TEST(SemanticEvaluation, NestedQuasiquotePreservesInnerUnquote) {
     Fixture fixture;
-    auto form = fixture.read("nested", "`(a `(b ,(+ 1 2)) ,(quote c))").front();
+    auto form = fixture.read("nested", "`(a `(b ,(+ 1 2)) ,(quote c))").value().front();
     Evaluator evaluator;
-    auto outer =
-        evaluator.quoted(evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form));
+    auto outer = evaluator.quoted(
+        evaluator
+            .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form)
+            .value());
     EXPECT_EQ(
         fixture.tokens.text(fixture.strings, fixture.forms.token(fixture.forms.child(outer, 2))),
         "c");
@@ -373,33 +414,58 @@ TEST(SemanticEvaluation, NestedQuasiquotePreservesInnerUnquote) {
 }
 TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
     Fixture fixture;
-    auto form = fixture.read("types", "(+ 1 (/ 8. 2.))").front();
-    try {
-        Evaluator evaluator;
-        evaluator.evaluate(fixture.sources, fixture.tokens, fixture.forms, form);
-        FAIL() << "expected a type error";
-    } catch (SourceError const& e) {
-        auto span = fixture.diagnostics.span(e.diagnostic());
+    auto form = fixture.read("types", "(+ 1 (/ 8. 2.))").value().front();
+    Evaluator evaluator;
+    auto const failed{evaluator.evaluate(
+        fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form)};
+    ASSERT_FALSE(failed);
+    {
+        auto span = fixture.diagnostics.span(failed.error());
         EXPECT_EQ(span.offset, 5u);
         EXPECT_EQ(span.end_offset, 14u);
-        EXPECT_TRUE(fixture.diagnostics.message(e.diagnostic()).contains("4.0"));
+        EXPECT_EQ(fixture.diagnostics.kind(failed.error()),
+                  DiagnosticKind::incompatible_operand_for);
+        EXPECT_TRUE(fixture.diagnostics.message(failed.error()).contains("4.0"));
     }
 }
 
 TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
     Fixture fixture;
     auto const form{
-        fixture.read("fixture.lispb", "(integer-scalar :minimum 2 :maximum 5)").front()};
-    Fields fields{
-        fixture.sources, fixture.tokens, fixture.forms, form, LanguageKeyword::integer_scalar, 0};
+        fixture.read("fixture.lispb", "(integer-scalar :minimum 2 :maximum 5)").value().front()};
+    auto fields{Fields::make(fixture.diagnostics,
+                             fixture.sources,
+                             fixture.tokens,
+                             fixture.forms,
+                             form,
+                             LanguageKeyword::integer_scalar,
+                             0)
+                    .value()};
 
-    fields.validate(
-        fixture.sources, fixture.tokens, fixture.forms, is_schema_integer_scalar_properties);
+    ASSERT_EQ(fields
+                  .validate(fixture.diagnostics,
+                            fixture.sources,
+                            fixture.tokens,
+                            fixture.forms,
+                            is_schema_integer_scalar_properties)
+                  .value,
+              0u);
     Evaluator evaluator;
-    auto const minimum{
-        fields.required(fixture.sources, fixture.tokens, fixture.forms, LanguageKeyword::minimum)};
-    EXPECT_EQ(evaluator.bounded_integer(
-                  fixture.sources, fixture.tokens, fixture.forms, minimum, "minimum"),
+    auto const minimum{fields
+                           .required(fixture.diagnostics,
+                                     fixture.sources,
+                                     fixture.tokens,
+                                     fixture.forms,
+                                     LanguageKeyword::minimum)
+                           .value()};
+    EXPECT_EQ(evaluator
+                  .bounded_integer(fixture.diagnostics,
+                                   fixture.sources,
+                                   fixture.tokens,
+                                   fixture.forms,
+                                   minimum,
+                                   "minimum")
+                  .value(),
               2);
     EXPECT_EQ(fields.optional(fixture.tokens, fixture.forms, lispb::LanguageKeyword::maximum),
               std::optional{fixture.forms.child(form, 4)});
@@ -418,23 +484,46 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
     auto const& test{GetParam()};
     SCOPED_TRACE(test.source);
     Fixture fixture;
-    auto const form{fixture.read("fixture.lispb", test.source).front()};
-    try {
-        Fields fields{fixture.sources,
-                      fixture.tokens,
-                      fixture.forms,
-                      form,
-                      LanguageKeyword::integer_scalar,
-                      0};
-        fields.validate(
-            fixture.sources, fixture.tokens, fixture.forms, is_schema_integer_scalar_properties);
-        static_cast<void>(fields.required(
-            fixture.sources, fixture.tokens, fixture.forms, lispb::LanguageKeyword::minimum));
-        FAIL() << "Expected source error";
-    } catch (SourceError const& error) {
-        EXPECT_EQ(fixture.diagnostics.message(error.diagnostic()), test.message);
-        EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(error.diagnostic())).path,
-                  "fixture.lispb");
+    auto const form{fixture.read("fixture.lispb", test.source).value().front()};
+    auto check = [&]() -> DiagnosticId {
+        auto fields{Fields::make(fixture.diagnostics,
+                                 fixture.sources,
+                                 fixture.tokens,
+                                 fixture.forms,
+                                 form,
+                                 LanguageKeyword::integer_scalar,
+                                 0)};
+        if (!fields) {
+            return fields.error();
+        }
+        if (auto failure{fields->validate(fixture.diagnostics,
+                                          fixture.sources,
+                                          fixture.tokens,
+                                          fixture.forms,
+                                          is_schema_integer_scalar_properties)};
+            failure.value) {
+            return failure;
+        }
+        auto minimum{fields->required(fixture.diagnostics,
+                                      fixture.sources,
+                                      fixture.tokens,
+                                      fixture.forms,
+                                      LanguageKeyword::minimum)};
+        if (!minimum) {
+            return minimum.error();
+        }
+        return {};
+    };
+    auto const id{check()};
+    ASSERT_NE(id.value, 0U);
+    EXPECT_EQ(fixture.diagnostics.message(id), test.message);
+    EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(id)).path, "fixture.lispb");
+    if (test.message.starts_with("unknown property")) {
+        ASSERT_EQ(fixture.diagnostics.kind(id), DiagnosticKind::unknown_property);
+        DiagnosticReader reader{fixture.diagnostics};
+        reader.read<DiagnosticKind::unknown_property>(
+            [&](StringId name) { EXPECT_TRUE(test.message.contains(fixture.strings.view(name))); });
+        reader.finish();
     }
 }
 
@@ -458,7 +547,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 TEST(SexprReader, ReadsNestedFormsAndPreservesSpans) {
     Fixture fixture;
-    auto const roots{fixture.read("fixture.scm", "(outer\n  (inner value))")};
+    auto const roots{fixture.read("fixture.scm", "(outer\n  (inner value))").value()};
     ASSERT_EQ(roots.size(), 1);
     EXPECT_EQ(fixture.forms.head(fixture.strings, fixture.tokens, roots[0]), "outer");
     ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
@@ -477,7 +566,7 @@ TEST(SexprReader, ReadsNestedFormsAndPreservesSpans) {
 
 TEST(SexprReader, ReadsEscapedStrings) {
     Fixture fixture;
-    auto const roots{fixture.read("fixture.scm", R"((value "line\n\"quoted\""))")};
+    auto const roots{fixture.read("fixture.scm", R"((value "line\n\"quoted\""))").value()};
     ASSERT_EQ(roots.size(), 1);
     ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
     auto const child{fixture.forms.child(roots[0], 1)};
@@ -494,7 +583,7 @@ TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
     // Braces in comments are opaque: { }
     use(path);
 }}cpp#))lisp"};
-    auto const roots{fixture.read("fixture.lispb", source)};
+    auto const roots{fixture.read("fixture.lispb", source).value()};
 
     ASSERT_EQ(roots.size(), 1);
     ASSERT_EQ(fixture.forms.children(roots[0]).size(), 2);
@@ -511,7 +600,7 @@ TEST(SexprReader, ReadsOpaqueTaggedRawLiterals) {
 
 TEST(SexprReader, PreservesRawLiteralWhitespaceAndSupportsGenericTags) {
     Fixture fixture;
-    auto const roots{fixture.read("fixture.lispb", "#hlsl{\r\n  return Value;\r\n}hlsl#")};
+    auto const roots{fixture.read("fixture.lispb", "#hlsl{\r\n  return Value;\r\n}hlsl#").value()};
 
     ASSERT_EQ(roots.size(), 1);
     EXPECT_EQ(fixture.tokens.kind(fixture.forms.token(roots[0])), TokenKind::raw_literal);
@@ -519,14 +608,15 @@ TEST(SexprReader, PreservesRawLiteralWhitespaceAndSupportsGenericTags) {
     EXPECT_EQ(fixture.tokens.text(fixture.strings, fixture.forms.token(roots[0])),
               "\r\n  return Value;\r\n");
 
-    auto const empty{fixture.read("fixture.lispb", "#cpp{}cpp#")};
+    auto const empty{fixture.read("fixture.lispb", "#cpp{}cpp#").value()};
     ASSERT_EQ(empty.size(), 1);
     EXPECT_TRUE(fixture.tokens.text(fixture.strings, fixture.forms.token(empty[0])).empty());
 }
 
 TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {
     Fixture fixture;
-    auto const range{fixture.lex_source("fixture.lispb", "#cpp{first\nsecond}cpp#\n(next)")};
+    auto const range{
+        fixture.lex_source("fixture.lispb", "#cpp{first\nsecond}cpp#\n(next)").value()};
 
     ASSERT_GE(range.count, 3);
     auto const token{TokenId{range.offset + 1}};
@@ -537,7 +627,7 @@ TEST(SexprReader, PreservesSourcePositionAfterRawLiteral) {
 
 TEST(SexprReader, RawLiteralEndsAtFirstExactClosingDelimiter) {
     Fixture fixture;
-    auto const range{fixture.lex_source("fixture.lispb", "#cpp{before}cpp#after")};
+    auto const range{fixture.lex_source("fixture.lispb", "#cpp{before}cpp#after").value()};
 
     ASSERT_GE(range.count, 3);
     auto const raw{TokenId{range.offset}};
@@ -551,19 +641,18 @@ TEST(SexprReader, RawLiteralEndsAtFirstExactClosingDelimiter) {
 
 TEST(SexprReader, RejectsUnterminatedRawLiteralAtOpeningSpan) {
     Fixture fixture;
-    try {
-        static_cast<void>(fixture.read("fixture.lispb", "\n  #cpp{unterminated"));
-        FAIL() << "Expected source error";
-    } catch (SourceError const& error) {
-        EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(error.diagnostic())).line, 2);
-        EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(error.diagnostic())).column, 3);
-        EXPECT_TRUE(std::string{error.what()}.contains("expected '}cpp#'"));
+    auto const failed{fixture.read("fixture.lispb", "\n  #cpp{unterminated")};
+    ASSERT_FALSE(failed);
+    {
+        EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(failed.error())).line, 2);
+        EXPECT_EQ(fixture.sources.location(fixture.diagnostics.span(failed.error())).column, 3);
+        EXPECT_TRUE(fixture.diagnostics.message(failed.error()).contains("expected '}cpp#'"));
     }
 }
 
 TEST(SexprReader, DoesNotRecognizeCPlusPlusAsARawTag) {
     Fixture fixture;
-    auto const range{fixture.lex_source("fixture.lispb", "#c++{value}c++#")};
+    auto const range{fixture.lex_source("fixture.lispb", "#c++{value}c++#").value()};
 
     ASSERT_GE(range.count, 2);
     auto const token{TokenId{range.offset}};
@@ -580,7 +669,7 @@ using SexprParenthesis = ::testing::TestWithParam<InvalidParenthesisCase>;
 
 TEST_P(SexprParenthesis, RejectsInvalidClosingParenthesis) {
     Fixture fixture;
-    EXPECT_THROW(static_cast<void>(fixture.read("fixture.scm", GetParam().source)), SourceError);
+    EXPECT_FALSE(fixture.read("fixture.scm", GetParam().source));
 }
 
 INSTANTIATE_TEST_SUITE_P(InvalidForms,

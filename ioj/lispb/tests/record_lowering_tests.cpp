@@ -1,7 +1,7 @@
+#include "test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
 
-#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/generator.h>
@@ -11,7 +11,6 @@
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/source_error.h>
 
 #include <gtest/gtest.h>
 
@@ -27,13 +26,17 @@ using lispb::test_support::expect_contains_all;
 namespace {
 
 TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema constructors :header "constructors.scm" :s7-constructors true
         (record First (projections (cpp) (s7 :tag "shared")))
         (record Second (projections (cpp) (s7 :tag "second")))
-        (record Special (projections (cpp) (s7 :tag "special" :constructor false)))))")};
-    auto const output{scheme_constructors(schema::resolve_type_graph(manifest))};
+        (record Special (projections (cpp) (s7 :tag "special" :constructor false)))))")
+                      .value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics,
+                            schema::resolve_type_graph(ctx.diagnostics, manifest).value())
+            .value()};
     EXPECT_TRUE(output.contains("(export second shared)"));
     EXPECT_TRUE(output.contains("(define shared (ioj-constructor :shared"));
     EXPECT_TRUE(output.contains("(define second (ioj-constructor :second"));
@@ -42,7 +45,7 @@ TEST(RecordLowering, GeneratesUniqueConstructorsAndPreservesSpecialForms) {
 }
 
 TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema inputs :header "Inputs.h" :namespace ioj
         (enum-array Bindings :index @Mapping :value int
@@ -50,13 +53,17 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
         (enum Mapping :enum-array true
           (value Pause :serialized-name "General.Pause" :groups (general))
           (value Boost :serialized-name "Flight.Boost")
-          (projections (cpp)))))")};
-    auto const graph{schema::resolve_type_graph(manifest)};
-    auto const constructors{scheme_constructors(graph)};
+          (projections (cpp)))))")
+                      .value()};
+    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
+    auto const constructors{scheme_constructors(ctx.diagnostics, graph).value()};
     EXPECT_TRUE(constructors.contains(
         "(define bindings (ioj-constructor :bindings #(:General.Pause :Flight.Boost) #f))"));
 
-    auto const files{render_modules(ctx.ir(), lower_modules(ctx.ir(), manifest, graph))};
+    auto const files{render_modules(ctx.diagnostics,
+                                    ctx.ir,
+                                    lower_modules(ctx.diagnostics, ctx.ir, manifest, graph).value())
+                         .value()};
     ASSERT_EQ(files.size(), 1u);
     expect_contains_all(files.front().content,
                         {"using Bindings = EnumArray<int, Mapping>",
@@ -67,11 +74,10 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
 
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
     for (auto const key : {"@Key Missing", "@Missing First", "@Key First", "@Key Alias"}) {
-        Compiler ctx;
-        EXPECT_THROW(
-            {
-                auto manifest{parse_test_manifest(ctx,
-                                                  std::format(R"(
+        TestContext ctx;
+        EXPECT_FALSE({
+            auto manifest{parse_test_manifest(ctx,
+                                              std::format(R"(
             (schema fields :header "Fields.h"
               (enum Key
                 (value First :value -3) (value Alias :value -3) (projections (cpp)))
@@ -79,24 +85,25 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
                 (member a bool :enum-accessor (@Key First))
                 (member b bool :enum-accessor ({}))
                 (projections (cpp)))))",
-                                                              key))};
-                static_cast<void>(render_test_manifest(ctx, manifest));
-            },
-            std::invalid_argument)
-            << key;
+                                                          key))
+                              .value()};
+            static_cast<void>(render_test_manifest(ctx, manifest).value());
+        }) << key;
     }
 }
 
 class InvalidConstructorTags : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidConstructorTags, RejectsUnsafeAndConflictingConstructorTags) {
-    Compiler ctx;
-    auto manifest{parse_test_manifest(
-        ctx,
-        std::format("(schema constructors :header constructors.scm :s7-constructors true {})",
-                    GetParam()))};
-    EXPECT_THROW(static_cast<void>(scheme_constructors(schema::resolve_type_graph(manifest))),
-                 std::invalid_argument);
+    TestContext ctx;
+    auto manifest{
+        parse_test_manifest(
+            ctx,
+            std::format("(schema constructors :header constructors.scm :s7-constructors true {})",
+                        GetParam()))
+            .value()};
+    EXPECT_FALSE(scheme_constructors(
+        ctx.diagnostics, schema::resolve_type_graph(ctx.diagnostics, manifest).value()));
 }
 
 INSTANTIATE_TEST_SUITE_P(RecordLowering,
@@ -108,21 +115,22 @@ INSTANTIATE_TEST_SUITE_P(RecordLowering,
            (record Second (projections (cpp) (s7 :tag "copy-with"))))"));
 
 TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(
-        ctx,
-        R"(
+                      ctx,
+                      R"(
         (schema records :header "Records.h" :namespace project
             (record Position (member x float) (member y float)
     (projections (cpp)))
             (record Sample :export-specifier PROJECT_API
                 (member position Position) (member values @value :count 3)
     (projections (cpp)))))",
-        {{"value",
-          ctx.cpp_types().intern("Value",
-                                 {ctx.cpp_types().dependency("Value", "Project/Value.h")})}})};
+                      {{"value",
+                        ctx.cpp_types.intern(
+                            "Value", {ctx.cpp_types.dependency("Value", "Project/Value.h")})}})
+                      .value()};
 
-    auto const files{render_test_manifest(ctx, manifest)};
+    auto const files{render_test_manifest(ctx, manifest).value()};
 
     ASSERT_EQ(files.size(), 1U);
     auto const& output{files.front().content};
@@ -140,10 +148,11 @@ TEST(RecordLowering, GeneratesSemanticMembersAndFixedArrays) {
 class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(
-        ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
-    EXPECT_THROW(static_cast<void>(lower_test_manifest(ctx, manifest)), std::invalid_argument);
+                      ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))
+                      .value()};
+    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -164,7 +173,7 @@ INSTANTIATE_TEST_SUITE_P(
                     "(record Record (member values float :count 0))"));
 
 TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
       (schema records :header "Records.h"
         (packed-record Flags (member active bool) (projections (cpp)))
@@ -173,13 +182,17 @@ TEST(RecordLowering, ConstructorSelectsFlattenedFieldsWithoutReorderingSlots) {
           (member count int :default 5)
           (member limit int :default 10)
           (constructor limit active)
-          (projections (cpp) (s7 :tag "config")))))")};
-    auto const output{scheme_constructors(schema::resolve_type_graph(manifest))};
+          (projections (cpp) (s7 :tag "config")))))")
+                      .value()};
+    auto const output{
+        scheme_constructors(ctx.diagnostics,
+                            schema::resolve_type_graph(ctx.diagnostics, manifest).value())
+            .value()};
     EXPECT_TRUE(output.contains("#(:active :count :limit) #f (vector #f (lambda () 5) #f)"));
 }
 
 TEST(RecordLowering, GeneratesSettingsMemberNames) {
-    Compiler ctx;
+    TestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
           (record Config :generate-member-names true
@@ -191,21 +204,24 @@ TEST(RecordLowering, GeneratesSettingsMemberNames) {
             (member maximum int :default 1)
             (constructor all)
             (projections (cpp) (s7 :tag "range")))
-))")};
-    auto const output{render_test_manifest(ctx, manifest).front().content};
+))")
+                            .value()};
+    auto const output{render_test_manifest(ctx, manifest).value().front().content};
     expect_contains_all(output, {"member_names", "\"max_speed\"", "\"asset\""});
 }
 
 TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
     auto const render{[](std::string_view const options) {
-        Compiler ctx;
-        auto const manifest{parse_test_manifest(
-            ctx,
-            std::format(R"((schema records :header "Records.h" :namespace example
+        TestContext ctx;
+        auto const manifest{
+            parse_test_manifest(
+                ctx,
+                std::format(R"((schema records :header "Records.h" :namespace example
                 (record Config (member max_speed float :default 2.)
                     (projections (cpp) {}))))",
-                        options))};
-        auto const output{render_test_manifest(ctx, manifest)};
+                            options))
+                .value()};
+        auto const output{render_test_manifest(ctx, manifest).value()};
         return output;
     }};
     auto const ordinary{render("")};
@@ -221,14 +237,14 @@ TEST(RecordLowering, RecordSchemaMetadataDoesNotRequireReaderDependencies) {
 class InvalidRecordReader : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
-    Compiler ctx;
-    EXPECT_THROW(
-        {
-            auto const manifest{parse_test_manifest(
-                ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
-            static_cast<void>(lower_test_manifest(ctx, manifest));
-        },
-        std::exception);
+    TestContext ctx;
+    EXPECT_FALSE({
+        auto const manifest{
+            parse_test_manifest(
+                ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))
+                .value()};
+        static_cast<void>(lower_test_manifest(ctx, manifest).value());
+    });
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -259,49 +275,52 @@ INSTANTIATE_TEST_SUITE_P(
             (projections (cpp) (s7 :tag config))))"));
 
 TEST(RecordLowering, AllowsEmptyAndNonemptyRecords) {
-    Compiler ctx;
+    TestContext ctx;
     auto record = [&](std::string_view members) {
         return parse_test_manifest(
-            ctx,
-            R"((schema records :header "Records.h" (record Record (projections (cpp)) )" +
-                std::string{members} + "))");
+                   ctx,
+                   R"((schema records :header "Records.h" (record Record (projections (cpp)) )" +
+                       std::string{members} + "))")
+            .value();
     };
-    EXPECT_NO_THROW(static_cast<void>(lower_test_manifest(ctx, record("(member value float)"))));
-    auto const files{render_test_manifest(ctx, record(""))};
+    EXPECT_TRUE(lower_test_manifest(ctx, record("(member value float)")));
+    auto const files{render_test_manifest(ctx, record("")).value()};
     ASSERT_EQ(files.size(), 1U);
     EXPECT_TRUE(files.front().content.contains("struct Record"));
 }
 
 TEST(RecordLowering, EmitsByValueDependenciesBeforeTheirUsers) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
             (record Sample (member position Position)
     (projections (cpp)))
             (record Position (member x float)
-    (projections (cpp)))))")};
+    (projections (cpp)))))")
+                      .value()};
 
-    auto const files{render_test_manifest(ctx, manifest)};
+    auto const files{render_test_manifest(ctx, manifest).value()};
     auto const& output{files.front().content};
     EXPECT_LT(output.find("struct Position"), output.find("struct Sample"));
 }
 
 TEST(RecordLowering, ForwardDeclaresMutuallyReferringPointerRecords) {
-    Compiler ctx;
+    TestContext ctx;
     auto manifest{parse_test_manifest(ctx, R"(
         (schema records :header "Records.h"
             (record First (member next (type-ref Second :suffix "*"))
     (projections (cpp)))
             (record Second (member next (type-ref First :suffix "*"))
-    (projections (cpp)))))")};
-    auto const files{render_test_manifest(ctx, manifest)};
+    (projections (cpp)))))")
+                      .value()};
+    auto const files{render_test_manifest(ctx, manifest).value()};
     auto const& output{files.front().content};
     expect_contains_all(output,
                         {"struct First;", "struct Second;", "Second* next;", "First* next;"});
 }
 
 TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
-    Compiler ctx;
+    TestContext ctx;
     std::array<std::string_view, 2> declarations{
         R"((table A
             (column others (type-ref B :suffix "*"))))",
@@ -309,15 +328,16 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
             (column others (type-ref A :suffix "*"))))"};
     for (int order{}; order < 2; ++order) {
         auto manifest{parse_test_manifest(
-            ctx,
-            R"((schema pointers :header "Pointers.h" :namespace example::inner )" +
-                std::string{declarations[0]} + std::string{declarations[1]} + ")")};
-        auto const graph{schema::resolve_type_graph(manifest)};
+                          ctx,
+                          R"((schema pointers :header "Pointers.h" :namespace example::inner )" +
+                              std::string{declarations[0]} + std::string{declarations[1]} + ")")
+                          .value()};
+        auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
         auto const a{*find_test_type(graph, "pointers", "A")};
         auto const b{*find_test_type(graph, "pointers", "B")};
         expect_dependency_edge(graph, a, b);
         expect_dependency_edge(graph, b, a);
-        auto const files{render_test_manifest(ctx, manifest)};
+        auto const files{render_test_manifest(ctx, manifest).value()};
         auto const& output{files.front().content};
         EXPECT_LT(output.find("namespace example::inner"), output.find("struct A;"));
         auto const view_definition{output.find("using Pointers =")};
@@ -330,7 +350,7 @@ TEST(RecordLowering, SoaPointerCyclesRetainSemanticEdgesInEitherSourceOrder) {
 }
 
 TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAliasesAndExternals) {
-    Compiler ctx;
+    TestContext ctx;
     std::string source{
         R"((schema kinds :header "Kinds.h" :source "Kinds.cpp"
         (record Uses (projections (cpp)) )"};
@@ -349,8 +369,8 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
         (table Values (column xs float) (column ys float))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8
     (projections (cpp)))))";
-    auto manifest{parse_test_manifest(ctx, source)};
-    auto const files{render_test_manifest(ctx, manifest)};
+    auto manifest{parse_test_manifest(ctx, source).value()};
+    auto const files{render_test_manifest(ctx, manifest).value()};
     auto const& output{files.front().content};
     for (auto const name : {"Record", "Packed", "Values"}) {
         EXPECT_NE(output.find(std::string{"struct "} + name + ";"), std::string::npos) << name;

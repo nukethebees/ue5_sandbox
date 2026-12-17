@@ -1,9 +1,10 @@
 #include "schema_sources.h"
+#include "test_context.h"
 #include "test_utilities.h"
 #include "text_expectations.h"
+#include <ioj/expected.h>
 
 #include <lispb/compilation.h>
-#include <lispb/compiler.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
@@ -47,7 +48,6 @@
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/schema/type_origin.h>
-#include <lispb/syntax/source_error.h>
 
 #include <gtest/gtest.h>
 
@@ -95,7 +95,7 @@ class TemporaryManifest {
         std::filesystem::create_directories((directory_ / name).parent_path());
         std::ofstream output{directory_ / name};
         output << content;
-        ctx.sources().refresh();
+        ctx.sources.refresh();
     }
 
     auto path(std::string const& name) const -> std::filesystem::path { return directory_ / name; }
@@ -105,26 +105,29 @@ class TemporaryManifest {
         write("modules.lispb", modules);
     }
 
-    auto load() const -> Manifest {
+    auto load() const -> ErrorOr<Manifest> {
         std::filesystem::path const modules[]{path("modules.lispb")};
         return load_sources(ctx, path("types.lispb"), modules);
     }
     auto render(Manifest manifest) const -> std::vector<GeneratedFile> {
-        return render_test_manifest(ctx, std::move(manifest));
+        return render_test_manifest(ctx, std::move(manifest)).value();
     }
-    auto graph() const -> lispb::schema::TypeGraph {
+    auto graph() const -> ErrorOr<lispb::schema::TypeGraph> {
         auto manifest{load()};
-        return lispb::schema::resolve_type_graph(manifest);
+        if (!manifest) {
+            return ioj::err<ErrorOr<schema::TypeGraph>>(manifest.error());
+        }
+        return schema::resolve_type_graph(ctx.diagnostics, *manifest);
     }
-    auto store() const -> Declarations& { return ctx.declarations(); }
+    auto store() const -> Declarations& { return ctx.declarations; }
 
-    auto text(lispb::StringId id) const -> std::string_view { return ctx.strings().view(id); }
+    auto text(lispb::StringId id) const -> std::string_view { return ctx.strings.view(id); }
     auto text(std::string_view value) const -> std::string_view { return value; }
     template <typename Id>
     auto text(std::optional<Id> id) const -> std::optional<std::string_view> {
         return id.transform([&](auto value) { return text(value); });
     }
-    mutable Compiler ctx;
+    mutable TestContext ctx;
   private:
     std::filesystem::path directory_;
 };
@@ -153,7 +156,10 @@ TEST_F(SourceLoaderTest, ResolvesScalarAndRegisteredDefaultsForBothProjections) 
     files_.write("types.lispb", R"((type point :spelling "Point" :header "Point.h"
         (s7 :default #s7{#(0 0)}s7#)))");
     auto manifest{files_.load()};
-    auto const constructors{scheme_constructors(schema::resolve_type_graph(manifest))};
+    auto const constructors{
+        scheme_constructors(files_.ctx.diagnostics,
+                            schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value())
+            .value()};
     expect_contains_all(
         constructors,
         {"#(:id :max-count :position :native)", "(vector #f (lambda () 5) (lambda () #(0 0)) #f)"});
@@ -249,9 +255,9 @@ struct InvalidSourceCase {
 class SourceLoaderInvalidRecord : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
-    Compiler ctx;
+    TestContext ctx;
     auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
-    EXPECT_THROW(lower_test_manifest(ctx, parse_test_manifest(ctx, source)), std::exception);
+    EXPECT_FALSE(lower_test_manifest(ctx, parse_test_manifest(ctx, source).value()));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -343,7 +349,8 @@ TEST_F(SourceLoaderTest,
           (record C
     (projections (cpp)))))");
         auto manifest{files_.load()};
-        auto const graph{lispb::schema::resolve_type_graph(manifest)};
+        auto const graph{
+            lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
         auto const b{*find_test_type(graph, "values", "B")};
         auto const result{*find_test_type(graph, "values", "Result")};
         auto const c{*find_test_type(graph, "values", "C")};
@@ -382,10 +389,10 @@ TEST_F(SourceLoaderTest, RecordParameterDefaultsRejectCompleteDefinitionCycles) 
                  (record B (function consume void (parameter value first::A :default #cpp{{}}cpp#))
     (projections (cpp)))))"}) {
         files_.write_root(schema);
-        auto const message{
-            capture_exception_message<std::invalid_argument>([&] { return files_.graph(); })};
-        ASSERT_TRUE(message);
-        EXPECT_TRUE(message->contains("complete-definition dependency cycle")) << *message;
+        auto const failure_result{files_.graph()};
+        ASSERT_FALSE(failure_result);
+        auto const message{files_.ctx.diagnostics.render(files_.ctx.sources).back()};
+        EXPECT_TRUE(message.contains("complete-definition dependency cycle")) << message;
     }
 }
 
@@ -420,11 +427,11 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
       (record B (function make A :body ("return {};"))
     (projections (cpp)))))");
     {
-        auto const message{
-            capture_exception_message<std::invalid_argument>([&] { return files_.graph(); })};
-        ASSERT_TRUE(message);
-        EXPECT_TRUE(message->contains("complete-definition dependency cycle"));
-        EXPECT_TRUE(message->contains("A -> B -> A"));
+        auto const failure_result{files_.graph()};
+        ASSERT_FALSE(failure_result);
+        auto const message{files_.ctx.diagnostics.render(files_.ctx.sources).back()};
+        EXPECT_TRUE(message.contains("complete-definition dependency cycle"));
+        EXPECT_TRUE(message.contains("A -> B -> A"));
     }
     files_.write_root(R"((schema first :header "First.h" :namespace first
       (record A (function make second::B :body ("return {};"))
@@ -433,20 +440,20 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
         (record B (member a first::A)
     (projections (cpp)))))");
     {
-        auto const message{
-            capture_exception_message<std::invalid_argument>([&] { return files_.graph(); })};
-        ASSERT_TRUE(message);
-        EXPECT_TRUE(message->contains("complete-definition dependency cycle"));
-        EXPECT_TRUE(message->contains("first::A -> second::B -> first::A"));
+        auto const failure_result{files_.graph()};
+        ASSERT_FALSE(failure_result);
+        auto const message{files_.ctx.diagnostics.render(files_.ctx.sources).back()};
+        EXPECT_TRUE(message.contains("complete-definition dependency cycle"));
+        EXPECT_TRUE(message.contains("first::A -> second::B -> first::A"));
     }
 }
 
 class SourceLoaderInvalidDeclaration : public testing::TestWithParam<InvalidSourceCase> {};
 
 TEST_P(SourceLoaderInvalidDeclaration, RejectsInvalidSyntax) {
-    Compiler ctx;
+    TestContext ctx;
     auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
-    EXPECT_THROW(parse_test_manifest(ctx, source), lispb::SourceError);
+    EXPECT_FALSE(parse_test_manifest(ctx, source));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -493,7 +500,7 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
     auto manifest{files_.load()};
     auto const& scalar{schema_at(manifest, 0, 3)};
     EXPECT_TRUE(files_.store().integer_scalars.cpp_projection[scalar]);
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
+    auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto const health{*find_test_type(graph, "vitals", "Health")};
     auto const& semantic{graph.definition(health)};
     EXPECT_EQ(graph.definitions()
@@ -550,7 +557,8 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
             " (relation references Context) " +
             std::string{projection} + "))");
         auto const manifest{files_.load()};
-        auto const graph{lispb::schema::resolve_type_graph(manifest)};
+        auto const graph{
+            lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
         auto const reason{*find_test_type(graph, "reasons", "Reason")};
         auto const ctx{*find_test_type(graph, "reasons", "Context")};
         auto const& scalars{graph.definitions().integer_scalars};
@@ -600,7 +608,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
     EXPECT_EQ(store.child_occurrences
                   .packed_default[store.items(store.records.members[schema_at(manifest, 0)])[0]],
               PackedIntegerValue{1});
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
+    auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto default_raw = [&](char const* name) {
         return graph.bit_layout(*find_test_type(graph, "orders", name)).default_raw_value;
     };
@@ -622,14 +630,15 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
     files_.write("types.lispb", R"(
       (type signed_byte :spelling "int8" (integer :signed true :bit-width 8))
       (type real :spelling "double" (floating-point :format ieee754-binary64)))");
-    auto const registry{load_type_registry(files_.ctx, files_.path("types.lispb"))};
+    auto const registry{load_type_registry(files_.ctx, files_.path("types.lispb")).value()};
     ASSERT_EQ(registry.sources.size(), 1);
     auto manifest{files_.load()};
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
+    auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
     EXPECT_EQ(graph.origin(registered), lispb::schema::TypeOrigin::registered_external);
     auto const& record{graph.definition(*find_test_type(graph, "example", "Values"))};
-    auto const float_scalar{external_scalar_schema(manifest.types, "double")};
+    auto const float_scalar{
+        external_scalar_schema(files_.ctx.diagnostics, manifest.types, "double").value()};
     ASSERT_TRUE(float_scalar);
     EXPECT_EQ(RegisteredTypes::float_format(*float_scalar),
               lispb::LanguageKeyword::ieee754_binary64);
@@ -662,9 +671,9 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
                 .integer_scalars.maximum_value[graph.definitions().integer_scalars.index(*scalar)],
             PackedIntegerValue{127});
     }
-    auto const registry_input{load_type_registry(files_.ctx, files_.path("types.lispb"))};
+    auto const registry_input{load_type_registry(files_.ctx, files_.path("types.lispb")).value()};
     ASSERT_EQ(registry_input.sources.size(), 1u);
-    EXPECT_EQ(std::filesystem::path{files_.ctx.sources().path(registry_input.sources.front())},
+    EXPECT_EQ(std::filesystem::path{files_.ctx.sources.path(registry_input.sources.front())},
               std::filesystem::weakly_canonical(files_.path("types.lispb")));
 }
 
@@ -680,7 +689,7 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
         (code invalid :value 255 :sentinel true)))
 )");
     auto manifest{files_.load()};
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
+    auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto const packed{*find_test_type(graph, "example", "Packed")};
     auto const& layout{graph.bit_layout(packed)};
     ASSERT_EQ(layout.placements.size(), 2U);
@@ -698,7 +707,7 @@ TEST_P(SourceLoaderInvalidExternalType, RejectsInvalidDomainOrInclude) {
     TemporaryManifest files_;
     files_.write_root(R"((schema example :header "Example.h"))");
     files_.write("types.lispb", GetParam().source);
-    EXPECT_THROW(files_.graph(), std::exception);
+    EXPECT_FALSE(files_.graph());
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -762,7 +771,7 @@ TEST_P(SourceLoaderInvalidRepresentation, RequiresValidIntegerDomain) {
       (type byte :spelling "uint8" (integer :signed false :bit-width 8)))");
     files_.write("modules.lispb",
                  std::string{"(schema example :header \"Example.h\" "} + GetParam().source + ")");
-    EXPECT_THROW(files_.graph(), std::exception);
+    EXPECT_FALSE(files_.graph());
 }
 
 INSTANTIATE_TEST_SUITE_P(SourceLoader,
@@ -794,7 +803,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 )");
 
     auto manifest{files_.load()};
-    lispb::schema::resolve_type_graph(manifest);
+    lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value();
     auto const& module{manifest.modules.front()};
     auto const module_row{normal_modules.index(module)};
     auto const declarations{store.items(normal_modules.declarations[module_row])};
@@ -803,7 +812,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     EXPECT_EQ(files_.text(declaration_name(store, declarations[1])), "Health");
     EXPECT_EQ(files_.text(declaration_name(store, declarations[2])), "Snapshot");
 
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
+    auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto const snapshot{find_test_type(graph, "mixed", "Snapshot")};
     ASSERT_TRUE(snapshot.has_value());
     auto const& record{graph.definition(*snapshot)};
@@ -840,7 +849,7 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
     (projections (cpp))))
 )");
     auto manifest{files_.load()};
-    auto const graph{lispb::schema::resolve_type_graph(manifest)};
+    auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     ASSERT_TRUE(find_test_type(graph, "mixed", "Inner").has_value());
     auto const files_out{files_.render(manifest)};
     auto const& header{files_out.front().content};
@@ -864,7 +873,7 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
     (column items int32)))
 )");
 
-    EXPECT_THROW(lispb::schema::resolve_type_graph(files_.load()), std::invalid_argument);
+    EXPECT_FALSE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, files_.load()));
 }
 
 TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
@@ -887,7 +896,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto manifest{files_.load()};
 
     ASSERT_EQ(manifest.types.entries.size(), 1);
-    EXPECT_EQ(files_.text(files_.ctx.cpp_types().spelling(
+    EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
                   manifest.types.registered
                       .cpp_type[manifest.types.registered.index(*manifest.types.find("handle"))])),
               "FHandle");
@@ -895,8 +904,9 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     auto const& schema{schema_at(manifest, 0)};
     auto const& member{store.items(store.soas.members[schema])[0]};
     auto const member_row{soa_members.index(member)};
-    EXPECT_EQ(files_.text(files_.ctx.cpp_types().spelling(
-                  resolve_type(soa_members.type[member_row], manifest.types))),
+    EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
+                  resolve_type(files_.ctx.diagnostics, soa_members.type[member_row], manifest.types)
+                      .value())),
               "FHandle");
     ASSERT_TRUE(soa_members.relationship[member_row].has_value());
     auto const relation_row{semantic_relations.index(*soa_members.relationship[member_row])};
@@ -1219,7 +1229,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     (value Invalid :value "static_cast<uint8>(1)")
     (projections (cpp))))
 )schema");
-    EXPECT_THROW(files_.load(), std::exception);
+    EXPECT_FALSE(files_.load());
 }
 
 TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
@@ -1346,17 +1356,17 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
   (table FData
     (function wrong void :body #hlsl{return 0;}hlsl#)))
 )");
-    auto const message{
-        capture_exception_message<lispb::SourceError>([&] { return files_.load(); })};
-    ASSERT_TRUE(message) << "Expected manifest error";
-    expect_contains_all(*message,
+    auto const failure_result{files_.load()};
+    ASSERT_FALSE(failure_result);
+    auto const message{files_.ctx.diagnostics.render(files_.ctx.sources).back()};
+    expect_contains_all(message,
                         {"body requires a #cpp raw literal; got #hlsl", "modules.lispb:5:32"});
 }
 
 TEST_F(SourceLoaderTest, RejectsRawLiteralForOrdinaryTextField) {
     files_.write_root("(schema all :header #cpp{Generated.h}cpp#)");
 
-    EXPECT_THROW(files_.load(), lispb::SourceError);
+    EXPECT_FALSE(files_.load());
 }
 
 TEST_F(SourceLoaderTest, LoadsSettingsControls) {
@@ -1449,10 +1459,10 @@ TEST_F(SourceLoaderTest, ReadOnlyViewFunctionRejectsMutableReceiver) {
     (column values float)
     (view-function read float :const false :body #cpp{return 0;}cpp#)))
 )");
-    auto const message{
-        capture_exception_message<lispb::SourceError>([&] { return files_.load(); })};
-    ASSERT_TRUE(message) << "Expected a const receiver diagnostic";
-    EXPECT_TRUE(message->contains("view-function must be const"));
+    auto const failure_result{files_.load()};
+    ASSERT_FALSE(failure_result);
+    auto const message{files_.ctx.diagnostics.render(files_.ctx.sources).back()};
+    EXPECT_TRUE(message.contains("view-function must be const"));
 }
 
 } // namespace

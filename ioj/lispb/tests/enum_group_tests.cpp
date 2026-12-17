@@ -1,6 +1,6 @@
+#include "test_context.h"
 #include "test_utilities.h"
 
-#include <lispb/compiler.h>
 #include <lispb/schema/enum_domains.h>
 
 #include <gtest/gtest.h>
@@ -11,45 +11,49 @@
 
 namespace lispb::cpp {
 namespace {
-auto names(Compiler const& ctx, schema::TypeGraph const& graph) -> std::vector<std::string> {
+auto names(TestContext const& ctx, schema::TypeGraph const& graph) -> std::vector<std::string> {
     auto const type{*find_test_type(graph, "test", "Example")};
     auto const& domains{graph.enum_domains()};
-    auto const& declarations{ctx.declarations()};
+    auto const& declarations{ctx.declarations};
     std::vector<std::string> result;
     for (auto const value : domains.values(domains.find(graph.source_declaration(type)))) {
-        result.emplace_back(ctx.strings().view(declarations.enumerators.name[value]));
+        result.emplace_back(ctx.strings.view(declarations.enumerators.name[value]));
     }
     return result;
 }
 
 TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
-    Compiler ctx;
+    TestContext ctx;
     auto const manifest{parse_test_manifest(ctx,
                                             R"(
           (schema test :header "Test.h" (enum Example
             (value First :value -3 :groups (selected))
             (value Second :value 4) (value Third :value -2 :groups (selected))
-            (projections (cpp)))))")};
-    auto const graph{schema::resolve_type_graph(manifest)};
+            (projections (cpp)))))")
+                            .value()};
+    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
     EXPECT_EQ(names(ctx, graph), (std::vector<std::string>{"First", "Second", "Third"}));
-    auto const files{render_test_manifest(ctx, manifest)};
+    auto const files{render_test_manifest(ctx, manifest).value()};
     EXPECT_NE(files.front().content.find("is_selected"), std::string::npos);
     EXPECT_NE(files.front().content.find("example_selected_values"), std::string::npos);
     EXPECT_NE(files.front().content.find("Example::First"), std::string::npos);
 }
 
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
-    Compiler ctx;
-    auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
+    TestContext ctx;
+    auto const files{render_test_manifest(ctx,
+                                          parse_test_manifest(ctx, R"(
       (schema test :header "Test.h" (enum Example
         :enum-array true (value First :value 0 :groups (actionable))
-        (value Last :value 1 :groups (actionable)) (value Other :value 2) (projections (cpp)))))"))};
+        (value Last :value 1 :groups (actionable)) (value Other :value 2) (projections (cpp)))))")
+                                              .value())
+                         .value()};
     EXPECT_NE(files.front().content.find("return value <= ::Example::Last;"), std::string::npos)
         << files.front().content;
 }
 
 TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
-    Compiler ctx;
+    TestContext ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema test :header "Test.h" :namespace ioj::nested
         (enum Example :count Count :contiguous-groups (selected singleton)
@@ -59,8 +63,9 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
           (value Middle :value -1 :groups (selected))
           (value Only :value 8 :groups (singleton))
           (value Count :value 9 :groups (selected))
-          (projections (cpp)))))")};
-    auto const files{render_test_manifest(ctx, manifest)};
+          (projections (cpp)))))")
+                            .value()};
+    auto const files{render_test_manifest(ctx, manifest).value()};
     auto const& content{files.front().content};
     EXPECT_NE(content.find("#include \"ioj/enumerator_range.h\""), std::string::npos);
     EXPECT_NE(content.find("EnumeratorRange<Example> example_selected_range{Example::First,"),
@@ -73,11 +78,10 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
 
 class InvalidEnumGroups : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
-    Compiler ctx;
+    TestContext ctx;
     auto const source{std::format(
         "(schema test :header \"Test.h\" (enum Example {} (projections (cpp))))", GetParam())};
-    EXPECT_THROW(static_cast<void>(render_test_manifest(ctx, parse_test_manifest(ctx, source))),
-                 std::exception);
+    EXPECT_FALSE(render_test_manifest(ctx, parse_test_manifest(ctx, source).value()));
 }
 INSTANTIATE_TEST_SUITE_P(
     Validation,

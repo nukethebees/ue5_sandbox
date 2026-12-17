@@ -1,9 +1,10 @@
 #pragma once
 
-#include <lispb/compiler.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_renderer.h>
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/diagnostics.h>
+#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
@@ -19,12 +20,13 @@ class CppIrTest : public testing::Test {
                          std::source_location const location = std::source_location::current()) {
         ::testing::ScopedTrace const trace{
             location.file_name(), static_cast<int>(location.line()), "rendered C++"};
-        EXPECT_EQ(renderer_.render(value), expected);
+        EXPECT_EQ(renderer_.render(diagnostics_, value).value(), expected);
     }
 
-    Compiler compiler_;
-    CppIR& ir_{compiler_.ir()};
-    CppTypes& types_{ir_.types};
+    Strings strings_;
+    Diagnostics diagnostics_{strings_};
+    CppTypes types_{strings_};
+    CppIR ir_{strings_, types_};
     CppRenderer renderer_{ir_};
 };
 
