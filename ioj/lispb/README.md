@@ -56,6 +56,10 @@ Execution currently uses a tree walk. Template macros receive unevaluated forms.
 
 ## Records and tables
 
+Schema identifiers preserve case. Both `Max-Speed` and `Max_Speed` name the C++ field
+`Max_Speed` and the Scheme keyword `:Max-Speed`. Declaring both in one record is a
+duplicate. Literal strings and native C++ expressions keep their original text.
+
 | Declaration | Representation |
 | --- | --- |
 | `record` | One aggregate with ordinary C++ members |
@@ -96,7 +100,7 @@ Each table header contains its owner, resolved column views, layout and compact 
 
 Register the Scheme value for `'default` in the [type registry](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
 
-Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use C++ names, including flattened packed fields. Scheme keywords replace underscores with hyphens. Positional records require every visible field.
+Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use schema field names, including flattened packed fields. Positional records require every visible field.
 
 The `:s7-constructors` schema publishes [constructors.scm](../../LevelScripts/Libraries/constructors.scm). Import constructors by name. Use `:positional true` for positional arguments or `:constructor false` to register a schema without exporting a constructor. Add custom reader headers with `:reader-includes`.
 

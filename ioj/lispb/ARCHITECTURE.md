@@ -106,15 +106,18 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ```mermaid
 flowchart LR
+    Integers["Registered and generated integers"] --> Domains
+    Enums["Codes, aliases, groups and live values"] --> Domains
     Widths["Authored widths 1–64"] --> Domains["Domain sufficiency and inferred widths"]
     Domains --> Layout["Packed placements and independent accessors"]
-    Fields["Expanded record fields"] --> Groups["Ordered group paths"]
+    Fields["Ordered record fields indexed by name"] --> Groups["Ordered group paths"]
     Groups --> Layout
+    Fields --> Settings["Bound settings and controls"] --> IR
     Fields --> Keys["Validated Scheme keys and defaults"]
     Keys --> Readers["Readers, constructors and documentation"]
     Layout --> IR["C++ IR"]
     Defaults["Representable C++ initializers"] --> IR
-    Tables["Table bodies with resolved column paths and offsets"] --> Views["Owner and view methods"] --> IR
+    Columns["Direct and flattened column paths"] --> Tables["Bound append columns and body references"] --> Views["Owner and view methods"] --> IR
 ```
 
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
