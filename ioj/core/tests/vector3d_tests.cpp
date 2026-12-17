@@ -1,10 +1,12 @@
 #include <ioj/quaternion.h>
 #include <ioj/rotator_types.h>
 #include <ioj/testing/test_case.h>
+#include <ioj/vector.h>
 #include <ioj/vector_value_math.h>
 
 #include <gtest/gtest.h>
 
+#include <format>
 #include <limits>
 #include <string>
 
@@ -241,3 +243,10 @@ TEST(IojCoreVector, NaNComparisonIsUnordered) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
+
+TEST(IojCoreVector, FormatsComponentsInOrder) {
+    EXPECT_EQ(std::format("{}", ioj::Vector<int, 1>{42}), "(42)");
+    EXPECT_EQ(std::format("{}", ioj::Vector<int, 3>{1, -2, 3}), "(1, -2, 3)");
+    EXPECT_EQ(std::format("{:.2f}", ioj::Vector2f{1.5f, 2.f}), "(1.50, 2.00)");
+    EXPECT_EQ(std::format("{}", ioj::Vector<int, 5>{1, 2, 3, 4, 5}), "(1, 2, 3, 4, 5)");
+}
