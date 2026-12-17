@@ -40,7 +40,7 @@ auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std:
 TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
     TestContext ctx;
     auto const files{render_ok(ctx, parse_ok(ctx, R"(
-        (schema native :header "Native.h" :namespace example
+        (export-cpp (header "Native.h" (namespace example WorldAABBs IDs HTTPServer Child Rows)))
           (table WorldAABBs (column xs float))
           (table IDs (column values std::uint32_t))
           (table HTTPServer (column values std::uint32_t))
@@ -51,7 +51,7 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
             (column local_types example::Token)
             (column nested_types example::sub::Token)
             (column foreign_types other::Token)
-            (column shadowed_types example::Base))))"))};
+            (column shadowed_types example::Base)))"))};
     auto const output{generated_headers(files)};
     expect_contains_all(output,
                         {"namespace world_aabbs",
@@ -66,6 +66,7 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
 
 auto schemas() -> std::string {
     return R"(
+        (export-cpp (header "Test.h" :source "Test.cpp" Child Rows))
         (table Child (column small std::uint8_t) (column wide Aligned256))
         (table Rows
           (column ids std::int32_t)
@@ -74,9 +75,7 @@ auto schemas() -> std::string {
 
 auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<std::string> {
     using Result = lispb::ErrorOr<std::string>;
-    auto parsed{parse_test_manifest(ctx,
-                                    R"((schema test :header "Test.h" :source "Test.cpp" )" +
-                                        std::string{declarations} + ")")};
+    auto parsed{parse_test_manifest(ctx, declarations)};
     if (!parsed) {
         return ioj::err<Result>(parsed.error());
     }
@@ -90,6 +89,7 @@ auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<s
 TEST(SingleAllocationSoa, ExpandsNestedAndRepeatedReferencesAcrossLines) {
     TestContext ctx;
     auto const headers{lispb::require_success(ctx.diagnostics, render(ctx, R"(
+ (export-cpp (header "Test.h" Child Rows))
  (table Child (column xs float))
  (table Rows (column nested Child) (column ys float)
   (view-function sum float :body ("auto x = $column(nested.xs)[0];"
@@ -121,7 +121,9 @@ TEST(SingleAllocationSoa, AuthoredRowFunctionsSuppressAutomaticOverloads) {
         SCOPED_TRACE(test.function);
         TestContext ctx;
         auto const output{
-            render(ctx, "(table Rows (column values float) " + std::string{test.function} + ")")
+            render(ctx,
+                   R"((export-cpp (header "Test.h" Rows)) (table Rows (column values float) )" +
+                       std::string{test.function} + ")")
                 .value()};
         EXPECT_EQ(output.contains("OwnerRowOperations<"), test.owner_operations);
         EXPECT_EQ(output.contains("ViewRowOperations<"), test.view_operations);
@@ -138,17 +140,17 @@ auto changed(std::string_view from, std::string_view to) -> std::string {
 
 TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
     TestContext ctx;
-    EXPECT_FALSE(render(ctx, "(table Rows)"));
+    EXPECT_FALSE(render(ctx, R"((table Rows) (export-cpp (header "Test.h" Rows)))"));
 }
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
-        (schema test :header "Test.h"
+        (export-cpp (header "Test.h" Rows))
           (table Rows
             (column values float)
             (function append std::uint32_t (parameter value float) :append-columns (values))
-            (function append_empty std::uint32_t :append-columns ()))))")};
+            (function append_empty std::uint32_t :append-columns ())))")};
     auto const& options{manifest.declarations.functions.append_columns};
     ASSERT_EQ(options.size(), 2U);
     ASSERT_TRUE(options[0]);
@@ -162,7 +164,8 @@ class InvalidPartialAppend : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidPartialAppend, RejectsDeclaration) {
     TestContext ctx;
     EXPECT_FALSE(render(ctx,
-                        std::string{"(table Child (column xs float)) (table Rows (column values "
+                        std::string{"(export-cpp (header \"Test.h\" Child Rows)) (table Child "
+                                    "(column xs float)) (table Rows (column values "
                                     "float) (column nested Child) "} +
                             GetParam() + ")"));
 }
@@ -220,18 +223,23 @@ TEST_P(InvalidSoaDeclaration, RejectsDeclaration) {
 INSTANTIATE_TEST_SUITE_P(
     GeneratedNameCollisions,
     InvalidSoaDeclaration,
-    testing::Values("(table Counts (column column_count std::uint32_t))",
-                    "(table Counts (column count std::uint32_t))"
-                    "(table Rows (column column Counts))",
-                    schemas() + "(table rows (column value float))",
-                    "(table FooBar (column value float)) (table Foo_Bar (column value float))"));
+    testing::Values(
+        "(export-cpp (header \"Test.h\" Counts)) (table Counts (column column_count "
+        "std::uint32_t))",
+        "(export-cpp (header \"Test.h\" Counts Rows)) (table Counts (column count std::uint32_t))"
+        "(table Rows (column column Counts))",
+        "(export-cpp (header \"Test.h\" Rows rows)) (table Rows (column value float)) (table rows "
+        "(column value float))",
+        "(export-cpp (header \"Test.h\" FooBar Foo_Bar)) (table FooBar (column value float)) "
+        "(table Foo_Bar (column value float))"));
 
 TEST(SingleAllocationSoa, AllowsNonconflictingOwnerAndMemberNames) {
     auto const succeeds{[](std::string_view source) {
         TestContext ctx;
         return render(ctx, source).has_value();
     }};
-    EXPECT_TRUE(succeeds(schemas() + "(table RowsView (column value float))"));
+    EXPECT_TRUE(succeeds(
+        R"((export-cpp (header "Test.h" Rows RowsView)) (table Rows (column value float)) (table RowsView (column value float)))"));
     auto source{schemas()};
     for (auto position{source.find("Child")}; position != std::string::npos;
          position = source.find("Child", position)) {
@@ -249,11 +257,12 @@ class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const
 
 TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
     TestContext ctx;
-    auto const manifest{parse_ok(ctx, std::string{R"(
-        (schema owner :header "Owner.h" :namespace example
-          (table Rows (column values float)))
-        (schema collision :header "Collision.h" :namespace example::rows
-          (record )"} + GetParam() + " (projections (cpp))))")};
+    auto const manifest{parse_ok(ctx,
+                                 std::string{R"(
+        (table Rows (column values float))
+        (export-cpp (header "Owner.h" (namespace example Rows))
+                    (header "Collision.h" (namespace example::rows )"} +
+                                     GetParam() + "))) (record " + GetParam() + ")")};
     EXPECT_FALSE(render_test_manifest(ctx, manifest));
 }
 
@@ -263,7 +272,10 @@ INSTANTIATE_TEST_SUITE_P(SingleAllocationSoa,
 
 TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
     TestContext ctx;
-    auto const output{render(ctx, schemas() + R"(
+    auto const output{render(ctx, R"(
+        (export-cpp (header "Test.h" Child Rows Grandparent))
+        (table Child (column small std::uint8_t) (column wide Aligned256))
+        (table Rows (column ids std::int32_t) (column nested Child))
         (table Grandparent
           (column first Rows)
           (column second Rows)))")
@@ -282,7 +294,7 @@ TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
 TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     TestContext ctx;
     auto const files{render_ok(ctx, parse_ok(ctx, R"(
-        (schema api :header "Api.h" :source "Api.cpp"
+        (export-cpp (header "Api.h" :source "Api.cpp" LogicalRows))
           (table LogicalRows
             :export-specifier ROWS_API :using-declarations ("Value = float")
             (column values float)
@@ -290,7 +302,7 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
             (function external_first float :const true :definition-in-source true
               :body #cpp{return $column(values)[0];}cpp#)
             (mutable-view-function clear_first void :body #cpp{$column(values)[0] = 0;}cpp#)
-            (view-function read_first float :const true :body #cpp{return $column(values)[0];}cpp#))))"))};
+            (view-function read_first float :const true :body #cpp{return $column(values)[0];}cpp#)))"))};
     auto const header{generated_headers(files)};
     ASSERT_EQ(files.at(1).path, "Api.cpp");
     auto const& implementation{files.at(1).content};
@@ -306,9 +318,10 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     EXPECT_TRUE(implementation.contains("LogicalRows::external_first() const"));
 }
 
-INSTANTIATE_TEST_SUITE_P(UnknownLogicalColumns,
-                         InvalidSoaDeclaration,
-                         testing::Values(R"((table Rows (column values float)
+INSTANTIATE_TEST_SUITE_P(
+    UnknownLogicalColumns,
+    InvalidSoaDeclaration,
+    testing::Values(R"((export-cpp (header "Test.h" Rows)) (table Rows (column values float)
         (function broken float :body #cpp{return $column(missing)[0];}cpp#)))"));
 
 }

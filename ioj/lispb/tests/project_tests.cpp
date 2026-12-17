@@ -16,12 +16,14 @@ namespace {
 
 TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     test_support::TemporaryProject files{"compiler", "recompile"};
-    files.write("types.lispb", "");
     files.write("project.lispb", R"((lispb-project :language-version 0b10 :project-root "."
-      (module registry "types.lispb") (module test "values.lispb" :types registry
+(module test "values.lispb"
         :output-root (project-path "generated"))))");
-    files.write("values.lispb", R"((schema values :header "Values.h" (record Before
-    (projections (cpp)))))");
+    files.write("values.lispb", R"(
+(record Before)
+
+(export-cpp (header "Values.h" Before))
+)");
 
     Compiler compiler;
     auto const project{load_project(compiler.diagnostics(),
@@ -34,8 +36,11 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     ASSERT_TRUE(before);
     auto const& original{before->compilation};
 
-    files.write("values.lispb", R"((schema values :header "Values.h" (record After
-    (projections (cpp)))))");
+    files.write("values.lispb", R"(
+(record After)
+
+(export-cpp (header "Values.h" After))
+)");
     auto const compile_text = [&] {
         auto compiled{compiler.compile(project, target).value()};
         return std::string{compiled.compilation.text(compiled.compilation.artifacts.front())};
@@ -47,8 +52,11 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
 
     ASSERT_TRUE(compiler.sources().overlay(compiler.diagnostics(),
                                            files.path("values.lispb"),
-                                           R"((schema values :header "Values.h" (record Unsaved
-    (projections (cpp)))))"));
+                                           R"(
+(record Unsaved)
+
+(export-cpp (header "Values.h" Unsaved))
+)"));
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
     EXPECT_EQ(project.module_name(target), "test");
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
@@ -117,8 +125,10 @@ TEST(Compiler, RejectsUnknownDocumentationRoot) {
           (module test "values.lispb" :artifact ("REFERENCE.md" (missing))))
     )");
     files.write("values.lispb", R"(
-        (schema values :header "Values.h" (record Value (projections (cpp))))
-    )");
+(record Value)
+
+(export-cpp (header "Values.h" Value))
+)");
 
     Compiler compiler;
     auto const project{load_project(compiler.diagnostics(),
@@ -143,8 +153,8 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
     )");
     files.write("mixed.lispb", R"(
         (import macros keep)
-        (keep (schema values :header "Values.h" (record Value (projections (cpp)))))
-        (keep (schema other :header "Other.h" (record Other (projections (cpp)))))
+(keep (record Value)) (keep (export-cpp (header "Values.h" Value)))
+(keep (record Other)) (keep (export-cpp (header "Other.h" Other)))
     )");
 
     Compiler compiler;

@@ -17,7 +17,6 @@
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -40,14 +39,6 @@ auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefI
     }
     return type;
 }
-auto make_test_registry(TestContext& ctx, std::vector<TestTypeRegistration> const& entries)
-    -> TypeRegistry {
-    TypeRegistry types{ctx.registered_types};
-    for (auto const& [name, type] : entries) {
-        types.add(name, type);
-    }
-    return types;
-}
 auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 
@@ -56,26 +47,17 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
     auto const& graph{*graph_result};
     return lower_modules(ctx.diagnostics, ctx.ir, manifest, graph);
 }
-auto parse_test_manifest(TestContext& ctx,
-                         std::string_view source,
-                         std::vector<TestTypeRegistration> const& registrations)
-    -> ErrorOr<Manifest> {
+auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest> {
     using Result = ErrorOr<Manifest>;
 
     auto const file{ctx.sources.add("test.lispb", source)};
-    auto analyze_module_source_result{analyze_module_source(ctx, file)};
-    RETURN_IF_ERROR(analyze_module_source_result);
-    return ok<Result>(Manifest{manifest_schema_version,
-                               make_test_registry(ctx, registrations),
-                               ctx.declarations,
-                               std::move(*analyze_module_source_result)});
+    return analyze_module_source(ctx, file);
 }
-auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
+auto find_test_type(schema::TypeGraph const& graph, std::string_view name)
     -> std::optional<schema::TypeId> {
-    auto const module_name{graph.strings().find(module)};
     auto const type_name{graph.strings().find(name)};
     for (auto const node : graph.types()) {
-        if (graph.module_name(node) == module_name && graph.name(node) == type_name) {
+        if (graph.name(node) == type_name) {
             return node;
         }
     }
@@ -89,12 +71,9 @@ auto render_test_manifest(TestContext& ctx, Manifest manifest)
     RETURN_IF_ERROR(lower_test_manifest_result);
     return render_modules(ctx.diagnostics, ctx.ir, std::move(*lower_test_manifest_result));
 }
-auto parse_ok(TestContext& ctx,
-              std::string_view source,
-              std::vector<TestTypeRegistration> const& registrations,
-              std::source_location location) -> Manifest {
-    return require_success(
-        ctx.diagnostics, parse_test_manifest(ctx, source, registrations), location);
+auto parse_ok(TestContext& ctx, std::string_view source, std::source_location location)
+    -> Manifest {
+    return require_success(ctx.diagnostics, parse_test_manifest(ctx, source), location);
 }
 auto resolve_ok(TestContext& ctx, Manifest const& manifest, std::source_location location)
     -> schema::TypeGraph {

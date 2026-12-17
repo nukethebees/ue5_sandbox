@@ -39,7 +39,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_check_reports_stale_output_without_rewriting_it(self):
         self.project('(module values "values")')
-        self.write("values", '(schema values :header "Value.h" (record Value (projections (cpp))))')
+        self.write("values", '(record Value) (export-cpp (header "Value.h" Value))')
         self.invoke("--compile", "values")
         header = self.root / "Value.h"
         modified = header.read_bytes() + b"// modified\n"
@@ -51,36 +51,43 @@ class ModuleTests(unittest.TestCase):
     def test_selective_imports_and_lexical_macro_scope(self):
         self.project('(module foo "foo" :imports (records)) (module records "records")')
         self.write("records", """
-            (schema player :header "Player.h" (record Player (projections (cpp))))
+            (record Player)
+            (integer-scalar Byte :bit-width 8)
             (define max-players (increment base))
             (defmacro increment (x) `(+ ,x 1))
             (define base 3)
-            (define template '(schema example :header "Example.h" (record Example (projections (cpp)))))
+            (define template '(record Example))
             (defmacro publish () template)
-            (defmacro helper () '(record Private (projections (cpp))))
-            (defmacro records (caller) `(schema mix :header "Mix.h" (helper) ,caller))
-            (export player max-players template publish records)
+            (defmacro helper () '(record Private))
+            (defmacro records (caller) `(splice (helper) ,caller))
+            (export Byte max-players template publish records)
+            (export-cpp (map Byte "std::uint8_t" :header "cstdint")
+                        (header "Player.h" (namespace player Player)))
         """)
-        self.write("foo", "(import records player max-players template)")
+        self.write("foo", "(import records max-players template)")
         self.invoke("--compile", "foo")
         self.assertTrue((self.root / "Player.h").is_file())
         self.assertFalse((self.root / "Example.h").exists())
         self.write("foo", """
-            (import records publish records max-players)
+            (import records publish records max-players Byte)
             (define template 12)
-            (defmacro helper () '(record Caller (projections (cpp))))
+            (defmacro helper () '(record Caller))
             (records (helper))
             (publish)
-            (defmacro number () `(schema counts :header "Counts.h"
-                (record Counts (member data int :count ,max-players) (projections (cpp)))))
+            (defmacro number () `(record Counts (member data @Byte :count ,max-players)))
             (number)
+            (record Player)
+            (export-cpp (header "Example.h" Example)
+                        (header "Mix.h" Private Caller)
+                        (header "Counts.h" (namespace game Counts Player)))
         """)
         self.invoke("--compile", "foo")
         self.assertTrue((self.root / "Example.h").is_file())
         self.assertIn("Private", (self.root / "Mix.h").read_text())
         self.assertIn("Caller", (self.root / "Mix.h").read_text())
-        self.assertTrue((self.root / "Example.h").is_file())
-        self.assertIn("4", (self.root / "Counts.h").read_text())
+        counts = (self.root / "Counts.h").read_text()
+        self.assertIn("std::uint8_t", counts)
+        self.assertIn("4", counts)
         self.write("foo", "(import records base)")
         self.invoke("--compile", "foo", error="does not export")
 
@@ -91,25 +98,27 @@ class ModuleTests(unittest.TestCase):
             (module right "right" :imports (shared))
             (module diamond "diamond" :imports (left right))
         """)
-        self.write("shared", '(schema value :header "Shared.h" (record Value (projections (cpp)))) (export value)')
+        self.write("shared", '(record Value) (export Value) (export-cpp (header "Shared.h" Value))')
         for name in ["left", "right"]:
-            self.write(name, "(import shared value) (export value)")
-        self.write("diamond", "(import left value) (import right value)")
+            self.write(name, "(import shared Value) (export Value)")
+        self.write("diamond", "(import left Value) (import right Value)")
         self.invoke("--compile", "diamond")
         self.invoke("--check", "left", error="claimed")
         self.invoke("--compile", "left", error="claimed")
         self.invoke("--check", "diamond")
 
-        self.write("diamond", '(schema own :header "Own.h" (record Own (projections (cpp))))')
+        self.project('(module shared "shared") (module left "left" :imports (shared)) (module diamond "diamond")')
+        self.write("diamond", '(record Own) (export-cpp (header "Own.h" Own))')
         self.invoke("--compile", "diamond")
         self.assertFalse((self.root / "Shared.h").exists())
         self.invoke("--compile", "left")
         self.invoke("--check", "diamond")
 
-        self.write("diamond", '(schema other :header "Shared.h" (record Other (projections (cpp))))')
+        self.write("diamond", '(record Other) (export-cpp (header "Shared.h" Other))')
         self.invoke("--compile", "diamond", error="claimed")
         self.assertIn("struct Value", (self.root / "Shared.h").read_text())
         self.assertTrue((self.root / "Own.h").is_file())
+        self.project('(module left "left") (module diamond "diamond")')
         self.write("left", "")
         self.invoke("--compile", "left")
         self.assertFalse((self.root / "Shared.h").exists())
@@ -121,13 +130,10 @@ class ModuleTests(unittest.TestCase):
             self.write("values", f"""
                 (define low -2)
                 (define high 3)
-                (schema values :header "Values.h"
-                  (integer-scalar Q :signed true :bit-width 8 :minimum {low} :maximum {high}
-                    (projections (cpp)))
-                  (integer-scalar Index :signed false :bit-width {width} (projections (cpp)))
-                  (packed-record Flags
-                    (member index @Index)
-                    (projections (cpp))))
+                (integer-scalar Q :signed true :bit-width 8 :minimum {low} :maximum {high})
+                (integer-scalar Index :signed false :bit-width {width})
+                (packed-record Flags (member index @Index))
+                (export-cpp (header "Values.h" Q Index Flags))
             """)
             self.invoke("--compile", "values")
             return (self.root / "Values.h").read_bytes()
@@ -143,13 +149,13 @@ class ModuleTests(unittest.TestCase):
             ("(packed-record R :bits (- 1 1))", "record bits"),
         ]:
             with self.subTest(purpose=purpose):
-                self.write("values", f'(schema s :header "S.h" {form})')
+                self.write("values", form)
                 self.invoke("--compile", "values", error=f"{purpose} must be in the range 1..64")
 
     def test_overlapping_output_roots(self):
         self.project('(module a "a") (module b "b" :output-root (project-path "subdir"))')
-        self.write("a", '(schema a :header "subdir/Value.h" (record A (projections (cpp))))')
-        self.write("b", '(schema b :header "Value.h" (record B (projections (cpp))))')
+        self.write("a", '(record A) (export-cpp (header "subdir/Value.h" A))')
+        self.write("b", '(record B) (export-cpp (header "Value.h" B))')
         self.invoke("--compile", "a")
         self.invoke("--compile", "b", error="claimed")
         self.assertIn("struct A", (self.root / "subdir/Value.h").read_text())
@@ -166,7 +172,7 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "a", error="direct manifest dependency")
         self.write("a", "(define x y) (define y x)")
         self.invoke("--compile", "a", error="cyclic definition")
-        self.write("a", '(schema a :header "A.h") (schema b :header "A.h")')
+        self.write("a", '(record A) (record B) (export-cpp (header "A.h" A) (header "A.h" B))')
         self.invoke("--compile", "a", error="uplicate")
         self.assertFalse((self.root / "A.h").exists())
 

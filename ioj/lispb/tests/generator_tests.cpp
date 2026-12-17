@@ -18,7 +18,7 @@
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/strings.h>
@@ -103,16 +103,16 @@ auto check_files(Diagnostics& diagnostics,
 }
 
 auto example_manifest(TestContext& ctx) -> Manifest {
-    auto const handle{
-        ctx.cpp_types.intern("FHandle", {ctx.cpp_types.dependency("FHandle", "Project/Handle.h")})};
     return parse_ok(ctx,
                     R"(
-        (schema example :header "include/Project/Generated.h" :source "Generated.cpp" :namespace example
-          (table FData :export-specifier EXAMPLE_API
+(export-cpp (map handle "FHandle" :header "Project/Handle.h"))
+        (table FData :export-specifier EXAMPLE_API
             (column handles @handle)
             (column weights float)
-            (column more_handles @handle))))",
-                    {{"handle", handle}});
+(column more_handles @handle))
+
+(export-cpp (header "include/Project/Generated.h" :source "Generated.cpp" (namespace example FData)))
+)");
 }
 
 TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
@@ -134,12 +134,14 @@ TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
 TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
-        (schema mask :header "Mask.h" :source "Mask.cpp"
-          (table FRows :field-mask-name FFieldMask :field-enum-name EField
+(table FRows :field-mask-name FFieldMask :field-enum-name EField
             (column masks FFieldMask)
             (column first std::int32_t :mask-field true)
             (column matrix std::int32_t :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
-            (column last std::int32_t :mask-field true))))")};
+            (column last std::int32_t :mask-field true))
+
+(export-cpp (header "Mask.h" :source "Mask.cpp" FRows))
+)")};
 
     auto const files{render_ok(ctx, manifest)};
     auto const& header{files.at(0).content};
@@ -160,10 +162,8 @@ class DuplicateOutputPaths : public testing::TestWithParam<char const*> {};
 TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
     TestContext ctx;
     auto manifest{example_manifest(ctx)};
-    auto duplicate{
-        parse_ok(ctx,
-                 std::format("(schema duplicate :header {} (record Duplicate (projections (cpp))))",
-                             GetParam()))};
+    auto duplicate{parse_ok(
+        ctx, std::format("(record Duplicate) (export-cpp (header {} Duplicate))", GetParam()))};
     manifest.modules.push_back(duplicate.modules.front());
 
     EXPECT_FALSE(lower_test_manifest(ctx, manifest));
@@ -323,20 +323,15 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
 
 TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     TestContext ctx;
-    auto manifest{
-        parse_ok(ctx,
-                 R"(
-        (schema facade :header "Facade.h" :source "Facade.cpp"
-          (facade FFacade @target target :validation ("check(target != nullptr);")
+    auto manifest{parse_ok(ctx,
+                           R"(
+(export-cpp (map target "FTarget" :header "Project/Target.h") (map check "check" :header "CoreMinimal.h"))
+        (facade FFacade @target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
-            (method get int32 (parameter index int32)))))",
-                 {{"target",
-                   ctx.cpp_types.intern(
-                       "FTarget", {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
+(method get int32 (parameter index int32)))
 
-    manifest.types.add(
-        "check",
-        ctx.cpp_types.intern("check", {ctx.cpp_types.dependency("check", "CoreMinimal.h")}));
+(export-cpp (header "Facade.h" :source "Facade.cpp" FFacade))
+)")};
 
     auto const files{render_ok(ctx, manifest)};
     ASSERT_EQ(files.size(), 2);
@@ -346,9 +341,9 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
 
     auto& store{ctx.declarations};
     auto module{manifest.modules.front()};
-    auto facade{store.items(store.normal_modules.declarations[module]).front()};
+    auto facade{store.items(store.output_groups.declarations[module]).front()};
     store.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
-    store.normal_modules.declarations[module] = store.range({facade});
+    store.output_groups.declarations[module] = store.range({facade});
     manifest.modules.front() = module;
     auto const struct_files{render_ok(ctx, manifest)};
     EXPECT_TRUE(struct_files[0].content.contains("friend struct FOwner;"));
@@ -356,14 +351,13 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
 
 TEST(Generator, LowersFacadeWithReferenceTarget) {
     TestContext ctx;
-    auto manifest{
-        parse_ok(ctx,
-                 R"(
-        (schema facade :header "Facade.h"
-          (facade FFacade @target target :target-storage reference (method get int32))))",
-                 {{"target",
-                   ctx.cpp_types.intern(
-                       "FTarget", {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
+    auto manifest{parse_ok(ctx,
+                           R"(
+(export-cpp (map target "FTarget" :header "Project/Target.h"))
+        (facade FFacade @target target :target-storage reference (method get int32))
+
+(export-cpp (header "Facade.h" FFacade))
+)")};
 
     auto const files{render_ok(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);
@@ -378,8 +372,10 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 TEST(Generator, AppliesFacadePreludeSettings) {
     TestContext ctx;
     auto manifest{parse_ok(ctx, R"(
-        (schema facade :header "Facade.h" :prelude ("class FFacadeForward;")
-          (facade FFacade FTarget target (method reset void))))")};
+(facade FFacade FTarget target (method reset void))
+
+(export-cpp (header "Facade.h" :prelude ("class FFacadeForward;") FFacade))
+)")};
 
     auto const files{render_ok(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);

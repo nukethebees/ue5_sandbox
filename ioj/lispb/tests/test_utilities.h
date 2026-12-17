@@ -17,7 +17,6 @@
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/schema_version.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -79,22 +78,11 @@ inline auto test_items(Declarations const& declarations, SchemaRange<Id> const r
 
 auto make_test_type_ref(TestContext& ctx, std::string_view spelling) -> TypeRefId;
 
-struct TestTypeRegistration {
-    std::string_view name;
-    CppTypeId type;
-};
-
-auto make_test_registry(TestContext& ctx, std::vector<TestTypeRegistration> const& entries = {})
-    -> TypeRegistry;
-
 auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::vector<ModuleId>>;
 
-auto parse_test_manifest(TestContext& ctx,
-                         std::string_view source,
-                         std::vector<TestTypeRegistration> const& registrations = {})
-    -> ErrorOr<Manifest>;
+auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest>;
 
-auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
+auto find_test_type(schema::TypeGraph const& graph, std::string_view name)
     -> std::optional<schema::TypeId>;
 
 auto render_test_manifest(TestContext& ctx, Manifest manifest)
@@ -102,7 +90,6 @@ auto render_test_manifest(TestContext& ctx, Manifest manifest)
 
 auto parse_ok(TestContext& ctx,
               std::string_view source,
-              std::vector<TestTypeRegistration> const& registrations = {},
               std::source_location location = std::source_location::current()) -> Manifest;
 auto resolve_ok(TestContext& ctx,
                 Manifest const& manifest,

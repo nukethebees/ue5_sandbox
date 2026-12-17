@@ -12,7 +12,7 @@
 namespace lispb::cpp {
 namespace {
 auto names(TestContext const& ctx, schema::TypeGraph const& graph) -> std::vector<std::string> {
-    auto const type{*find_test_type(graph, "test", "Example")};
+    auto const type{*find_test_type(graph, "Example")};
     auto const& domains{graph.enum_domains()};
     auto const& declarations{ctx.declarations};
     std::vector<std::string> result;
@@ -26,10 +26,12 @@ TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
     TestContext ctx;
     auto const manifest{parse_ok(ctx,
                                  R"(
-          (schema test :header "Test.h" (enum Example
+(enum Example
             (value First :value -3 :groups (selected))
-            (value Second :value 4) (value Third :value -2 :groups (selected))
-            (projections (cpp)))))")};
+            (value Second :value 4) (value Third :value -2 :groups (selected)))
+
+(export-cpp (header "Test.h" Example))
+)")};
     auto const graph{resolve_ok(ctx, manifest)};
     EXPECT_EQ(names(ctx, graph), (std::vector<std::string>{"First", "Second", "Third"}));
     auto const files{render_ok(ctx, manifest, graph)};
@@ -41,9 +43,12 @@ TEST(EnumGroups, PreservesDeclarationOrderAndGroupMembership) {
 TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingExplicitValues) {
     TestContext ctx;
     auto const files{render_ok(ctx, parse_ok(ctx, R"(
-      (schema test :header "Test.h" (enum Example
+(enum Example
         :enum-array true (value First :value 0 :groups (actionable))
-        (value Last :value 1 :groups (actionable)) (value Other :value 2) (projections (cpp)))))"))};
+        (value Last :value 1 :groups (actionable)) (value Other :value 2))
+
+(export-cpp (header "Test.h" Example))
+)"))};
     EXPECT_NE(files.front().content.find("return value <= ::Example::Last;"), std::string::npos)
         << files.front().content;
 }
@@ -51,15 +56,16 @@ TEST(EnumGroups, EmitsOneComparisonForUnsignedZeroBasedPrefixAndAcceptsMatchingE
 TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
     TestContext ctx;
     auto const manifest{parse_ok(ctx, R"(
-      (schema test :header "Test.h" :namespace ioj::nested
-        (enum Example :count Count :contiguous-groups (selected singleton)
+(enum Example :count Count :contiguous-groups (selected singleton)
           (value Upper :value 0 :groups (selected))
           (value First :value -2 :groups (selected))
           (value Alias :value -2 :groups (selected))
           (value Middle :value -1 :groups (selected))
           (value Only :value 8 :groups (singleton))
-          (value Count :value 9 :groups (selected))
-          (projections (cpp)))))")};
+          (value Count :value 9 :groups (selected)))
+
+(export-cpp (header "Test.h" (namespace ioj::nested Example)))
+)")};
     auto const files{render_ok(ctx, manifest)};
     auto const& content{files.front().content};
     EXPECT_NE(content.find("#include \"ioj/enumerator_range.h\""), std::string::npos);
@@ -74,8 +80,8 @@ TEST(EnumGroups, ContiguousRangesUseNumericEndpointsAndPreserveAliases) {
 class InvalidEnumGroups : public testing::TestWithParam<char const*> {};
 TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
     TestContext ctx;
-    auto const source{std::format(
-        "(schema test :header \"Test.h\" (enum Example {} (projections (cpp))))", GetParam())};
+    auto const source{
+        std::format("(enum Example {}) (export-cpp (header \"Test.h\" Example))", GetParam())};
     auto const parsed{parse_test_manifest(ctx, source)};
     EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
 }
