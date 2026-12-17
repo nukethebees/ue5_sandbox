@@ -16,7 +16,8 @@ flowchart TD
         Menu[Native menu navigation and settings] -->|screen| UI
         UI -->|Navigate or Quit| Work[ApplicationQueue]
         Work -->|queued commands| A
-        UI -->|borrowed ImDrawData*| A
+        UI -->|borrowed ImDrawData* and button presses| A
+        A -->|owns and plays button beep at applied volume| Audio["Audio<br/>miniaudio"]
     end
     subgraph Unreal
         U[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]

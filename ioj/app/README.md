@@ -6,11 +6,13 @@ Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.
 
 Run `ioj.exe` to open the main menu. Click a button on the left to select a page or click **Quit** to exit. Page contents are not yet displayed. You can close or resize the window and toggle fullscreen.
 
+For the optional button beep, place the original WAV at `%IOJ_ROOT%\audio\sci-fi_ds_2220mb\SCICmpt_Computer Beep High 01_B00M_SFDS.wav`. Each mouse press on a main-menu button restarts the first half-second at the saved master volume multiplied by the UI volume. If the file or audio device is unavailable, the game warns once at startup and continues silently.
+
 Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` with `play` or `observe` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
 
 Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next game launch recreates defaults.
 
-Completing a level exits the game. Pausing opens an empty Pause window. Keyboard and gamepad pause navigation remain active, including the option to return to the main menu. Unreal runs with sound disabled. Volume settings are still saved.
+Completing a level exits the game. Pausing opens an empty Pause window. Keyboard and gamepad pause navigation remain active, including the option to return to the main menu. The native application handles audio. Unreal runs with sound disabled.
 
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
 
