@@ -1,5 +1,6 @@
 #include <lispb/schema/enum_domains.h>
 
+#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/manifest.h>
@@ -10,6 +11,7 @@
 #include <cassert>
 #include <format>
 #include <limits>
+#include <set>
 #include <string_view>
 #include <utility>
 
@@ -54,38 +56,13 @@ auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
 
 auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     -> std::optional<ioj::MinMax<std::uint64_t>> {
-    auto const enumerators{values(id)};
-    auto const count{count_value[index(id)]};
-    std::vector<std::uint64_t> codes;
-    codes.reserve(enumerators.size());
-    auto const size{enumerators.size()};
-    for (std::size_t ordinal{}; ordinal < size; ++ordinal) {
-        if (enumerators[ordinal] == count) {
-            continue;
-        }
-        auto const value{code(id, ordinal)};
-        if (!value || value->negative) {
-            return std::nullopt;
-        }
-        codes.push_back(value->magnitude);
-    }
-    if (codes.empty()) {
-        return std::nullopt;
-    }
-    std::ranges::sort(codes);
-    auto const last{std::unique(codes.begin(), codes.end())};
-    auto const distinct{static_cast<std::uint64_t>(last - codes.begin())};
-    auto const maximum{*(last - 1)};
-    if (maximum - codes.front() != distinct - 1) {
-        return std::nullopt;
-    }
-    return ioj::MinMax<std::uint64_t>{codes.front(), maximum};
+    return indices[id].contiguous;
 }
-auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDomainId {
+auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration) -> DiagnosticId {
     auto const& store{*declarations_};
     auto const source{declaration.index()};
     if (declarations_to_domains_[source].value != 0) {
-        return declarations_to_domains_[source];
+        return {};
     }
     auto const row{static_cast<std::uint32_t>(values_.size())};
     auto const id{EnumDomainId{row + 1}};
@@ -101,9 +78,12 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
 
     std::optional<SignedMagnitude> previous;
     bool has_prior_value{};
-    bool all_codes_known{true};
-    std::vector<SignedMagnitude> distinct_codes;
-    distinct_codes.reserve(values(id).size());
+    auto& info{indices.emplace_back()};
+    auto const name{store.strings().view(store.enums.name[source])};
+    auto const ctx{std::format("Enum '{}'", name)};
+    std::map<SignedMagnitude, EnumeratorId> aliases;
+    std::map<SignedMagnitude, EnumeratorId> non_count;
+    std::size_t ordinal{};
     auto const& enumerators{store.enumerators};
 
     for (auto const value : values(id)) {
@@ -125,9 +105,41 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
         if (is_count) {
             count_value[row] = value;
         }
+        auto const key{enumerators.name[value]};
+        if (!info.by_name.emplace(key, ordinal).second) {
+            return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
+                {}, ctx, store.strings().view(key));
+        }
+        auto const groups{store.items(enumerators.groups[value])};
+        for (auto group : groups) {
+            auto it{std::ranges::find(info.groups, group, &EnumGroup::name)};
+            auto& target{
+                it == info.groups.end() ? info.groups.emplace_back(EnumGroup{.name = group}) : *it};
+            if (!is_count) {
+                target.ordered.push_back(ordinal);
+            }
+            target.distinct.push_back(ordinal);
+            if (!code) {
+                target.known = 0;
+            }
+        }
+        ++ordinal;
         if (code) {
             previous = code;
-            distinct_codes.push_back(*code);
+            auto const [prior, inserted]{aliases.try_emplace(*code, value)};
+            if (!inserted && !std::ranges::is_permutation(
+                                 groups, store.items(enumerators.groups[prior->second]))) {
+                return diagnostics.add<
+                    DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
+                    {}, ctx);
+            }
+            if (!is_count) {
+                non_count.try_emplace(*code, value);
+                if (!enumerators.sentinel[value]) {
+                    info.live.insert(*code);
+                }
+            }
+
             if (!minimum_value[row] || *code < *minimum_value[row]) {
                 minimum_value[row] = code;
             }
@@ -136,15 +148,80 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
             }
         } else {
             previous.reset();
-            all_codes_known = false;
+            info.known = 0;
         }
         codes_.push_back(code);
     }
 
-    std::ranges::sort(distinct_codes);
-    distinct_code_count[row] = static_cast<std::uint64_t>(
-        std::unique(distinct_codes.begin(), distinct_codes.end()) - distinct_codes.begin());
-    if (all_codes_known && minimum_value[row] && maximum_value[row]) {
+    distinct_code_count[row] = aliases.size();
+    auto const count{values(id).size()};
+    if (store.enums.count[source]) {
+        if (!count_value[id].value) {
+            return diagnostics.add<DiagnosticKind::count_does_not_name_an_enum_value>(
+                {}, ctx, store.strings().view(*store.enums.count[source]));
+        }
+        if (values(id).back() != count_value[id]) {
+            return diagnostics.add<DiagnosticKind::count_must_be_the_final_enum_value>({}, ctx);
+        }
+        if (count == 1) {
+            return diagnostics.add<DiagnosticKind::count_must_follow_at_least_one_value>({}, ctx);
+        }
+    }
+    if (info.known && !non_count.empty()) {
+        auto const& [lo, first]{*non_count.begin()};
+        auto const& [hi, last]{*non_count.rbegin()};
+        info.first = first;
+        info.last = last;
+        info.largest = hi;
+        if (!lo.negative && hi.magnitude - lo.magnitude == non_count.size() - 1) {
+            info.contiguous = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
+        }
+    }
+    if (!aliases.empty() && aliases.size() == count && !aliases.begin()->first.negative &&
+        aliases.rbegin()->first.magnitude < count) {
+        for (auto const& entry : aliases) {
+            info.dense.push_back(entry.second);
+        }
+    }
+    auto numeric = [&](auto n) { return *code(id, n); };
+    for (auto& group : info.groups) {
+        if (!group.known) {
+            continue;
+        }
+        auto& members{group.distinct};
+        std::ranges::stable_sort(members, {}, numeric);
+        auto duplicates{std::ranges::unique(members, {}, numeric)};
+        members.erase(duplicates.begin(), duplicates.end());
+    }
+    for (auto key : store.items(store.enums.contiguous_groups[source])) {
+        auto const context{std::format("{} contiguous group '{}'", ctx, store.strings().view(key))};
+        auto it{std::ranges::find(info.groups, key, &EnumGroup::name)};
+        if (!info.known) {
+            return diagnostics.add<DiagnosticKind::requires_resolved_numeric_codes>({}, context);
+        }
+        if (it == info.groups.end()) {
+            return diagnostics.add<DiagnosticKind::is_unknown>({}, context);
+        }
+        if (it->ordered.empty()) {
+            return diagnostics.add<DiagnosticKind::has_no_non_count_members>({}, context);
+        }
+        auto const first{std::ranges::min(it->ordered, {}, numeric)};
+        auto const last{std::ranges::max(it->ordered, {}, numeric)};
+        auto const& members{it->distinct};
+        auto previous{first};
+        for (auto n : members) {
+            if (values(id)[n] == count_value[id] || n == first) {
+                continue;
+            }
+            if (!consecutive(numeric(previous), numeric(n))) {
+                return diagnostics.add<DiagnosticKind::has_a_gap_in_its_numeric_values>({},
+                                                                                        context);
+            }
+            previous = n;
+        }
+        it->range = ioj::MinMax<std::size_t>{first, last};
+    }
+    if (info.known && minimum_value[row] && maximum_value[row]) {
         if (signedness[row] == EnumSignedness::unspecified) {
             signedness[row] =
                 minimum_value[row]->negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
@@ -155,7 +232,41 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
                 *minimum_value[row], *maximum_value[row], is_signed);
         }
     }
-    return id;
+    if (store.enums.cpp_projection[source] ||
+        store.enums.signedness[source] != schema::EnumSignedness::unspecified) {
+        if (auto const overflow{overflowing_enumerators.find(id)};
+            overflow != overflowing_enumerators.end()) {
+            return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
+                {}, ctx, overflow->second);
+        }
+        if (minimum_value[row] && !minimum_required_bits[row]) {
+            auto const minimum{*minimum_value[row]};
+            if (signedness[row] == schema::EnumSignedness::unsigned_ && minimum.negative) {
+                return diagnostics
+                    .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
+                        {}, ctx, minimum);
+            }
+            return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, ctx);
+        }
+    }
+    if (store.enums.bit_width[source].has_value()) {
+        if (minimum_required_bits[row].has_value() &&
+            *minimum_required_bits[row] > store.enums.bit_width[source]->get()) {
+            return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
+                {}, name, *minimum_required_bits[row], store.enums.bit_width[source]->get());
+        }
+    }
+    auto const helpers{store.items(store.enums.helpers[source])};
+    if (std::ranges::contains(helpers, lispb::LanguageKeyword::formatter) &&
+        !std::ranges::contains(helpers, lispb::LanguageKeyword::to_string)) {
+        return diagnostics.add<DiagnosticKind::enum_formatter_requires_the_to_string_helper>({},
+                                                                                             name);
+    }
+    if (store.enums.values[source].empty()) {
+        return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
+    }
+    info.width = store.enums.bit_width[source] ? std::optional{store.enums.bit_width[source]->get()}
+                                               : minimum_required_bits[row];
+    return {};
 }
-
 }

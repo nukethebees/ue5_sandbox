@@ -291,7 +291,10 @@ class TypeGraphBuilder {
                     graph_.emitting_.insert(module);
                 }
                 if (source.kind() == LanguageKeyword::enum_) {
-                    graph_.enum_domains_.append(source);
+                    if (auto failure{graph_.enum_domains_.append(diagnostics_, source)};
+                        failure.value) {
+                        return failure;
+                    }
                 }
                 declare(module_id, source, name, definition, has_physical_name);
             }
@@ -699,11 +702,10 @@ class TypeGraphBuilder {
             }
             case lispb::LanguageKeyword::enum_: {
                 auto& enums{definitions.enums};
-                auto const& schemas{store_.enums};
 
                 auto const result{enums.append()};
                 enums.domain[result] = graph_.enum_domains_.find(source);
-                enums.bit_width[result] = schemas.bit_width[source];
+                enums.bit_width[result] = graph_.enum_domains_.indices[enums.domain[result]].width;
                 return ok<Result>(result);
             }
             case lispb::LanguageKeyword::integer_scalar: {

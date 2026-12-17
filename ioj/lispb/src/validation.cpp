@@ -520,44 +520,7 @@ class Validator {
         auto const& domains{graph_.enum_domains()};
         auto const domain{domains.find(schema)};
         auto const domain_row{domains.index(domain)};
-        if (enums.cpp_projection[schema] ||
-            enums.signedness[schema] != schema::EnumSignedness::unspecified) {
-            if (auto const overflow{domains.overflowing_enumerators.find(domain)};
-                overflow != domains.overflowing_enumerators.end()) {
-                return diagnostics_.add<DiagnosticKind::implicit_enumerator_overflow>(
-                    {}, enum_context, overflow->second);
-            }
-            if (domains.minimum_value[domain_row] && !domains.minimum_required_bits[domain_row]) {
-                auto const minimum{*domains.minimum_value[domain_row]};
-                if (domains.signedness[domain_row] == schema::EnumSignedness::unsigned_ &&
-                    minimum.negative) {
-                    return diagnostics_.add<
-                        DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
-                        {}, enum_context, minimum);
-                }
-                return diagnostics_.add<DiagnosticKind::enum_domain_overflow>({}, enum_context);
-            }
-        }
-        if (enums.bit_width[schema].has_value()) {
-            if (domains.minimum_required_bits[domain_row].has_value() &&
-                *domains.minimum_required_bits[domain_row] > enums.bit_width[schema]->get()) {
-                return diagnostics_.add<DiagnosticKind::insufficient_enum_bit_width>(
-                    {},
-                    name,
-                    *domains.minimum_required_bits[domain_row],
-                    enums.bit_width[schema]->get());
-            }
-        }
         auto const helpers{declarations_.items(enums.helpers[schema])};
-        if (std::ranges::contains(helpers, lispb::LanguageKeyword::formatter) &&
-            !std::ranges::contains(helpers, lispb::LanguageKeyword::to_string)) {
-            return diagnostics_.add<DiagnosticKind::enum_formatter_requires_the_to_string_helper>(
-                {}, name);
-        }
-        if (enums.values[schema].empty()) {
-            return diagnostics_.add<DiagnosticKind::must_have_values>({}, enum_context);
-        }
-        std::vector<std::string> value_names;
         std::vector<std::string> serialized_names;
         auto const enum_values{declarations_.items(enums.values[schema])};
         auto const value_count{enum_values.size()};
@@ -569,32 +532,14 @@ class Validator {
                     .add<DiagnosticKind::enum_cycling_requires_real_values_with_known_unique_codes>(
                         {}, enum_context);
             }
-            for (std::size_t index{}; index < value_count; ++index) {
-                if (!domains.code(domain, index)) {
-                    return diagnostics_.add<DiagnosticKind::enum_cycling_requires_known_codes>(
-                        {}, enum_context);
-                }
-            }
         }
         auto const has_string_lookup{
             std::ranges::contains(helpers, lispb::LanguageKeyword::to_string) ||
             std::ranges::contains(helpers, lispb::LanguageKeyword::to_display_string) ||
             std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string)};
-        if (has_string_lookup) {
-            auto const valid_codes{domains.distinct_code_count[domain_row] == value_count && [&] {
-                for (std::size_t index{}; index < value_count; ++index) {
-                    auto const code{domains.code(domain, index)};
-                    if (!code) {
-                        return false;
-                    }
-                }
-                return true;
-            }()};
-            if (!valid_codes) {
-                return diagnostics_
-                    .add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>({},
-                                                                                             name);
-            }
+        if (has_string_lookup && domains.distinct_code_count[domain_row] != value_count) {
+            return diagnostics_
+                .add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>({}, name);
         }
         auto const has_serialized_conversion{
             std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string) ||
@@ -602,8 +547,6 @@ class Validator {
         for (std::size_t index{}; index < value_count; ++index) {
             auto const value{enum_values[index]};
 
-            value_names.push_back(text(enumerators.name[value]));
-            auto const code{domains.code(domain, index)};
             RETURN_IF_ERROR(require_unique_names(enumerators.groups[value],
                                                  enum_context + " enumerator groups"));
 
@@ -611,19 +554,6 @@ class Validator {
             for (auto const group : groups) {
                 RETURN_IF_ERROR(
                     require_identifier(text(group), std::format("{} group name", enum_context)));
-            }
-            if (code) {
-                for (std::size_t previous{}; previous < index; ++previous) {
-                    if (domains.code(domain, previous) == code &&
-                        !std::ranges::is_permutation(
-                            groups,
-                            declarations_.items(enumerators.groups[enum_values[previous]]))) {
-                        return diagnostics_.add<
-                            DiagnosticKind::
-                                aliases_with_the_same_numeric_value_must_have_identical_groups>(
-                            {}, enum_context);
-                    }
-                }
             }
             if (enumerators.display_name[value].has_value()) {
                 RETURN_IF_ERROR(require_value(*enumerators.display_name[value],
@@ -645,80 +575,12 @@ class Validator {
                     {}, enum_context, text(enumerators.name[value]));
             }
         }
-        RETURN_IF_ERROR(require_unique_names(value_names, enum_context + " values"));
-
         RETURN_IF_ERROR(require_unique_names(serialized_names,
                                              std::format("{} serialized names", enum_context)));
 
-        auto const contiguous_groups{declarations_.items(enums.contiguous_groups[schema])};
         RETURN_IF_ERROR(require_unique_names(enums.contiguous_groups[schema],
                                              std::format("{} contiguous groups", enum_context)));
 
-        for (auto const group : contiguous_groups) {
-            RETURN_IF_ERROR(
-                require_identifier(text(group), std::format("{} contiguous group", enum_context)));
-
-            auto const context{std::format("{} contiguous group '{}'", enum_context, text(group))};
-            bool found{};
-            std::vector<PackedIntegerValue> codes;
-            for (std::size_t index{}; index < value_count; ++index) {
-                auto const value{enum_values[index]};
-                auto const member{
-                    std::ranges::contains(declarations_.items(enumerators.groups[value]), group)};
-                found = found || member;
-                if (enums.count[schema] && enumerators.name[value] == *enums.count[schema]) {
-                    continue;
-                }
-                auto const code{domains.code(domain, index)};
-                if (!code) {
-                    return diagnostics_.add<DiagnosticKind::requires_resolved_numeric_codes>(
-                        {}, context);
-                }
-                if (member) {
-                    codes.push_back(*code);
-                }
-            }
-            if (!found) {
-                return diagnostics_.add<DiagnosticKind::is_unknown>({}, context);
-            }
-            if (codes.empty()) {
-                return diagnostics_.add<DiagnosticKind::has_no_non_count_members>({}, context);
-            }
-            std::ranges::sort(codes);
-            auto const duplicates{std::ranges::unique(codes)};
-            codes.erase(duplicates.begin(), duplicates.end());
-            auto const code_count{codes.size()};
-            for (std::size_t index{1}; index < code_count; ++index) {
-                auto const previous{codes[index - 1]};
-                auto const current{codes[index]};
-                if (!consecutive(previous, current)) {
-                    return diagnostics_.add<DiagnosticKind::has_a_gap_in_its_numeric_values>(
-                        {}, context);
-                }
-            }
-        }
-
-        auto count_value{enum_values.end()};
-        if (enums.count[schema].has_value()) {
-            RETURN_IF_ERROR(require_identifier(*enums.count[schema], enum_context + " count"));
-
-            count_value =
-                std::find_if(enum_values.begin(), enum_values.end(), [&](auto const value) {
-                    return enumerators.name[value] == *enums.count[schema];
-                });
-            if (count_value == enum_values.end()) {
-                return diagnostics_.add<DiagnosticKind::count_does_not_name_an_enum_value>(
-                    {}, enum_context, text(*enums.count[schema]));
-            }
-            if (std::next(count_value) != enum_values.end()) {
-                return diagnostics_.add<DiagnosticKind::count_must_be_the_final_enum_value>(
-                    {}, enum_context);
-            }
-            if (count_value == enum_values.begin()) {
-                return diagnostics_.add<DiagnosticKind::count_must_follow_at_least_one_value>(
-                    {}, enum_context);
-            }
-        }
         if (enums.enum_array[schema]) {
             if (enums.count[schema].has_value()) {
                 return diagnostics_.add<DiagnosticKind::enum_array_count_sentinel>({}, name);

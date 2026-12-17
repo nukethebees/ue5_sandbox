@@ -96,14 +96,11 @@ class BitLayoutResolver {
                 if (!graph_.strings().view(graph_.cpp_spelling(placement.type)).empty()) {
                     continue;
                 }
-                auto const count{graph_.enum_domains().values(domain).size()};
-                for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-                    if (!graph_.enum_domains().code(domain, ordinal)) {
-                        return err<Result>(
-                            diagnostics.add<
-                                DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
+                if (!graph_.enum_domains().indices[domain].known) {
+                    return err<Result>(
+                        diagnostics
+                            .add<DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
                                 {}, graph_.strings().view(graph_.name(placement.type))));
-                    }
                 }
             }
         }
@@ -181,15 +178,7 @@ class BitLayoutResolver {
                     break;
                 }
                 case TypeDefinitionKind::enumeration: {
-                    if (defs_.enums.bit_width[definition]) {
-                        result = *defs_.enums.bit_width[definition];
-                    } else {
-                        auto const domain{defs_.enums.domain[definition]};
-                        auto const bits{graph_.enum_domains().minimum_required_bits[domain]};
-                        if (bits) {
-                            result = std::max<std::uint32_t>(1, *bits);
-                        }
-                    }
+                    result = defs_.enums.bit_width[definition];
                     break;
                 }
                 case TypeDefinitionKind::tagged_union: {
@@ -660,16 +649,7 @@ class BitLayoutResolver {
         }
         if (definition.kind() == TypeDefinitionKind::enumeration) {
             auto const domain{defs_.enums.domain[definition]};
-            auto const values{graph_.enum_domains().values(domain)};
-            bool live{};
-            for (std::size_t index{}; index < values.size(); ++index) {
-                auto const code{graph_.enum_domains().code(domain, index)};
-                live = live || (code && code->negative == value.negative &&
-                                code->magnitude == value.magnitude &&
-                                !decls.enumerators.sentinel[values[index]] &&
-                                values[index] != graph_.enum_domains().count_value[domain]);
-            }
-            if (!live) {
+            if (!graph_.enum_domains().indices[domain].live.contains(value)) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_not_a_live_enum_code>(
                     {}, placement.path);
             }

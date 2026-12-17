@@ -2,6 +2,7 @@
 
 #include <ioj/min_max.h>
 
+#include <lispb/error_or.h>
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_handle.h>
@@ -15,6 +16,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <vector>
 
@@ -25,10 +27,31 @@ struct Manifest;
 
 namespace lispb::schema {
 
+struct EnumGroup {
+    StringId name;
+    std::vector<std::size_t> ordered;
+    std::vector<std::size_t> distinct;
+    std::optional<ioj::MinMax<std::size_t>> range;
+    std::uint8_t known{1};
+};
+struct EnumIndex {
+    std::map<StringId, std::size_t> by_name;
+    std::vector<EnumGroup> groups;
+    std::vector<EnumeratorId> dense;
+    std::set<SignedMagnitude> live;
+    std::optional<ioj::MinMax<std::uint64_t>> contiguous;
+    EnumeratorId first;
+    EnumeratorId last;
+    std::optional<SignedMagnitude> largest;
+    std::optional<std::uint8_t> width;
+    std::uint8_t known{1};
+};
 struct EnumDomains {
+    IndexedColumn<EnumIndex, OneBasedIndex<EnumDomainId>> indices;
+
     EnumDomains() = default;
     explicit EnumDomains(lispb::Declarations const& declarations);
-    auto append(lispb::DeclarationHandle declaration) -> EnumDomainId;
+    auto append(Diagnostics& diagnostics, lispb::DeclarationHandle declaration) -> DiagnosticId;
     auto find(lispb::DeclarationHandle declaration) const -> EnumDomainId;
     auto index(EnumDomainId id) const -> std::uint32_t;
     auto values(EnumDomainId id) const -> std::span<lispb::EnumeratorId const>;

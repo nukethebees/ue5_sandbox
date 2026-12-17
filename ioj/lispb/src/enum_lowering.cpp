@@ -215,20 +215,14 @@ class EnumLowering : public CppIRBuilder {
         auto const value_count{declared_values.size()};
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified, NameOrigin::global)};
-        auto const dense{!domains.minimum_value[domain]->negative &&
-                         domains.maximum_value[domain]->magnitude < value_count};
-        std::vector<EnumeratorId> values(value_count);
+        auto const& dense{domains.indices[domain].dense};
+        auto const values{dense.empty() ? declared_values : std::span<EnumeratorId const>{dense}};
         std::vector<Syntax> sparse_keys;
-        for (std::size_t ordinal{}; ordinal < value_count; ++ordinal) {
-            auto const value{declared_values[ordinal]};
-            if (dense) {
-                values[domains.code(domain, ordinal)->magnitude] = value;
-            } else {
-                values[ordinal] = value;
+        if (dense.empty()) {
+            for (auto value : values) {
                 sparse_keys.push_back(scope_member(enum_type, enumerators.name[value]));
             }
         }
-
         auto const name{ctx.text(enums.name[schema])};
         std::vector<std::string> names;
         names.reserve(value_count);
@@ -264,14 +258,9 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_bit_width(LoweringContext& ctx, DeclarationHandle schema) -> std::uint8_t {
-        if (auto const width{ctx.declarations.enums.bit_width[schema]}) {
-            return *width;
-        }
-
         auto const& domains{ctx.semantic.enum_domains()};
-        return *domains.minimum_required_bits[domains.find(schema)];
+        return *domains.indices[domains.find(schema)].width;
     }
-
     auto enum_underlying_type(LoweringContext& ctx, DeclarationHandle schema) -> CppTypeId {
         auto const& domains{ctx.semantic.enum_domains()};
         return std_types().integer(enum_bit_width(ctx, schema),
@@ -288,39 +277,12 @@ class EnumLowering : public CppIRBuilder {
                                 CppTypeId const enum_type) -> Nodes {
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
-        auto const values{domains.values(domain)};
-        auto const count{values.size()};
-        std::optional<PackedIntegerValue> minimum;
-        std::optional<PackedIntegerValue> maximum;
-        EnumeratorId first{};
-        EnumeratorId last{};
-        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-            auto const value{values[ordinal]};
-            if (value == domains.count_value[domain]) {
-                continue;
-            }
-
-            auto const code{domains.code(domain, ordinal)};
-            if (!code) {
-                return {};
-            }
-
-            auto const number{*code};
-            if (!minimum || number < *minimum) {
-                minimum = number;
-                first = value;
-            }
-
-            if (!maximum || *maximum < number) {
-                maximum = number;
-                last = value;
-            }
-        }
-
-        if (!minimum) {
+        auto const& info{domains.indices[domain]};
+        auto const first{info.first};
+        auto const last{info.last};
+        if (!first.value) {
             return {};
         }
-
         auto const range_type{template_type(
             named_type(
                 "ioj::MinMax", NameOrigin::global, {dependency("ioj::MinMax", "ioj/min_max.h")}),
@@ -346,43 +308,20 @@ class EnumLowering : public CppIRBuilder {
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{domains.find(schema)};
         auto const values{domains.values(domain)};
-        std::vector<StringId> groups;
-        for (auto const value : values) {
-            for (auto const group : declarations.items(enumerators.groups[value])) {
-                if (!std::ranges::contains(groups, group)) {
-                    groups.push_back(group);
-                }
-            }
-        }
-
         auto result{node_list()};
-        if (groups.empty()) {
-            return result.build();
-        }
-
         auto const unsigned_storage{domains.signedness[domain] ==
                                     schema::EnumSignedness::unsigned_};
         auto code = [&](std::size_t const ordinal) { return *domains.code(domain, ordinal); };
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);
         };
-        for (auto const group : groups) {
-            std::vector<std::size_t> members;
+        for (auto const& resolved : domains.indices[domain].groups) {
+            auto const group{resolved.name};
+            auto const& members{resolved.distinct};
             std::vector<Syntax> array_values;
-            bool known{true};
-            auto const count{values.size()};
-            auto const count_name{declarations.enums.count[schema]};
-            for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-                if (std::ranges::contains(declarations.items(enumerators.groups[values[ordinal]]),
-                                          group)) {
-                    members.push_back(ordinal);
-                    if (!count_name || enumerators.name[values[ordinal]] != *count_name) {
-                        array_values.push_back(member(ordinal));
-                    }
-                    known = known && domains.code(domain, ordinal).has_value();
-                }
+            for (auto ordinal : resolved.ordered) {
+                array_values.push_back(member(ordinal));
             }
-
             auto const array_name{std::format(
                 "{}_{}_values", snake_case_type_name(ctx.text(enum_name), false), ctx.text(group))};
             auto const array_type{template_type(
@@ -394,23 +333,7 @@ class EnumLowering : public CppIRBuilder {
                        2);
 
             std::vector<Expr> predicates;
-            if (std::ranges::contains(
-                    declarations.items(declarations.enums.contiguous_groups[schema]), group)) {
-                std::vector<std::size_t> range_members;
-                for (auto const ordinal : members) {
-                    if (!count_name || enumerators.name[values[ordinal]] != *count_name) {
-                        range_members.push_back(ordinal);
-                    }
-                }
-
-                std::stable_sort(range_members.begin(),
-                                 range_members.end(),
-                                 [&](auto left, auto right) { return code(left) < code(right); });
-                auto const duplicates{
-                    std::ranges::unique(range_members, [&](auto left, auto right) {
-                        return code(left) == code(right);
-                    })};
-                range_members.erase(duplicates.begin(), duplicates.end());
+            if (auto range{resolved.range}) {
                 auto const range_type{template_type(
                     named_type("ioj::EnumeratorRange",
                                NameOrigin::global,
@@ -421,19 +344,13 @@ class EnumLowering : public CppIRBuilder {
                                                   ctx.text(group))};
                 result.add(variable(range_type,
                                     this->name(range_name),
-                                    init_list({member(range_members.front()),
-                                               member(range_members.back())}),
+                                    init_list({member(range->min), member(range->max)}),
                                     {.flags = VariableOptions::inline_constexpr}),
                            2);
             }
 
             Nodes body;
-            if (known) {
-                std::ranges::sort(members,
-                                  [&](auto left, auto right) { return code(left) < code(right); });
-                auto const duplicates{std::ranges::unique(
-                    members, [&](auto left, auto right) { return code(left) == code(right); })};
-                members.erase(duplicates.begin(), duplicates.end());
+            if (resolved.known) {
                 predicates = enum_group_predicates(
                     ctx.ir,
                     named("value"),

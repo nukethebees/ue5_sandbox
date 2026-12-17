@@ -607,19 +607,9 @@ class PackedEmitter : public CppIRBuilder {
         if (definition.kind() == schema::TypeDefinitionKind::enumeration) {
             auto const domain{definitions.enums.domain[definition]};
             auto const& domains{graph_.enum_domains()};
-            auto const enumerators{domains.values(domain)};
-            auto const count_value{domains.count_value[domain]};
-            auto const count{enumerators.size()};
-            for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-                if (enumerators[ordinal] == count_value) {
-                    continue;
-                }
-                auto const code{domains.code(domain, ordinal)};
-                if (!code || code->negative || code->magnitude > integer_mask(bits)) {
-                    return false;
-                }
-            }
-            return true;
+            auto const& info{domains.indices[domain]};
+            return info.known && info.largest && !domains.minimum_value[domain]->negative &&
+                   info.largest->magnitude <= integer_mask(bits);
         }
         return false;
     }
