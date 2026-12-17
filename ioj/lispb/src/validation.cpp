@@ -940,7 +940,7 @@ class Validator {
                     declarations_.type_refs.name[members.type[member]] ==
                         *soas.field_mask_name[schema]) {
                     ++mask_storage_member_count;
-                    if (graph_.nested_table(graph_.resolved(module, members.type[member])).value) {
+                    if (graph_.nested(member).value) {
                         return diagnostics_
                             .add<DiagnosticKind::soa_field_mask_storage_must_be_a_leaf_column>(
                                 {}, schema_name);
@@ -958,7 +958,7 @@ class Validator {
                             DiagnosticKind::table_column_is_a_mask_field_without_a_generated_field>(
                             {}, schema_name, text(members.name[member]));
                     }
-                    if (graph_.nested_table(graph_.resolved(module, members.type[member])).value) {
+                    if (graph_.nested(member).value) {
                         return diagnostics_
                             .add<DiagnosticKind::soa_mask_field_must_be_a_leaf_column>(
                                 {}, schema_name, text(members.name[member]));
@@ -1018,21 +1018,6 @@ class Validator {
                         "SOA '{}' function '{}'", schema_name, text(functions.name[function]))};
                     RETURN_IF_ERROR(validate_function(function, types, ctx, function_signatures));
 
-                    if (auto const columns{functions.append_columns[function]}) {
-                        auto const declared{declarations_.items(soas.members[schema])};
-                        for (auto const column : declarations_.items(*columns)) {
-                            auto const found{std::ranges::find(declared, column, [&](auto member) {
-                                return members.name[member];
-                            })};
-                            if (found == declared.end() ||
-                                graph_.nested_table(graph_.resolved(module, members.type[*found]))
-                                    .value) {
-                                return diagnostics_.add<
-                                    DiagnosticKind::append_column_must_name_a_direct_array_member>(
-                                    {}, ctx, text(column));
-                            }
-                        }
-                    }
                     if (functions.definition_in_source[function] &&
                         !declarations_.module_settings_store
                              .source[declarations_.normal_modules.settings[module]]) {
@@ -1040,19 +1025,9 @@ class Validator {
                             .add<DiagnosticKind::out_of_line_function_requires_a_source_output>(
                                 {}, ctx);
                     }
-                    if (functions.is_static[function] &&
-                        std::ranges::any_of(declarations_.items(functions.body_lines[function]),
-                                            [&](auto const line) {
-                                                return view(line).find("$column(") !=
-                                                       std::string::npos;
-                                            })) {
-                        return diagnostics_
-                            .add<DiagnosticKind::static_function_cannot_access_a_receiver_column>(
-                                {}, ctx);
-                    }
                     auto& body{bodies[schema][function]};
                     RETURN_IF_ERROR(
-                        resolve_soa_body(diagnostics_, graph_, module, schema, function, body));
+                        resolve_soa_body(diagnostics_, graph_, schema, function, ctx, body));
                     RETURN_IF_ERROR(
                         require_identifier(text(functions.name[function]),
                                            std::format("SOA '{}' function name", schema_name)));
@@ -1077,44 +1052,26 @@ class Validator {
         }
         for (auto const& root : schemas) {
             std::set<std::string> flattened_names;
-            auto visit = [&](auto&& self,
-                             lispb::DeclarationHandle schema,
-                             lispb::ModuleHandle current_module,
-                             std::string const& prefix) -> DiagnosticId {
-                using Result = DiagnosticId;
-
-                for (auto const member : declarations_.items(soas.members[schema])) {
-                    auto const flattened{
-                        prefix.empty() ? text(members.name[member])
-                                       : std::format("{}_{}", prefix, text(members.name[member]))};
-                    if (flattened == "column_count" || flattened.contains("__") ||
-                        flattened.back() == '_') {
-                        return diagnostics_
-                            .add<DiagnosticKind::
-                                     single_allocation_leaf_would_generate_reserved_identifiers>(
-                                {}, flattened);
-                    }
-                    auto const child{
-                        graph_.nested_table(graph_.resolved(current_module, members.type[member]))};
-                    if (text(members.name[member]) == "validate" ||
-                        text(members.name[member]) == "capacity_blocks") {
-                        return diagnostics_
-                            .add<DiagnosticKind::member_collides_with_compact_view_api>(
-                                {}, text(members.name[member]));
-                    }
-                    if (!child.value) {
-                        if (!flattened_names.insert(flattened).second) {
-                            return diagnostics_.add<
-                                DiagnosticKind::single_allocation_flattened_leaf_name_collision>(
-                                {}, flattened);
-                        }
-                        continue;
-                    }
-                    RETURN_IF_ERROR(self(self, child, graph_.declaration_module(child), flattened));
+            for (auto const& column : graph_.table(root).columns) {
+                auto const member{column.path.back()};
+                auto const& flattened{column.name};
+                if (flattened == "column_count" || flattened.contains("__") ||
+                    flattened.back() == '_') {
+                    return diagnostics_.add<
+                        DiagnosticKind::single_allocation_leaf_would_generate_reserved_identifiers>(
+                        {}, flattened);
                 }
-                return {};
-            };
-            RETURN_IF_ERROR(visit(visit, root, module, {}));
+                if (text(members.name[member]) == "validate" ||
+                    text(members.name[member]) == "capacity_blocks") {
+                    return diagnostics_.add<DiagnosticKind::member_collides_with_compact_view_api>(
+                        {}, text(members.name[member]));
+                }
+                if (!graph_.nested(member).value && !flattened_names.insert(flattened).second) {
+                    return diagnostics_
+                        .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>(
+                            {}, flattened);
+                }
+            }
         }
         return {};
     }

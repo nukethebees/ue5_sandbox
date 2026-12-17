@@ -79,13 +79,13 @@ class SoaApiLowering : public CppIRBuilder {
         auto append = [&](SchemaRange<FunctionSchemaId> const functions) {
             for (auto const function_id : ctx.declarations.items(functions)) {
                 auto const& function_schemas{ctx.declarations.functions};
-                auto const body{
-                    expand_columns(ctx, ctx.semantic.soa_body(schema, function_id), receiver)};
+                auto const& resolved{ctx.semantic.soa_body(schema, function_id)};
+                auto const body{expand_columns(ctx, resolved, receiver)};
                 auto dependencies{
                     type_dependencies(ctx, function_schemas.dependencies[function_id])};
                 Nodes implementation{raw_parts(body, dependencies)};
-                if (auto const appended{function_schemas.append_columns[function_id]}) {
-                    auto const columns{ctx.declarations.items(*appended)};
+                if (!resolved.append.empty()) {
+                    auto const& columns{resolved.append};
                     auto const parameters{
                         ctx.declarations.items(function_schemas.parameters[function_id])};
                     auto const& parameter_schemas{ctx.declarations.parameters};
@@ -101,11 +101,13 @@ class SoaApiLowering : public CppIRBuilder {
                         .add(expr_stmt(this_member_call("add_defaulted", {literal(1)})));
                     auto const count{columns.size()};
                     for (std::size_t column{}; column < count; ++column) {
-                        append_body.add(
-                            assignment(subscript(member_call(this_member_call("view"),
-                                                             ctx.text(columns[column])),
-                                                 index),
-                                       named(parameter_schemas.name[parameters[column]])));
+                        append_body.add(assignment(
+                            subscript(
+                                member_call(
+                                    this_member_call("view"),
+                                    ctx.text(ctx.declarations.soa_members.name[columns[column]])),
+                                index),
+                            named(parameter_schemas.name[parameters[column]])));
                     }
                     auto const return_type{
                         ctx.resolve(function_schemas.trailing_return_type[function_id].value_or(
@@ -185,36 +187,26 @@ class SoaApiLowering : public CppIRBuilder {
             result.add(header_function(add_function(function))).new_lines(1);
         }
 
-        auto mapped = [&](auto&& self, DeclarationHandle current) -> bool {
-            for (auto member : ctx.declarations.items(soas.members[current])) {
-                auto const child{ctx.for_declaration(current).nested_declaration(member)};
-                if (!members.equivalent_member[member] || (child.value && !self(self, child))) {
-                    return false;
-                }
-            }
-            return soas.equivalent_type[current].has_value();
-        };
-        if (mapped(mapped, schema)) {
+        auto const& table{ctx.semantic.table(schema)};
+        if (table.mapped) {
             result
                 .add(using_declaration(store_text("writable_equivalent"),
                                        named_type("equivalent_type")))
                 .new_lines(1);
             std::vector<Syntax> values;
-            auto flatten = [&](auto&& self, DeclarationHandle current, Expr parent) -> void {
-                for (auto member : ctx.declarations.items(soas.members[current])) {
-                    auto value{member_access(parent, *members.equivalent_member[member])};
+            for (auto const& column : table.columns) {
+                if (ctx.semantic.nested(column.path.back()).value) {
+                    continue;
+                }
+                auto value{named("value")};
+                for (auto member : column.path) {
+                    value = member_access(value, *members.equivalent_member[member]);
                     if (members.equivalent_accessor[member]) {
                         value = call(value);
                     }
-                    if (auto const child{ctx.for_declaration(current).nested_declaration(member)};
-                        child.value) {
-                        self(self, child, value);
-                    } else {
-                        values.push_back(value);
-                    }
                 }
-            };
-            flatten(flatten, schema, named("value"));
+                values.push_back(value);
+            }
             FunctionDefinition const function{
                 .name = this->name("equivalent_values"),
                 .return_type = intern_type("decltype(auto)"),

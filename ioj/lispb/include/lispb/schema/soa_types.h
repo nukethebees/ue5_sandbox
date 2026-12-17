@@ -18,12 +18,22 @@
 
 namespace lispb::schema {
 
+struct TableColumn {
+    std::string name;
+    std::vector<SoaMemberId> path;
+};
+struct Table {
+    std::map<StringId, SoaMemberId> direct;
+    std::vector<TableColumn> columns;
+    std::uint8_t mapped{};
+};
 struct ColumnReference {
     std::size_t begin;
     std::size_t end;
     std::vector<StringId> path;
 };
 struct SoaBody {
+    std::vector<SoaMemberId> append;
     std::string text;
     std::vector<ColumnReference> columns;
 };

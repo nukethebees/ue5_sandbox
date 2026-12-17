@@ -20,12 +20,24 @@ namespace lispb::detail {
 
 auto resolve_soa_body(Diagnostics& diagnostics,
                       schema::TypeGraph const& graph,
-                      ModuleHandle module,
                       DeclarationHandle schema,
                       FunctionSchemaId function,
+                      std::string_view ctx,
                       schema::SoaBody& result) -> DiagnosticId {
     auto const& decls{graph.declarations()};
     auto const schema_name{decls.strings().view(decls.soas.name[schema])};
+    if (auto columns{decls.functions.append_columns[function]}) {
+        auto const& direct{graph.table(schema).direct};
+        for (auto column : decls.items(*columns)) {
+            auto it{direct.find(column)};
+            if (it == direct.end() || graph.nested(it->second).value) {
+                return diagnostics
+                    .add<DiagnosticKind::append_column_must_name_a_direct_array_member>(
+                        {}, ctx, decls.strings().view(column));
+            }
+            result.append.push_back(it->second);
+        }
+    }
     bool first{true};
     for (auto const line : decls.items(decls.functions.body_lines[function])) {
         if (!first) {
@@ -37,14 +49,19 @@ auto resolve_soa_body(Diagnostics& diagnostics,
         result.text += body;
         constexpr std::string_view marker{"$column("};
         std::size_t begin{};
-        std::vector<std::string> path;
+
         while ((begin = body.find(marker, begin)) != std::string::npos) {
+            if (decls.functions.is_static[function]) {
+                return diagnostics
+                    .add<DiagnosticKind::static_function_cannot_access_a_receiver_column>({}, ctx);
+            }
             auto const end{body.find(')', begin + marker.size())};
             if (end == std::string::npos) {
                 return diagnostics.add<DiagnosticKind::unterminated_column_reference_in_soa>(
                     {}, schema_name);
             }
-            path.clear();
+            schema::ColumnReference column{offset + begin, offset + end + 1, {}};
+            auto current{schema};
             auto part{begin + marker.size()};
             while (part <= end) {
                 auto const separator{std::min(body.find('.', part), end)};
@@ -56,37 +73,25 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                     return diagnostics.add<DiagnosticKind::invalid_column_path_in_soa>({},
                                                                                        schema_name);
                 }
-                path.emplace_back(name);
-                std::ranges::replace(path.back(), '-', '_');
-                part = separator + 1;
-            }
-            schema::ColumnReference column{offset + begin, offset + end + 1, {}};
-            auto current{schema};
-            auto current_module{module};
-            auto const count{path.size()};
-            for (std::size_t index{}; index < count; ++index) {
-                auto const members{decls.items(decls.soas.members[current])};
-                auto const found{std::ranges::find(members, path[index], [&](auto id) {
-                    return decls.strings().view(decls.soa_members.name[id]);
-                })};
+                std::string key{name};
+                std::ranges::replace(key, '-', '_');
+                auto const& members{graph.table(current).direct};
+                auto const found{members.find(decls.strings().find(key))};
                 if (found == members.end()) {
                     return diagnostics.add<DiagnosticKind::soa_has_no_column>(
-                        {},
-                        std::string{decls.strings().view(decls.soas.name[current])},
-                        path[index]);
+                        {}, decls.strings().view(decls.soas.name[current]), key);
                 }
-                auto const member{*found};
+                auto const member{found->second};
                 column.path.push_back(decls.soa_members.name[member]);
-                if (index + 1 < count) {
-                    current = graph.nested_table(
-                        graph.resolved(current_module, decls.soa_members.type[member]));
+                if (separator < end) {
+                    current = graph.nested(member);
                     if (!current.value) {
                         return diagnostics
-                            .add<DiagnosticKind::table_column_path_requires_a_nested_column>(
-                                {}, path[index]);
+                            .add<DiagnosticKind::table_column_path_requires_a_nested_column>({},
+                                                                                             key);
                     }
-                    current_module = graph.declaration_module(current);
                 }
+                part = separator + 1;
             }
             result.columns.push_back(std::move(column));
             begin = end + 1;

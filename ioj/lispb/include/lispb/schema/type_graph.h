@@ -66,6 +66,8 @@ class TypeGraph {
         return dependency_types_.at(name);
     }
     auto occurrences() const -> ResolvedOccurrences const& { return occurrences_; }
+    auto table(DeclarationHandle schema) const -> Table const& { return tables_.at(schema); }
+    auto nested(SoaMemberId member) const -> DeclarationHandle { return nested_.at(member); }
     auto soa_body(DeclarationHandle table, FunctionSchemaId function) const -> SoaBody const& {
         return bodies_.at(table).at(function);
     }
@@ -132,6 +134,8 @@ class TypeGraph {
     EnumDomains enum_domains_;
     ResolvedOccurrences occurrences_;
     SoaBodies bodies_;
+    std::map<DeclarationHandle, Table> tables_;
+    std::map<SoaMemberId, DeclarationHandle> nested_;
     std::vector<BitLayout> bit_layouts_;
     lispb::Declarations* declarations_{};
     lispb::cpp::CppTypes* cpp_types_{};

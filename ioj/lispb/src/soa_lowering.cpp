@@ -250,30 +250,26 @@ class SoaLowering : public CppIRBuilder {
         auto children{node_list()};
         auto body{node_list()};
         std::vector<Syntax> arguments;
-        auto collect = [&](auto&& self,
-                           DeclarationHandle current,
-                           std::string const& prefix,
-                           Expr receiver) -> void {
-            auto const& members{ctx.declarations.soa_members};
-            for (auto member : ctx.declarations.items(ctx.declarations.soas.members[current])) {
-                auto const name{ctx.text(members.name[member])};
-                if (auto const child{ctx.for_declaration(current).nested_declaration(member)};
-                    child.value) {
-                    auto const group{std::format("{}{}_view", prefix, name)};
-                    body.add(variable("auto const&", group, member_call(receiver, name)));
-                    self(self, child, std::format("{}{}_", prefix, name), named(group));
-                } else {
-                    if (!arguments.empty()) {
-                        children.new_lines(1);
-                    }
-                    children.add(constexpr_member(std_types().size_t,
-                                                  store_text(prefix + name + "_column"),
-                                                  literal(arguments.size())));
-                    arguments.push_back(member_call(receiver, name));
+        for (auto const& column : ctx.semantic.table(schema).columns) {
+            auto const member{column.path.back()};
+            auto const name{ctx.text(ctx.declarations.soa_members.name[member])};
+            auto const receiver{
+                column.path.size() == 1
+                    ? named("source")
+                    : named(column.name.substr(0, column.name.size() - name.size()) + "view")};
+            if (ctx.semantic.nested(member).value) {
+                body.add(
+                    variable("auto const&", column.name + "_view", member_call(receiver, name)));
+            } else {
+                if (!arguments.empty()) {
+                    children.new_lines(1);
                 }
+                children.add(constexpr_member(std_types().size_t,
+                                              store_text(column.name + "_column"),
+                                              literal(arguments.size())));
+                arguments.push_back(member_call(receiver, name));
             }
-        };
-        collect(collect, schema, "", named("source"));
+        }
         body.add(return_stmt(call(this->name("func"), arguments)));
         FunctionDefinition const function{
             .name = this->name("with_columns"),

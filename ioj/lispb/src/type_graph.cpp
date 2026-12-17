@@ -160,7 +160,7 @@ class TypeGraphBuilder {
         RETURN_IF_ERROR(resolve_definitions(true));
         RETURN_IF_ERROR(resolve_fields());
 
-        RETURN_IF_ERROR(validate_nested_soa_types());
+        RETURN_IF_ERROR(resolve_tables());
 
         ASSIGN_OR_RETURN(graph_.bodies_,
                          lispb::detail::validate_manifest(diagnostics_, manifest_, graph_));
@@ -970,7 +970,7 @@ class TypeGraphBuilder {
         return {};
     }
 
-    auto validate_nested_soa_types() const -> DiagnosticId {
+    auto resolve_tables() -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& members{store_.soa_members};
@@ -991,10 +991,25 @@ class TypeGraphBuilder {
             state = VisitState::active;
             auto const schema{graph_.source_declaration(type)};
             auto const module{graph_.module(type)};
-            for (auto const member : store_.items(store_.soas.members[schema])) {
+            auto& table{graph_.tables_[schema]};
+            table.mapped = store_.soas.equivalent_type[schema].has_value();
+            for (auto member : store_.items(store_.soas.members[schema])) {
+                auto const name{members.name[member]};
+                table.direct.emplace(name, member);
+                table.mapped &= members.equivalent_member[member].has_value();
                 auto const occurrence{graph_.resolved(module, members.type[member])};
-                if (graph_.nested_table(occurrence).value) {
+                auto const child{graph_.nested_table(occurrence)};
+                graph_.nested_.emplace(member, child);
+                table.columns.push_back({std::string{str(name)}, {member}});
+                if (child.value) {
                     RETURN_IF_ERROR(self(self, occurrences.type[occurrence]));
+                    auto const& nested{graph_.table(child)};
+                    table.mapped &= nested.mapped;
+                    for (auto const& leaf : nested.columns) {
+                        auto& column{table.columns.emplace_back(
+                            TableColumn{std::format("{}_{}", str(name), leaf.name), {member}})};
+                        column.path.insert(column.path.end(), leaf.path.begin(), leaf.path.end());
+                    }
                 }
             }
             state = VisitState::complete;

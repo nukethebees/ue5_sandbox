@@ -28,7 +28,7 @@ auto LoweringContext::for_declaration(DeclarationHandle declaration) const -> Lo
 }
 
 auto LoweringContext::nested_declaration(SoaMemberId member) const -> DeclarationHandle {
-    return semantic.nested_table(semantic.resolved(module, declarations.soa_members.type[member]));
+    return semantic.nested(member);
 }
 auto LoweringContext::text(StringId value) const -> std::string {
     return std::string{declarations.strings().view(value)};
