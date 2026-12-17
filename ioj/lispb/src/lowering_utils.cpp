@@ -13,7 +13,6 @@
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -71,8 +70,8 @@ class FunctionLowering : public CppIRBuilder {
     /* **************************************** */
     // Lowering
     /* **************************************** */
-    auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId {
-        auto const& members{ctx.declarations.child_occurrences};
+    auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
+        auto const& members{ctx.declarations.children};
         auto const element{ctx.resolve(members.type[member])};
         auto const count{members.count[member]};
         if (!count) {
@@ -194,7 +193,7 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
     std::unreachable();
 }
 
-auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId {
+auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
     return FunctionLowering{ctx.ir}.lower_member_type(ctx, member);
 }
 

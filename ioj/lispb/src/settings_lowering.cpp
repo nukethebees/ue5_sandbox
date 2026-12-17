@@ -19,7 +19,6 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/setting_category_schemas.h>
@@ -88,8 +87,8 @@ class SettingsLowering : public CppIRBuilder {
         auto const setting_list{modules.settings_list[module]};
 
         for (auto setting : setting_list) {
-            auto const type{ctx.resolve(
-                ctx.declarations.child_occurrences.type[ctx.semantic.setting(setting).member])};
+            auto const type{
+                ctx.resolve(ctx.declarations.children.type[ctx.semantic.setting(setting).member])};
             auto const it{
                 std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
                     return type_spelling_id(entry.type);
@@ -238,7 +237,7 @@ class SettingsLowering : public CppIRBuilder {
 
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
         auto const& decls{ctx.declarations};
-        auto const type{decls.child_occurrences.type[ctx.semantic.setting(setting).member]};
+        auto const type{decls.children.type[ctx.semantic.setting(setting).member]};
 
         return title(ctx.text(ctx.semantic.name(ctx.semantic.type(type))));
     }
@@ -252,8 +251,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const name{settings.name[setting]};
 
         if (auto const storage{ctx.semantic.setting(setting).storage}; storage.value) {
-            return member_call(
-                member_access(group, ctx.declarations.child_occurrences.name[storage]), name);
+            return member_call(member_access(group, ctx.declarations.children.name[storage]), name);
         }
 
         return member_access(group, name);
@@ -342,11 +340,11 @@ class SettingsLowering : public CppIRBuilder {
                 auto const group{member_access(state, decls.settings.category[setting])};
                 auto const storage{ctx.semantic.setting(setting).storage};
                 auto const write{
-                    storage.value ? expr_stmt(member_call(
-                                        member_access(group, decls.child_occurrences.name[storage]),
-                                        "set_" + ctx.text(name),
-                                        {value}))
-                                  : assignment(member_access(group, name), value)};
+                    storage.value
+                        ? expr_stmt(member_call(member_access(group, decls.children.name[storage]),
+                                                "set_" + ctx.text(name),
+                                                {value}))
+                        : assignment(member_access(group, name), value)};
                 cases.push_back(
                     switch_case(scope_member(named_type("GameSetting"), title(ctx.text(name))),
                                 block({write, return_stmt(literal(true))}),

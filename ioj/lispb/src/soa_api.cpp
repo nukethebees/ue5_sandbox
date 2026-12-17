@@ -15,7 +15,6 @@
 #include <lispb/cpp/return_syntax.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -111,7 +110,7 @@ class SoaApiLowering : public CppIRBuilder {
                             subscript(
                                 member_call(
                                     this_member_call("view"),
-                                    ctx.text(ctx.declarations.soa_members.name[columns[column]])),
+                                    ctx.text(ctx.declarations.soa_columns.name[columns[column]])),
                                 index),
                             named(parameter_schemas.name[parameters[column]])));
                     }
@@ -165,7 +164,7 @@ class SoaApiLowering : public CppIRBuilder {
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& soas{ctx.declarations.soas};
-        auto const& members{ctx.declarations.soa_members};
+        auto const& members{ctx.declarations.soa_columns};
         auto result{node_list()};
 
         if (soas.equivalent_type[schema]) {

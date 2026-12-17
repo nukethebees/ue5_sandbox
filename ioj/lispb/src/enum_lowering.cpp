@@ -21,7 +21,6 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/module_settings_store.h>

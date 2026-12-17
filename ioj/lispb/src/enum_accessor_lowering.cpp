@@ -4,7 +4,6 @@
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/type_graph.h>
 
 #include <algorithm>
@@ -25,14 +24,14 @@ class EnumAccessorLowering : public CppIRBuilder {
 
     auto emit(LoweringContext& ctx, TypeId record, std::span<CppTypeId const> types) -> Nodes {
         auto const& graph{ctx.semantic};
-        auto const& fields{graph.definitions().records.fields[record]};
+        auto const& fields{graph.records.fields[record]};
         auto const& groups{fields.accessors};
         if (groups.empty()) {
             return {};
         }
 
         auto const& layout{graph.bit_layout(record)};
-        auto const& members{ctx.declarations.child_occurrences};
+        auto const& members{ctx.declarations.children};
         std::vector<CppTypeId> values(fields.direct.size());
 
         for (auto const& [key, group] : groups) {
@@ -103,7 +102,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                 Accessor const& field,
                 CppTypeId value_type,
                 bool setter) -> BlockId {
-        auto const& members{ctx.declarations.child_occurrences};
+        auto const& members{ctx.declarations.children};
         if (!packed_) {
             auto const member{member_access(receiver(setter), members.name[field.member])};
             return block({setter ? assignment(member, forwarded_value())

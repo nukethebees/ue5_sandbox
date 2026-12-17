@@ -12,7 +12,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/type_graph.h>

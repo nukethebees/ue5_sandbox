@@ -17,7 +17,6 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/soa_mask_dimension_schemas.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
@@ -99,7 +98,7 @@ class SoaLowering : public CppIRBuilder {
                           NodeListBuilder& result,
                           std::string const& indent) {
         auto const& soas{ctx.declarations.soas};
-        auto const& members{ctx.declarations.soa_members};
+        auto const& members{ctx.declarations.soa_columns};
 
         for (auto member : soas.members[schema]) {
             auto label{indent + ctx.text(members.name[member]) + ":"};
@@ -250,7 +249,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto schema_columns(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& members{ctx.declarations.soa_members};
+        auto const& members{ctx.declarations.soa_columns};
         std::vector<CppTypeId> types;
 
         for (auto member : ctx.declarations.soas.members[schema]) {
@@ -284,7 +283,7 @@ class SoaLowering : public CppIRBuilder {
 
         for (auto const& column : ctx.semantic.table(schema).columns) {
             auto const member{column.path.back()};
-            auto const name{ctx.text(ctx.declarations.soa_members.name[member])};
+            auto const name{ctx.text(ctx.declarations.soa_columns.name[member])};
             auto const receiver{
                 column.path.size() == 1
                     ? named("source")
@@ -325,7 +324,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto schema_node(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const& members{ctx.declarations.soa_members};
+        auto const& members{ctx.declarations.soa_columns};
         auto children{node_list()};
         std::size_t index{};
 
@@ -450,9 +449,9 @@ class SoaLowering : public CppIRBuilder {
         return {static_assertion(call(validation))};
     }
 
-    auto mask_field_width(LoweringContext& ctx, SoaMemberId member) -> Expr {
+    auto mask_field_width(LoweringContext& ctx, SoaColumnId member) -> Expr {
         auto const& decls{ctx.declarations};
-        auto const& members{decls.soa_members};
+        auto const& members{decls.soa_columns};
         auto const& dimensions{decls.soa_mask_dimensions};
         auto const selected{members.mask_dimensions[member]};
         if (selected.empty()) {
@@ -470,9 +469,9 @@ class SoaLowering : public CppIRBuilder {
         return result;
     }
 
-    auto mask_index_expression(LoweringContext& ctx, SoaMemberId member) -> Expr {
+    auto mask_index_expression(LoweringContext& ctx, SoaColumnId member) -> Expr {
         auto const& decls{ctx.declarations};
-        auto const& members{decls.soa_members};
+        auto const& members{decls.soa_columns};
         auto const& dimensions{decls.soa_mask_dimensions};
         auto const selected{members.mask_dimensions[member]};
         auto const count{selected.size()};
@@ -497,7 +496,7 @@ class SoaLowering : public CppIRBuilder {
     auto field_mask_nodes(LoweringContext& ctx, TypeId schema) -> Nodes {
         auto const& decls{ctx.declarations};
         auto const& soas{decls.soas};
-        auto const& members{decls.soa_members};
+        auto const& members{decls.soa_columns};
         auto const& dimensions{decls.soa_mask_dimensions};
         auto const& selected{ctx.semantic.table(schema).mask_members};
         if (selected.empty()) {

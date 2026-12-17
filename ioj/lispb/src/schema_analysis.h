@@ -26,8 +26,6 @@
 namespace lispb {
 class Evaluator;
 
-class Declarations;
-struct Manifest;
 struct ModuleHandle;
 
 struct SchemaAnalyzer {
@@ -36,7 +34,6 @@ struct SchemaAnalyzer {
     Tokens const& tokens;
     Forms const& forms;
     Evaluator& evaluator;
-    Declarations& declarations;
 
     SourceFileId file{};
     TypeGraph graph;
@@ -50,11 +47,27 @@ struct SchemaAnalyzer {
     std::vector<Output> outputs;
 
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
-    auto analyze(Manifest& manifest) -> DiagnosticId;
+    auto analyze() -> ErrorOr<TypeGraph>;
 
     std::set<BindingId> assigned;
 
+    std::vector<TypeId> aggregate_order;
   private:
+    enum class Edges { tables, aggregate };
+    auto finalize() -> DiagnosticId;
+    auto str(StringId id) const -> std::string;
+    auto declaration_name(TypeId id) const -> std::string;
+    auto validate_enum_array(TypeId array) -> DiagnosticId;
+    auto validate_tagged_union(TypeId owner) -> DiagnosticId;
+    auto validate_integer_scalar(lispb::TypeId const& scalar) -> DiagnosticId;
+    auto relationship(std::optional<SemanticRelationId> source, std::string_view ctx)
+        -> DiagnosticId;
+    auto enum_array_field_names(TypeRefId index) -> ErrorOr<std::vector<StringId>>;
+    auto resolve_definition(TypeId type) -> DiagnosticId;
+    auto resolve_settings() -> DiagnosticId;
+    auto check_cycles(Edges edges) -> DiagnosticId;
+    auto resolve_table(TypeId type, auto follow) -> DiagnosticId;
+    auto aggregate_edges(TypeId type, auto visit) const -> DiagnosticId;
     auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<TypeId>>;
 
     auto export_binding(FormId form) -> ErrorOr<TypeId>;
@@ -105,7 +118,7 @@ struct SchemaAnalyzer {
                           bool soa_owner = false,
                           std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionSchemaId>;
 
-    auto analyze_column(FormId form) -> ErrorOr<SoaMemberId>;
+    auto analyze_column(FormId form) -> ErrorOr<SoaColumnId>;
     auto analyze_soa(FormId form) -> ErrorOr<TypeId>;
     auto analyze_module_settings(Fields const& fields, bool header = false)
         -> ErrorOr<ModuleSettingsId>;
@@ -127,7 +140,7 @@ struct SchemaAnalyzer {
     auto analyze_setting(FormId form) -> ErrorOr<SettingId>;
 
     auto analyze_record_member(FormId form, bool packed, bool projected)
-        -> ErrorOr<ChildOccurrenceId>;
+        -> ErrorOr<ResolvedChildId>;
     auto analyze_record(FormId form, LanguageKeyword kind) -> ErrorOr<TypeId>;
     auto analyze_tagged_union(FormId form) -> ErrorOr<TypeId>;
     auto analyze_integer_scalar(FormId form) -> ErrorOr<TypeId>;

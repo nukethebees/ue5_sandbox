@@ -26,7 +26,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/path_utils.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -44,8 +43,6 @@
 #include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
-#include <lispb/schema/record_types.h>
-#include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -189,12 +186,12 @@ auto scheme_constructors(Diagnostics& diagnostics,
         auto const& projection{*projection_of(record)};
 
         if (record.kind() == LanguageKeyword::enum_array) {
-            for (auto const name : graph.definitions().enum_arrays.field_names[type]) {
+            for (auto const name : graph.enum_arrays.field_names[type]) {
                 std::format_to(
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
         } else {
-            for (auto const& path : graph.definitions().records.arguments[type]) {
+            for (auto const& path : graph.records.arguments[type]) {
                 if (path.kind == ArgumentKind::excluded) {
                     continue;
                 }

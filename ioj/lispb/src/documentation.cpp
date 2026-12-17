@@ -10,7 +10,6 @@
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
 #include <lispb/publication_options.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
@@ -62,7 +61,7 @@ auto scheme_reference(Strings const& strings,
                       Declarations const& store,
                       TypeGraph const& graph,
                       std::vector<TypeId> records) -> std::string {
-    auto const& fields{store.child_occurrences};
+    auto const& fields{store.children};
     std::string result{"# Scheme settings reference\n"};
 
     for (std::size_t index{}; index < records.size(); ++index) {
@@ -73,7 +72,7 @@ auto scheme_reference(Strings const& strings,
         result += strings.view(store.records.s7_projection[record]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
-        for (auto const& path : graph.definitions().records.arguments[type]) {
+        for (auto const& path : graph.records.arguments[type]) {
             auto const member{path.member};
             if (path.kind == ArgumentKind::excluded) {
                 continue;

@@ -3,13 +3,13 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/type_reference_category.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/declarations/type_reference_part.h>
 #include <lispb/schema/declarations/type_reference_role.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/type_graph.h>
 
 #include <cstdint>
 #include <optional>
@@ -144,15 +144,15 @@ auto visit_type_references(Declarations const& store, TypeId declaration, Visito
 
             break;
         case LanguageKeyword::record:
-            RETURN_IF_ERROR(children(
-                store.child_occurrences, store.records.members[declaration], Category::member));
+            RETURN_IF_ERROR(
+                children(store.children, store.records.members[declaration], Category::member));
 
             RETURN_IF_ERROR(functions(Category::function, store.records.functions[declaration]));
 
             break;
         case LanguageKeyword::table:
             RETURN_IF_ERROR(
-                children(store.soa_members, store.soas.members[declaration], Category::member));
+                children(store.soa_columns, store.soas.members[declaration], Category::member));
 
             RETURN_IF_ERROR(functions(Category::function, store.soas.functions[declaration]));
 
@@ -175,8 +175,8 @@ auto visit_type_references(Declarations const& store, TypeId declaration, Visito
 
             for (auto const child : store.tagged_unions.cases[declaration]) {
                 auto const location{
-                    role(Category::alternative, store.child_occurrences.name[child], index++)};
-                if (auto const type{store.child_occurrences.type[child]}; type.value != 0) {
+                    role(Category::alternative, store.children.name[child], index++)};
+                if (auto const type{store.children.type[child]}; type.value != 0) {
                     RETURN_IF_ERROR(visit(location, type, Kind::ordinary));
                 }
             }

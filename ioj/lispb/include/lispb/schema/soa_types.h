@@ -18,13 +18,13 @@ namespace lispb {
 
 struct TableColumn {
     std::string name;
-    std::vector<SoaMemberId> path;
+    std::vector<SoaColumnId> path;
 };
 
 struct Table {
-    std::map<StringId, SoaMemberId> direct;
+    std::map<StringId, SoaColumnId> direct;
     std::vector<TableColumn> columns;
-    std::vector<SoaMemberId> mask_members;
+    std::vector<SoaColumnId> mask_members;
     std::uint8_t mapped{};
 };
 
@@ -35,7 +35,7 @@ struct ColumnReference {
 };
 
 struct SoaBody {
-    std::vector<SoaMemberId> append;
+    std::vector<SoaColumnId> append;
     std::string text;
     std::vector<ColumnReference> columns;
 };

@@ -25,13 +25,13 @@ using FunctionSchemaId = Index<FunctionSchemas>;
 using ModuleSettingsId = Index<ModuleSettingsStore>;
 using PackedNamedCodeId = Index<PackedNamedCodeSchemas>;
 using ParameterId = Index<ParameterSchemas>;
-using ChildOccurrenceId = Index<ChildOccurrences>;
+using ResolvedChildId = Index<ChildOccurrences>;
 using SemanticRelationId = Index<SemanticRelationSchemas>;
 using SettingCategoryId = Index<SettingCategorySchemas>;
 using SettingControlId = Index<SettingControlSchemas>;
 using SettingId = Index<SettingSchemas>;
 using SoaMaskDimensionId = Index<SoaMaskDimensionSchemas>;
-using SoaMemberId = Index<SoaMemberSchemas>;
+using SoaColumnId = Index<SoaMemberSchemas>;
 using TypeRefId = Index<TypeRefs>;
 
 [[nodiscard]] constexpr auto is_valid(TypeRefId id) -> bool {

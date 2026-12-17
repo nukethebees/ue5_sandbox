@@ -22,12 +22,12 @@ class TypeGraph;
 
 struct RecordFieldPath {
     // Empty for a direct field. Otherwise the leaf is accessed through this packed member.
-    ChildOccurrenceId storage;
-    ChildOccurrenceId member;
+    ResolvedChildId storage;
+    ResolvedChildId member;
 };
 
 struct Accessor {
-    ChildOccurrenceId member;
+    ResolvedChildId member;
     EnumeratorId enumerator;
     std::size_t position;
 };

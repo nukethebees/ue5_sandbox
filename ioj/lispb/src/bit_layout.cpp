@@ -6,12 +6,10 @@
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/integer_domain.h>
-#include <lispb/schema/tagged_union_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -30,10 +28,9 @@ class BitLayoutResolver {
   public:
     explicit BitLayoutResolver(TypeGraph const& graph)
         : graph_{graph}
-        , defs_{graph.definitions()}
-        , children_{defs_.children}
+        , children_{graph.children}
         , layouts_(graph.slot_count())
-        , extents_(children_.source.size()) {}
+        , extents_(children_.name.size()) {}
 
     auto resolve(Diagnostics& diagnostics, Declarations const& store, std::span<TypeId const> order)
         -> ErrorOr<std::vector<BitLayout>> {
@@ -91,18 +88,18 @@ class BitLayoutResolver {
 
     auto children_of(TypeId const type) const -> std::span<ResolvedChildId const> {
         if (type.kind() == LanguageKeyword::record) {
-            return defs_.records.members_of(type);
+            return graph_.records.members[type];
         }
 
         return {};
     }
 
     auto child_type(ResolvedChildId const row) const -> TypeId {
-        return graph_.type(children_.semantic_type[row]);
+        return graph_.type(children_.type[row]);
     }
 
     auto extent(Declarations const& store, ResolvedChildId id) -> std::optional<std::uint32_t> {
-        auto const occurrence{children_.semantic_type[id]};
+        auto const occurrence{children_.type[id]};
         if (!store.type_refs.plain(occurrence)) {
             return {};
         }
@@ -138,7 +135,7 @@ class BitLayoutResolver {
                     break;
                 }
                 case LanguageKeyword::tagged_union: {
-                    auto const& tagged{defs_.tagged_unions};
+                    auto const& tagged{graph_.tagged_unions};
                     auto const tag{tagged.tag[type]};
                     auto const tag_bits{extent(store, tag)};
                     if (!tag_bits) {
@@ -151,9 +148,8 @@ class BitLayoutResolver {
 
                     std::uint32_t payload_bits{};
 
-                    for (auto const& alternative : tagged.cases_of(type)) {
-                        auto const child{alternative.child};
-                        if (!is_valid(children_.semantic_type[child])) {
+                    for (auto const child : tagged.cases[type]) {
+                        if (!is_valid(children_.type[child])) {
                             continue;
                         }
 
@@ -245,7 +241,7 @@ class BitLayoutResolver {
                         BitPlacementId parent,
                         std::vector<BitGuard> const& guards) {
 
-        auto const tag{defs_.tagged_unions.tag[type]};
+        auto const tag{graph_.tagged_unions.tag[type]};
         auto const member_path = [&](ResolvedChildId child) {
             auto const name{lispb::soa_namespace_name(strings.view(children_.name[child]))};
             return prefix.empty() ? name : std::format("{}_{}", prefix, name);
@@ -265,16 +261,22 @@ class BitLayoutResolver {
                 .flags = lispb::BitPlacementFlags{true, false},
                 .guards = guards});
 
-        auto const cases{defs_.tagged_unions.cases_of(type)};
+        auto const cases{graph_.tagged_unions.cases[type]};
 
-        for (auto const& [child, enumerator, code] : cases) {
+        auto const values{graph_.enums.values[tag_type]};
+        std::size_t ordinal{};
+        for (auto child : cases) {
+            auto const enumerator{values[ordinal]};
+            auto const code{graph_.enum_domains()
+                                .code(graph_.enum_domains().find(tag_type), ordinal++)
+                                ->magnitude};
             BitGuard const guard{tag_path, code, tag_type, enumerator};
             auto const path{member_path(child)};
             auto case_guards{guards};
             case_guards.push_back(guard);
             BitPlacementId payload;
 
-            if (is_valid(children_.semantic_type[child])) {
+            if (is_valid(children_.type[child])) {
                 auto const payload_type{child_type(child)};
                 payload = append(result,
                                  {.child = child,
@@ -339,7 +341,7 @@ class BitLayoutResolver {
 
             if (!is_valid(parent)) {
                 result.members.emplace(
-                    children_.source[child],
+                    child,
                     SemanticRange{static_cast<std::uint32_t>(result.placements.size()),
                                   static_cast<std::uint32_t>(count)});
             }
@@ -394,7 +396,7 @@ class BitLayoutResolver {
         for (std::size_t index{}; index < count; ++index) {
             auto const& placement{result.placements[index]};
             auto const kind{placement.type.kind()};
-            auto const value{children_.default_value[placement.child]};
+            auto const value{children_.packed_default[placement.child]};
             if (!value) {
                 continue;
             }
@@ -518,10 +520,9 @@ class BitLayoutResolver {
     }
 
     TypeGraph const& graph_;
-    TypeDefinitions const& defs_;
-    ResolvedChildren const& children_;
+    ChildOccurrences const& children_;
     std::vector<BitLayout> layouts_;
-    IndexedColumn<std::uint32_t, ResolvedChildren::Index> extents_;
+    IndexedColumn<std::uint32_t, OneBasedIndex<ResolvedChildId>> extents_;
 };
 
 }

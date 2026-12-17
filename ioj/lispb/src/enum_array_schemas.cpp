@@ -10,7 +10,7 @@ auto EnumArraySchemas::append() -> TypeId {
     auto const row{static_cast<std::uint32_t>(name.size())};
     assert(row < TypeId::index_mask);
 
-    lispb::detail::append_defaults(name, s7_projection, index_type, value_type);
+    lispb::detail::append_defaults(name, s7_projection, field_names, index_type, value_type);
     return TypeId{LanguageKeyword::enum_array, row};
 }
 

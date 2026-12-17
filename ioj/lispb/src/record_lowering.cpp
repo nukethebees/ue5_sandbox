@@ -15,7 +15,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/indices.h>
@@ -58,7 +57,7 @@ class RecordLowering : public CppIRBuilder {
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
         auto const& records{ctx.declarations.records};
-        auto const& record_members{ctx.declarations.child_occurrences};
+        auto const& record_members{ctx.declarations.children};
         auto const name{ctx.text(records.name[record_id]) +
                         (records.constraint_policy[record_id] ? "Value" : "")};
         auto members{node_list()};

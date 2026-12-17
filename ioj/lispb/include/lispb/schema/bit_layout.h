@@ -60,7 +60,7 @@ struct BitLayout {
     std::optional<std::uint32_t> encoded_bits;
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
-    std::map<ChildOccurrenceId, SemanticRange> members;
+    std::map<ResolvedChildId, SemanticRange> members;
     BitChildren root;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

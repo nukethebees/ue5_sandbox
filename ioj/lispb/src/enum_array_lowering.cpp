@@ -6,7 +6,6 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -50,7 +49,7 @@ class EnumArrayLowering : public CppIRBuilder {
 
         std::vector<Syntax> names;
 
-        for (auto const field : ctx.semantic.definitions().enum_arrays.field_names[type]) {
+        for (auto const field : ctx.semantic.enum_arrays.field_names[type]) {
             names.push_back(string_literal(field));
         }
 

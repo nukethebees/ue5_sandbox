@@ -2,7 +2,6 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/type_graph.h>
@@ -94,7 +93,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                 }
 
                 auto const member{found->second};
-                column.path.push_back(decls.soa_members.name[member]);
+                column.path.push_back(decls.soa_columns.name[member]);
 
                 if (separator < end) {
                     current = graph.nested(member);

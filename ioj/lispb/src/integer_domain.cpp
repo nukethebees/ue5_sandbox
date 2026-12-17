@@ -1,8 +1,8 @@
 #include <lispb/schema/integer_domain.h>
 
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/type_graph.h>
 
 #include <optional>
 

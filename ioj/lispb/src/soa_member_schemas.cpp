@@ -6,7 +6,7 @@
 
 namespace lispb {
 
-auto SoaMemberSchemas::append() -> SoaMemberId {
+auto SoaMemberSchemas::append() -> SoaColumnId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(name,
                                    type,
@@ -16,7 +16,7 @@ auto SoaMemberSchemas::append() -> SoaMemberId {
                                    mask_dimensions,
                                    relationship);
 
-    return SoaMemberId{index + 1};
+    return SoaColumnId{index + 1};
 }
 
 }

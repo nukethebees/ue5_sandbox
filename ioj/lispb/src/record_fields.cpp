@@ -4,7 +4,6 @@
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
@@ -24,7 +23,7 @@ auto record_fields(Diagnostics& diagnostics,
                    lispb::TypeId record) -> ErrorOr<RecordFields> {
     using Result = ErrorOr<RecordFields>;
 
-    auto const& children{store.child_occurrences};
+    auto const& children{store.children};
     auto const& records{store.records};
     auto const record_name{diagnostics.strings().view(records.name[record])};
 
@@ -123,7 +122,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
     using Result = ErrorOr<std::vector<RecordArgument>>;
 
     auto const& records{store.records};
-    auto const& members{store.child_occurrences};
+    auto const& members{store.children};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{diagnostics.strings().view(records.name[record])};

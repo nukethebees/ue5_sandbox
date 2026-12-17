@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace lispb {
 
@@ -21,6 +22,7 @@ struct EnumArraySchemas {
 
     Column<StringId> name;
     Column<std::optional<S7Projection>> s7_projection;
+    Column<std::vector<StringId>> field_names;
     Column<TypeRefId> index_type;
     Column<TypeRefId> value_type;
 };

@@ -11,11 +11,11 @@
 namespace lispb {
 
 struct SoaMemberSchemas {
-    using Indexing = OneBasedIndex<SoaMemberId>;
+    using Indexing = OneBasedIndex<SoaColumnId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> SoaMemberId;
+    [[nodiscard]] auto append() -> SoaColumnId;
 
     Column<StringId> name;
     Column<TypeRefId> type;

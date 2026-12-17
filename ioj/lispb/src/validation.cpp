@@ -15,7 +15,6 @@
 #include <lispb/path_utils.h>
 #include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
@@ -45,7 +44,6 @@
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -522,7 +520,7 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& records{declarations_.records};
-        auto const& members{declarations_.child_occurrences};
+        auto const& members{declarations_.children};
         auto const& functions{declarations_.functions};
 
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
@@ -681,7 +679,7 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& soas{declarations_.soas};
-        auto const& members{declarations_.soa_members};
+        auto const& members{declarations_.soa_columns};
         auto const& functions{declarations_.functions};
 
         for (auto const& schema : schemas) {
@@ -1075,8 +1073,8 @@ class Validator {
                     {}, setting_context);
             }
 
-            auto const type{std::string{types.spelling(resolved_type(
-                declarations_.child_occurrences.type[graph_.setting(setting).member]))}};
+            auto const type{std::string{types.spelling(
+                resolved_type(declarations_.children.type[graph_.setting(setting).member]))}};
             if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
                 return diagnostics_.add<DiagnosticKind::toggle_value_type_must_be_bool>(
                     {}, setting_context);
@@ -1172,8 +1170,8 @@ class Validator {
                         break;
                     case LanguageKeyword::record: {
 
-                        RETURN_IF_ERROR(validate_record(
-                            value, types, graph_.definitions().records.fields[value]));
+                        RETURN_IF_ERROR(
+                            validate_record(value, types, graph_.records.fields[value]));
 
                         break;
                     }
@@ -1181,7 +1179,7 @@ class Validator {
                         RETURN_IF_ERROR(
                             check_specifier(declarations_.tagged_unions.export_specifier[value]));
                         for (auto child : declarations_.tagged_unions.cases[value]) {
-                            auto const& children{declarations_.child_occurrences};
+                            auto const& children{declarations_.children};
                             if (children.type[child].value) {
                                 RETURN_IF_ERROR(require_identifier(
                                     soa_namespace_name(text(children.name[child])),

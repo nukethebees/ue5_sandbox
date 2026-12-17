@@ -10,7 +10,6 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/language_keyword.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/s7_field_options.h>
 #include <lispb/schema/indices.h>
@@ -53,7 +52,7 @@ class RecordReaderLowering : public CppIRBuilder {
                                              (records.constraint_policy[record] ? "Value" : ""),
                                          NameOrigin::global)};
 
-        auto const& resolved{ctx.semantic.definitions().records};
+        auto const& resolved{ctx.semantic.records};
         auto const& fields{resolved.arguments[type]};
         auto const& requirements{resolved.readers[type]};
         auto const& s7{*records.s7_projection[record]};
@@ -142,7 +141,7 @@ class RecordReaderLowering : public CppIRBuilder {
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
                     std::span<RecordArgument const> fields) -> CppTypeId {
-        auto const& members{ctx.declarations.child_occurrences};
+        auto const& members{ctx.declarations.children};
         auto const descriptor{[&](std::string_view type) {
             auto const symbol{"ioj::s7::" + std::string{type}};
             return named_type(
@@ -192,9 +191,8 @@ class RecordReaderLowering : public CppIRBuilder {
         return literal(bound.integer.magnitude);
     }
 
-    auto constraint_arguments(LoweringContext& ctx, ChildOccurrenceId field)
-        -> std::vector<Syntax> {
-        auto const& members{ctx.declarations.child_occurrences};
+    auto constraint_arguments(LoweringContext& ctx, ResolvedChildId field) -> std::vector<Syntax> {
+        auto const& members{ctx.declarations.children};
         auto const& options{members.s7[field]};
         std::vector<Syntax> checks;
         auto reference = [&](std::string_view name) {
@@ -252,7 +250,7 @@ class RecordReaderLowering : public CppIRBuilder {
         };
 
         std::vector<RuleGroup> groups;
-        auto const& members{ctx.declarations.child_occurrences};
+        auto const& members{ctx.declarations.children};
 
         for (auto index : checked) {
             auto const field{fields[index].member};
@@ -307,7 +305,7 @@ class RecordReaderLowering : public CppIRBuilder {
     }
 
     auto construction(LoweringContext& ctx, std::span<RecordArgument const> fields) -> NodeId {
-        auto const& members{ctx.declarations.child_occurrences};
+        auto const& members{ctx.declarations.children};
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};
         auto const count{fields.size()};

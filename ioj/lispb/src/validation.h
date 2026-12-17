@@ -4,7 +4,6 @@
 
 #include <lispb/error_or.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_types.h>
 
 namespace lispb {

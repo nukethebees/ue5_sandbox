@@ -2,7 +2,6 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/integer_domain.h>
 #include <lispb/schema/type_graph.h>
@@ -182,7 +181,7 @@ auto project_packed(Diagnostics& diagnostics,
                     TypeGraph const& graph,
                     CppExport& output) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& children{store.child_occurrences};
+    auto const& children{store.children};
 
     for (auto& [type, projection] : output.packed) {
         auto const& layout{graph.bit_layout(type)};
@@ -277,7 +276,7 @@ auto project_packed(Diagnostics& diagnostics,
             continue;
         }
 
-        auto const& fields{graph.definitions().records.fields[type]};
+        auto const& fields{graph.records.fields[type]};
         if (output.packed.contains(type)) {
             auto const& layout{graph.bit_layout(type)};
 

@@ -16,14 +16,10 @@ struct BitPlacement;
 struct DeclarationTag;
 class TypeGraph;
 struct EnumDomains;
-struct ResolvedChildren;
-struct SoaColumns;
 
 using BitPlacementId = Index<BitPlacement, std::numeric_limits<std::uint32_t>::max()>;
 using DeclarationId = Index<DeclarationTag>;
 using EnumDomainId = Index<EnumDomains>;
-using ResolvedChildId = Index<ResolvedChildren>;
-using SoaColumnId = Index<SoaColumns>;
 
 class TypeId {
   public:

@@ -4,7 +4,6 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/type_reference_traversal.h>
@@ -138,7 +137,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 (id.kind() == K::record && store.records.packed[source])) {
                 packed.try_emplace(id);
             }
-            if (id.kind() == K::record && graph.definitions().records.readers[id].needs_reader()) {
+            if (id.kind() == K::record && graph.records.readers[id].needs_reader()) {
                 reader_modules.insert(group);
             }
         }

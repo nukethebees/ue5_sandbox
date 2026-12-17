@@ -14,7 +14,6 @@
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
@@ -220,8 +219,8 @@ class PackedEmitter : public CppIRBuilder {
     void append_dependencies(LoweringContext& ctx,
                              ResolvedChildId child,
                              std::vector<TypeDependencyId>& dependencies) {
-        auto const& children{ctx.semantic.definitions().children};
-        auto const occurrence{children.semantic_type[child]};
+        auto const& children{ctx.semantic.children};
+        auto const occurrence{children.type[child]};
         auto const type{ctx.resolve(occurrence)};
         if (type.value == 0) {
             return;

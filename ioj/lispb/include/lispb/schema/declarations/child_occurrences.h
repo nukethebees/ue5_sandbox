@@ -19,11 +19,11 @@ struct EnumAccessorKey {
 };
 
 struct ChildOccurrences {
-    using Indexing = OneBasedIndex<ChildOccurrenceId>;
+    using Indexing = OneBasedIndex<ResolvedChildId>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
-    [[nodiscard]] auto append() -> ChildOccurrenceId;
+    [[nodiscard]] auto append() -> ResolvedChildId;
 
     Column<MemberVisibility> member_visibility;
     Column<StringId> name;

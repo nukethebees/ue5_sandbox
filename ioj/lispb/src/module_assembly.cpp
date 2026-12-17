@@ -13,8 +13,8 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <algorithm>

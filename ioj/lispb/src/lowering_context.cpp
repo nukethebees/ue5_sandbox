@@ -3,7 +3,6 @@
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/soa_member_schemas.h>
 #include <lispb/schema/type_graph.h>
@@ -19,7 +18,7 @@ auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
     return output.uses[reference];
 }
 
-auto LoweringContext::nested_declaration(SoaMemberId member) const -> TypeId {
+auto LoweringContext::nested_declaration(SoaColumnId member) const -> TypeId {
     return semantic.nested(member);
 }
 

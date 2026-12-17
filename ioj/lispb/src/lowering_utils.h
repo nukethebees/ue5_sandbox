@@ -34,7 +34,7 @@ auto lower_schema_function(LoweringContext& ctx,
                            bool inline_header_definition = false) -> FunctionDefinition;
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax;
-auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId;
+auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId;
 
 auto join_lines(LoweringContext const& ctx, std::span<StringId const> values) -> std::string;
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string;

@@ -20,9 +20,8 @@ struct TaggedUnionSchemas {
     [[nodiscard]] auto append() -> TypeId;
 
     Column<StringId> name;
-    Column<TypeId> tag_enum;
-    Column<TypeRefId> tag_type;
-    ListColumn<ChildOccurrenceId, Indexing> cases;
+    Column<ResolvedChildId> tag;
+    ListColumn<ResolvedChildId, Indexing> cases;
     Column<std::optional<std::uint32_t>> bits;
     Column<StringId> export_specifier;
 };

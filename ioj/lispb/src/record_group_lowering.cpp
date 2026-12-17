@@ -5,7 +5,6 @@
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/unary_operator.h>
-#include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
@@ -42,9 +41,8 @@ class GroupLowering : public CppIRBuilder {
 
                 for (auto const& path : group.fields) {
                     auto const field{lower_field(path, self, read_only)};
-                    members.add(instance_member(field.type,
-                                                declarations.child_occurrences.name[path.member]),
-                                1);
+                    members.add(
+                        instance_member(field.type, declarations.children.name[path.member]), 1);
                     initializers.push_back(field.initializer);
                 }
 
@@ -75,7 +73,7 @@ class GroupLowering : public CppIRBuilder {
 
   private:
     auto lower_field(GroupFieldPath const& path, CppTypeId self, bool read_only) -> GroupField {
-        auto const& members{ctx_.declarations.child_occurrences};
+        auto const& members{ctx_.declarations.children};
         if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};
             auto const ref{members.type[path.member]};

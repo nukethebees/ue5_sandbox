@@ -31,7 +31,7 @@ struct LoweringContext {
     CppExport output;
 
     auto resolve(TypeRefId reference) const -> CppTypeId;
-    auto nested_declaration(SoaMemberId member) const -> TypeId;
+    auto nested_declaration(SoaColumnId member) const -> TypeId;
     auto text(StringId value) const -> std::string;
 
     auto optional_text(std::optional<StringId> value) const -> std::optional<std::string>;

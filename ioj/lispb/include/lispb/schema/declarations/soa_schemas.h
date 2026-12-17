@@ -20,7 +20,7 @@ struct SoaSchemas {
     [[nodiscard]] auto append() -> TypeId;
 
     Column<StringId> name;
-    ListColumn<SoaMemberId, Indexing> members;
+    ListColumn<SoaColumnId, Indexing> members;
     Column<StringId> export_specifier;
     ListColumn<FunctionSchemaId, Indexing> functions;
     ListColumn<FunctionSchemaId, Indexing> mutable_view_functions;
