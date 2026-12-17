@@ -33,23 +33,9 @@ class EnumAccessorLowering : public CppIRBuilder {
         for (auto const& [type, accessors] :
              graph.definitions().records.fields[graph.definition(id)].accessors) {
             auto& group{groups_.emplace_back()};
-            auto const& keys{context.declarations.child_occurrences.enum_accessor};
-            group.type = context.resolve(keys[accessors.front().member]->enumeration);
-            for (auto const& accessor : accessors) {
+            group.type = graph.occurrences().cpp_type[accessors.enumeration];
+            for (auto const& accessor : accessors.fields) {
                 auto const& field{fields.at(accessor.member)};
-                auto const known{accessor.known};
-                for (auto const& previous : group.fields) {
-                    if (!known || std::ranges::contains(group.symbolic_keys, previous.enumerator)) {
-                        alias_checks_.push_back(
-                            static_assertion(binary(BinaryOperator::not_equal,
-                                                    scope_member(group.type, previous.enumerator),
-                                                    scope_member(group.type, field.enumerator)),
-                                             store_text("Duplicate enum-accessor key")));
-                    }
-                }
-                if (!known) {
-                    group.symbolic_keys.push_back(field.enumerator);
-                }
                 group.fields.push_back(field);
             }
         }
@@ -57,9 +43,6 @@ class EnumAccessorLowering : public CppIRBuilder {
 
     auto emit() -> Nodes {
         auto functions{node_list()};
-        for (auto check : alias_checks_) {
-            functions.add(check, 1);
-        }
         functions.add(keyed_function(false), 2);
         functions.add(keyed_function(true), 2);
         for (auto const& group : groups_) {
@@ -78,7 +61,6 @@ class EnumAccessorLowering : public CppIRBuilder {
 
         CppTypeId type;
         std::vector<EnumAccessorMember> fields;
-        std::vector<StringId> symbolic_keys;
     };
 
     auto matches(CppTypeId type) -> Expr {
@@ -206,7 +188,6 @@ class EnumAccessorLowering : public CppIRBuilder {
         return header_function(add_function(result));
     }
     std::vector<Group> groups_;
-    Nodes alias_checks_;
     bool packed_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

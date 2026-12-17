@@ -540,6 +540,7 @@ class TypeGraphBuilder {
                         if (declaration.kind() == lispb::LanguageKeyword::record) {
                             emitted = emitted && store_.records.cpp_projection[declaration] != 0 &&
                                       (!store_.records.packed[declaration] ||
+                                       role.part == lispb::TypeReferencePart::enum_accessor ||
                                        role.category == lispb::TypeReferenceCategory::function);
                         } else if (declaration.kind() == lispb::LanguageKeyword::enum_array) {
                             emitted = store_.enum_arrays.cpp_projection[declaration] != 0;
@@ -848,7 +849,7 @@ class TypeGraphBuilder {
             if (is_packed_projection(graph_, type)) {
                 auto const& layout{graph_.bit_layout(type)};
                 for (auto& [key, accessors] : fields.accessors) {
-                    for (auto& accessor : accessors) {
+                    for (auto& accessor : accessors.fields) {
                         accessor.placements = layout.members.at(accessor.member);
                         for (auto const& placement : layout.elements(accessor.placements)) {
                             if (placement.flags.discriminator()) {
@@ -1158,6 +1159,10 @@ class TypeGraphBuilder {
                     break;
                 }
                 case TypeDefinitionKind::record: {
+                    for (auto const& [key, group] :
+                         definitions.records.fields[definition].accessors) {
+                        add_occurrence(group.enumeration);
+                    }
                     auto const& members{definitions.children};
                     for (auto const member : definitions.records.members_of(definition)) {
                         add_occurrence(members.semantic_type[member]);

@@ -37,7 +37,8 @@ auto record_fields(Diagnostics& diagnostics,
         }
         result.ordered.push_back(path);
     };
-    std::map<TypeId, std::set<std::string>> keys;
+    std::map<TypeId, std::set<SignedMagnitude>> keys;
+    std::set<EnumeratorId> unresolved;
     for (auto const member : store.items(records.members[record])) {
         if (!result.direct.insert(children.name[member]).second) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
@@ -47,7 +48,8 @@ auto record_fields(Diagnostics& diagnostics,
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
                                        graph.strings().view(children.name[member]))};
-            auto const type{graph.occurrences().type[graph.resolved(module, key->enumeration)]};
+            auto const occurrence{graph.resolved(module, key->enumeration)};
+            auto const type{graph.occurrences().type[occurrence]};
             if (graph.definition(type).kind() != TypeDefinitionKind::enumeration) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
@@ -63,11 +65,14 @@ auto record_fields(Diagnostics& diagnostics,
                     diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name));
             }
             auto const code{domains.code(domain, it->second)};
-            if (!keys[type].insert(code ? lispb::to_string(*code) : std::string{name}).second) {
+            auto const enumerator{domains.values(domain)[it->second]};
+            if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name));
             }
-            result.accessors[type].push_back({member, key->enumerator, code.has_value()});
+            auto& group{
+                result.accessors.try_emplace(type, AccessorGroup{occurrence, {}}).first->second};
+            group.fields.push_back({member, enumerator, result.direct.size() - 1});
         }
         if (children.member_visibility[member] == lispb::MemberVisibility::named) {
             append({{}, member, module});

@@ -45,6 +45,12 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
                 edges.push_back({owner, graph.occurrences().type[reference]});
             }
         };
+        if (graph.definition(owner).kind() == TypeDefinitionKind::record) {
+            for (auto const& [key, group] :
+                 definitions.records.fields[graph.definition(owner)].accessors) {
+                dependency(group.enumeration);
+            }
+        }
         if (is_packed_projection(graph, owner)) {
             auto const& placements{graph.bit_layout(owner).placements};
             for (auto const& placement : placements) {
