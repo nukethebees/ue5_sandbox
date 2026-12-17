@@ -1271,7 +1271,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
     files_.write_root(
         "(schema example\n"
         "  :header \"Generated.h\"\n"
-        "  :prelude #cpp{class FForward;\n"
+        "  :prelude #cpp{class FForward;\r\n"
         "#define GENERATED_PATH \"C:\\\\generated\"}cpp#\n"
         "  (table FData\n"
         "    (column values int32)\n"
@@ -1291,28 +1291,20 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
 
     auto manifest{files_.load_ok()};
     ASSERT_EQ(manifest.modules.size(), 2);
-#ifdef _WIN32
-    auto const newline{std::string{"\r\n"}};
-#else
-    auto const newline{std::string{"\n"}};
-#endif
-
     auto const& soa{manifest.modules[0]};
     auto const soa_row{normal_modules.index(soa)};
     auto const module_row{module_settings_store.index(normal_modules.settings[soa_row])};
     auto const prelude{store.items(module_settings_store.prelude_lines[module_row])};
     ASSERT_EQ(prelude.size(), 1);
     EXPECT_EQ(files_.text(prelude[0]),
-              "class FForward;" + newline + "#define GENERATED_PATH \"C:\\\\generated\"");
+              "class FForward;\r\n#define GENERATED_PATH \"C:\\\\generated\"");
     auto const& data{schema_at(manifest, 0)};
     auto const data_row{soas.index(data)};
     ASSERT_EQ(soas.functions[data_row].size(), 2);
     auto const members{store.items(soas.functions[data_row])};
     auto const update_body{store.items(functions.body_lines[members[0]])};
     ASSERT_EQ(update_body.size(), 1);
-    EXPECT_EQ(files_.text(update_body[0]),
-              "if (dt <= 0.0f) {" + newline + "    return;" + newline + "}" + newline + newline +
-                  "values[0] += dt;");
+    EXPECT_EQ(files_.text(update_body[0]), "if (dt <= 0.0f) {\n    return;\n}\n\nvalues[0] += dt;");
     auto const reset_body{store.items(functions.body_lines[members[1]])};
     ASSERT_EQ(reset_body.size(), 1);
     EXPECT_EQ(files_.text(reset_body[0]), "values[0] = 0;");
