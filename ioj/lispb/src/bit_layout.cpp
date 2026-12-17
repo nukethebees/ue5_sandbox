@@ -14,10 +14,8 @@
 #include <lispb/strings.h>
 
 #include <algorithm>
-#include <cassert>
 #include <format>
 #include <limits>
-#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -109,8 +107,6 @@ class BitLayoutResolver {
                     result.factories.push_back(std::move(constructor));
                 }
             }
-        }
-        if (is_packed_projection(graph_, type)) {
             for (auto const& placement : result.placements) {
                 if (graph_.definition(placement.type).kind() != TypeDefinitionKind::enumeration) {
                     continue;
@@ -280,7 +276,11 @@ class BitLayoutResolver {
         }
         placement.boundary = (placement.flags.alternative() || tagged(placement.type)) &&
                              is_packed_projection(graph_, placement.type);
-        placement.addressable = is_addressable(graph_, placement);
+        auto const kind{graph_.definition(placement.type).kind()};
+        placement.addressable =
+            placement.bits != 0 &&
+            ((kind != TypeDefinitionKind::record && kind != TypeDefinitionKind::tagged_union) ||
+             is_packed_projection(graph_, placement.type));
         if (!placement.hidden && placement.addressable) {
             result.accessors.push_back(id);
         }
@@ -338,7 +338,7 @@ class BitLayoutResolver {
 
         auto const cases{defs_.tagged_unions.cases_of(definition)};
         for (auto const& [child, enumerator, code] : cases) {
-            BitGuard const guard{tag_path, base, tag_bits, code, tag_type, enumerator};
+            BitGuard const guard{tag_path, code, tag_type, enumerator};
             auto const path{member_path(child)};
             auto case_guards{guards};
             case_guards.push_back(guard);
@@ -395,7 +395,7 @@ class BitLayoutResolver {
         auto const msb{definition.kind() == TypeDefinitionKind::record &&
                        defs_.records.bit_order[definition] == lispb::LanguageKeyword::msb_first};
         std::uint32_t cursor{};
-        std::vector<BitPlacementId> direct;
+        auto const first{result.placements.size()};
         for (auto const child : children_of(type)) {
             auto const name{
                 lispb::soa_namespace_name(graph_.strings().view(children_.name[child]))};
@@ -414,20 +414,20 @@ class BitLayoutResolver {
             for (std::uint64_t element{}; element < count; ++element) {
                 auto const element_path{children_.count[child] ? std::format("{}_{}", path, element)
                                                                : path};
-                auto const index{append(
-                    result,
-                    {.child = child,
-                     .type = child_type(child),
-                     .path = element_path,
-                     .parent = parent,
-                     .offset = base + relative + static_cast<std::uint32_t>(element * encoded),
-                     .bits = encoded,
-                     .guards = guards})};
-                direct.push_back(index);
+                append(result,
+                       {.child = child,
+                        .type = child_type(child),
+                        .path = element_path,
+                        .parent = parent,
+                        .offset = base + relative + static_cast<std::uint32_t>(element * encoded),
+                        .bits = encoded,
+                        .guards = guards});
             }
             cursor += child_extent;
         }
-        for (auto const index : direct) {
+        auto const end{result.placements.size()};
+        for (auto i{first}; i < end; ++i) {
+            auto const index{BitPlacementId{static_cast<std::uint32_t>(i)}};
             auto const placement{result.placements[index.value]};
             ancestors_.push_back(index);
             flatten(
@@ -688,12 +688,6 @@ auto resolve_bit_layouts(Diagnostics& diagnostics,
     return BitLayoutResolver{graph}.resolve(diagnostics, order);
 }
 
-auto is_addressable(TypeGraph const& graph, BitPlacement const& placement) -> bool {
-    auto const kind{graph.definition(placement.type).kind()};
-    return placement.bits != 0 &&
-           ((kind != TypeDefinitionKind::record && kind != TypeDefinitionKind::tagged_union) ||
-            is_packed_projection(graph, placement.type));
-}
 auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     if (graph.origin(type) != TypeOrigin::declaration ||
         graph.strings().view(graph.cpp_spelling(type)).empty()) {

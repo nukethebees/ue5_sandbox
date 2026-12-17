@@ -8,13 +8,9 @@
 #include <lispb/syntax/tokens.h>
 #include <lispb/token_kind.h>
 
-#include <algorithm>
 #include <cstddef>
-#include <format>
 #include <optional>
 #include <span>
-#include <string>
-#include <string_view>
 #include <utility>
 
 namespace lispb {

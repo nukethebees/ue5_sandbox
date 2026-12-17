@@ -14,7 +14,6 @@ struct EnumDomains;
 struct ChildOccurrences;
 struct ResolvedOccurrences;
 struct SoaColumns;
-struct TypeUseTag;
 
 using BitPlacementId = Index<BitPlacement, std::numeric_limits<std::uint32_t>::max()>;
 using DeclarationId = Index<DeclarationTag>;
@@ -23,7 +22,6 @@ using ChildOccurrenceId = Index<ChildOccurrences>;
 using ResolvedOccurrenceId = Index<ResolvedOccurrences>;
 using SoaColumnId = Index<SoaColumns>;
 using TypeId = Index<TypeGraph, std::numeric_limits<std::uint32_t>::max()>;
-using TypeUseId = Index<TypeUseTag>;
 
 [[nodiscard]] constexpr auto is_valid(BitPlacementId const id) -> bool {
     return id != BitPlacementId{};

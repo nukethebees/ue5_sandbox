@@ -5,7 +5,6 @@
 #include <lispb/schema/indices.h>
 #include <lispb/schema/semantic_range.h>
 
-#include <compare>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -17,8 +16,6 @@ namespace lispb::schema {
 
 struct BitGuard {
     std::string path;
-    std::uint32_t offset{};
-    std::uint32_t bits{};
     std::uint64_t value{};
     TypeId enumeration;
     EnumeratorId enumerator;
@@ -63,13 +60,14 @@ struct BitLayout {
         return is_valid(parent) ? placements[parent.value].children : root;
     }
 
+    auto elements(SemanticRange range) const -> std::span<BitPlacement const> {
+        return std::span{placements}.subspan(range.begin, range.count);
+    }
+
     std::optional<std::uint32_t> encoded_bits;
     std::uint32_t storage_bits{};
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
-    auto elements(SemanticRange range) const -> std::span<BitPlacement const> {
-        return std::span{placements}.subspan(range.begin, range.count);
-    }
     std::map<lispb::ChildOccurrenceId, SemanticRange> members;
     BitChildren root;
     std::vector<BitPlacementId> accessors;
@@ -82,6 +80,5 @@ struct BitLayout {
 auto resolve_bit_layouts(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>>;
-auto is_addressable(TypeGraph const& graph, BitPlacement const& placement) -> bool;
 auto is_packed_projection(TypeGraph const& graph, TypeId type) -> bool;
 }

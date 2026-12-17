@@ -10,8 +10,6 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/physical_type_use.h>
-#include <lispb/schema/declarations/type_reference_category.h>
-#include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/resolved_occurrences.h>
@@ -104,19 +102,9 @@ class TypeGraph {
     auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
         -> ResolvedOccurrenceId;
     auto dependencies_of(TypeId id) const -> std::span<TypeId const>;
-    auto forward_eligible(ResolvedOccurrenceId id) const -> bool {
-        return forward_eligible_.contains(id);
-    }
     auto forward_declarations(ModuleHandle module) const
         -> std::map<TypeId, LanguageKeyword> const& {
         return forwards_.at(module);
-    }
-    auto owner(TypeUseId id) const -> std::optional<TypeId>;
-    auto target(TypeUseId id) const -> ResolvedOccurrenceId;
-    auto kind(TypeUseId id) const -> lispb::TypeReferenceKind;
-    auto type_uses() const {
-        return std::views::iota(std::uint32_t{}, static_cast<std::uint32_t>(use_targets_.size())) |
-               std::views::transform([](std::uint32_t index) { return TypeUseId{index}; });
     }
     auto declaration_module(lispb::DeclarationHandle declaration) const -> lispb::ModuleHandle;
     auto complete_dependencies() const -> lispb::detail::TypeDependencies const& {
@@ -140,7 +128,6 @@ class TypeGraph {
     };
 
     auto index(TypeId id) const -> std::uint32_t;
-    auto index(TypeUseId id) const -> std::uint32_t;
 
     TypeDefinitions definitions_;
     EnumDomains enum_domains_;
@@ -162,12 +149,7 @@ class TypeGraph {
 
     lispb::detail::TypeDependencies complete_dependencies_;
     lispb::detail::TypeDependencies dependencies_;
-    std::set<ResolvedOccurrenceId> forward_eligible_;
     std::map<ModuleHandle, std::map<TypeId, LanguageKeyword>> forwards_;
-    std::vector<std::optional<TypeId>> use_owners_;
-    std::vector<lispb::TypeReferenceCategory> use_categories_;
-    std::vector<ResolvedOccurrenceId> use_targets_;
-    std::vector<lispb::TypeReferenceKind> use_kinds_;
     std::map<ModuleHandle, std::vector<DeclarationHandle>> expanded_, order_;
     std::map<DeclarationHandle, std::vector<StringId>> generated_names_;
     std::set<ModuleHandle> emitting_;

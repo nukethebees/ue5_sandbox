@@ -49,8 +49,6 @@
     (diagnostic diagnostic_no_arguments cannot_export_an_unbound_name
       "cannot export an unbound name")
     (diagnostic diagnostic_no_arguments duplicate_registry_type "duplicate registry type")
-    (diagnostic diagnostic_no_arguments expected_a_top_level_declaration
-      "expected a top-level declaration")
     (diagnostic diagnostic_no_arguments enum_string_table_exceeds_uint32_t_offsets
       "Enum string table exceeds uint32_t offsets")
     (diagnostic diagnostic_no_arguments clang_format_failed_for_generated_output
@@ -249,8 +247,6 @@
       "Packed enum members require an unsigned encoding: {}")
     (diagnostic diagnostic_string logical_only_packed_enums_require_numeric_codes
       "Logical-only packed enums require numeric codes: {}")
-    (diagnostic diagnostic_string recursive_fixed_width_encoding
-      "Recursive fixed-width encoding: {}")
     (diagnostic diagnostic_string tagged_union_discriminator_has_no_fixed_width_encoding
       "Tagged union discriminator has no fixed-width encoding: {}")
     (diagnostic diagnostic_string tagged_union_discriminator_and_payload_exceed_the_encoding
@@ -308,8 +304,6 @@
       "Record '{}' positional constructor must require every field")
     (diagnostic diagnostic_string expected_pointer_or_reference_got
       "expected 'pointer' or 'reference'; got '{}'")
-    (diagnostic diagnostic_string unknown_normal_module_declaration
-      "unknown normal module declaration '{}'")
     (diagnostic diagnostic_string unknown_module_declaration "unknown module declaration '{}'")
     (diagnostic diagnostic_string table_column_path_requires_a_nested_column
       "Table column path requires a nested column: {}")
@@ -396,7 +390,6 @@
       "{} index must be an enum with :enum-array true")
     (diagnostic diagnostic_string cannot_contain_another_enum_array
       "{} cannot contain another enum-array")
-    (diagnostic diagnostic_string must_select_at_least_one_field "{} must select at least one field")
     (diagnostic diagnostic_string generated_member_names_conflicts_with_record_name
       "Generated member_names conflicts with record name: {}")
     (diagnostic diagnostic_string generated_member_names_conflicts_with_member_name
@@ -411,7 +404,6 @@
       "{} collides with a member or owning type")
     (diagnostic diagnostic_string requires_an_ordinary_header_method_or_bodyless_declaration
       "{} requires an ordinary header method or bodyless declaration")
-    (diagnostic diagnostic_string duplicate_tagged_union_case "Duplicate tagged union case: {}")
     (diagnostic diagnostic_string tagged_union_needs_unique_nonnegative_numeric_tag_codes
       "Tagged union '{}' needs unique nonnegative numeric tag codes")
     (diagnostic diagnostic_string tagged_union_requires_an_unsigned_tag

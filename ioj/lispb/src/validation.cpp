@@ -107,12 +107,16 @@ class Validator {
         return require_qualified_identifier(view(id), ctx);
     }
     auto require_unique_names(SchemaRange<StringId> names, std::string const& ctx) -> DiagnosticId {
-        std::vector<std::string_view> spellings;
-        spellings.reserve(names.size());
-        for (auto const name : declarations_.items(names)) {
-            spellings.push_back(view(name));
+        using Result = DiagnosticId;
+        std::set<StringId> seen;
+        for (auto name : declarations_.items(names)) {
+            RETURN_IF_ERROR(require_value(name, ctx));
+            if (!seen.insert(name).second) {
+                return diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
+                    {}, ctx, view(name));
+            }
         }
-        return require_unique_names(std::move(spellings), ctx);
+        return {};
     }
     auto require_value(std::string_view value, std::string const& ctx) -> DiagnosticId {
         if (value.empty()) {
@@ -231,27 +235,6 @@ class Validator {
         return {};
     }
 
-    auto require_unique_names(std::vector<std::string> const& names, std::string const& ctx)
-        -> DiagnosticId {
-        return require_unique_names(std::vector<std::string_view>{names.begin(), names.end()}, ctx);
-    }
-
-    auto require_unique_names(std::vector<std::string_view> names, std::string const& ctx)
-        -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (names.empty()) {
-            return {};
-        }
-        std::ranges::sort(names);
-        RETURN_IF_ERROR(require_value(names.front(), ctx));
-
-        if (auto const duplicate{std::ranges::adjacent_find(names)}; duplicate != names.end()) {
-            return diagnostics_.add<DiagnosticKind::contains_duplicate_name>({}, ctx, *duplicate);
-        }
-        return {};
-    }
-
     auto validate_type_dependency(cpp::CppTypes const& types,
                                   cpp::TypeDependencyId const dependency,
                                   std::string const& ctx) -> DiagnosticId {
@@ -273,12 +256,15 @@ class Validator {
         using Result = ErrorOr<std::vector<std::string>>;
 
         auto const& parameter_schemas{declarations_.parameters};
-        std::vector<std::string> names;
+        std::set<StringId> names;
         std::vector<std::string> type_names;
         bool has_default{};
         for (auto const parameter : declarations_.items(parameters)) {
             auto const name{text(parameter_schemas.name[parameter])};
-            names.push_back(name);
+            if (!names.insert(parameter_schemas.name[parameter]).second) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
+                    {}, ctx + " parameters", name));
+            }
 
             type_names.push_back(std::string{
                 types.cpp_types.spelling(resolved_type(parameter_schemas.type[parameter]))});
@@ -302,7 +288,6 @@ class Validator {
                             {}, ctx));
             }
         }
-        RETURN_IF_ERROR(require_unique_names(names, ctx + " parameters"));
 
         return ok<Result>(std::move(type_names));
     }

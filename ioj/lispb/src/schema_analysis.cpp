@@ -402,8 +402,8 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
     RETURN_IF_ERROR(fields);
 
     std::vector<ParameterId> parameters;
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(declaration));
+    for (auto item : fields->declarations()) {
+        ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(item.form));
     }
 
     auto& records{declarations.functions};
@@ -470,11 +470,10 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
 auto SchemaAnalyzer::analyze_column(FormId const form) -> ErrorOr<SoaMemberId> {
     using Result = ErrorOr<SoaMemberId>;
 
-    auto fields{read_fields(form,
-                            LanguageKeyword::column,
-                            2,
-                            is_schema_soa_member_properties,
-                            is_schema_member_declarations)};
+    auto fields{read_fields(
+        form, LanguageKeyword::column, 2, is_schema_soa_member_properties, [](P word) noexcept {
+            return word == P::relation;
+        })};
     RETURN_IF_ERROR(fields);
 
     std::vector<SoaMaskDimensionId> mask_dimensions;
@@ -544,19 +543,17 @@ auto SchemaAnalyzer::analyze_soa(FormId const form) -> ErrorOr<DeclarationHandle
     std::vector<FunctionSchemaId> functions;
     std::vector<FunctionSchemaId> const_view_functions;
     std::vector<FunctionSchemaId> mutable_view_functions;
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        auto const head{nested_head};
+    for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::column) {
             ASSIGN_OR_RETURN(members.emplace_back(), analyze_column(declaration));
         } else if (head == LanguageKeyword::function) {
-            ASSIGN_OR_RETURN(functions.emplace_back(),
-                             analyze_function(declaration, nested_head, true));
+            ASSIGN_OR_RETURN(functions.emplace_back(), analyze_function(declaration, head, true));
         } else if (head == LanguageKeyword::view_function) {
             ASSIGN_OR_RETURN(const_view_functions.emplace_back(),
-                             analyze_function(declaration, nested_head));
+                             analyze_function(declaration, head));
         } else if (head == LanguageKeyword::mutable_view_function) {
             ASSIGN_OR_RETURN(mutable_view_functions.emplace_back(),
-                             analyze_function(declaration, nested_head));
+                             analyze_function(declaration, head));
         }
     }
 
@@ -700,9 +697,7 @@ auto SchemaAnalyzer::analyze_projections(Fields const& owner, DeclarationHandle 
                         forms.token_span(tokens, projection)));
             }
 
-            auto cpp_result{read_fields(projection, LanguageKeyword::cpp, 0, nullptr)};
-            RETURN_IF_ERROR(cpp_result);
-            auto const cpp{std::move(*cpp_result)};
+            RETURN_IF_ERROR(read_fields(projection, nested_head, 0));
 
             result = true;
         }
@@ -761,14 +756,10 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<Enumera
     auto fields{read_fields(form, head, 1, is_schema_enum_properties, is_schema_enum_declarations)};
     RETURN_IF_ERROR(fields);
 
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        if (nested_head == LanguageKeyword::value) {
-            auto value_result{read_fields(
-                declaration, LanguageKeyword::value, 1, is_schema_enumerator_properties)};
-            RETURN_IF_ERROR(value_result);
-            auto const value{std::move(*value_result)};
-            ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(value));
-        }
+    for (auto const [declaration, keyword] : fields->declarations()) {
+        auto value{read_fields(declaration, keyword, 1, is_schema_enumerator_properties)};
+        RETURN_IF_ERROR(value);
+        ASSIGN_OR_RETURN(values.emplace_back(), analyze_enumerator(*value));
     }
 
     auto& records{declarations.enums};
@@ -850,9 +841,7 @@ auto SchemaAnalyzer::analyze_facade_friend_kind(Fields const& fields) -> ErrorOr
         return ok<Result>(LanguageKeyword::class_);
     }
 
-    auto keyword_result{keyword(*form, "friend kind", is_cpp_record_kind)};
-    RETURN_IF_ERROR(keyword_result);
-    return ok<Result>(*keyword_result);
+    return keyword(*form, "friend kind", is_cpp_record_kind);
 }
 
 auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHandle> {
@@ -866,10 +855,9 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
     RETURN_IF_ERROR(fields);
 
     std::vector<FunctionSchemaId> methods;
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        auto const head{nested_head};
+    for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::method) {
-            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(declaration, nested_head));
+            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(declaration, head));
             continue;
         }
 
@@ -993,10 +981,9 @@ auto SchemaAnalyzer::analyze_setting(FormId form) -> ErrorOr<SettingId> {
     RETURN_IF_ERROR(required_result);
     ASSIGN_OR_RETURN(records.category[record_id], identifier(*required_result, "setting category"));
     records.span[record_id] = forms.token_span(tokens, form);
-    if (fields->optional(P::device).has_value()) {
-        ASSIGN_OR_RETURN(
-            records.device[record_id],
-            keyword(*fields->optional(P::device), "setting device", is_schema_setting_device));
+    if (auto const device{fields->optional(P::device)}) {
+        ASSIGN_OR_RETURN(records.device[record_id],
+                         keyword(*device, "setting device", is_schema_setting_device));
     } else {
         records.device[record_id] = LanguageKeyword::shared;
     }
@@ -1312,8 +1299,7 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
     std::optional<FormId> tag_form;
     std::vector<ChildOccurrenceId> cases;
     std::vector<EnumeratorId> values;
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        auto const head{nested_head};
+    for (auto const [declaration, head] : fields->declarations()) {
         if (head == LanguageKeyword::tag) {
             if (tag_form) {
                 return err<Result>(
@@ -1321,9 +1307,6 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<Declarat
                         forms.token_span(tokens, declaration)));
             }
             tag_form = declaration;
-            continue;
-        }
-        if (head != LanguageKeyword::case_) {
             continue;
         }
 

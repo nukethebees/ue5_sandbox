@@ -1010,8 +1010,7 @@ class PackedEmitter : public CppIRBuilder {
 
 } // namespace
 
-auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId type)
-    -> DeclarationEmission {
+auto lower_packed_value(LoweringContext& ctx, schema::TypeId type) -> DeclarationEmission {
     return DeclarationEmission{.header = PackedEmitter{ctx, type}.emit()};
 }
 
