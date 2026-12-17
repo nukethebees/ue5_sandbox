@@ -6,11 +6,11 @@ use crate::{
     support::*,
 };
 use serde_json::{Value, json};
-use std::{fs, path::Path};
+use std::{collections::HashSet, fs, path::Path};
 
 struct IojBenchmarkConfig {
-    level: String,
-    caps: Vec<u32>,
+    levels: Vec<String>,
+    fighter: bool,
     seconds: f64,
     speed: u32,
     warmup: f64,
@@ -57,42 +57,37 @@ fn parse_measurement_sequence(args: &CompareOptions) -> Result<Vec<revision::Rep
 impl IojBenchmarkConfig {
     fn parse_ioj_benchmark_options(args: &CompareOptions) -> Result<Self> {
         let fighter = args.workload == IojWorkload::FighterSimulation;
-        if fighter && (args.level.is_some() || args.game_speed.is_some()) {
-            return Err("--level and --game-speed apply only to ioj-simulation.".into());
+        if fighter && args.game_speed.is_some() {
+            return Err("--game-speed applies only to ioj-simulation.".into());
         }
-        if !fighter
-            && (args.fighter_caps.is_some()
-                || args.warmup_seconds.is_some()
-                || args.saturation_timeout_seconds.is_some())
-        {
-            return Err("Fighter controls apply only to fighter-simulation.".into());
-        }
-        let level = if fighter {
-            "LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm"
+        let levels = if fighter {
+            ioj::fighter_levels(&args.level)
         } else {
-            args.level
-                .as_deref()
-                .ok_or("--level is required for ioj-simulation.")?
+            if args.warmup_seconds.is_some() || args.saturation_timeout_seconds.is_some() {
+                return Err("Fighter controls apply only to fighter-simulation.".into());
+            }
+            if args.level.len() != 1 {
+                return Err("ioj-simulation requires exactly one --level.".into());
+            }
+            args.level.clone()
         };
-        if Path::new(level).is_absolute()
-            || Path::new(level).components().any(|component| {
-                !matches!(
-                    component,
-                    std::path::Component::Normal(_) | std::path::Component::CurDir
-                )
-            })
-        {
-            return Err(
-                "--level must be a path within each revision, relative to its root.".into(),
-            );
+        for level in &levels {
+            if level.is_empty()
+                || Path::new(level).components().any(|component| {
+                    !matches!(
+                        component,
+                        std::path::Component::Normal(_) | std::path::Component::CurDir
+                    )
+                })
+            {
+                return Err(
+                    "--level must be a path within each revision, relative to its root.".into(),
+                );
+            }
         }
         Ok(Self {
-            level: level.into(),
-            caps: if fighter {
-                ioj::parse_fighter_caps(args.fighter_caps.as_deref().unwrap_or("2000,4000"))?
-            } else {
-                vec![]
-            },
+            levels,
+            fighter,
             seconds: args.seconds.unwrap_or(if fighter { 10.0 } else { 5.0 }),
             speed: args.game_speed.unwrap_or(1),
             warmup: args.warmup_seconds.unwrap_or(5.0),
@@ -100,19 +95,12 @@ impl IojBenchmarkConfig {
         })
     }
 
-    fn simulation_options(&self, source: &Source) -> SimulationOptions {
+    fn simulation_options(&self, source: &Source, level: &str) -> SimulationOptions {
         SimulationOptions {
-            level: source.root.join(&self.level),
+            level: source.root.join(level),
             seconds: self.seconds,
             game_speed: self.speed,
-            fighter_stress_cap: None,
-            fighter_stress_caps: (!self.caps.is_empty()).then(|| {
-                self.caps
-                    .iter()
-                    .map(u32::to_string)
-                    .collect::<Vec<_>>()
-                    .join(",")
-            }),
+            fighter_stress: self.fighter,
             warmup_seconds: self.warmup,
             saturation_timeout_seconds: self.timeout,
             build_preset: "ioj-headless".into(),
@@ -120,64 +108,23 @@ impl IojBenchmarkConfig {
         }
     }
 
-    fn parse_ioj_capture(
+    fn validate_ioj_result(
         &self,
-        values: &[Value],
-        item: revision::Repetition,
-        directory: &Path,
-    ) -> Result<Capture> {
-        let count = self.caps.len().max(1);
-        if values.len() != count {
-            return Err(format!(
-                "Expected {count} benchmark results, found {}.",
-                values.len()
-            )
-            .into());
-        }
-
-        let mut metrics = Vec::new();
-        let mut conditions = Conditions::new();
-        for (index, value) in values.iter().enumerate() {
-            self.validate_ioj_result(value, index)?;
-
-            let case = self
-                .caps
-                .get(index)
-                .map_or_else(|| self.level.clone(), |cap| format!("fighters-{cap}"));
-            conditions.extend(read_case_conditions(value, &case)?);
-            metrics.extend(read_case_metrics(value, &case)?);
-        }
-
-        Ok(Capture {
-            run_id: format!("{}-{}", item.sequence, item.side),
-            directory: directory.to_string_lossy().into_owned(),
-            repetition: item,
-            conditions,
-            metrics,
-            schema_version: 1,
-        })
-    }
-
-    fn validate_ioj_result(&self, value: &Value, index: usize) -> Result<()> {
+        value: &Value,
+        level: &str,
+        caps: &mut HashSet<u32>,
+    ) -> Result<String> {
         let ticks = (self.seconds * 60.0).ceil() as u64;
 
-        if value["schema_version"] != 3
-            || value["workload"]["requested_ticks"].as_u64() != Some(ticks)
-            || value["workload"]["completed_ticks"].as_u64() != Some(ticks)
-            || value["workload"]["measured_ticks"].as_u64() != Some(ticks)
-            || value["workload"]["game_speed"].as_u64() != Some(self.speed.into())
-            || value["memory"]["frame_overflow_count"] != 0
-        {
-            return Err("Unsupported or incomplete ioj benchmark result.".into());
+        if self.fighter {
+            let cap = ioj::validate_fighter_result(value, ticks, caps)?;
+            return Ok(format!("fighters-{cap}"));
         }
-
-        if let Some(&cap) = self.caps.get(index) {
-            ioj::validate_fighter_result(value, cap, ticks)?;
-        } else if value["fighter_stress"]["enabled"] != false {
+        ioj::validate_simulation_result(value, ticks, self.speed)?;
+        if value["fighter_stress"]["enabled"] != false {
             return Err("Unexpected fighter stress workload.".into());
         }
-
-        Ok(())
+        Ok(level.to_owned())
     }
 }
 
@@ -352,18 +299,31 @@ fn record_comparison_inputs(
         json!({"baseline":baseline,"candidate":candidate,"orchestrator":std::env::current_exe()?});
     run.write_manifest()?;
 
-    let level_a = baseline.root.join(&config.level);
-    let level_b = candidate.root.join(&config.level);
-    revision::validate_owned_path(&level_a, &baseline.root)?;
-    revision::validate_owned_path(&level_b, &candidate.root)?;
-    let level = fs::read(&level_a)?;
-
-    if level != fs::read(&level_b)? {
-        return Err("Level scripts differ between revisions; choose an unchanged workload.".into());
+    let swarm = config
+        .fighter
+        .then_some("LevelScripts/FighterSwarmBenchmark/swarm.scm");
+    for path in config.levels.iter().map(String::as_str).chain(swarm) {
+        let hash = matching_script_hash(&baseline.root, &candidate.root, path)?;
+        if config.fighter {
+            run.manifest["configuration"]["scriptSha256"][path] = json!(hash);
+        } else {
+            run.manifest["configuration"]["levelSha256"] = json!(hash);
+        }
     }
-
-    run.manifest["configuration"]["levelSha256"] = json!(revision::sha256_hex(&level));
     Ok(())
+}
+
+fn matching_script_hash(baseline: &Path, candidate: &Path, script: &str) -> Result<String> {
+    let read = |root: &Path| -> Result<Vec<u8>> {
+        let path = root.join(script);
+        revision::validate_owned_path(&path, root)?;
+        Ok(fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?)
+    };
+    let bytes = read(baseline)?;
+    if bytes != read(candidate)? {
+        return Err(format!("Level script differs between revisions: {script}").into());
+    }
+    Ok(revision::sha256_hex(&bytes))
 }
 
 fn write_source_diffs(run: &Run, baseline: &Source, candidate: &Source) -> Result<()> {
@@ -481,14 +441,37 @@ fn collect_ioj_captures(
             candidate
         };
         let directory = run.path(&format!("runs/{}-{}", item.sequence, item.side));
-        let output = ioj::run_revision_workload(
-            &source.root,
-            &config.simulation_options(source),
-            Some(&directory),
-        )?;
-        let values = parse_json_lines(&output)?;
+        let mut values = Vec::new();
+        let mut metrics = Vec::new();
+        let mut conditions = Conditions::new();
+        let mut caps = HashSet::new();
+        for (index, level) in config.levels.iter().enumerate() {
+            let logs = if config.fighter {
+                directory.join(format!("case-{}", index + 1))
+            } else {
+                directory.clone()
+            };
+            let output = ioj::run_revision_workload(
+                &source.root,
+                &config.simulation_options(source, level),
+                Some(&logs),
+            )?;
+            let value = ioj::single_result(&output)?;
+            let case = config.validate_ioj_result(&value, level, &mut caps)?;
+            conditions.extend(read_case_conditions(&value, &case)?);
+            conditions.insert(format!("{case}/script"), level.clone());
+            metrics.extend(read_case_metrics(&value, &case)?);
+            values.push(value);
+        }
         write_json(&directory.join("results.json"), &values)?;
-        captures.push(config.parse_ioj_capture(&values, item, &directory)?);
+        captures.push(Capture {
+            run_id: format!("{}-{}", item.sequence, item.side),
+            directory: directory.to_string_lossy().into_owned(),
+            repetition: item,
+            conditions,
+            metrics,
+            schema_version: 1,
+        });
         write_json(&run.path("captures.json"), &captures)?;
     }
 

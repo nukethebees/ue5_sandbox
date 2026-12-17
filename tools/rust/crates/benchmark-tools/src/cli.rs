@@ -86,10 +86,9 @@ pub struct SimulationOptions {
     pub seconds: f64,
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..))]
     pub game_speed: u32,
-    #[arg(long, conflicts_with = "fighter_stress_caps", value_parser = clap::value_parser!(u32).range(1..))]
-    pub fighter_stress_cap: Option<u32>,
+    /// Require steady saturation at the level's authored fighter cap.
     #[arg(long)]
-    pub fighter_stress_caps: Option<String>,
+    pub fighter_stress: bool,
     #[arg(long, default_value_t = 5.0, value_parser = finite(0.0, 86400.0))]
     pub warmup_seconds: f64,
     #[arg(long, default_value_t = 60.0, value_parser = finite(0.1, 86400.0))]
@@ -102,8 +101,9 @@ pub struct SimulationOptions {
 
 #[derive(Args)]
 pub struct FighterOptions {
-    #[arg(long, default_value = "2000,4000")]
-    pub fighter_caps: String,
+    /// Repeat to select fighter scripts in order (defaults to 2,000 and 4,000).
+    #[arg(long)]
+    pub level: Vec<String>,
     #[arg(long, default_value_t = 10.0, value_parser = finite(0.1, 86400.0))]
     pub seconds: f64,
     #[arg(long, default_value_t = 5.0, value_parser = finite(0.0, 86400.0))]
@@ -161,12 +161,9 @@ pub struct CompareOptions {
     pub candidate: Option<String>,
     #[arg(long, value_enum, default_value = "fighter-simulation")]
     pub workload: IojWorkload,
-    /// Required for ioj-simulation; relative to each revision's root.
+    /// Revision-relative script. Repeat for fighters, supply exactly one for ioj-simulation.
     #[arg(long)]
-    pub level: Option<String>,
-    /// Fighter populations (default: 2000,4000).
-    #[arg(long)]
-    pub fighter_caps: Option<String>,
+    pub level: Vec<String>,
     /// Simulated duration per case (default: fighter 10, ioj 5 seconds).
     #[arg(long, value_parser = finite(0.001, 180.0))]
     pub seconds: Option<f64>,

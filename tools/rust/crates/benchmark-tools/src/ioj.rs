@@ -2,9 +2,13 @@ use crate::cli::{FighterOptions, FrameMemoryOptions, SimulationOptions};
 use crate::revision::{self, Revisions};
 use crate::support::*;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::path::Path;
 
-pub fn prepare_comparison(baseline: &Revisions, explicit_candidate: Option<&Revisions>) -> Result<()> {
+pub fn prepare_comparison(
+    baseline: &Revisions,
+    explicit_candidate: Option<&Revisions>,
+) -> Result<()> {
     let root = &baseline.candidate.root;
     let candidate = explicit_candidate.map_or(&baseline.candidate, |input| &input.baseline);
     let same_worktree = revision::paths_equal(&candidate.root, &baseline.baseline.root);
@@ -97,15 +101,9 @@ fn capture_simulation_output(
         speed.to_string(),
     ];
 
-    if let Some(cap) = parsed.fighter_stress_cap {
-        command.extend(["--fighter-stress-cap".into(), cap.to_string()]);
-    }
-    if let Some(caps) = &parsed.fighter_stress_caps {
-        command.push("--fighter-stress-caps".into());
-        command.extend(parse_fighter_caps(caps)?.iter().map(u32::to_string));
-    }
-    if parsed.fighter_stress_cap.is_some() || parsed.fighter_stress_caps.is_some() {
+    if parsed.fighter_stress {
         command.extend([
+            "--fighter-stress".into(),
             "--warmup-seconds".into(),
             warmup.to_string(),
             "--saturation-timeout-seconds".into(),
@@ -127,24 +125,25 @@ fn capture_simulation_output(
     Ok(String::from_utf8_lossy(&result.stdout).into_owned())
 }
 
-pub(crate) fn parse_fighter_caps(text: &str) -> Result<Vec<u32>> {
-    let mut values = Vec::new();
-    for item in text.split(',').map(str::trim) {
-        let cap = item
-            .parse::<u32>()
-            .ok()
-            .filter(|n| *n > 0 && item.bytes().all(|c| c.is_ascii_digit()))
-            .ok_or("Fighter caps must contain unique positive 32-bit integers.")?;
-        if values.contains(&cap) {
-            return Err("Fighter caps must contain unique positive 32-bit integers.".into());
-        }
-        values.push(cap);
+pub fn fighter_levels(levels: &[String]) -> Vec<String> {
+    if levels.is_empty() {
+        vec![
+            "LevelScripts/FighterSwarmBenchmark/fighters-2000.scm".into(),
+            "LevelScripts/FighterSwarmBenchmark/fighters-4000.scm".into(),
+        ]
+    } else {
+        levels.to_vec()
     }
-    Ok(values)
+}
+
+pub fn single_result(output: &str) -> Result<Value> {
+    let [result] = parse_json_lines(output)?
+        .try_into()
+        .map_err(|_: Vec<Value>| "Expected one ioj simulation benchmark JSON result.")?;
+    Ok(result)
 }
 
 pub fn run_fighter_benchmark(root: &Path, parsed: &FighterOptions) -> Result<()> {
-    let caps = parse_fighter_caps(&parsed.fighter_caps)?;
     let seconds = parsed.seconds;
     let default_output = format!(
         ".local/benchmarks/fighter-simulation/{}",
@@ -157,33 +156,27 @@ pub fn run_fighter_benchmark(root: &Path, parsed: &FighterOptions) -> Result<()>
             .as_deref()
             .unwrap_or(Path::new(&default_output)),
     )?;
-    let command = SimulationOptions {
-        level: root.join("LevelScripts/FighterSchedulingBenchmark/FighterSchedulingBenchmark.scm"),
-        seconds,
-        game_speed: 1,
-        fighter_stress_cap: None,
-        fighter_stress_caps: Some(parsed.fighter_caps.clone()),
-        warmup_seconds: parsed.warmup_seconds,
-        saturation_timeout_seconds: parsed.saturation_timeout_seconds,
-        build_preset: "ioj-headless".into(),
-        skip_build: parsed.skip_build,
-    };
-    let results = parse_json_lines(&run_simulation_benchmark(root, &command)?)?;
-    if results.len() != caps.len() {
-        return Err(format!(
-            "Expected {} benchmark JSON results, found {}.",
-            caps.len(),
-            results.len()
-        )
-        .into());
+    let mut results = Vec::new();
+    let mut caps = HashSet::new();
+    for level in fighter_levels(&parsed.level) {
+        let command = SimulationOptions {
+            level: root.join(level),
+            seconds,
+            game_speed: 1,
+            fighter_stress: true,
+            warmup_seconds: parsed.warmup_seconds,
+            saturation_timeout_seconds: parsed.saturation_timeout_seconds,
+            build_preset: "ioj-headless".into(),
+            skip_build: parsed.skip_build || !results.is_empty(),
+        };
+        let result = single_result(&run_simulation_benchmark(root, &command)?)?;
+        validate_fighter_result(&result, (seconds * 60.0).ceil() as u64, &mut caps)?;
+        results.push(result);
     }
-    for (result, cap) in results.iter().zip(&caps) {
-        validate_fighter_result(result, *cap, (seconds * 60.0).ceil() as u64)?;
-    }
-    write_fighter_reports(&output, &results, &caps)
+    write_fighter_reports(&output, &results)
 }
 
-fn write_fighter_reports(output: &Path, results: &[Value], caps: &[u32]) -> Result<()> {
+fn write_fighter_reports(output: &Path, results: &[Value]) -> Result<()> {
     let mut rows = vec![
         [
             "fighter_cap",
@@ -201,9 +194,10 @@ fn write_fighter_reports(output: &Path, results: &[Value], caps: &[u32]) -> Resu
         .map(str::to_owned)
         .to_vec(),
     ];
-    for (result, cap) in results.iter().zip(caps) {
-        let mut row = vec![cap.to_string()];
+    for result in results {
+        let mut row = Vec::new();
         for pointer in [
+            "/fighter_stress/configured_cap",
             "/fighter_stress/steady_state_fighters",
             "/workload/measured_ticks",
             "/timing/elapsed_seconds",
@@ -233,20 +227,36 @@ fn write_fighter_reports(output: &Path, results: &[Value], caps: &[u32]) -> Resu
     Ok(())
 }
 
-pub fn validate_fighter_result(result: &Value, cap: u32, ticks: u64) -> Result<()> {
+pub fn validate_simulation_result(value: &Value, ticks: u64, speed: u32) -> Result<()> {
+    if value["schema_version"] != 3
+        || value["workload"]["requested_ticks"] != ticks
+        || value["workload"]["completed_ticks"] != ticks
+        || value["workload"]["measured_ticks"] != ticks
+        || value["workload"]["game_speed"] != speed
+        || value["memory"]["frame_overflow_count"] != 0
+    {
+        return Err("Unsupported or incomplete ioj benchmark result.".into());
+    }
+    Ok(())
+}
+
+pub fn validate_fighter_result(result: &Value, ticks: u64, caps: &mut HashSet<u32>) -> Result<u32> {
+    let cap = result["fighter_stress"]["configured_cap"]
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .filter(|&n| n > 0)
+        .ok_or("Missing or invalid authored fighter cap.")?;
+    validate_simulation_result(result, ticks, 1)?;
     let valid = result["level"]["id"] == "fighter-scheduling-benchmark"
         && result["fighter_stress"]["enabled"] == true
-        && result["workload"]["measured_ticks"].as_u64() == Some(ticks)
         && [
-            "configured_cap",
             "steady_state_fighters",
             "minimum_measured_fighters",
             "maximum_measured_fighters",
         ]
         .iter()
         .all(|key| result["fighter_stress"][key].as_u64() == Some(cap.into()))
-        && result["fighter_stress"]["fighter_spawns_during_measurement"].as_u64() == Some(0)
-        && result["memory"]["frame_overflow_count"].as_u64() == Some(0);
+        && result["fighter_stress"]["fighter_spawns_during_measurement"].as_u64() == Some(0);
     if !valid {
         return Err(format!("Fighter benchmark validation failed for cap {cap}.").into());
     }
@@ -261,18 +271,18 @@ pub fn validate_fighter_result(result: &Value, cap: u32, ticks: u64) -> Result<(
     ] {
         read_finite_number(result, &format!("/timing/{metric}"))?;
     }
-    Ok(())
+    if !caps.insert(cap) {
+        return Err(format!("Duplicate fighter population {cap}.").into());
+    }
+    Ok(cap)
 }
 
 pub fn run_frame_memory_benchmark(root: &Path, parsed: &FrameMemoryOptions) -> Result<()> {
     let mut command = frame_memory_options(root, parsed.seconds);
     command.skip_build = parsed.skip_build;
-    let results = parse_json_lines(&run_simulation_benchmark(root, &command)?)?;
-    if results.len() != 1 {
-        return Err("Expected one ioj simulation benchmark JSON result.".into());
-    }
-    validate_frame_memory_result(&results[0])?;
-    println!("{}", results[0]);
+    let result = single_result(&run_simulation_benchmark(root, &command)?)?;
+    validate_frame_memory_result(&result)?;
+    println!("{result}");
     Ok(())
 }
 
@@ -282,8 +292,7 @@ pub fn frame_memory_options(root: &Path, seconds: f64) -> SimulationOptions {
         seconds,
         game_speed: 100,
         build_preset: "frame-memory-level-benchmark".into(),
-        fighter_stress_cap: None,
-        fighter_stress_caps: None,
+        fighter_stress: false,
         warmup_seconds: 5.0,
         saturation_timeout_seconds: 60.0,
         skip_build: false,
