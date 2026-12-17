@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include "binary_operator.h"
+#include "unary_operator.h"
+
 #include "lispb/cpp/cpp_ir.h"
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/language_keyword.h>

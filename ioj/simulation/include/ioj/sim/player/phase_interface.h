@@ -5,6 +5,7 @@
 
 #include "ioj/sim/player/phase_inputs.h"
 #include "ioj/sim/player/sim.h"
+#include "ioj/sim/time/sim_clock.h"
 
 namespace ioj::sim::player {
 class InitialisationInterface {

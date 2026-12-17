@@ -233,6 +233,50 @@
 | `:max-speed` | `settings_positive_float` | |
 | `:speed-step` | `settings_positive_float` | |
 
+## `video-settings`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:resolution` | `int_point` | |
+| `:window-mode` | `GameWindowMode` | `'windowed` `'borderless` `'fullscreen` |
+| `:vsync` | `bool` | |
+| `:bloom` | `bool` | |
+| `:motion-blur` | `bool` | |
+| `:frame-rate-limit` | `Float32` | |
+| `:resolution-scale` | `Float32` | |
+| `:view-distance-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:aa-method` | `GameAntiAliasingMethod` | `'off` `'fxaa` `'taa` `'tsr` `'smaa` |
+| `:aa-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:shadow-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:global-illumination-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:reflections-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:post-processing-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:texture-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:effects-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+| `:shading-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
+
+## `audio-settings`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:master-volume` | `Float32` | |
+| `:music-volume` | `Float32` | |
+| `:sfx-volume` | `Float32` | |
+| `:ui-volume` | `Float32` | |
+
+## `controls-settings`
+
+| Member | Type | Enum values |
+| --- | --- | --- |
+| `:mouse-turn-sensitivity` | `Float32` | |
+| `:gamepad-turn-sensitivity` | `Float32` | |
+| `:gamepad-turn-dead-zone` | `Float32` | |
+| `:invert-mouse-pitch` | `bool` | |
+| `:invert-mouse-yaw` | `bool` | |
+| `:invert-gamepad-pitch` | `bool` | |
+| `:invert-gamepad-yaw` | `bool` | |
+| `:bindings` | `FlightBindings` | |
+
 ## `capital-ship-definition`
 
 | Member | Type | Enum values |
@@ -264,7 +308,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:damage` | `std::int32_t` | |
+| `:damage` | `Int32` | |
 | `:projectile-speed` | `settings_positive_float` | |
 | `:max-distance` | `settings_positive_float` | |
 | `:fire-cooldown` | `settings_nonnegative_float` | |
@@ -273,7 +317,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:damage` | `std::int32_t` | |
+| `:damage` | `Int32` | |
 | `:radius` | `settings_positive_float` | |
 
 ## `attack-distance-band`
@@ -367,7 +411,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:n-small-explosions` | `std::int32_t` | |
+| `:n-small-explosions` | `Int32` | |
 | `:time-between-explosions` | `Float32` | |
 | `:large-explosion-delay` | `Float32` | |
 | `:small-death-explosion` | `ExplosionEffect` | |

@@ -4,6 +4,9 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
+#include "ioj/settings/audio_settings.h"
+#include "ioj/settings/controls_settings.h"
+#include "ioj/settings/video_settings.h"
 #include <ioj/settings/audio_settings.h>
 #include <ioj/settings/controls_settings.h>
 #include <ioj/settings/video_settings.h>
