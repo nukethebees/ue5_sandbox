@@ -191,12 +191,11 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     EXPECT_EQ(placement(layout, "kind").bits, 3U);
     EXPECT_EQ(placement(layout, "first").offset, 3U);
     EXPECT_EQ(placement(layout, "second").offset, 3U);
-    ASSERT_EQ(layout.tagged_cases.size(), 3U);
-    EXPECT_EQ(layout.tagged_cases[0].guard.value, 1U);
-    EXPECT_EQ(layout.tagged_cases[1].guard.value, 5U);
-    EXPECT_EQ(layout.tagged_cases[2].guard.value, 7U);
-    EXPECT_FALSE(
-        schema::is_valid(graph.definitions().children.semantic_type[layout.tagged_cases[2].child]));
+    ASSERT_EQ(layout.root.alternatives.size(), 3U);
+    EXPECT_EQ(layout.root.alternatives[0].guard.value, 1U);
+    EXPECT_EQ(layout.root.alternatives[1].guard.value, 5U);
+    EXPECT_EQ(layout.root.alternatives[2].guard.value, 7U);
+    EXPECT_FALSE(schema::is_valid(layout.root.alternatives[2].payload));
     auto const& pair{graph.bit_layout(*find_test_type(graph, "values", "Pair"))};
     EXPECT_EQ(pair.encoded_bits, 24U);
     auto const left_kind_parent{placement(pair, "left_kind").parent};
@@ -217,7 +216,7 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     EXPECT_EQ(layout.storage_bits, 8U);
     ASSERT_EQ(layout.placements.size(), 1U);
     EXPECT_TRUE(layout.placements.front().flags.discriminator());
-    EXPECT_EQ(layout.tagged_cases.size(), 1U);
+    EXPECT_EQ(layout.root.alternatives.size(), 1U);
     EXPECT_FALSE(layout.default_raw_value.has_value());
 }
 

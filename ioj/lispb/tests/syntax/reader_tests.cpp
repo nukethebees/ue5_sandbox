@@ -444,8 +444,7 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
                              fixture.sources,
                              fixture.tokens,
                              fixture.forms,
-                             form,
-                             LanguageKeyword::integer_scalar,
+                             {form, LanguageKeyword::integer_scalar},
                              0,
                              is_schema_integer_scalar_properties)
                     .value()};
@@ -484,8 +483,7 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
                                  fixture.sources,
                                  fixture.tokens,
                                  fixture.forms,
-                                 form,
-                                 LanguageKeyword::integer_scalar,
+                                 {form, LanguageKeyword::integer_scalar},
                                  0,
                                  is_schema_integer_scalar_properties)};
         if (!fields) {

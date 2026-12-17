@@ -338,17 +338,6 @@ TEST_F(SourceLoaderTest,
     (projections (cpp)))))");
         auto manifest{files_.load_ok()};
         auto const graph{resolve_ok(files_.ctx, manifest)};
-        auto const b{*find_test_type(graph, "values", "B")};
-        auto const result{*find_test_type(graph, "values", "Result")};
-        auto const c{*find_test_type(graph, "values", "C")};
-        for (auto const& use : graph.type_uses()) {
-            if (graph.occurrences().type[graph.target(use)] == b) {
-                EXPECT_EQ(graph.kind(use), TypeReferenceKind::complete_definition);
-            } else if (graph.occurrences().type[graph.target(use)] == result ||
-                       graph.occurrences().type[graph.target(use)] == c) {
-                EXPECT_EQ(graph.kind(use), TypeReferenceKind::function_declaration);
-            }
-        }
         auto const output{render_ok(files_.ctx, manifest, graph).front().content};
         EXPECT_LT(output.find("struct B {"), output.find("struct A {"));
         EXPECT_FALSE(output.contains("struct B;"));

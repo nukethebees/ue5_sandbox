@@ -49,9 +49,10 @@ auto load_type_registry(lispb::TestContext& compiler, std::filesystem::path cons
     result.sources.push_back(file);
     SchemaAnalyzer schema{
         compiler.diagnostics, sources, tokens, forms, evaluator, compiler.declarations};
-    for (std::uint32_t index{}; index < roots.count; ++index) {
-        auto form{forms.items(roots)[index]};
-        RETURN_IF_ERROR(schema.register_type(form, result.types));
+    for (auto form : forms.items(roots)) {
+        auto item{classify_declaration(compiler.diagnostics, sources, tokens, forms, form)};
+        RETURN_IF_ERROR(item);
+        RETURN_IF_ERROR(schema.register_type(*item, result.types));
     }
     return ok<Result>(result);
 }
@@ -73,7 +74,9 @@ auto analyze_module_source(lispb::TestContext& compiler, lispb::SourceFileId con
     auto const roots{(*roots_result)};
     DiagnosticId first_error{};
     for (auto form : forms.items(roots)) {
-        auto module{schema.analyze_module(form)};
+        auto module{
+            classify_declaration(compiler.diagnostics, sources, tokens, forms, form)
+                .and_then([&](ClassifiedForm item) { return schema.analyze_module(item); })};
         if (module) {
             result.push_back(*module);
         } else if (!first_error.value) {

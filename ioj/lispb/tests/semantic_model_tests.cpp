@@ -60,7 +60,7 @@ TEST(SemanticTypeGraph, ResolvesProductionProject) {
     ASSERT_FALSE(std::ranges::empty(graph.types()));
     for (auto const type : graph.types()) {
         if (graph.origin(type) == TypeOrigin::declaration) {
-            EXPECT_EQ(graph.find_declared(graph.module(type), graph.name(type)), type);
+            EXPECT_EQ(graph.declared(graph.source_declaration(type)), type);
         }
     }
 }
