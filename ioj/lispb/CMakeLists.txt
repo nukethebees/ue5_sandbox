@@ -109,6 +109,7 @@ lispb_unity_group(syntax
   src/syntax/macro_expansion.cpp
   src/syntax/parser.cpp
   src/syntax/reader.cpp
+  src/diagnostic_reader.cpp
   src/diagnostics.cpp
 )
 lispb_unity_group(sources
