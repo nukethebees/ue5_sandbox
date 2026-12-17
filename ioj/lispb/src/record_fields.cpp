@@ -1,7 +1,5 @@
 #include <lispb/schema/record_fields.h>
 
-#include <ioj/ascii.h>
-
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -97,7 +95,6 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
     }
 
     std::vector<RecordArgument> result;
-    std::vector<std::string> keys;
     for (auto const path : fields) {
         auto const member{path.member};
         if (members.s7[member].flags.exclude()) {
@@ -120,13 +117,6 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
         }
         std::string key{graph.strings().view(field)};
         std::ranges::replace(key, '_', '-');
-        if (key.empty() || !std::ranges::all_of(key, ioj::is_lowercase_symbol_character)) {
-            return err<Result>(
-                diagnostics
-                    .add<DiagnosticKind::
-                             s7_field_names_must_contain_lowercase_letters_digits_or_hyphens>({}));
-        }
-        keys.push_back(key);
         auto value{members.initializer[member]};
         if (value.kind == InitializerKind::target) {
             value = {};
@@ -167,11 +157,6 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
                           value,
                           required ? ArgumentKind::required : ArgumentKind::optional,
                           std::move(key)});
-    }
-    std::ranges::sort(keys);
-    if (auto const duplicate{std::ranges::adjacent_find(keys)}; duplicate != keys.end()) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, *duplicate));
     }
     return ok<Result>(std::move(result));
 }

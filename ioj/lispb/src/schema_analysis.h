@@ -53,7 +53,9 @@ struct SchemaAnalyzer {
     auto width(FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
     auto optional_type(Fields const& fields, LanguageKeyword key)
         -> ErrorOr<std::optional<TypeRefId>>;
-    using StringReader = decltype(&Forms::text_id);
+    auto text_id(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
+    auto symbol(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
+    using StringReader = decltype(&SchemaAnalyzer::text_id);
     auto read_fields(FormId form,
                      LanguageKeyword head,
                      std::size_t positionals,
@@ -62,13 +64,15 @@ struct SchemaAnalyzer {
                      bool allow_references = false) -> ErrorOr<Fields>;
     auto optional_string(Fields const& fields,
                          LanguageKeyword key,
-                         StringReader read = &Forms::text_id) -> ErrorOr<std::optional<StringId>>;
+                         StringReader read = &SchemaAnalyzer::text_id)
+        -> ErrorOr<std::optional<StringId>>;
     auto analyze_export_specifier(Fields const& fields) -> ErrorOr<StringId>;
     auto string_list(FormId form, std::string_view purpose, StringReader read)
         -> ErrorOr<std::vector<StringId>>;
     auto optional_list(Fields const& fields,
                        LanguageKeyword key,
-                       StringReader read = &Forms::text_id) -> ErrorOr<std::vector<StringId>>;
+                       StringReader read = &SchemaAnalyzer::text_id)
+        -> ErrorOr<std::vector<StringId>>;
     auto unsigned_integer(FormId form, std::string_view purpose) -> ErrorOr<std::uint64_t>;
     auto cpp_lines_or(Fields const& fields, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto boolean_or(Fields const& fields, LanguageKeyword key, bool fallback = false)

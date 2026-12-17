@@ -3,6 +3,7 @@
 #include <lispb/identifier_spelling.h>
 
 #include <algorithm>
+#include <cctype>
 #include <string_view>
 
 namespace lispb::cpp {
@@ -43,6 +44,12 @@ namespace lispb::cpp {
     };
     static_assert(std::ranges::is_sorted(keywords));
     return std::ranges::binary_search(keywords, value);
+}
+
+inline auto is_reserved_identifier(std::string_view const value) noexcept -> bool {
+    return is_keyword(value) || value == "module" || value == "import" || value.starts_with("__") ||
+           (value.size() > 1 && value.front() == '_' &&
+            std::isupper(static_cast<unsigned char>(value[1])) != 0);
 }
 
 [[nodiscard]] inline auto is_identifier(std::string_view const value) noexcept -> bool {

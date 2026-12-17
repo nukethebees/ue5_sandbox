@@ -45,19 +45,17 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
 
 } // namespace
 
-auto snake_case_type_name(std::string_view const name, bool const strip_unreal_prefix)
-    -> std::string {
-    auto const begin{strip_unreal_prefix && name.size() > 1 && name.front() == 'E' &&
-                             ioj::isupper(name[1])
-                         ? std::size_t{1}
-                         : std::size_t{0}};
+static auto snake_case(std::string_view name, bool table) -> std::string {
     std::string result;
-    for (auto index{begin}; index < name.size(); ++index) {
+    auto const count{name.size()};
+    for (std::size_t index{}; index < count; ++index) {
         auto const character{name[index]};
-        auto const upper{ioj::isupper(character)};
-        auto const previous_lower{index > begin && ioj::islower(name[index - 1])};
-        auto const next_lower{index + 1 < name.size() && ioj::islower(name[index + 1])};
-        if (upper && !result.empty() && (previous_lower || next_lower)) {
+        auto const previous_lower{index > 0 && ioj::islower(name[index - 1])};
+        auto const next_lower{index + 1 < count && ioj::islower(name[index + 1])};
+        auto const plural_suffix{table && index > 0 && ioj::isupper(name[index - 1]) &&
+                                 index + 2 == count && name[index + 1] == 's'};
+        if (ioj::isupper(character) && !result.empty() && (!table || result.back() != '_') &&
+            (previous_lower || (next_lower && !plural_suffix))) {
             result += '_';
         }
         result += ioj::tolower(character);
@@ -65,6 +63,17 @@ auto snake_case_type_name(std::string_view const name, bool const strip_unreal_p
     return result;
 }
 
+auto snake_case_type_name(std::string_view const name, bool const strip_unreal_prefix)
+    -> std::string {
+    auto const begin{strip_unreal_prefix && name.size() > 1 && name.front() == 'E' &&
+                             ioj::isupper(name[1])
+                         ? std::size_t{1}
+                         : std::size_t{0}};
+    return snake_case(name.substr(begin), false);
+}
+auto soa_namespace_name(std::string_view name) -> std::string {
+    return snake_case(name, true);
+}
 auto title_case_identifier(std::string_view const identifier) -> std::string {
     std::string result;
     result.reserve(identifier.size());
@@ -78,24 +87,6 @@ auto title_case_identifier(std::string_view const identifier) -> std::string {
             capitalize ? static_cast<char>(std::toupper(static_cast<unsigned char>(character)))
                        : character);
         capitalize = false;
-    }
-    return result;
-}
-
-auto soa_namespace_name(std::string_view const name) -> std::string {
-    std::string result;
-    auto const count{name.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        auto const character{name[index]};
-        auto const previous_lower{index > 0 && ioj::islower(name[index - 1])};
-        auto const next_lower{index + 1 < count && ioj::islower(name[index + 1])};
-        auto const plural_suffix{index > 0 && ioj::isupper(name[index - 1]) && index + 2 == count &&
-                                 name[index + 1] == 's'};
-        if (ioj::isupper(character) && !result.empty() && result.back() != '_' &&
-            (previous_lower || (next_lower && !plural_suffix))) {
-            result += '_';
-        }
-        result += ioj::tolower(character);
     }
     return result;
 }

@@ -69,9 +69,6 @@
       "unsupported Lispb language version; expected 2")
     (diagnostic diagnostic_no_arguments expected_a_documentation_path_and_a_list_of_root_record
       "Expected a documentation path and a list of root record tags")
-    (diagnostic diagnostic_no_arguments
-      s7_field_names_must_contain_lowercase_letters_digits_or_hyphens
-      "S7 field names must contain lowercase letters, digits or hyphens")
     (diagnostic diagnostic_no_arguments export_specifier_cannot_be_empty
       "export specifier cannot be empty")
     (diagnostic diagnostic_no_arguments expected_a_scheme_default_expression

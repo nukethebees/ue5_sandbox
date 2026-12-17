@@ -51,12 +51,13 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                 auto const name{body.substr(part, separator - part)};
                 if (name.empty() ||
                     name.find_first_not_of(
-                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789") !=
+                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789-") !=
                         std::string::npos) {
                     return diagnostics.add<DiagnosticKind::invalid_column_path_in_soa>({},
                                                                                        schema_name);
                 }
                 path.emplace_back(name);
+                std::ranges::replace(path.back(), '-', '_');
                 part = separator + 1;
             }
             schema::ColumnReference column{offset + begin, offset + end + 1, {}};

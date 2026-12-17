@@ -95,7 +95,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const packed{records.packed[record]};
         auto const& fields{
             ctx.semantic.definitions().records.arguments[ctx.semantic.definition(type)]};
-        auto const projected{packed || std::ranges::any_of(fields, [](auto field) {
+        auto const projected{packed || std::ranges::any_of(fields, [](auto const& field) {
                                  return field.storage.value != 0;
                              })};
         auto const& s7{*records.s7_projection[record]};

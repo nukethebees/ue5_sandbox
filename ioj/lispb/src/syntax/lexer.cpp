@@ -4,7 +4,6 @@
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
@@ -54,9 +53,6 @@ auto classify_word(std::string_view text) -> WordClassification {
                         std::ranges::all_of(text, [](unsigned char ch) {
                             return std::isalnum(ch) || ch == '_' || ch == '-';
                         }));
-    auto const qualified{is_qualified_identifier_spelling(text)};
-    word.set_identifier(qualified && !text.contains("::"));
-    word.set_qualified_identifier(qualified);
     return {word, keyword ? static_cast<std::uint32_t>(*keyword) + 1u : 0u};
 }
 
