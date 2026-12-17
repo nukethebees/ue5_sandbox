@@ -47,7 +47,7 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
       (schema inputs :header "Inputs.h" :namespace ioj
         (enum-array Bindings :index @Mapping :value int
           (projections (s7 :tag "bindings") (cpp)))
-        (enum Mapping std::uint8_t :enum-array true :ordering (general)
+        (enum Mapping :enum-array true :ordering (general)
           (value Boost :serialized-name "Flight.Boost")
           (value Pause :serialized-name "General.Pause" :groups (general))
           (projections (cpp)))))")};
@@ -73,7 +73,7 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
                 auto manifest{parse_test_manifest(ctx,
                                                   std::format(R"(
             (schema fields :header "Fields.h"
-              (enum Key std::int8_t :ordering manual
+              (enum Key :ordering manual
                 (value First :value -3) (value Alias :value -3) (projections (cpp)))
               (record Flags
                 (member a bool :enum-accessor (@Key First))
@@ -236,7 +236,7 @@ INSTANTIATE_TEST_SUITE_P(
     InvalidRecordReader,
     testing::Values("(record Config (projections (cpp) (s7)))",
                     "(record Config (projections (s7 :tag a) (cpp) (s7 :tag b)))",
-                    "(enum Key std::uint8_t (value A) (projections (cpp) (s7 :tag key)))",
+                    "(enum Key (value A) (projections (cpp) (s7 :tag key)))",
                     "(record Config :generate-s7-reader true :s7-tag legacy (projections (cpp)))",
                     "(record Config (constructor) (projections (cpp)))",
                     "(record Config (member x int (s7 :exclude true)) (projections (cpp)))",
@@ -342,14 +342,14 @@ TEST(RecordLowering, ForwardDeclarationsMatchGeneratedRecordKindsAndExcludeAlias
         (struct LayoutOnly :layout-only true (member values array float))
         (record Record
     (projections (cpp)))
-        (enum Tag std::uint8_t (value Value)
+        (enum Tag (value Value)
     (projections (cpp)))
         (record Packed :layout packed :bits 8 (member value std::uint8_t :bits 8)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
         (facade Facade External target (method reset void))
         (struct Values (member xs array float) (member ys array float))
         (integer-scalar Alias :signed false :minimum 0 :maximum 255 :bit-width 8
-    (projections (cpp :storage std::uint8_t)))))";
+    (projections (cpp)))))";
     auto manifest{parse_test_manifest(ctx, source)};
     auto const files{render_test_manifest(ctx, manifest)};
     auto const& output{files.front().content};

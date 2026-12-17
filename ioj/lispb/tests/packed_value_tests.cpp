@@ -34,20 +34,20 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24)
         (integer-scalar Kind :bit-width 8)
-        (record EntityId :layout packed
+        (record EntityId :layout packed :bits 33
           (member index @Index) (member kind @Kind)
-          (projections (cpp :storage std::uint64_t)))
+          (projections (cpp)))
         (record Owner :layout packed :bits 64
           (member prefix @Kind) (member target @EntityId)
           (projections (cpp))))
     )"))};
     auto const& child{graph.bit_layout(*find_test_type(graph, "values", "EntityId"))};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Owner"))};
-    EXPECT_EQ(child.encoded_bits, 32U);
+    EXPECT_EQ(child.encoded_bits, 33U);
     EXPECT_EQ(child.storage_bits, 64U);
     EXPECT_EQ(layout.encoded_bits, 64U);
     EXPECT_EQ(placement(layout, "target").offset, 8U);
-    EXPECT_EQ(placement(layout, "target").bits, 32U);
+    EXPECT_EQ(placement(layout, "target").bits, 33U);
     EXPECT_EQ(placement(layout, "target_index").offset, 8U);
     EXPECT_EQ(placement(layout, "target_kind").offset, 32U);
 }
@@ -155,7 +155,7 @@ TEST(PackedRecord, ReservedAndMostSignificantFirstUseLogicalExtent) {
         (integer-scalar Length :bit-width 16)
         (record Header :layout packed :bits 32 :bit-order msb-first :byte-order big
           (member version @Version) (reserved future :bits 12) (member length @Length)
-          (projections (cpp :storage std::uint64_t))))
+          (projections (cpp))))
     )"))};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
@@ -173,7 +173,7 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
           (case First @Index :value 1 :serialized-name "first")
           (case Second @Index :value 5 :serialized-name "second")
           (case Empty :value 7 :serialized-name "empty")
-          (projections (cpp :storage std::uint32_t)))
+          (projections (cpp)))
         (record Pair :layout packed (member left @Choice) (member right @Choice)
           (projections (cpp))))
     )")};
@@ -185,7 +185,7 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     EXPECT_EQ(graph.definition(tag).kind(), schema::TypeDefinitionKind::enumeration);
     auto const& layout{graph.bit_layout(choice)};
     EXPECT_EQ(layout.encoded_bits, 12U);
-    EXPECT_EQ(layout.storage_bits, 32U);
+    EXPECT_EQ(layout.storage_bits, 16U);
     EXPECT_EQ(placement(layout, "kind").bits, 3U);
     EXPECT_EQ(placement(layout, "first").offset, 3U);
     EXPECT_EQ(placement(layout, "second").offset, 3U);
@@ -275,10 +275,6 @@ INSTANTIATE_TEST_SUITE_P(
       (record R :layout packed (member value @Byte :bits 7) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Wide :bit-width 64)
       (record R :layout packed (member first @Wide) (member second @Wide) (projections (cpp)))))",
-        R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)
-      (record R :layout packed (member value @Byte) (projections (cpp :storage std::int32_t)))))",
-        R"((schema m :header "M.h" (integer-scalar Wide :bit-width 24)
-      (record R :layout packed (member value @Wide) (projections (cpp :storage std::uint16_t)))))",
         R"((schema m :header "M.h" (record R :layout packed (member value std::string) (projections (cpp)))))",
         R"((schema m :header "M.h" (record R :layout packed (member value @Missing) (projections (cpp)))))",
         R"((schema m :header "M.h" (integer-scalar Byte :bit-width 8)

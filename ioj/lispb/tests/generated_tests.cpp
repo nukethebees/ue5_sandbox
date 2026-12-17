@@ -211,10 +211,10 @@ TEST(GeneratedRecords, CrossModuleSignaturesSupportOutOfLineDefinitions) {
     static_assert(std::is_same_v<decltype(factory.tag()), mixed::Kind>);
 }
 
-TEST(GeneratedScalar, UsesConfiguredStorageAndTypedValues) {
+TEST(GeneratedScalar, UsesInferredStorageAndTypedValues) {
     static_assert(std::is_same_v<Health::storage_type, std::uint16_t>);
-    static_assert(std::is_same_v<RegisteredInt::storage_type, std::uint32_t>);
-    static_assert(std::is_same_v<StandardInt::storage_type, std::uint32_t>);
+    static_assert(std::is_same_v<RegisteredInt::storage_type, std::uint16_t>);
+    static_assert(std::is_same_v<StandardInt::storage_type, std::uint8_t>);
     static_assert(std::is_signed_v<RegisteredInt::value_type>);
     static_assert(std::is_trivially_copyable_v<Health>);
     static_assert(!std::is_convertible_v<int, Health>);
@@ -508,11 +508,11 @@ TEST(GeneratedPackedValue, GeneratesConstructionValidationAndScalarRanges) {
     static_assert(ioj::enum_count<DomainState>() == 2);
     static_assert(PackedTinyState::is_valid_state(TinyState::Max));
     static_assert(!PackedTinyState::is_valid_state(static_cast<TinyState>(2)));
-    static_assert(sizeof(OpaqueState) == sizeof(std::uint32_t));
+    static_assert(sizeof(OpaqueState) == sizeof(std::uint8_t));
     static_assert(sizeof(PackedOpaqueState) == 1);
-    static_assert(PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(255)));
-    static_assert(!PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(256)));
-    static_assert(PackedOpaqueState::from_raw(255).is_valid());
+    static_assert(PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(127)));
+    static_assert(!PackedOpaqueState::is_valid_state(static_cast<OpaqueState>(128)));
+    static_assert(PackedOpaqueState::from_raw(127).is_valid());
     for (unsigned code{}; code <= 255; ++code) {
         EXPECT_EQ(CheckedValue::from_raw(code << 24).is_valid(), code <= 1);
         EXPECT_EQ(FighterState::from_raw(code << 24).is_valid(),
@@ -682,7 +682,7 @@ TEST(GeneratedIntegerScalar, FormatsDecodedNumbersWithStandardNumericSpecificati
     EXPECT_EQ(std::format("{:08b}", DamageReason::from_raw(255)), "11111111");
     EXPECT_EQ(std::format(L"{:04X}", DamageReason::from_raw(255)), L"00FF");
     EXPECT_EQ(std::format(L"{:+06d}", negative), L"-00042");
-    EXPECT_EQ(std::format("{}", RegisteredInt::from_raw(0xabcdefd6)), "-42");
+    EXPECT_EQ(std::format("{}", RegisteredInt::from_raw(0xefd6)), "-42");
     EXPECT_EQ(std::format("{}", Health::from_raw(1001)), "1001");
 }
 
@@ -690,17 +690,17 @@ TEST(GeneratedIntegerScalar, HashesCanonicalRawValuesConsistentlyWithEquality) {
     static_assert(ioj::PackedInteger<RegisteredInt>);
     static_assert(std::same_as<RegisteredInt::packed_integer_tag, ioj::packed::ScalarTag>);
     constexpr RegisteredInt canonical{-42};
-    constexpr auto normalized{RegisteredInt::from_raw(0xabcdefd6)};
+    constexpr auto normalized{RegisteredInt::from_raw(0xefd6)};
     static_assert(canonical == normalized);
     static_assert(canonical.raw_value() == normalized.raw_value());
-    static_assert(normalized.raw_value() == 0xd6);
+    static_assert(normalized.raw_value() == 0x1d6);
     static_assert(noexcept(std::hash<RegisteredInt>{}(canonical)));
     EXPECT_EQ(std::hash<RegisteredInt>{}(canonical),
               std::hash<RegisteredInt::storage_type>{}(canonical.raw_value()));
     EXPECT_EQ(std::hash<RegisteredInt>{}(canonical), std::hash<RegisteredInt>{}(normalized));
     std::unordered_set<RegisteredInt> values{canonical, normalized, RegisteredInt{-41}};
     EXPECT_EQ(values.size(), 2U);
-    EXPECT_TRUE(values.contains(RegisteredInt::from_raw(0x123456d6)));
+    EXPECT_TRUE(values.contains(RegisteredInt::from_raw(0x55d6)));
     EXPECT_EQ(std::hash<DamageReason>{}(DamageReason::from_raw(255)),
               std::hash<DamageReason::storage_type>{}(255));
     constexpr unified::EntityIndex index{42};
@@ -750,12 +750,12 @@ TEST(UnifiedPacked, ExposesCompileTimeEncodingStorageDomainsAndDefaults) {
     static_assert(RegisteredInt::value_layout.range.max == 100);
     static_assert(Health::value_layout.range.min == 0);
     static_assert(Health::value_layout.range.max == 1000);
-    static_assert(unified::WideEntityId::storage.encoded_bits == 32);
+    static_assert(unified::WideEntityId::storage.encoded_bits == 33);
     static_assert(unified::WideEntityId::storage.storage_bits == 64);
     static_assert(unified::NestedId::storage.encoded_bits == 64);
     static_assert(unified::NestedId::target_layout.offset == 8);
-    static_assert(unified::NestedId::target_layout.bits == 32);
-    static_assert(unified::NestedId::target_layout.mask == 0xffffffff00ULL);
+    static_assert(unified::NestedId::target_layout.bits == 33);
+    static_assert(unified::NestedId::target_layout.mask == 0x1ffffffff00ULL);
     static_assert(unified::NestedId::target_index_layout.range.min == 0);
     static_assert(unified::NestedId::target_index_layout.range.max == 0xffffff);
     static_assert(unified::NestedId::target_index_layout.offset == 8);
@@ -819,7 +819,7 @@ TEST(UnifiedPacked, ScalarWidthsDomainsAndSignedValuesAreIndependentOfStorage) {
         value.set_value(-1);
         return value;
     }()};
-    static_assert(signed_changed.value() == -1 && signed_changed.raw_value() == 0xff);
+    static_assert(signed_changed.value() == -1 && signed_changed.raw_value() == 0x1ff);
     constexpr SignedOffset negative{-123};
     static_assert(negative.value() == -123);
     static_assert(SignedOffset{-123} < SignedOffset{1});
@@ -846,10 +846,10 @@ TEST(UnifiedPacked, NestedAccessorsUseLogicalWidthAndPreserveOutsideBits) {
     value.set_target_index(0xabcdef);
     EXPECT_EQ(value.raw_value(), 0xffffff9aabcdef12ULL);
     value.set_target(WideEntityId{0x123456, 0x78});
-    EXPECT_EQ(value.raw_value(), 0xffffff7812345612ULL);
+    EXPECT_EQ(value.raw_value(), 0xfffffe7812345612ULL);
 
     static_assert(sizeof(unified::PaddedInvalid) == 2);
-    static_assert(sizeof(unified::EmbeddedPaddedInvalid) == 1);
+    static_assert(sizeof(unified::EmbeddedPaddedInvalid) == 2);
     static_assert(!unified::PaddedInvalid{}.is_valid());
     constexpr auto embedded{unified::EmbeddedPaddedInvalid{unified::PaddedInvalid{255}}};
     static_assert(embedded.raw_value() == 255);

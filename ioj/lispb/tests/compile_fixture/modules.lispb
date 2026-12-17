@@ -3,7 +3,7 @@
   :namespace codegen_compile_fixture::groups
   :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
   :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
-  (enum Action std::uint8_t
+  (enum Action
     :bit-width 3
     :enum-array true
     :native-api true
@@ -16,12 +16,8 @@
     (value Move :groups (actionable) :serialized-name "move")
     (value Kills :groups (actionable) :serialized-name "kills")
     (projections (cpp)))
-  (record ActionHandle
-    :layout packed
-    :bits 8
-    (member kind @Action)
-    (projections (cpp :storage std::uint8_t)))
-  (enum Priority std::uint8_t
+  (record ActionHandle :layout packed :bits 8 (member kind @Action) (projections (cpp)))
+  (enum Priority
     :enum-array true
     :native-api true
     :helpers (traits)
@@ -33,7 +29,7 @@
     (value Five :groups (c))
     (value Six :groups (a))
     (projections (cpp)))
-  (enum Automatic std::uint8_t
+  (enum Automatic
     :enum-array true
     :native-api true
     :helpers (traits)
@@ -45,7 +41,7 @@
     (value Two :groups (a c))
     (value Three :groups (a b c))
     (projections (cpp)))
-  (enum Manual std::uint8_t
+  (enum Manual
     :enum-array true
     :native-api true
     :helpers (traits cycle-next)
@@ -57,7 +53,7 @@
     (value Five :groups (c))
     (value Six :groups (a))
     (projections (cpp)))
-  (enum Sparse std::int8_t
+  (enum Sparse
     :ordering manual
     (value Positive :value 5 :groups (selected))
     (value Negative :value -3 :groups (selected))
@@ -65,7 +61,7 @@
     (value Other :value 7)
     (value Alias :value 5 :groups (selected))
     (projections (cpp)))
-  (enum SignedRange std::int8_t
+  (enum SignedRange
     :contiguous-groups (selected singleton)
     (value Zero :value 0 :groups (selected))
     (value Negative :value -2 :groups (selected))
@@ -73,7 +69,7 @@
     (value Alias :value -2 :groups (selected))
     (value Only :value 8 :groups (singleton))
     (projections (cpp)))
-  (enum Fragmented std::uint8_t
+  (enum Fragmented
     (value A :groups (selected))
     (value B)
     (value C :groups (selected))
@@ -85,10 +81,7 @@
     (value I :groups (selected))
     (value J)
     (projections (cpp)))
-  (enum Symbolic std::uint8_t
-    (value One :value 2 :groups (selected))
-    (value Two :value 4)
-    (projections (cpp))))
+  (enum Symbolic (value One :value 2 :groups (selected)) (value Two :value 4) (projections (cpp))))
 
 (schema readers_fixture
   :header "ReadableRecords.h"
@@ -119,8 +112,8 @@
     (reserved gap :bits 2)
     (member kill bool :bits 1 :enum-accessor (@grouped_enum_fixture/Action Kill))
     (member pair bool :count 2 :enum-accessor (@grouped_enum_fixture/Sparse Positive))
-    (projections (cpp :storage std::uint8_t)))
-  (enum ReaderEnum std::uint8_t
+    (projections (cpp)))
+  (enum ReaderEnum
     :native-api true
     :helpers (traits to-serialized-string)
     (value Mixed :serialized-name "MixedCase")
@@ -284,27 +277,27 @@
   :namespace codegen_compile_fixture
   :prelude #cpp{// NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.}cpp#
   :epilogue #cpp{// NOLINTEND(readability-enum-initial-value)}cpp#
-  (enum EPlainFixture @standard_uint8
+  (enum EPlainFixture
     :enum-array true
     :native-api true
     :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
     (value First :serialized-name first)
     (value ReadableName :display-name "Readable Name" :serialized-name readable_name)
     (projections (cpp)))
-  (enum ENameOnlyFixture std::int32_t
+  (enum ENameOnlyFixture
     :native-api true
     :helpers (to-string try-parse-serialized)
     (value First :serialized-name first)
     (value Second :serialized-name second)
     (projections (cpp)))
-  (enum EReorderedFixture std::uint8_t
+  (enum EReorderedFixture
     :native-api true
     :helpers (to-string to-serialized-string try-parse-serialized)
     (value Later :value 2 :serialized-name later)
     (value First :value 0 :serialized-name first)
     (value Second :serialized-name second)
     (projections (cpp)))
-  (enum EMissingNames std::int32_t
+  (enum EMissingNames
     :native-api true
     :count Count
     :helpers (to-string to-display-string to-serialized-string traits)
@@ -317,49 +310,37 @@
 (schema packed_enum_fixture
   :header "PackedEnums.h"
   :namespace codegen_compile_fixture
-  (enum PackedState @standard_uint8
+  (enum PackedState
     :bit-width 8
     (value Zero :value 0x00)
     (value AB :value 0xAB)
     (value Max :value 0xFF)
     (projections (cpp)))
-  (enum OpaqueState std::uint32_t
-    :bit-width 8
-    (value Zero :value 0)
-    (value Max :value 255)
-    (projections (cpp)))
-  (enum TinyState @standard_uint8
+  (enum OpaqueState :bit-width 7 (value Zero :value 0) (value Max :value 127) (projections (cpp)))
+  (enum TinyState
     :bit-width 2
     (value Zero :value 0)
     (value One :value 1)
     (value Max :value 3)
     (projections (cpp)))
-  (enum DomainState @standard_uint8
-    :bit-width 8
-    :enum-array true
-    (value Zero)
-    (value One)
-    (projections (cpp))))
+  (enum DomainState :bit-width 8 :enum-array true (value Zero) (value One) (projections (cpp))))
 
 (schema scalar_fixture
   :header "ScalarValues.h"
   :namespace codegen_compile_fixture
   (integer-scalar RegisteredInt
     :signed true
+    :bit-width 9
     :minimum -100
     :maximum 100
-    (projections (cpp :storage std::uint32_t)))
-  (integer-scalar StandardInt
-    :signed true
-    :minimum -100
-    :maximum 100
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
+  (integer-scalar StandardInt :signed true :minimum -100 :maximum 100 (projections (cpp)))
   (integer-scalar DamageCode
     :signed false
     :minimum 0
     :maximum 10
     (code laser :value 1)
-    (projections (cpp :storage @standard_uint8)))
+    (projections (cpp)))
   (integer-scalar DamageReason
     :signed false
     :minimum 0
@@ -368,13 +349,13 @@
     (code unknown :value 0)
     (code laser :value 1)
     (code invalid :value 255 :sentinel true)
-    (projections (cpp :storage @standard_uint8)))
+    (projections (cpp)))
   (integer-scalar Health
     :signed false
     :minimum 0
     :maximum 1000
     :bit-width auto
-    (projections (cpp :storage @standard_uint16))))
+    (projections (cpp))))
 
 (schema packed_value_fixture
   :header "PackedValues.h"
@@ -387,7 +368,7 @@
     (member low @Defaults_lowEncoding :default 5)
     (reserved gap :bits 2)
     (member delta @Defaults_deltaEncoding :default -3)
-    (projections (cpp :storage std::uint16_t)))
+    (projections (cpp)))
   (integer-scalar DefaultsMsb_lowEncoding :signed false :bit-width 3)
   (integer-scalar DefaultsMsb_deltaEncoding :signed true :bit-width 5)
   (record DefaultsMsb
@@ -397,7 +378,7 @@
     (member low @DefaultsMsb_lowEncoding :default 5)
     (reserved gap :bits 2)
     (member delta @DefaultsMsb_deltaEncoding :default -3)
-    (projections (cpp :storage std::uint16_t)))
+    (projections (cpp)))
   (integer-scalar PartialDefaults_firstEncoding :signed false :bit-width 2)
   (integer-scalar PartialDefaults_gapEncoding :signed false :bit-width 2)
   (integer-scalar PartialDefaults_lastEncoding :signed false :bit-width 2)
@@ -407,21 +388,21 @@
     (member first @PartialDefaults_firstEncoding :default 1)
     (member gap @PartialDefaults_gapEncoding)
     (member last @PartialDefaults_lastEncoding :default 3)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (integer-scalar PackedSingle_valueEncoding :signed false :bit-width 4)
   (record PackedSingle
     :layout packed
     :bits 8
     (reserved low :bits 4)
     (member value @PackedSingle_valueEncoding)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (integer-scalar FighterState_entity_indexEncoding :signed false :bit-width 24)
   (record FighterState
     :layout packed
     :bits 32
     (member entity_index @FighterState_entity_indexEncoding)
     (member state @packed_state :bits 8)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar PackedByte_lowEncoding :signed false :bit-width 3)
   (integer-scalar PackedByte_highEncoding :signed false :bit-width 4)
   (record PackedByte
@@ -430,7 +411,7 @@
     (member low @PackedByte_lowEncoding)
     (member flag bool :bits 1)
     (member high @PackedByte_highEncoding)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (integer-scalar NetworkHeader_versionEncoding :signed false :bit-width 4)
   (record NetworkHeader
     :layout packed
@@ -441,20 +422,20 @@
     (member kind std::uint8_t :bits 8)
     (reserved future :bits 4)
     (member length std::uint16_t :bits 16)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar PackedWide_valueEncoding :signed false :minimum 0 :maximum 18446744073709551615)
   (record PackedWide
     :layout packed
     :bits 64
     (member value @PackedWide_valueEncoding)
-    (projections (cpp :storage std::uint64_t)))
+    (projections (cpp)))
   (integer-scalar SignedDelta_deltaEncoding :signed true :bit-width 17)
   (record SignedDelta
     :layout packed
     :bits 32
     (member delta @SignedDelta_deltaEncoding)
     (reserved future :bits 15)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar SignedWide_deltaEncoding
     :signed true
     :minimum -9223372036854775808
@@ -463,7 +444,7 @@
     :layout packed
     :bits 64
     (member delta @SignedWide_deltaEncoding)
-    (projections (cpp :storage std::uint64_t)))
+    (projections (cpp)))
   (integer-scalar SignedTemperature_temperatureEncoding
     :signed true
     :minimum -100
@@ -477,19 +458,19 @@
 
     )
     (reserved future :bits 24)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
   (integer-scalar PackedTinyState_payloadEncoding :signed false :bit-width 6)
   (record PackedTinyState
     :layout packed
     :bits 8
     (member state @tiny_state :bits 2)
     (member payload @PackedTinyState_payloadEncoding)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (record PackedOpaqueState
     :layout packed
     :bits 8
-    (member state @opaque_state :bits 8)
-    (projections (cpp :storage std::uint8_t)))
+    (member state @opaque_state :bits 7)
+    (projections (cpp)))
   (integer-scalar CheckedValue_serialEncoding :signed false :bit-width 24)
   (record CheckedValue
     :layout packed
@@ -497,7 +478,7 @@
     :invalid-value 0x7fffffff
     (member serial @CheckedValue_serialEncoding)
     (member state @domain_state :bits 8)
-    (projections (cpp :storage std::uint32_t))))
+    (projections (cpp))))
 
 (schema inline_facade_fixture
   :header "InlineFacade.h"
@@ -581,7 +562,7 @@
     :minimum 0
     :maximum 255
     :bit-width 8
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (record CrossModuleReader
     (function make codegen_compile_fixture::ApiPair)
     (function accept void
@@ -631,7 +612,7 @@
       (parameter value codegen_compile_fixture::mixed::Position)
       :body ("(void)mixed;" "return value;"))
     (projections (cpp)))
-  (enum Kind @standard_uint8 (value Data) (projections (cpp))))
+  (enum Kind (value Data) (projections (cpp))))
 
 (schema signature_first
   :header "SignatureFirst.h"
@@ -708,9 +689,10 @@
     (projections (cpp)))
   (record WideEntityId
     :layout packed
+    :bits 33
     (member index @EntityIndex)
     (member entity_type @EntityKind)
-    (projections (cpp :storage std::uint64_t)))
+    (projections (cpp)))
   (record NestedId
     :layout packed
     :bits 64
@@ -719,9 +701,10 @@
     (projections (cpp)))
   (record PaddedInvalid
     :layout packed
-    :invalid-value 256
+    :bits 9
+    :invalid-value 512
     (member data @EntityKind)
-    (projections (cpp :storage std::uint16_t)))
+    (projections (cpp)))
   (record EmbeddedPaddedInvalid :layout packed (member nested @PaddedInvalid) (projections (cpp)))
 
   (integer-scalar BoundedKind :bit-width 8 :minimum 0 :maximum 10)

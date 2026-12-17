@@ -2,7 +2,6 @@
 #include "text_expectations.h"
 
 #include <lispb/compiler.h>
-#include <lispb/cpp/cpp_types.h>
 #include <lispb/generated_file.h>
 #include <lispb/schema/declarations/manifest.h>
 
@@ -42,18 +41,14 @@ TEST(Lowering, PackedEnumOffsetsUseTheSmallestStorageIncludingTheSentinel) {
 
 TEST(Lowering, EmitsStandaloneNativeEnumApi) {
     Compiler ctx;
-    auto& types{ctx.cpp_types()};
-    auto const native_uint8{
-        types.add("std::uint8_t", {types.dependency("std::uint8_t", "cstdint")})};
     auto const manifest{parse_test_manifest(ctx,
                                             R"(
       (schema native_enum :header NativeEnum.h :namespace ioj::fixture
-        (enum NativeState @native_uint8 :native-api true
+        (enum NativeState :native-api true
           :helpers (to-string to-display-string to-serialized-string try-parse-serialized traits)
           (value Idle :value 0 :display-name "Idle" :serialized-name "idle")
           (value Active :value 1 :display-name "Active" :serialized-name "active")
-          (projections (cpp)))))",
-                                            {{"native_uint8", native_uint8}})};
+          (projections (cpp)))))")};
     auto const files{render_test_manifest(ctx, manifest)};
 
     ASSERT_EQ(files.size(), 1);
@@ -113,7 +108,7 @@ TEST(Lowering, GeneratesEnumFormatterWhenEnabled) {
         auto const manifest{parse_test_manifest(ctx,
                                                 std::format(R"(
           (schema states :header States.h :namespace example
-            (enum State std::uint8_t :native-api true :helpers (to-string {})
+            (enum State :native-api true :helpers (to-string {})
               (value Ready)
     (projections (cpp)))))",
                                                             enabled ? "formatter" : ""))};
@@ -128,7 +123,7 @@ TEST(Lowering, EnumFormatterRequiresNameConversion) {
     Compiler ctx;
     auto const manifest{parse_test_manifest(ctx, R"(
       (schema states :header States.h
-        (enum State std::uint8_t :native-api true :helpers (formatter)
+        (enum State :native-api true :helpers (formatter)
           (value Ready)
     (projections (cpp)))))")};
     try {
@@ -185,30 +180,36 @@ TEST(Lowering, EmitsOwningIntegerScalarWithInferredStorage) {
     )"))};
     ASSERT_EQ(files.size(), 1U);
     auto const& output{files.front().content};
-    EXPECT_TRUE(output.contains("std::uint32_t, 24"));
+    EXPECT_TRUE(output.contains("PackedValueBase<Index, ioj::PackedStorage<std::uint32_t, 24>"));
     EXPECT_TRUE(output.contains("using value_type = std::uint32_t;"));
     EXPECT_TRUE(output.contains("set_value("));
-    EXPECT_FALSE(output.contains("struct Logical"));
+    expect_contains_none(output,
+                         {"struct Logical",
+                          "using storage_type",
+                          "raw_value() const",
+                          "from_raw(storage_type",
+                          "using Value ="});
 }
 
 TEST(Lowering, EmitsPlainEnumsInTheirNamespace) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema states :header States.h :source States.cpp :namespace project::states
-        (enum EState int (value Ready) (projections (cpp)))))"))};
+        (enum EState (value Ready) (projections (cpp)))))"))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
 
-    expect_contains_all(
-        header,
-        {"namespace project::states", "enum class EState", "using EStateUnderlying = int;"});
+    expect_contains_all(header,
+                        {"namespace project::states",
+                         "enum class EState",
+                         "using EStateUnderlying = std::uint8_t;"});
 }
 
 TEST(Lowering, EmitsCountsForEnumArrays) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema modes :header Modes.h :source Modes.cpp
-        (enum EMode uint8 :enum-array true (value First) (value Second) (projections (cpp)))))"))};
+        (enum EMode :enum-array true (value First) (value Second) (projections (cpp)))))"))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files.front().content};
 
@@ -223,7 +224,7 @@ TEST(Lowering, EnumCountsUseIojNamespaceForQualifiedHeaderOnlyEnums) {
     Compiler ctx;
     auto const files{render_test_manifest(ctx, parse_test_manifest(ctx, R"(
       (schema states :header States.h :namespace project::states
-        (enum EState int :enum-array true (value Ready) (projections (cpp)))))"))};
+        (enum EState :enum-array true (value Ready) (projections (cpp)))))"))};
 
     ASSERT_EQ(files.size(), 1);
     expect_contains_all(

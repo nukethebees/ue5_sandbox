@@ -121,7 +121,7 @@ class ModuleTests(unittest.TestCase):
                   (integer-scalar Index :signed false :bit-width {width} (projections (cpp)))
                   (record Flags :layout packed
                     (member index @Index :bits {width})
-                    (projections (cpp :storage std::uint8_t))))
+                    (projections (cpp))))
             """)
             self.invoke("--compile", "values")
             return (self.root / "Values.h").read_bytes()

@@ -5,6 +5,7 @@
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/modules.h>
+#include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -103,7 +104,7 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
         Compiler ctx;
         auto const source{std::format(
             "(schema test :header \"Test.h\" :source \"Test.cpp\" "
-            "(enum State int :native-api true :helpers (to-string) {} (projections (cpp))))",
+            "(enum State :native-api true :helpers (to-string) {} (projections (cpp))))",
             values)};
         render_test_manifest(ctx, parse_test_manifest(ctx, source));
     };
@@ -145,7 +146,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
             if (receiver == 0) {
                 normal_modules.declarations[module] = declarations.range<lispb::DeclarationHandle>(
                     {append_test_row(records, [&](auto const new_records) {
-                        records.cpp_projection[new_records] = CppProjection{};
+                        records.cpp_projection[new_records] = true;
                         records.name[new_records] = strings.intern("Record");
                         records.functions[new_records] =
                             declarations.range<lispb::FunctionSchemaId>({function});
@@ -281,7 +282,7 @@ auto plain_soa(Compiler& ctx, std::string name = "Data") -> lispb::DeclarationHa
 auto valid_enum_module(Compiler& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
       (schema enums :header "Enums.h" :source "Enums.cpp"
-        (enum EMode uint8
+        (enum EMode
           (value Value) (projections (cpp))))
     )")
         .modules.front();
@@ -290,7 +291,7 @@ auto valid_enum_module(Compiler& ctx) -> ModuleHandle {
 auto valid_native_enum_module(Compiler& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
       (schema native_enums :header "NativeEnums.h" :namespace project
-        (enum NativeMode std::uint8_t :native-api true
+        (enum NativeMode :native-api true
           (value Idle :value 0 :serialized-name "idle") (projections (cpp))))
     )")
         .modules.front();
@@ -304,23 +305,6 @@ auto valid_integer_scalar_module(Compiler& ctx) -> lispb::ModuleHandle {
     (code Invalid :value 15 :sentinel true)))
 )")
         .modules.front();
-}
-
-TEST(Validation, IntegerProjectionRequiresUnsignedSufficientStorage) {
-    for (auto const storage : {"std::uint8_t", "std::int32_t", "float"}) {
-        Compiler ctx;
-        auto const source{
-            std::format("(schema values :header \"Values.h\" (integer-scalar Index :bit-width 24 "
-                        "(projections (cpp :storage {}))))",
-                        storage)};
-        EXPECT_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, source)),
-                     std::invalid_argument);
-    }
-    Compiler ctx;
-    EXPECT_NO_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, R"(
-      (schema values :header "Values.h"
-        (integer-scalar Index :bit-width 24 (projections (cpp :storage std::uint64_t))))
-    )")));
 }
 
 TEST(Validation, RejectsInvalidEnumDefinitions) {
@@ -357,12 +341,6 @@ TEST(Validation, RejectsInvalidEnumDefinitions) {
         strings.intern("bad-name");
 
     expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enums.underlying_type[first_item(declarations, normal_modules.declarations[module])] =
-        make_test_type_ref(ctx, "@missing");
-
-    expect_invalid_module(ctx, module);
 }
 
 struct EnumValueCase {
@@ -375,7 +353,7 @@ struct EnumDomainCase {
     std::optional<std::uint8_t> bit_width;
     schema::EnumSignedness signedness;
     std::vector<EnumValueCase> values;
-    bool valid;
+    std::string_view expected_type;
 };
 
 using EnumDomainValidation = testing::TestWithParam<EnumDomainCase>;
@@ -406,44 +384,67 @@ TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
         }
     }
 
-    if (test_case.valid) {
-        EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
-    } else {
+    if (test_case.expected_type.empty()) {
         expect_invalid_module(ctx, module);
+        return;
     }
+
+    auto const files{render_test_manifest(ctx, manifest_with(ctx, module))};
+    ASSERT_FALSE(files.empty());
+    EXPECT_TRUE(files.front().content.contains(
+        std::format("using EModeUnderlying = {};", test_case.expected_type)));
 }
 
 INSTANTIATE_TEST_SUITE_P(
     Validation,
     EnumDomainValidation,
-    testing::Values(EnumDomainCase{"ZeroWidth", 0, schema::EnumSignedness::unspecified, {}, false},
-                    EnumDomainCase{
-                        "WidthAbove64", 65, schema::EnumSignedness::unspecified, {}, false},
+    testing::Values(EnumDomainCase{"ZeroWidth", 0, schema::EnumSignedness::unspecified, {}, {}},
+                    EnumDomainCase{"WidthAbove64", 65, schema::EnumSignedness::unspecified, {}, {}},
                     EnumDomainCase{"InsufficientUnsignedWidth",
                                    2,
                                    schema::EnumSignedness::unspecified,
                                    {{"Zero", 0}, {"Seven", 7}},
-                                   false},
+                                   {}},
                     EnumDomainCase{"SufficientUnsignedWidth",
                                    3,
                                    schema::EnumSignedness::unspecified,
                                    {{"Zero", 0}, {"Seven", 7}},
-                                   true},
+                                   "std::uint8_t"},
                     EnumDomainCase{"NegativeUnsignedValue",
                                    std::nullopt,
                                    schema::EnumSignedness::unsigned_,
                                    {{"Negative", -1}, {"Positive", 1}},
-                                   false},
+                                   {}},
                     EnumDomainCase{"InsufficientSignedWidth",
                                    3,
                                    schema::EnumSignedness::signed_,
                                    {{"Zero", 0}, {"Seven", 7}},
-                                   false},
+                                   {}},
                     EnumDomainCase{"SufficientSignedWidth",
                                    4,
                                    schema::EnumSignedness::signed_,
                                    {{"Zero", 0}, {"Seven", 7}},
-                                   true}),
+                                   "std::int8_t"},
+                    EnumDomainCase{"ByteLimit",
+                                   std::nullopt,
+                                   schema::EnumSignedness::unspecified,
+                                   {{"Maximum", 255}},
+                                   "std::uint8_t"},
+                    EnumDomainCase{"AboveByteLimit",
+                                   std::nullopt,
+                                   schema::EnumSignedness::unspecified,
+                                   {{"Maximum", 256}},
+                                   "std::uint16_t"},
+                    EnumDomainCase{"SignedByteLimits",
+                                   std::nullopt,
+                                   schema::EnumSignedness::unspecified,
+                                   {{"Minimum", -128}, {"Maximum", 127}},
+                                   "std::int8_t"},
+                    EnumDomainCase{"AboveSignedByteLimit",
+                                   std::nullopt,
+                                   schema::EnumSignedness::unspecified,
+                                   {{"Minimum", -128}, {"Maximum", 128}},
+                                   "std::int16_t"}),
     [](testing::TestParamInfo<EnumDomainCase> const& info) { return info.param.name; });
 
 TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
@@ -692,7 +693,7 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
     for (auto const value : {"(value Other)", "(value Other :serialized-name \"idle\")"}) {
         Compiler ctx;
         auto const source{std::format(R"((schema test :header "Test.h"
-            (enum Mode uint8 :native-api true :helpers (try-parse-serialized)
+            (enum Mode :native-api true :helpers (try-parse-serialized)
               (value Idle :serialized-name "idle") {} (projections (cpp)))))",
                                       value)};
         EXPECT_THROW(render_test_manifest(ctx, parse_test_manifest(ctx, source)),
@@ -704,7 +705,7 @@ TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
     for (auto const index : {"int", "@Key"}) {
         Compiler ctx;
         auto const source{std::format(R"((schema test :header "Test.h"
-            (enum Key std::uint8_t (value Idle) (projections (cpp)))
+            (enum Key (value Idle) (projections (cpp)))
             (enum-array Values :index {} :value int (projections (cpp)))))",
                                       index)};
         auto const manifest{parse_test_manifest(ctx, source)};
@@ -850,44 +851,6 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
     expect_invalid_module(ctx, module);
 }
 
-TEST(Validation, SupportsSignedEnumValuesWhenTheyFitTheUnderlyingType) {
-    Compiler ctx;
-    auto& declarations{ctx.declarations()};
-    auto& normal_modules{declarations.normal_modules};
-    auto& enums{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings()};
-    auto module{valid_native_enum_module(ctx)};
-    enums.underlying_type[first_item(declarations, normal_modules.declarations[module])] =
-        make_test_type_ref(ctx, "@native_int8");
-
-    enums.values[first_item(declarations, normal_modules.declarations[module])] =
-        declarations.range<lispb::EnumeratorId>(
-            {append_test_row(enumerators,
-                             [&](auto const new_enumerators) {
-                                 enumerators.name[new_enumerators] = strings.intern("Minimum");
-                                 enumerators.initializer[new_enumerators] = -128;
-                             }),
-             append_test_row(enumerators, [&](auto const new_enumerators) {
-                 enumerators.name[new_enumerators] = strings.intern("Maximum");
-                 enumerators.initializer[new_enumerators] = 127;
-             })});
-
-    enums.count[first_item(declarations, normal_modules.declarations[module])].reset();
-
-    auto const types{std::vector<TestTypeRegistration>{
-        {"native_int8",
-         ctx.cpp_types().add("std::int8_t",
-                             {ctx.cpp_types().dependency("std::int8_t", "cstdint")})},
-    }};
-
-    EXPECT_NO_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))));
-    auto const enumeration{first_item(declarations, normal_modules.declarations[module])};
-    enumerators.initializer[declarations.items(enums.values[enumeration]).back()] = 128;
-    EXPECT_THROW(static_cast<void>(lower_test_manifest(ctx, manifest_with(ctx, module, types))),
-                 std::invalid_argument);
-}
-
 TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     Compiler ctx;
     auto& declarations{ctx.declarations()};
@@ -908,7 +871,6 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
             return declarations.range(rows);
         }();
     }
-    enums.underlying_type[first_item(declarations, normal_modules.declarations[module])].reset();
 
     enums.bit_width[first_item(declarations, normal_modules.declarations[module])] = 12;
 
@@ -1432,9 +1394,8 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
         {vector,
          append_test_row(enums,
                          [&](auto const new_enums) {
-                             enums.cpp_projection[new_enums] = CppProjection{};
+                             enums.cpp_projection[new_enums] = true;
                              enums.name[new_enums] = strings.intern("foo");
-                             enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
                              enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
                                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("One");
@@ -1449,7 +1410,7 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
          append_test_row(
              records,
              [&](auto const new_records) {
-                 records.cpp_projection[new_records] = CppProjection{};
+                 records.cpp_projection[new_records] = true;
                  records.name[new_records] = strings.intern("foo");
                  records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
                      {append_test_row(record_members, [&](auto const new_record_members) {
@@ -1474,9 +1435,8 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
         {soa,
          append_test_row(enums,
                          [&](auto const new_enums) {
-                             enums.cpp_projection[new_enums] = CppProjection{};
+                             enums.cpp_projection[new_enums] = true;
                              enums.name[new_enums] = strings.intern("data");
-                             enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
                              enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
                                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("One");
@@ -1489,16 +1449,15 @@ TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
         ctx,
         {append_test_row(enums,
                          [&](auto const new_enums) {
-                             enums.cpp_projection[new_enums] = CppProjection{};
+                             enums.cpp_projection[new_enums] = true;
                              enums.name[new_enums] = strings.intern("State");
-                             enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
                              enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
                                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("One");
                                  })});
                          }),
          append_test_row(records, [&](auto const new_records) {
-             records.cpp_projection[new_records] = CppProjection{};
+             records.cpp_projection[new_records] = true;
              records.name[new_records] = strings.intern("Snapshot");
              records.members[new_records] = declarations.range<lispb::ChildOccurrenceId>(
                  {append_test_row(record_members, [&](auto const new_record_members) {
@@ -1545,9 +1504,8 @@ TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
         ctx,
         {append_test_row(enums,
                          [&](auto const new_enums) {
-                             enums.cpp_projection[new_enums] = CppProjection{};
+                             enums.cpp_projection[new_enums] = true;
                              enums.name[new_enums] = strings.intern("NativeMode");
-                             enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
                              enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
                                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                                      enumerators.name[new_enumerators] = strings.intern("One");
@@ -1555,9 +1513,8 @@ TEST(Validation, NormalModuleCanMixIndependentEnumApis) {
                              enums.native_api[new_enums] = true;
                          }),
          append_test_row(enums, [&](auto const new_enums) {
-             enums.cpp_projection[new_enums] = CppProjection{};
+             enums.cpp_projection[new_enums] = true;
              enums.name[new_enums] = strings.intern("PlainMode");
-             enums.underlying_type[new_enums] = make_test_type_ref(ctx, "uint8");
              enums.values[new_enums] = declarations.range<lispb::EnumeratorId>(
                  {append_test_row(enumerators, [&](auto const new_enumerators) {
                      enumerators.name[new_enumerators] = strings.intern("One");

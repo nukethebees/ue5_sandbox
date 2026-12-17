@@ -305,10 +305,10 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
     (projections (cpp)))
       (record Argument
     (projections (cpp)))
-      (enum Tag std::uint8_t (value Value)
+      (enum Tag (value Value)
     (projections (cpp)))
       (integer-scalar Count :signed false :minimum 0 :maximum 255 :bit-width 8
-    (projections (cpp :storage std::uint8_t)))))");
+    (projections (cpp)))))");
     auto manifest{files_.load()};
     auto const output{files_.render(manifest).front().content};
     auto const consumer{output.find("struct Consumer {")};
@@ -514,22 +514,19 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
     (projections (cpp)))
       (struct Fleet (member healths array Health))
       (record PackedHealth :layout packed :bits 16 (member health @health :bits auto)
-    (projections (cpp :storage std::uint16_t)))
+    (projections (cpp)))
       (integer-scalar Health :signed false :minimum 0 :maximum 65534 :bit-width 16
         (code Invalid :value 65535 :sentinel true)
         (relation references Vessel)
-    (projections (cpp :storage @native_uint16))))
+    (projections (cpp))))
       (schema consumers :header "Consumers.h" :namespace fixture
         (record Other (member health @health)
     (projections (cpp)))))");
     files_.write("types.lispb", R"(
-      (type native_uint16 :spelling "std::uint16_t" :header "cstdint" :pass-by value)
       (type health :spelling "fixture::Health" :header "Vitals.h" :pass-by value))");
     auto manifest{files_.load()};
     auto const& scalar{schema_at(manifest, 0, 3)};
-    EXPECT_TRUE(files_.store()
-                    .integer_scalars.cpp_projection[files_.store().integer_scalars.index(scalar)]
-                    .has_value());
+    EXPECT_TRUE(files_.store().integer_scalars.cpp_projection[scalar]);
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
     auto const health{*find_test_type(graph, "vitals", "Health")};
     auto const& semantic{graph.definition(health)};
@@ -540,15 +537,7 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
         graph.definitions()
             .integer_scalars.maximum_value[graph.definitions().integer_scalars.index(semantic)],
         PackedIntegerValue{65534});
-    ASSERT_TRUE(lispb::schema::is_valid(
-        graph.definitions()
-            .integer_scalars
-            .cpp_representation[graph.definitions().integer_scalars.index(semantic)]));
-    EXPECT_EQ(files_.text(
-                  graph.cpp_types().spelling(graph.occurrences().cpp_type[graph.occurrences().index(
-                      graph.definitions().integer_scalars.cpp_representation
-                          [graph.definitions().integer_scalars.index(semantic)])])),
-              "std::uint16_t");
+    EXPECT_EQ(graph.bit_layout(health).storage_bits, 16U);
     ASSERT_TRUE(lispb::schema::is_valid(
         graph.definitions()
             .integer_scalars.relationship[graph.definitions().integer_scalars.index(semantic)]));
@@ -600,15 +589,11 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
         auto const ctx{*find_test_type(graph, "reasons", "Context")};
         auto const& scalars{graph.definitions().integer_scalars};
         auto const row{scalars.index(graph.definition(reason))};
-        EXPECT_FALSE(lispb::schema::is_valid(scalars.cpp_representation[row]));
         EXPECT_EQ(graph.bit_layout(reason).storage_bits, 8U);
-        EXPECT_EQ(
-            files_.store().integer_scalars.cpp_projection[schema_at(manifest, 0, 1)].has_value(),
-            projected);
+        EXPECT_EQ(files_.store().integer_scalars.cpp_projection[schema_at(manifest, 0, 1)] != 0,
+                  projected);
         EXPECT_EQ(scalars.bit_width[row], 8U);
         EXPECT_EQ(scalars.named_codes[row].size(), 2U);
-        EXPECT_FALSE(lispb::schema::is_valid(
-            scalars.cpp_representation[scalars.index(graph.definition(ctx))]));
         EXPECT_NE(std::ranges::find(graph.dependencies_of(reason), ctx),
                   graph.dependencies_of(reason).end());
         EXPECT_NE(std::ranges::find(graph.dependencies_of(ctx), reason),
@@ -622,41 +607,23 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
     }
 }
 
-TEST(SourceLoader, ScalarProjectionInfersStorageAndSupportsExplicitWidth) {
-    for (auto const* representation : {"auto", "std::uint32_t", "std::uint64_t"}) {
-        TemporaryManifest files_;
-        files_.write_root("(schema values :header \"Values.h\""
-                          " (integer-scalar Value :bit-width 24"
-                          " (projections (cpp :storage " +
-                          std::string{representation} + "))))");
-        auto const header{files_.render(files_.load()).front().content};
-        auto const expected{std::string_view{representation} == "std::uint64_t" ? "std::uint64_t"
-                                                                                : "std::uint32_t"};
-        EXPECT_TRUE(header.contains("PackedValueBase<Value, ioj::PackedStorage<" +
-                                    std::string{expected} + ", 24>"));
-        expect_contains_none(
-            header,
-            {"using storage_type", "raw_value() const", "from_raw(storage_type", "using Value ="});
-    }
-}
-
 TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentinels) {
     auto& store{files_.store()};
     files_.write_root(R"((schema orders :header "Orders.h"
       (record Order :layout packed :bits 8
         (member task @Order_taskEncoding :bits 1 :default 1)
         (member target @Order_targetEncoding :bits 1 :default 0)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
       (record Partial :layout packed :bits 8
         (member task @Partial_taskEncoding :bits 1 :default 1)
         (member target @Partial_targetEncoding :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
       (record Implicit :layout packed :bits 8
         (member task @Implicit_taskEncoding :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
       (record Invalid :layout packed :bits 8 :invalid-value 255
         (member task @Invalid_taskEncoding :bits 1)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
       (integer-scalar Order_taskEncoding :signed false :bit-width 1)
       (integer-scalar Order_targetEncoding :signed false :bit-width 1)
       (integer-scalar Partial_taskEncoding :signed false :bit-width 1)
@@ -740,12 +707,12 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
       (record Packed :layout packed :bits 32
         (member index @index :bits auto)
         (member subset @Packed_subsetEncoding :bits 24)
-    (projections (cpp :storage uint32)))
+    (projections (cpp)))
       (integer-scalar Packed_subsetEncoding :signed false :bit-width 24)))");
     files_.write("types.lispb", R"(
       (type index :spelling "NativeIndex" (integer :signed false :bit-width 8 :maximum 254
         (code invalid :value 255 :sentinel true)))
-      (type uint32 :spelling "uint32" (integer :signed false :bit-width 32)))");
+)");
     auto manifest{files_.load()};
     auto const graph{lispb::schema::resolve_type_graph(manifest)};
     auto const packed{*find_test_type(graph, "example", "Packed")};
@@ -854,7 +821,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 (schema mixed
   :header "Mixed.h"
   :namespace example
-  (enum State uint8
+  (enum State
     (value Alive)
     (value Dead)
     (projections (cpp)))
@@ -934,7 +901,7 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
     files_.write_root(R"(
 (schema mixed
   :header "Mixed.h"
-  (enum f_data uint8
+  (enum f_data
     (value One)
     (projections (cpp)))
   (struct FData
@@ -1029,7 +996,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
       (relation index_into FighterState))
     (reserved future :bits 4)
     (member state State :bits 8)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true)))
 )");
 
@@ -1039,8 +1006,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const& value{schema_at(manifest, 0)};
     auto const value_row{packed_values.index(value)};
     EXPECT_EQ(files_.text(packed_values.name[value_row]), "FighterState");
-    EXPECT_EQ(files_.text(type_refs.name[packed_values.cpp_projection[value_row]->storage]),
-              "std::uint32_t");
+    EXPECT_TRUE(packed_values.cpp_projection[value_row]);
     EXPECT_EQ(packed_values.byte_order[value_row], lispb::LanguageKeyword::big);
     EXPECT_EQ(packed_values.bit_order[value_row], lispb::LanguageKeyword::msb_first);
     EXPECT_EQ(packed_values.invalid_value[value_row], std::uint64_t{0x7fffffff});
@@ -1091,7 +1057,7 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
     :layout packed :bits 32
     (member delta @SignedDelta_deltaEncoding)
     (reserved future :bits 24)
-    (projections (cpp :storage std::uint32_t)))
+    (projections (cpp)))
       (integer-scalar SignedDelta_deltaEncoding :signed true :minimum -100 :maximum 100 (code Origin :value 0) (code Unknown :value -128 :sentinel true)))
 )");
 
@@ -1151,7 +1117,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     (code Unknown :value 0)
     (code Invalid :value 15 :sentinel true)
     (relation index_into EntityTable)
-    (projections (cpp :storage std::uint8_t)))
+    (projections (cpp)))
   (integer-scalar EntityTable
     :signed false
     :minimum 0
@@ -1175,10 +1141,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     EXPECT_EQ(integer_scalars.minimum_value[scalar_row], PackedIntegerValue{0});
     EXPECT_EQ(integer_scalars.maximum_value[scalar_row], PackedIntegerValue{10});
     EXPECT_FALSE(integer_scalars.bit_width[scalar_row].has_value());
-    ASSERT_TRUE(integer_scalars.cpp_projection[scalar_row].has_value());
-    ASSERT_NE(integer_scalars.cpp_projection[scalar_row]->storage.value, 0u);
-    EXPECT_EQ(files_.text(type_refs.name[integer_scalars.cpp_projection[scalar_row]->storage]),
-              "std::uint8_t");
+    EXPECT_TRUE(integer_scalars.cpp_projection[scalar_row]);
     ASSERT_EQ(integer_scalars.named_codes[scalar_row].size(), 2U);
     EXPECT_EQ(packed_named_codes.value[store.items(integer_scalars.named_codes[scalar_row])[1]],
               PackedIntegerValue{15});
@@ -1207,7 +1170,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     files_.write_root(R"(
 (schema states
   :header "States.h"
-  (enum State std::uint8_t
+  (enum State
     :native-api true
     :helpers (to-string traits)
     :bit-width 3
@@ -1227,35 +1190,13 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
         std::array{lispb::LanguageKeyword::to_string, lispb::LanguageKeyword::traits}));
 }
 
-TEST_F(SourceLoaderTest, ReadsEnumWithoutCppBackingType) {
-    auto& store{files_.store()};
-    auto& enums{store.enums};
-    files_.write_root(R"(
-(schema states
-  :header "States.h"
-  (enum State
-    :bit-width 3
-    :signed false
-    (value Idle :value 0)
-    (value Active :value 7)
-    (projections (cpp))))
-)");
-
-    auto manifest{files_.load()};
-    auto const& schema{schema_at(manifest, 0)};
-    auto const schema_row{enums.index(schema)};
-    EXPECT_FALSE(enums.underlying_type[schema_row].has_value());
-    EXPECT_EQ(enums.bit_width[schema_row], 3);
-    EXPECT_EQ(enums.signedness[schema_row], schema::EnumSignedness::unsigned_);
-}
-
 TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
     auto& store{files_.store()};
     auto& enums{store.enums};
     files_.write_root(R"(
 (schema states
   :header "States.h"
-  (enum Delta std::int8_t
+  (enum Delta
     :signed true
     (value Below :value -1)
     (value Above :value 1)
@@ -1275,7 +1216,7 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
     files_.write_root(R"(
 (schema states
   :header "States.h"
-  (enum State std::uint8_t
+  (enum State
     (value Ready :value 0)
     (value Invalid :value 0xff :sentinel true)
     (value Pending :value 0xfe :sentinel true)
@@ -1294,18 +1235,20 @@ INSTANTIATE_TEST_SUITE_P(
     EnumOptions,
     SourceLoaderInvalidDeclaration,
     testing::Values(
-        InvalidSourceCase{"BitWidthOutsideNativeRange",
-                          "(enum State std::uint8_t :bit-width 65 (value Idle))"},
-        InvalidSourceCase{
-            "UnknownHelper",
-            R"((enum State std::uint8_t :native-api true :helpers (unknown) (value Idle :value 0)
+        InvalidSourceCase{"EnumBackingType", "(enum State std::uint8_t (value Idle))"},
+        InvalidSourceCase{"CppStorage",
+                          "(enum State (value Idle) (projections (cpp :storage std::uint8_t)))"},
+        InvalidSourceCase{"AutoStorage",
+                          "(integer-scalar Index :bit-width 24 (projections (cpp :storage auto)))"},
+        InvalidSourceCase{"BitWidthOutsideNativeRange", "(enum State :bit-width 65 (value Idle))"},
+        InvalidSourceCase{"UnknownHelper",
+                          R"((enum State :native-api true :helpers (unknown) (value Idle :value 0)
     (projections (cpp))))"},
-        InvalidSourceCase{
-            "NonListHelpers",
-            R"((enum State std::uint8_t :native-api true :helpers traits (value Idle :value 0)
+        InvalidSourceCase{"NonListHelpers",
+                          R"((enum State :native-api true :helpers traits (value Idle :value 0)
     (projections (cpp))))"},
         InvalidSourceCase{"HelperWithoutNativeApi",
-                          R"((enum State std::uint8_t :helpers (traits) (value Idle :value 0)
+                          R"((enum State :helpers (traits) (value Idle :value 0)
     (projections (cpp))))"}),
     [](auto const& info) { return info.param.name; });
 
@@ -1316,7 +1259,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     files_.write_root(R"schema(
 (schema enums
   :header "Enums.h"
-  (enum State uint8
+  (enum State
     (value Zero :value 0)
     (value High :value 0x7f)
     (projections (cpp))))
@@ -1331,7 +1274,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     files_.write_root(R"schema(
 (schema enums
   :header "Enums.h"
-  (enum State uint8
+  (enum State
     (value Invalid :value -1)
     (projections (cpp))))
 )schema");
@@ -1342,7 +1285,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     files_.write_root(R"schema(
 (schema enums
   :header "Enums.h"
-  (enum State uint8
+  (enum State
     (value Invalid :value "static_cast<uint8>(1)")
     (projections (cpp))))
 )schema");
@@ -1356,7 +1299,7 @@ TEST_F(SourceLoaderTest, RejectsNonIntegerPackedFieldWidthWithSourceLocation) {
   (record Value
     :layout packed :bits 8
     (member value uint8 :bits 1.5)
-    (projections (cpp :storage uint8))))
+    (projections (cpp))))
 )");
 
     auto const message{

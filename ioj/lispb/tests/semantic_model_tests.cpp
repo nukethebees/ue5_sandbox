@@ -67,7 +67,7 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     Compiler ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
         (schema states :header "States.h"
-          (enum State std::uint8_t :bit-width 3 :signed false
+          (enum State :bit-width 3 :signed false
             (value Idle :value 0)
             (value Active :value 7 :sentinel true)
             (projections (cpp)))))")};
@@ -134,11 +134,8 @@ TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
             (value Active :value 7)
             (projections (cpp)))))")};
     auto const graph{resolve_type_graph(manifest)};
-    auto const& enums{graph.definitions().enums};
     auto const state{lispb::cpp::find_test_type(graph, "states", "State")};
     ASSERT_TRUE(state.has_value());
-    auto const& type{graph.definition(*state)};
-    EXPECT_FALSE(lispb::schema::is_valid(enums.underlying_type[enums.index(type)]));
     EXPECT_TRUE(graph.dependencies_of(*state).empty());
 }
 
@@ -212,7 +209,6 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
     EXPECT_EQ(scalars.minimum_value[row], lispb::PackedIntegerValue{0});
     EXPECT_EQ(scalars.maximum_value[row], lispb::PackedIntegerValue{1000});
     EXPECT_EQ(scalars.named_codes[row].size(), 1U);
-    EXPECT_FALSE(is_valid(scalars.cpp_representation[row]));
     auto const& layout{graph.bit_layout(status)};
     ASSERT_EQ(layout.placements.size(), 1U);
     EXPECT_EQ(layout.placements[0].type, health);
@@ -451,20 +447,10 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     Compiler ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
-        (enum Kind :bit-width 8 (value First) (value Second)
-          (projections (cpp :storage std::int16_t)))
+        (enum Kind :signed true :bit-width 8 (value First) (value Second)
+          (projections (cpp)))
         (record Value :layout packed (member kind @Kind) (projections (cpp)))))")};
     EXPECT_THROW(resolve_type_graph(manifest), std::invalid_argument);
-}
-
-TEST(SemanticTypeGraph, PackedEnumProjectionOverridesAuthoredUnderlyingStorage) {
-    Compiler ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
-      (schema values :header "Values.h"
-        (enum Kind std::int16_t :bit-width 8 (value First) (value Second)
-          (projections (cpp :storage std::uint16_t)))
-        (record Value :layout packed (member kind @Kind) (projections (cpp)))))")};
-    EXPECT_NO_THROW(resolve_type_graph(manifest));
 }
 
 TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {
@@ -473,7 +459,7 @@ TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {
         ctx,
         R"(
         (schema mode :header "Mode.h"
-          (enum Mode uint8 (value Value) (projections (cpp)))))",
+          (enum Mode (value Value) (projections (cpp)))))",
         {{"native_handle", ctx.cpp_types().intern("NativeHandle")}})};
     auto const graph{resolve_type_graph(manifest)};
     auto const handle{graph.find_registered(ctx.strings().find("native_handle"))};
@@ -489,9 +475,9 @@ TEST(SemanticTypeGraph, RejectsAmbiguousRegisteredDeclarationBindings) {
         lispb::cpp::parse_test_manifest(ctx,
                                         R"(
         (schema first :header "First.h" :namespace project
-          (enum Mode uint8 (value Value) (projections (cpp))))
+          (enum Mode (value Value) (projections (cpp))))
         (schema second :header "Second.h" :namespace project
-          (enum Mode uint8 (value Value) (projections (cpp)))))",
+          (enum Mode (value Value) (projections (cpp)))))",
                                         {{"mode", ctx.cpp_types().intern("project::Mode")}})};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
@@ -501,8 +487,8 @@ TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
         Compiler ctx;
         auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
             (schema types :header "Types.h"
-              (enum Mode uint8 (value Value))
-              (enum Other uint8 (value Value))))")};
+              (enum Mode (value Value))
+              (enum Other (value Value))))")};
         auto& store{manifest.declarations};
         auto const second{
             store.items(store.normal_modules.declarations[manifest.modules.front()]).back()};
@@ -515,7 +501,7 @@ TEST(SemanticTypeGraph, RejectsUnresolvedRegisteredReferences) {
     Compiler ctx;
     auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
         (schema mode :header "Mode.h"
-          (enum Mode @missing (value Value) (projections (cpp)))))")};
+          (record Mode (member value @missing) (projections (cpp)))))")};
     EXPECT_THROW(static_cast<void>(resolve_type_graph(manifest)), std::invalid_argument);
 }
 
