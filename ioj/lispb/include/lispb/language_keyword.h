@@ -2203,14 +2203,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL>
            value == LanguageKeyword::spelling;
 }
 
-inline constexpr std::array<LanguageKeyword, 1ULL>
-    language_keyword_schema_cpp_projection_properties_values{LanguageKeyword::storage};
-
-[[nodiscard]] constexpr auto
-    is_schema_cpp_projection_properties(LanguageKeyword const value) noexcept -> bool {
-    return value == LanguageKeyword::storage;
-}
-
 inline constexpr std::array<LanguageKeyword, 4ULL>
     language_keyword_schema_s7_projection_properties_values{
         LanguageKeyword::tag,
