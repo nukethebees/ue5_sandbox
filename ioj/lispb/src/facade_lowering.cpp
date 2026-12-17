@@ -80,7 +80,7 @@ class FacadeLowering : public CppIRBuilder {
                 arguments.push_back(is_pack ? pack_expansion(argument) : Syntax{argument});
             }
             auto validation_dependencies{
-                type_dependencies(ctx, facades.validation_dependencies[facade])};
+                schema_dependencies(ctx, facades.validation_dependencies[facade])};
             auto body{node_list()};
             if (!facades.validation_lines[facade].empty()) {
                 body.add(raw_lines(decls.items(facades.validation_lines[facade])));

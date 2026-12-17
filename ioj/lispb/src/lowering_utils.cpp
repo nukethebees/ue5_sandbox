@@ -46,7 +46,7 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
     return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
 }
 
-auto type_dependencies(LoweringContext const& ctx, SchemaRange<StringId> names)
+auto schema_dependencies(LoweringContext const& ctx, SchemaRange<StringId> names)
     -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;
     for (auto name : ctx.declarations.items(names)) {
@@ -120,7 +120,7 @@ class FunctionLowering : public CppIRBuilder {
                                .body = body ? std::move(*body)
                                             : Nodes{raw_lines(
                                                   decls.items(functions.body_lines[schema]),
-                                                  type_dependencies(
+                                                  schema_dependencies(
                                                       ctx, functions.dependencies[schema]))}},
             .exception_specification = {.kind = functions.is_noexcept[schema]
                                                   ? FunctionExceptionKind::noexcept_

@@ -82,7 +82,7 @@ class SoaApiLowering : public CppIRBuilder {
                 auto const& resolved{ctx.semantic.soa_body(schema, function_id)};
                 auto const body{expand_columns(ctx, resolved, receiver)};
                 auto dependencies{
-                    type_dependencies(ctx, function_schemas.dependencies[function_id])};
+                    schema_dependencies(ctx, function_schemas.dependencies[function_id])};
                 Nodes implementation{raw_parts(body, dependencies)};
                 if (!resolved.append.empty()) {
                     auto const& columns{resolved.append};

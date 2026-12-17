@@ -611,8 +611,9 @@ class PackedEmitter : public CppIRBuilder {
             auto const domain{definitions.enums.domain[definition]};
             auto const& domains{graph_.enum_domains()};
             auto const& info{domains.indices[domain]};
-            return info.known && info.largest && !domains.minimum_value[domain]->negative &&
-                   info.largest->magnitude <= integer_mask(bits);
+            return info.known && domains.largest[domain] &&
+                   !domains.minimum_value[domain]->negative &&
+                   domains.largest[domain]->magnitude <= integer_mask(bits);
         }
         return false;
     }

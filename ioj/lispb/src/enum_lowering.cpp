@@ -259,7 +259,7 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_bit_width(LoweringContext& ctx, DeclarationHandle schema) -> std::uint8_t {
         auto const& domains{ctx.semantic.enum_domains()};
-        return *domains.indices[domains.find(schema)].width;
+        return *domains.width[domains.find(schema)];
     }
     auto enum_underlying_type(LoweringContext& ctx, DeclarationHandle schema) -> CppTypeId {
         auto const& domains{ctx.semantic.enum_domains()};
@@ -333,7 +333,8 @@ class EnumLowering : public CppIRBuilder {
                        2);
 
             std::vector<Expr> predicates;
-            if (auto range{resolved.range}) {
+            auto const& ranges{domains.indices[domain].ranges};
+            if (auto range{ranges.find(group)}; range != ranges.end()) {
                 auto const range_type{template_type(
                     named_type("ioj::EnumeratorRange",
                                NameOrigin::global,
@@ -342,11 +343,12 @@ class EnumLowering : public CppIRBuilder {
                 auto const range_name{std::format("{}_{}_range",
                                                   snake_case_type_name(ctx.text(enum_name), false),
                                                   ctx.text(group))};
-                result.add(variable(range_type,
-                                    this->name(range_name),
-                                    init_list({member(range->min), member(range->max)}),
-                                    {.flags = VariableOptions::inline_constexpr}),
-                           2);
+                result.add(
+                    variable(range_type,
+                             this->name(range_name),
+                             init_list({member(range->second.min), member(range->second.max)}),
+                             {.flags = VariableOptions::inline_constexpr}),
+                    2);
             }
 
             Nodes body;

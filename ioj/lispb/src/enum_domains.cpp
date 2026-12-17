@@ -56,7 +56,7 @@ auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
 
 auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     -> std::optional<ioj::MinMax<std::uint64_t>> {
-    return indices[id].contiguous;
+    return contiguous[id];
 }
 auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration) -> DiagnosticId {
     auto const& store{*declarations_};
@@ -70,6 +70,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     values_.push_back(store.enums.values[source]);
     code_offsets_.push_back(static_cast<std::uint32_t>(codes_.size()));
     distinct_code_count.push_back(0);
+    contiguous.emplace_back();
+    largest.emplace_back();
+    width.emplace_back();
     minimum_value.emplace_back();
     maximum_value.emplace_back();
     signedness.push_back(store.enums.signedness[source]);
@@ -208,9 +211,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         auto const& [hi, last]{*non_count.rbegin()};
         info.first = first;
         info.last = last;
-        info.largest = hi;
+        largest[id] = hi;
         if (!lo.negative && hi.magnitude - lo.magnitude == non_count.size() - 1) {
-            info.contiguous = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
+            contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
         }
     }
     if (!aliases.empty() && aliases.size() == count && !aliases.begin()->first.negative &&
@@ -238,7 +241,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         if (it == info.groups.end()) {
             return diagnostics.add<DiagnosticKind::is_unknown>({}, context);
         }
-        if (it->range) {
+        if (info.ranges.contains(key)) {
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx + " contiguous groups", store.strings().view(key));
         }
@@ -259,7 +262,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
             }
             previous = n;
         }
-        it->range = ioj::MinMax<std::size_t>{first, last};
+        info.ranges.emplace(key, ioj::MinMax<std::size_t>{first, last});
     }
     if (info.known && minimum_value[row] && maximum_value[row]) {
         if (signedness[row] == EnumSignedness::unspecified) {
@@ -321,8 +324,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         return diagnostics.add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>(
             {}, name);
     }
-    info.width = store.enums.bit_width[source] ? std::optional{store.enums.bit_width[source]->get()}
-                                               : minimum_required_bits[row];
+    width[id] = store.enums.bit_width[source] ? std::optional{store.enums.bit_width[source]->get()}
+                                              : minimum_required_bits[row];
     return {};
 }
 }

@@ -31,22 +31,23 @@ struct EnumGroup {
     StringId name;
     std::vector<std::size_t> ordered;
     std::vector<std::size_t> distinct;
-    std::optional<ioj::MinMax<std::size_t>> range;
     std::uint8_t known{1};
 };
 struct EnumIndex {
     std::map<StringId, std::size_t> by_name;
     std::vector<EnumGroup> groups;
+    std::map<StringId, ioj::MinMax<std::size_t>> ranges;
     std::vector<EnumeratorId> dense;
     std::set<SignedMagnitude> live;
-    std::optional<ioj::MinMax<std::uint64_t>> contiguous;
     EnumeratorId first;
     EnumeratorId last;
-    std::optional<SignedMagnitude> largest;
-    std::optional<std::uint8_t> width;
     std::uint8_t known{1};
 };
 struct EnumDomains {
+    IndexedColumn<std::optional<ioj::MinMax<std::uint64_t>>, OneBasedIndex<EnumDomainId>>
+        contiguous;
+    IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> largest;
+    IndexedColumn<std::optional<std::uint8_t>, OneBasedIndex<EnumDomainId>> width;
     IndexedColumn<EnumIndex, OneBasedIndex<EnumDomainId>> indices;
 
     EnumDomains() = default;

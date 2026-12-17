@@ -719,7 +719,7 @@ class TypeGraphBuilder {
 
                 auto const result{enums.append()};
                 enums.domain[result] = graph_.enum_domains_.find(source);
-                enums.bit_width[result] = graph_.enum_domains_.indices[enums.domain[result]].width;
+                enums.bit_width[result] = graph_.enum_domains_.width[enums.domain[result]];
                 return ok<Result>(result);
             }
             case lispb::LanguageKeyword::integer_scalar: {
