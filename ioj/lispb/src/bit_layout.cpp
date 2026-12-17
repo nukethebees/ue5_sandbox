@@ -6,8 +6,8 @@
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -127,8 +127,7 @@ class BitLayoutResolver {
                     result = 1;
                     break;
                 case LanguageKeyword::enum_: {
-                    auto const& domains{graph_.enum_domains()};
-                    result = domains.width[type];
+                    result = graph_.enums.width[type];
                     break;
                 }
                 case LanguageKeyword::tagged_union: {
@@ -263,7 +262,7 @@ class BitLayoutResolver {
         std::size_t ordinal{};
         for (auto child : cases) {
             auto const enumerator{values[ordinal]};
-            auto const code{graph_.enum_domains().code(tag_type, ordinal++)->magnitude};
+            auto const code{graph_.enums.indices[tag_type].codes[ordinal++]->magnitude};
             BitGuard const guard{tag_path, code, tag_type, enumerator};
             auto const path{member_path(child)};
             auto case_guards{guards};
@@ -497,8 +496,7 @@ class BitLayoutResolver {
         }
 
         if (kind == LanguageKeyword::enum_) {
-            auto const domain{placement.type};
-            if (!graph_.enum_domains().indices[domain].live.contains(value)) {
+            if (!graph_.enums.indices[placement.type].live.contains(value)) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_not_a_live_enum_code>(
                     {}, placement.path);
             }

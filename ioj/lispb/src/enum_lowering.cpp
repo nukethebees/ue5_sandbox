@@ -21,8 +21,8 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -206,14 +206,13 @@ class EnumLowering : public CppIRBuilder {
 
         auto const& enums{ctx.semantic.enums};
         auto const& enumerators{ctx.semantic.enumerators};
-        auto const& domains{ctx.semantic.enum_domains()};
         auto const declared_values{enums.values[schema]};
         auto const value_count{declared_values.size()};
 
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified, NameOrigin::global)};
 
-        auto const& dense{domains.indices[schema].dense};
+        auto const& dense{enums.indices[schema].dense};
         auto const values{dense.empty() ? declared_values : std::span<EnumeratorId const>{dense}};
         std::vector<Syntax> sparse_keys;
 
@@ -260,26 +259,21 @@ class EnumLowering : public CppIRBuilder {
         return values;
     }
 
-    auto enum_bit_width(LoweringContext& ctx, TypeId schema) -> std::uint8_t {
-        auto const& domains{ctx.semantic.enum_domains()};
-        return *domains.width[schema];
-    }
-
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
-        auto const& domains{ctx.semantic.enum_domains()};
-        return std_types().integer(enum_bit_width(ctx, schema),
-                                   domains.signedness[schema] == EnumSignedness::signed_);
+        return std_types().integer(*ctx.semantic.enums.width[schema],
+                                   ctx.semantic.enums.signedness[schema] ==
+                                       EnumSignedness::signed_);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
-        return line_comment(std::format("Logical bit width: {}.", enum_bit_width(ctx, schema)));
+        return line_comment(
+            std::format("Logical bit width: {}.", *ctx.semantic.enums.width[schema]));
     }
 
     auto enum_range_declaration(LoweringContext& ctx,
                                 TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
-        auto const& domains{ctx.semantic.enum_domains()};
-        auto const& info{domains.indices[schema]};
+        auto const& info{ctx.semantic.enums.indices[schema]};
         auto const first{info.first};
         auto const last{info.last};
 
@@ -308,20 +302,20 @@ class EnumLowering : public CppIRBuilder {
                             TypeId const schema,
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
-        auto const& declarations{ctx.semantic};
-        auto const& enumerators{declarations.enumerators};
-        auto const& domains{ctx.semantic.enum_domains()};
-        auto const values{declarations.enums.values[schema]};
+        auto const& enumerators{ctx.semantic.enumerators};
+        auto const& index{ctx.semantic.enums.indices[schema]};
+        auto const values{ctx.semantic.enums.values[schema]};
 
         auto result{node_list()};
-        auto const unsigned_storage{domains.signedness[schema] == EnumSignedness::unsigned_};
+        auto const unsigned_storage{ctx.semantic.enums.signedness[schema] ==
+                                    EnumSignedness::unsigned_};
 
-        auto code = [&](std::size_t const ordinal) { return *domains.code(schema, ordinal); };
+        auto code = [&](std::size_t const ordinal) { return *index.codes[ordinal]; };
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);
         };
 
-        for (auto const& resolved : domains.indices[schema].groups) {
+        for (auto const& resolved : index.groups) {
             auto const group{resolved.name};
             auto const& members{resolved.distinct};
             std::vector<Syntax> array_values;
@@ -341,7 +335,7 @@ class EnumLowering : public CppIRBuilder {
                        2);
 
             std::vector<Expr> predicates;
-            auto const& ranges{domains.indices[schema].ranges};
+            auto const& ranges{index.ranges};
             if (auto range{ranges.find(group)}; range != ranges.end()) {
                 auto const range_type{template_type(
                     named_type("ioj::EnumeratorRange",
@@ -455,7 +449,6 @@ class EnumLowering : public CppIRBuilder {
         auto const snake_name{snake_case_type_name(name)};
         auto const helpers{enums.helpers[schema]};
 
-        auto const& domains{ctx.semantic.enum_domains()};
         auto parsers{node_list()};
         if (!std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)) {
             return {};
@@ -466,7 +459,7 @@ class EnumLowering : public CppIRBuilder {
         std::size_t ordinal{};
 
         for (auto const value : enums.values[schema]) {
-            auto const code{domains.code(schema, ordinal++)};
+            auto const code{enums.indices[schema].codes[ordinal++]};
             auto const value_name{ctx.text(enumerators.name[value])};
             auto const serialized{enumerators.serialized_name[value]};
             if (!serialized) {
@@ -488,24 +481,16 @@ class EnumLowering : public CppIRBuilder {
                     TypeId const schema,
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
-        auto const& enums{ctx.semantic.enums};
-        std::vector<StringId> values;
-
-        for (auto const value : enums.values[schema]) {
-            auto const name{ctx.semantic.enumerators.name[value]};
-            if (!enums.count[schema] || name != *enums.count[schema]) {
-                values.push_back(name);
-            }
-        }
-
+        auto const values{ctx.semantic.enums.non_count_values(schema)};
+        auto const& names{ctx.semantic.enumerators.name};
         std::vector<SwitchCaseId> cases;
         auto const count{values.size()};
         auto const step{helper == lispb::LanguageKeyword::cycle_next ? 1u : count - 1};
 
         for (std::size_t index{}; index < count; ++index) {
-            cases.push_back(switch_case(
-                scope_member(enum_type, values[index]),
-                block({return_stmt(scope_member(enum_type, values[(index + step) % count]))})));
+            cases.push_back(switch_case(scope_member(enum_type, names[values[index]]),
+                                        block({return_stmt(scope_member(
+                                            enum_type, names[values[(index + step) % count]]))})));
         }
 
         cases.push_back(switch_case(
@@ -525,20 +510,15 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
         auto const& enums{ctx.semantic.enums};
-        auto const value_count{enums.values[schema].size() - (enums.count[schema] ? 1 : 0)};
+        auto const members{enums.non_count_values(schema)};
         auto result{node_list()};
 
         if (std::ranges::contains(enums.helpers[schema], lispb::LanguageKeyword::traits)) {
             std::vector<Syntax> values;
-            values.reserve(value_count);
+            values.reserve(members.size());
 
-            for (auto const value : enums.values[schema]) {
-                auto const name{ctx.semantic.enumerators.name[value]};
-                if (enums.count[schema] && name == *enums.count[schema]) {
-                    continue;
-                }
-
-                values.push_back(scope_member(enum_type, name));
+            for (auto const value : members) {
+                values.push_back(scope_member(enum_type, ctx.semantic.enumerators.name[value]));
             }
 
             auto const traits{add_record(
@@ -550,7 +530,7 @@ class EnumLowering : public CppIRBuilder {
         }
 
         if (enums.enum_array[schema]) {
-            result.add(enum_count_specialization(enum_type, value_count));
+            result.add(enum_count_specialization(enum_type, members.size()));
         }
 
         return result.build();

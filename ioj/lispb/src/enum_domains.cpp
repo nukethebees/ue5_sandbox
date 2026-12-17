@@ -1,13 +1,13 @@
-#include <lispb/schema/enum_domains.h>
+#include "schema_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
+#include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
-#include <cassert>
 #include <format>
 #include <limits>
 #include <set>
@@ -31,37 +31,17 @@ auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitud
 
 } // namespace
 
-auto EnumDomains::code(TypeId const id, std::size_t const ordinal) const
-    -> std::optional<SignedMagnitude> {
-    auto const range{code_ranges_[id]};
-    assert(ordinal < range.count);
-    return codes_[range.begin + ordinal];
-}
-
-auto EnumDomains::contiguous_value_range(TypeId const id) const
-    -> std::optional<ioj::MinMax<std::uint64_t>> {
-    return contiguous[id];
-}
-
-auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeId id)
-    -> DiagnosticId {
-    auto const values{graph.enums.values[id]};
-    assert(id.index() == code_ranges_.size());
-    code_ranges_.push_back(
-        {static_cast<std::uint32_t>(codes_.size()), static_cast<std::uint32_t>(values.size())});
-    contiguous.emplace_back();
-    largest.emplace_back();
-    width.emplace_back();
-    minimum_value.emplace_back();
-
-    signedness.push_back(graph.enums.signedness[id]);
+auto SchemaAnalyzer::resolve_enum(TypeId id,
+                                  std::optional<StringId> count_name,
+                                  std::span<StringId const> contiguous_groups) -> DiagnosticId {
+    auto& enums{graph.enums};
+    auto const values{enums.values[id]};
+    auto& info{enums.indices[id]};
+    info.codes.reserve(values.size());
     std::optional<std::uint8_t> minimum_required_bits;
     std::optional<StringId> overflow;
-    count_value.push_back({});
 
     std::optional<SignedMagnitude> previous;
-    bool has_prior_value{};
-    auto& info{indices.emplace_back()};
 
     auto const name{diagnostics.strings().view(graph.name(id))};
     auto const ctx{std::format("Enum '{}'", name)};
@@ -69,12 +49,12 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
 
     std::size_t ordinal{};
     auto const& enumerators{graph.enumerators};
-    auto const helpers{graph.enums.helpers[id]};
+    auto const helpers{enums.helpers[id]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
     std::set<StringId> serialized_names;
 
-    if (graph.enums.enum_array[id] && graph.enums.count[id]) {
+    if (enums.enum_array[id] && count_name) {
         return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
     }
 
@@ -82,7 +62,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         std::optional<SignedMagnitude> code;
         if (auto const initializer{enumerators.initializer[value]}) {
             code = *initializer;
-        } else if (!has_prior_value) {
+        } else if (ordinal == 0) {
             code = SignedMagnitude{};
         } else if (previous) {
             code = next_enum_code(*previous);
@@ -93,12 +73,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
             }
         }
 
-        has_prior_value = true;
-
-        auto const is_count{graph.enums.count[id] &&
-                            enumerators.name[value] == *graph.enums.count[id]};
+        auto const is_count{count_name && enumerators.name[value] == *count_name};
         if (is_count) {
-            count_value[id] = value;
+            enums.count_value[id] = value;
         }
 
         auto const key{enumerators.name[value]};
@@ -108,7 +85,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         }
 
         auto const spelling{diagnostics.strings().view(key)};
-        if (graph.enums.enum_array[id] && (!code || code->negative || code->magnitude != ordinal)) {
+        if (enums.enum_array[id] && (!code || code->negative || code->magnitude != ordinal)) {
             return diagnostics
                 .add<DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous>(
                     {}, name, spelling, ordinal);
@@ -177,24 +154,24 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
             info.known = 0;
         }
 
-        codes_.push_back(code);
+        info.codes.push_back(code);
     }
 
     if (!aliases.empty()) {
-        minimum_value[id] = aliases.begin()->first;
+        enums.minimum_value[id] = aliases.begin()->first;
     }
 
     auto const count{values.size()};
     info.unique_codes = aliases.size() == count;
     info.nonnegative = !aliases.empty() && !aliases.begin()->first.negative;
 
-    if (graph.enums.count[id]) {
-        if (!count_value[id].value) {
+    if (count_name) {
+        if (!enums.count_value[id].value) {
             return diagnostics.add<DiagnosticKind::count_does_not_name_an_enum_value>(
-                {}, ctx, diagnostics.strings().view(*graph.enums.count[id]));
+                {}, ctx, diagnostics.strings().view(*count_name));
         }
 
-        if (values.back() != count_value[id]) {
+        if (values.back() != enums.count_value[id]) {
             return diagnostics.add<DiagnosticKind::count_must_be_the_final_enum_value>({}, ctx);
         }
 
@@ -209,7 +186,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         }
     }
 
-    auto numeric = [&](auto n) { return *code(id, n); };
+    auto numeric = [&](auto n) { return *info.codes[n]; };
 
     for (auto& group : info.groups) {
         if (!group.known) {
@@ -222,7 +199,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         members.erase(duplicates.begin(), duplicates.end());
     }
 
-    for (auto key : graph.enums.contiguous_groups[id]) {
+    for (auto key : contiguous_groups) {
         auto const context{
             std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
         auto it{std::ranges::find(info.groups, key, &EnumGroup::name)};
@@ -249,7 +226,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         auto previous{first};
 
         for (auto n : members) {
-            if (values[n] == count_value[id] || n == first) {
+            if (values[n] == enums.count_value[id] || n == first) {
                 continue;
             }
 
@@ -264,16 +241,16 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         info.ranges.emplace(key, ioj::MinMax<std::size_t>{first, last});
     }
 
-    if (info.known && minimum_value[id]) {
-        if (signedness[id] == EnumSignedness::unspecified) {
-            signedness[id] =
-                minimum_value[id]->negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
+    if (info.known && enums.minimum_value[id]) {
+        if (enums.signedness[id] == EnumSignedness::unspecified) {
+            enums.signedness[id] = enums.minimum_value[id]->negative ? EnumSignedness::signed_
+                                                                     : EnumSignedness::unsigned_;
         }
 
-        auto const is_signed{signedness[id] == EnumSignedness::signed_};
-        if (is_signed || !minimum_value[id]->negative) {
+        auto const is_signed{enums.signedness[id] == EnumSignedness::signed_};
+        if (is_signed || !enums.minimum_value[id]->negative) {
             minimum_required_bits = lispb::minimum_packed_integer_bits(
-                *minimum_value[id], aliases.rbegin()->first, is_signed);
+                *enums.minimum_value[id], aliases.rbegin()->first, is_signed);
         }
     }
 
@@ -283,9 +260,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
                 {}, ctx, *overflow);
         }
 
-        if (minimum_value[id] && !minimum_required_bits) {
-            auto const minimum{*minimum_value[id]};
-            if (signedness[id] == EnumSignedness::unsigned_ && minimum.negative) {
+        if (enums.minimum_value[id] && !minimum_required_bits) {
+            auto const minimum{*enums.minimum_value[id]};
+            if (enums.signedness[id] == EnumSignedness::unsigned_ && minimum.negative) {
                 return diagnostics
                     .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
                         {}, ctx, minimum);
@@ -295,12 +272,12 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         }
     }
 
-    if (graph.enums.bit_width[id].has_value()) {
-        if (minimum_required_bits.has_value() &&
-            *minimum_required_bits > graph.enums.bit_width[id]->get()) {
-            return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
-                {}, name, *minimum_required_bits, graph.enums.bit_width[id]->get());
-        }
+    auto& bits{enums.width[id]};
+    if (!bits) {
+        bits = minimum_required_bits;
+    } else if (minimum_required_bits && *minimum_required_bits > *bits) {
+        return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
+            {}, name, *minimum_required_bits, *bits);
     }
 
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::formatter) &&
@@ -331,11 +308,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
             {}, name);
     }
 
-    width[id] = graph.enums.bit_width[id] ? std::optional{graph.enums.bit_width[id]->get()}
-                                          : minimum_required_bits;
-    if (info.known && count_value[id].value) {
-        auto last{aliases.find(*code(id, count - 1))};
-        if (last->second == count_value[id]) {
+    if (info.known && enums.count_value[id].value) {
+        auto last{aliases.find(*info.codes.back())};
+        if (last->second == enums.count_value[id]) {
             aliases.erase(last);
         }
     }
@@ -345,10 +320,10 @@ auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeI
         auto const& [hi, last]{*aliases.rbegin()};
         info.first = first;
         info.last = last;
-        largest[id] = hi;
+        enums.largest[id] = hi;
 
         if (!lo.negative && hi.magnitude - lo.magnitude == aliases.size() - 1) {
-            contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
+            enums.contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
         }
     }
 

@@ -202,14 +202,13 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
             }
             ++index;
             if (p.type.kind() == LanguageKeyword::enum_) {
-                auto const& domains{graph.enum_domains()};
-                auto const domain{p.type};
-                if (domains.signedness[domain] == EnumSignedness::signed_) {
+                auto const& domains{graph.enums};
+                if (domains.signedness[p.type] == EnumSignedness::signed_) {
                     return diagnostics
                         .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
                             {}, diagnostics.strings().view(graph.name(p.type)));
                 }
-                if (!output.spelling(p.type).value && !domains.indices[domain].known) {
+                if (!output.spelling(p.type).value && !domains.indices[p.type].known) {
                     return diagnostics
                         .add<DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
                             {}, diagnostics.strings().view(graph.name(p.type)));

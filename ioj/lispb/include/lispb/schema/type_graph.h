@@ -31,7 +31,6 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/soa_types.h>
 
@@ -89,7 +88,6 @@ class TypeGraph {
     auto type(TypeRefId reference) const -> TypeId { return type_refs.target[reference]; }
     auto setting(SettingId id) const -> RecordFieldPath { return settings_[id]; }
 
-    auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
     auto table(TypeId schema) const -> Table const& { return tables_.at(schema); }
     auto nested(SoaColumnId member) const -> TypeId {
         auto const ref{soa_columns.type[member]};
@@ -110,7 +108,6 @@ class TypeGraph {
     auto register_type(LanguageKeyword kind) -> TypeId;
     void finish_registration();
 
-    EnumDomains enum_domains_;
     IndexedColumn<RecordFieldPath, OneBasedIndex<SettingId>> settings_;
     std::map<TypeId, Table> tables_;
     std::vector<BitLayout> bit_layouts_;

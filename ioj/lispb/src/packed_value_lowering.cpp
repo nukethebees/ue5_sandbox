@@ -13,8 +13,8 @@
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/declaration_schema.h>
+#include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/indices.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 
@@ -393,8 +393,7 @@ class PackedEmitter : public CppIRBuilder {
             maximum = graph_.integer_scalars.maximum_value[logical];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.spelling(logical).value) {
-                auto const domain{logical};
-                if (auto const range{graph_.enum_domains().contiguous_value_range(domain)}) {
+                if (auto const range{graph_.enums.contiguous[logical]}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
                 }
@@ -591,10 +590,9 @@ class PackedEmitter : public CppIRBuilder {
 
         switch (scalar.kind()) {
             case LanguageKeyword::enum_: {
-                auto const& domains{graph_.enum_domains()};
+                auto const& domains{graph_.enums};
                 auto const enumeration{scalar};
-                auto const domain{enumeration};
-                if (auto const range{domains.contiguous_value_range(domain)}) {
+                if (auto const range{domains.contiguous[enumeration]}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
                         checks.push_back(binary(
@@ -609,19 +607,14 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const enumerators{graph_.enums.values[enumeration]};
-                auto const count_value{domains.count_value[domain]};
+                auto const enumerators{domains.non_count_values(enumeration)};
                 std::vector<Predicate> checks;
                 auto const count{enumerators.size()};
 
                 for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-                    if (enumerators[ordinal] == count_value) {
-                        continue;
-                    }
-
                     auto const enumerator{
                         context_.text(graph_.enumerators.name[enumerators[ordinal]])};
-                    auto const code{domains.code(domain, ordinal)};
+                    auto const code{domains.indices[enumeration].codes[ordinal]};
                     auto const projected{context_.output.spelling(scalar).value != 0};
                     auto const enumerator_value{
                         projected
@@ -650,13 +643,12 @@ class PackedEmitter : public CppIRBuilder {
         }
 
         if (logical.kind() == LanguageKeyword::enum_) {
-            auto const& domains{graph_.enum_domains()};
-            auto const domain{logical};
-            auto const& info{domains.indices[domain]};
+            auto const& domains{graph_.enums};
+            auto const& info{domains.indices[logical]};
 
-            return info.known && domains.largest[domain] &&
-                   !domains.minimum_value[domain]->negative &&
-                   domains.largest[domain]->magnitude <= integer_mask(bits);
+            return info.known && domains.largest[logical] &&
+                   !domains.minimum_value[logical]->negative &&
+                   domains.largest[logical]->magnitude <= integer_mask(bits);
         }
 
         return false;

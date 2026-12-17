@@ -23,7 +23,6 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/record_fields.h>
@@ -54,11 +53,6 @@ namespace lispb {
 auto SchemaAnalyzer::finalize() -> DiagnosticId {
     using Result = DiagnosticId;
     graph.settings_.resize(graph.settings.name.size());
-    for (auto type : graph.types()) {
-        if (type.kind() == LanguageKeyword::enum_) {
-            RETURN_IF_ERROR(graph.enum_domains_.append(diagnostics, graph, type));
-        }
-    }
 
     RETURN_IF_ERROR(check_cycles(Edges::tables));
     for (auto type : graph.types()) {
@@ -106,7 +100,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
     auto const name{str(graph.name(owner))};
 
     auto const tag{graph.type(graph.children.type[unions.tag[owner]])};
-    auto const& domains{graph.enum_domains()};
+    auto const& domains{graph.enums};
 
     auto const cases{unions.cases[owner]};
     auto const& index{domains.indices[tag]};
@@ -430,9 +424,12 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
             rows.signedness.push_back(EnumSignedness::unspecified);
             detail::append_defaults(rows.description,
                                     rows.values,
-                                    rows.contiguous_groups,
-                                    rows.count,
-                                    rows.bit_width,
+                                    rows.count_value,
+                                    rows.width,
+                                    rows.indices,
+                                    rows.minimum_value,
+                                    rows.largest,
+                                    rows.contiguous,
                                     rows.enum_array,
                                     rows.helpers);
             break;

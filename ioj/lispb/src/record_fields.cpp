@@ -6,7 +6,7 @@
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
-#include <lispb/schema/enum_domains.h>
+#include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -67,16 +67,16 @@ auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
                                                                                                ctx);
             }
 
-            auto const& domains{graph.enum_domains()};
+            auto const& index{graph.enums.indices[type]};
 
-            auto const& names{domains.indices[type].by_name};
+            auto const& names{index.by_name};
             auto const it{names.find(key)};
             auto const name{diagnostics.strings().view(key)};
             if (it == names.end()) {
                 return diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name);
             }
 
-            auto const code{domains.code(type, it->second)};
+            auto const code{index.codes[it->second]};
             auto const enumerator{graph.enums.values[type][it->second]};
             if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
                 return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);

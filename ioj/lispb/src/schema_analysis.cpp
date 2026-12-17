@@ -826,18 +826,17 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     }
 
     records.values.set(record_id, values);
-    auto identifier_list_or_result{
-        optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
-    RETURN_IF_ERROR(identifier_list_or_result);
-    records.contiguous_groups.set(record_id, *identifier_list_or_result);
-    ASSIGN_OR_RETURN(records.count[record_id],
-                     optional_string(*fields, P::count, &SchemaAnalyzer::symbol));
+    auto groups{optional_list(*fields, P::contiguous_groups, &SchemaAnalyzer::symbol)};
+    RETURN_IF_ERROR(groups);
+    auto count{optional_string(*fields, P::count, &SchemaAnalyzer::symbol)};
+    RETURN_IF_ERROR(count);
 
     if (auto value{fields->optional(P::bit_width)}) {
-        ASSIGN_OR_RETURN(records.bit_width[record_id], width(*value, "enum bit width"));
+        auto bits{width(*value, "enum bit width")};
+        RETURN_IF_ERROR(bits);
+        records.width[record_id] = bits->get();
     }
 
-    records.signedness[record_id] = EnumSignedness::unspecified;
     if (auto const signedness{fields->optional(P::signed_)}) {
         auto boolean_result{evaluator.boolean(*signedness, "signed")};
         RETURN_IF_ERROR(boolean_result);
@@ -850,7 +849,7 @@ auto SchemaAnalyzer::analyze_enum(TypeId record_id,
     RETURN_IF_ERROR(helpers_result);
     records.helpers.set(record_id, *helpers_result);
 
-    return {};
+    return resolve_enum(record_id, *count, *groups);
 }
 
 auto SchemaAnalyzer::analyze_facade_target_storage(FormId const form) -> ErrorOr<bool> {
@@ -1438,6 +1437,7 @@ auto SchemaAnalyzer::analyze_tagged_union(TypeId id, FormId const form) -> Diagn
         graph.names_[graph.index(tag)] =
             sources.strings().intern(std::format("{}Kind", str(graph.name(id))));
         graph.enums.values.set(tag, values);
+        RETURN_IF_ERROR(resolve_enum(tag));
     }
     unions.cases.set(id, cases);
 
