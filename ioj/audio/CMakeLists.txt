@@ -1,0 +1,12 @@
+target_include_directories(ioj
+  PUBLIC
+    include
+)
+target_sources(ioj
+  PRIVATE
+    src/audio.cpp
+)
+target_link_libraries(ioj
+  PRIVATE
+    miniaudio
+)
