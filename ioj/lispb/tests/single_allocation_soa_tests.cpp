@@ -20,7 +20,9 @@
 
 namespace single_allocation_tests {
 using lispb::TestContext;
+using lispb::cpp::parse_ok;
 using lispb::cpp::parse_test_manifest;
+using lispb::cpp::render_ok;
 using lispb::cpp::render_test_manifest;
 using lispb::test_support::expect_contains_all;
 using lispb::test_support::expect_contains_none;
@@ -37,8 +39,7 @@ auto generated_headers(std::span<lispb::cpp::GeneratedFile const> files) -> std:
 
 TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
     TestContext ctx;
-    auto const files{render_test_manifest(ctx,
-                                          parse_test_manifest(ctx, R"(
+    auto const files{render_ok(ctx, parse_ok(ctx, R"(
         (schema native :header "Native.h" :namespace example
           (table WorldAABBs (column xs float))
           (table IDs (column values std::uint32_t))
@@ -50,9 +51,7 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
             (column local_types example::Token)
             (column nested_types example::sub::Token)
             (column foreign_types other::Token)
-            (column shadowed_types example::Base))))")
-                                              .value())
-                         .value()};
+            (column shadowed_types example::Base))))"))};
     auto const output{generated_headers(files)};
     expect_contains_all(output,
                         {"namespace world_aabbs",
@@ -132,13 +131,12 @@ TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(ctx, R"(
+    auto manifest{parse_ok(ctx, R"(
         (schema test :header "Test.h"
           (table Rows
             (column values float)
             (function append std::uint32_t (parameter value float) :append-columns (values))
-            (function append_empty std::uint32_t :append-columns ()))))")
-                      .value()};
+            (function append_empty std::uint32_t :append-columns ()))))")};
     auto const& options{manifest.declarations.functions.append_columns};
     ASSERT_EQ(options.size(), 2U);
     ASSERT_TRUE(options[0]);
@@ -239,12 +237,11 @@ class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const
 
 TEST_P(ConflictingSoaModuleDeclaration, RejectsSharedViewTypeCollisions) {
     TestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, std::string{R"(
+    auto const manifest{parse_ok(ctx, std::string{R"(
         (schema owner :header "Owner.h" :namespace example
           (table Rows (column values float)))
         (schema collision :header "Collision.h" :namespace example::rows
-          (record )"} + GetParam() + " (projections (cpp))))")
-                            .value()};
+          (record )"} + GetParam() + " (projections (cpp))))")};
     EXPECT_FALSE(render_test_manifest(ctx, manifest));
 }
 
@@ -272,8 +269,7 @@ TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
 
 TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
     TestContext ctx;
-    auto const files{render_test_manifest(ctx,
-                                          parse_test_manifest(ctx, R"(
+    auto const files{render_ok(ctx, parse_ok(ctx, R"(
         (schema api :header "Api.h" :source "Api.cpp"
           (table LogicalRows
             :export-specifier ROWS_API :using-declarations ("Value = float")
@@ -282,9 +278,7 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
             (function external_first float :const true :definition-in-source true
               :body #cpp{return $column(values)[0];}cpp#)
             (mutable-view-function clear_first void :body #cpp{$column(values)[0] = 0;}cpp#)
-            (view-function read_first float :const true :body #cpp{return $column(values)[0];}cpp#))))")
-                                              .value())
-                         .value()};
+            (view-function read_first float :const true :body #cpp{return $column(values)[0];}cpp#))))"))};
     auto const header{generated_headers(files)};
     ASSERT_EQ(files.at(1).path, "Api.cpp");
     auto const& implementation{files.at(1).content};

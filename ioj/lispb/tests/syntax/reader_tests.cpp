@@ -446,25 +446,15 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
                              fixture.forms,
                              form,
                              LanguageKeyword::integer_scalar,
-                             0)
+                             0,
+                             is_schema_integer_scalar_properties)
                     .value()};
 
-    ASSERT_EQ(fields
-                  .validate(fixture.diagnostics,
-                            fixture.sources,
-                            fixture.tokens,
-                            fixture.forms,
-                            is_schema_integer_scalar_properties)
-                  .value,
-              0u);
     Evaluator evaluator;
-    auto const minimum{fields
-                           .required(fixture.diagnostics,
-                                     fixture.sources,
-                                     fixture.tokens,
-                                     fixture.forms,
-                                     LanguageKeyword::minimum)
-                           .value()};
+    auto const minimum{
+        fields
+            .required(fixture.diagnostics, fixture.tokens, fixture.forms, LanguageKeyword::minimum)
+            .value()};
     EXPECT_EQ(evaluator
                   .bounded_integer(fixture.diagnostics,
                                    fixture.sources,
@@ -499,23 +489,13 @@ TEST_P(SexprPropertyDiagnostic, PreservesDiagnosticTextAndPath) {
                                  fixture.forms,
                                  form,
                                  LanguageKeyword::integer_scalar,
-                                 0)};
+                                 0,
+                                 is_schema_integer_scalar_properties)};
         if (!fields) {
             return fields.error();
         }
-        if (auto failure{fields->validate(fixture.diagnostics,
-                                          fixture.sources,
-                                          fixture.tokens,
-                                          fixture.forms,
-                                          is_schema_integer_scalar_properties)};
-            failure.value) {
-            return failure;
-        }
-        auto minimum{fields->required(fixture.diagnostics,
-                                      fixture.sources,
-                                      fixture.tokens,
-                                      fixture.forms,
-                                      LanguageKeyword::minimum)};
+        auto minimum{fields->required(
+            fixture.diagnostics, fixture.tokens, fixture.forms, LanguageKeyword::minimum)};
         if (!minimum) {
             return minimum.error();
         }

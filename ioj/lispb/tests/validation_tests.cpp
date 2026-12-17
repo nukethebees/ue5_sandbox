@@ -11,6 +11,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
+#include <lispb/schema/bit_width.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/enum_schemas.h>
@@ -87,16 +88,20 @@ void expect_invalid_module(TestContext& ctx,
         location.file_name(), static_cast<int>(location.line()), "invalid module"};
     auto const failure_result{lower_test_manifest(ctx, manifest_with(ctx, module))};
     ASSERT_FALSE(failure_result);
-    auto const message{ctx.diagnostics.render(ctx.sources).back()};
-    EXPECT_TRUE(message.contains(diagnostic)) << message;
+    auto const id{failure_result.error().get()};
+    ASSERT_LE(id.value, ctx.diagnostics.size());
+    EXPECT_NE(ctx.diagnostics.kind(id), DiagnosticKind::success);
+    if (!diagnostic.empty()) {
+        auto const message{ctx.diagnostics.message(id)};
+        EXPECT_TRUE(message.contains(diagnostic)) << message;
+    }
 }
 
 auto valid_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_test_manifest(ctx, R"(
+    return parse_ok(ctx, R"(
 (schema soa :header "Soa.h" :source "Soa.cpp"
   (table FData (column values int32)))
 )")
-        .value()
         .modules.front();
 }
 
@@ -117,7 +122,7 @@ TEST(Validation, EnumStringTablesRequireKnownUniqueCodes) {
 
     auto const failure_result{render("(value First :value 0) (value Second :value 0)")};
     ASSERT_FALSE(failure_result);
-    auto const message{ctx.diagnostics.render(ctx.sources).back()};
+    auto const message{ctx.diagnostics.message(failure_result.error())};
     EXPECT_NE(message.find("known, unique codes"), std::string_view::npos);
     EXPECT_FALSE(render("(value First :value \"external_code\")"));
 }
@@ -173,7 +178,7 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
                 auto const failure_result{
                     lispb::schema::resolve_type_graph(ctx.diagnostics, manifest)};
                 ASSERT_FALSE(failure_result);
-                auto const message{ctx.diagnostics.render(ctx.sources).back()};
+                auto const message{ctx.diagnostics.message(failure_result.error())};
                 EXPECT_TRUE(message.contains(diagnostic)) << message;
             }
         }
@@ -232,23 +237,21 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
 }
 
 auto valid_mask_soa_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_test_manifest(ctx, R"(
+    return parse_ok(ctx, R"(
 (schema soa :header "Soa.h" :source "Soa.cpp"
   (table FData :field-mask-name FFieldMask :field-enum-name EField
     (column masks FFieldMask)
     (column values int32 :mask-field true)))
 )")
-        .value()
         .modules.front();
 }
 
 auto valid_facade_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_test_manifest(ctx, R"(
+    return parse_ok(ctx, R"(
 (schema facade :header "Facade.h"
   (facade FFacade FTarget target
     (method reset void)))
 )")
-        .value()
         .modules.front();
 }
 
@@ -286,33 +289,30 @@ auto plain_soa(TestContext& ctx, std::string name = "Data") -> lispb::Declaratio
 }
 
 auto valid_enum_module(TestContext& ctx) -> ModuleHandle {
-    return parse_test_manifest(ctx, R"(
+    return parse_ok(ctx, R"(
       (schema enums :header "Enums.h" :source "Enums.cpp"
         (enum EMode
           (value Value) (projections (cpp))))
     )")
-        .value()
         .modules.front();
 }
 
 auto enum_module_with_helpers(TestContext& ctx) -> ModuleHandle {
-    return parse_test_manifest(ctx, R"(
+    return parse_ok(ctx, R"(
       (schema native_enums :header "NativeEnums.h" :namespace project
         (enum NativeMode
           (value Idle :value 0 :serialized-name "idle") (projections (cpp))))
     )")
-        .value()
         .modules.front();
 }
 
 auto valid_integer_scalar_module(TestContext& ctx) -> lispb::ModuleHandle {
-    return parse_test_manifest(ctx, R"(
+    return parse_ok(ctx, R"(
 (schema scalars :header "Scalars.h"
   (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
     (code Unknown :value 0)
     (code Invalid :value 15 :sentinel true)))
 )")
-        .value()
         .modules.front();
 }
 
@@ -379,7 +379,8 @@ TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
     {
         auto const enumeration{first_item(declarations, modules.declarations[module])};
 
-        enums.bit_width[enumeration] = test_case.bit_width;
+        enums.bit_width[enumeration] =
+            test_case.bit_width.transform([](auto width) { return BitWidth::make(width); });
         enums.signedness[enumeration] = test_case.signedness;
         if (!test_case.values.empty()) {
             std::vector<EnumeratorId> values;
@@ -398,63 +399,62 @@ TEST_P(EnumDomainValidation, AppliesWidthAndSignednessToKnownValues) {
         return;
     }
 
-    auto const files{render_test_manifest(ctx, manifest_with(ctx, module)).value()};
+    auto const files{render_ok(ctx, manifest_with(ctx, module))};
     ASSERT_FALSE(files.empty());
     EXPECT_TRUE(files.front().content.contains(
         std::format("using EModeUnderlying = {};", test_case.expected_type)));
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    Validation,
-    EnumDomainValidation,
-    testing::Values(EnumDomainCase{"ZeroWidth", 0, schema::EnumSignedness::unspecified, {}, {}},
-                    EnumDomainCase{"WidthAbove64", 65, schema::EnumSignedness::unspecified, {}, {}},
-                    EnumDomainCase{"InsufficientUnsignedWidth",
-                                   2,
-                                   schema::EnumSignedness::unspecified,
-                                   {{"Zero", 0}, {"Seven", 7}},
-                                   {}},
-                    EnumDomainCase{"SufficientUnsignedWidth",
-                                   3,
-                                   schema::EnumSignedness::unspecified,
-                                   {{"Zero", 0}, {"Seven", 7}},
-                                   "std::uint8_t"},
-                    EnumDomainCase{"NegativeUnsignedValue",
-                                   std::nullopt,
-                                   schema::EnumSignedness::unsigned_,
-                                   {{"Negative", -1}, {"Positive", 1}},
-                                   {}},
-                    EnumDomainCase{"InsufficientSignedWidth",
-                                   3,
-                                   schema::EnumSignedness::signed_,
-                                   {{"Zero", 0}, {"Seven", 7}},
-                                   {}},
-                    EnumDomainCase{"SufficientSignedWidth",
-                                   4,
-                                   schema::EnumSignedness::signed_,
-                                   {{"Zero", 0}, {"Seven", 7}},
-                                   "std::int8_t"},
-                    EnumDomainCase{"ByteLimit",
-                                   std::nullopt,
-                                   schema::EnumSignedness::unspecified,
-                                   {{"Maximum", 255}},
-                                   "std::uint8_t"},
-                    EnumDomainCase{"AboveByteLimit",
-                                   std::nullopt,
-                                   schema::EnumSignedness::unspecified,
-                                   {{"Maximum", 256}},
-                                   "std::uint16_t"},
-                    EnumDomainCase{"SignedByteLimits",
-                                   std::nullopt,
-                                   schema::EnumSignedness::unspecified,
-                                   {{"Minimum", -128}, {"Maximum", 127}},
-                                   "std::int8_t"},
-                    EnumDomainCase{"AboveSignedByteLimit",
-                                   std::nullopt,
-                                   schema::EnumSignedness::unspecified,
-                                   {{"Minimum", -128}, {"Maximum", 128}},
-                                   "std::int16_t"}),
-    [](testing::TestParamInfo<EnumDomainCase> const& info) { return info.param.name; });
+INSTANTIATE_TEST_SUITE_P(Validation,
+                         EnumDomainValidation,
+                         testing::Values(EnumDomainCase{"InsufficientUnsignedWidth",
+                                                        2,
+                                                        schema::EnumSignedness::unspecified,
+                                                        {{"Zero", 0}, {"Seven", 7}},
+                                                        {}},
+                                         EnumDomainCase{"SufficientUnsignedWidth",
+                                                        3,
+                                                        schema::EnumSignedness::unspecified,
+                                                        {{"Zero", 0}, {"Seven", 7}},
+                                                        "std::uint8_t"},
+                                         EnumDomainCase{"NegativeUnsignedValue",
+                                                        std::nullopt,
+                                                        schema::EnumSignedness::unsigned_,
+                                                        {{"Negative", -1}, {"Positive", 1}},
+                                                        {}},
+                                         EnumDomainCase{"InsufficientSignedWidth",
+                                                        3,
+                                                        schema::EnumSignedness::signed_,
+                                                        {{"Zero", 0}, {"Seven", 7}},
+                                                        {}},
+                                         EnumDomainCase{"SufficientSignedWidth",
+                                                        4,
+                                                        schema::EnumSignedness::signed_,
+                                                        {{"Zero", 0}, {"Seven", 7}},
+                                                        "std::int8_t"},
+                                         EnumDomainCase{"ByteLimit",
+                                                        std::nullopt,
+                                                        schema::EnumSignedness::unspecified,
+                                                        {{"Maximum", 255}},
+                                                        "std::uint8_t"},
+                                         EnumDomainCase{"AboveByteLimit",
+                                                        std::nullopt,
+                                                        schema::EnumSignedness::unspecified,
+                                                        {{"Maximum", 256}},
+                                                        "std::uint16_t"},
+                                         EnumDomainCase{"SignedByteLimits",
+                                                        std::nullopt,
+                                                        schema::EnumSignedness::unspecified,
+                                                        {{"Minimum", -128}, {"Maximum", 127}},
+                                                        "std::int8_t"},
+                                         EnumDomainCase{"AboveSignedByteLimit",
+                                                        std::nullopt,
+                                                        schema::EnumSignedness::unspecified,
+                                                        {{"Minimum", -128}, {"Maximum", 128}},
+                                                        "std::int16_t"}),
+                         [](testing::TestParamInfo<EnumDomainCase> const& info) {
+                             return info.param.name;
+                         });
 
 TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     TestContext ctx;
@@ -464,7 +464,8 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     auto& packed_named_codes{declarations.packed_named_codes};
     auto& strings{ctx.strings};
     auto module{valid_integer_scalar_module(ctx)};
-    integer_scalars.bit_width[first_item(declarations, normal_modules.declarations[module])] = 3;
+    integer_scalars.bit_width[first_item(declarations, normal_modules.declarations[module])] =
+        BitWidth::make(3);
 
     expect_invalid_module(ctx, module);
 
@@ -505,21 +506,19 @@ TEST(Validation, RejectsInvalidIntegerScalarDomainsAndNamedCodes) {
     EXPECT_TRUE(lower_test_manifest(ctx, manifest_with(ctx, module)));
 
     module = valid_integer_scalar_module(ctx);
-    auto const lowered{lower_test_manifest(ctx, manifest_with(ctx, module)).value()};
+    auto const lowered{lower_ok(ctx, manifest_with(ctx, module))};
     EXPECT_TRUE(lowered.empty());
     EXPECT_TRUE(render_modules(ctx.diagnostics, ctx.ir, lowered).value().empty());
 }
 
 TEST(Validation, LogicalScalarNeedsNoCppProjectionOrNamedCodes) {
     TestContext ctx;
-    EXPECT_TRUE(schema::resolve_type_graph(ctx.diagnostics,
-                                           parse_test_manifest(ctx, R"(
+    EXPECT_TRUE(schema::resolve_type_graph(ctx.diagnostics, parse_ok(ctx, R"(
       (schema values
         (integer-scalar Index :bit-width 24)
         (integer-scalar Delta :bit-width 16 :signed true)
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100))
-    )")
-                                               .value()));
+    )")));
 }
 
 TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
@@ -537,13 +536,10 @@ TEST(Validation, EmptyEditableModulesDoNotEmitCppWithoutDeclarations) {
     auto module{append_test_row(normal_modules, [&](auto const new_normal_modules) {
         normal_modules.settings[new_normal_modules] = settings("empty");
     })};
-    EXPECT_TRUE(render_modules(
-        ctx.diagnostics, ctx.ir, lower_test_manifest(ctx, manifest_with(ctx, module)).value()));
+    EXPECT_TRUE(render_modules(ctx.diagnostics, ctx.ir, lower_ok(ctx, manifest_with(ctx, module))));
     module_settings_store.source[normal_modules.settings[module]] = strings.intern("empty.cpp");
 
-    EXPECT_EQ(render_modules(ctx.diagnostics,
-                             ctx.ir,
-                             lower_test_manifest(ctx, manifest_with(ctx, module)).value())
+    EXPECT_EQ(render_modules(ctx.diagnostics, ctx.ir, lower_ok(ctx, manifest_with(ctx, module)))
                   .value()
                   .size(),
               0U);
@@ -566,18 +562,17 @@ TEST(Validation, ValidatesMemberRelationshipUnits) {
             SCOPED_TRACE(soa);
             SCOPED_TRACE(test.diagnostic);
             TestContext ctx;
-            auto manifest{parse_test_manifest(ctx,
-                                              soa ? R"(
+            auto manifest{parse_ok(ctx,
+                                   soa ? R"(
               (schema values :header "Values.h"
                 (table Target (column values std::uint32_t))
                 (table User (column values std::uint32_t)))
             )"
-                                                  : R"(
+                                       : R"(
               (schema values :header "Values.h"
                 (record Target (member value std::uint32_t) (projections (cpp)))
                 (record User (member value std::uint32_t) (projections (cpp))))
-            )")
-                              .value()};
+            )")};
             auto& declarations{ctx.declarations};
             auto const module{manifest.modules.front()};
             auto const owner{
@@ -716,7 +711,7 @@ TEST(Validation, RejectsEnumArrayIndicesWithoutIndexingSupport) {
             (enum Key (value Idle) (projections (cpp)))
             (enum-array Values :index {} :value int (projections (cpp)))))",
                                       index)};
-        auto const manifest{parse_test_manifest(ctx, source).value()};
+        auto const manifest{parse_ok(ctx, source)};
         EXPECT_FALSE(lower_test_manifest(ctx, manifest)) << index;
     }
 }
@@ -880,7 +875,8 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
         }();
     }
 
-    enums.bit_width[first_item(declarations, normal_modules.declarations[module])] = 12;
+    enums.bit_width[first_item(declarations, normal_modules.declarations[module])] =
+        BitWidth::make(12);
 
     enums.signedness[first_item(declarations, normal_modules.declarations[module])] =
         schema::EnumSignedness::unsigned_;
@@ -1019,14 +1015,13 @@ TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
 TEST(Validation, RejectsInvalidSoaMaskDimensions) {
     auto check = [](std::string_view dimensions, std::string_view diagnostic) {
         TestContext ctx;
-        auto const manifest{parse_test_manifest(ctx,
-                                                std::format(R"(
+        auto const manifest{parse_ok(ctx,
+                                     std::format(R"(
             (schema soa :header "Soa.h" :source "Soa.cpp"
               (table FData :field-mask-name FFieldMask :field-enum-name EField
                 (column masks FFieldMask)
                 (column values int32 :mask-field true :mask-dimensions {}))))",
-                                                            dimensions))
-                                .value()};
+                                                 dimensions))};
         expect_invalid_module(ctx, manifest.modules.front(), diagnostic);
     };
     check(R"(((field_index "4") (field_index "2")))", "duplicate dimension names");
@@ -1079,11 +1074,10 @@ TEST(Validation, RejectsUnknownSoaTypeReferences) {
 
 TEST(Validation, RejectsCollidingGeneratedSoaTypeNames) {
     TestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
+    auto const manifest{parse_ok(ctx, R"(
       (schema soa :header "Soa.h" :source "Soa.cpp"
         (table FData (column values int32))
-        (table F_Data (column values int32))))")
-                            .value()};
+        (table F_Data (column values int32))))")};
     expect_invalid_module(ctx, manifest.modules.front());
 }
 
@@ -1346,7 +1340,7 @@ TEST(Validation, RejectsInvalidFacadeFriendAndMemberCollisions) {
 TEST(Validation, RejectsInvalidSettingsDefinitions) {
     TestContext ctx;
     auto& declarations{ctx.declarations};
-    auto const manifest{parse_test_manifest(ctx, R"(
+    auto const manifest{parse_ok(ctx, R"(
 (schema preferences :header "Preferences.h"
   (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
@@ -1354,8 +1348,7 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
   :storage Preferences
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
-)")
-                            .value()};
+)")};
     auto const module{manifest.modules.back()};
     auto const setting{
         declarations.items(declarations.settings_modules.settings_list[module]).front()};
@@ -1518,9 +1511,8 @@ using IncompleteEquivalentType = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(IncompleteEquivalentType, RejectsIncompleteMappings) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(
-                      ctx, std::format("(schema test :header \"Test.h\" {})", GetParam().value))
-                      .value()};
+    auto manifest{
+        parse_ok(ctx, std::format("(schema test :header \"Test.h\" {})", GetParam().value))};
     EXPECT_FALSE(lower_test_manifest(ctx, std::move(manifest)));
 }
 

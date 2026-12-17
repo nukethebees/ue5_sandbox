@@ -100,6 +100,28 @@ auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std
 auto render_test_manifest(TestContext& ctx, Manifest manifest)
     -> ErrorOr<std::vector<GeneratedFile>>;
 
+auto parse_ok(TestContext& ctx,
+              std::string_view source,
+              std::vector<TestTypeRegistration> const& registrations = {},
+              std::source_location location = std::source_location::current()) -> Manifest;
+auto resolve_ok(TestContext& ctx,
+                Manifest const& manifest,
+                std::source_location location = std::source_location::current())
+    -> schema::TypeGraph;
+auto lower_ok(TestContext& ctx,
+              Manifest const& manifest,
+              std::source_location location = std::source_location::current())
+    -> std::vector<ModuleId>;
+auto render_ok(TestContext& ctx,
+               Manifest const& manifest,
+               std::source_location location = std::source_location::current())
+    -> std::vector<GeneratedFile>;
+auto render_ok(TestContext& ctx,
+               Manifest const& manifest,
+               schema::TypeGraph const& graph,
+               std::source_location location = std::source_location::current())
+    -> std::vector<GeneratedFile>;
+
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId>;
 
 auto collected_dependencies(CppIR const& ir, Expr expression) -> std::vector<TypeDependencyId>;

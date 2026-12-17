@@ -2,7 +2,6 @@
 
 #include "schema_sources.h"
 #include "test_context.h"
-#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
@@ -10,6 +9,7 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -52,9 +52,7 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
     using Result = ErrorOr<std::vector<ModuleId>>;
 
     auto graph_result{schema::resolve_type_graph(ctx.diagnostics, manifest)};
-    if (!graph_result) {
-        return ioj::err<Result>(graph_result.error());
-    }
+    RETURN_IF_ERROR(graph_result);
     auto const& graph{*graph_result};
     return lower_modules(ctx.diagnostics, ctx.ir, manifest, graph);
 }
@@ -66,13 +64,11 @@ auto parse_test_manifest(TestContext& ctx,
 
     auto const file{ctx.sources.add("test.lispb", source)};
     auto analyze_module_source_result{analyze_module_source(ctx, file)};
-    if (!analyze_module_source_result) {
-        return ioj::err<Result>(analyze_module_source_result.error());
-    }
-    return ioj::ok<Result>(Manifest{manifest_schema_version,
-                                    make_test_registry(ctx, registrations),
-                                    ctx.declarations,
-                                    (*std::move(analyze_module_source_result))});
+    RETURN_IF_ERROR(analyze_module_source_result);
+    return ok<Result>(Manifest{manifest_schema_version,
+                               make_test_registry(ctx, registrations),
+                               ctx.declarations,
+                               std::move(*analyze_module_source_result)});
 }
 auto find_test_type(schema::TypeGraph const& graph, std::string_view module, std::string_view name)
     -> std::optional<schema::TypeId> {
@@ -90,10 +86,37 @@ auto render_test_manifest(TestContext& ctx, Manifest manifest)
     using Result = ErrorOr<std::vector<GeneratedFile>>;
 
     auto lower_test_manifest_result{lower_test_manifest(ctx, std::move(manifest))};
-    if (!lower_test_manifest_result) {
-        return ioj::err<Result>(lower_test_manifest_result.error());
-    }
-    return render_modules(ctx.diagnostics, ctx.ir, (*std::move(lower_test_manifest_result)));
+    RETURN_IF_ERROR(lower_test_manifest_result);
+    return render_modules(ctx.diagnostics, ctx.ir, std::move(*lower_test_manifest_result));
+}
+auto parse_ok(TestContext& ctx,
+              std::string_view source,
+              std::vector<TestTypeRegistration> const& registrations,
+              std::source_location location) -> Manifest {
+    return require_success(
+        ctx.diagnostics, parse_test_manifest(ctx, source, registrations), location);
+}
+auto resolve_ok(TestContext& ctx, Manifest const& manifest, std::source_location location)
+    -> schema::TypeGraph {
+    return require_success(
+        ctx.diagnostics, schema::resolve_type_graph(ctx.diagnostics, manifest), location);
+}
+auto lower_ok(TestContext& ctx, Manifest const& manifest, std::source_location location)
+    -> std::vector<ModuleId> {
+    return require_success(ctx.diagnostics, lower_test_manifest(ctx, manifest), location);
+}
+auto render_ok(TestContext& ctx, Manifest const& manifest, std::source_location location)
+    -> std::vector<GeneratedFile> {
+    return require_success(ctx.diagnostics, render_test_manifest(ctx, manifest), location);
+}
+auto render_ok(TestContext& ctx,
+               Manifest const& manifest,
+               schema::TypeGraph const& graph,
+               std::source_location location) -> std::vector<GeneratedFile> {
+    auto modules{require_success(
+        ctx.diagnostics, lower_modules(ctx.diagnostics, ctx.ir, manifest, graph), location)};
+    return require_success(
+        ctx.diagnostics, render_modules(ctx.diagnostics, ctx.ir, modules), location);
 }
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;

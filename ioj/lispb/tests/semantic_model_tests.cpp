@@ -67,14 +67,13 @@ TEST(SemanticTypeGraph, ResolvesProductionProject) {
 
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema states :header "States.h"
           (enum State :bit-width 3 :signed false
             (value Idle :value 0)
             (value Active :value 7 :sentinel true)
-            (projections (cpp)))))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+            (projections (cpp)))))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const& enums{graph.definitions().enums};
     auto const state{lispb::cpp::find_test_type(graph, "states", "State")};
     ASSERT_TRUE(state.has_value());
@@ -98,7 +97,7 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
         TestContext ctx;
         auto const source{std::string{"(schema values :header \"Values.h\" (enum State "} +
                           std::string{body} + "))"};
-        auto const manifest{lispb::cpp::parse_test_manifest(ctx, source).value()};
+        auto const manifest{lispb::cpp::parse_ok(ctx, source)};
         auto const& declarations{ctx.declarations};
         auto const enumeration{
             declarations.items(declarations.normal_modules.declarations[manifest.modules.front()])
@@ -133,14 +132,13 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
 
 TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema states :header "States.h"
           (enum State :bit-width 3 :signed false
             (value Idle :value 0)
             (value Active :value 7)
-            (projections (cpp)))))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+            (projections (cpp)))))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const state{lispb::cpp::find_test_type(graph, "states", "State")};
     ASSERT_TRUE(state.has_value());
     EXPECT_TRUE(graph.dependencies_of(*state).empty());
@@ -149,15 +147,14 @@ TEST(SemanticTypeGraph, KeepsDerivedEnumBackingOutOfSemanticDependencies) {
 TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
     TestContext ctx;
     auto const& declarations{ctx.declarations};
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema semantic_values :header "SemanticValues.h" :namespace project
           (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
             (code Unknown :value 0)
             (code Invalid :value 15 :sentinel true)
             (relation offset_into project::EntityTable :unit bytes))
-          (integer-scalar EntityTable :signed false :minimum 0 :maximum 1023 :bit-width 10)))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+          (integer-scalar EntityTable :signed false :minimum 0 :maximum 1023 :bit-width 10)))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const scalar_id{lispb::cpp::find_test_type(graph, "semantic_values", "DamageReason")};
     ASSERT_TRUE(scalar_id.has_value());
     auto const& node{*scalar_id};
@@ -188,28 +185,26 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
 
 TEST(SemanticTypeGraph, RejectsIntegerScalarRelationshipToExternalLeaf) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(
-                            ctx,
-                            R"(
+    auto const manifest{
+        lispb::cpp::parse_ok(ctx,
+                             R"(
         (schema semantic_values :header "SemanticValues.h" :namespace project
           (integer-scalar EntityIndex :signed false :minimum 0 :maximum 1023 :bit-width 10
             (relation index_into @external_table))))",
-                            {{"external_table", ctx.cpp_types.intern("project::ExternalTable")}})
-                            .value()};
+                             {{"external_table", ctx.cpp_types.intern("project::ExternalTable")}})};
     EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
 }
 
 TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
       (schema domains
         (integer-scalar Health :minimum 0 :maximum 1000
           (code Invalid :value 4095 :sentinel true)))
       (schema packed :header "Packed.h" :namespace project
         (packed-record Status (member health @domains/Health)
-          (projections (cpp)))))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+          (projections (cpp)))))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const health{*lispb::cpp::find_test_type(graph, "domains", "Health")};
     auto const status{*lispb::cpp::find_test_type(graph, "packed", "Status")};
     auto const& scalars{graph.definitions().integer_scalars};
@@ -229,13 +224,12 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndDependency) {
 
 TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
       (schema wire :header "Wire.h"
         (packed-record Header :bits 32 :bit-order msb-first
           (member kind std::uint8_t)
-          (projections (cpp)))))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+          (projections (cpp)))))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const header{*lispb::cpp::find_test_type(graph, "wire", "Header")};
     auto const& records{graph.definitions().records};
     auto const row{records.index(graph.definition(header))};
@@ -247,8 +241,8 @@ TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
 TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
     TestContext ctx;
     auto const child_type{ctx.cpp_types.intern("first::Child")};
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx,
-                                                        R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx,
+                                             R"(
         (schema first :header "First.h" :namespace first
           (table Child (column values float)))
         (schema second :header "Second.h" :namespace second
@@ -257,9 +251,8 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
             (column child @first_child)
             (function first float :const true
               :body #cpp{return $column(child.values)[0];}cpp#))))",
-                                                        {{"first_child", child_type}})
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+                                             {{"first_child", child_type}})};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const child{lispb::cpp::find_test_type(graph, "first", "Child").value()};
     auto const parent{lispb::cpp::find_test_type(graph, "second", "Parent").value()};
     auto const columns{graph.definitions().soas.columns_of(graph.definition(parent))};
@@ -272,15 +265,14 @@ TEST(SemanticTypeGraph, ResolvesNestedSoaThroughRegisteredCrossModuleType) {
 
 TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema tables :header "Tables.h"
           (table Target (column values float))
           (table User
             (column identifiers std::uint32_t (relation index_into Target))))
-    )")
-                            .value()};
+    )")};
 
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const& soas{graph.definitions().soas};
     auto const& soa_columns{graph.definitions().soa_columns};
     auto const& occurrences{graph.occurrences()};
@@ -298,17 +290,16 @@ TEST(SemanticTypeGraph, ResolvesSoaColumnRelationshipsAndDependencies) {
 
 TEST(SemanticTypeGraph, ResolvesRecordMembersFixedArraysAndDependencies) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema records :header "Records.h"
           (record Position (member x float) (projections (cpp)))
           (record Table (member value float) (projections (cpp)))
           (record Path
             (member points Position :count 8 (relation member_of Table))
             (projections (cpp))))
-    )")
-                            .value()};
+    )")};
 
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const& records{graph.definitions().records};
     auto const& record_members{graph.definitions().children};
     auto const& occurrences{graph.occurrences()};
@@ -342,20 +333,19 @@ TEST(SemanticTypeGraph, RejectsDirectAndIndirectByValueRecordCycles) {
          }) {
         SCOPED_TRACE(source);
         TestContext ctx;
-        auto const manifest{lispb::cpp::parse_test_manifest(ctx, source).value()};
+        auto const manifest{lispb::cpp::parse_ok(ctx, source)};
         EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
     }
 }
 
 TEST(SemanticTypeGraph, PointerSelfReferenceIsNotByValueRecursion) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema records :header "Records.h"
           (record Node
             (member next (type-ref Node :suffix "*"))
             (projections (cpp))))
-    )")
-                            .value()};
+    )")};
 
     EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, manifest));
 }
@@ -417,14 +407,14 @@ TEST(SemanticTypeGraph, RejectsInvalidPackedDefaultsAcrossEncodings) {
           (record Child (member value @Health))
           (packed-record Value )"} +
                           body + " (projections (cpp))))"};
-        auto const manifest{lispb::cpp::parse_test_manifest(ctx, source).value()};
+        auto const manifest{lispb::cpp::parse_ok(ctx, source)};
         EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
     }
 }
 
 TEST(SemanticTypeGraph, AcceptsValidPackedSignedDefaults) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Health :bit-width 8 :minimum 0 :maximum 100
           (code Absent :value 255 :sentinel true))
@@ -433,34 +423,31 @@ TEST(SemanticTypeGraph, AcceptsValidPackedSignedDefaults) {
         (integer-scalar Signed :signed true :bit-width 8)
         (packed-record Value
           (member signed_value @Signed :default -1)
-          (projections (cpp)))))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+          (projections (cpp)))))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const type{*lispb::cpp::find_test_type(graph, "values", "Value")};
     EXPECT_TRUE(graph.bit_layout(type).default_raw_value.has_value());
 }
 
 TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (enum Kind :signed true :bit-width 8 (value First) (value Second)
           (projections (cpp)))
-        (packed-record Value (member kind @Kind) (projections (cpp)))))")
-                            .value()};
+        (packed-record Value (member kind @Kind) (projections (cpp)))))")};
     EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
 }
 
 TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {
     TestContext ctx;
     auto const manifest{
-        lispb::cpp::parse_test_manifest(ctx,
-                                        R"(
+        lispb::cpp::parse_ok(ctx,
+                             R"(
         (schema mode :header "Mode.h"
           (enum Mode (value Value) (projections (cpp)))))",
-                                        {{"native_handle", ctx.cpp_types.intern("NativeHandle")}})
-            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+                             {{"native_handle", ctx.cpp_types.intern("NativeHandle")}})};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const handle{graph.find_registered(ctx.strings.find("native_handle"))};
     ASSERT_TRUE(handle.has_value());
     EXPECT_EQ(graph.definition(*handle).kind(), lispb::schema::TypeDefinitionKind::external);
@@ -470,26 +457,23 @@ TEST(SemanticTypeGraph, KeepsUnknownRegisteredTypesAsExternalLeaves) {
 
 TEST(SemanticTypeGraph, RejectsAmbiguousRegisteredDeclarationBindings) {
     TestContext ctx;
-    auto const manifest{
-        lispb::cpp::parse_test_manifest(ctx,
-                                        R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx,
+                                             R"(
         (schema first :header "First.h" :namespace project
           (enum Mode (value Value) (projections (cpp))))
         (schema second :header "Second.h" :namespace project
           (enum Mode (value Value) (projections (cpp)))))",
-                                        {{"mode", ctx.cpp_types.intern("project::Mode")}})
-            .value()};
+                                             {{"mode", ctx.cpp_types.intern("project::Mode")}})};
     EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
 }
 
 TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
     for (auto const name : {"", "Mode"}) {
         TestContext ctx;
-        auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+        auto const manifest{lispb::cpp::parse_ok(ctx, R"(
             (schema types :header "Types.h"
               (enum Mode (value Value))
-              (enum Other (value Value))))")
-                                .value()};
+              (enum Other (value Value))))")};
         auto& store{manifest.declarations};
         auto const second{
             store.items(store.normal_modules.declarations[manifest.modules.front()]).back()};
@@ -500,20 +484,18 @@ TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
 
 TEST(SemanticTypeGraph, RejectsUnresolvedRegisteredReferences) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema mode :header "Mode.h"
-          (record Mode (member value @missing) (projections (cpp)))))")
-                            .value()};
+          (record Mode (member value @missing) (projections (cpp)))))")};
     EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
 }
 
 TEST(SemanticTypeGraph, TreatsRawCppSpellingsAsExplicitExternalLeaves) {
     TestContext ctx;
-    auto const manifest{lispb::cpp::parse_test_manifest(ctx, R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx, R"(
         (schema values :header "Values.h"
-          (table Values (column items ExternalValue))))")
-                            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+          (table Values (column items ExternalValue))))")};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const& soas{graph.definitions().soas};
     auto const& soa_columns{graph.definitions().soa_columns};
     auto const& occurrences{graph.occurrences()};
@@ -530,15 +512,13 @@ TEST(SemanticTypeGraph, SoaOwnerUsesItsLogicalIdentity) {
     TestContext ctx;
     auto& semantic_strings{ctx.strings};
     auto const owner_type{ctx.cpp_types.intern("model::LogicalRows")};
-    auto const manifest{
-        lispb::cpp::parse_test_manifest(ctx,
-                                        R"(
+    auto const manifest{lispb::cpp::parse_ok(ctx,
+                                             R"(
         (schema model :header "Model.h" :namespace model
           (table LogicalRows :equivalent-type Row (column values float))
           (record Reference (member owner (type-ref LogicalRows :suffix "*")) (projections (cpp)))))",
-                                        {{"logical", owner_type}, {"physical", owner_type}})
-            .value()};
-    auto const graph{resolve_type_graph(ctx.diagnostics, manifest).value()};
+                                             {{"logical", owner_type}, {"physical", owner_type}})};
+    auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const& soas{graph.definitions().soas};
     auto const& record_members{graph.definitions().children};
     auto const& records{graph.definitions().records};

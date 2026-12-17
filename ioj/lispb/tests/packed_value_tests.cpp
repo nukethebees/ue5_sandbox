@@ -28,8 +28,7 @@ auto placement(schema::BitLayout const& layout, std::string_view path)
 
 TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
     TestContext ctx;
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics,
-                                                parse_test_manifest(ctx, R"(
+    auto const graph{resolve_ok(ctx, parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 24)
         (integer-scalar Kind :bit-width 8)
@@ -39,9 +38,7 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
         (packed-record Owner :bits 64
           (member prefix @Kind) (member target @EntityId)
           (projections (cpp))))
-    )")
-                                                    .value())
-                         .value()};
+    )"))};
     auto const& child{graph.bit_layout(*find_test_type(graph, "values", "EntityId"))};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Owner"))};
     EXPECT_EQ(child.encoded_bits, 33U);
@@ -55,21 +52,20 @@ TEST(PackedRecord, NestedLayoutIsIndependentOfCppStorage) {
 
 TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(ctx, R"(
+    auto manifest{parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Byte :bit-width 8)
         (record Sample (member value @Byte))
         (packed-record Samples
           (member samples @Sample :count 3) (projections (cpp))))
-    )")
-                      .value()};
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
+    )")};
+    auto const graph{resolve_ok(ctx, manifest)};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Samples"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "samples_0_value").offset, 0U);
     EXPECT_EQ(placement(layout, "samples_1_value").offset, 8U);
     EXPECT_EQ(placement(layout, "samples_2_value").offset, 16U);
-    auto const files{render_test_manifest(ctx, manifest).value()};
+    auto const files{render_ok(ctx, manifest, graph)};
     ASSERT_EQ(files.size(), 1U);
     EXPECT_FALSE(files.front().content.contains("struct Sample\n"));
     EXPECT_TRUE(files.front().content.contains("samples_2_value()"));
@@ -81,10 +77,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
                           name_space + R"(
           (integer-scalar Byte :bit-width 8 (projections (cpp)))
           (packed-record Value (member data @Byte) (projections (cpp)))))"};
-        auto const lookup_files{
-            render_test_manifest(lookup_context,
-                                 parse_test_manifest(lookup_context, source).value())
-                .value()};
+        auto const lookup_files{render_ok(lookup_context, parse_ok(lookup_context, source))};
         ASSERT_EQ(lookup_files.size(), 1U);
         auto const& output{lookup_files.front().content};
         auto const inside_ioj{std::string_view{name_space}.starts_with("ioj")};
@@ -100,10 +93,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
           (packed-record Hidden
             (member packed_insert std::uint8_t) (member packed_extract std::uint8_t)
             (projections (cpp)))))"};
-        auto const hidden_files{
-            render_test_manifest(hidden_context,
-                                 parse_test_manifest(hidden_context, hidden_source).value())
-                .value()};
+        auto const hidden_files{render_ok(hidden_context, parse_ok(hidden_context, hidden_source))};
         ASSERT_EQ(hidden_files.size(), 1U);
         expect_contains_all(
             hidden_files.front().content,
@@ -113,8 +103,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
 
 TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
     TestContext ctx;
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics,
-                                                parse_test_manifest(ctx, R"(
+    auto const graph{resolve_ok(ctx, parse_ok(ctx, R"(
       (schema logical
         (integer-scalar Index :bit-width 24)
         (record Target (member index @Index)))
@@ -122,28 +111,24 @@ TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
         (packed-record Handle
           (member target @logical/Target)
           (projections (cpp))))
-    )")
-                                                    .value())
-                         .value()};
+    )"))};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "owners", "Handle"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "target_index").offset, 0U);
 
     TestContext duplicate_context;
-    auto const duplicates{parse_test_manifest(duplicate_context, R"(
+    auto const duplicates{parse_ok(duplicate_context, R"(
       (schema first :header "First.h" :namespace shared
         (integer-scalar Value :bit-width 8 (projections (cpp))))
       (schema second :header "Second.h" :namespace shared
         (integer-scalar Value :bit-width 16 (projections (cpp))))
-    )")
-                              .value()};
+    )")};
     EXPECT_TRUE(schema::resolve_type_graph(duplicate_context.diagnostics, duplicates));
 }
 
 TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalIntermediates) {
     TestContext ctx;
-    auto const files{render_test_manifest(ctx,
-                                          parse_test_manifest(ctx, R"(
+    auto const files{render_ok(ctx, parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (packed-record Owner
           (member nested @Logical) (projections (cpp)))
@@ -151,9 +136,7 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
         (packed-record Child
           (member value @Byte) (projections (cpp)))
         (integer-scalar Byte :bit-width 8))
-    )")
-                                              .value())
-                         .value()};
+    )"))};
     ASSERT_EQ(files.size(), 1U);
     auto const& output{files.front().content};
     EXPECT_LT(output.find("struct Child :"), output.find("struct Owner :"));
@@ -162,7 +145,7 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
 
 TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
     TestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
+    auto const manifest{parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Version :bit-width 4)
         (integer-scalar Length :bit-width 16)
@@ -170,22 +153,21 @@ TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
         (packed-record Header :bits 32 :bit-order msb-first
           (member version @Version) (member future @Padding12) (member length @Length)
           (projections (cpp))))
-    )")
-                            .value()};
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
+    )")};
+    auto const graph{resolve_ok(ctx, manifest)};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
     EXPECT_EQ(placement(layout, "future").bits, 12U);
 
-    auto const files{render_test_manifest(ctx, manifest).value()};
+    auto const files{render_ok(ctx, manifest, graph)};
     ASSERT_EQ(files.size(), 1U);
     expect_contains_none(files.front().content, {" future()", "set_future(", "future_value"});
 }
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
     TestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
+    auto const manifest{parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Index :bit-width 9)
         (tagged-union Choice
@@ -196,9 +178,8 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
           (projections (cpp)))
         (packed-record Pair (member left @Choice) (member right @Choice)
           (projections (cpp))))
-    )")
-                            .value()};
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
+    )")};
+    auto const graph{resolve_ok(ctx, manifest)};
     auto const choice{*find_test_type(graph, "values", "Choice")};
     auto const tag{*find_test_type(graph, "values", "Operation")};
     auto const definition{graph.definition(choice)};
@@ -227,12 +208,9 @@ TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {
 
 TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
     TestContext ctx;
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics,
-                                                parse_test_manifest(ctx, R"(
+    auto const graph{resolve_ok(ctx, parse_ok(ctx, R"(
       (schema values (tagged-union Action (case Idle)))
-    )")
-                                                    .value())
-                         .value()};
+    )"))};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Action"))};
     EXPECT_TRUE(find_test_type(graph, "values", "ActionKind"));
     EXPECT_EQ(layout.encoded_bits, 1U);
@@ -245,7 +223,7 @@ TEST(TaggedUnion, EmptyCaseNeedsOnlyAnInferredOneBitTag) {
 
 TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
     TestContext ctx;
-    auto const manifest{parse_test_manifest(ctx, R"(
+    auto const manifest{parse_ok(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Low :bit-width 3)
         (integer-scalar Delta :bit-width 5 :signed true)
@@ -258,9 +236,8 @@ TEST(PackedRecord, DefaultsIncludeSignedValuesAndGaps) {
         (packed-record DistinctInvalid :invalid-value 254
           (member data std::uint8_t :default 7) (projections (cpp)))
 )
-    )")
-                            .value()};
-    auto const graph{schema::resolve_type_graph(ctx.diagnostics, manifest).value()};
+    )")};
+    auto const graph{resolve_ok(ctx, manifest)};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Defaults"))};
     EXPECT_EQ(layout.default_raw_value, std::uint64_t{5U | (29U << 5)});
     EXPECT_EQ(graph.bit_layout(*find_test_type(graph, "values", "SameInvalid")).default_raw_value,

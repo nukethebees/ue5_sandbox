@@ -105,20 +105,19 @@ auto check_files(Diagnostics& diagnostics,
 auto example_manifest(TestContext& ctx) -> Manifest {
     auto const handle{
         ctx.cpp_types.intern("FHandle", {ctx.cpp_types.dependency("FHandle", "Project/Handle.h")})};
-    return parse_test_manifest(ctx,
-                               R"(
+    return parse_ok(ctx,
+                    R"(
         (schema example :header "include/Project/Generated.h" :source "Generated.cpp" :namespace example
           (table FData :export-specifier EXAMPLE_API
             (column handles @handle)
             (column weights float)
             (column more_handles @handle))))",
-                               {{"handle", handle}})
-        .value();
+                    {{"handle", handle}});
 }
 
 TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
     TestContext ctx;
-    auto const files{render_test_manifest(ctx, example_manifest(ctx)).value()};
+    auto const files{render_ok(ctx, example_manifest(ctx))};
     ASSERT_EQ(files.size(), 2);
     auto const& header{files[0].content};
     auto const& source{files[1].content};
@@ -134,16 +133,15 @@ TEST(Generator, LowersDynamicSoaIntoNativeOwnerAndViews) {
 
 TEST(Generator, LowersSoaFieldMaskFromAnnotatedMembers) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(ctx, R"(
+    auto manifest{parse_ok(ctx, R"(
         (schema mask :header "Mask.h" :source "Mask.cpp"
           (table FRows :field-mask-name FFieldMask :field-enum-name EField
             (column masks FFieldMask)
             (column first std::int32_t :mask-field true)
             (column matrix std::int32_t :mask-field true :mask-dimensions ((row_index "2") (column_index "3")))
-            (column last std::int32_t :mask-field true))))")
-                      .value()};
+            (column last std::int32_t :mask-field true))))")};
 
-    auto const files{render_test_manifest(ctx, manifest).value()};
+    auto const files{render_ok(ctx, manifest)};
     auto const& header{files.at(0).content};
     expect_contains_all(
         header,
@@ -163,11 +161,9 @@ TEST_P(DuplicateOutputPaths, RejectsDuringLowering) {
     TestContext ctx;
     auto manifest{example_manifest(ctx)};
     auto duplicate{
-        parse_test_manifest(
-            ctx,
-            std::format("(schema duplicate :header {} (record Duplicate (projections (cpp))))",
-                        GetParam()))
-            .value()};
+        parse_ok(ctx,
+                 std::format("(schema duplicate :header {} (record Duplicate (projections (cpp))))",
+                             GetParam()))};
     manifest.modules.push_back(duplicate.modules.front());
 
     EXPECT_FALSE(lower_test_manifest(ctx, manifest));
@@ -180,17 +176,20 @@ INSTANTIATE_TEST_SUITE_P(Generator,
 
 TEST(Generator, RendersDeterministically) {
     TestContext ctx;
-    auto const modules{lower_test_manifest(ctx, example_manifest(ctx)).value()};
+    auto const modules{lower_ok(ctx, example_manifest(ctx))};
     EXPECT_EQ(render_modules(ctx.diagnostics, ctx.ir, modules).value().front().content,
               render_modules(ctx.diagnostics, ctx.ir, modules).value().front().content);
 }
 
-TEST(Generator, WritesAndChecksOutputRoots) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const directory{std::filesystem::temp_directory_path() / "lispb-generation-test"};
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
+class OutputTest : public testing::Test {
+  protected:
+    Strings strings;
+    Diagnostics output_diagnostics{strings};
+    test_support::TemporaryProject project{
+        "generator", ::testing::UnitTest::GetInstance()->current_test_info()->name()};
+    std::filesystem::path const directory{project.path({})};
+};
+TEST_F(OutputTest, WritesAndChecksOutputRoots) {
     auto const files{std::vector<GeneratedFile>{{"Generated/Value.h", "value\n"}}};
 
     ASSERT_FALSE(publish_files(output_diagnostics, files, directory, directory).value);
@@ -200,14 +199,9 @@ TEST(Generator, WritesAndChecksOutputRoots) {
         changed << "stale\n";
     }
     EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::stale);
-    std::filesystem::remove_all(directory, ignored);
 }
 
-TEST(Generator, ReportsMissingGeneratedFilesAsStale) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    test_support::TemporaryProject project{"generator", "missing-output"};
-    auto const directory{project.path({})};
+TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
     std::vector<GeneratedFile> const files{{"Generated/Missing.h", "content\n"}};
 
     EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::stale);
@@ -219,11 +213,10 @@ TEST(Generator, ReportsMissingGeneratedFilesAsStale) {
 class InvalidDirectOutputPaths : public testing::TestWithParam<std::vector<GeneratedFile>> {};
 
 TEST_P(InvalidDirectOutputPaths, RejectsPaths) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
+    TestContext ctx;
     auto const directory{std::filesystem::temp_directory_path() /
                          "lispb-direct-output-validation-test"};
-    EXPECT_FALSE(check_files(output_diagnostics, GetParam(), directory));
+    EXPECT_FALSE(check_files(ctx.diagnostics, GetParam(), directory));
 }
 
 INSTANTIATE_TEST_SUITE_P(OutsideOutputRoot,
@@ -240,12 +233,7 @@ INSTANTIATE_TEST_SUITE_P(DuplicateAndReservedPaths,
                                                                      "second"}},
                                          std::vector<GeneratedFile>{{".lispb-outputs", "value"}}));
 
-TEST(Generator, TracksDetectsAndRemovesOrphanedGeneratedFiles) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const directory{std::filesystem::temp_directory_path() / "lispb-orphan-generation-test"};
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
+TEST_F(OutputTest, TracksDetectsAndRemovesOrphanedGeneratedFiles) {
     auto const generated_content{"// This file is autogenerated. Do not edit by hand.\nvalue\n"};
     auto const initial{std::vector<GeneratedFile>{
         {"Generated/First.h", generated_content},
@@ -262,15 +250,9 @@ TEST(Generator, TracksDetectsAndRemovesOrphanedGeneratedFiles) {
     EXPECT_FALSE(std::filesystem::exists(directory / "Generated/Second.h"));
     EXPECT_EQ(check_files(output_diagnostics, remaining, directory).value(),
               ArtifactStatus::current);
-    std::filesystem::remove_all(directory, ignored);
 }
 
-TEST(Generator, RefusesToRemoveModifiedOrphanedFiles) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const directory{std::filesystem::temp_directory_path() / "lispb-modified-orphan-test"};
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
+TEST_F(OutputTest, RefusesToRemoveModifiedOrphanedFiles) {
     auto const generated_content{"// This file is autogenerated. Do not edit by hand.\nvalue\n"};
     auto const initial{std::vector<GeneratedFile>{
         {"Generated/Keep.h", generated_content},
@@ -289,15 +271,9 @@ TEST(Generator, RefusesToRemoveModifiedOrphanedFiles) {
                   .value,
               0u);
     EXPECT_TRUE(std::filesystem::exists(directory / "Generated/Modified.h"));
-    std::filesystem::remove_all(directory, ignored);
 }
 
-TEST(Generator, PreservesDestinationWhenAtomicReplacementFails) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const directory{std::filesystem::temp_directory_path() / "lispb-atomic-write-test"};
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
+TEST_F(OutputTest, PreservesDestinationWhenAtomicReplacementFails) {
     std::filesystem::create_directories(directory / "Generated/Value.h");
 
     EXPECT_NE(publish_files(output_diagnostics,
@@ -308,23 +284,17 @@ TEST(Generator, PreservesDestinationWhenAtomicReplacementFails) {
               0u);
     EXPECT_TRUE(std::filesystem::is_directory(directory / "Generated/Value.h"));
     EXPECT_FALSE(std::filesystem::exists(directory / "Generated/Value.h.lispb.tmp"));
-    std::filesystem::remove_all(directory, ignored);
 }
 
-TEST(Generator, RejectsOutputThroughDirectorySymlinks) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const base{std::filesystem::temp_directory_path() / "lispb-symlink-containment-test"};
+TEST_F(OutputTest, RejectsOutputThroughDirectorySymlinks) {
+    auto const& base{directory};
     auto const output_root{base / "output"};
     auto const outside{base / "outside"};
-    std::error_code ignored;
-    std::filesystem::remove_all(base, ignored);
     std::filesystem::create_directories(output_root);
     std::filesystem::create_directories(outside);
     std::error_code link_error;
     std::filesystem::create_directory_symlink(outside, output_root / "linked", link_error);
     if (link_error) {
-        std::filesystem::remove_all(base, ignored);
         GTEST_SKIP() << "Directory symlinks are unavailable: " << link_error.message();
     }
 
@@ -335,17 +305,12 @@ TEST(Generator, RejectsOutputThroughDirectorySymlinks) {
                   .value,
               0u);
     EXPECT_FALSE(std::filesystem::exists(outside / "Escape.h"));
-    std::filesystem::remove_all(base, ignored);
 }
 
-TEST(Generator, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const base{std::filesystem::temp_directory_path() / "lispb-absolute-project-path-test"};
+TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
+    auto const& base{directory};
     auto const project_root{base / "project"};
     auto const output_root{base / "output"};
-    std::error_code ignored;
-    std::filesystem::remove_all(base, ignored);
 
     ASSERT_FALSE(publish_files(output_diagnostics,
                                {GeneratedFile{project_root / "Generated/Value.h", "content\n"}},
@@ -353,28 +318,26 @@ TEST(Generator, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
                                output_root)
                      .value);
     EXPECT_TRUE(std::filesystem::exists(output_root / "Generated/Value.h"));
-    std::filesystem::remove_all(base, ignored);
 }
 
 TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(
-                      ctx,
-                      R"(
+    auto manifest{
+        parse_ok(ctx,
+                 R"(
         (schema facade :header "Facade.h" :source "Facade.cpp"
           (facade FFacade @target target :validation ("check(target != nullptr);")
             :validation-dependencies (check) :bind-access private :friends (FOwner) :definitions-in-source true
             (method get int32 (parameter index int32)))))",
-                      {{"target",
-                        ctx.cpp_types.intern(
-                            "FTarget", {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})
-                      .value()};
+                 {{"target",
+                   ctx.cpp_types.intern(
+                       "FTarget", {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
 
     manifest.types.add(
         "check",
         ctx.cpp_types.intern("check", {ctx.cpp_types.dependency("check", "CoreMinimal.h")}));
 
-    auto const files{render_test_manifest(ctx, manifest).value()};
+    auto const files{render_ok(ctx, manifest)};
     ASSERT_EQ(files.size(), 2);
     expect_contains_all(files[0].content, {"friend class FOwner;", "FTarget* target{nullptr};"});
     expect_contains_all(files[1].content,
@@ -386,23 +349,22 @@ TEST(Generator, LowersFacadeWithPrivateBindingAndSourceDefinitions) {
     store.facades.friend_kind[facade] = lispb::LanguageKeyword::struct_;
     store.normal_modules.declarations[module] = store.range({facade});
     manifest.modules.front() = module;
-    auto const struct_files{render_test_manifest(ctx, manifest).value()};
+    auto const struct_files{render_ok(ctx, manifest)};
     EXPECT_TRUE(struct_files[0].content.contains("friend struct FOwner;"));
 }
 
 TEST(Generator, LowersFacadeWithReferenceTarget) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(
-                      ctx,
-                      R"(
+    auto manifest{
+        parse_ok(ctx,
+                 R"(
         (schema facade :header "Facade.h"
           (facade FFacade @target target :target-storage reference (method get int32))))",
-                      {{"target",
-                        ctx.cpp_types.intern(
-                            "FTarget", {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})
-                      .value()};
+                 {{"target",
+                   ctx.cpp_types.intern(
+                       "FTarget", {ctx.cpp_types.dependency("FTarget", "Project/Target.h")})}})};
 
-    auto const files{render_test_manifest(ctx, manifest).value()};
+    auto const files{render_ok(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);
     expect_contains_all(files[0].content,
                         {"FFacade(FTarget& new_target)",
@@ -414,22 +376,16 @@ TEST(Generator, LowersFacadeWithReferenceTarget) {
 
 TEST(Generator, AppliesFacadePreludeSettings) {
     TestContext ctx;
-    auto manifest{parse_test_manifest(ctx, R"(
+    auto manifest{parse_ok(ctx, R"(
         (schema facade :header "Facade.h" :prelude ("class FFacadeForward;")
-          (facade FFacade FTarget target (method reset void))))")
-                      .value()};
+          (facade FFacade FTarget target (method reset void))))")};
 
-    auto const files{render_test_manifest(ctx, manifest).value()};
+    auto const files{render_ok(ctx, manifest)};
     ASSERT_EQ(files.size(), 1);
     EXPECT_TRUE(files[0].content.contains("class FFacadeForward;"));
 }
 
-TEST(Generator, AcceptsCrLfOutputInventory) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const directory{std::filesystem::temp_directory_path() / "lispb-crlf-inventory-test"};
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
+TEST_F(OutputTest, AcceptsCrLfOutputInventory) {
     auto const files{std::vector<GeneratedFile>{{"Generated/Value.h", "value\n"}}};
 
     ASSERT_FALSE(publish_files(output_diagnostics, files, directory, directory).value);
@@ -438,15 +394,9 @@ TEST(Generator, AcceptsCrLfOutputInventory) {
         inventory << "lispb-outputs-v3\r\nGenerated/Value.h\tfixture\r\n";
     }
     EXPECT_EQ(check_files(output_diagnostics, files, directory).value(), ArtifactStatus::current);
-    std::filesystem::remove_all(directory, ignored);
 }
 
-TEST(Generator, FormatsOptedInOutputBeforeWritingAndChecking) {
-    Strings output_strings;
-    Diagnostics output_diagnostics{output_strings};
-    auto const directory{std::filesystem::temp_directory_path() /
-                         "sandbox codegen formatting test"};
-    std::filesystem::create_directories(directory);
+TEST_F(OutputTest, FormatsOptedInOutputBeforeWritingAndChecking) {
     {
         std::ofstream style{directory / ".clang-format"};
         style << "BasedOnStyle: LLVM\nIndentWidth: 4\nLineEnding: CRLF\n";
@@ -476,11 +426,6 @@ TEST(Generator, FormatsOptedInOutputBeforeWritingAndChecking) {
     }
     EXPECT_NE(publish_files(output_diagnostics, files, directory, directory).value, 0u);
     EXPECT_EQ(read(), files.front().content);
-    std::filesystem::remove(destination);
-    std::filesystem::remove(directory / "Generated");
-    std::filesystem::remove(directory / ".clang-format");
-    std::filesystem::remove(directory / ".lispb-outputs");
-    std::filesystem::remove(directory);
 }
 
 } // namespace
