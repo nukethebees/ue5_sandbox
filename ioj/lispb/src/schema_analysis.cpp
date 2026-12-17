@@ -13,15 +13,11 @@
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/external_scalar_id.h>
-#include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/fields.h>
@@ -299,7 +295,30 @@ auto SchemaAnalyzer::analyze_type_ref(FormId const form) -> ErrorOr<TypeRefId> {
                    std::string_view::npos) {
         records.name[record_id] = canonical_name(sources.strings(), records.name[record_id]);
     }
+    if (auto target{evaluator.lookup(file, records.unprefixed(record_id))};
+        target && evaluator.binding(*target).kind == BindingKind::declaration) {
+        records.targets.emplace(record_id, *target);
+    }
     return ok<Result>(record_id);
+}
+
+auto SchemaAnalyzer::dependencies(Fields const& fields, LanguageKeyword key)
+    -> ErrorOr<SchemaRange<BindingId>> {
+    using Result = ErrorOr<SchemaRange<BindingId>>;
+    auto names{optional_list(fields, key, &SchemaAnalyzer::symbol)};
+    RETURN_IF_ERROR(names);
+    std::vector<BindingId> ids;
+    for (auto name : *names) {
+        auto id{evaluator.lookup(file, name)};
+        if (!id || evaluator.binding(*id).kind != BindingKind::declaration) {
+            return err<Result>(diagnostics.add<DiagnosticKind::has_unknown_dependency>(
+                forms.token_span(tokens, *fields.optional(key)),
+                to_serialized_string(key),
+                sources.strings().view(name)));
+        }
+        ids.push_back(*id);
+    }
+    return ok<Result>(declarations.range(ids));
 }
 
 auto SchemaAnalyzer::analyze_initializer(Fields const& fields, LanguageKeyword context)
@@ -446,10 +465,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
             declarations.range(std::move(*identifier_list_or_result));
     }
 
-    auto identifier_list_or_result2{
-        optional_list(*fields, P::dependencies, &SchemaAnalyzer::symbol)};
-    RETURN_IF_ERROR(identifier_list_or_result2);
-    records.dependencies[record_id] = declarations.range(std::move(*identifier_list_or_result2));
+    ASSIGN_OR_RETURN(records.dependencies[record_id], dependencies(*fields, P::dependencies));
     ASSIGN_OR_RETURN(records.trailing_return_type[record_id],
                      optional_type(*fields, P::trailing_return_type));
     ASSIGN_OR_RETURN(records.is_inline[record_id], boolean_or(*fields, P::inline_));
@@ -853,11 +869,8 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
     auto cpp_lines_or_result{cpp_lines_or(*fields, P::validation)};
     RETURN_IF_ERROR(cpp_lines_or_result);
     records.validation_lines[record_id] = declarations.range(std::move(*cpp_lines_or_result));
-    auto identifier_list_or_result{
-        optional_list(*fields, P::validation_dependencies, &SchemaAnalyzer::symbol)};
-    RETURN_IF_ERROR(identifier_list_or_result);
-    records.validation_dependencies[record_id] =
-        declarations.range(std::move(*identifier_list_or_result));
+    ASSIGN_OR_RETURN(records.validation_dependencies[record_id],
+                     dependencies(*fields, P::validation_dependencies));
     ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(*fields));
     ASSIGN_OR_RETURN(records.bind_access[record_id],
                      analyze_facade_access(*fields, P::bind_access, LanguageKeyword::public_));
@@ -1657,95 +1670,6 @@ auto SchemaAnalyzer::analyze_module(ClassifiedForm item) -> ErrorOr<ModuleHandle
     records.categories[record_id] = declarations.range(categories);
     records.settings_list[record_id] = declarations.range(settings);
     return ok<Result>(record_id);
-}
-
-auto SchemaAnalyzer::analyze_type_definition(FormId const form, TypeRegistry& registry)
-    -> ErrorOr<TypeBinding> {
-    using Result = ErrorOr<TypeBinding>;
-
-    auto fields{read_fields(form,
-                            LanguageKeyword::type,
-                            1,
-                            is_schema_type_definition_properties,
-                            is_schema_type_definition_declarations)};
-    RETURN_IF_ERROR(fields);
-
-    ExternalScalarId semantics;
-    SchemaInitializer s7_default;
-    auto& cpp_types{registry.cpp_types};
-    auto required_result{fields->required(diagnostics, P::spelling)};
-    RETURN_IF_ERROR(required_result);
-    auto text_result{forms.text(diagnostics, sources, tokens, *required_result, "type spelling")};
-    RETURN_IF_ERROR(text_result);
-    auto const spelling{std::string{*text_result}};
-    std::vector<cpp::TypeDependencyId> dependencies;
-    auto optional_text_result{optional_string(*fields, P::header)};
-    RETURN_IF_ERROR(optional_text_result);
-    if (auto const header{*optional_text_result}) {
-        dependencies.push_back(cpp_types.dependency(spelling, sources.strings().view(*header)));
-    }
-
-    auto const type{cpp_types.intern(spelling, dependencies)};
-
-    for (auto const [declaration, nested_head] : fields->declarations()) {
-        if (nested_head == P::s7) {
-            if (s7_default.kind != InitializerKind::absent) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::only_one_type_s7_form_is_permitted>(
-                        forms.token_span(tokens, declaration)));
-            }
-            auto options_result{read_fields(declaration, P::s7, 0, is_schema_type_s7_properties)};
-            RETURN_IF_ERROR(options_result);
-            auto const options{std::move(*options_result)};
-
-            auto value_result{analyze_initializer(options, P::s7)};
-            RETURN_IF_ERROR(value_result);
-            auto const value{*value_result};
-            if (!value) {
-                return err<Result>(diagnostics.add<DiagnosticKind::type_s7_requires_default>(
-                    forms.token_span(tokens, declaration)));
-            }
-            s7_default = *value;
-            continue;
-        }
-        if (semantics.kind() != ExternalScalarKind::none) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::type_may_have_only_one_scalar_description>(
-                    forms.token_span(tokens, declaration)));
-        }
-
-        if (nested_head == LanguageKeyword::integer) {
-            auto integer{read_fields(declaration,
-                                     P::integer,
-                                     0,
-                                     is_schema_external_integer_properties,
-                                     is_schema_external_integer_declarations)};
-            RETURN_IF_ERROR(integer);
-            auto domain{read_integer_domain(declaration, *integer, true)};
-            RETURN_IF_ERROR(domain);
-            semantics = RegisteredTypes::integer(*domain);
-        } else {
-            auto float_fields_result{read_fields(declaration,
-                                                 LanguageKeyword::floating_point,
-                                                 0,
-                                                 is_schema_external_float_properties)};
-            RETURN_IF_ERROR(float_fields_result);
-            auto const float_fields{std::move(*float_fields_result)};
-
-            auto required_result2{float_fields.required(diagnostics, P::format)};
-            RETURN_IF_ERROR(required_result2);
-            auto keyword_result{
-                keyword(*required_result2, "floating-point format", is_schema_float_format)};
-            RETURN_IF_ERROR(keyword_result);
-            semantics = registry.registered.add_float_format(*keyword_result);
-        }
-    }
-
-    auto const id{registry.registered.append(type, semantics)};
-    registry.registered.s7_defaults[registry.registered.index(id)] = s7_default;
-    auto identifier_result{symbol(fields->positional(0), "type name")};
-    RETURN_IF_ERROR(identifier_result);
-    return ok<Result>(TypeBinding{*identifier_result, id});
 }
 
 }

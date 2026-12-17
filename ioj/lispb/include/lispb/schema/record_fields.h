@@ -18,7 +18,6 @@
 
 namespace lispb {
 struct RecordGroup;
-struct TypeRegistry;
 }
 
 namespace lispb::schema {
@@ -94,7 +93,6 @@ struct ReaderRequirements {
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
                               TypeGraph const& graph,
-                              TypeRegistry const& types,
                               RecordFields const& fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>>;
 

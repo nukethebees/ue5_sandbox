@@ -1,7 +1,6 @@
 #pragma once
 
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/type_registry.h>
 
 #include <vector>
 
@@ -10,17 +9,7 @@ namespace lispb {
 class Declarations;
 
 struct Manifest {
-    Manifest(int version,
-             TypeRegistry registry,
-             Declarations& store,
-             std::vector<ModuleHandle> ordered_modules);
-    Manifest(Manifest const&) = default;
-    Manifest(Manifest&&) noexcept = default;
-    auto operator=(Manifest const& other) -> Manifest&;
-    auto operator=(Manifest&& other) noexcept -> Manifest&;
-
     int schema_version;
-    TypeRegistry types;
     Declarations& declarations;
     std::vector<ModuleHandle> modules;
 };

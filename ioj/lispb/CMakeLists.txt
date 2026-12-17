@@ -44,7 +44,6 @@ target_sources(lispb
     src/integer_scalar_types.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp
-    src/manifest.cpp
     src/module_assembly.cpp
     src/module_settings_store.cpp
     src/normal_module_schemas.cpp
@@ -59,7 +58,6 @@ target_sources(lispb
     src/record_reader_lowering.cpp
     src/record_schemas.cpp
     src/record_types.cpp
-    src/registered_types.cpp
     src/resolved_children.cpp
     src/resolved_occurrences.cpp
     src/schema.cpp
@@ -85,7 +83,6 @@ target_sources(lispb
     src/type_graph.cpp
     src/type_reference_role.cpp
     src/type_refs.cpp
-    src/type_registry.cpp
     src/validation.cpp
 )
 if(WIN32)

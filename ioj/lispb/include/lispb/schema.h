@@ -11,11 +11,11 @@
 
 namespace lispb {
 
-struct TypeRegistry;
+class Declarations;
 
 auto resolve_type_use(Diagnostics& diagnostics,
                       TypeRefId reference,
-                      TypeRegistry const& types,
+                      Declarations& declarations,
                       std::optional<StringId> declared = {}) -> ErrorOr<ResolvedCppTypeUse>;
 auto native_spelling(std::string const& spelling) -> std::string;
 

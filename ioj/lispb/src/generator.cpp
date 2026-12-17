@@ -257,7 +257,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
 
     auto& store{manifest.declarations};
     std::vector<ModuleId> result;
-    detail::LoweringContext ctx{ir, diagnostics, store, manifest.types, graph, module_id};
+    detail::LoweringContext ctx{ir, diagnostics, store, graph, module_id};
     auto const module{module_id};
     switch (module.kind()) {
         case lispb::LanguageKeyword::schema_module: {

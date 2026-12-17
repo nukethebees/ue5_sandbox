@@ -1,11 +1,11 @@
 #pragma once
-
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/syntax/indices.h>
 
 #include <cstdint>
 
@@ -23,7 +23,7 @@ struct FacadeSchemas {
     Column<StringId> target_member_name;
     Column<SchemaRange<FunctionSchemaId>> methods;
     Column<SchemaRange<StringId>> validation_lines;
-    Column<SchemaRange<StringId>> validation_dependencies;
+    Column<SchemaRange<BindingId>> validation_dependencies;
     Column<StringId> export_specifier;
     Column<lispb::LanguageKeyword> bind_access;
     Column<lispb::LanguageKeyword> method_access;

@@ -17,6 +17,7 @@
 #include <lispb/schema/type_definition_id.h>
 #include <lispb/schema/type_definitions.h>
 #include <lispb/schema/type_origin.h>
+#include <lispb/syntax/indices.h>
 
 #include <compare>
 #include <cstdint>
@@ -62,9 +63,6 @@ class TypeGraph {
     }
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }
-    auto dependency_type(StringId name) const -> cpp::CppTypeId {
-        return dependency_types_.at(name);
-    }
     auto occurrences() const -> ResolvedOccurrences const& { return occurrences_; }
     auto table(DeclarationHandle schema) const -> Table const& { return tables_.at(schema); }
     auto nested(SoaMemberId member) const -> DeclarationHandle { return nested_.at(member); }
@@ -75,6 +73,7 @@ class TypeGraph {
     auto declarations() const -> lispb::Declarations& { return *declarations_; }
     auto strings() const -> Strings&;
     auto cpp_types() const -> lispb::cpp::CppTypes& { return *cpp_types_; }
+    auto mapped(TypeId id) const -> bool { return mapped_.contains(id); }
     auto origin(TypeId id) const -> TypeOrigin;
     auto module_name(TypeId id) const -> StringId;
     auto namespace_name(TypeId id) const -> StringId;
@@ -93,7 +92,6 @@ class TypeGraph {
         return declared_.at(declaration);
     }
     auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
-    auto find_registered(StringId name) const -> std::optional<TypeId>;
     auto find_reference(Diagnostics& diagnostics,
                         lispb::TypeRefId reference,
                         lispb::ModuleHandle module) const -> ErrorOr<std::optional<TypeId>>;
@@ -153,8 +151,8 @@ class TypeGraph {
     std::map<DeclarationHandle, std::vector<StringId>> generated_names_;
     std::set<ModuleHandle> emitting_;
     std::map<ModuleTypeReference, ResolvedOccurrenceId> bindings_;
-    std::map<StringId, cpp::CppTypeId> dependency_types_;
-    std::map<StringId, TypeId> registered_types_;
+    std::map<BindingId, TypeId> bound_types_;
+    std::set<TypeId> mapped_;
     std::map<DeclarationHandle, TypeId> declared_;
     std::map<ModuleDeclarationName, TypeId> declarations_by_module_name_;
     std::multimap<StringId, TypeId> declarations_by_spelling_;

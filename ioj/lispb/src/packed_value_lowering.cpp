@@ -178,7 +178,8 @@ class PackedEmitter : public CppIRBuilder {
         }
         if (auto const domain{schema::integer_domain(graph, type)}) {
             auto const spelling{ctx.text(graph.cpp_spelling(type))};
-            if (kind == schema::TypeDefinitionKind::external && !fixed_width_integer(spelling)) {
+            if (graph.mapped(type) ||
+                (kind == schema::TypeDefinitionKind::external && !fixed_width_integer(spelling))) {
                 return named_type(spelling, NameOrigin::global);
             }
             return std_types().integer(

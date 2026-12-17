@@ -17,7 +17,6 @@
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -46,11 +45,12 @@ auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> st
     return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
 }
 
-auto schema_dependencies(LoweringContext const& ctx, SchemaRange<StringId> names)
+auto schema_dependencies(LoweringContext const& ctx, SchemaRange<BindingId> names)
     -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;
     for (auto name : ctx.declarations.items(names)) {
-        result.append_range(ctx.types.cpp_types.dependencies(ctx.semantic.dependency_type(name)));
+        result.append_range(
+            ctx.declarations.cpp_types.dependencies(ctx.declarations.bindings.at(name).mapping));
     }
     return result;
 }

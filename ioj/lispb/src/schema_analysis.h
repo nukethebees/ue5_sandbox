@@ -44,6 +44,7 @@ struct SchemaAnalyzer {
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
     auto analyze(Manifest& manifest) -> DiagnosticId;
   private:
+    auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<SchemaRange<BindingId>>;
     auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;

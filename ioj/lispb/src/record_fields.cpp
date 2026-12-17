@@ -7,7 +7,6 @@
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -109,7 +108,6 @@ auto record_fields(Diagnostics& diagnostics,
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
                               TypeGraph const& graph,
-                              TypeRegistry const& types,
                               RecordFields const& fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>> {
     using Result = ErrorOr<std::vector<RecordArgument>>;
@@ -153,7 +151,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
         if (records.packed[record] || path.storage.value) {
             auto const occurrence{graph.resolved(path.module, members.type[member])};
             if (members.count[member] ||
-                types.cpp_types.spelling(graph.occurrences().cpp_type[occurrence]) != "bool") {
+                store.cpp_types.spelling(graph.occurrences().cpp_type[occurrence]) != "bool") {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
                         {}, std::format("Record '{}'", name), graph.strings().view(field)));
@@ -166,15 +164,14 @@ auto resolve_record_arguments(ReaderRequirements& reader,
             value = {};
         } else if (value.kind == InitializerKind::type_default) {
             auto const reference{members.type[member]};
-            auto const* logical{store.type_refs.logical(reference)};
-            auto const registered{logical ? types.find(logical->spelling) : std::nullopt};
-            if (registered && !store.type_refs.nested[reference] &&
+            auto const target{store.type_refs.targets.find(reference)};
+            if (target != store.type_refs.targets.end() && !store.type_refs.nested[reference] &&
                 !store.type_refs.suffix[reference].value) {
-                value = types.registered.s7_defaults[types.registered.index(*registered)];
+                value = store.bindings.at(target->second).s7_default;
             }
             if (value.kind == InitializerKind::type_default ||
                 value.kind == InitializerKind::absent) {
-                return err<Result>(diagnostics.add<DiagnosticKind::missing_registered_s7_default>(
+                return err<Result>(diagnostics.add<DiagnosticKind::missing_s7_default>(
                     {},
                     name,
                     graph.strings().view(field),

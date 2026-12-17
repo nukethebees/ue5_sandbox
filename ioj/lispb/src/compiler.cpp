@@ -14,9 +14,7 @@
 #include <lispb/project_module_id.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/manifest.h>
-#include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/declarations/schema_version.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
@@ -273,9 +271,6 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, Manifest& 
 }
 auto resolve_types(Manifest const& manifest, Diagnostics& diagnostics)
     -> ErrorOr<schema::TypeGraph> {
-    if (manifest.modules.empty()) {
-        return ok<ErrorOr<schema::TypeGraph>>(manifest.declarations, manifest.types.cpp_types);
-    }
     return schema::resolve_type_graph(diagnostics, manifest);
 }
 static auto publication_options(Project const& project, ProjectModuleId target)
@@ -351,15 +346,12 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     Tokens tokens;
     Forms forms;
     Declarations declarations{strings_};
-    cpp::CppTypes cpp_types{strings_};
-    RegisteredTypes registered{cpp_types, declarations};
-    Manifest manifest{manifest_schema_version, TypeRegistry{registered}, declarations, {}};
-
+    Manifest manifest{manifest_schema_version, declarations, {}};
     auto graph{analyze_entry(
         project, target, sources_, expansions_, tokens, forms, manifest, diagnostics_)};
     RETURN_IF_ERROR(graph);
 
-    cpp::CppIR ir{strings_, cpp_types};
+    cpp::CppIR ir{strings_, declarations.cpp_types};
     auto modules{cpp::lower_modules(diagnostics_, ir, manifest, *graph)};
     RETURN_IF_ERROR(modules);
 

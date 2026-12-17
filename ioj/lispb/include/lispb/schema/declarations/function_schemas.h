@@ -1,10 +1,10 @@
 #pragma once
-
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/syntax/indices.h>
 
 #include <cstdint>
 #include <optional>
@@ -25,7 +25,7 @@ struct FunctionSchemas {
     Column<SchemaRange<ParameterId>> parameters;
     Column<SchemaRange<StringId>> body_lines;
     Column<std::optional<SchemaRange<StringId>>> append_columns;
-    Column<SchemaRange<StringId>> dependencies;
+    Column<SchemaRange<BindingId>> dependencies;
     Column<std::optional<TypeRefId>> trailing_return_type;
     Column<std::uint8_t> is_const;
     Column<std::uint8_t> is_noexcept;

@@ -21,7 +21,6 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
 
 #include <optional>

@@ -18,7 +18,6 @@
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -32,7 +31,6 @@
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/physical_type_form.h>
 #include <lispb/schema/declarations/record_schemas.h>
-#include <lispb/schema/declarations/registered_types.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
@@ -45,7 +43,6 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/integer_scalar_types.h>
@@ -250,7 +247,7 @@ class Validator {
     }
 
     auto parameter_type_names(SchemaRange<ParameterId> parameters,
-                              TypeRegistry const& types,
+                              cpp::CppTypes const& types,
                               std::string const& ctx,
                               bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
         using Result = ErrorOr<std::vector<std::string>>;
@@ -266,8 +263,8 @@ class Validator {
                     {}, ctx + " parameters", name));
             }
 
-            type_names.push_back(std::string{
-                types.cpp_types.spelling(resolved_type(parameter_schemas.type[parameter]))});
+            type_names.push_back(
+                std::string{types.spelling(resolved_type(parameter_schemas.type[parameter]))});
             if (parameter_schemas.default_value[parameter].has_value()) {
                 auto const initializer{*parameter_schemas.default_value[parameter]};
                 RETURN_IF_ERROR(validate_initializer(initializer,
@@ -304,7 +301,7 @@ class Validator {
     }
 
     auto validate_function(lispb::FunctionSchemaId const& function,
-                           TypeRegistry const& types,
+                           cpp::CppTypes const& types,
                            std::string const& ctx,
                            std::set<std::string>& signatures,
                            bool emit_cpp = true) -> DiagnosticId {
@@ -381,13 +378,13 @@ class Validator {
         auto const result{graph_.resolved(module_, effective_return)};
         auto const& occurrences{graph_.occurrences()};
         if (functions.append_columns[function] &&
-            types.cpp_types.strings().view(occurrences.object_spelling[result]) == "void") {
+            types.strings().view(occurrences.object_spelling[result]) == "void") {
             return diagnostics_
                 .add<DiagnosticKind::append_columns_must_return_a_row_index_or_row_id>({}, ctx);
         }
         if (functions.is_nodiscard[function] &&
             occurrences.physical_form[result] == PhysicalTypeForm::value &&
-            types.cpp_types.strings().view(occurrences.object_spelling[result]) == "void") {
+            types.strings().view(occurrences.object_spelling[result]) == "void") {
             return diagnostics_.add<DiagnosticKind::nodiscard_function_must_not_return_void>({},
                                                                                              ctx);
         }
@@ -435,7 +432,7 @@ class Validator {
         if (initializer.kind == InitializerKind::target) {
             return {};
         }
-        auto const& types{manifest_.types.cpp_types};
+        auto const& types{declarations_.cpp_types};
         auto const type{types.unqualified_type(resolved_type(reference))};
         auto const integer{types.integer_type(type)};
         auto const& values{declarations_.initializers};
@@ -506,7 +503,7 @@ class Validator {
     }
 
     auto validate_record(lispb::DeclarationHandle const& record,
-                         TypeRegistry const& types,
+                         cpp::CppTypes const& types,
                          schema::RecordFields& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -705,7 +702,7 @@ class Validator {
 
     auto validate_soa(lispb::ModuleHandle const& module,
                       std::span<lispb::DeclarationHandle const> schemas,
-                      TypeRegistry const& types) -> DiagnosticId {
+                      cpp::CppTypes const& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& soas{declarations_.soas};
@@ -870,7 +867,7 @@ class Validator {
 
     auto validate_facade(lispb::DeclarationHandle const& facade,
                          lispb::ModuleSettingsId const& settings,
-                         TypeRegistry const& types) -> DiagnosticId {
+                         cpp::CppTypes const& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& facades{declarations_.facades};
@@ -909,8 +906,7 @@ class Validator {
         if (!facades.reference_target[facade]) {
             method_signatures.insert(signature(
                 strings_.intern("bind"),
-                {std::string{types.cpp_types.spelling(resolved_type(facades.target_type[facade]))} +
-                 "&"},
+                {std::string{types.spelling(resolved_type(facades.target_type[facade]))} + "&"},
                 false));
         }
         for (auto const method : declarations_.items(facades.methods[facade])) {
@@ -939,7 +935,7 @@ class Validator {
         return {};
     }
 
-    auto validate_settings_module(lispb::ModuleHandle const& module, TypeRegistry const& types)
+    auto validate_settings_module(lispb::ModuleHandle const& module, cpp::CppTypes const& types)
         -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -1030,7 +1026,7 @@ class Validator {
                     {}, setting_context);
             }
             auto const type{
-                std::string{types.cpp_types.spelling(resolved_type(settings.value_type[setting]))}};
+                std::string{types.spelling(resolved_type(settings.value_type[setting]))}};
             if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
                 return diagnostics_.add<DiagnosticKind::toggle_value_type_must_be_bool>(
                     {}, setting_context);
@@ -1109,7 +1105,8 @@ class Validator {
                         break;
                     case LanguageKeyword::record: {
 
-                        RETURN_IF_ERROR(validate_record(value, manifest_.types, fields.at(value)));
+                        RETURN_IF_ERROR(
+                            validate_record(value, declarations_.cpp_types, fields.at(value)));
 
                         break;
                     }
@@ -1125,8 +1122,8 @@ class Validator {
                     }
                     case LanguageKeyword::facade: {
 
-                        RETURN_IF_ERROR(
-                            validate_facade(value, modules.settings[module], manifest_.types));
+                        RETURN_IF_ERROR(validate_facade(
+                            value, modules.settings[module], declarations_.cpp_types));
 
                         break;
                     }
@@ -1141,7 +1138,7 @@ class Validator {
             }
         }
         if (!schemas.empty()) {
-            RETURN_IF_ERROR(validate_soa(module, schemas, manifest_.types));
+            RETURN_IF_ERROR(validate_soa(module, schemas, declarations_.cpp_types));
         }
         return {};
     }
@@ -1160,17 +1157,16 @@ class Validator {
 
         std::set<std::string> output_paths;
         std::map<std::string, DeclarationHandle> generated_names;
-        auto const& cpp_types{manifest_.types.cpp_types};
-        for (auto const& [name_id, registered] : manifest_.types.entries) {
-            auto const name{std::string{cpp_types.strings().view(name_id)}};
-            auto const type{
-                manifest_.types.registered.cpp_type[manifest_.types.registered.index(registered)]};
-            auto const type_spelling{std::string{cpp_types.spelling(type)}};
+        auto const& cpp_types{declarations_.cpp_types};
+        for (auto const& [id, binding] : declarations_.bindings) {
+            if (!binding.mapping.value) {
+                continue;
+            }
+            auto const name{text(binding.name)};
             RETURN_IF_ERROR(require_value(name, "Type name"));
-
-            RETURN_IF_ERROR(require_value(type_spelling, std::format("Type '{}' spelling", name)));
-
-            for (auto const dependency : cpp_types.dependencies(type)) {
+            RETURN_IF_ERROR(require_value(std::string{cpp_types.spelling(binding.mapping)},
+                                          std::format("Type '{}' spelling", name)));
+            for (auto dependency : cpp_types.dependencies(binding.mapping)) {
                 RETURN_IF_ERROR(validate_type_dependency(
                     cpp_types, dependency, std::format("Type '{}' dependency", name)));
             }
@@ -1197,7 +1193,7 @@ class Validator {
                     RETURN_IF_ERROR(validate_normal_module(module, generated_names, fields));
                     break;
                 case LanguageKeyword::settings_module:
-                    RETURN_IF_ERROR(validate_settings_module(module, manifest_.types));
+                    RETURN_IF_ERROR(validate_settings_module(module, declarations_.cpp_types));
                     break;
                 default:
                     std::unreachable();

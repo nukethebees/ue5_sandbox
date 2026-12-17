@@ -11,7 +11,7 @@
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/type_registry.h>
+#include <lispb/syntax/indices.h>
 
 #include <optional>
 #include <span>
@@ -38,6 +38,6 @@ auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTyp
 
 auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string;
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string;
-auto schema_dependencies(LoweringContext const& ctx, SchemaRange<StringId> names)
+auto schema_dependencies(LoweringContext const& ctx, SchemaRange<BindingId> names)
     -> std::vector<TypeDependencyId>;
 }

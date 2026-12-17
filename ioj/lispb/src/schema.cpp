@@ -11,7 +11,6 @@
 #include <lispb/schema/declarations/physical_type_use.h>
 #include <lispb/schema/declarations/resolved_cpp_type_use.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/declarations/type_registry.h>
 #include <lispb/strings.h>
 
 #include <algorithm>
@@ -25,17 +24,20 @@ namespace lispb {
 
 auto resolve_type_use(Diagnostics& diagnostics,
                       TypeRefId const reference_id,
-                      TypeRegistry const& types,
+                      Declarations& declarations,
                       std::optional<StringId> declared) -> ErrorOr<ResolvedCppTypeUse> {
     using Result = ErrorOr<ResolvedCppTypeUse>;
 
-    auto const& references{types.declarations.type_refs};
+    auto const& references{declarations.type_refs};
     auto const reference{reference_id};
-    auto& cpp_types{types.cpp_types};
+    auto& cpp_types{declarations.cpp_types};
     auto const name{std::string{cpp_types.strings().view(references.name[reference])}};
     cpp::CppTypeId result;
     auto const* logical{references.logical(reference)};
-    auto const registration{logical ? types.find(logical->spelling) : std::nullopt};
+    auto const binding{references.targets.find(reference)};
+    if (binding != references.targets.end()) {
+        result = declarations.bindings.at(binding->second).mapping;
+    }
     if (declared && !declared->value) {
         auto const plain{!references.nested[reference] && !references.suffix[reference].value};
         PhysicalTypeUse physical;
@@ -43,27 +45,26 @@ auto resolve_type_use(Diagnostics& diagnostics,
         physical.flags.set_names_semantic_type(plain);
         return ok<Result>(ResolvedCppTypeUse{cpp_types.intern(""), physical});
     }
-    if (registration) {
-        result = types.registered.cpp_type[types.registered.index(*registration)];
-    } else if (declared) {
-        result = cpp_types.intern(cpp_types.strings().view(*declared));
-    } else if (logical) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::unknown_logical_type_reference>({}, name));
-    } else {
-        auto const& spelling{name};
-        if (auto integer{cpp::fixed_width_integer(name)}) {
-            result =
-                cpp_types.std.integer(bit_count(integer->type.width()), integer->type.is_signed());
-        } else if (spelling == "std::size_t") {
-            result = cpp_types.std.size_t;
-        } else if (spelling == "std::ptrdiff_t") {
-            result = cpp_types.std.ptrdiff_t;
+    if (!result.value) {
+        if (declared) {
+            result = cpp_types.intern(cpp_types.strings().view(*declared));
+        } else if (logical) {
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::unknown_logical_type_reference>({}, name));
         } else {
-            result = cpp_types.intern(spelling);
+            auto const& spelling{name};
+            if (auto integer{cpp::fixed_width_integer(name)}) {
+                result = cpp_types.std.integer(bit_count(integer->type.width()),
+                                               integer->type.is_signed());
+            } else if (spelling == "std::size_t") {
+                result = cpp_types.std.size_t;
+            } else if (spelling == "std::ptrdiff_t") {
+                result = cpp_types.std.ptrdiff_t;
+            } else {
+                result = cpp_types.intern(spelling);
+            }
         }
     }
-
     result = cpp_types.reference(result);
     auto const base{result};
     std::string suffix;

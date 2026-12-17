@@ -689,7 +689,7 @@ auto resolve_bit_layouts(Diagnostics& diagnostics,
 }
 
 auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
-    if (graph.origin(type) != TypeOrigin::declaration ||
+    if (graph.origin(type) != TypeOrigin::declaration || graph.mapped(type) ||
         graph.strings().view(graph.cpp_spelling(type)).empty()) {
         return false;
     }

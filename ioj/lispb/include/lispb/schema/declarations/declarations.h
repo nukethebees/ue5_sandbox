@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lispb/cpp/cpp_types.h>
+#include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -17,6 +19,7 @@
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
+#include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/declarations/schema_range.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 #include <lispb/schema/declarations/setting_category_schemas.h>
@@ -28,12 +31,14 @@
 #include <lispb/schema/declarations/soa_schemas.h>
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
+#include <lispb/syntax/indices.h>
 
 #include <cassert>
 #include <concepts>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
+#include <map>
 #include <optional>
 #include <span>
 #include <utility>
@@ -44,11 +49,18 @@ class Strings;
 }
 namespace lispb {
 
+struct TypeBinding {
+    StringId name;
+    DeclarationHandle declaration;
+    cpp::CppTypeId mapping;
+    LanguageKeyword float_format{};
+    SchemaInitializer s7_default;
+};
 class Declarations {
   public:
     explicit Declarations(Strings& strings)
-        : strings_{&strings} {}
-    auto strings() const -> Strings& { return *strings_; }
+        : cpp_types{strings} {}
+    auto strings() const -> Strings& { return cpp_types.strings(); }
     auto module_settings(ModuleHandle id) const -> ModuleSettingsId;
     [[nodiscard]] auto expanded_declarations(ModuleHandle module) const
         -> std::vector<DeclarationHandle>;
@@ -78,6 +90,9 @@ class Declarations {
         return range(std::span<Id const>{values.begin(), values.size()});
     }
 
+    cpp::CppTypes cpp_types;
+    std::map<BindingId, TypeBinding> bindings;
+    StringId constructors_path;
     InitializerValues initializers;
     ChildOccurrences child_occurrences;
     EnumeratorSchemas enumerators;
@@ -105,7 +120,9 @@ class Declarations {
   private:
     template <typename Id>
     auto item_storage() const -> std::vector<Id> const& {
-        if constexpr (std::same_as<Id, ChildOccurrenceId>) {
+        if constexpr (std::same_as<Id, BindingId>) {
+            return binding_items_;
+        } else if constexpr (std::same_as<Id, ChildOccurrenceId>) {
             return child_occurrence_items_;
         } else if constexpr (std::same_as<Id, TypeRefId>) {
             return type_ref_items_;
@@ -143,7 +160,7 @@ class Declarations {
         return const_cast<std::vector<Id>&>(std::as_const(*this).item_storage<Id>());
     }
 
-    Strings* strings_;
+    std::vector<BindingId> binding_items_;
     std::vector<ChildOccurrenceId> child_occurrence_items_;
     std::vector<TypeRefId> type_ref_items_;
     std::vector<DeclarationHandle> declaration_handle_items_;
