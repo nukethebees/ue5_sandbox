@@ -40,6 +40,7 @@ target_sources(lispb-tests
     indexed_column_tests.cpp
     lowering_tests.cpp
     packed_value_tests.cpp
+    diagnostics_tests.cpp
     project_tests.cpp
     record_lowering_tests.cpp
     schema_sources.cpp

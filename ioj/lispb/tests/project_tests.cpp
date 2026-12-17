@@ -6,13 +6,10 @@
 #include <lispb/project.h>
 #include <lispb/project_loader.h>
 #include <lispb/strings.h>
-#include <lispb/syntax/forms.h>
-#include <lispb/syntax/tokens.h>
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
-#include <stdexcept>
 
 namespace lispb {
 namespace {
@@ -27,24 +24,24 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     (projections (cpp)))))");
 
     Compiler compiler;
-    auto const project{load_project(compiler.sources(), files.path("project.lispb"))};
+    auto const project{
+        load_project(compiler.diagnostics(), compiler.sources(), files.path("project.lispb"))
+            .value()};
     auto const target{*project.find_module("test")};
-    auto const compile_text{[&] {
-        auto const& output{compiler.compile(project, target).compilation};
-        return output.text(output.artifacts.front());
-    }};
-    EXPECT_TRUE(compile_text().contains("struct Before"));
+    auto const before{compiler.compile(project, target)};
+    ASSERT_TRUE(before);
+    auto const& original{before->compilation};
 
     files.write("values.lispb", R"((schema values :header "Values.h" (record After
     (projections (cpp)))))");
+    auto const compile_text = [&] {
+        auto compiled{compiler.compile(project, target).value()};
+        return std::string{compiled.compilation.text(compiled.compilation.artifacts.front())};
+    };
     auto const changed{compile_text()};
-    auto const form_count{compiler.forms().count()};
-    auto const token_count{compiler.tokens().count()};
+    EXPECT_TRUE(original.text(original.artifacts.front()).contains("struct Before"));
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
-    EXPECT_EQ(compiler.forms().count(), form_count);
-    EXPECT_EQ(compiler.tokens().count(), token_count);
-    EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
 
     static_cast<void>(
         compiler.sources().overlay(files.path("values.lispb"),
@@ -55,6 +52,29 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_FALSE(std::filesystem::exists(files.path("generated/Values.h")));
 }
 
+TEST(Compiler, ScansAllFilesBeforeParsingAndClearsDiagnosticsOnRetry) {
+    test_support::TemporaryProject files{"compiler", "passes"};
+    files.write("project.lispb", R"((lispb-project :language-version 2 :project-root "."
+ (module first "first.lispb")(module last "last.lispb" :imports (first))))");
+    files.write("first.lispb", ")");
+    files.write("last.lispb", "1e9999");
+    Compiler compiler;
+    auto& diagnostics{compiler.diagnostics()};
+    auto project{
+        load_project(diagnostics, compiler.sources(), files.path("project.lispb")).value()};
+    auto target{*project.find_module("last")};
+    auto lexical{compiler.compile(project, target)};
+    ASSERT_FALSE(lexical);
+    EXPECT_EQ(diagnostics.kind(lexical.error()), DiagnosticKind::float64_literal_out_of_range);
+    files.write("last.lispb", "");
+    auto syntax{compiler.compile(project, target)};
+    ASSERT_FALSE(syntax);
+    EXPECT_EQ(diagnostics.size(), 1u);
+    EXPECT_EQ(diagnostics.kind(syntax.error()), DiagnosticKind::expected_expression);
+    files.write("first.lispb", "");
+    EXPECT_TRUE(compiler.compile(project, target));
+    EXPECT_EQ(diagnostics.size(), 0u);
+}
 TEST(Compiler, RejectsUnknownDocumentationRoot) {
     test_support::TemporaryProject files{"compiler", "unknown-root"};
     files.write("project.lispb", R"(
@@ -66,9 +86,14 @@ TEST(Compiler, RejectsUnknownDocumentationRoot) {
     )");
 
     Compiler compiler;
-    auto const project{load_project(compiler.sources(), files.path("project.lispb"))};
+    auto const project{
+        load_project(compiler.diagnostics(), compiler.sources(), files.path("project.lispb"))
+            .value()};
     auto const target{*project.find_module("test")};
-    EXPECT_THROW(compiler.compile(project, target), std::invalid_argument);
+    auto failed{compiler.compile(project, target)};
+    ASSERT_FALSE(failed);
+    EXPECT_EQ(compiler.diagnostics().kind(failed.error()),
+              DiagnosticKind::unknown_documentation_root);
 }
 
 TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
@@ -87,26 +112,31 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
 
     Compiler compiler;
     auto const path{files.path("project.lispb")};
-    auto const first{load_project(compiler.sources(), path)};
-    auto const project{load_project(compiler.sources(), path)};
+    auto const first{load_project(compiler.diagnostics(), compiler.sources(), path).value()};
+    auto const project{load_project(compiler.diagnostics(), compiler.sources(), path).value()};
     EXPECT_EQ(first.find_module("mixed"), project.find_module("mixed"));
     auto const target{*project.find_module("mixed")};
-    EXPECT_TRUE(compiler.analyze(project, target).compilation.artifacts.empty());
 
-    auto const& compiled{compiler.compile(project, target)};
+    auto const compiled{compiler.compile(project, target).value()};
     ASSERT_EQ(compiled.compilation.artifacts.size(), 2u);
-    publish(compiled.compilation, compiled.publication);
+    ASSERT_EQ(publish(compiler.diagnostics(), compiled.compilation, compiled.publication).value,
+              0u);
     EXPECT_TRUE(files.read("generated/Values.h").contains("struct Value"));
     EXPECT_TRUE(files.read("generated/Other.h").contains("struct Other"));
 
-    auto& output{compiler.compile(project, target)};
+    auto output{compiler.compile(project, target).value()};
     ASSERT_EQ(output.compilation.artifacts.size(), 2u);
-    EXPECT_EQ(compare_artifacts(output.compilation, output.publication).status,
+    EXPECT_EQ(compare_artifacts(compiler.diagnostics(), output.compilation, output.publication)
+                  .value()
+                  .status,
               ArtifactStatus::current);
 
     output.publication.output_root = files.path("collision");
     output.compilation.add_text("Values.h", {});
-    EXPECT_THROW(publish(output.compilation, output.publication), std::invalid_argument);
+    auto failure{publish(compiler.diagnostics(), output.compilation, output.publication)};
+    ASSERT_NE(failure.value, 0U);
+    EXPECT_EQ(compiler.diagnostics().kind(failure),
+              DiagnosticKind::duplicate_or_reserved_generated_output_path);
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
     EXPECT_FALSE(std::filesystem::exists(files.path("collision/Other.h")));
 }

@@ -18,6 +18,16 @@ class FormatterTests(unittest.TestCase):
         self.assertEqual(completed.returncode, status, completed)
         return completed
 
+    def test_bad_configuration_preserves_input(self):
+        source = self.root / "sample.lispb"
+        original = b"(record   Foo)"
+        source.write_bytes(original)
+        (self.root / ".lispb-format").write_text("(format :line-length 0)")
+        error = self.fmt(source, status=2).stderr
+        self.assertIn(b".lispb-format:1:", error)
+        self.assertIn(b"expected a positive integer", error)
+        self.assertEqual(source.read_bytes(), original)
+
     def test_layout_and_idempotence(self):
         directory = self.root / "sub"
         directory.mkdir()

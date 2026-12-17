@@ -31,6 +31,12 @@ class ModuleTests(unittest.TestCase):
             self.assertIn(error, result.stderr)
         return result.stdout
 
+    def test_argument_and_missing_module_failures(self):
+        self.invoke("--invalid", "entry", error="Unknown action")
+        self.project('(module entry "missing")')
+        self.invoke("--check", "other", error="Unknown Lispb module")
+        self.invoke("--compile", "entry", error="Cannot load module entry")
+
     def test_check_reports_stale_output_without_rewriting_it(self):
         self.project('(module values "values")')
         self.write("values", '(schema values :header "Value.h" (record Value (projections (cpp))))')
