@@ -54,6 +54,7 @@ class CppTypes {
         -> CppTypeId {
         return named(spelling, std::span<TypeDependencyId const>{dependencies});
     }
+
     auto named(std::string_view spelling,
                NameOrigin origin,
                std::span<TypeDependencyId const> dependencies = {}) -> CppTypeId;
@@ -62,6 +63,7 @@ class CppTypes {
                std::initializer_list<TypeDependencyId> dependencies) -> CppTypeId {
         return named(spelling, origin, std::span<TypeDependencyId const>{dependencies});
     }
+
     // Structure a simple qualified identifier at an authored type boundary; otherwise retain it
     // raw.
     auto reference(CppTypeId type) -> CppTypeId;
@@ -70,6 +72,7 @@ class CppTypes {
     auto compose(std::initializer_list<CppTypePart> parts) -> CppTypeId {
         return compose(std::span<CppTypePart const>{parts});
     }
+
     auto decorate(CppTypeId base, std::string_view prefix, std::string_view suffix) -> CppTypeId;
     auto nested_type(CppTypeId owner, std::string_view member) -> CppTypeId;
     auto nested_type(CppTypeId owner, StringId member) -> CppTypeId;
@@ -77,6 +80,7 @@ class CppTypes {
     auto template_type(CppTypeId primary, std::initializer_list<CppTypeId> arguments) -> CppTypeId {
         return template_type(primary, std::span<CppTypeId const>{arguments});
     }
+
     auto with_dependencies(CppTypeId base, std::span<TypeDependencyId const> dependencies)
         -> CppTypeId;
 
@@ -91,6 +95,7 @@ class CppTypes {
                     std::optional<std::string_view> header = std::nullopt) -> TypeDependencyId;
     auto dependency_spelling(TypeDependencyId dependency) const -> std::string_view;
     auto dependency_header(TypeDependencyId dependency) const -> std::optional<std::string_view>;
+
   private:
     friend CppIR, CppRenderer;
     auto decltype_type(Syntax operand, std::span<TypeDependencyId const> dependencies) -> CppTypeId;

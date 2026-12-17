@@ -27,10 +27,12 @@ CppTypes::CppTypes(Strings& strings)
     : strings_{strings} {
     initialise_standard_types();
 }
+
 void CppTypes::initialise_standard_types() {
     auto library = [&](std::string_view name, std::string_view header) {
         return named(name, NameOrigin::global, {dependency(name, header)});
     };
+
     std = {
         .u8 = library("std::uint8_t", "cstdint"),
         .u16 = library("std::uint16_t", "cstdint"),
@@ -84,6 +86,7 @@ void CppTypes::initialise_standard_types() {
                     library("std::pmr::get_default_resource", "memory_resource")},
     };
 }
+
 auto CppTypes::strings() const -> Strings& {
     return strings_;
 }
@@ -98,10 +101,13 @@ auto CppTypes::append(StringId const spelling,
     CppTypeDependencyRange range{};
     if (!dependencies.empty()) {
         std::size_t hash{};
+
         for (auto const dependency : dependencies) {
             hash ^= dependency.value + 0x9e3779b9 + (hash << 6) + (hash >> 2);
         }
+
         auto const [begin, end]{dependency_lists_.equal_range(hash)};
+
         for (auto current{begin}; current != end; ++current) {
             auto const candidate{current->second};
             if (std::ranges::equal(
@@ -111,6 +117,7 @@ auto CppTypes::append(StringId const spelling,
                 break;
             }
         }
+
         if (range.count == 0) {
             range = {static_cast<std::uint32_t>(dependency_uses_.size()),
                      static_cast<std::uint32_t>(dependencies.size())};
@@ -130,6 +137,7 @@ auto CppTypes::append(StringId const spelling,
                 dependency_uses_.insert(
                     dependency_uses_.end(), dependencies.begin(), dependencies.end());
             }
+
             dependency_lists_.emplace(hash, range);
         }
     }
@@ -139,12 +147,15 @@ auto CppTypes::append(StringId const spelling,
     shapes_.push_back(shape);
     dependencies_.push_back(range);
     types_by_spelling_.emplace(spelling.value, result);
+
     return result;
 }
+
 auto CppTypes::find(StringId const spelling,
                     std::span<TypeDependencyId const> const dependencies,
                     CppTypeShape const shape) const -> std::optional<CppTypeId> {
     auto const [begin, end]{types_by_spelling_.equal_range(spelling.value)};
+
     for (auto current{begin}; current != end; ++current) {
         auto const candidate{current->second};
         auto const index{candidate.value - 1};
@@ -164,23 +175,29 @@ auto CppTypes::find(StringId const spelling,
 
         return candidate;
     }
+
     return std::nullopt;
 }
+
 auto CppTypes::intern(std::string_view const spelling,
                       std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     return intern_shape(spelling, dependencies, {});
 }
+
 auto CppTypes::intern(std::string_view const spelling,
                       std::initializer_list<TypeDependencyId> const dependencies) -> CppTypeId {
     return intern(spelling, std::span{dependencies});
 }
+
 auto CppTypes::derive(CppTypeId const base, std::string_view const spelling) -> CppTypeId {
     return derive(base, spelling, dependencies(base));
 }
+
 auto CppTypes::derive(CppTypeId const base,
                       std::string_view const spelling,
                       std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     assert(base.value != 0 && base.value <= spellings_.size());
+
     auto const shape{spelling == this->spelling(base) ? shapes_[base.value - 1] : CppTypeShape{}};
     return intern_shape(spelling, dependencies, shape);
 }
@@ -200,6 +217,7 @@ auto CppTypes::named(std::string_view const spelling,
                      std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
     return named(spelling, NameOrigin::enclosing, dependencies);
 }
+
 auto CppTypes::named(std::string_view const spelling,
                      NameOrigin const origin,
                      std::span<TypeDependencyId const> const dependencies) -> CppTypeId {
@@ -207,6 +225,7 @@ auto CppTypes::named(std::string_view const spelling,
     if (spelling.starts_with("::")) {
         return intern(spelling, dependencies);
     }
+
     std::string const name{spelling};
     CppTypeShape shape{.form = CppTypeForm::named,
                        .parts = {static_cast<std::uint32_t>(name_components_.size()), 0},
@@ -224,34 +243,42 @@ auto CppTypes::named(std::string_view const spelling,
         }));
         name_components_.push_back(strings_.intern(component));
         ++shape.parts.count;
+
         if (separator == std::string::npos) {
             break;
         }
+
         begin = separator + 2;
     } while (true);
     auto const result{intern_shape(name, dependencies, shape)};
     if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
         name_components_.resize(shape.parts.begin);
     }
+
     return result;
 }
 
 auto CppTypes::compose(std::span<CppTypePart const> const parts) -> CppTypeId {
     return compose(parts, {});
 }
+
 auto CppTypes::compose(std::span<CppTypePart const> const parts,
                        CppTypeId const initializer_element_type,
                        CppTypeId const unqualified_type) -> CppTypeId {
     assert(!parts.empty());
+
     std::string spelling;
     bool has_spelling{true};
     std::vector<TypeDependencyId> dependencies;
+
     for (auto const part : parts) {
         assert(part.text.value == 0 || part.type.value == 0);
+
         if (part.type.value != 0) {
             auto const part_spelling{this->spelling(part.type)};
             has_spelling = has_spelling && !part_spelling.empty();
             spelling += part_spelling;
+
             for (auto const dependency : this->dependencies(part.type)) {
                 if (std::ranges::find(dependencies, dependency) == dependencies.end()) {
                     dependencies.push_back(dependency);
@@ -276,6 +303,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     if (shapes_[result.value - 1].parts.begin != shape.parts.begin) {
         parts_.resize(shape.parts.begin);
     }
+
     return result;
 }
 
@@ -301,11 +329,14 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
     if (shapes_[type.value - 1].form != CppTypeForm::raw) {
         return type;
     }
+
     std::string const name{spelling(type)};
     if (!name.contains("::") || name.starts_with("::") || name.ends_with("::")) {
         return type;
     }
+
     bool component_start{true};
+
     for (std::size_t index{}; index < name.size(); ++index) {
         auto const character{static_cast<unsigned char>(name[index])};
         if (character == ':' && !component_start && index + 1 < name.size() &&
@@ -319,6 +350,7 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
             return type;
         }
     }
+
     auto const structured{named(name, NameOrigin::global)};
     return intern_shape(name, dependencies(type), shapes_[structured.value - 1]);
 }
@@ -343,8 +375,10 @@ auto CppTypes::decorate(CppTypeId const base,
                 return false;
             }
         }
+
         return true;
     };
+
     auto const unqualified{only_qualifiers(prefix_text) && only_qualifiers(suffix_text)
                                ? unqualified_type(base)
                                : CppTypeId{}};
@@ -352,14 +386,17 @@ auto CppTypes::decorate(CppTypeId const base,
         CppTypePart{.text = before}, CppTypePart{.type = base}, CppTypePart{.text = after}};
     return compose(parts, {}, unqualified);
 }
+
 auto CppTypes::nested_type(CppTypeId const owner, std::string_view const member) -> CppTypeId {
     return nested_type(owner, strings_.intern(member));
 }
+
 auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppTypeId {
     auto const owner_spelling{spelling(owner)};
     auto const name{owner_spelling.empty()
                         ? std::string{}
                         : std::format("{}::{}", owner_spelling, strings_.view(member))};
+
     return intern_shape(
         name, dependencies(owner), {.form = CppTypeForm::nested, .owner = owner, .member = member});
 }
@@ -367,15 +404,19 @@ auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppT
 auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const> const arguments)
     -> CppTypeId {
     std::vector<CppTypePart> parts{{.type = primary}, {.text = strings_.intern("<")}};
+
     for (auto const argument : arguments) {
         if (parts.size() != 2) {
             parts.push_back({.text = strings_.intern(", ")});
         }
+
         parts.push_back({.type = argument});
     }
+
     parts.push_back({.text = strings_.intern(">")});
     auto const element_type{primary == std.array && arguments.size() == 2 ? arguments.front()
                                                                           : CppTypeId{}};
+
     return compose(parts, element_type);
 }
 
@@ -388,45 +429,58 @@ auto CppTypes::with_dependencies(CppTypeId const base,
 auto CppTypes::spelling(CppTypeId const type) const -> std::string_view {
     return strings_.view(spelling_id(type));
 }
+
 auto CppTypes::unqualified_type(CppTypeId const type) const -> CppTypeId {
     if (type.value == 0) {
         return type;
     }
+
     auto const base{shapes_[type.value - 1].unqualified_type};
     return base.value != 0 ? base : type;
 }
+
 auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
     auto const base{unqualified_type(type)};
     if (base.value == 0) {
         return {};
     }
+
     auto const name{spelling(base)};
     if (auto integer{fixed_width_integer(name)}; integer && integer->native_name == name) {
         return integer->type;
     }
+
     if (name == "int" || name == "signed int" || name == "signed") {
         return IntegerType{IntegerWidth::bits_32, true};
     }
+
     if (name == "unsigned" || name == "unsigned int") {
         return IntegerType{IntegerWidth::bits_32, false};
     }
+
     if (name == "signed char") {
         return IntegerType{IntegerWidth::bits_8, true};
     }
+
     if (name == "unsigned char") {
         return IntegerType{IntegerWidth::bits_8, false};
     }
+
     return {};
 }
+
 auto CppTypes::spelling_id(CppTypeId const type) const -> StringId {
     assert(type.value != 0 && type.value <= spellings_.size());
     return spellings_[type.value - 1];
 }
+
 auto CppTypes::dependencies(CppTypeId const type) const -> std::span<TypeDependencyId const> {
     assert(type.value != 0 && type.value <= spellings_.size());
+
     auto const range{dependencies_[type.value - 1]};
     return std::span{dependency_uses_}.subspan(range.begin, range.count);
 }
+
 auto CppTypes::dependency(std::string_view const spelling,
                           std::optional<std::string_view> const header) -> TypeDependencyId {
     // Preserve the second input if interning the first grows shared character storage.
@@ -440,21 +494,26 @@ auto CppTypes::dependency(std::string_view const spelling,
     }
 
     assert(dependency_spellings_.size() < std::numeric_limits<std::uint32_t>::max());
+
     auto const result{
         TypeDependencyId{static_cast<std::uint32_t>(dependency_spellings_.size() + 1)}};
     dependency_spellings_.push_back(name);
     dependency_headers_.push_back(include);
     dependency_has_headers_.push_back(header.has_value());
     dependency_index_.emplace(key, result);
+
     return result;
 }
+
 auto CppTypes::dependency_spelling(TypeDependencyId const dependency) const -> std::string_view {
     assert(dependency.value != 0 && dependency.value <= dependency_spellings_.size());
     return strings_.view(dependency_spellings_[dependency.value - 1]);
 }
+
 auto CppTypes::dependency_header(TypeDependencyId const dependency) const
     -> std::optional<std::string_view> {
     assert(dependency.value != 0 && dependency.value <= dependency_spellings_.size());
+
     auto const header{dependency_headers_[dependency.value - 1]};
     return dependency_has_headers_[dependency.value - 1] == 0
              ? std::nullopt

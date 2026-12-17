@@ -15,6 +15,7 @@ auto CppFiles::add(CppFileDefinition const& definition) -> CppFileId {
     nodes_.push_back(save_nodes(definition.nodes));
     prologue_.push_back(save_text(definition.prologue));
     epilogue_.push_back(save_text(definition.epilogue));
+
     return result;
 }
 
@@ -22,27 +23,35 @@ auto CppFiles::index(CppFileId file) const -> std::size_t {
     assert(file.value != 0 && file.value <= path.size());
     return file.value - 1;
 }
+
 auto CppFiles::nodes(CppFileId file) const -> std::span<NodeId const> {
     return ir::range_values(node_references_, nodes_[index(file)]);
 }
+
 auto CppFiles::prologue(CppFileId file) const -> std::span<StringId const> {
     return text(prologue_[index(file)]);
 }
+
 auto CppFiles::epilogue(CppFileId file) const -> std::span<StringId const> {
     return text(epilogue_[index(file)]);
 }
+
 void CppFiles::set_nodes(CppFileId file, std::span<NodeId const> nodes) {
     nodes_[index(file)] = save_nodes(nodes);
 }
+
 auto CppFiles::save_nodes(std::span<NodeId const> nodes) -> ir::Range {
     return ir::save_range(node_references_, nodes);
 }
+
 auto CppFiles::save_text(std::span<StringId const> text) -> ir::Range {
     return ir::save_range(text_references_, text);
 }
+
 auto CppFiles::text(ir::Range range) const -> std::span<StringId const> {
     return ir::range_values(text_references_, range);
 }
+
 void CppFiles::clear() {
     path.clear();
     source.clear();

@@ -41,6 +41,7 @@ struct Syntax {
         assert(tag == SyntaxKind::expression);
         return Expr{value};
     }
+
     auto operator==(Syntax const&) const -> bool = default;
 
     SyntaxKind tag{};

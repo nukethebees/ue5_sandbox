@@ -27,11 +27,13 @@ class CppFiles {
     void set_nodes(CppFileId file, std::initializer_list<NodeId> nodes) {
         set_nodes(file, std::span<NodeId const>{nodes});
     }
+
     void clear();
 
     std::vector<StringId> path;
     std::vector<StringId> source;
     std::vector<CppFileFlags> flags;
+
   private:
     auto save_nodes(std::span<NodeId const> nodes) -> ir::Range;
     auto save_text(std::span<StringId const> text) -> ir::Range;

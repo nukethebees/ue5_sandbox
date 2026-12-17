@@ -11,6 +11,7 @@ struct TemplateParameterId {
     auto kind() const -> TemplateParameterKind {
         return static_cast<TemplateParameterKind>(value >> kind_shift);
     }
+
     auto index() const -> std::uint32_t { return value & index_mask; }
     auto operator==(TemplateParameterId const&) const -> bool = default;
 };

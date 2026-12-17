@@ -40,6 +40,7 @@ class CppRenderer {
     auto render(CppFileId file) -> ErrorOr<std::string>;
     auto render_nodes(std::span<NodeId const> values, RenderContext const& ctx, int newlines)
         -> ErrorOr<std::string>;
+
   private:
     enum class IntegerEmission : std::uint8_t { preserve_type, initializer, conversion };
     struct IntegerConstant {
@@ -67,6 +68,7 @@ class CppRenderer {
         -> DiagnosticId;
     auto declaration_name(Syntax syntax) -> StringId;
     void declare_name(EnvironmentId environment, Syntax syntax, CppDeclarationId declaration);
+
     auto collect_environment(EnvironmentId environment,
                              std::span<NodeId const> children,
                              bool bindings_known = false) -> DiagnosticId;
@@ -77,6 +79,7 @@ class CppRenderer {
     auto initialize_environments(std::span<NodeId const> children) -> DiagnosticId;
     auto type_symbol(CppTypeId type, EnvironmentId environment) -> ErrorOr<SymbolBinding>;
     auto value_symbol(Syntax value) -> ErrorOr<SymbolBinding>;
+
     auto declaration_destination(SymbolBinding symbol) -> ErrorOr<TypeDestination>;
     auto destination_type(CppTypeId type, EnvironmentId environment) -> ErrorOr<TypeDestination>;
     auto value_destination(Expr value) -> ErrorOr<TypeDestination>;
@@ -95,6 +98,7 @@ class CppRenderer {
                      int minimum = 0,
                      bool equal = false) -> DiagnosticId;
     auto expr_precedence(Expr expr) -> int;
+
     auto integer_constant(Expr value) const -> std::optional<IntegerConstant>;
     auto is_numeric_initializer(Syntax value) const -> bool;
     auto brace_integer_type(CppTypeId type, EnvironmentId scope) -> ErrorOr<IntegerType>;
@@ -103,6 +107,7 @@ class CppRenderer {
                                  IntegerEmission emission,
                                  TypeDestination destination,
                                  RenderContext const& ctx) -> ErrorOr<bool>;
+
     auto append_initializer(std::string& output,
                             Syntax value,
                             CppTypeId destination,
@@ -141,6 +146,7 @@ class CppRenderer {
                      RenderContext const& ctx,
                      int minimum = 0,
                      bool equal = false) -> DiagnosticId;
+
     auto append_template(std::string& output,
                          TemplateId declaration,
                          RenderContext const& ctx,
@@ -152,6 +158,7 @@ class CppRenderer {
     auto signature(std::uint32_t function_index,
                    RenderContext const& ctx,
                    EnvironmentId& environment) -> ErrorOr<std::string>;
+
     auto append_node(std::string& output, NodeId node, RenderContext const& ctx) -> DiagnosticId;
     auto append_nodes(std::string& output,
                       std::span<NodeId const> values,

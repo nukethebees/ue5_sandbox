@@ -13,6 +13,7 @@ auto save_range(std::vector<T>& storage, std::span<T const> values) -> Range {
     Range const range{static_cast<std::uint32_t>(storage.size()),
                       static_cast<std::uint32_t>(values.size())};
     storage.insert(storage.end(), values.begin(), values.end());
+
     return range;
 }
 

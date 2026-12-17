@@ -43,6 +43,7 @@ namespace lispb::cpp {
         "xor",           "xor_eq",
     };
     static_assert(std::ranges::is_sorted(keywords));
+
     return std::ranges::binary_search(keywords, value);
 }
 

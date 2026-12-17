@@ -13,6 +13,7 @@ class RecordId {
     operator NodeId() const { return NodeId{value_}; }
     auto index() const -> std::uint32_t { return value_ & NodeId::index_mask; }
     auto operator==(RecordId const&) const -> bool = default;
+
   private:
     friend CppIR;
     explicit RecordId(std::uint32_t value)

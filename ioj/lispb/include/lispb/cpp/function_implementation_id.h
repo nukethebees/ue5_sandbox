@@ -11,12 +11,15 @@ class CppIR;
 class FunctionImplementationId {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
     static constexpr std::uint32_t kind_shift{24};
+
   public:
     FunctionImplementationId() = default;
     auto kind() const -> FunctionImplementationKind {
         return static_cast<FunctionImplementationKind>(value_ >> kind_shift);
     }
+
     auto index() const -> std::uint32_t { return value_ & index_mask; }
+
   private:
     friend CppIR;
     explicit FunctionImplementationId(std::uint32_t value)

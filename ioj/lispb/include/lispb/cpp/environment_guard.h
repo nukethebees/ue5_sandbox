@@ -9,6 +9,7 @@ class EnvironmentGuard {
     ~EnvironmentGuard();
     EnvironmentGuard(EnvironmentGuard const&) = delete;
     auto operator=(EnvironmentGuard const&) -> EnvironmentGuard& = delete;
+
   private:
     EnvironmentId& current_;
     EnvironmentId previous_;

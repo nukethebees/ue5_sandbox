@@ -61,6 +61,7 @@ class Environments {
     // Return null when no such scope exists.
     auto find_environment(EnvironmentId environment, std::span<StringId const> name) const
         -> EnvironmentId;
+
   private:
     auto index(EnvironmentId environment) const -> std::size_t;
     auto find_local(EnvironmentId environment, StringId name) const -> SymbolBinding;
