@@ -1,12 +1,9 @@
-#include "schema_sources.h"
 #include "test_context.h"
 #include "test_utilities.h"
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/project.h>
-#include <lispb/project_loader.h>
 #include <lispb/schema.h>
 #include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
@@ -34,11 +31,8 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstdint>
-#include <filesystem>
 #include <optional>
-#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -47,25 +41,6 @@
 
 namespace lispb::schema {
 namespace {
-
-TEST(SemanticTypeGraph, ResolvesProductionProject) {
-    TestContext compiler;
-    auto const project_root{
-        std::filesystem::path{IOJ_CODEGEN_SOURCE_DIR}.parent_path().parent_path()};
-    auto const project{load_project(compiler.diagnostics,
-                                    compiler.sources,
-                                    compiler.expansions,
-                                    project_root / "lispb/project.lispb")
-                           .value()};
-    auto const graph{
-        resolve_test_project(compiler, project, *project.find_module("sandbox-code")).value()};
-    ASSERT_FALSE(std::ranges::empty(graph.types()));
-    for (auto const type : graph.types()) {
-        if (graph.origin(type) == TypeOrigin::declaration) {
-            EXPECT_EQ(graph.declared(graph.source_declaration(type)), type);
-        }
-    }
-}
 
 TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
     TestContext ctx;

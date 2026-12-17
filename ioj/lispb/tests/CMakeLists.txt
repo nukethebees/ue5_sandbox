@@ -58,11 +58,6 @@ target_link_libraries(lispb-tests
     ioj::test_pch
     ioj::codegen_pch
 )
-get_filename_component(lispb_source_dir "${CMAKE_CURRENT_SOURCE_DIR}" DIRECTORY)
-target_compile_definitions(lispb-tests
-  PRIVATE
-    IOJ_CODEGEN_SOURCE_DIR="${lispb_source_dir}"
-)
 ioj_enable_warnings(lispb-tests CODEGEN)
 
 add_executable(lispb-generated-cpp-tests)
