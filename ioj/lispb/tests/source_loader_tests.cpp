@@ -803,7 +803,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
 )");
 
     auto manifest{files_.load().value()};
-    lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value();
+    ASSERT_TRUE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest));
     auto const& module{manifest.modules.front()};
     auto const module_row{normal_modules.index(module)};
     auto const declarations{store.items(normal_modules.declarations[module_row])};
