@@ -78,7 +78,7 @@ class EnumArrayLowering : public CppIRBuilder {
         DeclarationEmission emission{.header = {using_declaration(arrays.name[array], alias)}};
         auto const& s7{arrays.s7_projection[array]};
         if (!s7) {
-            return ioj::ok<Result>(emission);
+            return ioj::ok<Result>(std::move(emission));
         }
 
         auto const type{ctx.semantic.find_declared(ctx.module, arrays.name[array]).value()};
@@ -96,7 +96,7 @@ class EnumArrayLowering : public CppIRBuilder {
         if (!enum_array_field_names_result) {
             return ioj::err<Result>(enum_array_field_names_result.error());
         }
-        for (auto const field : (*std::move(enum_array_field_names_result))) {
+        for (auto const field : std::move(*enum_array_field_names_result)) {
             names.push_back(string_literal(field));
         }
 
@@ -115,7 +115,7 @@ class EnumArrayLowering : public CppIRBuilder {
             .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
         })};
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
-        return ioj::ok<Result>(emission);
+        return ioj::ok<Result>(std::move(emission));
     }
 };
 

@@ -77,7 +77,7 @@ auto Evaluator::bind_macro(Diagnostics& diagnostics,
     if (!id_result) {
         return id_result.error();
     }
-    auto const id{(*id_result)};
+    auto const id{*id_result};
     macros_.emplace(id, std::move(definition));
     return {};
 }
@@ -100,7 +100,7 @@ auto Evaluator::resolve(Diagnostics& diagnostics,
             definition.state = DefinitionState::pending;
             return ioj::err<Result>(evaluate_result.error());
         }
-        definition.value = (*evaluate_result);
+        definition.value = *evaluate_result;
         definition.state = DefinitionState::resolved;
     }
     return ioj::ok<Result>(definition.value);
@@ -151,7 +151,15 @@ auto Evaluator::integer(Diagnostics& diagnostics,
     if (!id_result) {
         return ioj::err<Result>(id_result.error());
     }
-    auto id = (*id_result);
+    auto id = *id_result;
+    if (id.kind() == ValueKind::float32) {
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::expected_integer_got_float32>(
+            forms.span(tokens, form), purpose, float32(id)));
+    }
+    if (id.kind() == ValueKind::float64) {
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::expected_integer_got_float64>(
+            forms.span(tokens, form), purpose, float64(id)));
+    }
     if (id.kind() != ValueKind::integer) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_an_integer_got>(
             forms.span(tokens, form), purpose, spelling(id)));
@@ -261,7 +269,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                     return ioj::err<Result>(expand_expression_result.error());
                 }
                 return evaluate(
-                    diagnostics, sources, tokens, forms, (*expand_expression_result), scope);
+                    diagnostics, sources, tokens, forms, *expand_expression_result, scope);
             }
         }
         return ioj::err<Result>(
@@ -311,7 +319,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                 if (!evaluate_result) {
                     return ioj::err<Result>(evaluate_result.error());
                 }
-                bindings.push_back({name, (*evaluate_result)});
+                bindings.push_back({name, *evaluate_result});
             }
             return evaluate(
                 diagnostics, sources, tokens, forms, forms.child(form, 2), {bindings, &scope});
@@ -330,7 +338,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                 if (!expand_result) {
                     return ioj::err<Result>(expand_result.error());
                 }
-                result = (*expand_result);
+                result = *expand_result;
             }
             quoted_forms_.push_back(result);
             return ioj::ok<Result>(append(ValueKind::syntax, form, quoted_forms_.size() - 1));
@@ -352,10 +360,27 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                 diagnostics.add<DiagnosticKind::unknown_evaluation_form>(forms.span(tokens, form)));
     }
     auto const op{*operation};
+    auto incompatible = [&](ValueId rhs) -> FailureId {
+        auto const span{forms.span(tokens, origin(rhs))};
+        switch (rhs.kind()) {
+            case ValueKind::integer:
+                return diagnostics.add<DiagnosticKind::incompatible_integer_operand>(
+                    span, integer(rhs), op);
+            case ValueKind::float32:
+                return diagnostics.add<DiagnosticKind::incompatible_float32_operand>(
+                    span, float32(rhs), op);
+            case ValueKind::float64:
+                return diagnostics.add<DiagnosticKind::incompatible_float64_operand>(
+                    span, float64(rhs), op);
+            default:
+                return diagnostics.add<DiagnosticKind::incompatible_operand>(
+                    span, spelling(rhs), op);
+        }
+    };
     if ((op == LanguageKeyword::subtract && count < 2) ||
         (op == LanguageKeyword::divide && count < 3)) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::expects_at_least_operands_got>(
-            forms.span(tokens, form), head, op == LanguageKeyword::divide ? 2 : 1, count - 1));
+            forms.span(tokens, form), op, op == LanguageKeyword::divide ? 2 : 1, count - 1));
     }
     if (count == 1) {
         return ioj::ok<Result>(
@@ -366,7 +391,7 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
     if (!evaluate_result2) {
         return ioj::err<Result>(evaluate_result2.error());
     }
-    auto first = (*evaluate_result2);
+    auto first = *evaluate_result2;
     auto type = first.kind();
     if (is_float(first)) {
         auto fold = [&](auto result) -> ErrorOr<decltype(result)> {
@@ -382,11 +407,9 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
                 if (!evaluate_result) {
                     return ioj::err<LambdaResult>(evaluate_result.error());
                 }
-                auto const rhs{(*evaluate_result)};
+                auto const rhs{*evaluate_result};
                 if (rhs.kind() != type) {
-                    return ioj::err<LambdaResult>(
-                        diagnostics.add<DiagnosticKind::incompatible_operand_for>(
-                            forms.span(tokens, origin(rhs)), spelling(rhs), head));
+                    return ioj::err<LambdaResult>(incompatible(rhs));
                 }
                 auto const value{static_cast<Float>(float_as_double(rhs))};
                 switch (op) {
@@ -429,13 +452,13 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
             if (!fold_result) {
                 return ioj::err<Result>(fold_result.error());
             }
-            return ioj::ok<Result>(store_float32((*fold_result)));
+            return ioj::ok<Result>(store_float32(*fold_result));
         }
         auto fold_result2{fold(float64(first))};
         if (!fold_result2) {
             return ioj::err<Result>(fold_result2.error());
         }
-        return ioj::ok<Result>(store_float64((*fold_result2)));
+        return ioj::ok<Result>(store_float64(*fold_result2));
     }
     if (type != ValueKind::integer) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::expected_number_got>(
@@ -451,10 +474,9 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
         if (!evaluate_result3) {
             return ioj::err<Result>(evaluate_result3.error());
         }
-        auto const rhs{(*evaluate_result3)};
+        auto const rhs{*evaluate_result3};
         if (rhs.kind() != type) {
-            return ioj::err<Result>(diagnostics.add<DiagnosticKind::incompatible_operand_for>(
-                forms.span(tokens, origin(rhs)), spelling(rhs), head));
+            return ioj::err<Result>(incompatible(rhs));
         }
         auto v = integer(rhs);
         auto a = n.magnitude;
@@ -477,9 +499,8 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
             if (n.negative == sign) {
                 if (a > max - b) {
                     return ioj::err<Result>(
-                        diagnostics
-                            .add<DiagnosticKind::integer_overflow_applying_to_magnitudes_and>(
-                                forms.span(tokens, form), head, a, b));
+                        diagnostics.add<DiagnosticKind::integer_addition_or_subtraction_overflow>(
+                            forms.span(tokens, form), op, a, b));
                 }
                 n = SignedMagnitude::from_parts(sign, a + b);
             } else {
@@ -538,7 +559,7 @@ auto Evaluator::collect(Diagnostics& diagnostics,
     if (!value_result) {
         return ioj::err<Result>(value_result.error());
     }
-    auto const value{(*value_result)};
+    auto const value{*value_result};
     if (value.kind() != ValueKind::syntax || !forms.is_list(tokens, quoted(value))) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::for_list_requires_list_syntax>(
             forms.span(tokens, sequence)));
@@ -565,7 +586,7 @@ auto Evaluator::collect(Diagnostics& diagnostics,
         if (!evaluate_result) {
             return ioj::err<Result>(evaluate_result.error());
         }
-        results.push_back(materialize(sources, tokens, forms, body, (*evaluate_result)));
+        results.push_back(materialize(sources, tokens, forms, body, *evaluate_result));
     }
     return ioj::ok<Result>(syntax_value(
         forms.add_list(tokens, forms.token(form), results, forms.closing_span(tokens, form))));
@@ -636,7 +657,7 @@ auto Evaluator::expand(Diagnostics& diagnostics,
             if (!id_result) {
                 return ioj::err<Result>(id_result.error());
             }
-            auto id = (*id_result);
+            auto id = *id_result;
             return ioj::ok<Result>(materialize(sources, tokens, forms, operand, id));
         }
         depth = head == LanguageKeyword::quasiquote ? depth + 1 : depth - 1;
@@ -657,7 +678,7 @@ auto Evaluator::expand(Diagnostics& diagnostics,
             if (!evaluate_result) {
                 return ioj::err<Result>(evaluate_result.error());
             }
-            auto const value{(*evaluate_result)};
+            auto const value{*evaluate_result};
             if (value.kind() != ValueKind::syntax || !forms.is_list(tokens, quoted(value))) {
                 return ioj::err<Result>(
                     diagnostics.add<DiagnosticKind::unquote_splicing_requires_list_syntax>(
@@ -674,7 +695,7 @@ auto Evaluator::expand(Diagnostics& diagnostics,
         if (!expanded_result) {
             return ioj::err<Result>(expanded_result.error());
         }
-        auto expanded = (*expanded_result);
+        auto expanded = *expanded_result;
         if (child != expanded && !changed) {
             children.reserve(count);
             children.append_range(forms.children(form).first(i));
@@ -701,7 +722,7 @@ auto Evaluator::boolean(Diagnostics& diagnostics,
     if (!id_result) {
         return ioj::err<Result>(id_result.error());
     }
-    auto const id{(*id_result)};
+    auto const id{*id_result};
     if (id.kind() != ValueKind::boolean) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_true_or_false>(
             forms.span(tokens, form), purpose));
@@ -721,7 +742,7 @@ auto Evaluator::bounded_integer(Diagnostics& diagnostics,
     if (!n_result) {
         return ioj::err<Result>(n_result.error());
     }
-    auto const n{(*n_result)};
+    auto const n{*n_result};
     auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
     if (n.magnitude > max + static_cast<unsigned>(n.negative)) {
         return ioj::err<Result>(
@@ -743,7 +764,11 @@ auto Evaluator::number(Diagnostics& diagnostics,
     if (!id_result) {
         return ioj::err<Result>(id_result.error());
     }
-    auto const id{(*id_result)};
+    auto const id{*id_result};
+    if (id.kind() == ValueKind::integer) {
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::expected_float_got_integer>(
+            forms.span(tokens, form), purpose, integer(id)));
+    }
     if (!is_float(id)) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::requires_a_float_got>(
             forms.span(tokens, form), purpose, spelling(id)));

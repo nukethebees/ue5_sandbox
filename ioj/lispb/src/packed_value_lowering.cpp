@@ -157,7 +157,7 @@ class PackedEmitter : public CppIRBuilder {
             if (!lower_record_groups_result) {
                 return ioj::err<Result>(lower_record_groups_result.error());
             }
-            append(functions_, (*lower_record_groups_result));
+            append(functions_, *lower_record_groups_result);
         }
         Nodes members{access()};
         members.push_back(lines(1));
@@ -1315,7 +1315,7 @@ auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId 
     if (!emit_result) {
         return ioj::err<Result>(emit_result.error());
     }
-    return ioj::ok<Result>(DeclarationEmission{.header = (*emit_result)});
+    return ioj::ok<Result>(DeclarationEmission{.header = *emit_result});
 }
 
 } // namespace lispb::cpp::detail

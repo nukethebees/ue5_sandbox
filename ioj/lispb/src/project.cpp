@@ -126,6 +126,6 @@ auto Project::closure(Diagnostics& diagnostics, ProjectModuleId entry) const
         return ioj::err<Result>(FailureId::make(error));
     }
 
-    return ioj::ok<Result>(ordered);
+    return ioj::ok<Result>(std::move(ordered));
 }
 }

@@ -4,6 +4,7 @@
 
 #include <lispb/strings.h>
 #include <lispb/syntax/sources.h>
+#include <lispb/syntax/tokens.h>
 
 #include <format>
 #include <limits>
@@ -30,30 +31,28 @@ void Diagnostics::clear() {
     severities_.clear();
     spans_.clear();
     causes_.clear();
-    strings_.values.clear();
-    keywords_.values.clear();
-    int32s_.values.clear();
-    uint32s_.values.clear();
-    uint64s_.values.clear();
-    floats_.values.clear();
-    doubles_.values.clear();
-    magnitudes_.values.clear();
-    characters_.values.clear();
+    strings_.clear();
+    keywords_.clear();
+    int32s_.clear();
+    uint32s_.clear();
+    uint64s_.clear();
+    floats_.clear();
+    doubles_.clear();
+    magnitudes_.clear();
+    characters_.clear();
 }
 void DiagnosticReader::finish() const {
-    ioj::require(position_ == diagnostics_.size() &&
-                     strings_ == diagnostics_.strings_.values.size() &&
-                     keywords_ == diagnostics_.keywords_.values.size() &&
-                     int32s_ == diagnostics_.int32s_.values.size() &&
-                     uint32s_ == diagnostics_.uint32s_.values.size() &&
-                     uint64s_ == diagnostics_.uint64s_.values.size() &&
-                     floats_ == diagnostics_.floats_.values.size() &&
-                     doubles_ == diagnostics_.doubles_.values.size() &&
-                     magnitudes_ == diagnostics_.magnitudes_.values.size() &&
-                     characters_ == diagnostics_.characters_.values.size(),
-                 "Diagnostic stream length mismatch");
+    ioj::require(
+        position_ == diagnostics_.size() && strings_ == diagnostics_.strings_.size() &&
+            keywords_ == diagnostics_.keywords_.size() && int32s_ == diagnostics_.int32s_.size() &&
+            uint32s_ == diagnostics_.uint32s_.size() && uint64s_ == diagnostics_.uint64s_.size() &&
+            floats_ == diagnostics_.floats_.size() && doubles_ == diagnostics_.doubles_.size() &&
+            magnitudes_ == diagnostics_.magnitudes_.size() &&
+            characters_ == diagnostics_.characters_.size(),
+        "Diagnostic stream length mismatch");
 }
 namespace {
+template <DiagnosticKind kind>
 auto display_argument(Strings const& strings, auto value) {
     if constexpr (std::same_as<decltype(value), StringId>) {
         return strings.view(value);
@@ -61,6 +60,10 @@ auto display_argument(Strings const& strings, auto value) {
         return to_serialized_string(value);
     } else if constexpr (std::same_as<decltype(value), SignedMagnitude>) {
         return to_string(value);
+    } else if constexpr (std::floating_point<decltype(value)> &&
+                         kind != DiagnosticKind::float32_division_by_zero &&
+                         kind != DiagnosticKind::float64_division_by_zero) {
+        return format_float_literal(value);
     } else {
         return value;
     }
@@ -68,27 +71,30 @@ auto display_argument(Strings const& strings, auto value) {
 template <DiagnosticKind kind>
 auto decode(DiagnosticReader& reader, Strings const& strings) -> std::string {
     static_assert(
-        int{is_diagnostic_string(kind)} + int{is_diagnostic_string_string(kind)} +
-            int{is_diagnostic_string_string_string(kind)} + int{is_diagnostic_no_arguments(kind)} +
+        int{is_diagnostic_magnitude_keyword(kind)} + int{is_diagnostic_float_keyword(kind)} +
+            int{is_diagnostic_double_keyword(kind)} + int{is_diagnostic_string_float(kind)} +
+            int{is_diagnostic_string_double(kind)} + int{is_diagnostic_string(kind)} +
+            int{is_diagnostic_string_string(kind)} + int{is_diagnostic_string_string_string(kind)} +
+            int{is_diagnostic_no_arguments(kind)} +
             int{is_diagnostic_string_int32_int32_int32(kind)} +
             int{is_diagnostic_string_uint64(kind)} + int{is_diagnostic_keyword_string(kind)} +
             int{is_diagnostic_keyword(kind)} + int{is_diagnostic_string_uint32_uint32(kind)} +
             int{is_diagnostic_string_string_uint64(kind)} +
             int{is_diagnostic_string_magnitude(kind)} + int{is_diagnostic_string_keyword(kind)} +
-            int{is_diagnostic_int32_int32(kind)} + int{is_diagnostic_string_int32_uint64(kind)} +
+            int{is_diagnostic_int32_int32(kind)} + int{is_diagnostic_keyword_int32_uint64(kind)} +
             int{is_diagnostic_double_double(kind)} + int{is_diagnostic_float_float(kind)} +
             int{is_diagnostic_magnitude(kind)} + int{is_diagnostic_uint64_uint64(kind)} +
-            int{is_diagnostic_string_uint64_uint64(kind)} + int{is_diagnostic_uint64(kind)} +
+            int{is_diagnostic_keyword_uint64_uint64(kind)} + int{is_diagnostic_uint64(kind)} +
             int{is_diagnostic_keyword_uint64(kind)} + int{is_diagnostic_char(kind)} ==
         1);
     std::string result;
     reader.read<kind>([&](auto... args) {
         if constexpr (kind == DiagnosticKind::positional_count) {
             result = std::format(to_display_string(kind),
-                                 display_argument(strings, args)...,
+                                 display_argument<kind>(strings, args)...,
                                  args...[1] == 1 ? "" : "s");
         } else {
-            result = std::format(to_display_string(kind), display_argument(strings, args)...);
+            result = std::format(to_display_string(kind), display_argument<kind>(strings, args)...);
         }
     });
     return result;

@@ -451,7 +451,7 @@ class Validator {
             return ioj::err<Result>(FailureId::make(error));
         }
 
-        return ioj::ok<Result>(type_names);
+        return ioj::ok<Result>(std::move(type_names));
     }
 
     auto signature(lispb::StringId name,
@@ -582,7 +582,7 @@ class Validator {
         }
         if (!signatures
                  .insert(signature(functions.name[function],
-                                   (*std::move(parameter_type_names_result)),
+                                   std::move(*parameter_type_names_result),
                                    functions.is_const[function]))
                  .second) {
             return diagnostics.add<DiagnosticKind::duplicate_signature>({}, ctx);
@@ -706,9 +706,7 @@ class Validator {
                         DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
                         {}, enum_context, minimum);
                 }
-                return diagnostics
-                    .add<DiagnosticKind::enum_value_domain_does_not_fit_its_signedness_within_the>(
-                        {}, enum_context);
+                return diagnostics.add<DiagnosticKind::enum_domain_overflow>({}, enum_context);
             }
         }
         if (enums.bit_width[schema].has_value()) {
@@ -718,12 +716,8 @@ class Validator {
             }
             if (domains.minimum_required_bits[domain_row].has_value() &&
                 *domains.minimum_required_bits[domain_row] > *enums.bit_width[schema]) {
-                return diagnostics
-                    .add<DiagnosticKind::enum_known_value_domain_requires_at_least_bits_but_its>(
-                        {},
-                        name,
-                        *domains.minimum_required_bits[domain_row],
-                        *enums.bit_width[schema]);
+                return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
+                    {}, name, *domains.minimum_required_bits[domain_row], *enums.bit_width[schema]);
             }
         }
         auto const helpers{declarations_.items(enums.helpers[schema])};
@@ -950,9 +944,7 @@ class Validator {
         }
         if (enums.enum_array[schema]) {
             if (enums.count[schema].has_value()) {
-                return diagnostics
-                    .add<DiagnosticKind::enum_array_enum_must_use_its_generated_count_instead_of>(
-                        {}, name);
+                return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
             }
 
             // Certify direct indexing before emitting the count specialization.
@@ -1111,7 +1103,7 @@ class Validator {
             if (!record_fields_result) {
                 return record_fields_result.error();
             }
-            for (auto const path : (*std::move(record_fields_result))) {
+            for (auto const path : std::move(*record_fields_result)) {
                 if ((records.packed[record] || path.storage.value) &&
                     !members.s7[path.member].flags.exclude()) {
                     auto const occurrence{graph_.resolved(path.module, members.type[path.member])};
@@ -1191,7 +1183,7 @@ class Validator {
                 if (!enumeration_result) {
                     return enumeration_result.error();
                 }
-                auto const enumeration{(*enumeration_result)};
+                auto const enumeration{*enumeration_result};
                 if (!enumeration || graph_.definition(*enumeration).kind() !=
                                         schema::TypeDefinitionKind::enumeration) {
                     return diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>(
@@ -1951,7 +1943,7 @@ class Validator {
             if (!parameter_types_result) {
                 return parameter_types_result.error();
             }
-            auto const parameter_types{(*std::move(parameter_types_result))};
+            auto const parameter_types{std::move(*parameter_types_result)};
             auto const method_signature{
                 signature(methods.name[method], parameter_types, methods.is_const[method])};
             if (!method_signatures.insert(method_signature).second) {

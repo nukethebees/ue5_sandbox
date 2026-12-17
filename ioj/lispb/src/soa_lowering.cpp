@@ -63,7 +63,7 @@ class SoaLowering : public CppIRBuilder {
         if (!resolved_result) {
             return ioj::err<Result>(resolved_result.error());
         }
-        auto const resolved{(*resolved_result)};
+        auto const resolved{*resolved_result};
         views.append(declarations.build()).new_lines(2).append(resolved).new_lines(2);
         auto const physical_count{emit_layout(ctx, schema, views)};
         views.new_lines(2);
@@ -71,7 +71,7 @@ class SoaLowering : public CppIRBuilder {
         if (!emit_compact_views_result) {
             return ioj::err<Result>(emit_compact_views_result.error());
         }
-        views.append((*emit_compact_views_result));
+        views.append(*emit_compact_views_result);
         header.add(namespace_node(namespace_name, views.build()));
         auto const source_views{view_source.build()};
         if (!source_views.empty()) {
@@ -88,7 +88,7 @@ class SoaLowering : public CppIRBuilder {
         if (!emit_container_result) {
             return ioj::err<Result>(emit_container_result.error());
         }
-        header.add((*emit_container_result));
+        header.add(*emit_container_result);
         return ioj::ok<Result>(DeclarationEmission{
             .header = header.build(), .source = source.build(), .format_generated = true});
     }
@@ -171,7 +171,7 @@ class SoaLowering : public CppIRBuilder {
             .new_lines(2)
             .add(schema_node(ctx, schema))
             .new_lines(2)
-            .append((*emit_pointer_views_result));
+            .append(*emit_pointer_views_result);
         return ioj::ok<Result>(result.build());
     }
     auto emit_compact_views(LoweringContext& ctx, DeclarationHandle schema, NodeListBuilder& source)
@@ -191,7 +191,7 @@ class SoaLowering : public CppIRBuilder {
             if (!api_result) {
                 return ioj::err<Result>(api_result.error());
             }
-            auto api{(*api_result)};
+            auto api{*api_result};
             children.append(api.header);
             if (!api.source.empty()) {
                 source.append(api.source).new_lines(2);
@@ -228,7 +228,7 @@ class SoaLowering : public CppIRBuilder {
         if (!lower_soa_api_result) {
             return ioj::err<Result>(lower_soa_api_result.error());
         }
-        auto api{(*lower_soa_api_result)};
+        auto api{*lower_soa_api_result};
         children.append(api.header);
         source.append(api.source).new_lines(2);
         auto const created_record{
@@ -425,7 +425,7 @@ class SoaLowering : public CppIRBuilder {
             if (!api_result) {
                 return ioj::err<Result>(api_result.error());
             }
-            auto api{(*api_result)};
+            auto api{*api_result};
             wrapper.append(api.header);
             if (!api.source.empty()) {
                 source.append(api.source).new_lines(1);

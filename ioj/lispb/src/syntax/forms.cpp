@@ -162,8 +162,8 @@ auto Forms::keyword(Diagnostics& diagnostics,
     if (auto const value{tokens.keyword(token(id))}; value && allowed(*value)) {
         return ioj::ok<Result>(*value);
     }
-    return ioj::err<Result>(
-        diagnostics.add<DiagnosticKind::unknown>(token_span(tokens, id), purpose, spelling));
+    return ioj::err<Result>(diagnostics.add<DiagnosticKind::unknown_keyword>(
+        token_span(tokens, id), purpose, spelling));
 }
 
 auto Forms::text(Diagnostics& diagnostics,

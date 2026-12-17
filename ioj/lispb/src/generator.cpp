@@ -241,7 +241,7 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
             if (!enum_array_field_names_result) {
                 return ioj::err<Result>(enum_array_field_names_result.error());
             }
-            for (auto const name : (*std::move(enum_array_field_names_result))) {
+            for (auto const name : std::move(*enum_array_field_names_result)) {
                 std::format_to(
                     std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", text(name));
             }
@@ -373,14 +373,14 @@ static auto lower_schema_module(Diagnostics& diagnostics,
                                     return ioj::err<LambdaResult>(
                                         lower_packed_value_result.error());
                                 }
-                                auto result{(*lower_packed_value_result)};
+                                auto result{std::move(*lower_packed_value_result)};
                                 if (store.records.s7_projection[value]) {
                                     if (auto error{detail::lower_record_reader(ctx, value, result)};
                                         error.value) {
                                         return ioj::err<LambdaResult>(FailureId::make(error));
                                     }
                                 }
-                                return ioj::ok<LambdaResult>(result);
+                                return ioj::ok<LambdaResult>(std::move(result));
                             }
                             return detail::lower_record(ctx, value);
                         }
@@ -407,7 +407,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
                 if (!lower_declaration_result) {
                     return ioj::err<Result>(lower_declaration_result.error());
                 }
-                emissions.push_back((*lower_declaration_result));
+                emissions.push_back(std::move(*lower_declaration_result));
             }
             auto lowered{detail::assemble_module(ctx, settings, emissions)};
             result.insert(result.end(),
@@ -421,7 +421,7 @@ static auto lower_schema_module(Diagnostics& diagnostics,
             if (!lowered_result) {
                 return ioj::err<Result>(lowered_result.error());
             }
-            auto lowered{(*std::move(lowered_result))};
+            auto lowered{std::move(*lowered_result)};
             result.insert(result.end(),
                           std::make_move_iterator(lowered.begin()),
                           std::make_move_iterator(lowered.end()));
@@ -446,7 +446,7 @@ auto lower_modules(Diagnostics& diagnostics,
         if (!lower_schema_module_result) {
             return ioj::err<Result>(lower_schema_module_result.error());
         }
-        result.append_range((*std::move(lower_schema_module_result)));
+        result.append_range(std::move(*lower_schema_module_result));
     }
     return ioj::ok<Result>(std::move(result));
 }
@@ -489,7 +489,7 @@ static auto render_files(Diagnostics& diagnostics, CppIR& ir, std::span<CppFileI
             return ioj::err<Result>(render_result.error());
         }
         result.push_back(
-            {std::move(path), (*std::move(render_result)), ir.files.flags[row].format_generated()});
+            {std::move(path), std::move(*render_result), ir.files.flags[row].format_generated()});
     }
     return ioj::ok<Result>(std::move(result));
 }
@@ -509,7 +509,7 @@ auto format_files(Diagnostics& diagnostics,
     if (!formatted_result) {
         return formatted_result.error();
     }
-    auto formatted{(*std::move(formatted_result))};
+    auto formatted{std::move(*formatted_result)};
     auto const count{selected.size()};
     for (std::size_t index{}; index < count; ++index) {
         selected[index]->content = std::move(formatted[index]);

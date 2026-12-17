@@ -30,8 +30,7 @@ auto macro_definition(Diagnostics& diagnostics,
     }
     if (!tokens.spelling(forms.token(forms.child(form, 1))).macro_name()) {
         return ioj::err<Result>(
-            diagnostics.add<DiagnosticKind::macro_name_must_start_with_a_lowercase_letter_and_not>(
-                forms.token_span(tokens, form)));
+            diagnostics.add<DiagnosticKind::invalid_macro_name>(forms.token_span(tokens, form)));
     }
     MacroDefinition result;
     auto parameters{forms.children(forms.child(form, 2))};
@@ -122,7 +121,7 @@ class Expander {
                     if (!bind_result) {
                         return ioj::err<Result>(bind_result.error());
                     }
-                    values.push_back((*bind_result));
+                    values.push_back(*bind_result);
                 } else {
                     auto macro_definition_result{
                         macro_definition(diagnostics, tokens, forms, form)};
@@ -136,7 +135,7 @@ class Expander {
                                                         file,
                                                         name,
                                                         form,
-                                                        (*std::move(macro_definition_result)))};
+                                                        std::move(*macro_definition_result))};
                         error.value) {
                         return ioj::err<Result>(FailureId::make(error));
                     }
@@ -224,7 +223,7 @@ class Expander {
         if (!value_result) {
             return ioj::err<Result>(value_result.error());
         }
-        auto const value{(*value_result)};
+        auto const value{*value_result};
         if (value.kind() != ValueKind::syntax) {
             return ioj::err<Result>(diagnostics.add<DiagnosticKind::macro_must_return_syntax>(
                 forms.token_span(tokens, body)));
@@ -317,7 +316,7 @@ class Expander {
             if (!evaluate_macro_result) {
                 return evaluate_macro_result.error();
             }
-            form = (*evaluate_macro_result);
+            form = *evaluate_macro_result;
             ++depth;
         }
 

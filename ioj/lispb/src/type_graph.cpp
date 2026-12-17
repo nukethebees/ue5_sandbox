@@ -197,7 +197,7 @@ class TypeGraphBuilder {
         if (!resolve_bit_layouts_result) {
             return ioj::err<Result>(resolve_bit_layouts_result.error());
         }
-        graph_.bit_layouts_ = (*std::move(resolve_bit_layouts_result));
+        graph_.bit_layouts_ = std::move(*resolve_bit_layouts_result);
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
         if (auto error{lispb::detail::validate_complete_definition_cycles(
@@ -419,7 +419,7 @@ class TypeGraphBuilder {
         if (!external_scalar_schema_result) {
             return ioj::err<Result>(external_scalar_schema_result.error());
         }
-        auto const metadata{(*external_scalar_schema_result)};
+        auto const metadata{*external_scalar_schema_result};
         // Keep occurrence qualifiers and emission dependencies on the resolved use.
         auto const spelling{lispb::native_spelling(str(name))};
         auto const id{add_type({.origin = TypeOrigin::cpp_spelling, .name = name},
@@ -457,7 +457,7 @@ class TypeGraphBuilder {
         if (!found_result) {
             return ioj::err<Result>(found_result.error());
         }
-        auto const found{(*found_result)};
+        auto const found{*found_result};
         lispb::ResolvedCppTypeUse resolved;
         TypeId semantic_type;
         if (found) {
@@ -480,7 +480,7 @@ class TypeGraphBuilder {
                     if (!resolve_type_use_result) {
                         return ioj::err<Result>(resolve_type_use_result.error());
                     }
-                    base = (*resolve_type_use_result).cpp_type;
+                    base = resolve_type_use_result->cpp_type;
                 } else {
                     std::string suffix;
                     if (store_.type_refs.nested[reference]) {
@@ -507,12 +507,12 @@ class TypeGraphBuilder {
             if (!resolve_type_use_result2) {
                 return ioj::err<Result>(resolve_type_use_result2.error());
             }
-            resolved = (*resolve_type_use_result2);
+            resolved = *resolve_type_use_result2;
             auto raw_external_result{raw_external(diagnostics, store_.type_refs.name[reference])};
             if (!raw_external_result) {
                 return ioj::err<Result>(raw_external_result.error());
             }
-            semantic_type = (*raw_external_result);
+            semantic_type = *raw_external_result;
         }
         auto const result{add_occurrence(semantic_type, resolved.cpp_type, resolved.physical)};
         graph_.bindings_.emplace(key, result);
@@ -538,11 +538,10 @@ class TypeGraphBuilder {
             return ioj::ok<Result>(target);
         }
         if (store_.strings().view(graph_.cpp_spelling(node)).empty()) {
-            return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::logical_layout_schema_has_no_cpp_owner_for>(
-                    {},
-                    str(graph_.name(node)),
-                    lispb::type_reference_role_text(store_.strings(), location)));
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::missing_cpp_owner>(
+                {},
+                str(graph_.name(node)),
+                lispb::type_reference_role_text(store_.strings(), location)));
         }
         auto const* logical{store_.type_refs.logical(reference_id)};
         auto const registered_reference{logical && manifest_.types.find(logical->spelling)};
@@ -610,7 +609,7 @@ class TypeGraphBuilder {
                         if (!target_result) {
                             return target_result.error();
                         }
-                        auto target{(*target_result)};
+                        auto target{*target_result};
                         auto emitted{role.part != lispb::TypeReferencePart::relationship};
                         if (declaration.kind() == lispb::LanguageKeyword::record) {
                             emitted = emitted && store_.records.cpp_projection[declaration] != 0 &&
@@ -643,7 +642,7 @@ class TypeGraphBuilder {
                             if (!resolve_cpp_occurrence_result) {
                                 return resolve_cpp_occurrence_result.error();
                             }
-                            target = (*resolve_cpp_occurrence_result);
+                            target = *resolve_cpp_occurrence_result;
                         }
                         graph_.bindings_.at({module_id, reference}) = target;
                         add_use(module_id, declaration, role.category, target, kind);
@@ -722,7 +721,7 @@ class TypeGraphBuilder {
                     if (!target_result) {
                         return target_result.error();
                     }
-                    auto const target{(*target_result)};
+                    auto const target{*target_result};
                     add_use(module_id, {}, lispb::TypeReferenceCategory::setting, target);
                 }
             }
@@ -810,7 +809,7 @@ class TypeGraphBuilder {
                 if (!relationship_result) {
                     return ioj::err<Result>(relationship_result.error());
                 }
-                scalars.relationship[scalar_index] = (*relationship_result);
+                scalars.relationship[scalar_index] = *relationship_result;
                 return ioj::ok<Result>(result);
             }
 
@@ -841,7 +840,7 @@ class TypeGraphBuilder {
                     if (!relationship_result2) {
                         return ioj::err<Result>(relationship_result2.error());
                     }
-                    values.relationship[row] = (*relationship_result2);
+                    values.relationship[row] = *relationship_result2;
                     values.default_value[row] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
@@ -881,8 +880,7 @@ class TypeGraphBuilder {
                     if (!resolve_record_arguments_result) {
                         return ioj::err<Result>(resolve_record_arguments_result.error());
                     }
-                    definitions.records.arguments[id] =
-                        (*std::move(resolve_record_arguments_result));
+                    definitions.records.arguments[id] = std::move(*resolve_record_arguments_result);
                 }
                 set_layout(definitions.records, store_.records, id);
                 auto const row{definitions.records.index(id)};
@@ -913,7 +911,7 @@ class TypeGraphBuilder {
                     if (!relationship_result3) {
                         return ioj::err<Result>(relationship_result3.error());
                     }
-                    column_definitions.relationship[row] = (*relationship_result3);
+                    column_definitions.relationship[row] = *relationship_result3;
                     columns.push_back(column);
                 }
                 auto const result{soas.append()};
@@ -948,7 +946,7 @@ class TypeGraphBuilder {
             if (!resolve_normal_definition_result) {
                 return resolve_normal_definition_result.error();
             }
-            graph_.definitions_ids_[declaration.value] = (*resolve_normal_definition_result);
+            graph_.definitions_ids_[declaration.value] = *resolve_normal_definition_result;
         }
         return {};
     }

@@ -48,7 +48,7 @@ class BitLayoutResolver {
         if (!width_result) {
             return ioj::err<Result>(width_result.error());
         }
-        result.encoded_bits = (*width_result);
+        result.encoded_bits = *width_result;
         if (!result.encoded_bits) {
             auto const definition{graph_.definition(type)};
             if (is_packed_projection(graph_, type) ||
@@ -124,7 +124,7 @@ class BitLayoutResolver {
         if (!default_value_result) {
             return ioj::err<Result>(default_value_result.error());
         }
-        result.default_raw_value = (*default_value_result);
+        result.default_raw_value = *default_value_result;
         return ioj::ok<Result>(std::move(result));
     }
   private:
@@ -163,7 +163,7 @@ class BitLayoutResolver {
         if (!width_result) {
             return ioj::err<Result>(width_result.error());
         }
-        auto const bits{(*width_result)};
+        auto const bits{*width_result};
         if (!bits) {
             return ioj::ok<Result>(std::nullopt);
         }
@@ -224,7 +224,7 @@ class BitLayoutResolver {
                     if (!tag_bits_result) {
                         return ioj::err<Result>(tag_bits_result.error());
                     }
-                    auto const tag_bits{(*tag_bits_result)};
+                    auto const tag_bits{*tag_bits_result};
                     if (!tag_bits) {
                         return ioj::err<Result>(
                             diagnostics
@@ -241,7 +241,7 @@ class BitLayoutResolver {
                         if (!bits_result) {
                             return ioj::err<Result>(bits_result.error());
                         }
-                        auto const bits{(*bits_result)};
+                        auto const bits{*bits_result};
                         if (!bits) {
                             return ioj::err<Result>(
                                 diagnostics
@@ -273,7 +273,7 @@ class BitLayoutResolver {
                         if (!bits_result2) {
                             return ioj::err<Result>(bits_result2.error());
                         }
-                        auto const bits{(*bits_result2)};
+                        auto const bits{*bits_result2};
                         if (!bits) {
                             fixed = false;
                             break;
@@ -329,7 +329,7 @@ class BitLayoutResolver {
         if (!extent_result) {
             return extent_result.error();
         }
-        auto const tag_extent{(*extent_result).value()};
+        auto const tag_extent{extent_result->value()};
         result.append_placement({.child = tag,
                                  .type = tag_type,
                                  .path = tag_path,
@@ -409,7 +409,7 @@ class BitLayoutResolver {
             if (!required_extent_result) {
                 return required_extent_result.error();
             }
-            auto const required_extent{(*required_extent_result)};
+            auto const required_extent{*required_extent_result};
             assert(required_extent.has_value());
             auto const child_extent{*required_extent};
             auto relative_result{width(diagnostics, type)};
@@ -681,7 +681,7 @@ class BitLayoutResolver {
                         if (!self_result) {
                             return ioj::err<LambdaResult>(self_result.error());
                         }
-                        encoded = (*self_result);
+                        encoded = *self_result;
                     }
                     child = combine(child, encoded);
                 }
@@ -784,10 +784,10 @@ auto resolve_bit_layouts(Diagnostics& diagnostics, TypeGraph const& graph)
         if (!resolve_result) {
             return ioj::err<Result>(resolve_result.error());
         }
-        layouts.push_back((*std::move(resolve_result)));
+        layouts.push_back(std::move(*resolve_result));
     }
 
-    return ioj::ok<Result>(layouts);
+    return ioj::ok<Result>(std::move(layouts));
 }
 
 auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {

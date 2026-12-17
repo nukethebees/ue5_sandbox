@@ -88,7 +88,7 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const arguments{store.items(policy.arguments)};
@@ -132,7 +132,7 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
             if (value.kind == InitializerKind::type_default ||
                 value.kind == InitializerKind::absent) {
                 return ioj::err<Result>(
-                    diagnostics.add<DiagnosticKind::record_field_has_no_registered_s7_default_for>(
+                    diagnostics.add<DiagnosticKind::missing_registered_s7_default>(
                         {},
                         name,
                         graph.strings().view(field),
@@ -172,7 +172,7 @@ auto record_group_fields(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     auto const group_name{graph.strings().view(group.name)};
     std::vector<RecordFieldPath> result;
     for (auto const name : store.items(group.members)) {

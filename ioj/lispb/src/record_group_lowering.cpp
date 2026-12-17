@@ -41,7 +41,7 @@ class GroupLowering : public CppIRBuilder {
             if (!fields_result) {
                 return ioj::err<Result>(fields_result.error());
             }
-            auto const fields{(*std::move(fields_result))};
+            auto const fields{std::move(*fields_result)};
             auto const group_name{title_case_identifier(ctx_.text(group.name))};
             auto const unpack{name("unpack_" + snake_case_type_name(group_name, false))};
             for (auto const read_only : {false, true}) {
@@ -53,7 +53,7 @@ class GroupLowering : public CppIRBuilder {
                     if (!field_result) {
                         return ioj::err<Result>(field_result.error());
                     }
-                    auto const field{(*field_result)};
+                    auto const field{*field_result};
                     members.add(instance_member(field.type,
                                                 declarations.child_occurrences.name[path.member]),
                                 1);
@@ -121,7 +121,7 @@ class GroupLowering : public CppIRBuilder {
         if (!field_result) {
             return ioj::err<Result>(field_result.error());
         }
-        auto const field{(*field_result)};
+        auto const field{*field_result};
         auto const proxy{template_type(
             named_type("ioj::PackedFieldRef",
                        NameOrigin::global,

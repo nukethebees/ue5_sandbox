@@ -24,6 +24,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lispb::cpp::detail {
@@ -41,7 +42,7 @@ class RecordLowering : public CppIRBuilder {
         if (!result_result) {
             return ioj::err<Result>(result_result.error());
         }
-        auto result{DeclarationEmission{.header = {(*result_result)}}};
+        auto result{DeclarationEmission{.header = {*result_result}}};
         auto const& records{ctx.declarations.records};
         auto const row{records.index(schema)};
         if (auto const policy{records.constraint_policy[row]}) {
@@ -58,7 +59,7 @@ class RecordLowering : public CppIRBuilder {
                 return ioj::err<Result>(FailureId::make(error));
             }
         }
-        return ioj::ok<Result>(result);
+        return ioj::ok<Result>(std::move(result));
     }
   private:
     auto record_node(LoweringContext& ctx, DeclarationHandle record_id) -> ErrorOr<NodeId> {
@@ -74,7 +75,7 @@ class RecordLowering : public CppIRBuilder {
         if (!lower_record_groups_result) {
             return ioj::err<Result>(lower_record_groups_result.error());
         }
-        members.append((*lower_record_groups_result));
+        members.append(*lower_record_groups_result);
         if (records.generate_member_names[row]) {
             std::vector<Syntax> names;
             for (auto const field : ctx.declarations.items(records.members[row])) {
@@ -103,7 +104,7 @@ class RecordLowering : public CppIRBuilder {
             if (!lower_schema_function_result) {
                 return ioj::err<Result>(lower_schema_function_result.error());
             }
-            members.add(header_function(add_function((*lower_schema_function_result))));
+            members.add(header_function(add_function(*lower_schema_function_result)));
         }
         if (records.comparison[row] != lispb::LanguageKeyword::none ||
             !records.functions[row].empty()) {
@@ -127,7 +128,7 @@ class RecordLowering : public CppIRBuilder {
                 if (!lower_initializer_result) {
                     return ioj::err<Result>(lower_initializer_result.error());
                 }
-                default_syntax = std::optional<Syntax>{(*lower_initializer_result)};
+                default_syntax = std::optional<Syntax>{*lower_initializer_result};
             }
             members.add(instance_member(type, record_members.name[member_row], default_syntax), 1);
         }

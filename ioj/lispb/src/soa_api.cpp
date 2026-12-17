@@ -91,7 +91,7 @@ class SoaApiLowering : public CppIRBuilder {
                 if (!expand_columns_result) {
                     return expand_columns_result.error();
                 }
-                auto const body{(*std::move(expand_columns_result))};
+                auto const body{std::move(*expand_columns_result)};
                 std::vector<TypeDependencyId> dependencies;
                 for (auto const key : ctx.declarations.items(function_schemas.dependencies[row])) {
                     append_type_dependencies(dependencies, ctx.text(key), ctx.types);
@@ -133,7 +133,7 @@ class SoaApiLowering : public CppIRBuilder {
                 if (!lower_schema_function_result) {
                     return lower_schema_function_result.error();
                 }
-                auto const spec{(*lower_schema_function_result)};
+                auto const spec{*lower_schema_function_result};
                 if (function_schemas.definition_in_source[function_id]) {
                     auto const return_syntax{spec.return_syntax};
                     auto const return_spelling{type_spelling(spec.return_type)};

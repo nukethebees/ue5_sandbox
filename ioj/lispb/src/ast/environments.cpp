@@ -111,7 +111,7 @@ auto Environments::named(Diagnostics& diagnostics,
     if (!introduced_scope_result) {
         return ioj::err<Result>(introduced_scope_result.error());
     }
-    auto const introduced_scope{(*introduced_scope_result)};
+    auto const introduced_scope{*introduced_scope_result};
     if (declaration.is_null()) {
         declaration = CppDeclarationId{introduced_scope};
     }
@@ -176,7 +176,7 @@ auto Environments::reference(Diagnostics& diagnostics,
         if (!named_result) {
             return ioj::err<Result>(named_result.error());
         }
-        environment = (*named_result);
+        environment = *named_result;
     }
     auto const existing{find_local(environment, name.back())};
     if (!existing.declaration.is_null()) {

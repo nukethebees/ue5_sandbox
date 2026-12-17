@@ -137,7 +137,7 @@ static auto generate_documentation(Diagnostics& diagnostics,
         if (!records_result) {
             return records_result.error();
         }
-        auto records{(*std::move(records_result))};
+        auto records{std::move(*records_result)};
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
             compilation.add_text(std::move(path), scheme_reference(graph, std::move(records)));
@@ -240,7 +240,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
                 if (!text_result) {
                     return ioj::err<Result>(text_result.error());
                 }
-                auto provider{project.find_module((*text_result))};
+                auto provider{project.find_module(*text_result)};
                 if (!provider || !std::ranges::contains(project.imports(module), *provider)) {
                     return ioj::err<Result>(
                         diagnostics
@@ -255,7 +255,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
                     if (!name_result) {
                         return ioj::err<Result>(name_result.error());
                     }
-                    auto name{(*name_result)};
+                    auto name{*name_result};
                     auto found{std::ranges::find_if(
                         names, [&](auto id) { return evaluator.binding(id).name == name; })};
                     if (found == names.end()) {
@@ -282,7 +282,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
         if (!expand_forms_result) {
             return ioj::err<Result>(expand_forms_result.error());
         }
-        auto expanded{(*expand_forms_result)};
+        auto expanded{*expand_forms_result};
         for (std::size_t index{}; index < expanded.count; ++index) {
             auto form{forms.items(expanded)[index]};
             auto head{forms.head(sources.strings(), tokens, form)};
@@ -297,7 +297,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
             if (!identifier_result) {
                 return ioj::err<Result>(identifier_result.error());
             }
-            auto name{(*identifier_result)};
+            auto name{*identifier_result};
             auto id_result{evaluator.bind(diagnostics,
                                           sources,
                                           tokens,
@@ -309,7 +309,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
             if (!id_result) {
                 return ioj::err<Result>(id_result.error());
             }
-            auto id{(*id_result)};
+            auto id{*id_result};
             select(id);
         }
         auto start{static_cast<std::uint32_t>(exported.size())};
@@ -319,7 +319,7 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, ProjectMod
             if (!identifier_result2) {
                 return ioj::err<Result>(identifier_result2.error());
             }
-            auto id{evaluator.lookup(file, (*identifier_result2))};
+            auto id{evaluator.lookup(file, *identifier_result2)};
             if (!id) {
                 return ioj::err<Result>(
                     diagnostics.add<DiagnosticKind::cannot_export_an_unbound_name>(
@@ -346,7 +346,7 @@ auto EntryAnalysis::register_types(std::span<BindingId const> registry) -> Diagn
         if (!analyze_type_definition_result) {
             return analyze_type_definition_result.error();
         }
-        auto [name, type]{(*analyze_type_definition_result)};
+        auto [name, type]{*analyze_type_definition_result};
         if (!manifest.types.bind(name, type)) {
             return diagnostics.add<DiagnosticKind::duplicate_registry_type>(
                 forms.token_span(tokens, form));
@@ -383,7 +383,7 @@ auto EntryAnalysis::analyze_declarations(EntryForms const& selected) -> Diagnost
         if (!analyze_module_result) {
             return analyze_module_result.error();
         }
-        manifest.modules.push_back((*analyze_module_result));
+        manifest.modules.push_back(*analyze_module_result);
     }
 
     return {};
@@ -434,7 +434,7 @@ static auto collect_artifacts(Project const& project,
                 return ioj::err<Result>(scheme_constructors_result.error());
             }
             compilation.add_text(project.strings().view(path),
-                                 (*std::move(scheme_constructors_result)));
+                                 std::move(*scheme_constructors_result));
         }
     }
 
@@ -443,7 +443,7 @@ static auto collect_artifacts(Project const& project,
         return ioj::err<Result>(FailureId::make(error));
     }
 
-    return ioj::ok<Result>(compilation);
+    return ioj::ok<Result>(std::move(compilation));
 }
 
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {

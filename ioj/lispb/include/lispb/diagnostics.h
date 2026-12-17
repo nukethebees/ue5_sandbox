@@ -22,7 +22,17 @@ template <typename... T>
 struct Signature {};
 template <DiagnosticKind kind>
 consteval auto signature() {
-    if constexpr (is_diagnostic_string(kind)) {
+    if constexpr (is_diagnostic_magnitude_keyword(kind)) {
+        return Signature<SignedMagnitude, LanguageKeyword>{};
+    } else if constexpr (is_diagnostic_float_keyword(kind)) {
+        return Signature<float, LanguageKeyword>{};
+    } else if constexpr (is_diagnostic_double_keyword(kind)) {
+        return Signature<double, LanguageKeyword>{};
+    } else if constexpr (is_diagnostic_string_float(kind)) {
+        return Signature<StringId, float>{};
+    } else if constexpr (is_diagnostic_string_double(kind)) {
+        return Signature<StringId, double>{};
+    } else if constexpr (is_diagnostic_string(kind)) {
         return Signature<StringId>{};
     } else if constexpr (is_diagnostic_string_string(kind)) {
         return Signature<StringId, StringId>{};
@@ -48,8 +58,8 @@ consteval auto signature() {
         return Signature<StringId, LanguageKeyword>{};
     } else if constexpr (is_diagnostic_int32_int32(kind)) {
         return Signature<std::int32_t, std::int32_t>{};
-    } else if constexpr (is_diagnostic_string_int32_uint64(kind)) {
-        return Signature<StringId, std::int32_t, std::uint64_t>{};
+    } else if constexpr (is_diagnostic_keyword_int32_uint64(kind)) {
+        return Signature<LanguageKeyword, std::int32_t, std::uint64_t>{};
     } else if constexpr (is_diagnostic_double_double(kind)) {
         return Signature<double, double>{};
     } else if constexpr (is_diagnostic_float_float(kind)) {
@@ -58,8 +68,8 @@ consteval auto signature() {
         return Signature<SignedMagnitude>{};
     } else if constexpr (is_diagnostic_uint64_uint64(kind)) {
         return Signature<std::uint64_t, std::uint64_t>{};
-    } else if constexpr (is_diagnostic_string_uint64_uint64(kind)) {
-        return Signature<StringId, std::uint64_t, std::uint64_t>{};
+    } else if constexpr (is_diagnostic_keyword_uint64_uint64(kind)) {
+        return Signature<LanguageKeyword, std::uint64_t, std::uint64_t>{};
     } else if constexpr (is_diagnostic_uint64(kind)) {
         return Signature<std::uint64_t>{};
     } else if constexpr (is_diagnostic_keyword_uint64(kind)) {
@@ -68,10 +78,7 @@ consteval auto signature() {
         return Signature<char>{};
     }
 }
-template <typename T>
-struct DiagnosticStream {
-    std::vector<T> values;
-};
+
 }
 class DiagnosticReader;
 class Diagnostics {
@@ -133,8 +140,16 @@ class Diagnostics {
         }
     }
     template <typename T, typename Arg>
+    static auto prepare(Arg const& arg) {
+        if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
+            return std::string{arg};
+        } else {
+            return arg;
+        }
+    }
+    template <typename T, typename Arg>
     void push(Arg const& arg) {
-        auto& values{stream<T>(*this).values};
+        auto& values{stream<T>(*this)};
         if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
             values.push_back(intern(arg));
         } else {
@@ -147,7 +162,9 @@ class Diagnostics {
                 diagnostic_detail::Signature<T...>,
                 Args const&... args) -> FailureId {
         static_assert(sizeof...(T) == sizeof...(Args));
-        (push<T>(args), ...);
+        // Stabilize text views before interning can grow the same character buffer.
+        auto store_arguments = [&](auto const&... values) { (push<T>(values), ...); };
+        store_arguments(prepare<T>(args)...);
         return append(kind, span, cause);
     }
     Strings& store_;
@@ -155,15 +172,15 @@ class Diagnostics {
     std::vector<DiagnosticSeverity> severities_;
     std::vector<SourceSpan> spans_;
     std::vector<DiagnosticId> causes_;
-    diagnostic_detail::DiagnosticStream<StringId> strings_;
-    diagnostic_detail::DiagnosticStream<LanguageKeyword> keywords_;
-    diagnostic_detail::DiagnosticStream<std::int32_t> int32s_;
-    diagnostic_detail::DiagnosticStream<std::uint32_t> uint32s_;
-    diagnostic_detail::DiagnosticStream<std::uint64_t> uint64s_;
-    diagnostic_detail::DiagnosticStream<float> floats_;
-    diagnostic_detail::DiagnosticStream<double> doubles_;
-    diagnostic_detail::DiagnosticStream<SignedMagnitude> magnitudes_;
-    diagnostic_detail::DiagnosticStream<char> characters_;
+    std::vector<StringId> strings_;
+    std::vector<LanguageKeyword> keywords_;
+    std::vector<std::int32_t> int32s_;
+    std::vector<std::uint32_t> uint32s_;
+    std::vector<std::uint64_t> uint64s_;
+    std::vector<float> floats_;
+    std::vector<double> doubles_;
+    std::vector<SignedMagnitude> magnitudes_;
+    std::vector<char> characters_;
 };
 class DiagnosticReader {
     friend class Diagnostics;
@@ -182,7 +199,7 @@ class DiagnosticReader {
   private:
     template <typename T>
     auto take() -> T {
-        auto const& values{Diagnostics::stream<T>(diagnostics_).values};
+        auto const& values{Diagnostics::stream<T>(diagnostics_)};
         auto& cursor{Diagnostics::stream<T>(*this)};
         ioj::require(cursor < values.size(), "Missing diagnostic payload");
         return values[cursor++];

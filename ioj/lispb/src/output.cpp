@@ -1,5 +1,6 @@
 #include <lispb/output.h>
 
+#include "read_contents.h"
 #include <ioj/expected.h>
 
 #include <lispb/artifact_id.h>
@@ -13,7 +14,6 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -154,6 +154,7 @@ auto read_file(Diagnostics& diagnostics, std::filesystem::path const& path)
 
     std::ifstream input{path, std::ios::binary};
     if (!input) {
+        auto const read_error{errno};
         auto path_exists_result{path_exists(diagnostics, path)};
         if (!path_exists_result) {
             return ioj::err<Result>(path_exists_result.error());
@@ -162,10 +163,13 @@ auto read_file(Diagnostics& diagnostics, std::filesystem::path const& path)
             return ioj::ok<Result>(std::nullopt);
         }
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_read_file>(
-            {}, path.string(), std::generic_category().message(errno)));
+            {}, path.string(), std::generic_category().message(read_error)));
     }
-    return ioj::ok<Result>(
-        std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}});
+    auto text{read_contents(diagnostics, input, path)};
+    if (!text) {
+        return ioj::err<Result>(text.error());
+    }
+    return ioj::ok<Result>(std::move(*text));
 }
 
 auto replace_file(Diagnostics& diagnostics,
@@ -248,26 +252,31 @@ class InventoryLock {
         }
         auto key{lispb::output_path_key(canonical_root)};
         auto name{std::format(L"Local\\LispbOutputs{:x}", std::hash<std::string>{}(key))};
-        handle_ = CreateMutexW(nullptr, FALSE, name.c_str());
-        if (handle_) {
-            auto result{WaitForSingleObject(handle_, INFINITE)};
+        auto const handle{CreateMutexW(nullptr, FALSE, name.c_str())};
+        if (handle) {
+            auto result{WaitForSingleObject(handle, INFINITE)};
             if (result == WAIT_OBJECT_0 || result == WAIT_ABANDONED) {
+                handle_ = handle;
                 return {};
             }
-            CloseHandle(handle_);
-            handle_ = nullptr;
+        }
+        auto const error{std::error_code{static_cast<int>(GetLastError()), std::system_category()}};
+        if (handle) {
+            CloseHandle(handle);
         }
 #else
-        handle_ = open(root.c_str(), O_RDONLY);
-        if (handle_ >= 0) {
-            if (flock(handle_, LOCK_EX) == 0) {
-                return {};
-            }
-            close(handle_);
-            handle_ = -1;
+        auto const handle{open(root.c_str(), O_RDONLY)};
+        if (handle >= 0 && flock(handle, LOCK_EX) == 0) {
+            handle_ = handle;
+            return {};
+        }
+        auto const error{std::error_code{errno, std::generic_category()}};
+        if (handle >= 0) {
+            close(handle);
         }
 #endif
-        return diagnostics.add<DiagnosticKind::cannot_lock_generated_output_inventory>({});
+        return diagnostics.add<DiagnosticKind::cannot_lock_generated_output_inventory>(
+            {}, root.string(), error.message());
     }
     ~InventoryLock() {
 #if defined(_WIN32)
@@ -335,7 +344,7 @@ auto parse_inventory(Diagnostics& diagnostics, std::string const& content) -> Er
         if (!safe_relative_output_path_result) {
             return ioj::err<Result>(safe_relative_output_path_result.error());
         }
-        if ((*std::move(safe_relative_output_path_result)).generic_string() != path ||
+        if (std::movesafe_relative_output_path_result->generic_string() != path ||
             result.contains(path)) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::invalid_path_in_generated_output_inventory>({}));
@@ -351,7 +360,7 @@ auto claim_output(Diagnostics& diagnostics,
                   std::string const& entry) -> DiagnosticId {
     auto const [claim, inserted]{inventory.emplace(path, entry)};
     if (!inserted && claim->second != entry) {
-        return diagnostics.add<DiagnosticKind::output_claimed_by_conflicts_with>(
+        return diagnostics.add<DiagnosticKind::conflicting_output_claim>(
             {}, path, claim->second, entry);
     }
     return {};
@@ -366,7 +375,7 @@ auto other_claims(Diagnostics& diagnostics, PublicationOptions const& options)
     if (!current_result) {
         return ioj::err<Result>(current_result.error());
     }
-    auto current{(*std::move(current_result)) / output_inventory_name};
+    auto current{std::move(*current_result) / output_inventory_name};
     for (auto const& root : options.output_roots) {
         auto path{root / output_inventory_name};
         auto path_exists_result{path_exists(diagnostics, path)};
@@ -380,7 +389,7 @@ auto other_claims(Diagnostics& diagnostics, PublicationOptions const& options)
         if (!inventory_result) {
             return ioj::err<Result>(inventory_result.error());
         }
-        auto inventory{(*std::move(inventory_result))};
+        auto inventory{std::move(*inventory_result)};
         if (inventory == current || (!path_is_within(current, inventory.parent_path()) &&
                                      !path_is_within(inventory, current.parent_path()))) {
             continue;
@@ -389,7 +398,7 @@ auto other_claims(Diagnostics& diagnostics, PublicationOptions const& options)
         if (!contents_result) {
             return ioj::err<Result>(contents_result.error());
         }
-        auto contents{(*contents_result)};
+        auto contents{*contents_result};
         if (!contents) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::cannot_read_generated_output_inventory>(
@@ -399,7 +408,7 @@ auto other_claims(Diagnostics& diagnostics, PublicationOptions const& options)
         if (!parse_inventory_result) {
             return ioj::err<Result>(parse_inventory_result.error());
         }
-        for (auto const& [relative, entry] : (*std::move(parse_inventory_result))) {
+        for (auto const& [relative, entry] : std::move(*parse_inventory_result)) {
             if (options.entries.contains(entry)) {
                 auto const destination{inventory.parent_path() / relative};
                 if (auto error{claim_output(
@@ -421,7 +430,7 @@ auto is_generated_file(Diagnostics& diagnostics, std::filesystem::path const& pa
     if (!content_result) {
         return ioj::err<Result>(content_result.error());
     }
-    auto const content{(*content_result)};
+    auto const content{*content_result};
     return ioj::ok<Result>(
         content && (content->contains(generated_file_warning) || content->starts_with("SBXMATIR") ||
                     content->starts_with(";; Generated by LispB. Do not edit.\n") ||
@@ -447,7 +456,7 @@ static auto validate_outputs(Diagnostics& diagnostics,
         if (!safe_relative_output_path_result) {
             return safe_relative_output_path_result.error();
         }
-        auto relative{(*std::move(safe_relative_output_path_result))};
+        auto relative{std::move(*safe_relative_output_path_result)};
         auto key{lispb::output_path_key(relative)};
         if (key == output_inventory_name || !selected.insert(key).second) {
             return diagnostics.add<DiagnosticKind::duplicate_or_reserved_generated_output_path>(
@@ -474,24 +483,24 @@ static auto compare_outputs(Diagnostics& diagnostics,
     if (!claims_result) {
         return ioj::err<Result>(claims_result.error());
     }
-    auto claims{(*std::move(claims_result))};
+    auto claims{std::move(*claims_result)};
     auto canonical_root_result{canonical_path(diagnostics, output_root)};
     if (!canonical_root_result) {
         return ioj::err<Result>(canonical_root_result.error());
     }
-    auto const canonical_root{(*std::move(canonical_root_result))};
+    auto const canonical_root{std::move(*canonical_root_result)};
     auto previous_result{read_file(diagnostics, inventory_path)};
     if (!previous_result) {
         return ioj::err<Result>(previous_result.error());
     }
-    auto const previous{(*previous_result)};
+    auto const previous{*previous_result};
     Inventory previous_inventory;
     if (previous) {
         auto parse_inventory_result{parse_inventory(diagnostics, *previous)};
         if (!parse_inventory_result) {
             return ioj::err<Result>(parse_inventory_result.error());
         }
-        previous_inventory = (*std::move(parse_inventory_result));
+        previous_inventory = std::move(*parse_inventory_result);
     }
     Inventory inventory;
     std::map<std::string, std::string> keys;
@@ -508,7 +517,7 @@ static auto compare_outputs(Diagnostics& diagnostics,
         if (!safe_relative_output_path_result) {
             return ioj::err<Result>(safe_relative_output_path_result.error());
         }
-        auto const relative{(*std::move(safe_relative_output_path_result))};
+        auto const relative{std::move(*safe_relative_output_path_result)};
         auto const path{relative.generic_string()};
         auto const known{keys.find(lispb::output_path_key(relative))};
         if (known != keys.end() && known->second != path) {
@@ -542,7 +551,7 @@ static auto compare_outputs(Diagnostics& diagnostics,
         if (!path_exists_result) {
             return ioj::err<Result>(path_exists_result.error());
         }
-        if ((*path_exists_result)) {
+        if (*path_exists_result) {
             auto is_generated_file_result{is_generated_file(diagnostics, destination)};
             if (!is_generated_file_result) {
                 return ioj::err<Result>(is_generated_file_result.error());
@@ -562,13 +571,13 @@ static auto compare_outputs(Diagnostics& diagnostics,
         if (!safe_relative_output_path_result2) {
             return ioj::err<Result>(safe_relative_output_path_result2.error());
         }
-        auto relative{(*std::move(safe_relative_output_path_result2))};
+        auto relative{std::move(*safe_relative_output_path_result2)};
         auto destination{output_root / relative};
         auto current_result{read_file(diagnostics, destination)};
         if (!current_result) {
             return ioj::err<Result>(current_result.error());
         }
-        auto current{(*current_result)};
+        auto current{*current_result};
         auto const& content{compilation.text(id)};
         if (!current || *current != content) {
             changes.outdated.push_back(id);
@@ -578,7 +587,7 @@ static auto compare_outputs(Diagnostics& diagnostics,
     if (!previous || previous_inventory != inventory) {
         changes.inventory = inventory_content(inventory);
     }
-    return ioj::ok<Result>(changes);
+    return ioj::ok<Result>(std::move(changes));
 }
 
 auto compare_artifacts(Diagnostics& diagnostics,
@@ -607,7 +616,7 @@ auto compare_artifacts(Diagnostics& diagnostics,
     if (!changes_result) {
         return ioj::err<Result>(changes_result.error());
     }
-    auto const changes{(*changes_result)};
+    auto const& changes{*changes_result};
     if (changes.outdated.empty() && changes.orphans.empty() && changes.inventory.empty()) {
         return ioj::ok<Result>(ArtifactComparison{ArtifactStatus::current, {}});
     }
@@ -620,7 +629,7 @@ auto compare_artifacts(Diagnostics& diagnostics,
         if (!safe_relative_output_path_result) {
             return ioj::err<Result>(safe_relative_output_path_result.error());
         }
-        result.outdated_paths.push_back((*std::move(safe_relative_output_path_result)));
+        result.outdated_paths.push_back(std::move(*safe_relative_output_path_result));
     }
     return ioj::ok<Result>(std::move(result));
 }
@@ -646,14 +655,14 @@ auto publish(Diagnostics& diagnostics,
     if (!changes_result) {
         return changes_result.error();
     }
-    auto changes{(*changes_result)};
+    auto& changes{*changes_result};
     for (auto id : changes.outdated) {
         auto safe_relative_output_path_result{
             safe_relative_output_path(diagnostics, compilation.path(id), options.path_base)};
         if (!safe_relative_output_path_result) {
             return safe_relative_output_path_result.error();
         }
-        auto relative{(*std::move(safe_relative_output_path_result))};
+        auto relative{std::move(*safe_relative_output_path_result)};
         if (auto error{
                 write_file_atomically(diagnostics, root / relative, compilation.text(id), root)};
             error.value) {

@@ -104,23 +104,20 @@
       :display-name "No .clang-format found for generated file: {}"
       :groups (diagnostic_string))
     (value cannot_launch_clang_format
-      :display-name "Cannot launch clang-format: {}"
-      :groups (diagnostic_string))
+      :display-name "Cannot launch clang-format: {} ({})"
+      :groups (diagnostic_string_string))
     (value clang_format_failed_for_generated_output
       :display-name "clang-format failed for generated output"
       :groups (diagnostic_no_arguments))
-    (value cannot_launch_clang_format_without_path
-      :display-name "Cannot launch clang-format"
-      :groups (diagnostic_no_arguments))
     (value cannot_write_temporary_clang_format_input
-      :display-name "Cannot write temporary clang-format input"
-      :groups (diagnostic_no_arguments))
+      :display-name "Cannot write temporary clang-format input: {} ({})"
+      :groups (diagnostic_string_string))
     (value cannot_write_temporary_clang_format_file_list
-      :display-name "Cannot write temporary clang-format file list"
-      :groups (diagnostic_no_arguments))
+      :display-name "Cannot write temporary clang-format file list: {} ({})"
+      :groups (diagnostic_string_string))
     (value cannot_read_formatted_generated_output
-      :display-name "Cannot read formatted generated output"
-      :groups (diagnostic_no_arguments))
+      :display-name "Cannot read formatted generated output: {} ({})"
+      :groups (diagnostic_string_string))
     (value invalid_s7_constructor_tag
       :display-name "Invalid S7 constructor tag '{}'"
       :groups (diagnostic_string))
@@ -164,8 +161,8 @@
       :display-name "Failed while writing generated file: {} ({})"
       :groups (diagnostic_string_string))
     (value cannot_lock_generated_output_inventory
-      :display-name "Cannot lock generated output inventory"
-      :groups (diagnostic_no_arguments))
+      :display-name "Cannot lock generated output inventory: {} ({})"
+      :groups (diagnostic_string_string))
     (value invalid_generated_output_inventory
       :display-name "Invalid generated output inventory"
       :groups (diagnostic_no_arguments))
@@ -175,7 +172,7 @@
     (value invalid_path_in_generated_output_inventory
       :display-name "Invalid path in generated output inventory"
       :groups (diagnostic_no_arguments))
-    (value output_claimed_by_conflicts_with
+    (value conflicting_output_claim
       :display-name "Output '{}' claimed by '{}' conflicts with '{}'"
       :groups (diagnostic_string_string_string))
     (value cannot_read_generated_output_inventory
@@ -227,7 +224,7 @@
     (value record_has_constructor_argument
       :display-name "Record '{}' has {} constructor argument '{}'"
       :groups (diagnostic_string_string_string))
-    (value record_field_has_no_registered_s7_default_for
+    (value missing_registered_s7_default
       :display-name "Record '{}' field '{}' has no registered S7 default for '{}'"
       :groups (diagnostic_string_string_string))
     (value record_positional_constructor_must_require_every_field
@@ -272,7 +269,7 @@
     (value expected_a_scalar_initializer_or_cpp_expression
       :display-name "expected a scalar initializer or #cpp expression"
       :groups (diagnostic_no_arguments))
-    (value view_function_must_be_const_use_mutable_view_function_for
+    (value mutable_view_function
       :display-name "view-function must be const; use mutable-view-function for a mutable receiver"
       :groups (diagnostic_no_arguments))
     (value append_columns_requires_an_owning_soa_function
@@ -430,7 +427,7 @@
     (value duplicate_declaration_name
       :display-name "Duplicate declaration name: {}"
       :groups (diagnostic_string))
-    (value registered_type_ambiguously_matches_multiple_declarations_of
+    (value ambiguous_registered_type
       :display-name "Registered type '@{}' ambiguously matches multiple declarations of '{}'"
       :groups (diagnostic_string_string))
     (value external_scalar_registration_matches_a_lispb_declaration
@@ -439,7 +436,7 @@
     (value unknown_logical_type_reference
       :display-name "Unknown logical type reference: {}"
       :groups (diagnostic_string))
-    (value logical_layout_schema_has_no_cpp_owner_for
+    (value missing_cpp_owner
       :display-name "Logical layout schema '{}' has no C++ owner for {}"
       :groups (diagnostic_string_string))
     (value relationship_target_must_resolve_to_a_declared_semantic_type
@@ -539,7 +536,7 @@
     (value bit_width_must_be_between_1_and_64_bits
       :display-name "{} bit width must be between 1 and 64 bits"
       :groups (diagnostic_string))
-    (value enum_known_value_domain_requires_at_least_bits_but_its
+    (value insufficient_enum_bit_width
       :display-name "Enum '{}' known value domain requires at least {} bits but its semantic bit width is {}"
       :groups (diagnostic_string_uint32_uint32))
     (value has_an_invalid_or_duplicate_helper
@@ -583,7 +580,7 @@
     (value count_must_follow_at_least_one_value
       :display-name "{} count must follow at least one value"
       :groups (diagnostic_string))
-    (value enum_array_enum_must_use_its_generated_count_instead_of
+    (value enum_array_count_sentinel
       :display-name "Enum-array enum '{}' must use its generated count instead of a count sentinel"
       :groups (diagnostic_string))
     (value enum_array_enum_value_must_have_the_zero_based_contiguous
@@ -865,10 +862,28 @@
       :groups (diagnostic_no_arguments))
     (value expects_at_least_operands_got
       :display-name "{} expects at least {} operands, got {}"
-      :groups (diagnostic_string_int32_uint64))
-    (value incompatible_operand_for
+      :groups (diagnostic_keyword_int32_uint64))
+    (value incompatible_operand
       :display-name "incompatible operand {} for {}"
-      :groups (diagnostic_string_string))
+      :groups (diagnostic_string_keyword))
+    (value incompatible_integer_operand
+      :display-name "incompatible operand {} for {}"
+      :groups (diagnostic_magnitude_keyword))
+    (value incompatible_float32_operand
+      :display-name "incompatible operand {} for {}"
+      :groups (diagnostic_float_keyword))
+    (value incompatible_float64_operand
+      :display-name "incompatible operand {} for {}"
+      :groups (diagnostic_double_keyword))
+    (value expected_integer_got_float32
+      :display-name "{} must be an integer, got {}"
+      :groups (diagnostic_string_float))
+    (value expected_integer_got_float64
+      :display-name "{} must be an integer, got {}"
+      :groups (diagnostic_string_double))
+    (value expected_float_got_integer
+      :display-name "{} requires a float, got {}"
+      :groups (diagnostic_string_magnitude))
     (value float64_division_by_zero
       :display-name "{} / {}: division by zero"
       :groups (diagnostic_double_double))
@@ -885,9 +900,9 @@
     (value integer_multiplication_overflow
       :display-name "{} * {} overflows"
       :groups (diagnostic_uint64_uint64))
-    (value integer_overflow_applying_to_magnitudes_and
+    (value integer_addition_or_subtraction_overflow
       :display-name "integer overflow applying {} to magnitudes {} and {}"
-      :groups (diagnostic_string_uint64_uint64))
+      :groups (diagnostic_keyword_uint64_uint64))
     (value expected_for_list_pattern_sequence_body
       :display-name "expected (for/list (pattern sequence) body)"
       :groups (diagnostic_no_arguments))
@@ -937,7 +952,7 @@
     (value unexpected_nested_declaration
       :display-name "unexpected nested declaration '{}'"
       :groups (diagnostic_string))
-    (value unknown :display-name "unknown {} '{}'" :groups (diagnostic_string_string))
+    (value unknown_keyword :display-name "unknown {} '{}'" :groups (diagnostic_string_string))
     (value must_be_text_or_a_symbol
       :display-name "{} must be text or a symbol"
       :groups (diagnostic_string))
@@ -975,7 +990,7 @@
     (value expected_defmacro_name_parameters_expression
       :display-name "expected (defmacro name (parameters...) expression)"
       :groups (diagnostic_no_arguments))
-    (value macro_name_must_start_with_a_lowercase_letter_and_not
+    (value invalid_macro_name
       :display-name "macro name must start with a lowercase letter and not name a built-in form"
       :groups (diagnostic_no_arguments))
     (value rest_requires_one_final_parameter
@@ -1046,14 +1061,14 @@
       :display-name "Cannot write file: {} ({})"
       :groups (diagnostic_string_string))
     (value cannot_load_module :display-name "Cannot load module {}" :groups (diagnostic_string))
-    (value implicit_value_for_enumerator_overflows_the_supported_integer_range
-      :display-name "{}: Implicit value for enumerator '{}' overflows the supported integer range"
+    (value implicit_enumerator_overflow
+      :display-name "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range."
       :groups (diagnostic_string_string))
     (value explicitly_unsigned_enum_domain_contains_negative_value
       :display-name "{}: Explicitly unsigned enum domain contains negative value {}."
       :groups (diagnostic_string_magnitude))
-    (value enum_value_domain_does_not_fit_its_signedness_within_the
-      :display-name "{}: Enum value domain does not fit its signedness within the supported 64-bit range"
+    (value enum_domain_overflow
+      :display-name "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range."
       :groups (diagnostic_string))
     (projections (cpp))))
 

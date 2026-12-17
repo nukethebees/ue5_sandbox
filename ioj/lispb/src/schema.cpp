@@ -85,7 +85,7 @@ auto resolve_type(Diagnostics& diagnostics, TypeRefId const reference, TypeRegis
     if (!resolve_type_use_result) {
         return ioj::err<Result>(resolve_type_use_result.error());
     }
-    return ioj::ok<Result>((*resolve_type_use_result).cpp_type);
+    return ioj::ok<Result>(resolve_type_use_result->cpp_type);
 }
 
 auto native_spelling(std::string const& spelling) -> std::string {

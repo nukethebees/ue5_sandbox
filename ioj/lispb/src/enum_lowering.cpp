@@ -138,7 +138,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.declarations.enums};
         DeclarationEmission emission;
         if (!enums.cpp_projection[schema]) {
-            return ioj::ok<Result>(emission);
+            return ioj::ok<Result>(std::move(emission));
         }
 
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
@@ -175,7 +175,7 @@ class EnumLowering : public CppIRBuilder {
                 if (!packed_enum_strings_result) {
                     return ioj::err<Result>(packed_enum_strings_result.error());
                 }
-                emission.header_global.push_back((*packed_enum_strings_result));
+                emission.header_global.push_back(*packed_enum_strings_result);
             }
         }
 
@@ -183,7 +183,7 @@ class EnumLowering : public CppIRBuilder {
             emission.header_global.push_back(enum_formatter(ctx, settings, schema));
         }
 
-        return ioj::ok<Result>(emission);
+        return ioj::ok<Result>(std::move(emission));
     }
 
   private:

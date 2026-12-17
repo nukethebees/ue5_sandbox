@@ -1,18 +1,19 @@
 #include "format_generated.h"
 
+#include "read_contents.h"
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <ios>
-#include <iterator>
 #include <memory>
 #include <span>
 #include <string>
@@ -28,7 +29,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include <cerrno>
 #endif
 
 namespace lispb::cpp::detail {
@@ -162,7 +162,9 @@ auto run_formatter(Diagnostics& diagnostics,
                         nullptr,
                         &startup,
                         &process)) {
-        return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>({}, executable.string());
+        auto const error{std::error_code{static_cast<int>(GetLastError()), std::system_category()}};
+        return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>(
+            {}, executable.string(), error.message());
     }
     auto const wait_result{WaitForSingleObject(process.hProcess, INFINITE)};
     DWORD exit_code{};
@@ -178,7 +180,8 @@ auto run_formatter(Diagnostics& diagnostics,
     auto const files_argument{"--files=" + file_list.string()};
     auto const child{fork()};
     if (child == -1) {
-        return diagnostics.add<DiagnosticKind::cannot_launch_clang_format_without_path>({});
+        return diagnostics.add<DiagnosticKind::cannot_launch_clang_format>(
+            {}, executable_string, std::generic_category().message(errno));
     }
     if (child == 0) {
         execl(executable_string.c_str(),
@@ -222,7 +225,7 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         if (!style_result) {
             return ioj::err<Result>(style_result.error());
         }
-        auto const style{(*std::move(style_result))};
+        auto const style{std::move(*style_result)};
         auto const batch{std::ranges::find(batches, style, &FormatBatch::style)};
         if (batch == batches.end()) {
             batches.push_back({style, {index}});
@@ -242,7 +245,8 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         output.close();
         if (!output) {
             return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_input>({}));
+                diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_input>(
+                    {}, temporary->path().string(), std::generic_category().message(errno)));
         }
     }
     std::ranges::sort(batches, {}, &FormatBatch::style);
@@ -262,7 +266,8 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         output.close();
         if (!output) {
             return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_file_list>({}));
+                diagnostics.add<DiagnosticKind::cannot_write_temporary_clang_format_file_list>(
+                    {}, file_list.path().string(), std::generic_category().message(errno)));
         }
         if (auto error{run_formatter(diagnostics, file_list.path(), style)}; error.value) {
             return ioj::err<Result>(FailureId::make(error));
@@ -274,11 +279,14 @@ auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> fil
         std::ifstream input{temporary->path(), std::ios::binary};
         if (!input) {
             return ioj::err<Result>(
-                diagnostics.add<DiagnosticKind::cannot_read_formatted_generated_output>({}));
+                diagnostics.add<DiagnosticKind::cannot_read_formatted_generated_output>(
+                    {}, temporary->path().string(), std::generic_category().message(errno)));
         }
-        auto const content{
-            std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}}};
-        formatted.push_back(normalize_line_endings(content));
+        auto content{read_contents(diagnostics, input, temporary->path())};
+        if (!content) {
+            return ioj::err<Result>(content.error());
+        }
+        formatted.push_back(normalize_line_endings(*content));
     }
     return ioj::ok<Result>(std::move(formatted));
 }

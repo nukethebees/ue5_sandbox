@@ -363,7 +363,7 @@ auto CppRenderer::alias_scope(Diagnostics& diagnostics, SymbolBinding alias)
     if (!resolved_result) {
         return ioj::err<Result>(resolved_result.error());
     }
-    auto const resolved{(*resolved_result)};
+    auto const resolved{*resolved_result};
     if (resolved.prefix_size != components.size()) {
         return ioj::ok<Result>(EnvironmentId{});
     }
@@ -388,7 +388,7 @@ auto CppRenderer::resolve_name(Diagnostics& diagnostics,
             if (!reference_result) {
                 return ioj::err<Result>(reference_result.error());
             }
-            return ioj::ok<Result>(ResolvedName{(*reference_result), components.size()});
+            return ioj::ok<Result>(ResolvedName{*reference_result, components.size()});
         }
         return ioj::ok<Result>(ResolvedName{});
     }
@@ -402,7 +402,7 @@ auto CppRenderer::resolve_name(Diagnostics& diagnostics,
             if (!alias_scope_result) {
                 return ioj::err<Result>(alias_scope_result.error());
             }
-            scope = (*alias_scope_result);
+            scope = *alias_scope_result;
         }
         if (scope.is_null()) {
             return ioj::ok<Result>(result);
@@ -415,7 +415,7 @@ auto CppRenderer::resolve_name(Diagnostics& diagnostics,
                 if (!reference_result2) {
                     return ioj::err<Result>(reference_result2.error());
                 }
-                return ioj::ok<Result>(ResolvedName{(*reference_result2), count});
+                return ioj::ok<Result>(ResolvedName{*reference_result2, count});
             }
             return ioj::ok<Result>(result);
         }
@@ -440,7 +440,7 @@ auto CppRenderer::append_name(Diagnostics& diagnostics,
     if (!target_result) {
         return target_result.error();
     }
-    auto const target{(*target_result)};
+    auto const target{*target_result};
     if (target.prefix_size == 0) {
         output += canonical;
         return {};
@@ -454,7 +454,7 @@ auto CppRenderer::append_name(Diagnostics& diagnostics,
         if (!result_result) {
             return result_result.error();
         }
-        auto const result{(*result_result)};
+        auto const result{*result_result};
         if (result.prefix_size == candidate.size() &&
             result.symbol.same_declaration(target.symbol)) {
             for (auto component{first}; component < count; ++component) {
@@ -528,7 +528,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                     if (!append_result) {
                         return append_result.error();
                     }
-                    nested = (*append_result);
+                    nested = *append_result;
                 } else {
                     for (auto const component : environment_detail::components(ir_.strings, name)) {
                         auto named_result{environments.named(
@@ -536,7 +536,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                         if (!named_result) {
                             return named_result.error();
                         }
-                        nested = (*named_result);
+                        nested = *named_result;
                     }
                 }
                 state.node_environments[RenderState::node_key(node, environment)] = nested;
@@ -561,7 +561,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                     if (!append_result2) {
                         return append_result2.error();
                     }
-                    nested = (*append_result2);
+                    nested = *append_result2;
                     environments.mark_unknown(nested);
                 } else {
                     auto named_result2{environments.named(
@@ -569,7 +569,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                     if (!named_result2) {
                         return named_result2.error();
                     }
-                    nested = (*named_result2);
+                    nested = *named_result2;
                     auto const symbol{environments.declare(environment, name, declaration, nested)};
                     environments.bind(nested, name, symbol);
                 }
@@ -599,7 +599,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                 if (!nested_result) {
                     return nested_result.error();
                 }
-                auto const nested{(*nested_result)};
+                auto const nested{*nested_result};
                 auto const range{ir_.enum_nodes_.values[i]};
                 for (auto const enumerator : ir::range_values(ir_.enumerator_references_, range)) {
                     environments.declare(
@@ -635,7 +635,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                     if (!resolve_name_result) {
                         return resolve_name_result.error();
                     }
-                    auto const qualifier{(*resolve_name_result)};
+                    auto const qualifier{*resolve_name_result};
                     auto const inherited_constructor{
                         qualifier.prefix_size == components.size() - 1 &&
                         qualifier.symbol.aliased_type.value != 0 &&
@@ -646,7 +646,7 @@ auto CppRenderer::collect_environment(Diagnostics& diagnostics,
                         if (!target_result) {
                             return target_result.error();
                         }
-                        auto const target{(*target_result)};
+                        auto const target{*target_result};
                         if (target.prefix_size == components.size()) {
                             environments.bind(environment, components.back(), target.symbol);
                         } else {
@@ -731,7 +731,7 @@ auto CppRenderer::block_environment(Diagnostics& diagnostics,
     if (!environment_result) {
         return ioj::err<Result>(environment_result.error());
     }
-    auto const environment{(*environment_result)};
+    auto const environment{*environment_result};
     if (auto error{collect_environment(diagnostics, environment, children)}; error.value) {
         return ioj::err<Result>(FailureId::make(error));
     }
@@ -756,7 +756,7 @@ auto CppRenderer::record_environment(Diagnostics& diagnostics, std::string_view 
     if (!unknown_result) {
         return ioj::err<Result>(unknown_result.error());
     }
-    auto const unknown{(*unknown_result)};
+    auto const unknown{*unknown_result};
     state.environments.mark_unknown(unknown);
     return ioj::ok<Result>(unknown);
 }
@@ -786,7 +786,7 @@ auto CppRenderer::type_symbol(Diagnostics& diagnostics, CppTypeId type, Environm
         if (!resolved_result) {
             return ioj::err<Result>(resolved_result.error());
         }
-        auto const resolved{(*resolved_result)};
+        auto const resolved{*resolved_result};
         if (resolved.prefix_size == components.size() && !resolved.symbol.flags.ambiguous()) {
             return ioj::ok<Result>(resolved.symbol);
         }
@@ -819,14 +819,14 @@ auto CppRenderer::value_symbol(Diagnostics& diagnostics, Syntax value) -> ErrorO
         if (!type_symbol_result) {
             return ioj::err<Result>(type_symbol_result.error());
         }
-        auto const owner{(*type_symbol_result)};
+        auto const owner{*type_symbol_result};
         auto scope{owner.introduced_scope};
         if (owner.aliased_type.value) {
             auto alias_scope_result{alias_scope(diagnostics, owner)};
             if (!alias_scope_result) {
                 return ioj::err<Result>(alias_scope_result.error());
             }
-            scope = (*alias_scope_result);
+            scope = *alias_scope_result;
         }
         if (!scope.is_null()) {
             auto const found{
@@ -875,7 +875,7 @@ auto CppRenderer::destination_type(Diagnostics& diagnostics,
     if (!symbol_result) {
         return ioj::err<Result>(symbol_result.error());
     }
-    auto const symbol{(*symbol_result)};
+    auto const symbol{*symbol_result};
     if (symbol.aliased_type.value != 0) {
         return destination_type(diagnostics, symbol.aliased_type, symbol.declaring_scope);
     }
@@ -891,11 +891,11 @@ auto CppRenderer::value_destination(Diagnostics& diagnostics, Expr value)
             return ioj::err<Result>(value_symbol_result.error());
         }
         auto declaration_destination_result{
-            declaration_destination(diagnostics, (*value_symbol_result))};
+            declaration_destination(diagnostics, *value_symbol_result)};
         if (!declaration_destination_result) {
             return ioj::err<Result>(declaration_destination_result.error());
         }
-        if (auto const type{(*declaration_destination_result)}; type.type.value != 0) {
+        if (auto const type{*declaration_destination_result}; type.type.value != 0) {
             return ioj::ok<Result>(type);
         }
     } else if (value.kind() == ExprKind::subscript) {
@@ -904,7 +904,7 @@ auto CppRenderer::value_destination(Diagnostics& diagnostics, Expr value)
         if (!value_destination_result) {
             return ioj::err<Result>(value_destination_result.error());
         }
-        auto const object_type{(*value_destination_result)};
+        auto const object_type{*value_destination_result};
         if (object_type.type.value != 0) {
             return destination_type(
                 diagnostics,
@@ -979,7 +979,7 @@ auto CppRenderer::brace_integer_type(Diagnostics& diagnostics, CppTypeId type, E
     if (!symbol_result) {
         return ioj::err<Result>(symbol_result.error());
     }
-    auto const symbol{(*symbol_result)};
+    auto const symbol{*symbol_result};
     if (symbol.aliased_type.value != 0) {
         return brace_integer_type(diagnostics, symbol.aliased_type, symbol.declaring_scope);
     }
@@ -1083,7 +1083,7 @@ auto CppRenderer::append_integer_constant(Diagnostics& diagnostics,
     if (!resolved_result) {
         return ioj::err<Result>(resolved_result.error());
     }
-    auto const resolved{(*resolved_result)};
+    auto const resolved{*resolved_result};
     auto const fits{integer_contains(ir_.types.integer_type(resolved.type), value.number)};
     if (emission == IntegerEmission::initializer && !fits) {
         return ioj::ok<Result>(false);
@@ -1099,7 +1099,7 @@ auto CppRenderer::append_integer_constant(Diagnostics& diagnostics,
         if (!brace_integer_type_result) {
             return ioj::err<Result>(brace_integer_type_result.error());
         }
-        braces = integer_contains((*brace_integer_type_result), value.number) &&
+        braces = integer_contains(*brace_integer_type_result, value.number) &&
                  ir_.types.spelling(destination.type).find_first_of(" \t\r\n*&") ==
                      std::string_view::npos;
     }
@@ -1265,7 +1265,7 @@ auto CppRenderer::call_destinations(Diagnostics& diagnostics, Syntax callee, ir:
     if (!symbol_result) {
         return ioj::err<Result>(symbol_result.error());
     }
-    auto const symbol{(*symbol_result)};
+    auto const symbol{*symbol_result};
     if (symbol.flags.ambiguous() || symbol.flags.overloaded() ||
         symbol.declaration.kind() != CppDeclarationKind::function) {
         return ioj::ok<Result>(std::vector<TypeDestination>{});
@@ -1284,7 +1284,7 @@ auto CppRenderer::call_destinations(Diagnostics& diagnostics, Syntax callee, ir:
             if (!value_destination_result) {
                 return ioj::err<Result>(value_destination_result.error());
             }
-            if (!ir_.types.integer_type((*value_destination_result).type).is_valid()) {
+            if (!ir_.types.integer_type(value_destination_result->type).is_valid()) {
                 return ioj::ok<Result>(std::vector<TypeDestination>{});
             }
         }
@@ -1297,7 +1297,7 @@ auto CppRenderer::call_destinations(Diagnostics& diagnostics, Syntax callee, ir:
         if (!destination_type_result) {
             return ioj::err<Result>(destination_type_result.error());
         }
-        auto const type{(*destination_type_result)};
+        auto const type{*destination_type_result};
         destinations.push_back(type);
     }
     return ioj::ok<Result>(std::move(destinations));
@@ -1310,14 +1310,14 @@ auto CppRenderer::aggregate_members(Diagnostics& diagnostics, TypeDestination ty
     if (!symbol_result) {
         return ioj::err<Result>(symbol_result.error());
     }
-    auto symbol{(*symbol_result)};
+    auto symbol{*symbol_result};
     while (symbol.aliased_type.value != 0) {
         auto type_symbol_result{
             type_symbol(diagnostics, symbol.aliased_type, symbol.declaring_scope)};
         if (!type_symbol_result) {
             return ioj::err<Result>(type_symbol_result.error());
         }
-        symbol = (*type_symbol_result);
+        symbol = *type_symbol_result;
     }
     auto const node{symbol.declaration.node()};
     if (!node || node->kind() != NodeKind::struct_) {
@@ -1384,7 +1384,7 @@ auto CppRenderer::append_initializer(Diagnostics& diagnostics,
     if (!destination_type_result) {
         return destination_type_result.error();
     }
-    destination = (*destination_type_result);
+    destination = *destination_type_result;
     if (value.kind() == SyntaxKind::expression) {
         if (auto const constant{integer_constant(value.expression())}; constant) {
             auto append_integer_constant_result{append_integer_constant(
@@ -1392,7 +1392,7 @@ auto CppRenderer::append_initializer(Diagnostics& diagnostics,
             if (!append_integer_constant_result) {
                 return append_integer_constant_result.error();
             }
-            if ((*append_integer_constant_result)) {
+            if (*append_integer_constant_result) {
                 return {};
             }
         }
@@ -1401,7 +1401,7 @@ auto CppRenderer::append_initializer(Diagnostics& diagnostics,
         if (!append_conditional_initializer_result) {
             return append_conditional_initializer_result.error();
         }
-        if ((*append_conditional_initializer_result)) {
+        if (*append_conditional_initializer_result) {
             return {};
         }
     }
@@ -1435,7 +1435,7 @@ auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
     if (!destination_type_result) {
         return destination_type_result.error();
     }
-    destination = (*destination_type_result);
+    destination = *destination_type_result;
     auto element_type{destination};
     if (element_type.type.value != 0) {
         if (auto const type{
@@ -1445,14 +1445,14 @@ auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
             if (!destination_type_result2) {
                 return destination_type_result2.error();
             }
-            element_type = (*destination_type_result2);
+            element_type = *destination_type_result2;
         }
     }
     auto members_result{aggregate_members(diagnostics, destination)};
     if (!members_result) {
         return members_result.error();
     }
-    auto const members{(*std::move(members_result))};
+    auto const members{std::move(*members_result)};
     // Brace elision can consume several values for one non-scalar member.
     bool positional_members_known{true};
     for (auto member : members) {
@@ -1460,7 +1460,7 @@ auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
         if (!declaration_destination_result) {
             return declaration_destination_result.error();
         }
-        if (!ir_.types.integer_type((*declaration_destination_result).type).is_valid()) {
+        if (!ir_.types.integer_type(declaration_destination_result->type).is_valid()) {
             positional_members_known = false;
             break;
         }
@@ -1481,7 +1481,7 @@ auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
                 if (!declaration_destination_result) {
                     return declaration_destination_result.error();
                 }
-                type = (*declaration_destination_result);
+                type = *declaration_destination_result;
             }
             value = ir_.designated_initializers_.value[element.index()];
             output += '.';
@@ -1493,7 +1493,7 @@ auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
             if (!declaration_destination_result2) {
                 return declaration_destination_result2.error();
             }
-            type = (*declaration_destination_result2);
+            type = *declaration_destination_result2;
         }
         if (!members.empty() && !positional_members_known &&
             element.kind() != SyntaxKind::designated_initializer) {
@@ -1707,7 +1707,7 @@ auto CppRenderer::append_expr(Diagnostics& diagnostics,
             if (!destinations_result) {
                 return destinations_result.error();
             }
-            auto const destinations{(*std::move(destinations_result))};
+            auto const destinations{std::move(*destinations_result)};
             std::size_t argument_index{};
             for (auto const argument : ir_.exprs(arguments)) {
                 if (argument_index != 0) {
@@ -1887,7 +1887,7 @@ auto CppRenderer::append_expr(Diagnostics& diagnostics,
             if (!guard_result) {
                 return guard_result.error();
             }
-            EnvironmentGuard const guard{state_.current, (*guard_result)};
+            EnvironmentGuard const guard{state_.current, *guard_result};
             if (auto const declaration{ir_.lambda_exprs_.template_declaration[index]}) {
                 if (auto error{append_template(diagnostics, output, declaration, ctx, false)};
                     error.value) {
@@ -1909,7 +1909,7 @@ auto CppRenderer::append_expr(Diagnostics& diagnostics,
             if (!block_environment_result) {
                 return block_environment_result.error();
             }
-            state_.current = (*block_environment_result);
+            state_.current = *block_environment_result;
             output += " {";
             if (!body.empty()) {
                 output += '\n';
@@ -2078,7 +2078,7 @@ auto CppRenderer::signature(Diagnostics& diagnostics,
         return ioj::err<Result>(
             diagnostics.add_context<
                 DiagnosticKind::function_deleted_function_cannot_be_an_out_of_line_definition>(
-                {}, FailureId::make(failure), (*std::move(expression_result))));
+                {}, FailureId::make(failure), std::move(*expression_result)));
     }
     auto const return_syntax{nodes.return_syntax[index].value_or(function.return_syntax)};
     auto const receiver{function.receiver};
@@ -2097,7 +2097,7 @@ auto CppRenderer::signature(Diagnostics& diagnostics,
     if (!template_environment_result) {
         return ioj::err<Result>(template_environment_result.error());
     }
-    auto const template_environment{(*template_environment_result)};
+    auto const template_environment{*template_environment_result};
     state.current = template_environment;
     std::string template_text;
     if (auto const declaration{function.template_declaration}) {
@@ -2150,7 +2150,7 @@ auto CppRenderer::signature(Diagnostics& diagnostics,
         if (!record_environment_result) {
             return ioj::err<Result>(record_environment_result.error());
         }
-        state.current = (*record_environment_result);
+        state.current = *record_environment_result;
     }
     auto const owner_environment{state.current};
     auto function_environment_result{
@@ -2158,7 +2158,7 @@ auto CppRenderer::signature(Diagnostics& diagnostics,
     if (!function_environment_result) {
         return ioj::err<Result>(function_environment_result.error());
     }
-    auto const function_environment{(*function_environment_result)};
+    auto const function_environment{*function_environment_result};
     state.environments.import_symbols(function_environment, template_environment);
     state.current = function_environment;
     environment = function_environment;
@@ -2218,7 +2218,7 @@ auto CppRenderer::signature(Diagnostics& diagnostics,
         if (!value_result) {
             return ioj::err<Result>(value_result.error());
         }
-        auto const value{(*std::move(value_result))};
+        auto const value{std::move(*value_result)};
         switch (format.requires_placement) {
             case FunctionRequiresPlacement::trailing_next_line:
                 output += "\n    requires ";
@@ -2251,7 +2251,7 @@ auto CppRenderer::signature(Diagnostics& diagnostics,
                 if (!declaration_destination_result) {
                     return ioj::err<Result>(declaration_destination_result.error());
                 }
-                type = (*declaration_destination_result);
+                type = *declaration_destination_result;
             }
             if (auto error{append_wrapped_initializer(diagnostics,
                                                       output,
@@ -2315,7 +2315,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
         if (!block_environment_result) {
             return block_environment_result.error();
         }
-        EnvironmentGuard const guard{state.current, (*block_environment_result)};
+        EnvironmentGuard const guard{state.current, *block_environment_result};
         if (auto error{append_nodes(diagnostics, output, ir_.nodes(children), ctx.indent(), 1)};
             error.value) {
             return error;
@@ -2330,7 +2330,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (!append_result) {
                 return append_result.error();
             }
-            state.current = (*append_result);
+            state.current = *append_result;
             indent();
             if (auto error{append_template(diagnostics, output, declaration, ctx)}; error.value) {
                 return error;
@@ -2426,7 +2426,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (!block_environment_result) {
                 return block_environment_result.error();
             }
-            state.current = (*block_environment_result);
+            state.current = *block_environment_result;
             if (auto error{append_nodes(
                     diagnostics, output, ir_.nodes(ir_.block_nodes_.children[i]), ctx.indent(), 1)};
                 error.value) {
@@ -2479,7 +2479,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (!block_environment_result2) {
                 return block_environment_result2.error();
             }
-            state.current = (*block_environment_result2);
+            state.current = *block_environment_result2;
             write_prefix("for (");
             auto initializer_context{ctx};
             initializer_context.indent_level = 0;
@@ -2586,7 +2586,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (auto error{append_initializer(diagnostics,
                                               output,
                                               ir_.assignment_stmt_nodes_.value[i],
-                                              (*value_destination_result),
+                                              *value_destination_result,
                                               ctx)};
                 error.value) {
                 return error;
@@ -2736,7 +2736,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
                 if (!target_result) {
                     return target_result.error();
                 }
-                auto const target{(*target_result)};
+                auto const target{*target_result};
                 if (target.prefix_size == components.size() &&
                     target.symbol.declaring_scope == state_.current &&
                     !in_record_scope(state_.current)) {
@@ -2789,7 +2789,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (!signature_result) {
                 return signature_result.error();
             }
-            write((*std::move(signature_result)));
+            write(std::move(*signature_result));
             auto const implementation{function.implementation};
             if (ir_.function_nodes_.declaration[i] ||
                 implementation.kind != FunctionImplementationKind::body) {
@@ -2802,7 +2802,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (!block_environment_result3) {
                 return block_environment_result3.error();
             }
-            state.current = (*block_environment_result3);
+            state.current = *block_environment_result3;
             auto const format{function.formatting};
             auto body_context{ctx};
             auto destination_type_result{
@@ -2810,7 +2810,7 @@ auto CppRenderer::append_node(Diagnostics& diagnostics,
             if (!destination_type_result) {
                 return destination_type_result.error();
             }
-            body_context.return_destination = (*destination_type_result);
+            body_context.return_destination = *destination_type_result;
             if (format.body_layout == FunctionBodyLayout::compact) {
                 body_context.indent_level = 0;
                 output += " { ";

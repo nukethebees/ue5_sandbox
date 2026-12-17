@@ -99,7 +99,7 @@ class FunctionLowering : public CppIRBuilder {
                 if (!lower_initializer_result) {
                     return ioj::err<Result>(lower_initializer_result.error());
                 }
-                default_syntax = (*lower_initializer_result);
+                default_syntax = *lower_initializer_result;
             }
             parameters.push_back(
                 parameter(type, parameter_schemas.name[parameter_id], default_syntax));

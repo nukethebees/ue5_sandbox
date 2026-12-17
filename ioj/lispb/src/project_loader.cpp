@@ -49,7 +49,7 @@ auto names(Diagnostics& diagnostics,
         if (!identifier_result) {
             return ioj::err<Result>(identifier_result.error());
         }
-        result.push_back((*identifier_result));
+        result.push_back(*identifier_result);
     }
     return ioj::ok<Result>(std::move(result));
 }
@@ -71,7 +71,7 @@ auto output_path(Diagnostics& diagnostics,
     if (!text_id_result) {
         return ioj::err<Result>(text_id_result.error());
     }
-    auto const path_id{(*text_id_result)};
+    auto const path_id{*text_id_result};
     auto const value{std::filesystem::path{sources.strings().view(path_id)}};
     if (value.is_absolute() || value.has_root_path()) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_relative>(
@@ -105,7 +105,7 @@ auto analyze_project(Diagnostics& diagnostics,
     if (!project_fields_result) {
         return ioj::err<Result>(project_fields_result.error());
     }
-    auto const project_fields{(*std::move(project_fields_result))};
+    auto const project_fields{std::move(*project_fields_result)};
     if (auto error{project_fields.validate(
             diagnostics, sources, tokens, forms, is_project_properties, is_project_declarations)};
         error.value) {
@@ -117,7 +117,7 @@ auto analyze_project(Diagnostics& diagnostics,
     if (!version_result) {
         return ioj::err<Result>(version_result.error());
     }
-    auto const version{(*version_result)};
+    auto const version{*version_result};
     auto integer_result{
         evaluator.integer(diagnostics, sources, tokens, forms, version, "language version")};
     if (!integer_result) {
@@ -135,11 +135,11 @@ auto analyze_project(Diagnostics& diagnostics,
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
-    auto text_result{forms.text(diagnostics, sources, tokens, (*required_result), "project root")};
+    auto text_result{forms.text(diagnostics, sources, tokens, *required_result, "project root")};
     if (!text_result) {
         return ioj::err<Result>(text_result.error());
     }
-    project.root = (project_path.parent_path() / (*text_result)).lexically_normal();
+    project.root = (project_path.parent_path() / *text_result).lexically_normal();
     DiagnosticId first_error{};
     for (auto const declaration : project_fields.declarations()) {
         auto analyze_item = [&]() -> DiagnosticId {
@@ -148,7 +148,7 @@ auto analyze_project(Diagnostics& diagnostics,
             if (!fields_result) {
                 return fields_result.error();
             }
-            auto const fields{(*std::move(fields_result))};
+            auto const fields{std::move(*fields_result)};
             if (auto error{fields.validate(
                     diagnostics, sources, tokens, forms, is_project_module_properties)};
                 error.value) {
@@ -160,13 +160,13 @@ auto analyze_project(Diagnostics& diagnostics,
             if (!text_result) {
                 return text_result.error();
             }
-            auto const path{(*text_result)};
+            auto const path{*text_result};
             auto identifier_result{forms.identifier(
                 diagnostics, sources, tokens, fields.positional(forms, 0), "module name")};
             if (!identifier_result) {
                 return identifier_result.error();
             }
-            auto const module_name{(*identifier_result)};
+            auto const module_name{*identifier_result};
             std::error_code ec;
             auto source{std::filesystem::weakly_canonical(project.root / path, ec)};
             if (ec) {
@@ -182,7 +182,7 @@ auto analyze_project(Diagnostics& diagnostics,
                 if (!names_result) {
                     return names_result.error();
                 }
-                dependencies = (*std::move(names_result));
+                dependencies = std::move(*names_result);
             }
             if (auto registry{fields.optional(tokens, forms, P::types)}) {
                 auto identifier_result2{forms.identifier(
@@ -190,7 +190,7 @@ auto analyze_project(Diagnostics& diagnostics,
                 if (!identifier_result2) {
                     return identifier_result2.error();
                 }
-                registry_name = (*identifier_result2);
+                registry_name = *identifier_result2;
                 dependencies.push_back(registry_name);
             }
             if (auto output{fields.optional(tokens, forms, P::output_root)}) {
@@ -199,7 +199,7 @@ auto analyze_project(Diagnostics& diagnostics,
                 if (!output_path_result) {
                     return output_path_result.error();
                 }
-                destination = (*std::move(output_path_result));
+                destination = std::move(*output_path_result);
             }
             auto append_result{project.append(diagnostics,
                                               forms.token_span(tokens, declaration),
@@ -211,7 +211,7 @@ auto analyze_project(Diagnostics& diagnostics,
             if (!append_result) {
                 return append_result.error();
             }
-            auto const target{(*append_result)};
+            auto const target{*append_result};
             if (auto const artifact{fields.optional(tokens, forms, P::artifact)}) {
 
                 if (!forms.is_list(tokens, *artifact) || forms.children(*artifact).size() != 2) {
@@ -225,7 +225,7 @@ auto analyze_project(Diagnostics& diagnostics,
                 if (!record_names_result) {
                     return record_names_result.error();
                 }
-                auto record_names{(*std::move(record_names_result))};
+                auto record_names{std::move(*record_names_result)};
                 lispb::HandleRange range{
                     static_cast<std::uint32_t>(project.documentation_roots.size()),
                     static_cast<std::uint32_t>(record_names.size())};
@@ -234,7 +234,7 @@ auto analyze_project(Diagnostics& diagnostics,
                 if (!text_id_result) {
                     return text_id_result.error();
                 }
-                project.documentation.add(target, (*text_id_result), range);
+                project.documentation.add(target, *text_id_result, range);
                 project.documentation_roots.append_range(record_names);
             }
 
@@ -271,7 +271,7 @@ auto load_project(Diagnostics& diagnostics, Sources& sources, std::filesystem::p
     if (!file_result) {
         return ioj::err<Result>(file_result.error());
     }
-    auto const file{(*file_result)};
+    auto const file{*file_result};
     Tokens tokens;
     Forms forms;
     Evaluator evaluator;
@@ -279,7 +279,7 @@ auto load_project(Diagnostics& diagnostics, Sources& sources, std::filesystem::p
     if (!roots_result) {
         return ioj::err<Result>(roots_result.error());
     }
-    auto const roots{(*roots_result)};
+    auto const roots{*roots_result};
     return analyze_project(
         diagnostics, sources, tokens, forms, evaluator, file, roots, project_path);
 }

@@ -81,7 +81,7 @@ class SettingsLowering : public CppIRBuilder {
         if (!result_result) {
             return ioj::err<Result>(result_result.error());
         }
-        auto result{(*std::move(result_result))};
+        auto result{std::move(*result_result)};
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
         auto header_nodes{node_list()};
@@ -449,7 +449,7 @@ class SettingsLowering : public CppIRBuilder {
         emit_header("GameSettingValueType",
                     value_type_nodes.build(),
                     {},
-                    {(*enum_strings_specialization_result)});
+                    {*enum_strings_specialization_result});
         auto provider_names = [this](std::vector<std::string>& names,
                                      std::vector<std::string> result) {
             std::ranges::sort(names);

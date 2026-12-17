@@ -29,8 +29,9 @@ class Sources {
     [[nodiscard]] auto load(Diagnostics& diagnostics,
                             std::filesystem::path const& path,
                             std::string_view display_path = {}) -> ErrorOr<SourceFileId>;
-    [[nodiscard]] auto overlay(std::filesystem::path const& path, std::string_view text)
-        -> SourceFileId;
+    [[nodiscard]] auto overlay(Diagnostics& diagnostics,
+                               std::filesystem::path const& path,
+                               std::string_view text) -> ErrorOr<SourceFileId>;
     [[nodiscard]] auto path(SourceFileId file) const -> std::string_view;
     [[nodiscard]] auto text(SourceFileId file) const -> std::string_view;
     [[nodiscard]] auto path_id(SourceFileId file) const -> StringId;

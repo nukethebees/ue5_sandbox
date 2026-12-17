@@ -65,7 +65,7 @@ auto bounded_integer(Diagnostics& diagnostics,
     if (!value_result) {
         return ioj::err<Result>(value_result.error());
     }
-    auto const value{(*value_result)};
+    auto const value{*value_result};
     if (value < minimum || value > maximum) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::must_be_in_the_range_got>(
             forms.span(tokens, form), purpose, minimum, maximum, value));
@@ -91,7 +91,7 @@ auto SchemaAnalyzer::optional_text_id(Diagnostics& diagnostics,
         if (!text_id_result) {
             return ioj::err<Result>(text_id_result.error());
         }
-        return ioj::ok<Result>(std::optional{(*text_id_result)});
+        return ioj::ok<Result>(std::optional{*text_id_result});
     }
     return ioj::ok<Result>(std::nullopt);
 }
@@ -113,7 +113,7 @@ auto SchemaAnalyzer::analyze_export_specifier(Diagnostics& diagnostics,
     if (!result_result) {
         return ioj::err<Result>(result_result.error());
     }
-    auto const result{(*result_result)};
+    auto const result{*result_result};
     if (result.value == 0) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::export_specifier_cannot_be_empty>(
             forms.token_span(tokens, *value)));
@@ -138,7 +138,7 @@ auto SchemaAnalyzer::optional_identifier(Diagnostics& diagnostics,
         if (!identifier_result) {
             return ioj::err<Result>(identifier_result.error());
         }
-        return ioj::ok<Result>(std::optional{(*identifier_result)});
+        return ioj::ok<Result>(std::optional{*identifier_result});
     }
     return ioj::ok<Result>(std::nullopt);
 }
@@ -164,7 +164,7 @@ auto SchemaAnalyzer::text_id_list(Diagnostics& diagnostics,
         if (!text_id_result) {
             return ioj::err<Result>(text_id_result.error());
         }
-        result.push_back((*text_id_result));
+        result.push_back(*text_id_result);
     }
 
     return ioj::ok<Result>(std::move(result));
@@ -191,7 +191,7 @@ auto SchemaAnalyzer::identifier_list(Diagnostics& diagnostics,
         if (!identifier_result) {
             return ioj::err<Result>(identifier_result.error());
         }
-        result.push_back((*identifier_result));
+        result.push_back(*identifier_result);
     }
 
     return ioj::ok<Result>(std::move(result));
@@ -243,7 +243,7 @@ auto SchemaAnalyzer::unsigned_integer(Diagnostics& diagnostics,
     if (!value_result) {
         return ioj::err<Result>(value_result.error());
     }
-    auto const value{(*value_result)};
+    auto const value{*value_result};
     if (value.negative) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::requires_a_nonnegative_integer_got>(
             forms.span(tokens, form), purpose, value.magnitude));
@@ -264,7 +264,7 @@ auto SchemaAnalyzer::packed_integer(Diagnostics& diagnostics,
     if (!integer_result) {
         return ioj::err<Result>(integer_result.error());
     }
-    return ioj::ok<Result>((*integer_result));
+    return ioj::ok<Result>(*integer_result);
 }
 
 auto SchemaAnalyzer::optional_text(Diagnostics& diagnostics,
@@ -284,7 +284,7 @@ auto SchemaAnalyzer::optional_text(Diagnostics& diagnostics,
     if (!text_result) {
         return ioj::err<Result>(text_result.error());
     }
-    return ioj::ok<Result>(std::optional<std::string>{std::string{(*text_result)}});
+    return ioj::ok<Result>(std::optional<std::string>{std::string{*text_result}});
 }
 
 auto SchemaAnalyzer::cpp_lines_or(Diagnostics& diagnostics,
@@ -354,7 +354,7 @@ auto SchemaAnalyzer::analyze_type_ref(Diagnostics& diagnostics,
         if (!fields_result) {
             return ioj::err<Result>(fields_result.error());
         }
-        auto const fields{(*std::move(fields_result))};
+        auto const fields{std::move(*fields_result)};
         if (auto error{fields.validate(
                 diagnostics, sources, tokens, forms, is_schema_type_ref_properties)};
             error.value) {
@@ -367,20 +367,20 @@ auto SchemaAnalyzer::analyze_type_ref(Diagnostics& diagnostics,
         if (!optional_text_id_result) {
             return ioj::err<Result>(optional_text_id_result.error());
         }
-        records.suffix[record_id] = (*optional_text_id_result).value_or(StringId{});
+        records.suffix[record_id] = optional_text_id_result->value_or(StringId{});
         auto optional_text_id_result2{
             optional_text_id(diagnostics, sources, tokens, forms, fields, P::nested)};
         if (!optional_text_id_result2) {
             return ioj::err<Result>(optional_text_id_result2.error());
         }
-        records.nested[record_id] = (*optional_text_id_result2);
+        records.nested[record_id] = *optional_text_id_result2;
     }
     auto identifier_result{
         forms.identifier(diagnostics, sources, tokens, name_form, "type reference")};
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_id] = (*identifier_result);
+    records.name[record_id] = *identifier_result;
     if (auto const* reference{tokens.reference_name(forms.token(name_form))}) {
         records.logical_names.emplace(record_id, *reference);
     }
@@ -428,7 +428,7 @@ auto SchemaAnalyzer::analyze_initializer(Diagnostics& diagnostics,
     if (!id_result) {
         return ioj::err<Result>(id_result.error());
     }
-    auto const id{(*id_result)};
+    auto const id{*id_result};
     switch (id.kind()) {
         case lispb::ValueKind::integer:
             return ioj::ok<Result>(
@@ -478,7 +478,7 @@ auto SchemaAnalyzer::analyze_parameter(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{
             fields.validate(diagnostics, sources, tokens, forms, is_schema_parameter_properties)};
         error.value) {
@@ -493,25 +493,25 @@ auto SchemaAnalyzer::analyze_parameter(Diagnostics& diagnostics,
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    records.type[record_index] = (*analyze_type_ref_result);
+    records.type[record_index] = *analyze_type_ref_result;
     auto identifier_result{forms.identifier(
         diagnostics, sources, tokens, fields.positional(forms, 0), "parameter name")};
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto analyze_initializer_result{analyze_initializer(
         diagnostics, sources, tokens, forms, evaluator, declarations, fields, P::parameter)};
     if (!analyze_initializer_result) {
         return ioj::err<Result>(analyze_initializer_result.error());
     }
-    records.default_value[record_index] = (*analyze_initializer_result);
+    records.default_value[record_index] = *analyze_initializer_result;
     auto boolean_or_result{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::pack)};
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.is_pack[record_index] = (*boolean_or_result);
+    records.is_pack[record_index] = *boolean_or_result;
     return ioj::ok<Result>(record_id);
 }
 
@@ -530,7 +530,7 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
     if (!make_result) {
         return ioj::err<Result>(make_result.error());
     }
-    auto const fields{(*std::move(make_result))};
+    auto const fields{std::move(*make_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -548,7 +548,7 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
         if (!analyze_parameter_result) {
             return ioj::err<Result>(analyze_parameter_result.error());
         }
-        parameters.push_back((*analyze_parameter_result));
+        parameters.push_back(*analyze_parameter_result);
     }
 
     std::optional<TypeRefId> trailing_return_type;
@@ -558,7 +558,7 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
         if (!analyze_type_ref_result) {
             return ioj::err<Result>(analyze_type_ref_result.error());
         }
-        trailing_return_type = (*analyze_type_ref_result);
+        trailing_return_type = *analyze_type_ref_result;
     }
 
     auto is_static_result{
@@ -566,7 +566,7 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
     if (!is_static_result) {
         return ioj::err<Result>(is_static_result.error());
     }
-    auto const is_static{(*is_static_result)};
+    auto const is_static{*is_static_result};
     auto boolean_or_result{boolean_or(
         diagnostics,
         sources,
@@ -579,20 +579,18 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    auto const is_const{(*boolean_or_result)};
+    auto const is_const{*boolean_or_result};
     if (forms.head_keyword(tokens, form) == LanguageKeyword::view_function && !is_static &&
         !is_const) {
         return ioj::err<Result>(
-            diagnostics
-                .add<DiagnosticKind::view_function_must_be_const_use_mutable_view_function_for>(
-                    forms.token_span(tokens, form)));
+            diagnostics.add<DiagnosticKind::mutable_view_function>(forms.token_span(tokens, form)));
     }
 
     auto body_lines_result{cpp_lines_or(diagnostics, sources, tokens, forms, fields, P::body)};
     if (!body_lines_result) {
         return ioj::err<Result>(body_lines_result.error());
     }
-    auto body_lines{(*std::move(body_lines_result))};
+    auto body_lines{std::move(*body_lines_result)};
     if (fields.optional(tokens, forms, P::body).has_value() && body_lines.empty()) {
         body_lines.emplace_back();
     }
@@ -611,13 +609,13 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto analyze_type_ref_result2{analyze_type_ref(
         diagnostics, sources, tokens, forms, declarations, fields.positional(forms, 1))};
     if (!analyze_type_ref_result2) {
         return ioj::err<Result>(analyze_type_ref_result2.error());
     }
-    records.return_type[record_index] = (*analyze_type_ref_result2);
+    records.return_type[record_index] = *analyze_type_ref_result2;
     records.parameters[record_index] = declarations.range(parameters);
     records.body_lines[record_index] = declarations.range(body_lines);
     if (fields.optional(tokens, forms, P::append_columns)) {
@@ -627,7 +625,7 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
             return ioj::err<Result>(identifier_list_or_result.error());
         }
         records.append_columns[record_index] =
-            declarations.range((*std::move(identifier_list_or_result)));
+            declarations.range(std::move(*identifier_list_or_result));
     }
 
     auto identifier_list_or_result2{
@@ -635,8 +633,7 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
     if (!identifier_list_or_result2) {
         return ioj::err<Result>(identifier_list_or_result2.error());
     }
-    records.dependencies[record_index] =
-        declarations.range((*std::move(identifier_list_or_result2)));
+    records.dependencies[record_index] = declarations.range(std::move(*identifier_list_or_result2));
     records.trailing_return_type[record_index] = trailing_return_type;
     records.is_const[record_index] = is_const;
     auto boolean_or_result2{
@@ -644,44 +641,44 @@ auto SchemaAnalyzer::analyze_function(Diagnostics& diagnostics,
     if (!boolean_or_result2) {
         return ioj::err<Result>(boolean_or_result2.error());
     }
-    records.is_noexcept[record_index] = (*boolean_or_result2);
+    records.is_noexcept[record_index] = *boolean_or_result2;
     records.is_static[record_index] = is_static;
     auto boolean_or_result3{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::inline_)};
     if (!boolean_or_result3) {
         return ioj::err<Result>(boolean_or_result3.error());
     }
-    records.is_inline[record_index] = (*boolean_or_result3);
+    records.is_inline[record_index] = *boolean_or_result3;
     auto boolean_or_result4{boolean_or(
         diagnostics, sources, tokens, forms, evaluator, fields, P::definition_in_source)};
     if (!boolean_or_result4) {
         return ioj::err<Result>(boolean_or_result4.error());
     }
-    records.definition_in_source[record_index] = (*boolean_or_result4);
+    records.definition_in_source[record_index] = *boolean_or_result4;
     auto optional_text_id_result{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::template_parameters)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.template_parameters[record_index] = (*optional_text_id_result);
+    records.template_parameters[record_index] = *optional_text_id_result;
     auto optional_text_id_result2{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::requires_)};
     if (!optional_text_id_result2) {
         return ioj::err<Result>(optional_text_id_result2.error());
     }
-    records.requires_clause[record_index] = (*optional_text_id_result2);
+    records.requires_clause[record_index] = *optional_text_id_result2;
     auto boolean_or_result5{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::constexpr_)};
     if (!boolean_or_result5) {
         return ioj::err<Result>(boolean_or_result5.error());
     }
-    records.is_constexpr[record_index] = (*boolean_or_result5);
+    records.is_constexpr[record_index] = *boolean_or_result5;
     auto boolean_or_result6{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::nodiscard)};
     if (!boolean_or_result6) {
         return ioj::err<Result>(boolean_or_result6.error());
     }
-    records.is_nodiscard[record_index] = (*boolean_or_result6);
+    records.is_nodiscard[record_index] = *boolean_or_result6;
     return ioj::ok<Result>(record_id);
 }
 
@@ -699,7 +696,7 @@ auto SchemaAnalyzer::analyze_column(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -737,7 +734,7 @@ auto SchemaAnalyzer::analyze_column(Diagnostics& diagnostics,
                 if (!identifier_result) {
                     return ioj::err<Result>(identifier_result.error());
                 }
-                records.index_name[record_index] = (*identifier_result);
+                records.index_name[record_index] = *identifier_result;
                 auto text_id_result{forms.text_id(diagnostics,
                                                   sources,
                                                   tokens,
@@ -746,7 +743,7 @@ auto SchemaAnalyzer::analyze_column(Diagnostics& diagnostics,
                 if (!text_id_result) {
                     return ioj::err<Result>(text_id_result.error());
                 }
-                records.extent[record_index] = (*text_id_result);
+                records.extent[record_index] = *text_id_result;
                 mask_dimensions.push_back(record_id);
             }
         }
@@ -764,7 +761,7 @@ auto SchemaAnalyzer::analyze_column(Diagnostics& diagnostics,
         if (!analyze_relation_result) {
             return ioj::err<Result>(analyze_relation_result.error());
         }
-        relationship = (*analyze_relation_result);
+        relationship = *analyze_relation_result;
     }
 
     auto& records{declarations.soa_members};
@@ -775,31 +772,31 @@ auto SchemaAnalyzer::analyze_column(Diagnostics& diagnostics,
     if (!identifier_result2) {
         return ioj::err<Result>(identifier_result2.error());
     }
-    records.name[record_index] = (*identifier_result2);
+    records.name[record_index] = *identifier_result2;
     auto analyze_type_ref_result{analyze_type_ref(
         diagnostics, sources, tokens, forms, declarations, fields.positional(forms, 1))};
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    records.type[record_index] = (*analyze_type_ref_result);
+    records.type[record_index] = *analyze_type_ref_result;
     auto optional_identifier_result{
         optional_identifier(diagnostics, sources, tokens, forms, fields, P::equivalent_member)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
-    records.equivalent_member[record_index] = (*optional_identifier_result);
+    records.equivalent_member[record_index] = *optional_identifier_result;
     auto boolean_or_result{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::equivalent_accessor)};
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.equivalent_accessor[record_index] = (*boolean_or_result);
+    records.equivalent_accessor[record_index] = *boolean_or_result;
     auto boolean_or_result2{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::mask_field)};
     if (!boolean_or_result2) {
         return ioj::err<Result>(boolean_or_result2.error());
     }
-    records.mask_field[record_index] = (*boolean_or_result2);
+    records.mask_field[record_index] = *boolean_or_result2;
     records.mask_dimensions[record_index] = declarations.range(mask_dimensions);
     records.relationship[record_index] = relationship;
     return ioj::ok<Result>(record_id);
@@ -819,7 +816,7 @@ auto SchemaAnalyzer::analyze_soa(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -842,28 +839,28 @@ auto SchemaAnalyzer::analyze_soa(Diagnostics& diagnostics,
             if (!analyze_column_result) {
                 return ioj::err<Result>(analyze_column_result.error());
             }
-            members.push_back((*analyze_column_result));
+            members.push_back(*analyze_column_result);
         } else if (head == LanguageKeyword::function) {
             auto analyze_function_result{analyze_function(
                 diagnostics, sources, tokens, forms, evaluator, declarations, declaration, true)};
             if (!analyze_function_result) {
                 return ioj::err<Result>(analyze_function_result.error());
             }
-            functions.push_back((*analyze_function_result));
+            functions.push_back(*analyze_function_result);
         } else if (head == LanguageKeyword::view_function) {
             auto analyze_function_result2{analyze_function(
                 diagnostics, sources, tokens, forms, evaluator, declarations, declaration)};
             if (!analyze_function_result2) {
                 return ioj::err<Result>(analyze_function_result2.error());
             }
-            const_view_functions.push_back((*analyze_function_result2));
+            const_view_functions.push_back(*analyze_function_result2);
         } else if (head == LanguageKeyword::mutable_view_function) {
             auto analyze_function_result3{analyze_function(
                 diagnostics, sources, tokens, forms, evaluator, declarations, declaration)};
             if (!analyze_function_result3) {
                 return ioj::err<Result>(analyze_function_result3.error());
             }
-            mutable_view_functions.push_back((*analyze_function_result3));
+            mutable_view_functions.push_back(*analyze_function_result3);
         }
     }
 
@@ -874,7 +871,7 @@ auto SchemaAnalyzer::analyze_soa(Diagnostics& diagnostics,
         if (!analyze_type_ref_result) {
             return ioj::err<Result>(analyze_type_ref_result.error());
         }
-        equivalent_type = (*analyze_type_ref_result);
+        equivalent_type = *analyze_type_ref_result;
     }
 
     auto& records{declarations.soas};
@@ -885,14 +882,14 @@ auto SchemaAnalyzer::analyze_soa(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     records.members[record_index] = declarations.range(members);
     auto analyze_export_specifier_result{
         analyze_export_specifier(diagnostics, sources, tokens, forms, fields)};
     if (!analyze_export_specifier_result) {
         return ioj::err<Result>(analyze_export_specifier_result.error());
     }
-    records.export_specifier[record_index] = (*analyze_export_specifier_result);
+    records.export_specifier[record_index] = *analyze_export_specifier_result;
     records.functions[record_index] = declarations.range(functions);
     records.mutable_view_functions[record_index] = declarations.range(mutable_view_functions);
     auto text_id_list_or_result{
@@ -901,26 +898,26 @@ auto SchemaAnalyzer::analyze_soa(Diagnostics& diagnostics,
         return ioj::err<Result>(text_id_list_or_result.error());
     }
     records.using_declarations[record_index] =
-        declarations.range((*std::move(text_id_list_or_result)));
+        declarations.range(std::move(*text_id_list_or_result));
     records.equivalent_type[record_index] = equivalent_type;
     auto optional_text_id_result{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::equivalent_constructor)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.equivalent_constructor[record_index] = (*optional_text_id_result);
+    records.equivalent_constructor[record_index] = *optional_text_id_result;
     auto optional_identifier_result{
         optional_identifier(diagnostics, sources, tokens, forms, fields, P::field_mask_name)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
-    records.field_mask_name[record_index] = (*optional_identifier_result);
+    records.field_mask_name[record_index] = *optional_identifier_result;
     auto optional_identifier_result2{
         optional_identifier(diagnostics, sources, tokens, forms, fields, P::field_enum_name)};
     if (!optional_identifier_result2) {
         return ioj::err<Result>(optional_identifier_result2.error());
     }
-    records.field_enum_name[record_index] = (*optional_identifier_result2);
+    records.field_enum_name[record_index] = *optional_identifier_result2;
     records.const_view_functions[record_index] = declarations.range(const_view_functions);
     return ioj::ok<Result>(record_id);
 }
@@ -938,7 +935,7 @@ auto SchemaAnalyzer::analyze_module_settings(Diagnostics& diagnostics,
     if (!source_result) {
         return ioj::err<Result>(source_result.error());
     }
-    auto const source{(*source_result)};
+    auto const source{*source_result};
     auto& records{declarations.module_settings_store};
     auto const record_id{records.append()};
     auto const record_index{records.index(record_id)};
@@ -947,31 +944,31 @@ auto SchemaAnalyzer::analyze_module_settings(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto optional_text_id_result{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::header)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.header[record_index] = (*optional_text_id_result).value_or(StringId{});
+    records.header[record_index] = optional_text_id_result->value_or(StringId{});
     records.source[record_index] = source;
     auto optional_identifier_result{
         optional_identifier(diagnostics, sources, tokens, forms, fields, P::namespace_)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
-    records.namespace_name[record_index] = (*optional_identifier_result);
+    records.namespace_name[record_index] = *optional_identifier_result;
     auto cpp_lines_or_result{cpp_lines_or(diagnostics, sources, tokens, forms, fields, P::prelude)};
     if (!cpp_lines_or_result) {
         return ioj::err<Result>(cpp_lines_or_result.error());
     }
-    records.prelude_lines[record_index] = declarations.range((*std::move(cpp_lines_or_result)));
+    records.prelude_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result));
     auto cpp_lines_or_result2{
         cpp_lines_or(diagnostics, sources, tokens, forms, fields, P::epilogue)};
     if (!cpp_lines_or_result2) {
         return ioj::err<Result>(cpp_lines_or_result2.error());
     }
-    records.epilogue_lines[record_index] = declarations.range((*std::move(cpp_lines_or_result2)));
+    records.epilogue_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result2));
     return ioj::ok<Result>(record_id);
 }
 
@@ -988,7 +985,7 @@ auto SchemaAnalyzer::analyze_relation(Diagnostics& diagnostics,
     if (!relation_result) {
         return ioj::err<Result>(relation_result.error());
     }
-    auto const relation{(*std::move(relation_result))};
+    auto const relation{std::move(*relation_result)};
     if (auto error{
             relation.validate(diagnostics, sources, tokens, forms, is_schema_relation_properties)};
         error.value) {
@@ -1008,13 +1005,13 @@ auto SchemaAnalyzer::analyze_relation(Diagnostics& diagnostics,
     if (!keyword_result) {
         return ioj::err<Result>(keyword_result.error());
     }
-    records.kind[record_index] = (*keyword_result);
+    records.kind[record_index] = *keyword_result;
     auto analyze_type_ref_result{analyze_type_ref(
         diagnostics, sources, tokens, forms, declarations, relation.positional(forms, 1))};
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    records.target[record_index] = (*analyze_type_ref_result);
+    records.target[record_index] = *analyze_type_ref_result;
     if (!unit.has_value()) {
         records.unit[record_index] = std::nullopt;
     } else {
@@ -1027,7 +1024,7 @@ auto SchemaAnalyzer::analyze_relation(Diagnostics& diagnostics,
         if (!keyword_result2) {
             return ioj::err<Result>(keyword_result2.error());
         }
-        records.unit[record_index] = std::optional{(*keyword_result2)};
+        records.unit[record_index] = std::optional{*keyword_result2};
     }
     return ioj::ok<Result>(record_id);
 }
@@ -1062,7 +1059,7 @@ auto SchemaAnalyzer::analyze_projections(Diagnostics& diagnostics,
         if (!projections_result) {
             return ioj::err<Result>(projections_result.error());
         }
-        auto const projections{(*std::move(projections_result))};
+        auto const projections{std::move(*projections_result)};
         if (auto error{projections.validate(
                 diagnostics, sources, tokens, forms, nullptr, is_schema_projections_declarations)};
             error.value) {
@@ -1091,7 +1088,7 @@ auto SchemaAnalyzer::analyze_projections(Diagnostics& diagnostics,
                 if (!fields_result) {
                     return ioj::err<Result>(fields_result.error());
                 }
-                auto const fields{(*std::move(fields_result))};
+                auto const fields{std::move(*fields_result)};
                 if (auto error{fields.validate(diagnostics,
                                                sources,
                                                tokens,
@@ -1108,12 +1105,12 @@ auto SchemaAnalyzer::analyze_projections(Diagnostics& diagnostics,
                 if (!required_result) {
                     return ioj::err<Result>(required_result.error());
                 }
-                auto text_id_result{forms.text_id(
-                    diagnostics, sources, tokens, (*required_result), "S7 record tag")};
+                auto text_id_result{
+                    forms.text_id(diagnostics, sources, tokens, *required_result, "S7 record tag")};
                 if (!text_id_result) {
                     return ioj::err<Result>(text_id_result.error());
                 }
-                s7.tag = (*text_id_result);
+                s7.tag = *text_id_result;
                 if (kind == LanguageKeyword::enum_array) {
                     continue;
                 }
@@ -1123,19 +1120,19 @@ auto SchemaAnalyzer::analyze_projections(Diagnostics& diagnostics,
                 if (!boolean_or_result) {
                     return ioj::err<Result>(boolean_or_result.error());
                 }
-                s7.positional = (*boolean_or_result);
+                s7.positional = *boolean_or_result;
                 auto boolean_or_result2{boolean_or(
                     diagnostics, sources, tokens, forms, evaluator, fields, P::constructor, true)};
                 if (!boolean_or_result2) {
                     return ioj::err<Result>(boolean_or_result2.error());
                 }
-                s7.constructor = (*boolean_or_result2);
+                s7.constructor = *boolean_or_result2;
                 auto text_id_list_or_result{text_id_list_or(
                     diagnostics, sources, tokens, forms, fields, P::reader_includes)};
                 if (!text_id_list_or_result) {
                     return ioj::err<Result>(text_id_list_or_result.error());
                 }
-                s7.reader_includes = declarations.range((*std::move(text_id_list_or_result)));
+                s7.reader_includes = declarations.range(std::move(*text_id_list_or_result));
                 continue;
             }
 
@@ -1150,7 +1147,7 @@ auto SchemaAnalyzer::analyze_projections(Diagnostics& diagnostics,
             if (!cpp_result) {
                 return ioj::err<Result>(cpp_result.error());
             }
-            auto const cpp{(*std::move(cpp_result))};
+            auto const cpp{std::move(*cpp_result)};
             if (auto error{cpp.validate(diagnostics, sources, tokens, forms, nullptr)};
                 error.value) {
                 return ioj::err<Result>(FailureId::make(error));
@@ -1185,39 +1182,39 @@ auto SchemaAnalyzer::analyze_enumerator(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[id] = (*identifier_result);
+    records.name[id] = *identifier_result;
     if (auto const operand{value.optional(tokens, forms, P::value)}) {
         auto integer_result{
             evaluator.integer(diagnostics, sources, tokens, forms, *operand, "enum value")};
         if (!integer_result) {
             return ioj::err<Result>(integer_result.error());
         }
-        records.initializer[id] = (*integer_result);
+        records.initializer[id] = *integer_result;
     }
     auto optional_text_id_result{
         optional_text_id(diagnostics, sources, tokens, forms, value, P::display_name)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.display_name[id] = (*optional_text_id_result);
+    records.display_name[id] = *optional_text_id_result;
     auto optional_text_id_result2{
         optional_text_id(diagnostics, sources, tokens, forms, value, P::serialized_name)};
     if (!optional_text_id_result2) {
         return ioj::err<Result>(optional_text_id_result2.error());
     }
-    records.serialized_name[id] = (*optional_text_id_result2);
+    records.serialized_name[id] = *optional_text_id_result2;
     auto boolean_or_result{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, value, P::sentinel)};
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.sentinel[id] = (*boolean_or_result);
+    records.sentinel[id] = *boolean_or_result;
     auto identifier_list_or_result{
         identifier_list_or(diagnostics, sources, tokens, forms, value, P::groups)};
     if (!identifier_list_or_result) {
         return ioj::err<Result>(identifier_list_or_result.error());
     }
-    records.groups[id] = declarations.range((*std::move(identifier_list_or_result)));
+    records.groups[id] = declarations.range(std::move(*identifier_list_or_result));
     return ioj::ok<Result>(id);
 }
 
@@ -1235,7 +1232,7 @@ auto SchemaAnalyzer::analyze_enum_array(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -1253,33 +1250,33 @@ auto SchemaAnalyzer::analyze_enum_array(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    arrays.name[id] = (*identifier_result);
+    arrays.name[id] = *identifier_result;
     auto analyze_projections_result{analyze_projections(
         diagnostics, sources, tokens, forms, evaluator, declarations, fields, id)};
     if (!analyze_projections_result) {
         return ioj::err<Result>(analyze_projections_result.error());
     }
-    arrays.cpp_projection[id] = (*analyze_projections_result);
+    arrays.cpp_projection[id] = *analyze_projections_result;
     auto required_result{fields.required(diagnostics, sources, tokens, forms, P::index)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
     auto analyze_type_ref_result{
-        analyze_type_ref(diagnostics, sources, tokens, forms, declarations, (*required_result))};
+        analyze_type_ref(diagnostics, sources, tokens, forms, declarations, *required_result)};
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    arrays.index_type[id] = (*analyze_type_ref_result);
+    arrays.index_type[id] = *analyze_type_ref_result;
     auto required_result2{fields.required(diagnostics, sources, tokens, forms, P::value)};
     if (!required_result2) {
         return ioj::err<Result>(required_result2.error());
     }
     auto analyze_type_ref_result2{
-        analyze_type_ref(diagnostics, sources, tokens, forms, declarations, (*required_result2))};
+        analyze_type_ref(diagnostics, sources, tokens, forms, declarations, *required_result2)};
     if (!analyze_type_ref_result2) {
         return ioj::err<Result>(analyze_type_ref_result2.error());
     }
-    arrays.value_type[id] = (*analyze_type_ref_result2);
+    arrays.value_type[id] = *analyze_type_ref_result2;
     return ioj::ok<Result>(id);
 }
 
@@ -1298,7 +1295,7 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
     if (!make_result) {
         return ioj::err<Result>(make_result.error());
     }
-    auto const fields{(*std::move(make_result))};
+    auto const fields{std::move(*make_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -1316,13 +1313,13 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
             if (!value_result) {
                 return ioj::err<Result>(value_result.error());
             }
-            auto const value{(*std::move(value_result))};
+            auto const value{std::move(*value_result)};
             auto analyze_enumerator_result{analyze_enumerator(
                 diagnostics, sources, tokens, forms, evaluator, declarations, value)};
             if (!analyze_enumerator_result) {
                 return ioj::err<Result>(analyze_enumerator_result.error());
             }
-            values.push_back((*analyze_enumerator_result));
+            values.push_back(*analyze_enumerator_result);
         }
     }
 
@@ -1339,7 +1336,7 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
             if (!keyword_result) {
                 return ioj::err<Result>(keyword_result.error());
             }
-            helpers.push_back((*keyword_result));
+            helpers.push_back(*keyword_result);
         }
     }
 
@@ -1350,7 +1347,7 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
         if (!parsed_result) {
             return ioj::err<Result>(parsed_result.error());
         }
-        auto const parsed{(*parsed_result)};
+        auto const parsed{*parsed_result};
         if (parsed == 0 || parsed > 64) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::enum_bit_width_must_be_between_1_and_64_bits>(
@@ -1368,20 +1365,20 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto optional_text_id_result{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::description)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.description[record_index] = (*optional_text_id_result);
+    records.description[record_index] = *optional_text_id_result;
     if (auto const description{fields.optional(tokens, forms, P::description)}) {
         auto text_result{
             forms.text(diagnostics, sources, tokens, *description, "enum description")};
         if (!text_result) {
             return ioj::err<Result>(text_result.error());
         }
-        auto const text{(*text_result)};
+        auto const text{*text_result};
         if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::enum_description_must_fit_on_one_comment_line>(
@@ -1396,19 +1393,19 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
         return ioj::err<Result>(identifier_list_or_result.error());
     }
     records.contiguous_groups[record_index] =
-        declarations.range((*std::move(identifier_list_or_result)));
+        declarations.range(std::move(*identifier_list_or_result));
     auto optional_identifier_result{
         optional_identifier(diagnostics, sources, tokens, forms, fields, P::count)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
-    records.count[record_index] = (*optional_identifier_result);
+    records.count[record_index] = *optional_identifier_result;
     auto analyze_projections_result{analyze_projections(
         diagnostics, sources, tokens, forms, evaluator, declarations, fields, record_id)};
     if (!analyze_projections_result) {
         return ioj::err<Result>(analyze_projections_result.error());
     }
-    records.cpp_projection[record_index] = (*analyze_projections_result);
+    records.cpp_projection[record_index] = *analyze_projections_result;
     records.bit_width[record_index] = bit_width;
     records.signedness[record_index] = schema::EnumSignedness::unspecified;
     if (auto const signedness{fields.optional(tokens, forms, P::signed_)}) {
@@ -1426,7 +1423,7 @@ auto SchemaAnalyzer::analyze_enum(Diagnostics& diagnostics,
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.enum_array[record_index] = (*boolean_or_result);
+    records.enum_array[record_index] = *boolean_or_result;
     records.helpers[record_index] = declarations.range(helpers);
     return ioj::ok<Result>(record_id);
 }
@@ -1442,7 +1439,7 @@ auto SchemaAnalyzer::analyze_facade_target_storage(Diagnostics& diagnostics,
     if (!value_result) {
         return ioj::err<Result>(value_result.error());
     }
-    auto const value{std::string{(*value_result)}};
+    auto const value{std::string{*value_result}};
     if (tokens.keyword(forms.token(form)) == LanguageKeyword::pointer) {
         return ioj::ok<Result>(false);
     }
@@ -1472,7 +1469,7 @@ auto SchemaAnalyzer::analyze_facade_access(Diagnostics& diagnostics,
         if (!keyword_result) {
             return ioj::err<Result>(keyword_result.error());
         }
-        return ioj::ok<Result>((*keyword_result));
+        return ioj::ok<Result>(*keyword_result);
     }
     return ioj::ok<Result>(fallback);
 }
@@ -1493,7 +1490,7 @@ auto SchemaAnalyzer::analyze_facade_method(Diagnostics& diagnostics,
     if (!method_result) {
         return ioj::err<Result>(method_result.error());
     }
-    auto const method{(*std::move(method_result))};
+    auto const method{std::move(*method_result)};
     if (auto error{method.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -1511,7 +1508,7 @@ auto SchemaAnalyzer::analyze_facade_method(Diagnostics& diagnostics,
         if (!analyze_parameter_result) {
             return ioj::err<Result>(analyze_parameter_result.error());
         }
-        parameters.push_back((*analyze_parameter_result));
+        parameters.push_back(*analyze_parameter_result);
     }
 
     auto& records{declarations.facade_methods};
@@ -1521,32 +1518,32 @@ auto SchemaAnalyzer::analyze_facade_method(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[id] = (*identifier_result);
+    records.name[id] = *identifier_result;
     auto analyze_type_ref_result{analyze_type_ref(
         diagnostics, sources, tokens, forms, declarations, method.positional(forms, 1))};
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    records.return_type[id] = (*analyze_type_ref_result);
+    records.return_type[id] = *analyze_type_ref_result;
     records.parameters[id] = declarations.range(parameters);
     auto boolean_or_result{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, method, P::const_)};
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.is_const[id] = (*boolean_or_result);
+    records.is_const[id] = *boolean_or_result;
     auto boolean_or_result2{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, method, P::noexcept_)};
     if (!boolean_or_result2) {
         return ioj::err<Result>(boolean_or_result2.error());
     }
-    records.is_noexcept[id] = (*boolean_or_result2);
+    records.is_noexcept[id] = *boolean_or_result2;
     auto optional_identifier_result{
         optional_identifier(diagnostics, sources, tokens, forms, method, P::target_name)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
-    records.target_name[id] = (*optional_identifier_result);
+    records.target_name[id] = *optional_identifier_result;
     records.access[id] = access;
     return ioj::ok<Result>(id);
 }
@@ -1569,7 +1566,7 @@ auto SchemaAnalyzer::analyze_facade_friend_kind(Diagnostics& diagnostics,
     if (!keyword_result) {
         return ioj::err<Result>(keyword_result.error());
     }
-    return ioj::ok<Result>((*keyword_result));
+    return ioj::ok<Result>(*keyword_result);
 }
 
 auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
@@ -1586,7 +1583,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -1606,7 +1603,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
             if (!analyze_facade_method_result) {
                 return ioj::err<Result>(analyze_facade_method_result.error());
             }
-            methods.push_back((*analyze_facade_method_result));
+            methods.push_back(*analyze_facade_method_result);
             continue;
         }
 
@@ -1615,7 +1612,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
         if (!group_result) {
             return ioj::err<Result>(group_result.error());
         }
-        auto const group{(*std::move(group_result))};
+        auto const group{std::move(*group_result)};
         if (auto error{group.validate(diagnostics,
                                       sources,
                                       tokens,
@@ -1632,7 +1629,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
             if (!analyze_facade_method_result2) {
                 return ioj::err<Result>(analyze_facade_method_result2.error());
             }
-            methods.push_back((*analyze_facade_method_result2));
+            methods.push_back(*analyze_facade_method_result2);
         }
     }
 
@@ -1643,7 +1640,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
         if (!analyze_facade_target_storage_result) {
             return ioj::err<Result>(analyze_facade_target_storage_result.error());
         }
-        reference_target = (*analyze_facade_target_storage_result);
+        reference_target = *analyze_facade_target_storage_result;
     }
 
     auto& records{declarations.facades};
@@ -1654,39 +1651,39 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto analyze_type_ref_result{analyze_type_ref(
         diagnostics, sources, tokens, forms, declarations, fields.positional(forms, 1))};
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    records.target_type[record_index] = (*analyze_type_ref_result);
+    records.target_type[record_index] = *analyze_type_ref_result;
     auto identifier_result2{forms.identifier(
         diagnostics, sources, tokens, fields.positional(forms, 2), "facade target member name")};
     if (!identifier_result2) {
         return ioj::err<Result>(identifier_result2.error());
     }
-    records.target_member_name[record_index] = (*identifier_result2);
+    records.target_member_name[record_index] = *identifier_result2;
     records.methods[record_index] = declarations.range(methods);
     auto cpp_lines_or_result{
         cpp_lines_or(diagnostics, sources, tokens, forms, fields, P::validation)};
     if (!cpp_lines_or_result) {
         return ioj::err<Result>(cpp_lines_or_result.error());
     }
-    records.validation_lines[record_index] = declarations.range((*std::move(cpp_lines_or_result)));
+    records.validation_lines[record_index] = declarations.range(std::move(*cpp_lines_or_result));
     auto identifier_list_or_result{identifier_list_or(
         diagnostics, sources, tokens, forms, fields, P::validation_dependencies)};
     if (!identifier_list_or_result) {
         return ioj::err<Result>(identifier_list_or_result.error());
     }
     records.validation_dependencies[record_index] =
-        declarations.range((*std::move(identifier_list_or_result)));
+        declarations.range(std::move(*identifier_list_or_result));
     auto analyze_export_specifier_result{
         analyze_export_specifier(diagnostics, sources, tokens, forms, fields)};
     if (!analyze_export_specifier_result) {
         return ioj::err<Result>(analyze_export_specifier_result.error());
     }
-    records.export_specifier[record_index] = (*analyze_export_specifier_result);
+    records.export_specifier[record_index] = *analyze_export_specifier_result;
     auto analyze_facade_access_result{analyze_facade_access(diagnostics,
                                                             sources,
                                                             tokens,
@@ -1697,7 +1694,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
     if (!analyze_facade_access_result) {
         return ioj::err<Result>(analyze_facade_access_result.error());
     }
-    records.bind_access[record_index] = (*analyze_facade_access_result);
+    records.bind_access[record_index] = *analyze_facade_access_result;
     auto analyze_facade_access_result2{analyze_facade_access(diagnostics,
                                                              sources,
                                                              tokens,
@@ -1708,7 +1705,7 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
     if (!analyze_facade_access_result2) {
         return ioj::err<Result>(analyze_facade_access_result2.error());
     }
-    records.method_access[record_index] = (*analyze_facade_access_result2);
+    records.method_access[record_index] = *analyze_facade_access_result2;
     auto analyze_facade_access_result3{analyze_facade_access(diagnostics,
                                                              sources,
                                                              tokens,
@@ -1719,25 +1716,25 @@ auto SchemaAnalyzer::analyze_facade(Diagnostics& diagnostics,
     if (!analyze_facade_access_result3) {
         return ioj::err<Result>(analyze_facade_access_result3.error());
     }
-    records.target_access[record_index] = (*analyze_facade_access_result3);
+    records.target_access[record_index] = *analyze_facade_access_result3;
     auto text_id_list_or_result{
         text_id_list_or(diagnostics, sources, tokens, forms, fields, P::friends)};
     if (!text_id_list_or_result) {
         return ioj::err<Result>(text_id_list_or_result.error());
     }
-    records.friends[record_index] = declarations.range((*std::move(text_id_list_or_result)));
+    records.friends[record_index] = declarations.range(std::move(*text_id_list_or_result));
     auto analyze_facade_friend_kind_result{
         analyze_facade_friend_kind(diagnostics, sources, tokens, forms, fields)};
     if (!analyze_facade_friend_kind_result) {
         return ioj::err<Result>(analyze_facade_friend_kind_result.error());
     }
-    records.friend_kind[record_index] = (*analyze_facade_friend_kind_result);
+    records.friend_kind[record_index] = *analyze_facade_friend_kind_result;
     auto boolean_or_result{boolean_or(
         diagnostics, sources, tokens, forms, evaluator, fields, P::definitions_in_source)};
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.definitions_in_source[record_index] = (*boolean_or_result);
+    records.definitions_in_source[record_index] = *boolean_or_result;
     records.reference_target[record_index] = reference_target;
     return ioj::ok<Result>(record_id);
 }
@@ -1756,7 +1753,7 @@ auto SchemaAnalyzer::analyze_control(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{
             fields.validate(diagnostics, sources, tokens, forms, is_schema_control_properties)};
         error.value) {
@@ -1772,7 +1769,7 @@ auto SchemaAnalyzer::analyze_control(Diagnostics& diagnostics,
     if (!keyword_result) {
         return ioj::err<Result>(keyword_result.error());
     }
-    auto const kind{(*keyword_result)};
+    auto const kind{*keyword_result};
     auto optional_number = [&](lispb::LanguageKeyword const key) -> ErrorOr<std::optional<double>> {
         using LambdaResult = ErrorOr<std::optional<double>>;
 
@@ -1787,13 +1784,13 @@ auto SchemaAnalyzer::analyze_control(Diagnostics& diagnostics,
             if (!bounded_integer_result) {
                 return ioj::err<LambdaResult>(bounded_integer_result.error());
             }
-            return ioj::ok<LambdaResult>((*bounded_integer_result));
+            return ioj::ok<LambdaResult>(*bounded_integer_result);
         }
         auto number_result{evaluator.number(diagnostics, sources, tokens, forms, *value, name)};
         if (!number_result) {
             return ioj::err<LambdaResult>(number_result.error());
         }
-        return ioj::ok<LambdaResult>((*number_result));
+        return ioj::ok<LambdaResult>(*number_result);
     };
     auto& records{declarations.setting_controls};
     auto const record_id{records.append()};
@@ -1804,34 +1801,34 @@ auto SchemaAnalyzer::analyze_control(Diagnostics& diagnostics,
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.options_provider[record_index] = (*optional_text_id_result);
+    records.options_provider[record_index] = *optional_text_id_result;
     auto optional_text_id_result2{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::availability_provider)};
     if (!optional_text_id_result2) {
         return ioj::err<Result>(optional_text_id_result2.error());
     }
-    records.availability_provider[record_index] = (*optional_text_id_result2);
+    records.availability_provider[record_index] = *optional_text_id_result2;
     auto optional_number_result{optional_number(P::min)};
     if (!optional_number_result) {
         return ioj::err<Result>(optional_number_result.error());
     }
-    records.minimum[record_index] = (*optional_number_result);
+    records.minimum[record_index] = *optional_number_result;
     auto optional_number_result2{optional_number(P::max)};
     if (!optional_number_result2) {
         return ioj::err<Result>(optional_number_result2.error());
     }
-    records.maximum[record_index] = (*optional_number_result2);
+    records.maximum[record_index] = *optional_number_result2;
     auto optional_number_result3{optional_number(P::step)};
     if (!optional_number_result3) {
         return ioj::err<Result>(optional_number_result3.error());
     }
-    records.step[record_index] = (*optional_number_result3);
+    records.step[record_index] = *optional_number_result3;
     auto optional_text_id_result3{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::custom_row)};
     if (!optional_text_id_result3) {
         return ioj::err<Result>(optional_text_id_result3.error());
     }
-    records.custom_row[record_index] = (*optional_text_id_result3);
+    records.custom_row[record_index] = *optional_text_id_result3;
     return ioj::ok<Result>(record_id);
 }
 
@@ -1882,7 +1879,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -1907,29 +1904,29 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto text_id_result{
         forms.text_id(diagnostics, sources, tokens, fields.positional(forms, 1), "setting label")};
     if (!text_id_result) {
         return ioj::err<Result>(text_id_result.error());
     }
-    records.label[record_index] = (*text_id_result);
+    records.label[record_index] = *text_id_result;
     auto optional_text_id_result{
         optional_text_id(diagnostics, sources, tokens, forms, fields, P::tooltip)};
     if (!optional_text_id_result) {
         return ioj::err<Result>(optional_text_id_result.error());
     }
-    records.tooltip[record_index] = (*optional_text_id_result);
+    records.tooltip[record_index] = *optional_text_id_result;
     auto required_result{fields.required(diagnostics, sources, tokens, forms, P::category)};
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
     auto identifier_result2{
-        forms.identifier(diagnostics, sources, tokens, (*required_result), "setting category")};
+        forms.identifier(diagnostics, sources, tokens, *required_result, "setting category")};
     if (!identifier_result2) {
         return ioj::err<Result>(identifier_result2.error());
     }
-    records.category[record_index] = (*identifier_result2);
+    records.category[record_index] = *identifier_result2;
     auto const groups{declarations.items(declarations.records.members[storage])};
     auto const& children{declarations.child_occurrences};
     auto const group{std::ranges::find(groups,
@@ -1947,7 +1944,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
     if (!category_record_result) {
         return ioj::err<Result>(category_record_result.error());
     }
-    auto const category_record{(*category_record_result).record};
+    auto const category_record{category_record_result->record};
     std::optional<ChildOccurrenceId> member;
     auto bind = [&](ChildOccurrenceId field,
                     std::optional<StringId> packed_storage) -> DiagnosticId {
@@ -1970,7 +1967,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
             if (!nested_result) {
                 return ioj::err<Result>(nested_result.error());
             }
-            auto const nested{(*nested_result).record};
+            auto const nested{nested_result->record};
             for (auto const logical : declarations.items(declarations.records.members[nested])) {
                 if (auto error{bind(logical, children.name[field])}; error.value) {
                     return ioj::err<Result>(FailureId::make(error));
@@ -1999,7 +1996,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
         if (!keyword_result) {
             return ioj::err<Result>(keyword_result.error());
         }
-        records.device[record_index] = (*keyword_result);
+        records.device[record_index] = *keyword_result;
     } else {
         records.device[record_index] = lispb::LanguageKeyword::shared;
     }
@@ -2013,7 +2010,7 @@ auto SchemaAnalyzer::analyze_setting(Diagnostics& diagnostics,
     if (!analyze_control_result) {
         return ioj::err<Result>(analyze_control_result.error());
     }
-    records.control[record_index] = (*analyze_control_result);
+    records.control[record_index] = *analyze_control_result;
     return ioj::ok<Result>(record_id);
 }
 
@@ -2060,7 +2057,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -2091,7 +2088,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
             if (!options_result) {
                 return ioj::err<Result>(options_result.error());
             }
-            auto const options{(*std::move(options_result))};
+            auto const options{std::move(*options_result)};
             if (auto error{options.validate(
                     diagnostics, sources, tokens, forms, is_schema_member_s7_properties)};
                 error.value) {
@@ -2103,11 +2100,11 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
                 return ioj::err<Result>(required_result.error());
             }
             auto boolean_result{evaluator.boolean(
-                diagnostics, sources, tokens, forms, (*required_result), "exclude")};
+                diagnostics, sources, tokens, forms, *required_result, "exclude")};
             if (!boolean_result) {
                 return ioj::err<Result>(boolean_result.error());
             }
-            exclude = (*boolean_result);
+            exclude = *boolean_result;
             continue;
         }
         if (relationship) {
@@ -2120,7 +2117,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
         if (!analyze_relation_result) {
             return ioj::err<Result>(analyze_relation_result.error());
         }
-        relationship = (*analyze_relation_result);
+        relationship = *analyze_relation_result;
     }
 
     auto& records{declarations.child_occurrences};
@@ -2131,13 +2128,13 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto analyze_type_ref_result{analyze_type_ref(
         diagnostics, sources, tokens, forms, declarations, fields.positional(forms, 1))};
     if (!analyze_type_ref_result) {
         return ioj::err<Result>(analyze_type_ref_result.error());
     }
-    records.type[record_index] = (*analyze_type_ref_result);
+    records.type[record_index] = *analyze_type_ref_result;
     if (!count.has_value()) {
         records.count[record_index] = std::nullopt;
     } else {
@@ -2146,7 +2143,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
         if (!unsigned_integer_result) {
             return ioj::err<Result>(unsigned_integer_result.error());
         }
-        records.count[record_index] = std::optional<std::uint64_t>{(*unsigned_integer_result)};
+        records.count[record_index] = std::optional<std::uint64_t>{*unsigned_integer_result};
     }
     records.relationship[record_index] = relationship;
     if (auto const key{fields.optional(tokens, forms, P::enum_accessor)}) {
@@ -2173,7 +2170,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
             return ioj::err<Result>(identifier_result2.error());
         }
         records.enum_accessor[record_index] =
-            EnumAccessorKey{(*analyze_type_ref_result2), (*identifier_result2)};
+            EnumAccessorKey{*analyze_type_ref_result2, *identifier_result2};
     }
     auto analyze_initializer_result{analyze_initializer(
         diagnostics, sources, tokens, forms, evaluator, declarations, fields, P::member)};
@@ -2187,9 +2184,9 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
             if (!packed_integer_result) {
                 return ioj::err<Result>(packed_integer_result.error());
             }
-            records.packed_default[record_id] = (*packed_integer_result);
+            records.packed_default[record_id] = *packed_integer_result;
         }
-    } else if (auto const value{(*analyze_initializer_result)}) {
+    } else if (auto const value{*analyze_initializer_result}) {
         records.initializer[record_id] = *value;
     }
 
@@ -2198,7 +2195,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    if ((*boolean_or_result)) {
+    if (*boolean_or_result) {
         if (exclude) {
             return ioj::err<Result>(
                 diagnostics.add<DiagnosticKind::member_s7_requires_a_named_field>(
@@ -2214,31 +2211,31 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
     if (!boolean_or_result2) {
         return ioj::err<Result>(boolean_or_result2.error());
     }
-    s7.flags.set_nonzero((*boolean_or_result2));
+    s7.flags.set_nonzero(*boolean_or_result2);
     auto boolean_or_result3{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::positive)};
     if (!boolean_or_result3) {
         return ioj::err<Result>(boolean_or_result3.error());
     }
-    s7.flags.set_positive((*boolean_or_result3));
+    s7.flags.set_positive(*boolean_or_result3);
     auto boolean_or_result4{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::nonnegative)};
     if (!boolean_or_result4) {
         return ioj::err<Result>(boolean_or_result4.error());
     }
-    s7.flags.set_nonnegative((*boolean_or_result4));
+    s7.flags.set_nonnegative(*boolean_or_result4);
     auto boolean_or_result5{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::finite)};
     if (!boolean_or_result5) {
         return ioj::err<Result>(boolean_or_result5.error());
     }
-    s7.flags.set_finite((*boolean_or_result5));
+    s7.flags.set_finite(*boolean_or_result5);
     auto boolean_or_result6{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::nonempty)};
     if (!boolean_or_result6) {
         return ioj::err<Result>(boolean_or_result6.error());
     }
-    s7.flags.set_nonempty((*boolean_or_result6));
+    s7.flags.set_nonempty(*boolean_or_result6);
     auto bound = [&](lispb::LanguageKeyword key) -> ErrorOr<S7Bound> {
         using LambdaResult = ErrorOr<S7Bound>;
 
@@ -2250,7 +2247,7 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
         if (!id_result) {
             return ioj::err<LambdaResult>(id_result.error());
         }
-        auto const id{(*id_result)};
+        auto const id{*id_result};
         if (evaluator.is_float(id)) {
             return ioj::ok<LambdaResult>(
                 S7Bound{.kind = BoundKind::float64, .float64 = evaluator.float_as_double(id)});
@@ -2271,12 +2268,12 @@ auto SchemaAnalyzer::analyze_record_member(Diagnostics& diagnostics,
     if (!bound_result) {
         return ioj::err<Result>(bound_result.error());
     }
-    s7.minimum = (*bound_result);
+    s7.minimum = *bound_result;
     auto bound_result2{bound(P::maximum)};
     if (!bound_result2) {
         return ioj::err<Result>(bound_result2.error());
     }
-    s7.maximum = (*bound_result2);
+    s7.maximum = *bound_result2;
     if (s7.minimum.kind != BoundKind::absent && s7.maximum.kind != BoundKind::absent &&
         bound_exceeds(s7.minimum, s7.maximum)) {
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::s7_field_minimum_exceeds_maximum>(
@@ -2300,7 +2297,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -2318,7 +2315,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
         if (!keyword_result) {
             return ioj::err<Result>(keyword_result.error());
         }
-        comparison = (*keyword_result);
+        comparison = *keyword_result;
         if (comparison == lispb::LanguageKeyword::none) {
             return ioj::err<Result>(diagnostics.add<DiagnosticKind::expected_equality_or_three_way>(
                 forms.token_span(tokens, *value)));
@@ -2336,13 +2333,13 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    records.name[record_index] = (*identifier_result);
+    records.name[record_index] = *identifier_result;
     auto analyze_projections_result{analyze_projections(
         diagnostics, sources, tokens, forms, evaluator, declarations, fields, record_id)};
     if (!analyze_projections_result) {
         return ioj::err<Result>(analyze_projections_result.error());
     }
-    records.cpp_projection[record_index] = (*analyze_projections_result);
+    records.cpp_projection[record_index] = *analyze_projections_result;
     auto const packed{kind == LanguageKeyword::packed_record};
     records.packed[record_index] = packed;
     auto const projected{records.s7_projection[record_id].has_value()};
@@ -2355,7 +2352,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
             if (!analyze_function_result) {
                 return ioj::err<Result>(analyze_function_result.error());
             }
-            functions.push_back((*analyze_function_result));
+            functions.push_back(*analyze_function_result);
         } else if (forms.head_keyword(tokens, declaration) == LanguageKeyword::member) {
             auto analyze_record_member_result{analyze_record_member(diagnostics,
                                                                     sources,
@@ -2369,7 +2366,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
             if (!analyze_record_member_result) {
                 return ioj::err<Result>(analyze_record_member_result.error());
             }
-            members.push_back((*analyze_record_member_result));
+            members.push_back(*analyze_record_member_result);
         } else if (forms.head_keyword(tokens, declaration) == P::constructor) {
             if (!projected) {
                 return ioj::err<Result>(
@@ -2395,7 +2392,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
                 if (!name_result) {
                     return ioj::err<Result>(name_result.error());
                 }
-                auto const name{(*name_result)};
+                auto const name{*name_result};
                 if (std::ranges::contains(names, name)) {
                     return ioj::err<Result>(
                         diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(
@@ -2419,14 +2416,14 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
                 if (!identifier_result2) {
                     return ioj::err<Result>(identifier_result2.error());
                 }
-                names.push_back((*identifier_result2));
+                names.push_back(*identifier_result2);
             }
             auto identifier_result3{
                 forms.identifier(diagnostics, sources, tokens, parts[1], "record group name")};
             if (!identifier_result3) {
                 return ioj::err<Result>(identifier_result3.error());
             }
-            groups.push_back({(*identifier_result3), declarations.range(names)});
+            groups.push_back({*identifier_result3, declarations.range(names)});
         }
     }
 
@@ -2439,7 +2436,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
         if (!bounded_integer_result) {
             return ioj::err<Result>(bounded_integer_result.error());
         }
-        records.bits[record_index] = static_cast<std::uint32_t>((*bounded_integer_result));
+        records.bits[record_index] = static_cast<std::uint32_t>(*bounded_integer_result);
     }
 
     if (auto const invalid{fields.optional(tokens, forms, P::invalid_value)}) {
@@ -2448,7 +2445,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
         if (!unsigned_integer_result) {
             return ioj::err<Result>(unsigned_integer_result.error());
         }
-        records.invalid_value[record_index] = (*unsigned_integer_result);
+        records.invalid_value[record_index] = *unsigned_integer_result;
     }
 
     if (auto const order{fields.optional(tokens, forms, P::bit_order)}) {
@@ -2457,7 +2454,7 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
         if (!keyword_result2) {
             return ioj::err<Result>(keyword_result2.error());
         }
-        records.bit_order[record_index] = (*keyword_result2);
+        records.bit_order[record_index] = *keyword_result2;
     }
 
     auto analyze_export_specifier_result{
@@ -2465,20 +2462,20 @@ auto SchemaAnalyzer::analyze_record(Diagnostics& diagnostics,
     if (!analyze_export_specifier_result) {
         return ioj::err<Result>(analyze_export_specifier_result.error());
     }
-    records.export_specifier[record_index] = (*analyze_export_specifier_result);
+    records.export_specifier[record_index] = *analyze_export_specifier_result;
     records.comparison[record_index] = comparison;
     auto optional_identifier_result{
         optional_identifier(diagnostics, sources, tokens, forms, fields, P::constraint_policy)};
     if (!optional_identifier_result) {
         return ioj::err<Result>(optional_identifier_result.error());
     }
-    records.constraint_policy[record_index] = (*optional_identifier_result);
+    records.constraint_policy[record_index] = *optional_identifier_result;
     auto boolean_or_result{boolean_or(
         diagnostics, sources, tokens, forms, evaluator, fields, P::generate_member_names)};
     if (!boolean_or_result) {
         return ioj::err<Result>(boolean_or_result.error());
     }
-    records.generate_member_names[record_index] = (*boolean_or_result);
+    records.generate_member_names[record_index] = *boolean_or_result;
     records.functions[record_index] = declarations.range(functions);
     return ioj::ok<Result>(record_id);
 }
@@ -2497,7 +2494,7 @@ auto SchemaAnalyzer::analyze_tagged_union(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -2515,26 +2512,26 @@ auto SchemaAnalyzer::analyze_tagged_union(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    unions.name[id] = (*identifier_result);
+    unions.name[id] = *identifier_result;
     auto analyze_projections_result{analyze_projections(
         diagnostics, sources, tokens, forms, evaluator, declarations, fields, id)};
     if (!analyze_projections_result) {
         return ioj::err<Result>(analyze_projections_result.error());
     }
-    unions.cpp_projection[id] = (*analyze_projections_result);
+    unions.cpp_projection[id] = *analyze_projections_result;
     auto analyze_export_specifier_result{
         analyze_export_specifier(diagnostics, sources, tokens, forms, fields)};
     if (!analyze_export_specifier_result) {
         return ioj::err<Result>(analyze_export_specifier_result.error());
     }
-    unions.export_specifier[id] = (*analyze_export_specifier_result);
+    unions.export_specifier[id] = *analyze_export_specifier_result;
     if (auto const bits{fields.optional(tokens, forms, P::bits)}) {
         auto bounded_integer_result{bounded_integer(
             diagnostics, sources, tokens, forms, evaluator, *bits, "tagged union bits", 1, 64)};
         if (!bounded_integer_result) {
             return ioj::err<Result>(bounded_integer_result.error());
         }
-        unions.bits[id] = static_cast<std::uint32_t>((*bounded_integer_result));
+        unions.bits[id] = static_cast<std::uint32_t>(*bounded_integer_result);
     }
 
     std::optional<FormId> tag_form;
@@ -2568,13 +2565,13 @@ auto SchemaAnalyzer::analyze_tagged_union(Diagnostics& diagnostics,
         if (!alternative_result) {
             return ioj::err<Result>(alternative_result.error());
         }
-        auto const alternative{(*std::move(alternative_result))};
+        auto const alternative{std::move(*alternative_result)};
         auto value_result{analyze_enumerator(
             diagnostics, sources, tokens, forms, evaluator, declarations, alternative)};
         if (!value_result) {
             return ioj::err<Result>(value_result.error());
         }
-        auto const value{(*value_result)};
+        auto const value{*value_result};
         values.push_back(value);
         auto& children{declarations.child_occurrences};
         auto const child{children.append()};
@@ -2589,7 +2586,7 @@ auto SchemaAnalyzer::analyze_tagged_union(Diagnostics& diagnostics,
             if (!analyze_type_ref_result) {
                 return ioj::err<Result>(analyze_type_ref_result.error());
             }
-            children.type[child] = (*analyze_type_ref_result);
+            children.type[child] = *analyze_type_ref_result;
         }
         cases.push_back(child);
     }
@@ -2614,7 +2611,7 @@ auto SchemaAnalyzer::analyze_tagged_union(Diagnostics& diagnostics,
         if (!analyze_enum_result) {
             return ioj::err<Result>(analyze_enum_result.error());
         }
-        tag = (*analyze_enum_result);
+        tag = *analyze_enum_result;
     } else {
         tag = enums.append();
         enums.name[tag] = declarations.strings().intern(
@@ -2650,7 +2647,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -2675,7 +2672,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
         if (!bounded_integer_result) {
             return ioj::err<Result>(bounded_integer_result.error());
         }
-        bit_width = static_cast<std::uint32_t>((*bounded_integer_result));
+        bit_width = static_cast<std::uint32_t>(*bounded_integer_result);
     }
 
     std::vector<PackedNamedCodeId> named_codes;
@@ -2697,7 +2694,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
             if (!analyze_relation_result) {
                 return ioj::err<Result>(analyze_relation_result.error());
             }
-            relationship = (*analyze_relation_result);
+            relationship = *analyze_relation_result;
             continue;
         }
 
@@ -2706,7 +2703,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
         if (!code_result) {
             return ioj::err<Result>(code_result.error());
         }
-        auto const code{(*std::move(code_result))};
+        auto const code{std::move(*code_result)};
         if (auto error{code.validate(
                 diagnostics, sources, tokens, forms, is_schema_integer_code_properties)};
             error.value) {
@@ -2725,7 +2722,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
             if (!identifier_result) {
                 return ioj::err<Result>(identifier_result.error());
             }
-            records.name[record_index] = (*identifier_result);
+            records.name[record_index] = *identifier_result;
             auto required_result{code.required(diagnostics, sources, tokens, forms, P::value)};
             if (!required_result) {
                 return ioj::err<Result>(required_result.error());
@@ -2735,18 +2732,18 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
                                                       tokens,
                                                       forms,
                                                       evaluator,
-                                                      (*required_result),
+                                                      *required_result,
                                                       "integer scalar code value")};
             if (!packed_integer_result) {
                 return ioj::err<Result>(packed_integer_result.error());
             }
-            records.value[record_index] = (*packed_integer_result);
+            records.value[record_index] = *packed_integer_result;
             auto boolean_or_result{
                 boolean_or(diagnostics, sources, tokens, forms, evaluator, code, P::sentinel)};
             if (!boolean_or_result) {
                 return ioj::err<Result>(boolean_or_result.error());
             }
-            records.sentinel[record_index] = (*boolean_or_result);
+            records.sentinel[record_index] = *boolean_or_result;
             named_codes.push_back(record_id);
         }
     }
@@ -2767,7 +2764,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
             if (!op_result) {
                 return ioj::err<Result>(op_result.error());
             }
-            auto const op{(*op_result)};
+            auto const op{*op_result};
             if (std::ranges::contains(operators, op)) {
                 return ioj::err<Result>(
                     diagnostics.add<DiagnosticKind::duplicate_integer_scalar_operator>(
@@ -2785,13 +2782,13 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
     if (!identifier_result2) {
         return ioj::err<Result>(identifier_result2.error());
     }
-    records.name[record_index] = (*identifier_result2);
+    records.name[record_index] = *identifier_result2;
     auto signedness_result{
         boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::signed_)};
     if (!signedness_result) {
         return ioj::err<Result>(signedness_result.error());
     }
-    auto const signedness{(*signedness_result)};
+    auto const signedness{*signedness_result};
     records.signedness[record_index] = signedness;
     auto const minimum_form{fields.optional(tokens, forms, P::minimum)};
     auto const maximum_form{fields.optional(tokens, forms, P::maximum)};
@@ -2817,7 +2814,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
         if (!packed_integer_result2) {
             return ioj::err<Result>(packed_integer_result2.error());
         }
-        records.minimum_value[record_index] = (*packed_integer_result2);
+        records.minimum_value[record_index] = *packed_integer_result2;
     } else {
         records.minimum_value[record_index] = PackedIntegerValue::from_parts(
             signedness, signedness ? std::uint64_t{1} << magnitude_bits : 0);
@@ -2833,7 +2830,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
         if (!packed_integer_result3) {
             return ioj::err<Result>(packed_integer_result3.error());
         }
-        records.maximum_value[record_index] = (*packed_integer_result3);
+        records.maximum_value[record_index] = *packed_integer_result3;
     } else {
         records.maximum_value[record_index] = PackedIntegerValue{maximum};
     }
@@ -2846,7 +2843,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(Diagnostics& diagnostics,
     if (!analyze_projections_result) {
         return ioj::err<Result>(analyze_projections_result.error());
     }
-    records.cpp_projection[record_index] = (*analyze_projections_result);
+    records.cpp_projection[record_index] = *analyze_projections_result;
     return ioj::ok<Result>(record_id);
 }
 
@@ -2909,7 +2906,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!fields_result) {
             return ioj::err<Result>(fields_result.error());
         }
-        auto const fields{(*std::move(fields_result))};
+        auto const fields{std::move(*fields_result)};
         if (auto error{fields.validate(diagnostics,
                                        sources,
                                        tokens,
@@ -2928,13 +2925,13 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!analyze_module_settings_result) {
             return ioj::err<Result>(analyze_module_settings_result.error());
         }
-        modules.settings[module_index] = (*analyze_module_settings_result);
+        modules.settings[module_index] = *analyze_module_settings_result;
         auto boolean_or_result{
             boolean_or(diagnostics, sources, tokens, forms, evaluator, fields, P::s7_constructors)};
         if (!boolean_or_result) {
             return ioj::err<Result>(boolean_or_result.error());
         }
-        modules.s7_constructors[module_index] = (*boolean_or_result);
+        modules.s7_constructors[module_index] = *boolean_or_result;
         std::vector<DeclarationHandle> module_declarations;
         DiagnosticId first_error{};
         for (auto const declaration_id : fields.declarations()) {
@@ -2945,7 +2942,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
                 if (!analyze_normal_declaration_result) {
                     return analyze_normal_declaration_result.error();
                 }
-                module_declarations.push_back((*analyze_normal_declaration_result));
+                module_declarations.push_back(*analyze_normal_declaration_result);
                 return {};
             };
             if (auto failure{analyze_item()}; failure.value && !first_error.value) {
@@ -2966,7 +2963,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!fields_result2) {
             return ioj::err<Result>(fields_result2.error());
         }
-        auto const fields{(*std::move(fields_result2))};
+        auto const fields{std::move(*fields_result2)};
         if (auto error{fields.validate(diagnostics,
                                        sources,
                                        tokens,
@@ -2981,13 +2978,13 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!storage_form_result) {
             return ioj::err<Result>(storage_form_result.error());
         }
-        auto const storage_form{(*storage_form_result)};
+        auto const storage_form{*storage_form_result};
         auto storage_id_result{forms.identifier(
             diagnostics, sources, tokens, storage_form, "settings storage record")};
         if (!storage_id_result) {
             return ioj::err<Result>(storage_id_result.error());
         }
-        auto const storage_id{(*storage_id_result)};
+        auto const storage_id{*storage_id_result};
         auto const* storage_ref{tokens.reference_name(forms.token(storage_form))};
         auto const storage{storage_ref ? storage_ref->spelling : storage_id};
         auto optional_identifier_result{
@@ -2995,18 +2992,12 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!optional_identifier_result) {
             return ioj::err<Result>(optional_identifier_result.error());
         }
-        auto resolve_settings_storage_result{
-            resolve_settings_storage(diagnostics,
-                                     tokens,
-                                     forms,
-                                     declarations,
-                                     form,
-                                     storage,
-                                     (*optional_identifier_result))};
+        auto resolve_settings_storage_result{resolve_settings_storage(
+            diagnostics, tokens, forms, declarations, form, storage, *optional_identifier_result)};
         if (!resolve_settings_storage_result) {
             return ioj::err<Result>(resolve_settings_storage_result.error());
         }
-        auto const [state, owner]{(*resolve_settings_storage_result)};
+        auto const [state, owner]{*resolve_settings_storage_result};
         std::vector<SettingCategoryId> categories;
         std::vector<SettingId> settings;
         DiagnosticId first_error{};
@@ -3024,7 +3015,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
                     if (!category_result) {
                         return category_result.error();
                     }
-                    auto const category{(*std::move(category_result))};
+                    auto const category{std::move(*category_result)};
                     if (auto error{category.validate(diagnostics, sources, tokens, forms)};
                         error.value) {
                         return error;
@@ -3042,7 +3033,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
                         if (!identifier_result) {
                             return identifier_result.error();
                         }
-                        records.name[record_index] = (*identifier_result);
+                        records.name[record_index] = *identifier_result;
                         auto text_id_result{forms.text_id(diagnostics,
                                                           sources,
                                                           tokens,
@@ -3051,7 +3042,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
                         if (!text_id_result) {
                             return text_id_result.error();
                         }
-                        records.label[record_index] = (*text_id_result);
+                        records.label[record_index] = *text_id_result;
                         categories.push_back(record_id);
                     }
                 } else {
@@ -3068,7 +3059,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
                     if (!analyze_setting_result) {
                         return analyze_setting_result.error();
                     }
-                    settings.push_back((*analyze_setting_result));
+                    settings.push_back(*analyze_setting_result);
                 }
                 return {};
             };
@@ -3089,7 +3080,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!analyze_module_settings_result2) {
             return ioj::err<Result>(analyze_module_settings_result2.error());
         }
-        records.settings[record_index] = (*analyze_module_settings_result2);
+        records.settings[record_index] = *analyze_module_settings_result2;
         records.storage_module[record_index] = owner;
         records.state_name[record_index] = storage;
         auto analyze_export_specifier_result{
@@ -3097,7 +3088,7 @@ auto SchemaAnalyzer::analyze_module(Diagnostics& diagnostics,
         if (!analyze_export_specifier_result) {
             return ioj::err<Result>(analyze_export_specifier_result.error());
         }
-        records.export_specifier[record_index] = (*analyze_export_specifier_result);
+        records.export_specifier[record_index] = *analyze_export_specifier_result;
         records.categories[record_index] = declarations.range(categories);
         records.settings_list[record_index] = declarations.range(settings);
         return ioj::ok<Result>(record_id);
@@ -3123,7 +3114,7 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -3139,11 +3130,11 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
         return ioj::err<Result>(required_result.error());
     }
     auto bounded_integer_result{evaluator.bounded_integer(
-        diagnostics, sources, tokens, forms, (*required_result), "external integer bit width")};
+        diagnostics, sources, tokens, forms, *required_result, "external integer bit width")};
     if (!bounded_integer_result) {
         return ioj::err<Result>(bounded_integer_result.error());
     }
-    auto const width{(*bounded_integer_result)};
+    auto const width{*bounded_integer_result};
     if (width < 1 || width > 64) {
         return ioj::err<Result>(
             diagnostics.add<DiagnosticKind::external_integer_bit_width_must_be_in_the_range_1>(
@@ -3155,11 +3146,11 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
         return ioj::err<Result>(required_result2.error());
     }
     auto boolean_result{evaluator.boolean(
-        diagnostics, sources, tokens, forms, (*required_result2), "external integer signedness")};
+        diagnostics, sources, tokens, forms, *required_result2, "external integer signedness")};
     if (!boolean_result) {
         return ioj::err<Result>(boolean_result.error());
     }
-    auto const signedness{(*boolean_result)};
+    auto const signedness{*boolean_result};
     auto const magnitude{std::uint64_t{1} << (width - 1)};
     auto const maximum{signedness    ? magnitude - 1
                        : width == 64 ? (std::numeric_limits<std::uint64_t>::max)()
@@ -3173,7 +3164,7 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
         if (!packed_integer_result) {
             return ioj::err<Result>(packed_integer_result.error());
         }
-        minimum_value = (*packed_integer_result);
+        minimum_value = *packed_integer_result;
     }
 
     if (auto const maximum_form{fields.optional(tokens, forms, P::maximum)}) {
@@ -3187,7 +3178,7 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
         if (!packed_integer_result2) {
             return ioj::err<Result>(packed_integer_result2.error());
         }
-        maximum_value = (*packed_integer_result2);
+        maximum_value = *packed_integer_result2;
     }
 
     std::vector<PackedNamedCodeId> named_codes;
@@ -3197,7 +3188,7 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
         if (!code_result) {
             return ioj::err<Result>(code_result.error());
         }
-        auto const code{(*std::move(code_result))};
+        auto const code{std::move(*code_result)};
         if (auto error{code.validate(
                 diagnostics, sources, tokens, forms, is_schema_integer_code_properties)};
             error.value) {
@@ -3213,23 +3204,23 @@ auto SchemaAnalyzer::analyze_external_integer(Diagnostics& diagnostics,
             if (!identifier_result) {
                 return ioj::err<Result>(identifier_result.error());
             }
-            records.name[record_index] = (*identifier_result);
+            records.name[record_index] = *identifier_result;
             auto required_result3{code.required(diagnostics, sources, tokens, forms, P::value)};
             if (!required_result3) {
                 return ioj::err<Result>(required_result3.error());
             }
             auto packed_integer_result3{packed_integer(
-                diagnostics, sources, tokens, forms, evaluator, (*required_result3), "code value")};
+                diagnostics, sources, tokens, forms, evaluator, *required_result3, "code value")};
             if (!packed_integer_result3) {
                 return ioj::err<Result>(packed_integer_result3.error());
             }
-            records.value[record_index] = (*packed_integer_result3);
+            records.value[record_index] = *packed_integer_result3;
             auto boolean_or_result{
                 boolean_or(diagnostics, sources, tokens, forms, evaluator, code, P::sentinel)};
             if (!boolean_or_result) {
                 return ioj::err<Result>(boolean_or_result.error());
             }
-            records.sentinel[record_index] = (*boolean_or_result);
+            records.sentinel[record_index] = *boolean_or_result;
             named_codes.push_back(record_id);
         }
     }
@@ -3255,7 +3246,7 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
     if (!fields_result) {
         return ioj::err<Result>(fields_result.error());
     }
-    auto const fields{(*std::move(fields_result))};
+    auto const fields{std::move(*fields_result)};
     if (auto error{fields.validate(diagnostics,
                                    sources,
                                    tokens,
@@ -3273,18 +3264,18 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
     if (!required_result) {
         return ioj::err<Result>(required_result.error());
     }
-    auto text_result{forms.text(diagnostics, sources, tokens, (*required_result), "type spelling")};
+    auto text_result{forms.text(diagnostics, sources, tokens, *required_result, "type spelling")};
     if (!text_result) {
         return ioj::err<Result>(text_result.error());
     }
-    auto const spelling{std::string{(*text_result)}};
+    auto const spelling{std::string{*text_result}};
     std::vector<cpp::TypeDependencyId> dependencies;
     auto optional_text_result{
         optional_text(diagnostics, sources, tokens, forms, fields, P::header)};
     if (!optional_text_result) {
         return ioj::err<Result>(optional_text_result.error());
     }
-    if (auto const header{(*optional_text_result)}) {
+    if (auto const header{*optional_text_result}) {
         dependencies.push_back(cpp_types.dependency(spelling, *header));
     }
 
@@ -3302,7 +3293,7 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
             if (!options_result) {
                 return ioj::err<Result>(options_result.error());
             }
-            auto const options{(*std::move(options_result))};
+            auto const options{std::move(*options_result)};
             if (auto error{options.validate(
                     diagnostics, sources, tokens, forms, is_schema_type_s7_properties)};
                 error.value) {
@@ -3320,7 +3311,7 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
             if (!value_result) {
                 return ioj::err<Result>(value_result.error());
             }
-            auto const value{(*value_result)};
+            auto const value{*value_result};
             if (!value) {
                 return ioj::err<Result>(diagnostics.add<DiagnosticKind::type_s7_requires_default>(
                     forms.token_span(tokens, declaration)));
@@ -3340,7 +3331,7 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
             if (!analyze_external_integer_result) {
                 return ioj::err<Result>(analyze_external_integer_result.error());
             }
-            semantics = (*analyze_external_integer_result);
+            semantics = *analyze_external_integer_result;
         } else {
             auto float_fields_result{Fields::make(diagnostics,
                                                   sources,
@@ -3352,7 +3343,7 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
             if (!float_fields_result) {
                 return ioj::err<Result>(float_fields_result.error());
             }
-            auto const float_fields{(*std::move(float_fields_result))};
+            auto const float_fields{std::move(*float_fields_result)};
             if (auto error{float_fields.validate(
                     diagnostics, sources, tokens, forms, is_schema_external_float_properties)};
                 error.value) {
@@ -3367,13 +3358,13 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
             auto keyword_result{forms.keyword(diagnostics,
                                               sources,
                                               tokens,
-                                              (*required_result2),
+                                              *required_result2,
                                               "floating-point format",
                                               is_schema_float_format)};
             if (!keyword_result) {
                 return ioj::err<Result>(keyword_result.error());
             }
-            semantics = registry.registered.add_float_format((*keyword_result));
+            semantics = registry.registered.add_float_format(*keyword_result);
         }
     }
 
@@ -3384,7 +3375,7 @@ auto SchemaAnalyzer::analyze_type_definition(Diagnostics& diagnostics,
     if (!identifier_result) {
         return ioj::err<Result>(identifier_result.error());
     }
-    return ioj::ok<Result>(TypeBinding{(*identifier_result), id});
+    return ioj::ok<Result>(TypeBinding{*identifier_result, id});
 }
 
 }

@@ -1,5 +1,6 @@
 #include <lispb/syntax/sources.h>
 
+#include "../read_contents.h"
 #include <ioj/expected.h>
 
 #include <lispb/diagnostics.h>
@@ -18,7 +19,6 @@
 #include <format>
 #include <fstream>
 #include <ios>
-#include <iterator>
 #include <limits>
 #include <ranges>
 #include <span>
@@ -86,7 +86,11 @@ auto Sources::load(Diagnostics& diagnostics,
         return ioj::err<Result>(diagnostics.add<DiagnosticKind::cannot_open_lispb_source>(
             {.file = file}, path_text, std::generic_category().message(errno)));
     }
-    std::string const text{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
+    auto contents{read_contents(diagnostics, input, absolute)};
+    if (!contents) {
+        return ioj::err<Result>(contents.error());
+    }
+    auto const& text{*contents};
     if (found != loaded_files_.end() && this->text(found->second) == text) {
         states_[found->second.value] = SourceFileState::current;
         return ioj::ok<Result>(found->second);
@@ -100,14 +104,21 @@ auto Sources::text(SourceFileId const file) const -> std::string_view {
     return strings_->view(text_id(file));
 }
 
-auto Sources::overlay(std::filesystem::path const& path, std::string_view const text)
-    -> SourceFileId {
-    auto const absolute{std::filesystem::absolute(path).lexically_normal().generic_string()};
+auto Sources::overlay(Diagnostics& diagnostics,
+                      std::filesystem::path const& path,
+                      std::string_view const text) -> ErrorOr<SourceFileId> {
+    using Result = ErrorOr<SourceFileId>;
+    std::error_code ec;
+    auto const absolute{std::filesystem::absolute(path, ec).lexically_normal().generic_string()};
+    if (ec) {
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::cannot_resolve_path>({}, path.string(), ec.message()));
+    }
     auto const file{add(absolute, text)};
     auto const key{strings_->find(absolute)};
     states_[file.value] = SourceFileState::overlay;
     loaded_files_.insert_or_assign(key, file);
-    return file;
+    return ioj::ok<Result>(file);
 }
 
 auto Sources::path_id(SourceFileId const file) const -> lispb::StringId {
