@@ -239,12 +239,14 @@ class InventoryLock {
   public:
     InventoryLock() = default;
     auto acquire(Diagnostics& diagnostics, std::filesystem::path const& root) -> DiagnosticId {
-        auto canonical_path_result{canonical_path(diagnostics, root)};
-        if (!canonical_path_result) {
-            return canonical_path_result.error();
-        }
 #if defined(_WIN32)
-        auto key{lispb::output_path_key((*std::move(canonical_path_result)))};
+        std::error_code ec;
+        auto const canonical_root{std::filesystem::weakly_canonical(root, ec)};
+        if (ec) {
+            return diagnostics.add<DiagnosticKind::cannot_resolve_path>(
+                {}, root.string(), ec.message());
+        }
+        auto key{lispb::output_path_key(canonical_root)};
         auto name{std::format(L"Local\\LispbOutputs{:x}", std::hash<std::string>{}(key))};
         handle_ = CreateMutexW(nullptr, FALSE, name.c_str());
         if (handle_) {
