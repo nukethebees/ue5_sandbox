@@ -274,7 +274,8 @@ class InvalidPackedRecord : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidPackedRecord, RejectsInvalidSchemaBeforeEmission) {
     TestContext ctx;
-    EXPECT_FALSE(render_test_manifest(ctx, parse_test_manifest(ctx, GetParam()).value()));
+    auto const parsed{parse_test_manifest(ctx, GetParam())};
+    EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
 }
 
 INSTANTIATE_TEST_SUITE_P(

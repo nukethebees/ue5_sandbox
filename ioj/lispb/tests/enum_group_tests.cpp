@@ -81,7 +81,8 @@ TEST_P(InvalidEnumGroups, RejectsInvalidDeclarations) {
     TestContext ctx;
     auto const source{std::format(
         "(schema test :header \"Test.h\" (enum Example {} (projections (cpp))))", GetParam())};
-    EXPECT_FALSE(render_test_manifest(ctx, parse_test_manifest(ctx, source).value()));
+    auto const parsed{parse_test_manifest(ctx, source)};
+    EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
 }
 INSTANTIATE_TEST_SUITE_P(
     Validation,

@@ -257,7 +257,8 @@ class SourceLoaderInvalidRecord : public testing::TestWithParam<InvalidSourceCas
 TEST_P(SourceLoaderInvalidRecord, RejectsInvalidDeclaration) {
     TestContext ctx;
     auto const source{std::string{R"((schema test :header "Test.h" )"} + GetParam().source + ")"};
-    EXPECT_FALSE(lower_test_manifest(ctx, parse_test_manifest(ctx, source).value()));
+    auto const parsed{parse_test_manifest(ctx, source)};
+    EXPECT_FALSE(parsed && lower_test_manifest(ctx, *parsed));
 }
 
 INSTANTIATE_TEST_SUITE_P(

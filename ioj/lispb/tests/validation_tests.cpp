@@ -704,7 +704,8 @@ TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
             (enum Mode :helpers (try-parse-serialized)
               (value Idle :serialized-name "idle") {} (projections (cpp)))))",
                                       value)};
-        EXPECT_FALSE(render_test_manifest(ctx, parse_test_manifest(ctx, source).value()));
+        auto const parsed{parse_test_manifest(ctx, source)};
+        EXPECT_FALSE(parsed && render_test_manifest(ctx, *parsed));
     }
 }
 
