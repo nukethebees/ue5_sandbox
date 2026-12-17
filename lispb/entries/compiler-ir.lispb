@@ -1,13 +1,1 @@
-(import compiler-ir-schema
-  compiler_expr_kind
-
-  compiler_binary_operator
-  compiler_unary_operator
-
-  compiler_node_kind
-  compiler_integer_type
-  compiler_function_flags
-  compiler_cpp_file_flags
-  compiler_variable_flags
-  compiler_symbol_binding_flags)
-(import cpp-ir-builder cpp_ir_builder)
+; The manifest selects the IR and builder modules.

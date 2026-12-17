@@ -19,25 +19,22 @@
   (module sandbox-types "lispb/schema/types.lispb" :imports (common-scalars))
 
   (module compiler-ir-schema "ioj/lispb/schema/compiler_ir.lispb"
-    :imports (serialized-values packed-flags))
+    :imports (packed-flags serialized-values))
 
-  (module cpp-ir-builder "ioj/lispb/schema/cpp_ir_builder.lispb")
+  (module cpp-ir-builder "ioj/lispb/schema/cpp_ir_builder.lispb" :imports (compiler-types))
 
   (module compiler-ir "lispb/entries/compiler-ir.lispb"
     :imports (compiler-ir-schema cpp-ir-builder)
-    :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb/cpp"))
 
   (module compiler-schema "ioj/lispb/schema/compiler_schema.lispb"
     :imports (packed-flags)
-    :types compiler-types
     :output-root (project-path "ioj/lispb/include/lispb/schema/declarations"))
 
   (module compiler-diagnostics "ioj/lispb/schema/diagnostics.lispb")
 
   (module project-schema "ioj/lispb/schema/project.lispb"
-    :imports (packed-flags compiler-diagnostics)
-    :types compiler-types
+    :imports (compiler-types packed-flags compiler-diagnostics)
     :output-root (project-path "ioj/lispb/include/lispb"))
 
   (module s7-settings-records "lispb/schema/s7_settings_records.lispb")

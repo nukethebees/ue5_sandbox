@@ -2,165 +2,141 @@
 
 (import serialized-values serialized-values)
 
-(schema compiler_expr_kind
-  :header "expr_kind.h"
-  :namespace lispb::cpp
-  (enum ExprKind
-    :enum-array true
-    (value invalid)
-    (value literal)
-    (value boolean_literal)
-    (value i8_literal)
-    (value i16_literal)
-    (value i32_literal)
-    (value i64_literal)
-    (value u8_literal)
-    (value u16_literal)
-    (value u32_literal)
-    (value u64_literal)
-    (value f32_literal)
-    (value f64_literal)
-    (value string_literal)
-    (value call)
-    (value member_access)
-    (value subscript)
-    (value binary)
-    (value conditional)
-    (value lambda)
-    (value unary)
-    (value static_cast_)
-    (value sizeof_type)
-    (value initializer_list)
-    (value raw)
-    (value parenthesized)
-    (value symbol_reference)
-    (projections (cpp))))
+(enum ExprKind
+  :enum-array true
+  (value invalid)
+  (value literal)
+  (value boolean_literal)
+  (value i8_literal)
+  (value i16_literal)
+  (value i32_literal)
+  (value i64_literal)
+  (value u8_literal)
+  (value u16_literal)
+  (value u32_literal)
+  (value u64_literal)
+  (value f32_literal)
+  (value f64_literal)
+  (value string_literal)
+  (value call)
+  (value member_access)
+  (value subscript)
+  (value binary)
+  (value conditional)
+  (value lambda)
+  (value unary)
+  (value static_cast_)
+  (value sizeof_type)
+  (value initializer_list)
+  (value raw)
+  (value parenthesized)
+  (value symbol_reference))
 
-(schema compiler_binary_operator
-  :header "binary_operator.h"
-  :namespace lispb::cpp
-  (enum BinaryOperator
-    :helpers (to-serialized-string)
-    (serialized-values
-      (equal "==")
-      (greater_equal ">=")
-      (greater ">")
-      (subtract "-")
-      (add "+")
-      (multiply "*")
-      (logical_or "||")
-      (logical_and "&&")
-      (not_equal "!=")
-      (divide "/")
-      (less "<")
-      (bitwise_and "&")
-      (bitwise_or "|")
-      (shift_left "<<")
-      (less_equal "<=")
-      (three_way "<=>"))
-    (projections (cpp))))
+(export-cpp (header "expr_kind.h" (namespace lispb::cpp ExprKind)))
 
-(schema compiler_unary_operator
-  :header "unary_operator.h"
-  :namespace lispb::cpp
-  (enum UnaryOperator
-    :helpers (to-serialized-string)
-    (serialized-values
-      (logical_not "!")
-      (dereference "*")
-      (address_of "&")
-      (preincrement "++")
-      (bitwise_not "~")
-      (negate "-"))
-    (projections (cpp))))
+(enum BinaryOperator
+  :helpers (to-serialized-string)
+  (serialized-values
+    (equal "==")
+    (greater_equal ">=")
+    (greater ">")
+    (subtract "-")
+    (add "+")
+    (multiply "*")
+    (logical_or "||")
+    (logical_and "&&")
+    (not_equal "!=")
+    (divide "/")
+    (less "<")
+    (bitwise_and "&")
+    (bitwise_or "|")
+    (shift_left "<<")
+    (less_equal "<=")
+    (three_way "<=>")))
 
-(schema compiler_node_kind
-  :header "node_kind.h"
-  :namespace lispb::cpp
-  (enum NodeKind
-    (value invalid)
-    (value raw)
-    (value raw_lines)
-    (value line_comment)
-    (value block_comment)
-    (value block)
-    (value if_stmt)
-    (value switch_stmt)
-    (value break_stmt)
-    (value expr_stmt)
-    (value return_stmt)
-    (value assignment_stmt)
-    (value variable_declaration_stmt)
-    (value static_assert_)
-    (value new_lines)
-    (value access_specifier)
-    (value include)
-    (value include_dependencies)
-    (value forward_declaration)
-    (value friend_declaration)
-    (value using_declaration)
-    (value instance_member)
-    (value constexpr_member)
-    (value function)
-    (value enum_)
-    (value struct_)
-    (value namespace_)
-    (value line_directive)
-    (value for_stmt)
-    (value declaration_macro)
-    (projections (cpp))))
+(export-cpp (header "binary_operator.h" (namespace lispb::cpp BinaryOperator)))
+
+(enum UnaryOperator
+  :helpers (to-serialized-string)
+  (serialized-values
+    (logical_not "!")
+    (dereference "*")
+    (address_of "&")
+    (preincrement "++")
+    (bitwise_not "~")
+    (negate "-")))
+
+(export-cpp (header "unary_operator.h" (namespace lispb::cpp UnaryOperator)))
+
+(enum NodeKind
+  (value invalid)
+  (value raw)
+  (value raw_lines)
+  (value line_comment)
+  (value block_comment)
+  (value block)
+  (value if_stmt)
+  (value switch_stmt)
+  (value break_stmt)
+  (value expr_stmt)
+  (value return_stmt)
+  (value assignment_stmt)
+  (value variable_declaration_stmt)
+  (value static_assert_)
+  (value new_lines)
+  (value access_specifier)
+  (value include)
+  (value include_dependencies)
+  (value forward_declaration)
+  (value friend_declaration)
+  (value using_declaration)
+  (value instance_member)
+  (value constexpr_member)
+  (value function)
+  (value enum_)
+  (value struct_)
+  (value namespace_)
+  (value line_directive)
+  (value for_stmt)
+  (value declaration_macro))
+
+(export-cpp (header "node_kind.h" (namespace lispb::cpp NodeKind)))
 
 (define integer-type-bits 8)
 (define signed-flag-bits 1)
 
-(schema compiler_integer_type
-  :header "integer_type.h"
-  :namespace lispb::cpp
-  (enum IntegerWidth
-    :bit-width (- integer-type-bits signed-flag-bits)
-    (value bits_8 :value 3)
-    (value bits_16 :value 4)
-    (value bits_32 :value 5)
-    (value bits_64 :value 6)
-    (projections (cpp)))
-  (packed-record IntegerType
-    :bits integer-type-bits
-    :invalid-value 0xff
-    (member width @IntegerWidth)
-    (member is_signed bool)
-    (projections (cpp))))
+(enum IntegerWidth
+  :bit-width (- integer-type-bits signed-flag-bits)
+  (value bits_8 :value 3)
+  (value bits_16 :value 4)
+  (value bits_32 :value 5)
+  (value bits_64 :value 6))
+(packed-record IntegerType
+  :bits integer-type-bits
+  :invalid-value 0xff
+  (member width @IntegerWidth)
+  (member is_signed bool))
 
-(schema compiler_function_flags
-  :header "function_flags.h"
-  :namespace lispb::cpp
-  (packed-record FunctionFlags
-    :bits 8
-    (packed-flags is_constexpr is_inline is_nodiscard define_in_header is_noreturn)
-    (projections (cpp))))
+(export-cpp (header "integer_type.h" (namespace lispb::cpp IntegerWidth IntegerType)))
 
-(schema compiler_cpp_file_flags
-  :header "cpp_file_flags.h"
-  :namespace lispb::cpp
-  (packed-record CppFileFlags
-    :bits 8
-    (member pragma_once bool :default 1)
-    (member clang_format_off bool :default 0)
-    (member format_generated bool :default 0)
-    (projections (cpp))))
+(packed-record FunctionFlags
+  :bits 8
+  (packed-flags is_constexpr is_inline is_nodiscard define_in_header is_noreturn))
 
-(schema compiler_variable_flags
-  :header "variable_flags.h"
-  :namespace lispb::cpp
-  (packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr) (projections (cpp))))
+(export-cpp (header "function_flags.h" (namespace lispb::cpp FunctionFlags)))
 
-(schema compiler_symbol_binding_flags
-  :header "symbol_binding_flags.h"
-  :namespace lispb::cpp
-  (packed-record SymbolBindingFlags
-    :bits 8
-    (packed-flags ambiguous overloaded)
-    (projections (cpp))))
+(packed-record CppFileFlags
+  :bits 8
+  (member pragma_once bool :default 1)
+  (member clang_format_off bool :default 0)
+  (member format_generated bool :default 0))
 
-(export compiler_expr_kind compiler_binary_operator compiler_unary_operator compiler_node_kind
-  compiler_integer_type compiler_function_flags compiler_cpp_file_flags compiler_variable_flags
-  compiler_symbol_binding_flags)
+(export-cpp (header "cpp_file_flags.h" (namespace lispb::cpp CppFileFlags)))
+
+(packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr))
+
+(export-cpp (header "variable_flags.h" (namespace lispb::cpp VariableFlags)))
+
+(packed-record SymbolBindingFlags :bits 8 (packed-flags ambiguous overloaded))
+
+(export-cpp (header "symbol_binding_flags.h" (namespace lispb::cpp SymbolBindingFlags)))
