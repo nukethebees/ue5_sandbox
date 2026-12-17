@@ -761,17 +761,16 @@ class TypeGraphBuilder {
                     values.semantic_type[tag] = resolve_ref(schemas.tag_type[source], module_id);
                     auto const& domains{graph_.enum_domains()};
                     auto const domain{domains.find(schemas.tag_enum[source])};
-                    auto const& by_name{domains.indices[domain].by_name};
-                    std::vector<std::uint64_t> codes;
-                    codes.reserve(resolved_children.size());
-                    for (auto const value :
-                         domains.values(domain).first(resolved_children.size())) {
-                        auto const code{
-                            domains.code(domain, by_name.at(store_.enumerators.name[value]))};
-                        assert(code && !code->negative);
-                        codes.push_back(code->magnitude);
+                    auto const enumerators{domains.values(domain)};
+                    std::vector<ResolvedCase> cases;
+                    cases.reserve(resolved_children.size());
+                    for (auto child : resolved_children) {
+                        auto const ordinal{cases.size()};
+                        cases.push_back({child,
+                                         enumerators[ordinal],
+                                         domains.code(domain, ordinal)->magnitude});
                     }
-                    auto const id{types.append(tag, resolved_children, codes)};
+                    auto const id{types.append(tag, cases)};
                     types.bits[id] = schemas.bits[source];
                     return ok<Result>(id);
                 }
@@ -1094,7 +1093,7 @@ class TypeGraphBuilder {
             }
             case TypeDefinitionKind::tagged_union:
                 for (auto const id : definitions.tagged_unions.cases_of(definition)) {
-                    RETURN_IF_ERROR(follow(definitions.children.semantic_type[id]));
+                    RETURN_IF_ERROR(follow(definitions.children.semantic_type[id.child]));
                 }
                 break;
 
@@ -1164,7 +1163,7 @@ class TypeGraphBuilder {
                     add_occurrence(definitions.children
                                        .semantic_type[definitions.tagged_unions.tag[definition]]);
                     for (auto const member : definitions.tagged_unions.cases_of(definition)) {
-                        if (auto const payload{definitions.children.semantic_type[member]};
+                        if (auto const payload{definitions.children.semantic_type[member.child]};
                             is_valid(payload)) {
                             add_occurrence(payload);
                         }

@@ -195,7 +195,8 @@ class BitLayoutResolver {
                                     {}, graph_.strings().view(graph_.name(type))));
                     }
                     std::uint32_t payload_bits{};
-                    for (auto const child : tagged.cases_of(definition)) {
+                    for (auto const& alternative : tagged.cases_of(definition)) {
+                        auto const child{alternative.child};
                         if (!is_valid(children_.semantic_type[child])) {
                             continue;
                         }
@@ -296,11 +297,8 @@ class BitLayoutResolver {
                                  .guards = guards});
 
         auto const cases{defs_.tagged_unions.cases_of(definition)};
-        auto const codes{defs_.tagged_unions.codes_of(definition)};
-        auto const count{cases.size()};
-        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-            auto const child{cases[ordinal]};
-            BitGuard const guard{tag_path, base, tag_bits, codes[ordinal], tag_type};
+        for (auto const& [child, enumerator, code] : cases) {
+            BitGuard const guard{tag_path, base, tag_bits, code, tag_type, enumerator};
             result.tagged_cases.push_back({child, parent, guard});
             if (!is_valid(children_.semantic_type[child])) {
                 continue;

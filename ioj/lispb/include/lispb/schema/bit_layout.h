@@ -1,7 +1,7 @@
 #pragma once
-
 #include <lispb/error_or.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
+#include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
 
 #include <compare>
@@ -18,6 +18,7 @@ struct BitGuard {
     std::uint32_t bits{};
     std::uint64_t value{};
     TypeId enumeration;
+    EnumeratorId enumerator;
 };
 
 struct BitAlternativeKey {

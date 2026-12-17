@@ -848,21 +848,9 @@ class PackedEmitter : public CppIRBuilder {
         if (!context_.declarations.enums.cpp_projection[declaration_id]) {
             return cast(descriptor_value(guard.path + "_layout"), literal(guard.value));
         }
-        auto const definition{graph_.definition(guard.enumeration)};
-        auto const& enums{graph_.definitions().enums};
-        auto const domain{enums.domain[definition]};
-        auto const& domains{graph_.enum_domains()};
-        auto const values{domains.values(domain)};
-        auto const count{values.size()};
-        for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
-            auto const code{domains.code(domain, ordinal)};
-            if (code && !code->negative && code->magnitude == guard.value) {
-                return scope_member(
-                    type(context_.text(graph_.cpp_spelling(guard.enumeration)), NameOrigin::global),
-                    context_.declarations.enumerators.name[values[ordinal]]);
-            }
-        }
-        std::unreachable();
+        return scope_member(
+            type(context_.text(graph_.cpp_spelling(guard.enumeration)), NameOrigin::global),
+            context_.declarations.enumerators.name[guard.enumerator]);
     }
     auto guard_check(schema::BitGuard const& guard, Expr discriminator) -> Expr {
         return binary(BinaryOperator::equal, discriminator, guard_code(guard));
