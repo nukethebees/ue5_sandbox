@@ -2,15 +2,7 @@
 
 (packed-index-handle LevelEntityRef)
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
-    (namespace ioj::sim LevelEntityRef)))
-
 (integer-scalar LevelEventCount :bit-width 8)
-
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
-    (namespace ioj::sim LevelEventCount)))
 
 (define event-handle-bits 32)
 (define event-kind-bits 3)
@@ -26,16 +18,18 @@
   (value Spawn :groups (preparation))
   (value Resume :groups (tick_end)))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/levels/event_kind.h" (namespace ioj::sim EventKind)))
-
 (integer-scalar EventIndex :bit-width (- event-handle-bits event-kind-bits))
 (packed-record EventHandle
   :bits event-handle-bits
   (member index @EventIndex)
   (member kind @EventKind))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/levels/event_handle.h" (namespace ioj::sim EventHandle)))
-
 (export LevelEventCount)
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
+    (namespace ioj::sim LevelEntityRef))
+  (header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
+    (namespace ioj::sim LevelEventCount))
+  (header "ioj/simulation/include/ioj/sim/levels/event_kind.h" (namespace ioj::sim EventKind))
+  (header "ioj/simulation/include/ioj/sim/levels/event_handle.h" (namespace ioj::sim EventHandle)))

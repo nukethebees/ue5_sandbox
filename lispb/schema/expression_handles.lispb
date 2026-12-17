@@ -10,15 +10,13 @@
   (member index @ExprIndex)
   (member kind @ExprKind))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
-    (namespace ioj::sim ExprHandle)))
-
 (packed-record LeafDataHandle
   :bits handle-bits
   (member index @LeafDataIndex)
   (member kind @ExprKind))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
+    (namespace ioj::sim ExprHandle))
   (header "ioj/simulation/include/ioj/sim/expressions/leaf_data_handle.h"
     (namespace ioj::sim LeafDataHandle)))

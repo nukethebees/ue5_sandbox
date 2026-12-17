@@ -9,23 +9,13 @@
   :helpers (try-parse-serialized)
   (serialized-values (Headless "headless") (Windowed "windowed") (Borderless "borderless")))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/launch_display_mode.h"
-    (namespace ioj LaunchDisplayMode)))
-
 (enum GameWindowMode
   :helpers (traits to-display-string to-serialized-string)
   (serialized-values (Windowed "windowed") (Borderless "borderless") (Fullscreen "fullscreen")))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace ioj GameWindowMode)))
-
 (enum GameQualityLevel
   :helpers (traits to-display-string to-serialized-string)
   (serialized-values (Low "low") (Medium "medium") (High "high") (Epic "epic")))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/game_quality_level.h" (namespace ioj GameQualityLevel)))
 
 (enum GameGraphicsPreset
   :helpers (traits to-display-string)
@@ -35,26 +25,15 @@
   (value High)
   (value Epic))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
-    (namespace ioj GameGraphicsPreset)))
-
 (enum GameAntiAliasingMethod
   :helpers (traits to-display-string to-serialized-string)
   (serialized-values (Off "off") (FXAA "fxaa") (TAA "taa") (TSR "tsr") (SMAA "smaa")))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
-    (namespace ioj GameAntiAliasingMethod)))
 
 (record ScreenResolution
   :comparison equality
   (member width std::int32_t :default 0 :positive true)
   (member height std::int32_t :default 0 :positive true)
   (projections (s7 :tag "resolution" :positional true)))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj ScreenResolution)))
 
 (record ObserverSettings
   :comparison equality
@@ -74,10 +53,6 @@
   (member observer @ObserverSettings :default #cpp{}cpp#)
   (constructor all)
   (projections (s7 :tag "application")))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/application_settings.h"
-    (namespace ioj ObserverSettings ApplicationFlags ApplicationSettings)))
 
 (packed-record VideoSettingsBitOptions
   :bits 8
@@ -109,19 +84,12 @@
   (projections
     (s7 :tag "video-settings" :reader-includes ("ioj/settings/screen_resolution_reader.h"))))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/video_settings.h"
-    (namespace ioj VideoSettingsBitOptions VideoSettings)))
-
 (s7-settings-record AudioSettings
   (:tag "audio-settings")
   (member master_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
   (member music_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
   (member sfx_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1)
   (member ui_volume @Float32 :default 0f32 :finite true :minimum 0 :maximum 1))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj AudioSettings)))
 
 (packed-record ControlSettingsBitOptions
   :bits 8
@@ -139,21 +107,11 @@
   (group Inversions invert_mouse_pitch invert_mouse_yaw invert_gamepad_pitch invert_gamepad_yaw)
   (group Mouse mouse_turn_sensitivity invert_mouse_pitch invert_mouse_yaw))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/controls_settings.h"
-    (namespace ioj ControlSettingsBitOptions ControlsSettings)))
-
 (s7-settings-record GameSettingsState
   (:tag "user-settings")
   (member video VideoSettings :default #cpp{}cpp#)
   (member audio AudioSettings :default #cpp{}cpp#)
   (member controls ControlsSettings :default #cpp{}cpp#))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/game_settings_state.h"
-    :prelude ("#include <ioj/settings/audio_settings.h>"
-      "#include <ioj/settings/controls_settings.h>" "#include <ioj/settings/video_settings.h>")
-    (namespace ioj GameSettingsState)))
 
 (settings-module game_settings
   :header "ioj/levels/include/ioj/settings/game_settings.h"
@@ -277,3 +235,24 @@
     (control toggle))
 
 )
+
+(export-cpp
+  (header "ioj/levels/include/ioj/settings/launch_display_mode.h" (namespace ioj LaunchDisplayMode))
+  (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace ioj GameWindowMode))
+  (header "ioj/levels/include/ioj/settings/game_quality_level.h" (namespace ioj GameQualityLevel))
+  (header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
+    (namespace ioj GameGraphicsPreset))
+  (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
+    (namespace ioj GameAntiAliasingMethod))
+  (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj ScreenResolution))
+  (header "ioj/levels/include/ioj/settings/application_settings.h"
+    (namespace ioj ObserverSettings ApplicationFlags ApplicationSettings))
+  (header "ioj/levels/include/ioj/settings/video_settings.h"
+    (namespace ioj VideoSettingsBitOptions VideoSettings))
+  (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj AudioSettings))
+  (header "ioj/levels/include/ioj/settings/controls_settings.h"
+    (namespace ioj ControlSettingsBitOptions ControlsSettings))
+  (header "ioj/levels/include/ioj/settings/game_settings_state.h"
+    :prelude ("#include <ioj/settings/audio_settings.h>"
+      "#include <ioj/settings/controls_settings.h>" "#include <ioj/settings/video_settings.h>")
+    (namespace ioj GameSettingsState)))

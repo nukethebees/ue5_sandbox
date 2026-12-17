@@ -17,9 +17,9 @@
   (code direct_movement :value -1 :sentinel true)
   (code stop_movement :value -2 :sentinel true))
 
+(export AvoidanceChoice NavigationRiskCode NavigationScanCount)
+
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
     (namespace ioj::sim::fighters NavigationRiskTier NavigationRiskCode NavigationScanCount
       AvoidanceChoice)))
-
-(export AvoidanceChoice NavigationRiskCode NavigationScanCount)

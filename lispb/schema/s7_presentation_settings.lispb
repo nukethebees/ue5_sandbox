@@ -14,10 +14,6 @@
   (finite-float min 0f32 :nonnegative true)
   (finite-float max 0f32 :nonnegative true))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
-    (namespace ioj::presentation SparkRangeEndpoints)))
-
 (s7-settings-record SparkRendererSettings
   (:tag "gpu-sparks")
   (member capacity @Int32 :default 100000 :positive true)
@@ -36,10 +32,6 @@
   (finite-float spread_angle_degrees 90f32 :minimum 0 :maximum 180)
   (finite-float streak_time 0.025f32 :nonnegative true))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/spark_settings.h"
-    (namespace ioj::presentation SparkRendererSettings SparkBurstStyle)))
-
 ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
 (packed-index-handle ExplosionStyleIndex)
 (enum ExplosionStyle
@@ -52,10 +44,6 @@
   (value CapitalFinale)
   (value Mine)
   (value Missile))
-
-(export-cpp
-  (header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
-    (namespace ioj ExplosionStyleIndex ExplosionStyle)))
 
 (packed-record SpaceDustVisibility :bits 1 (member enabled bool))
 (s7-settings-record SpaceDustTuning
@@ -75,10 +63,6 @@
   (finite-float maximum_streak_pixels 24f32 :nonnegative true)
   (finite-float volume_edge_fade_fraction 0.15f32 :minimum 0 :maximum 0.49))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/space_dust.h"
-    (namespace ioj SpaceDustVisibility SpaceDustTuning)))
-
 (s7-settings-record TeamColours
   (:tag "team-colours" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
   (member white @srgb_colour :default #cpp{255, 255, 255}cpp#)
@@ -96,10 +80,6 @@
   (finite-float line_thickness 1f32 :positive true)
   (member line_colour @srgb_colour :default #cpp{0, 255, 255}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/presentation_styles.h"
-    (namespace ioj::settings TeamColours AimingCursor CollisionVisualization)))
-
 (s7-settings-record ExplosionEffect
   (:tag "explosion-effect")
   (finite-float radius 2400f32 :positive true)
@@ -111,17 +91,9 @@
   (member colour @ioj_vector_3f :default #cpp{0.18116424f, 0.65140564f, 1.f}cpp# :finite true)
   (finite-float intensity 20f32 :nonnegative true))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/explosion_effect.h"
-    (namespace ioj::settings ExplosionEffect)))
-
 (s7-settings-record FighterPresentation
   (:tag "fighters-presentation")
   (member death_explosion ioj::settings::ExplosionEffect :default #cpp{}cpp#))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/fighter_presentation.h"
-    (namespace ioj::settings FighterPresentation)))
 
 (s7-settings-record CapitalPresentation
   (:tag "capital-ships-presentation")
@@ -133,10 +105,6 @@
   (member main_death_explosion ioj::settings::ExplosionEffect
     :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/capital_presentation.h"
-    (namespace ioj::settings CapitalPresentation)))
-
 (s7-settings-record PlayerPresentation
   (:tag "player-ship-presentation" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
   (member engine_colour @srgb_colour :default #cpp{0, 0, 255}cpp#)
@@ -144,28 +112,16 @@
   (member death_explosion ioj::settings::ExplosionEffect :default #cpp{2500.f, 1.2f}cpp#)
   (finite-float boost_effect_colour_intensity 75f32))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/player_presentation.h"
-    (namespace ioj::settings PlayerPresentation)))
-
 (s7-settings-record LaserPresentation
   (:tag "laser-projectiles-presentation")
   (member impact_sparks ioj::presentation::SparkBurstStyle :default #cpp{}cpp#)
   (finite-float min_cull_distance 0f32)
   (finite-float max_cull_distance 50000f32))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/laser_presentation.h"
-    (namespace ioj::settings LaserPresentation)))
-
 (s7-settings-record TurretPresentation
   (:tag "turrets-presentation")
   (member death_explosion ioj::settings::ExplosionEffect :default #cpp{2000.f, 1.f}cpp#)
   (member debug_status_text_offset @ioj_vector_3f :default #cpp{0.f, 0.f, 500.f}cpp# :finite true))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/turret_presentation.h"
-    (namespace ioj::settings TurretPresentation)))
 
 (s7-settings-record SoftTarget
   (:tag "soft-target" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
@@ -185,9 +141,6 @@
   (member pulse_duration @settings_nonnegative_float :default 0.15f32)
   (member fade_out_duration @settings_nonnegative_float :default 0.15f32))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/soft_target.h" (namespace ioj::settings SoftTarget)))
-
 (s7-settings-record EntityOverlay
   (:tag "entity-overlay" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
   (member background_colour @srgb_colour :default #cpp{39, 39, 39, 217}cpp#)
@@ -200,10 +153,6 @@
   (finite-float inset_pixels 1f32)
   (finite-float maximum_inset_height_ratio 0.4f32)
   (member soft_target ioj::settings::SoftTarget :default #cpp{}cpp#))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/entity_overlay.h"
-    (namespace ioj::settings EntityOverlay)))
 
 (packed-record DebugVisibility :bits 2 (packed-flags fighter_debug_locations turret_debug_entities))
 (s7-settings-record Presentation
@@ -222,12 +171,35 @@
   (member capital_ships ioj::settings::CapitalPresentation :default #cpp{}cpp#)
   (member entity_overlay ioj::settings::EntityOverlay :default #cpp{}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/presentation.h"
-    (namespace ioj::settings DebugVisibility Presentation)))
-
 (packed-record HudChanges :bits 3 (packed-flags entity_counts player_status player_flight))
 
 (export-cpp
+  (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
+    (namespace ioj::presentation SparkRangeEndpoints))
+  (header "ioj/levels/include/ioj/settings/spark_settings.h"
+    (namespace ioj::presentation SparkRendererSettings SparkBurstStyle))
+  (header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
+    (namespace ioj ExplosionStyleIndex ExplosionStyle))
+  (header "ioj/levels/include/ioj/settings/space_dust.h"
+    (namespace ioj SpaceDustVisibility SpaceDustTuning))
+  (header "ioj/levels/include/ioj/settings/presentation_styles.h"
+    (namespace ioj::settings TeamColours AimingCursor CollisionVisualization))
+  (header "ioj/levels/include/ioj/settings/explosion_effect.h"
+    (namespace ioj::settings ExplosionEffect))
+  (header "ioj/levels/include/ioj/settings/fighter_presentation.h"
+    (namespace ioj::settings FighterPresentation))
+  (header "ioj/levels/include/ioj/settings/capital_presentation.h"
+    (namespace ioj::settings CapitalPresentation))
+  (header "ioj/levels/include/ioj/settings/player_presentation.h"
+    (namespace ioj::settings PlayerPresentation))
+  (header "ioj/levels/include/ioj/settings/laser_presentation.h"
+    (namespace ioj::settings LaserPresentation))
+  (header "ioj/levels/include/ioj/settings/turret_presentation.h"
+    (namespace ioj::settings TurretPresentation))
+  (header "ioj/levels/include/ioj/settings/soft_target.h" (namespace ioj::settings SoftTarget))
+  (header "ioj/levels/include/ioj/settings/entity_overlay.h"
+    (namespace ioj::settings EntityOverlay))
+  (header "ioj/levels/include/ioj/settings/presentation.h"
+    (namespace ioj::settings DebugVisibility Presentation))
   (header "ioj/presentation/include/ioj/presentation/hud_changes.h"
     (namespace ioj::presentation HudChanges)))

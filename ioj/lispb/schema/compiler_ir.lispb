@@ -32,8 +32,6 @@
   (value parenthesized)
   (value symbol_reference))
 
-(export-cpp (header "expr_kind.h" (namespace lispb::cpp ExprKind)))
-
 (enum BinaryOperator
   :helpers (to-serialized-string)
   (serialized-values
@@ -54,8 +52,6 @@
     (less_equal "<=")
     (three_way "<=>")))
 
-(export-cpp (header "binary_operator.h" (namespace lispb::cpp BinaryOperator)))
-
 (enum UnaryOperator
   :helpers (to-serialized-string)
   (serialized-values
@@ -65,8 +61,6 @@
     (preincrement "++")
     (bitwise_not "~")
     (negate "-")))
-
-(export-cpp (header "unary_operator.h" (namespace lispb::cpp UnaryOperator)))
 
 (enum NodeKind
   (value invalid)
@@ -100,8 +94,6 @@
   (value for_stmt)
   (value declaration_macro))
 
-(export-cpp (header "node_kind.h" (namespace lispb::cpp NodeKind)))
-
 (define integer-type-bits 8)
 (define signed-flag-bits 1)
 
@@ -117,13 +109,9 @@
   (member width @IntegerWidth)
   (member is_signed bool))
 
-(export-cpp (header "integer_type.h" (namespace lispb::cpp IntegerWidth IntegerType)))
-
 (packed-record FunctionFlags
   :bits 8
   (packed-flags is_constexpr is_inline is_nodiscard define_in_header is_noreturn))
-
-(export-cpp (header "function_flags.h" (namespace lispb::cpp FunctionFlags)))
 
 (packed-record CppFileFlags
   :bits 8
@@ -131,12 +119,17 @@
   (member clang_format_off bool :default 0)
   (member format_generated bool :default 0))
 
-(export-cpp (header "cpp_file_flags.h" (namespace lispb::cpp CppFileFlags)))
-
 (packed-record VariableFlags :bits 8 (packed-flags is_inline is_constexpr))
-
-(export-cpp (header "variable_flags.h" (namespace lispb::cpp VariableFlags)))
 
 (packed-record SymbolBindingFlags :bits 8 (packed-flags ambiguous overloaded))
 
-(export-cpp (header "symbol_binding_flags.h" (namespace lispb::cpp SymbolBindingFlags)))
+(export-cpp
+  (header "expr_kind.h" (namespace lispb::cpp ExprKind))
+  (header "binary_operator.h" (namespace lispb::cpp BinaryOperator))
+  (header "unary_operator.h" (namespace lispb::cpp UnaryOperator))
+  (header "node_kind.h" (namespace lispb::cpp NodeKind))
+  (header "integer_type.h" (namespace lispb::cpp IntegerWidth IntegerType))
+  (header "function_flags.h" (namespace lispb::cpp FunctionFlags))
+  (header "cpp_file_flags.h" (namespace lispb::cpp CppFileFlags))
+  (header "variable_flags.h" (namespace lispb::cpp VariableFlags))
+  (header "symbol_binding_flags.h" (namespace lispb::cpp SymbolBindingFlags)))

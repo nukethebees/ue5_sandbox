@@ -6,10 +6,6 @@
 (enum ButtonState :helpers (traits) (value Released) (value Pressed))
 (enum WindowFocus :helpers (traits) (value Lost) (value Gained))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/input/physical/button_state.h"
-    (namespace ioj ButtonState WindowFocus)))
-
 (defmacro action-bits
   (&rest entries)
   `(splice
@@ -131,12 +127,6 @@
     (benchmark_activate BenchmarkActivate)
     (benchmark_toggle BenchmarkToggle)
     (benchmark_end BenchmarkEnd)))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/input/logical/actions.h"
-    (namespace ioj DigitalAction Axis1DAction Axis2DAction MenuInputMode InputContext
-      ObserverLookMode MenuCommand MenuControl MainMenuItem BindingGroup InputResponse FlightAxis
-      DigitalActions)))
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
@@ -324,9 +314,6 @@
     (GamepadRightStickLeft 796 "Gamepad_RightStick_Left" "Gamepad Right Stick Left")
     (GamepadRightStickDown 797 "Gamepad_RightStick_Down" "Gamepad Right Stick Down")))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/input/physical/physical_key.h" (namespace ioj PhysicalKey)))
-
 (enum FlightMapping
   :enum-array true
   :helpers (traits to-serialized-string)
@@ -359,31 +346,15 @@
     :serialized-name "Flight.FireSecondary.Gamepad"
     :groups (gamepad_mapping)))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/input/logical/flight_mapping.h" (namespace ioj FlightMapping)))
-
 (enum-array FlightBindings
   :index @FlightMapping
   :value @PhysicalKey
   (projections (s7 :tag "flight-bindings")))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
-    :epilogue #cpp{
-    namespace ioj::s7 {
-    template <>
-    struct TypeReader<FlightBindings>;
-    }
-  }cpp#
-    (namespace ioj FlightBindings)))
-
 (packed-record Modifiers
   :bits 16
   (packed-flags left_shift right_shift left_control right_control left_alt right_alt left_command
     right_command caps_lock))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/input/physical/modifiers.h" (namespace ioj::host Modifiers)))
 
 (enum PlayerAction
   :helpers (traits)
@@ -402,10 +373,6 @@
   (value LevelSelect)
   (value Quit))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/input/input_actions.h"
-    (namespace ioj::host PlayerAction BenchmarkAction PauseMenuItem)))
-
 (tagged-union InputCommand
   (tag InputCommandKind :helpers (traits))
   (case Action @PlayerAction)
@@ -413,14 +380,8 @@
   (case Capture @PhysicalKey)
   (case ToggleFullscreen))
 
-(export-cpp (header "ioj/app/include/ioj/input/input_command.h" (namespace ioj InputCommand)))
-
 (packed-record WindowInputEvents
   (packed-flags close_requested viewport_changed display_changed keyboard_changed))
-
-(export-cpp
-  (header "ioj/app/include/ioj/input/physical/window_input_events.h"
-    (namespace ioj WindowInputEvents)))
 
 (enum PhysicalEventKind
   (value Button)
@@ -432,9 +393,6 @@
   (value Disconnect)
   (value FocusGained)
   (value FocusLost))
-
-(export-cpp
-  (header "ioj/app/include/ioj/input/physical/event_kind.h" (namespace ioj PhysicalEventKind)))
 
 (table PhysicalButtonsRows
   (column keys @PhysicalKey)
@@ -454,9 +412,32 @@
 
 (table PhysicalWheelsRows (column positions @input_point) (column steps @Float32))
 
+(export FlightBindings MainMenuItem PauseMenuItem)
+
 (export-cpp
+  (header "ioj/levels/include/ioj/input/physical/button_state.h"
+    (namespace ioj ButtonState WindowFocus))
+  (header "ioj/levels/include/ioj/input/logical/actions.h"
+    (namespace ioj DigitalAction Axis1DAction Axis2DAction MenuInputMode InputContext
+      ObserverLookMode MenuCommand MenuControl MainMenuItem BindingGroup InputResponse FlightAxis
+      DigitalActions))
+  (header "ioj/levels/include/ioj/input/physical/physical_key.h" (namespace ioj PhysicalKey))
+  (header "ioj/levels/include/ioj/input/logical/flight_mapping.h" (namespace ioj FlightMapping))
+  (header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
+    :epilogue #cpp{
+    namespace ioj::s7 {
+    template <>
+    struct TypeReader<FlightBindings>;
+    }
+  }cpp#
+    (namespace ioj FlightBindings))
+  (header "ioj/levels/include/ioj/input/physical/modifiers.h" (namespace ioj::host Modifiers))
+  (header "ioj/levels/include/ioj/input/input_actions.h"
+    (namespace ioj::host PlayerAction BenchmarkAction PauseMenuItem))
+  (header "ioj/app/include/ioj/input/input_command.h" (namespace ioj InputCommand))
+  (header "ioj/app/include/ioj/input/physical/window_input_events.h"
+    (namespace ioj WindowInputEvents))
+  (header "ioj/app/include/ioj/input/physical/event_kind.h" (namespace ioj PhysicalEventKind))
   (header "ioj/app/include/ioj/input/physical/physical_input_tables.h"
     (namespace ioj PhysicalButtonsRows PhysicalPointerButtonsRows PhysicalAxesRows
       PhysicalMotionsRows PhysicalWheelsRows)))
-
-(export FlightBindings MainMenuItem PauseMenuItem)

@@ -10,11 +10,6 @@
   (constructor all)
   (projections (s7 :tag "camera")))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/level_camera_definition.h"
-    :prelude ("#include <vector>")
-    (namespace ioj::levels LevelCameraDefinition)))
-
 (record CampaignDefinition
   :generate-member-names true
   (member id @ioj_campaign_id :default #cpp{}cpp#)
@@ -22,11 +17,6 @@
   (member level_ids @ioj_level_ids :default #cpp{}cpp#)
   (constructor all)
   (projections (s7 :tag "campaign")))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/campaign_definition.h"
-    :prelude ("#include <vector>")
-    (namespace ioj::levels CampaignDefinition)))
 
 (enum Team
   :helpers (to-string traits to-serialized-string formatter)
@@ -38,8 +28,6 @@
   (value Magenta :serialized-name "magenta")
   (value Yellow :serialized-name "yellow"))
 
-(export-cpp (header "ioj/levels/include/ioj/levels/team.h" (namespace ioj Team)))
-
 (enum EntityArchetype
   :enum-array true
   :helpers (to-string traits to-serialized-string formatter)
@@ -48,10 +36,6 @@
     (CapitalShip "capital-ship")
     (StaticTurret "static-turret")
     (Fighter "fighter")))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/entity_archetype.h"
-    (namespace ioj::levels EntityArchetype)))
 
 (enum AstErrorCode
   (value FileOpenFailed)
@@ -66,8 +50,6 @@
   (value InvalidNumber)
   (value UnknownSymbol)
   (value InvalidSymbol))
-
-(export-cpp (header "ioj/s7/data/include/ioj/s7/ast_error_code.h" (namespace ioj::s7 AstErrorCode)))
 
 (enum DiagnosticCode
   (value MissingLevelId)
@@ -119,7 +101,17 @@
   (value UnavailableLevel)
   (value UnlockCycle))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/diagnostic_code.h" (namespace ioj::levels DiagnosticCode)))
-
 (export Team)
+
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/level_camera_definition.h"
+    :prelude ("#include <vector>")
+    (namespace ioj::levels LevelCameraDefinition))
+  (header "ioj/levels/include/ioj/levels/campaign_definition.h"
+    :prelude ("#include <vector>")
+    (namespace ioj::levels CampaignDefinition))
+  (header "ioj/levels/include/ioj/levels/team.h" (namespace ioj Team))
+  (header "ioj/levels/include/ioj/levels/entity_archetype.h"
+    (namespace ioj::levels EntityArchetype))
+  (header "ioj/s7/data/include/ioj/s7/ast_error_code.h" (namespace ioj::s7 AstErrorCode))
+  (header "ioj/levels/include/ioj/levels/diagnostic_code.h" (namespace ioj::levels DiagnosticCode)))

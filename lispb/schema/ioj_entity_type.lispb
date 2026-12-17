@@ -24,7 +24,7 @@
     :serialized-name "missile"
     :groups (damageable moving fixed_orientation)))
 
+(export EntityType)
+
 (export-cpp
   (header "ioj/levels/include/ioj/sim/entities/entity_type.h" (namespace ioj::sim EntityType)))
-
-(export EntityType)

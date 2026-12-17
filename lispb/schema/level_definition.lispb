@@ -7,10 +7,6 @@
 
 (table ChangePointsEvents (column deltas @points_change) (column teams @Team))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
-    (namespace ioj::sim ChangePointsEvents)))
-
 (table LevelSpawnGroups
   (column types @EntityType)
   (column offsets @Int32)
@@ -34,5 +30,7 @@
   (column laser_damages @settings_nonnegative_int))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
+    (namespace ioj::sim ChangePointsEvents))
   (header "ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h"
     (namespace ioj::sim LevelSpawnGroups LevelCapitalSpawnEvents LevelTurretSpawnEvents)))

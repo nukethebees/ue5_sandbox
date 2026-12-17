@@ -12,8 +12,6 @@
   (value facade)
   (value tagged_union :groups (aggregate)))
 
-(export-cpp (header "schema/type_definition_kind.h" (namespace lispb::schema TypeDefinitionKind)))
-
 (enum ValueKind
   :bit-width 3
   (value integer)
@@ -23,8 +21,6 @@
   (value string)
   (value syntax))
 (packed-record ValueId :bits 64 (member index std::uint32_t) (member kind @ValueKind))
-
-(export-cpp (header "value_id.h" (namespace lispb ValueKind ValueId)))
 
 (enum TokenKind
   (value symbol)
@@ -40,11 +36,7 @@
   (value prefix)
   (value end))
 
-(export-cpp (header "token_kind.h" (namespace lispb TokenKind)))
-
 (packed-record WordSpelling :bits 8 (packed-flags macro_name generated_name))
-
-(export-cpp (header "word_spelling.h" (namespace lispb WordSpelling)))
 
 (defmacro keyword-values
   (&rest entries)
@@ -262,8 +254,6 @@
     (true_ "true" ())
     (false_ "false" ())))
 
-(export-cpp (header "language_keyword.h" (namespace lispb LanguageKeyword)))
-
 (table ProjectModules
   (column names @string_id)
   (column imports @handle_range)
@@ -273,4 +263,10 @@
   (column paths @string_id)
   (column roots @handle_range))
 
-(export-cpp (header "project_tables.h" (namespace lispb ProjectModules DocumentationOutputs)))
+(export-cpp
+  (header "schema/type_definition_kind.h" (namespace lispb::schema TypeDefinitionKind))
+  (header "value_id.h" (namespace lispb ValueKind ValueId))
+  (header "token_kind.h" (namespace lispb TokenKind))
+  (header "word_spelling.h" (namespace lispb WordSpelling))
+  (header "language_keyword.h" (namespace lispb LanguageKeyword))
+  (header "project_tables.h" (namespace lispb ProjectModules DocumentationOutputs)))

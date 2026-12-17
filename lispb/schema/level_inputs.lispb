@@ -78,38 +78,9 @@
   (member timer @timer_index :default #cpp{}cpp#)
   (member seconds @nonnegative_double :default #cpp{}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/logic_payloads.h"
-    :prelude ("#include <vector>")
-    (namespace ioj::levels EntityDestroyedExpr EntityReachedPositionExpr EntityKillsReachedExpr
-      TimerElapsedExpr LatchedTrueExpr LatchedFalseExpr ChangePointsEffect WinEffect StopEffect
-      SpawnEffect StartTimerEffect)))
-
 (record UnlockInput
   (member level_id @input_level_id :default #cpp{}cpp#)
   (projections (s7 :tag "level-completed" :positional true)))
-
-(export-cpp
-  (header "ioj/level_authoring/include/ioj/levels/authoring/positional_inputs.h"
-    (namespace ioj::levels::authoring UnlockInput)))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/entity_spawn_definition.h"
-    :prelude #cpp{
-#include <cstdint>
-#include <optional>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace ioj::levels EntitySpawnDefinition)))
 
 (record EntitySpawnDefinition
   :comparison equality
@@ -145,27 +116,6 @@
   (constructor position shape count)
   (projections (s7 :tag "minefield")))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/levels/mine_placements.h"
-    (namespace ioj::levels MinefieldShape MinePlacement Minefield)))
-
-(export-cpp
-  (header "ioj/level_authoring/include/ioj/levels/authoring/level_inputs.h"
-    :prelude #cpp{
-#include <ioj/world_aabb.h>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace ioj::levels::authoring LevelInput CatalogInput)))
-
 (record LevelInput
   (member id @input_level_id :default #cpp{}cpp#)
   (member title @ioj_string :default #cpp{}cpp#)
@@ -191,3 +141,45 @@
   (member campaigns @catalog_paths :default 'default)
   (constructor)
   (projections (s7 :tag "catalog")))
+
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/logic_payloads.h"
+    :prelude ("#include <vector>")
+    (namespace ioj::levels EntityDestroyedExpr EntityReachedPositionExpr EntityKillsReachedExpr
+      TimerElapsedExpr LatchedTrueExpr LatchedFalseExpr ChangePointsEffect WinEffect StopEffect
+      SpawnEffect StartTimerEffect))
+  (header "ioj/level_authoring/include/ioj/levels/authoring/positional_inputs.h"
+    (namespace ioj::levels::authoring UnlockInput))
+  (header "ioj/levels/include/ioj/levels/entity_spawn_definition.h"
+    :prelude #cpp{
+#include <cstdint>
+#include <optional>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj::levels EntitySpawnDefinition))
+  (header "ioj/levels/include/ioj/levels/mine_placements.h"
+    (namespace ioj::levels MinefieldShape MinePlacement Minefield))
+  (header "ioj/level_authoring/include/ioj/levels/authoring/level_inputs.h"
+    :prelude #cpp{
+#include <ioj/world_aabb.h>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+}cpp#
+    :epilogue #cpp{
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
+}cpp#
+    (namespace ioj::levels::authoring LevelInput CatalogInput)))

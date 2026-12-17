@@ -5,24 +5,13 @@
   (value Brake)
   (value EmergencyBrake))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
-    (namespace ioj::sim::player BoostBrakeState)))
-
 (enum ShipLaserMode
   :helpers (traits to-serialized-string)
   (value Single :display-name "Single" :serialized-name "single")
   (value Double :display-name "Double" :serialized-name "double")
   (value Hyper :display-name "Hyper" :serialized-name "hyper"))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h" (namespace ioj::sim ShipLaserMode)))
-
 (enum LaserFiringState (value idle) (value burst))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
-    (namespace ioj::sim LaserFiringState)))
 
 (enum ShipTriggerMode
   :helpers (traits to-string to-serialized-string)
@@ -31,9 +20,6 @@
   (value Burst3 :display-name "Burst 3" :serialized-name "burst3")
   (value FullAuto :display-name "Full Auto" :serialized-name "full-auto"))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ShipTriggerMode)))
-
 (enum RunEndReason
   :helpers (traits to-serialized-string)
   (value LevelCompleted :serialized-name "level_completed")
@@ -41,10 +27,14 @@
   (value OrchestratorReset :serialized-name "orchestrator_reset")
   (value WorldEnd :serialized-name "world_end"))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/levels/run_end_reason.h" (namespace ioj::sim RunEndReason)))
-
 (enum BlastKind :helpers (traits) :enum-array true (value Mine) (value Missile))
 
 (export-cpp
+  (header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
+    (namespace ioj::sim::player BoostBrakeState))
+  (header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h" (namespace ioj::sim ShipLaserMode))
+  (header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
+    (namespace ioj::sim LaserFiringState))
+  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ShipTriggerMode))
+  (header "ioj/levels/include/ioj/sim/levels/run_end_reason.h" (namespace ioj::sim RunEndReason))
   (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace ioj::sim BlastKind)))

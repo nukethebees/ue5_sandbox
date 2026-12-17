@@ -2,11 +2,11 @@
 
 (record Quat32 (member bits std::uint32_t :default 0))
 
-(export-cpp (header "ioj/ismc/include/ioj/ismc/quat32.h" (namespace ioj::ismc Quat32)))
-
 ; 16-byte GPU ABI: float XYZ followed by quat32.
 (record PackedTransform
   (member position @ioj_vector_3f :default #cpp{}cpp#)
   (member rotation ioj::ismc::Quat32 :default #cpp{}cpp#))
 
-(export-cpp (header "ioj/ismc/include/ioj/ismc/render.h" (namespace ioj::ismc PackedTransform)))
+(export-cpp
+  (header "ioj/ismc/include/ioj/ismc/quat32.h" (namespace ioj::ismc Quat32))
+  (header "ioj/ismc/include/ioj/ismc/render.h" (namespace ioj::ismc PackedTransform)))

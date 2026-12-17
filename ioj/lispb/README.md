@@ -80,7 +80,7 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
   (header "include/game/grid.h" (namespace game GridCellCount)))
 ```
 
-A header takes an optional `:source`, `:prelude` and `:epilogue`. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
+Group maps and headers in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header takes an optional `:source`, `:prelude` and `:epilogue`. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
 
 ```lisp
 (import ioj-vectors Vectors3f)

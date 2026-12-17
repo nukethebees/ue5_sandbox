@@ -1,9 +1,9 @@
 (integer-scalar SimTick :bit-width 64)
 
-(export-cpp (header "ioj/levels/include/ioj/sim/sim_tick.h" (namespace ioj::sim SimTick)))
-
 (integer-scalar TickCount :bit-width 64 :operators (dec-pre))
 
-(export-cpp (header "ioj/levels/include/ioj/sim/tick_count.h" (namespace ioj::sim TickCount)))
-
 (export SimTick TickCount)
+
+(export-cpp
+  (header "ioj/levels/include/ioj/sim/sim_tick.h" (namespace ioj::sim SimTick))
+  (header "ioj/levels/include/ioj/sim/tick_count.h" (namespace ioj::sim TickCount)))

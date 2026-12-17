@@ -5,9 +5,6 @@
 
 (table LineTraces (column starts @Vectors3f) (column ends @Vectors3f))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/collision/line_traces.h" (namespace ioj::sim LineTraces)))
-
 (table TraceHits
   (column locations @Vectors3f)
   (column entities @EntityId)
@@ -15,4 +12,5 @@
   (column hits @TraceHit))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/collision/line_traces.h" (namespace ioj::sim LineTraces))
   (header "ioj/simulation/include/ioj/sim/collision/trace_hits.h" (namespace ioj::sim TraceHits)))

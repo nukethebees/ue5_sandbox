@@ -2,13 +2,11 @@
 
 (packed-index-handle InstructionHandle)
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/tasks/instruction_handle.h"
-    (namespace ioj::sim::tasks InstructionHandle)))
-
 (packed-index-handle TaskId)
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/tasks/task_id.h" (namespace ioj::sim::tasks TaskId)))
-
 (export InstructionHandle)
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/tasks/instruction_handle.h"
+    (namespace ioj::sim::tasks InstructionHandle))
+  (header "ioj/simulation/include/ioj/sim/tasks/task_id.h" (namespace ioj::sim::tasks TaskId)))

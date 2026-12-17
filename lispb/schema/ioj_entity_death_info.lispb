@@ -9,9 +9,6 @@
   (column killers @EntityId)
   (column locations @ioj_vector_3f))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/entities/entity_death_info.h"
-    (namespace ioj::sim EntityDeathInfo)))
 (table EntityFrameChanges
   (column kinds @ioj_frame_change_kind)
   (column locations @ioj_vector_3f)
@@ -20,5 +17,7 @@
   (column ids @EntityId))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/entities/entity_death_info.h"
+    (namespace ioj::sim EntityDeathInfo))
   (header "ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h"
     (namespace ioj::sim EntityFrameChanges)))

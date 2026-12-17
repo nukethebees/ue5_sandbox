@@ -25,16 +25,10 @@
   (member mines @settings_positive_int :default default-entity-limit)
   (member missiles @settings_positive_int :default default-entity-limit))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings EntityLimits)))
-
 (s7-settings-record TickSettings
   (:tag "tick")
   (member tick_rate @settings_frequency :default 60.0)
   (member time_scale @settings_positive_double :default 1.0))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/tick_settings.h" (namespace ioj::settings TickSettings)))
 
 (s7-settings-record PlayerSimConfig
   (:tag "player-ship")
@@ -64,18 +58,10 @@
   (member laser_trigger_mode ioj::sim::ShipTriggerMode
     :default #cpp{ShipTriggerMode::FullAuto}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/player/player_sim_config.h"
-    (namespace ioj::sim PlayerSimConfig)))
-
 (s7-settings-record CapitalShipSimConfig
   (:tag "capital-ships")
   (finite-float spawn_delay 5f32)
   (member max_health @settings_positive_health :default #cpp{Health{5000}}cpp#))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
-    (namespace ioj::sim CapitalShipSimConfig)))
 
 (s7-settings-record TurretSimConfig
   (:tag "turrets")
@@ -85,17 +71,10 @@
   (member laser ioj::sim::LaserWeaponSimConfig :default #cpp{}cpp#)
   (member max_health @settings_positive_health :default #cpp{Health{20}}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/turrets/turret_sim_config.h"
-    (namespace ioj::sim TurretSimConfig)))
-
 (s7-settings-record HudSettings
   (:tag "hud")
   (member player_status_update_period @hud_update_period :default 0.25f32)
   (member entity_count_update_period @hud_update_period :default 0.25f32))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/sim/levels/hud_settings.h" (namespace ioj::sim HudSettings)))
 
 (s7-settings-record MeshBounds
   (:tag "mesh-bounds")
@@ -111,10 +90,6 @@
   (member rotation @geometry_quaternion :default #cpp{0., 0., 0., 1.}cpp#)
   (member scale @ioj_vector_3f :default #cpp{1., 1., 1.}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/geometry_shapes.h"
-    (namespace ioj::settings MeshBounds FighterLaunchPoint AttachmentTransform)))
-
 (s7-settings-record CapitalShipDefinition
   (:tag "capital-ship-definition")
   (member launch_point_pattern @ioj_string :default #cpp{}cpp#))
@@ -125,10 +100,6 @@
   (:tag "entity-definitions")
   (member capital_ship CapitalShipDefinition :default #cpp{}cpp#)
   (member turret TurretDefinition :default #cpp{}cpp#))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/entity_definitions.h"
-    (namespace ioj::settings CapitalShipDefinition TurretDefinition EntityDefinitions)))
 
 (s7-settings-record EntityGeometry
   (:tag "entity-geometry")
@@ -145,11 +116,6 @@
   (member player_middle_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#)
   (member player_right_socket ioj::settings::AttachmentTransform :default #cpp{}cpp#))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/entity_geometry.h"
-    :prelude ("#include <vector>")
-    (namespace ioj::settings EntityGeometry)))
-
 (s7-settings-record Explosion
   (:tag "explosion")
   (member damage std::int32_t :default 250)
@@ -164,10 +130,6 @@
   (member projectile_speed @settings_positive_float :default 50000f32)
   (member lifetime @settings_positive_float :default 120f32)
   (member fire_cooldown @settings_nonnegative_float :default 1f32))
-
-(export-cpp
-  (header "ioj/levels/include/ioj/settings/ordnance.h"
-    (namespace ioj::settings Explosion Mines Missiles)))
 
 (s7-settings-record SettingsValues
   (:tag "settings")
@@ -188,5 +150,23 @@
   (member starfield ioj::starfield::Settings :default #cpp{}cpp#))
 
 (export-cpp
+  (header "ioj/levels/include/ioj/settings/entity_limits.h" (namespace ioj::settings EntityLimits))
+  (header "ioj/levels/include/ioj/settings/tick_settings.h" (namespace ioj::settings TickSettings))
+  (header "ioj/levels/include/ioj/sim/player/player_sim_config.h"
+    (namespace ioj::sim PlayerSimConfig))
+  (header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"
+    (namespace ioj::sim CapitalShipSimConfig))
+  (header "ioj/levels/include/ioj/sim/turrets/turret_sim_config.h"
+    (namespace ioj::sim TurretSimConfig))
+  (header "ioj/levels/include/ioj/sim/levels/hud_settings.h" (namespace ioj::sim HudSettings))
+  (header "ioj/levels/include/ioj/settings/geometry_shapes.h"
+    (namespace ioj::settings MeshBounds FighterLaunchPoint AttachmentTransform))
+  (header "ioj/levels/include/ioj/settings/entity_definitions.h"
+    (namespace ioj::settings CapitalShipDefinition TurretDefinition EntityDefinitions))
+  (header "ioj/levels/include/ioj/settings/entity_geometry.h"
+    :prelude ("#include <vector>")
+    (namespace ioj::settings EntityGeometry))
+  (header "ioj/levels/include/ioj/settings/ordnance.h"
+    (namespace ioj::settings Explosion Mines Missiles))
   (header "ioj/levels/include/ioj/settings/settings_values.h"
     (namespace ioj::settings SettingsValues)))

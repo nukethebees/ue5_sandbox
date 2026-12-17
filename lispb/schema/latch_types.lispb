@@ -2,18 +2,14 @@
 
 (enum LatchState :bit-width 2 (value Unset) (value False) (value True))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
-    (namespace ioj::sim LatchState)))
-
 (packed-index-handle LatchHandle)
-
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"
-    (namespace ioj::sim LatchHandle)))
 
 (packed-record LatchMemory :bits 8 (member pending @LatchState) (member cached @LatchState))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
+    (namespace ioj::sim LatchState))
+  (header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"
+    (namespace ioj::sim LatchHandle))
   (header "ioj/simulation/include/ioj/sim/expressions/latch_memory.h"
     (namespace ioj::sim LatchMemory)))

@@ -4,8 +4,6 @@
   :helpers (traits to-serialized-string)
   (serialized-values (Victory "victory") (Defeat "defeat") (Stopped "stopped")))
 
-(export-cpp (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj LevelOutcome)))
-
 (define expr-kind-bits 4)
 
 (enum ExprKind
@@ -23,6 +21,8 @@
   (value LatchedFalse :serialized-name "latched-false" :groups (leaf))
   (value EntityKillsReached :serialized-name "entity-kills-reached" :groups (leaf)))
 
-(export-cpp (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj ExprKind)))
-
 (export ExprKind expr-kind-bits)
+
+(export-cpp
+  (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj LevelOutcome))
+  (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj ExprKind)))

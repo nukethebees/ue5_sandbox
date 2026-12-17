@@ -2,12 +2,10 @@
 
 (packed-index-handle TimerHandle)
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
-    (namespace ioj::sim TimerHandle)))
-
 (enum TimerState :bit-width 2 (value NotStarted) (value Started) (value Finished))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
+    (namespace ioj::sim TimerHandle))
   (header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
     (namespace ioj::sim::detail TimerState)))

@@ -1,8 +1,8 @@
 (enum LifeState (value Alive) (value Unknown) (value Combat))
 (enum DeathReason :bit-width 2 (value Unknown :value 1) (value Combat))
 
+(export DeathReason LifeState)
+
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_life_state.h"
     (namespace ioj::sim LifeState DeathReason)))
-
-(export DeathReason LifeState)

@@ -1,5 +1,24 @@
 (integer-scalar LeafDataIndex :bit-width 24)
 
+(export LeafDataIndex ioj_frame_change_kind ioj_health ioj_vector_3f ioj_static_geometry_index
+  ioj_quaternion_4f ioj_rotator_3d ioj_rotator_3f int_point fighters_sim player_sim lasers_sim
+  capital_ships_sim turrets_sim player_spawn_data ioj_flight_response ioj_transform3f
+  ioj_campaign_id ioj_entity_ids ioj_level_ids ioj_string spark_scalar_range srgb_colour
+  nonempty_string ioj_cell_coord turrets_thinking_inputs turrets_resolution_inputs
+  fighters_thinking_inputs fighters_action_inputs fighters_resolution_inputs
+  fighters_resolution_commit_inputs capital_ships_resolution_inputs lasers_action_inputs
+  player_action_inputs player_resolution_inputs input_entity_id input_level_id input_optional_health
+  input_optional_nonnegative_int input_optional_delay nonnegative_double input_optional_float
+  static_collision_boxes input_mines input_minefields input_entities input_camera input_unlocks
+  input_settings settings_vector2f catalog_paths settings_frequency settings_positive_double
+  settings_positive_float settings_positive_int settings_unit_open_float settings_nonnegative_float
+  hud_update_period settings_nonnegative_int settings_positive_health settings_dot_product
+  settings_neighbour_threshold capital_ships_resolution_commit_inputs
+  turrets_resolution_commit_inputs lasers_resolution_commit_inputs sim_clock
+  lasers_preparation_inputs spawn_context capital_spawn_view turret_spawn_view spawned_entity_span
+  input_logic geometry_quaternion geometry_launch_points finite_position profile_score_records
+  profile_timestamp kill_count points_change timer_index latch_index spawn_group_index input_point)
+
 (export-cpp
   (map LeafDataIndex "ioj::sim::LeafDataIndex" :header "ioj/sim/expressions/leaf_data_index.h")
   (map ioj_frame_change_kind "EntityFrameChangeKind"
@@ -128,22 +147,3 @@
   (map latch_index "ioj::levels::LatchIndex" :header "ioj/levels/logic_indices.h")
   (map spawn_group_index "ioj::levels::SpawnGroupIndex" :header "ioj/levels/logic_indices.h")
   (map input_point "ioj::Vector2f" :header "ioj/vector.h"))
-
-(export LeafDataIndex ioj_frame_change_kind ioj_health ioj_vector_3f ioj_static_geometry_index
-  ioj_quaternion_4f ioj_rotator_3d ioj_rotator_3f int_point fighters_sim player_sim lasers_sim
-  capital_ships_sim turrets_sim player_spawn_data ioj_flight_response ioj_transform3f
-  ioj_campaign_id ioj_entity_ids ioj_level_ids ioj_string spark_scalar_range srgb_colour
-  nonempty_string ioj_cell_coord turrets_thinking_inputs turrets_resolution_inputs
-  fighters_thinking_inputs fighters_action_inputs fighters_resolution_inputs
-  fighters_resolution_commit_inputs capital_ships_resolution_inputs lasers_action_inputs
-  player_action_inputs player_resolution_inputs input_entity_id input_level_id input_optional_health
-  input_optional_nonnegative_int input_optional_delay nonnegative_double input_optional_float
-  static_collision_boxes input_mines input_minefields input_entities input_camera input_unlocks
-  input_settings settings_vector2f catalog_paths settings_frequency settings_positive_double
-  settings_positive_float settings_positive_int settings_unit_open_float settings_nonnegative_float
-  hud_update_period settings_nonnegative_int settings_positive_health settings_dot_product
-  settings_neighbour_threshold capital_ships_resolution_commit_inputs
-  turrets_resolution_commit_inputs lasers_resolution_commit_inputs sim_clock
-  lasers_preparation_inputs spawn_context capital_spawn_view turret_spawn_view spawned_entity_span
-  input_logic geometry_quaternion geometry_launch_points finite_position profile_score_records
-  profile_timestamp kill_count points_change timer_index latch_index spawn_group_index input_point)

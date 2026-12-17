@@ -30,11 +30,6 @@
     (parameter inputs (type-ref @turrets_resolution_commit_inputs :suffix " const")))
   (method finish_action void))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/turrets/phase_interface.h"
-    (namespace ioj::sim::turrets InitialisationInterface PreparationInterface ThinkingInterface
-      ResolutionInterface ResolutionCommitInterface)))
-
 (facade SpawnInterface @turrets_sim simulation_
   :bind-access private
   :method-access private
@@ -47,5 +42,8 @@
     (parameter changes "EntityFrameChanges&")))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/turrets/phase_interface.h"
+    (namespace ioj::sim::turrets InitialisationInterface PreparationInterface ThinkingInterface
+      ResolutionInterface ResolutionCommitInterface))
   (header "ioj/simulation/include/ioj/sim/turrets/spawn_interface.h"
     (namespace ioj::sim::turrets SpawnInterface)))

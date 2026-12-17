@@ -20,18 +20,11 @@
   (member kills @kill_count :default #cpp{}cpp#)
   (member time_seconds @settings_nonnegative_float :default #cpp{}cpp#))
 
-(export-cpp
-  (header "ioj/profiles/include/ioj/profiles/score_record.h" (namespace ioj::profiles ScoreRecord)))
-
 (profile-record ProfileMetadata
   (:tag "profile-metadata")
   (member profile_id @nonempty_string)
   (member display_name @nonempty_string)
   (member created_at @profile_timestamp :default #cpp{}cpp#))
-
-(export-cpp
-  (header "ioj/profiles/include/ioj/profiles/profile_metadata.h"
-    (namespace ioj::profiles ProfileMetadata)))
 
 (profile-record ProfileSnapshot
   (:tag "profile" :reader-includes ("ioj/profiles/score_record_reader.h"))
@@ -39,17 +32,18 @@
   (member metadata ioj::profiles::ProfileMetadata)
   (member score_records @profile_score_records :default #cpp{}cpp#))
 
-(export-cpp
-  (header "ioj/profiles/include/ioj/profiles/profile_snapshot.h"
-    :prelude ("#include <ioj/profiles/save_version.h>" "#include <vector>")
-    (namespace ioj::profiles ProfileSnapshot)))
-
 (profile-record ProfileSelection
   (:tag "selection")
   (member version std::uint32_t :default #cpp{ioj::profiles::save_version}cpp#)
   (member active_profile_id @nonempty_string))
 
 (export-cpp
+  (header "ioj/profiles/include/ioj/profiles/score_record.h" (namespace ioj::profiles ScoreRecord))
+  (header "ioj/profiles/include/ioj/profiles/profile_metadata.h"
+    (namespace ioj::profiles ProfileMetadata))
+  (header "ioj/profiles/include/ioj/profiles/profile_snapshot.h"
+    :prelude ("#include <ioj/profiles/save_version.h>" "#include <vector>")
+    (namespace ioj::profiles ProfileSnapshot))
   (header "ioj/profiles/include/ioj/profiles/profile_selection.h"
     :prelude ("#include <ioj/profiles/save_version.h>")
     (namespace ioj::profiles ProfileSelection)))

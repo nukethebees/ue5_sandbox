@@ -9,10 +9,6 @@
   (column ys @Int32 :equivalent-member y :equivalent-accessor true)
   (column zs @Int32 :equivalent-member z :equivalent-accessor true))
 
-(export-cpp
-  (header "ioj/simulation/include/ioj/sim/collision/cell_coords.h"
-    (namespace ioj::sim::collision CellCoords)))
-
 (table EntityCellData
   (column min_points @Vectors3f)
   (column max_points @Vectors3f)
@@ -21,5 +17,7 @@
   (column entity_ids @EntityId))
 
 (export-cpp
+  (header "ioj/simulation/include/ioj/sim/collision/cell_coords.h"
+    (namespace ioj::sim::collision CellCoords))
   (header "ioj/simulation/include/ioj/sim/collision/entity_cell_data.h"
     (namespace ioj::sim::collision EntityCellData)))

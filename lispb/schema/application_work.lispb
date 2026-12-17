@@ -8,10 +8,6 @@
   (case Page @MainMenuItem)
   (case PauseItem @PauseMenuItem))
 
-(export-cpp
-  (header "ioj/levels/include/ioj/menu/menu_destination.h"
-    (namespace ioj SettingsPromptResult MenuDestination)))
-
 (define invalid-level-index 0xffff)
 (define level-index-bits 16)
 (define generation-bits 16)
@@ -65,6 +61,8 @@
   (case Navigate @MenuDestination))
 
 (export-cpp
+  (header "ioj/levels/include/ioj/menu/menu_destination.h"
+    (namespace ioj SettingsPromptResult MenuDestination))
   (header "ioj/app/application_work.h"
     (namespace ioj ApplicationError LevelIndex LevelHandle LaunchRequestIndex ErrorHandle
       ApplicationWork)))
