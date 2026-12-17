@@ -34,7 +34,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     import_requires_a_direct_manifest_dependency,
     cannot_export_an_unbound_name,
     duplicate_registry_type,
-    expected_a_top_level_declaration,
     enum_string_table_exceeds_uint32_t_offsets,
     clang_format_failed_for_generated_output,
     cpp_initializer_is_below_int64_min,
@@ -142,7 +141,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     invalid_value_exceeds_the_owning_storage,
     packed_enum_members_require_an_unsigned_encoding,
     logical_only_packed_enums_require_numeric_codes,
-    recursive_fixed_width_encoding,
     tagged_union_discriminator_has_no_fixed_width_encoding,
     tagged_union_discriminator_and_payload_exceed_the_encoding,
     declared_width_cannot_truncate_child_encodings,
@@ -177,7 +175,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     must_be_relative,
     record_positional_constructor_must_require_every_field,
     expected_pointer_or_reference_got,
-    unknown_normal_module_declaration,
     unknown_module_declaration,
     table_column_path_requires_a_nested_column,
     unterminated_raw_string,
@@ -228,7 +225,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     enum_array_count_sentinel,
     index_must_be_an_enum_with_enum_array_true,
     cannot_contain_another_enum_array,
-    must_select_at_least_one_field,
     generated_member_names_conflicts_with_record_name,
     generated_member_names_conflicts_with_member_name,
     enum_accessor_requires_a_declared_enum,
@@ -236,7 +232,6 @@ enum class DiagnosticKind : DiagnosticKindUnderlying {
     count_must_be_greater_than_zero,
     collides_with_a_member_or_owning_type,
     requires_an_ordinary_header_method_or_bodyless_declaration,
-    duplicate_tagged_union_case,
     tagged_union_needs_unique_nonnegative_numeric_tag_codes,
     tagged_union_requires_an_unsigned_tag,
     minimum_exceeds_maximum,
@@ -486,12 +481,11 @@ inline constexpr std::array<DiagnosticKind, 1ULL>
     return value == DiagnosticKind::incompatible_integer_operand;
 }
 
-inline constexpr std::array<DiagnosticKind, 107ULL> diagnostic_kind_diagnostic_no_arguments_values{
+inline constexpr std::array<DiagnosticKind, 106ULL> diagnostic_kind_diagnostic_no_arguments_values{
     DiagnosticKind::expected_import_module_name,
     DiagnosticKind::import_requires_a_direct_manifest_dependency,
     DiagnosticKind::cannot_export_an_unbound_name,
     DiagnosticKind::duplicate_registry_type,
-    DiagnosticKind::expected_a_top_level_declaration,
     DiagnosticKind::enum_string_table_exceeds_uint32_t_offsets,
     DiagnosticKind::clang_format_failed_for_generated_output,
     DiagnosticKind::cpp_initializer_is_below_int64_min,
@@ -602,13 +596,12 @@ inline constexpr std::array<DiagnosticKind, 107ULL> diagnostic_kind_diagnostic_n
            value <= DiagnosticKind::expected_a_manifest_action_and_module_name;
 }
 
-inline constexpr std::array<DiagnosticKind, 153ULL> diagnostic_kind_diagnostic_string_values{
+inline constexpr std::array<DiagnosticKind, 149ULL> diagnostic_kind_diagnostic_string_values{
     DiagnosticKind::packed_projection_has_no_fixed_width_encoding,
     DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64,
     DiagnosticKind::invalid_value_exceeds_the_owning_storage,
     DiagnosticKind::packed_enum_members_require_an_unsigned_encoding,
     DiagnosticKind::logical_only_packed_enums_require_numeric_codes,
-    DiagnosticKind::recursive_fixed_width_encoding,
     DiagnosticKind::tagged_union_discriminator_has_no_fixed_width_encoding,
     DiagnosticKind::tagged_union_discriminator_and_payload_exceed_the_encoding,
     DiagnosticKind::declared_width_cannot_truncate_child_encodings,
@@ -643,7 +636,6 @@ inline constexpr std::array<DiagnosticKind, 153ULL> diagnostic_kind_diagnostic_s
     DiagnosticKind::must_be_relative,
     DiagnosticKind::record_positional_constructor_must_require_every_field,
     DiagnosticKind::expected_pointer_or_reference_got,
-    DiagnosticKind::unknown_normal_module_declaration,
     DiagnosticKind::unknown_module_declaration,
     DiagnosticKind::table_column_path_requires_a_nested_column,
     DiagnosticKind::unterminated_raw_string,
@@ -694,7 +686,6 @@ inline constexpr std::array<DiagnosticKind, 153ULL> diagnostic_kind_diagnostic_s
     DiagnosticKind::enum_array_count_sentinel,
     DiagnosticKind::index_must_be_an_enum_with_enum_array_true,
     DiagnosticKind::cannot_contain_another_enum_array,
-    DiagnosticKind::must_select_at_least_one_field,
     DiagnosticKind::generated_member_names_conflicts_with_record_name,
     DiagnosticKind::generated_member_names_conflicts_with_member_name,
     DiagnosticKind::enum_accessor_requires_a_declared_enum,
@@ -702,7 +693,6 @@ inline constexpr std::array<DiagnosticKind, 153ULL> diagnostic_kind_diagnostic_s
     DiagnosticKind::count_must_be_greater_than_zero,
     DiagnosticKind::collides_with_a_member_or_owning_type,
     DiagnosticKind::requires_an_ordinary_header_method_or_bodyless_declaration,
-    DiagnosticKind::duplicate_tagged_union_case,
     DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes,
     DiagnosticKind::tagged_union_requires_an_unsigned_tag,
     DiagnosticKind::minimum_exceeds_maximum,
@@ -967,16 +957,15 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
         "requires a #cpp raw literal; got #{}\000'{}' requires {} positional value{}\000integer "
         "overflow applying {} to magnitudes {} and {}\000{} / 0: division by zero\000incompatible "
         "operand {} for {}\000expected (import module name ...)\000import requires a direct "
-        "manifest dependency\000cannot export an unbound name\000duplicate registry "
-        "type\000expected a top-level declaration\000Enum string table exceeds uint32_t "
-        "offsets\000clang-format failed for generated output\000C++ initializer is below "
-        "INT64_MIN\000Invalid generated output inventory\000Expected one entry per generated "
-        "output path\000Invalid path in generated output inventory\000project must contain exactly "
-        "one 'lispb-project' form\000unsupported Lispb language version; expected 2\000Expected a "
-        "documentation path and a list of root record tags\000expected a Scheme default "
-        "expression\000expected a scalar initializer or #s7 expression\000expected a scalar "
-        "initializer or #cpp expression\000view-function must be const; use mutable-view-function "
-        "for a mutable receiver\000append-columns requires an owning SOA "
+        "manifest dependency\000cannot export an unbound name\000duplicate registry type\000Enum "
+        "string table exceeds uint32_t offsets\000clang-format failed for generated output\000C++ "
+        "initializer is below INT64_MIN\000Invalid generated output inventory\000Expected one "
+        "entry per generated output path\000Invalid path in generated output inventory\000project "
+        "must contain exactly one 'lispb-project' form\000unsupported Lispb language version; "
+        "expected 2\000Expected a documentation path and a list of root record tags\000expected a "
+        "Scheme default expression\000expected a scalar initializer or #s7 expression\000expected "
+        "a scalar initializer or #cpp expression\000view-function must be const; use "
+        "mutable-view-function for a mutable receiver\000append-columns requires an owning SOA "
         "function\000mask-dimensions must be a list\000mask dimension must contain an index name "
         "and extent expression\000Table column may have only one relationship\000only one "
         "projections form is permitted\000S7 projection is not supported on this "
@@ -1026,62 +1015,61 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
         "<file>\000Expected a manifest, action and module name\000Packed projection has no "
         "fixed-width encoding: {}\000Packed C++ owners require an encoding between 1 and 64 bits: "
         "{}\000Invalid value exceeds the owning storage: {}\000Packed enum members require an "
-        "unsigned encoding: {}\000Logical-only packed enums require numeric codes: {}\000Recursive "
-        "fixed-width encoding: {}\000Tagged union discriminator has no fixed-width encoding: "
-        "{}\000Tagged union discriminator and payload exceed the encoding: {}\000Declared width "
-        "cannot truncate child encodings: {}\000Packed defaults require a scalar occurrence: "
-        "{}\000Packed default does not fit its encoding: {}\000Packed defaults produce the invalid "
-        "representation: {}\000Packed default does not fit its scalar encoding: {}\000Packed "
-        "default is outside its scalar domain: {}\000Packed default is not a live enum code: "
-        "{}\000Unknown documentation root: {}\000unknown top-level LispB declaration '{}'\000C++ "
-        "complete-definition dependency cycle: {}\000Invalid S7 field name '{}'\000Duplicate S7 "
-        "field name: {}\000No .clang-format found for generated file: {}\000Invalid S7 constructor "
-        "tag '{}'\000Duplicate S7 record tag '{}'\000Duplicate S7 record function "
-        "'{}'\000Duplicate generated output path: {}\000Generated output path is outside the "
-        "output root: {}\000Generated output path escapes the output root: {}\000Generated output "
-        "file must not be a symbolic link: {}\000Duplicate or reserved generated output path: "
-        "{}\000Refusing to remove non-generated orphan: {}\000enum-accessor cannot independently "
-        "set packed discriminator: {}\000enum-accessor needs an addressable packed member: "
-        "{}\000group field '{}' has no independent packed accessor\000duplicate module "
-        "'{}'\000duplicate module file '{}'\000{} must be a list\000{} must be (project-path "
-        "...)\000{} must be relative\000Record '{}' positional constructor must require every "
-        "field\000expected 'pointer' or 'reference'; got '{}'\000unknown normal module declaration "
-        "'{}'\000unknown module declaration '{}'\000Table column path requires a nested column: "
-        "{}\000{}: unterminated raw string\000missing or unsupported input: {}\000Duplicate module "
-        "name: {}\000Duplicate declaration name: {}\000External scalar registration '@{}' matches "
-        "a LispB declaration\000Unknown logical type reference: {}\000Cyclic nested SOA: "
-        "{}\000Illegal by-value aggregate cycle: {}\000Ambiguous logical and registered type: "
-        "{}\000Conflicting scalar descriptions for C++ type '{}'\000{} must not be empty\000{} "
-        "must not be blank\000{} 'offset_into' requires an explicit unit\000{} unit is only valid "
-        "for 'offset_into'\000{} has a non-defaulted parameter after a defaulted one\000{} "
-        "append-columns requires a mutable owner function without a body or constexpr\000{} "
-        "append-columns requires one column per parameter\000{} append-columns parameters must be "
-        "passed by value before growth\000{} constexpr function requires a generated header "
-        "body\000{} must not be both static and const\000{} must not be both inline and defined in "
-        "the source\000{} function templates must be defined in the header\000{} trailing return "
-        "type requires an auto return\000{} append-columns must return a row index or row ID\000{} "
-        "nodiscard function must not return void\000Duplicate {} signature\000Module '{}' header "
-        "must not be empty\000Module '{}' source must not be empty\000{} requires a boolean "
-        "initializer\000{} requires an integer initializer\000{} integer initializer is out of "
-        "range\000{} requires a numeric initializer\000{} initializer exceeds float range\000{} "
-        "has an invalid or duplicate helper\000Enum '{}' formatter requires the to-string "
-        "helper\000{} must have values\000{} enum cycling requires real values with known, unique "
-        "codes\000Enum '{}' string conversions require known, unique codes\000{} aliases with the "
-        "same numeric value must have identical groups\000{} requires resolved numeric codes\000{} "
-        "is unknown\000{} has no non-count members\000{} has a gap in its numeric values\000{} "
-        "count must be the final enum value\000{} count must follow at least one "
-        "value\000Enum-array enum '{}' must use its generated count instead of a count "
-        "sentinel\000{} index must be an enum with :enum-array true\000{} cannot contain another "
-        "enum-array\000{} must select at least one field\000Generated member_names conflicts with "
-        "record name: {}\000Generated member_names conflicts with member name: {}\000{} "
-        "enum-accessor requires a declared enum\000{} packed member bounds belong to its scalar "
-        "definition\000{} count must be greater than zero\000{} collides with a member or owning "
-        "type\000{} requires an ordinary header method or bodyless declaration\000Duplicate tagged "
-        "union case: {}\000Tagged union '{}' needs unique nonnegative numeric tag codes\000Tagged "
-        "union '{}' requires an unsigned tag\000{} minimum exceeds maximum\000{} unsigned domain "
-        "contains a negative value\000{} is negative in an unsigned domain\000{} sentinel must be "
-        "outside the live range\000{} non-sentinel must be inside the live range\000{} domain does "
-        "not fit the supported 1-64-bit range\000SOA '{}' must specify both field-mask-name and "
+        "unsigned encoding: {}\000Logical-only packed enums require numeric codes: {}\000Tagged "
+        "union discriminator has no fixed-width encoding: {}\000Tagged union discriminator and "
+        "payload exceed the encoding: {}\000Declared width cannot truncate child encodings: "
+        "{}\000Packed defaults require a scalar occurrence: {}\000Packed default does not fit its "
+        "encoding: {}\000Packed defaults produce the invalid representation: {}\000Packed default "
+        "does not fit its scalar encoding: {}\000Packed default is outside its scalar domain: "
+        "{}\000Packed default is not a live enum code: {}\000Unknown documentation root: "
+        "{}\000unknown top-level LispB declaration '{}'\000C++ complete-definition dependency "
+        "cycle: {}\000Invalid S7 field name '{}'\000Duplicate S7 field name: {}\000No "
+        ".clang-format found for generated file: {}\000Invalid S7 constructor tag "
+        "'{}'\000Duplicate S7 record tag '{}'\000Duplicate S7 record function '{}'\000Duplicate "
+        "generated output path: {}\000Generated output path is outside the output root: "
+        "{}\000Generated output path escapes the output root: {}\000Generated output file must not "
+        "be a symbolic link: {}\000Duplicate or reserved generated output path: {}\000Refusing to "
+        "remove non-generated orphan: {}\000enum-accessor cannot independently set packed "
+        "discriminator: {}\000enum-accessor needs an addressable packed member: {}\000group field "
+        "'{}' has no independent packed accessor\000duplicate module '{}'\000duplicate module file "
+        "'{}'\000{} must be a list\000{} must be (project-path ...)\000{} must be "
+        "relative\000Record '{}' positional constructor must require every field\000expected "
+        "'pointer' or 'reference'; got '{}'\000unknown module declaration '{}'\000Table column "
+        "path requires a nested column: {}\000{}: unterminated raw string\000missing or "
+        "unsupported input: {}\000Duplicate module name: {}\000Duplicate declaration name: "
+        "{}\000External scalar registration '@{}' matches a LispB declaration\000Unknown logical "
+        "type reference: {}\000Cyclic nested SOA: {}\000Illegal by-value aggregate cycle: "
+        "{}\000Ambiguous logical and registered type: {}\000Conflicting scalar descriptions for "
+        "C++ type '{}'\000{} must not be empty\000{} must not be blank\000{} 'offset_into' "
+        "requires an explicit unit\000{} unit is only valid for 'offset_into'\000{} has a "
+        "non-defaulted parameter after a defaulted one\000{} append-columns requires a mutable "
+        "owner function without a body or constexpr\000{} append-columns requires one column per "
+        "parameter\000{} append-columns parameters must be passed by value before growth\000{} "
+        "constexpr function requires a generated header body\000{} must not be both static and "
+        "const\000{} must not be both inline and defined in the source\000{} function templates "
+        "must be defined in the header\000{} trailing return type requires an auto return\000{} "
+        "append-columns must return a row index or row ID\000{} nodiscard function must not return "
+        "void\000Duplicate {} signature\000Module '{}' header must not be empty\000Module '{}' "
+        "source must not be empty\000{} requires a boolean initializer\000{} requires an integer "
+        "initializer\000{} integer initializer is out of range\000{} requires a numeric "
+        "initializer\000{} initializer exceeds float range\000{} has an invalid or duplicate "
+        "helper\000Enum '{}' formatter requires the to-string helper\000{} must have values\000{} "
+        "enum cycling requires real values with known, unique codes\000Enum '{}' string "
+        "conversions require known, unique codes\000{} aliases with the same numeric value must "
+        "have identical groups\000{} requires resolved numeric codes\000{} is unknown\000{} has no "
+        "non-count members\000{} has a gap in its numeric values\000{} count must be the final "
+        "enum value\000{} count must follow at least one value\000Enum-array enum '{}' must use "
+        "its generated count instead of a count sentinel\000{} index must be an enum with "
+        ":enum-array true\000{} cannot contain another enum-array\000Generated member_names "
+        "conflicts with record name: {}\000Generated member_names conflicts with member name: "
+        "{}\000{} enum-accessor requires a declared enum\000{} packed member bounds belong to its "
+        "scalar definition\000{} count must be greater than zero\000{} collides with a member or "
+        "owning type\000{} requires an ordinary header method or bodyless declaration\000Tagged "
+        "union '{}' needs unique nonnegative numeric tag codes\000Tagged union '{}' requires an "
+        "unsigned tag\000{} minimum exceeds maximum\000{} unsigned domain contains a negative "
+        "value\000{} is negative in an unsigned domain\000{} sentinel must be outside the live "
+        "range\000{} non-sentinel must be inside the live range\000{} domain does not fit the "
+        "supported 1-64-bit range\000SOA '{}' must specify both field-mask-name and "
         "field-enum-name\000Table '{}' must have columns\000SOA '{}' field-mask storage must be a "
         "leaf column\000SOA '{}' must have exactly one array member of its field-mask type\000SOA "
         "'{}' generated field mask must contain at least one field\000{} out-of-line function "
@@ -1149,38 +1137,37 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{
         "{} bits but its semantic bit width is {}\000{} {}-bit width is smaller than the required "
         "{} bits\000{} requires a nonnegative integer, got -{}\000macro '{}' expects {} "
         "arguments\000for/list expects a row with {} fields\000{} * {} overflows",
-        std::array<std::uint16_t, 362>{
+        std::array<std::uint16_t, 357>{
             0,     8,     34,    60,    91,    117,   148,   201,   228,   247,   279,   319,
-            359,   395,   448,   473,   504,   538,   583,   613,   637,   670,   713,   754,
-            789,   824,   869,   912,   966,   1013,  1074,  1111,  1159,  1208,  1286,  1333,
-            1364,  1428,  1472,  1511,  1562,  1598,  1635,  1681,  1744,  1793,  1846,  1890,
-            1926,  1963,  2001,  2044,  2077,  2110,  2135,  2185,  2218,  2249,  2287,  2316,
-            2347,  2380,  2415,  2455,  2501,  2535,  2600,  2635,  2661,  2703,  2742,  2770,
-            2853,  2916,  2971,  3029,  3079,  3134,  3189,  3258,  3295,  3341,  3368,  3422,
-            3446,  3490,  3518,  3557,  3586,  3608,  3639,  3666,  3711,  3740,  3784,  3824,
-            3869,  3899,  3937,  3975,  4017,  4061,  4109,  4133,  4162,  4191,  4222,  4251,
-            4275,  4301,  4325,  4377,  4452,  4487,  4524,  4565,  4593,  4618,  4713,  4736,
-            4770,  4800,  4824,  4868,  4918,  4982,  5027,  5080,  5132,  5167,  5226,  5289,
-            5340,  5388,  5433,  5488,  5540,  5588,  5631,  5662,  5703,  5748,  5775,  5803,
-            5849,  5881,  5910,  5944,  5980,  6033,  6083,  6137,  6185,  6229,  6293,  6346,
-            6398,  6420,  6447,  6465,  6495,  6515,  6575,  6619,  6658,  6690,  6737,  6765,
-            6798,  6824,  6855,  6918,  6953,  6975,  7012,  7054,  7104,  7125,  7146,  7189,
-            7229,  7284,  7364,  7416,  7483,  7538,  7575,  7628,  7680,  7728,  7780,  7823,
-            7846,  7883,  7920,  7954,  7989,  8028,  8062,  8097,  8135,  8185,  8205,  8267,
-            8324,  8390,  8425,  8439,  8467,  8502,  8540,  8580,  8658,  8705,  8742,  8776,
-            8830,  8884,  8926,  8982,  9017,  9058,  9120,  9152,  9213,  9256,  9283,  9328,
-            9365,  9408,  9454,  9506,  9569,  9598,  9648,  9715,  9777,  9826,  9877,  9910,
-            9973,  10015, 10067, 10088, 10137, 10188, 10224, 10253, 10277, 10299, 10336, 10360,
-            10398, 10437, 10475, 10512, 10546, 10586, 10635, 10702, 10725, 10748, 10768, 10792,
-            10821, 10840, 10872, 10897, 10920, 10955, 10983, 11026, 11059, 11078, 11103, 11125,
-            11219, 11249, 11279, 11318, 11377, 11408, 11440, 11468, 11532, 11590, 11650, 11694,
-            11742, 11775, 11811, 11862, 11917, 11965, 12011, 12062, 12108, 12147, 12184, 12229,
-            12277, 12325, 12361, 12380, 12480, 12517, 12564, 12607, 12644, 12672, 12692, 12713,
-            12785, 12836, 12905, 12940, 12972, 13017, 13059, 13090, 13120, 13161, 13203, 13253,
-            13303, 13337, 13371, 13406, 13460, 13486, 13553, 13623, 13670, 13725, 13778, 13826,
-            13856, 13885, 13913, 13961, 13991, 14019, 14035, 14083, 14117, 14146, 14179, 14207,
-            14236, 14262, 14348, 14400, 14448, 14493, 14554, 14630, 14718, 14771, 14814, 14846,
-            14884, 14902},
+            359,   395,   448,   473,   504,   538,   583,   613,   637,   680,   721,   756,
+            791,   836,   879,   933,   980,   1041,  1078,  1126,  1175,  1253,  1300,  1331,
+            1395,  1439,  1478,  1529,  1565,  1602,  1648,  1711,  1760,  1813,  1857,  1893,
+            1930,  1968,  2011,  2044,  2077,  2102,  2152,  2185,  2216,  2254,  2283,  2314,
+            2347,  2382,  2422,  2468,  2502,  2567,  2602,  2628,  2670,  2709,  2737,  2820,
+            2883,  2938,  2996,  3046,  3101,  3156,  3225,  3262,  3308,  3335,  3389,  3413,
+            3457,  3485,  3524,  3553,  3575,  3606,  3633,  3678,  3707,  3751,  3791,  3836,
+            3866,  3904,  3942,  3984,  4028,  4076,  4100,  4129,  4158,  4189,  4218,  4242,
+            4268,  4292,  4344,  4419,  4454,  4491,  4532,  4560,  4585,  4680,  4703,  4737,
+            4767,  4791,  4835,  4885,  4949,  4994,  5047,  5099,  5158,  5221,  5272,  5320,
+            5365,  5420,  5472,  5520,  5563,  5594,  5635,  5680,  5707,  5735,  5781,  5813,
+            5842,  5876,  5912,  5965,  6015,  6069,  6117,  6161,  6225,  6278,  6330,  6352,
+            6379,  6397,  6427,  6447,  6507,  6551,  6583,  6630,  6658,  6691,  6717,  6748,
+            6811,  6846,  6868,  6905,  6947,  6997,  7018,  7039,  7082,  7122,  7177,  7257,
+            7309,  7376,  7431,  7468,  7521,  7573,  7621,  7673,  7716,  7739,  7776,  7813,
+            7847,  7882,  7921,  7955,  7990,  8028,  8078,  8098,  8160,  8217,  8283,  8318,
+            8332,  8360,  8395,  8433,  8473,  8551,  8598,  8635,  8689,  8743,  8785,  8841,
+            8876,  8917,  8979,  9040,  9083,  9110,  9155,  9192,  9235,  9281,  9333,  9396,
+            9425,  9475,  9542,  9604,  9653,  9704,  9737,  9800,  9842,  9894,  9915,  9964,
+            10015, 10051, 10080, 10104, 10126, 10163, 10187, 10225, 10264, 10302, 10339, 10373,
+            10413, 10462, 10529, 10552, 10575, 10595, 10619, 10648, 10667, 10699, 10724, 10747,
+            10782, 10810, 10853, 10886, 10905, 10930, 10952, 11046, 11076, 11106, 11145, 11204,
+            11235, 11267, 11295, 11359, 11417, 11477, 11521, 11569, 11602, 11638, 11689, 11744,
+            11792, 11838, 11889, 11935, 11974, 12011, 12056, 12104, 12152, 12188, 12207, 12307,
+            12344, 12391, 12434, 12471, 12499, 12519, 12540, 12612, 12663, 12732, 12767, 12799,
+            12844, 12886, 12917, 12947, 12988, 13030, 13080, 13130, 13164, 13198, 13233, 13287,
+            13313, 13380, 13450, 13497, 13552, 13605, 13653, 13683, 13712, 13740, 13788, 13818,
+            13846, 13862, 13910, 13944, 13973, 14006, 14034, 14063, 14089, 14175, 14227, 14275,
+            14320, 14381, 14457, 14545, 14598, 14641, 14673, 14711, 14729},
     },
 };
 } // namespace ioj
