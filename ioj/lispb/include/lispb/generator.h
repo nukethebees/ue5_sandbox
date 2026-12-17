@@ -10,8 +10,6 @@
 #include <vector>
 
 namespace lispb {
-class Declarations;
-struct Manifest;
 class TypeGraph;
 }
 
@@ -21,16 +19,14 @@ namespace detail {
 struct LoweringContext;
 }
 
-auto scheme_constructors(Diagnostics& diagnostics,
-                         Declarations const& store,
-                         TypeGraph const& graph) -> ErrorOr<std::string>;
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string>;
 
 struct ModuleLowerer {
     Diagnostics& diagnostics;
     CppIR& ir;
     TypeGraph const& graph;
 
-    auto lower_modules(Manifest const& manifest) -> ErrorOr<std::vector<ModuleId>>;
+    auto lower_modules() -> ErrorOr<std::vector<ModuleId>>;
 
   private:
     auto lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::vector<ModuleId>>;

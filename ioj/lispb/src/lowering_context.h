@@ -12,7 +12,6 @@
 #include <string_view>
 
 namespace lispb {
-class Declarations;
 class TypeGraph;
 }
 
@@ -25,13 +24,11 @@ namespace lispb::cpp::detail {
 struct LoweringContext {
     CppIR& ir;
     Diagnostics& diagnostics;
-    Declarations const& declarations;
     TypeGraph const& semantic;
     ModuleHandle module;
     CppExport output;
 
     auto resolve(TypeRefId reference) const -> CppTypeId;
-    auto nested_declaration(SoaColumnId member) const -> TypeId;
     auto text(StringId value) const -> std::string;
 
     auto optional_text(std::optional<StringId> value) const -> std::optional<std::string>;

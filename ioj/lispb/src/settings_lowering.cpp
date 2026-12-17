@@ -81,14 +81,14 @@ class SettingsLowering : public CppIRBuilder {
         -> ErrorOr<std::vector<ModuleId>> {
         using Result = ErrorOr<std::vector<ModuleId>>;
 
-        auto const& modules{ctx.declarations.settings_modules};
-        auto const& settings_store{ctx.declarations.module_settings_store};
+        auto const& modules{ctx.semantic.settings_modules};
+        auto const& settings_store{ctx.semantic.module_settings_store};
         auto const settings{modules.settings[module]};
         auto const setting_list{modules.settings_list[module]};
 
         for (auto setting : setting_list) {
             auto const type{
-                ctx.resolve(ctx.declarations.children.type[ctx.semantic.setting(setting).member])};
+                ctx.resolve(ctx.semantic.children.type[ctx.semantic.setting(setting).member])};
             auto const it{
                 std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
                     return type_spelling_id(entry.type);
@@ -113,7 +113,7 @@ class SettingsLowering : public CppIRBuilder {
             header_nodes.add(include(store_text(include_value), IncludeStyle::quoted), 1);
         }
 
-        auto const storage_module{ctx.declarations.module_settings(
+        auto const storage_module{ctx.semantic.module_settings(
             ctx.output.module(ctx.semantic.type(modules.storage[module])))};
         auto const state_include{source_include(ctx, storage_module)};
         header_nodes.add(include(store_text(state_include), IncludeStyle::quoted), 1)
@@ -236,7 +236,7 @@ class SettingsLowering : public CppIRBuilder {
     }
 
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
-        auto const& decls{ctx.declarations};
+        auto const& decls{ctx.semantic};
         auto const type{decls.children.type[ctx.semantic.setting(setting).member]};
 
         return title(ctx.text(ctx.semantic.name(ctx.semantic.type(type))));
@@ -246,19 +246,19 @@ class SettingsLowering : public CppIRBuilder {
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
 
     auto read_setting(LoweringContext const& ctx, SettingId setting, Expr state) -> Expr {
-        auto const& settings{ctx.declarations.settings};
+        auto const& settings{ctx.semantic.settings};
         auto const group{member_access(state, settings.category[setting])};
         auto const name{settings.name[setting]};
 
         if (auto const storage{ctx.semantic.setting(setting).storage}; storage.value) {
-            return member_call(member_access(group, ctx.declarations.children.name[storage]), name);
+            return member_call(member_access(group, ctx.semantic.children.name[storage]), name);
         }
 
         return member_access(group, name);
     }
 
     auto build_functions(LoweringContext& ctx, ModuleHandle const module) -> SettingsFunctions {
-        auto const& decls{ctx.declarations};
+        auto const& decls{ctx.semantic};
         auto const state_name{
             ctx.text(ctx.semantic.name(ctx.semantic.type(decls.settings_modules.storage[module])))};
         auto const settings{decls.settings_modules.settings_list[module]};
@@ -366,10 +366,10 @@ class SettingsLowering : public CppIRBuilder {
         -> ErrorOr<std::vector<ModuleId>> {
         using Result = ErrorOr<std::vector<ModuleId>>;
 
-        auto const& modules{ctx.declarations.settings_modules};
-        auto const& setting_schemas{ctx.declarations.settings};
-        auto const& controls{ctx.declarations.setting_controls};
-        auto const& decls{ctx.declarations};
+        auto const& modules{ctx.semantic.settings_modules};
+        auto const& setting_schemas{ctx.semantic.settings};
+        auto const& controls{ctx.semantic.setting_controls};
+        auto const& decls{ctx.semantic};
         auto const settings{modules.settings[module]};
         auto const setting_list{modules.settings_list[module]};
 
@@ -568,11 +568,11 @@ class SettingsLowering : public CppIRBuilder {
     auto build_source(LoweringContext& ctx,
                       ModuleHandle const module,
                       SettingsFunctions const& functions) -> Nodes {
-        auto const& modules{ctx.declarations.settings_modules};
-        auto const& setting_schemas{ctx.declarations.settings};
-        auto const& controls{ctx.declarations.setting_controls};
-        auto const& category_schemas{ctx.declarations.setting_categories};
-        auto const& decls{ctx.declarations};
+        auto const& modules{ctx.semantic.settings_modules};
+        auto const& setting_schemas{ctx.semantic.settings};
+        auto const& controls{ctx.semantic.setting_controls};
+        auto const& category_schemas{ctx.semantic.setting_categories};
+        auto const& decls{ctx.semantic};
         auto const settings{modules.settings[module]};
         auto enum_value = [&](std::string_view const type, std::string_view const name) {
             return scope_member(named_type(type), name);

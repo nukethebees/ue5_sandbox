@@ -18,10 +18,6 @@ auto LoweringContext::resolve(TypeRefId reference) const -> CppTypeId {
     return output.uses[reference];
 }
 
-auto LoweringContext::nested_declaration(SoaColumnId member) const -> TypeId {
-    return semantic.nested(member);
-}
-
 auto LoweringContext::text(StringId value) const -> std::string {
     return std::string{ir.strings.view(value)};
 }

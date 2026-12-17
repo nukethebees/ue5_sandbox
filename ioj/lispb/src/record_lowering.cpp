@@ -36,7 +36,7 @@ class RecordLowering : public CppIRBuilder {
 
     auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission {
         auto result{DeclarationEmission{.header = {record_node(ctx, schema)}}};
-        auto const& records{ctx.declarations.records};
+        auto const& records{ctx.semantic.records};
         if (auto const policy{records.constraint_policy[schema]}) {
             auto const name{ctx.text(records.name[schema])};
             auto const constrained{template_type(
@@ -56,8 +56,8 @@ class RecordLowering : public CppIRBuilder {
 
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
-        auto const& records{ctx.declarations.records};
-        auto const& record_members{ctx.declarations.children};
+        auto const& records{ctx.semantic.records};
+        auto const& record_members{ctx.semantic.children};
         auto const name{ctx.text(records.name[record_id]) +
                         (records.constraint_policy[record_id] ? "Value" : "")};
         auto members{node_list()};

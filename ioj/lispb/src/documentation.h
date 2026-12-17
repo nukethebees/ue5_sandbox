@@ -9,7 +9,6 @@
 
 namespace lispb {
 struct Compilation;
-class Declarations;
 class TypeGraph;
 
 auto publication_options(Project const& project, ProjectModuleId target) -> PublicationOptions;
@@ -19,13 +18,11 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            Project const& project,
-                           Declarations const& store,
                            TypeGraph const& graph) -> DiagnosticId;
 
 auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             Project const& project,
                             ProjectModuleId target,
-                            Declarations const& store,
                             TypeGraph const& graph) -> DiagnosticId;
 }

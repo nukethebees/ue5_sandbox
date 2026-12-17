@@ -30,9 +30,8 @@
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
-#include <lispb/schema/declarations/module_settings_store.h>
+#include <lispb/schema/declarations/module_settings_graph.h>
 #include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
@@ -123,14 +122,12 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto scheme_constructors(Diagnostics& diagnostics,
-                         Declarations const& store,
-                         TypeGraph const& graph) -> ErrorOr<std::string> {
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     auto const projection_of{[&](TypeId id) -> auto const& {
-        return id.kind() == LanguageKeyword::enum_array ? store.enum_arrays.s7_projection[id]
-                                                        : store.records.s7_projection[id];
+        return id.kind() == LanguageKeyword::enum_array ? graph.enum_arrays.s7_projection[id]
+                                                        : graph.records.s7_projection[id];
     }};
     auto const text{[&](StringId id) { return std::string{diagnostics.strings().view(id)}; }};
     std::map<std::string, TypeId> tags;
@@ -205,7 +202,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
                 }
 
                 auto const value{path.default_value};
-                auto const& payloads{store.initializers};
+                auto const& payloads{graph.initializers};
                 std::string expression;
 
                 switch (value.kind) {
@@ -275,14 +272,13 @@ auto ModuleLowerer::lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::v
 
     std::vector<ModuleId> result;
     auto const module{ctx.module};
-    auto const& store{ctx.declarations};
 
     switch (module.kind()) {
         case lispb::LanguageKeyword::export_cpp: {
 
             auto const index{module};
 
-            auto const settings{store.output_groups.settings[index]};
+            auto const settings{graph.output_groups.settings[index]};
             auto const& decls{ctx.output.order.at(module)};
             std::vector<detail::DeclarationEmission> emissions;
             emissions.reserve(decls.size() + 1);
@@ -295,13 +291,13 @@ auto ModuleLowerer::lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::v
                         emissions.push_back(detail::lower_packed_value(ctx, value));
                         break;
                     case LanguageKeyword::record: {
-                        if (!store.records.packed[value]) {
+                        if (!graph.records.packed[value]) {
                             emissions.push_back(detail::lower_record(ctx, value));
                             break;
                         }
 
                         emissions.push_back(detail::lower_packed_value(ctx, value));
-                        if (store.records.s7_projection[value]) {
+                        if (graph.records.s7_projection[value]) {
                             detail::lower_record_reader(ctx, value, emissions.back());
                         }
                         break;
@@ -349,15 +345,14 @@ auto ModuleLowerer::lower_output(detail::LoweringContext& ctx) -> ErrorOr<std::v
     return ok<Result>(std::move(result));
 }
 
-auto ModuleLowerer::lower_modules(Manifest const& manifest) -> ErrorOr<std::vector<ModuleId>> {
+auto ModuleLowerer::lower_modules() -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 
     std::vector<ModuleId> result;
 
-    detail::LoweringContext ctx{ir, diagnostics, manifest.declarations, graph, {}, {}};
-    ASSIGN_OR_RETURN(ctx.output,
-                     lispb::detail::resolve_cpp_export(diagnostics, manifest, graph, ir.types));
-    for (auto module : manifest.modules) {
+    detail::LoweringContext ctx{ir, diagnostics, graph, {}, {}};
+    ASSIGN_OR_RETURN(ctx.output, lispb::detail::resolve_cpp_export(diagnostics, graph, ir.types));
+    for (auto module : graph.modules) {
         ctx.module = module;
         auto lower_output_result{lower_output(ctx)};
         RETURN_IF_ERROR(lower_output_result);

@@ -137,7 +137,7 @@ class EnumLowering : public CppIRBuilder {
         -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
 
-        auto const& enums{ctx.declarations.enums};
+        auto const& enums{ctx.semantic.enums};
         DeclarationEmission emission;
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
@@ -191,9 +191,9 @@ class EnumLowering : public CppIRBuilder {
     /* **************************************** */
     auto qualified_enum_name(LoweringContext& ctx, ModuleSettingsId settings, TypeId schema)
         -> std::string {
-        auto const& settings_store{ctx.declarations.module_settings_store};
+        auto const& settings_store{ctx.semantic.module_settings_store};
         auto const namespace_name{settings_store.namespace_name[settings]};
-        auto const& enums{ctx.declarations.enums};
+        auto const& enums{ctx.semantic.enums};
         auto name{ctx.text(enums.name[schema])};
 
         if (namespace_name) {
@@ -208,8 +208,8 @@ class EnumLowering : public CppIRBuilder {
                              TypeId schema,
                              std::string_view category) -> ErrorOr<NodeId> {
 
-        auto const& enums{ctx.declarations.enums};
-        auto const& enumerators{ctx.declarations.enumerators};
+        auto const& enums{ctx.semantic.enums};
+        auto const& enumerators{ctx.semantic.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{schema};
         auto const declared_values{enums.values[schema]};
@@ -247,7 +247,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumValueId> {
-        auto const& decls{ctx.declarations};
+        auto const& decls{ctx.semantic};
         auto const& enumerators{decls.enumerators};
         std::vector<EnumValueId> values;
         values.reserve(decls.enums.values[schema].size());
@@ -298,7 +298,7 @@ class EnumLowering : public CppIRBuilder {
                 "ioj::MinMax", NameOrigin::global, {dependency("ioj::MinMax", "ioj/min_max.h")}),
             {enum_type})};
         auto enumerator_value = [&](EnumeratorId const value) {
-            return scope_member(enum_type, ctx.declarations.enumerators.name[value]);
+            return scope_member(enum_type, ctx.semantic.enumerators.name[value]);
         };
 
         auto const variable_id{
@@ -314,7 +314,7 @@ class EnumLowering : public CppIRBuilder {
                             TypeId const schema,
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
-        auto const& declarations{ctx.declarations};
+        auto const& declarations{ctx.semantic};
         auto const& enumerators{declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
         auto const domain{schema};
@@ -424,13 +424,13 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_declaration(LoweringContext& ctx, TypeId const schema) -> Nodes {
-        auto const& enums{ctx.declarations.enums};
+        auto const& enums{ctx.semantic.enums};
         auto const alias{ctx.text(enums.name[schema]) + "Underlying"};
         auto decls{node_list()};
         decls.add(using_declaration(store_text(alias), enum_underlying_type(ctx, schema)), 2);
         decls.add(enum_bit_width_comment(ctx, schema), 1);
 
-        if (auto const description{ctx.declarations.enums.description[schema]}) {
+        if (auto const description{ctx.semantic.enums.description[schema]}) {
             decls.add(line_comment(ctx.text(*description)), 1);
         }
 
@@ -454,8 +454,8 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_parser(LoweringContext& ctx, TypeId const schema) -> Nodes {
-        auto const& enums{ctx.declarations.enums};
-        auto const& enumerators{ctx.declarations.enumerators};
+        auto const& enums{ctx.semantic.enums};
+        auto const& enumerators{ctx.semantic.enumerators};
         auto const name{ctx.text(enums.name[schema])};
         auto const snake_name{snake_case_type_name(name)};
         auto const helpers{enums.helpers[schema]};
@@ -494,11 +494,11 @@ class EnumLowering : public CppIRBuilder {
                     TypeId const schema,
                     CppTypeId const enum_type,
                     lispb::LanguageKeyword helper) -> NodeId {
-        auto const& enums{ctx.declarations.enums};
+        auto const& enums{ctx.semantic.enums};
         std::vector<StringId> values;
 
         for (auto const value : enums.values[schema]) {
-            auto const name{ctx.declarations.enumerators.name[value]};
+            auto const name{ctx.semantic.enumerators.name[value]};
             if (!enums.count[schema] || name != *enums.count[schema]) {
                 values.push_back(name);
             }
@@ -530,7 +530,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
-        auto const& enums{ctx.declarations.enums};
+        auto const& enums{ctx.semantic.enums};
         auto const value_count{enums.values[schema].size() - (enums.count[schema] ? 1 : 0)};
         auto result{node_list()};
 
@@ -539,7 +539,7 @@ class EnumLowering : public CppIRBuilder {
             values.reserve(value_count);
 
             for (auto const value : enums.values[schema]) {
-                auto const name{ctx.declarations.enumerators.name[value]};
+                auto const name{ctx.semantic.enumerators.name[value]};
                 if (enums.count[schema] && name == *enums.count[schema]) {
                     continue;
                 }

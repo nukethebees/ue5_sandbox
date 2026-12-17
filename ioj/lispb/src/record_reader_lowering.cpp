@@ -46,7 +46,7 @@ class RecordReaderLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     void lower(LoweringContext& ctx, TypeId const record, DeclarationEmission& emission) {
-        auto const& records{ctx.declarations.records};
+        auto const& records{ctx.semantic.records};
         TypeId const type{record};
         auto const value_type{named_type(ctx.text(ctx.output.spelling(type)) +
                                              (records.constraint_policy[record] ? "Value" : ""),
@@ -141,7 +141,7 @@ class RecordReaderLowering : public CppIRBuilder {
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
                     std::span<RecordArgument const> fields) -> CppTypeId {
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
         auto const descriptor{[&](std::string_view type) {
             auto const symbol{"ioj::s7::" + std::string{type}};
             return named_type(
@@ -192,7 +192,7 @@ class RecordReaderLowering : public CppIRBuilder {
     }
 
     auto constraint_arguments(LoweringContext& ctx, ResolvedChildId field) -> std::vector<Syntax> {
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
         auto const& options{members.s7[field]};
         std::vector<Syntax> checks;
         auto reference = [&](std::string_view name) {
@@ -250,7 +250,7 @@ class RecordReaderLowering : public CppIRBuilder {
         };
 
         std::vector<RuleGroup> groups;
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
 
         for (auto index : checked) {
             auto const field{fields[index].member};
@@ -305,7 +305,7 @@ class RecordReaderLowering : public CppIRBuilder {
     }
 
     auto construction(LoweringContext& ctx, std::span<RecordArgument const> fields) -> NodeId {
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};
         auto const count{fields.size()};

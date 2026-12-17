@@ -28,7 +28,7 @@ class GroupLowering : public CppIRBuilder {
 
     auto emit(TypeId record, CppTypeId self) -> Nodes {
         auto result{node_list()};
-        auto const& declarations{ctx_.declarations};
+        auto const& declarations{ctx_.semantic};
         TypeId const type{record};
 
         for (auto const& group : ctx_.output.groups.at(type)) {
@@ -73,11 +73,11 @@ class GroupLowering : public CppIRBuilder {
 
   private:
     auto lower_field(GroupFieldPath const& path, CppTypeId self, bool read_only) -> GroupField {
-        auto const& members{ctx_.declarations.children};
+        auto const& members{ctx_.semantic.children};
         if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};
             auto const ref{members.type[path.member]};
-            auto const& uses{ctx_.declarations.type_refs};
+            auto const& uses{ctx_.semantic.type_refs};
             auto const form{uses.form[ref]};
             if (form == LanguageKeyword::reference || form == LanguageKeyword::rvalue_reference ||
                 uses.is_const[ref]) {

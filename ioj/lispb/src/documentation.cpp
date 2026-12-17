@@ -28,7 +28,6 @@ namespace lispb {
 namespace {
 
 auto documentation_roots(Diagnostics& diagnostics,
-                         Declarations const& store,
                          TypeGraph const& graph,
                          std::span<StringId const> roots) -> ErrorOr<std::vector<TypeId>> {
     using Result = ErrorOr<std::vector<TypeId>>;
@@ -42,8 +41,8 @@ auto documentation_roots(Diagnostics& diagnostics,
         for (auto const type : graph.types()) {
             auto const record{type};
             if (record.kind() == lispb::LanguageKeyword::record &&
-                store.records.s7_projection[record] &&
-                store.records.s7_projection[record]->tag == root) {
+                graph.records.s7_projection[record] &&
+                graph.records.s7_projection[record]->tag == root) {
                 records.push_back(type);
             }
         }
@@ -57,11 +56,9 @@ auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-auto scheme_reference(Strings const& strings,
-                      Declarations const& store,
-                      TypeGraph const& graph,
-                      std::vector<TypeId> records) -> std::string {
-    auto const& fields{store.children};
+auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vector<TypeId> records)
+    -> std::string {
+    auto const& fields{graph.children};
     std::string result{"# Scheme settings reference\n"};
 
     for (std::size_t index{}; index < records.size(); ++index) {
@@ -69,7 +66,7 @@ auto scheme_reference(Strings const& strings,
         auto const record{type};
 
         result += "\n## `";
-        result += strings.view(store.records.s7_projection[record]->tag);
+        result += strings.view(graph.records.s7_projection[record]->tag);
         result += "`\n\n| Member | Type | Enum values |\n| --- | --- | --- |\n";
 
         for (auto const& path : graph.records.arguments[type]) {
@@ -82,23 +79,23 @@ auto scheme_reference(Strings const& strings,
 
             auto const member_type{graph.type(fields.type[member])};
 
-            result += store.records.s7_projection[record]->positional ? "| `" : "| `:";
+            result += graph.records.s7_projection[record]->positional ? "| `" : "| `:";
             result += key + "` | `";
             result += strings.view(graph.name(member_type));
             result += "` |";
 
             auto const enumeration{member_type};
             if (enumeration.kind() == lispb::LanguageKeyword::record &&
-                store.records.s7_projection[enumeration] &&
+                graph.records.s7_projection[enumeration] &&
                 std::find(records.begin(), records.end(), member_type) == records.end()) {
                 records.push_back(member_type);
             }
 
             if (enumeration.kind() == lispb::LanguageKeyword::enum_) {
-                for (auto const value : store.enums.values[enumeration]) {
+                for (auto const value : graph.enums.values[enumeration]) {
                     result += " `'";
-                    result += strings.view(store.enumerators.serialized_name[value].value_or(
-                        store.enumerators.name[value]));
+                    result += strings.view(graph.enumerators.serialized_name[value].value_or(
+                        graph.enumerators.name[value]));
                     result += '`';
                 }
             }
@@ -139,13 +136,12 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            Project const& project,
-                           Declarations const& store,
                            TypeGraph const& graph) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const path{store.constructors_path};
+    auto const path{graph.constructors_path};
     if (path.value) {
-        auto constructors{cpp::scheme_constructors(diagnostics, store, graph)};
+        auto constructors{cpp::scheme_constructors(diagnostics, graph)};
         RETURN_IF_ERROR(constructors);
         compilation.add_text(project.strings().view(path), std::move(*constructors));
     }
@@ -157,7 +153,6 @@ auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             Project const& project,
                             ProjectModuleId target,
-                            Declarations const& store,
                             TypeGraph const& graph) -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -171,15 +166,14 @@ auto generate_documentation(Diagnostics& diagnostics,
 
         auto const range{documentation.roots()[i]};
         auto const roots{std::span{project.documentation_roots}.subspan(range.offset, range.count)};
-        auto records_result{documentation_roots(diagnostics, store, graph, roots)};
+        auto records_result{documentation_roots(diagnostics, graph, roots)};
         RETURN_IF_ERROR(records_result);
         auto records{std::move(*records_result)};
 
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
-            compilation.add_text(
-                std::move(path),
-                scheme_reference(project.strings(), store, graph, std::move(records)));
+            compilation.add_text(std::move(path),
+                                 scheme_reference(project.strings(), graph, std::move(records)));
         }
 
         return {};

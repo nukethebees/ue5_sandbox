@@ -38,10 +38,10 @@ class FacadeLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto lower_facade(LoweringContext& ctx, TypeId facade) -> DeclarationEmission {
-        auto const& facades{ctx.declarations.facades};
-        auto const& method_schemas{ctx.declarations.functions};
-        auto const& parameter_schemas{ctx.declarations.parameters};
-        auto const& decls{ctx.declarations};
+        auto const& facades{ctx.semantic.facades};
+        auto const& method_schemas{ctx.semantic.functions};
+        auto const& parameter_schemas{ctx.semantic.parameters};
+        auto const& decls{ctx.semantic};
 
         auto const target_type{ctx.resolve(facades.target_type[facade])};
         auto const definitions_in_source{facades.definitions_in_source[facade]};

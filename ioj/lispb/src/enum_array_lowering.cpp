@@ -25,7 +25,7 @@ class EnumArrayLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
 
     auto lower(LoweringContext& ctx, TypeId array) -> DeclarationEmission {
-        auto const& arrays{ctx.declarations.enum_arrays};
+        auto const& arrays{ctx.semantic.enum_arrays};
         auto const index{ctx.resolve(arrays.index_type[array])};
         auto const value{ctx.resolve(arrays.value_type[array])};
         auto const alias{

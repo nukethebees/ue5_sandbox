@@ -70,7 +70,7 @@ class SoaApiLowering : public CppIRBuilder {
                        SoaReceiver const receiver,
                        std::string const& type_name) -> LoweredSoa {
         auto& ctx{parent_context};
-        auto const& soas{ctx.declarations.soas};
+        auto const& soas{ctx.semantic.soas};
         auto header{node_list()};
         auto source{node_list()};
 
@@ -80,7 +80,7 @@ class SoaApiLowering : public CppIRBuilder {
 
         auto append = [&](std::span<FunctionSchemaId const> const functions) {
             for (auto const function_id : functions) {
-                auto const& function_schemas{ctx.declarations.functions};
+                auto const& function_schemas{ctx.semantic.functions};
                 auto const body{expand_columns(ctx, function_id, receiver)};
                 auto dependencies{
                     schema_dependencies(ctx, function_schemas.dependencies[function_id])};
@@ -89,7 +89,7 @@ class SoaApiLowering : public CppIRBuilder {
                 if (function_schemas.append_columns[function_id]) {
                     auto const& columns{*function_schemas.append_columns[function_id]};
                     auto const parameters{function_schemas.parameters[function_id]};
-                    auto const& parameter_schemas{ctx.declarations.parameters};
+                    auto const& parameter_schemas{ctx.semantic.parameters};
                     std::string index_name{"row"};
 
                     while (std::ranges::any_of(parameters, [&](auto parameter_id) {
@@ -106,11 +106,10 @@ class SoaApiLowering : public CppIRBuilder {
 
                     for (std::size_t column{}; column < count; ++column) {
                         append_body.add(assignment(
-                            subscript(
-                                member_call(
-                                    this_member_call("view"),
-                                    ctx.text(ctx.declarations.soa_columns.name[columns[column]])),
-                                index),
+                            subscript(member_call(
+                                          this_member_call("view"),
+                                          ctx.text(ctx.semantic.soa_columns.name[columns[column]])),
+                                      index),
                             named(parameter_schemas.name[parameters[column]])));
                     }
 
@@ -162,8 +161,8 @@ class SoaApiLowering : public CppIRBuilder {
     }
 
     auto schema_rows(LoweringContext& ctx, TypeId schema) -> Nodes {
-        auto const& soas{ctx.declarations.soas};
-        auto const& members{ctx.declarations.soa_columns};
+        auto const& soas{ctx.semantic.soas};
+        auto const& members{ctx.semantic.soa_columns};
         auto result{node_list()};
 
         if (soas.equivalent_type[schema]) {
@@ -250,7 +249,7 @@ class SoaApiLowering : public CppIRBuilder {
                                  TypeId schema,
                                  SoaReceiver receiver,
                                  std::string_view name) -> bool {
-        auto const& decls{ctx.declarations};
+        auto const& decls{ctx.semantic};
         auto const& soas{decls.soas};
         auto const functions{receiver == SoaReceiver::owner ? soas.functions[schema]
                                                             : soas.mutable_view_functions[schema]};

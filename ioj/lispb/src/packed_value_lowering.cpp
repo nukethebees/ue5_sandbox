@@ -153,9 +153,9 @@ class PackedEmitter : public CppIRBuilder {
         StringId export_specifier{};
 
         if (kind == LanguageKeyword::record) {
-            export_specifier = context_.declarations.records.export_specifier[declaration_id];
+            export_specifier = context_.semantic.records.export_specifier[declaration_id];
         } else if (kind == LanguageKeyword::tagged_union) {
-            export_specifier = context_.declarations.tagged_unions.export_specifier[declaration_id];
+            export_specifier = context_.semantic.tagged_unions.export_specifier[declaration_id];
         }
 
         auto const record_id{add_record({.name = this->name(text(name_)),
@@ -178,7 +178,7 @@ class PackedEmitter : public CppIRBuilder {
     auto scalar_owner() const -> bool { return !composite(type_.kind()); }
 
     auto value_type(LoweringContext& ctx, TypeId type, std::uint32_t bits) -> CppTypeId {
-        auto const& declarations{ctx.declarations};
+        auto const& declarations{ctx.semantic};
         auto const kind{type.kind()};
         if (composite(kind) && ctx.output.packed.contains(type)) {
             return named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global);
@@ -200,16 +200,15 @@ class PackedEmitter : public CppIRBuilder {
                 return named_type(spelling, NameOrigin::global);
             }
 
-            return std_types().integer(bits, declarations.integer_scalars.signedness[type] != 0);
+            return std_types().integer(bits, graph_.integer_scalars.signedness[type] != 0);
         }
 
         return std_types().integer(bits);
     }
 
     auto is_signed(TypeId logical, CppTypeId decoded) -> bool {
-        auto const& declarations{context_.declarations};
         if (logical.kind() == LanguageKeyword::integer_scalar) {
-            return declarations.integer_scalars.signedness[logical] != 0;
+            return graph_.integer_scalars.signedness[logical] != 0;
         }
 
         return std_types().is_signed_integer(decoded);
@@ -395,10 +394,9 @@ class PackedEmitter : public CppIRBuilder {
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
 
-        auto const& declarations{context_.declarations};
         if (logical.kind() == LanguageKeyword::integer_scalar) {
-            minimum = declarations.integer_scalars.minimum_value[logical];
-            maximum = declarations.integer_scalars.maximum_value[logical];
+            minimum = graph_.integer_scalars.minimum_value[logical];
+            maximum = graph_.integer_scalars.maximum_value[logical];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.spelling(logical).value) {
                 auto const domain{logical};
@@ -557,16 +555,15 @@ class PackedEmitter : public CppIRBuilder {
         };
 
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
-        auto const& declarations{context_.declarations};
         if (scalar.kind() == LanguageKeyword::integer_scalar) {
-            auto const& scalars{declarations.integer_scalars};
+            auto const& scalars{graph_.integer_scalars};
             auto const signedness{scalars.signedness[scalar] != 0};
             auto const [representable_minimum,
                         representable_maximum]{integer_range(bits, signedness)};
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
 
-            auto const& codes{declarations.packed_named_codes};
+            auto const& codes{graph_.packed_named_codes};
             auto const named_codes{scalars.named_codes[scalar]};
 
             if (scalars.covers_encoding[scalar]) {
@@ -618,7 +615,7 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const enumerators{declarations.enums.values[enumeration]};
+                auto const enumerators{graph_.enums.values[enumeration]};
                 auto const count_value{domains.count_value[domain]};
                 std::vector<Predicate> checks;
                 auto const count{enumerators.size()};
@@ -629,7 +626,7 @@ class PackedEmitter : public CppIRBuilder {
                     }
 
                     auto const enumerator{
-                        context_.text(declarations.enumerators.name[enumerators[ordinal]])};
+                        context_.text(graph_.enumerators.name[enumerators[ordinal]])};
                     auto const code{domains.code(domain, ordinal)};
                     auto const projected{context_.output.spelling(scalar).value != 0};
                     auto const enumerator_value{
@@ -649,9 +646,8 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto domain_implies_width(TypeId logical, std::uint32_t bits) const -> bool {
-        auto const& declarations{context_.declarations};
         if (logical.kind() == LanguageKeyword::integer_scalar) {
-            auto const& scalars{declarations.integer_scalars};
+            auto const& scalars{graph_.integer_scalars};
             auto const signedness{scalars.signedness[logical] != 0};
             auto const [minimum, maximum]{integer_range(bits, signedness)};
             // The stored-domain predicate omits representable endpoints.
@@ -752,19 +748,18 @@ class PackedEmitter : public CppIRBuilder {
             return {};
         }
 
-        return context_.declarations.records.invalid_value[record_id];
+        return context_.semantic.records.invalid_value[record_id];
     }
 
     void integer_constants(BitPlacement const& placement,
                            std::string const& accessor,
                            Nodes& metadata) {
-        auto const& declarations{context_.declarations};
         if (placement.type.kind() != LanguageKeyword::integer_scalar) {
             return;
         }
 
-        auto const& scalars{declarations.integer_scalars};
-        auto const& codes{declarations.packed_named_codes};
+        auto const& scalars{graph_.integer_scalars};
+        auto const& codes{graph_.packed_named_codes};
         auto const decoded{access_type(placement)};
 
         for (auto const code : scalars.named_codes[placement.type]) {
@@ -846,9 +841,8 @@ class PackedEmitter : public CppIRBuilder {
                                   value_type(context_, type_, *layout.encoded_bits)));
 
         if (type_.kind() == LanguageKeyword::integer_scalar) {
-            auto const& declarations{context_.declarations};
             auto const source{type_};
-            if (std::ranges::contains(declarations.integer_scalars.operators[source],
+            if (std::ranges::contains(graph_.integer_scalars.operators[source],
                                       LanguageKeyword::dec_pre)) {
                 prefix_decrement();
             }
@@ -880,7 +874,7 @@ class PackedEmitter : public CppIRBuilder {
 
         return scope_member(
             type(context_.text(context_.output.spelling(guard.enumeration)), NameOrigin::global),
-            context_.declarations.enumerators.name[guard.enumerator]);
+            context_.semantic.enumerators.name[guard.enumerator]);
     }
 
     auto guard_check(BitGuard const& guard, Expr discriminator) -> Expr {

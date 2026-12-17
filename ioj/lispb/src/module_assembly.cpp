@@ -34,7 +34,7 @@ class ModuleAssembler : public CppIRBuilder {
     auto assemble_module(LoweringContext& ctx,
                          ModuleSettingsId settings,
                          std::span<DeclarationEmission> emissions) -> std::vector<ModuleId> {
-        auto const& settings_store{ctx.declarations.module_settings_store};
+        auto const& settings_store{ctx.semantic.module_settings_store};
         auto const has_output{
             std::ranges::any_of(emissions, [](DeclarationEmission const& emission) {
                 return !emission.header.empty() || !emission.header_prefix.empty() ||

@@ -31,7 +31,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         }
 
         auto const& layout{graph.bit_layout(record)};
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
         std::vector<CppTypeId> values(fields.direct.size());
 
         for (auto const& [key, group] : groups) {
@@ -102,7 +102,7 @@ class EnumAccessorLowering : public CppIRBuilder {
                 Accessor const& field,
                 CppTypeId value_type,
                 bool setter) -> BlockId {
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
         if (!packed_) {
             auto const member{member_access(receiver(setter), members.name[field.member])};
             return block({setter ? assignment(member, forwarded_value())
@@ -173,10 +173,10 @@ class EnumAccessorLowering : public CppIRBuilder {
             auto values{unsupported};
 
             for (auto const& field : group.fields | std::views::reverse) {
-                auto const equal{binary(
-                    BinaryOperator::equal,
-                    named("Key"),
-                    scope_member(type, ctx.declarations.enumerators.name[field.enumerator]))};
+                auto const equal{
+                    binary(BinaryOperator::equal,
+                           named("Key"),
+                           scope_member(type, ctx.semantic.enumerators.name[field.enumerator]))};
                 values = if_stmt(equal,
                                  access(ctx, layout, field, member_types[field.position], setter),
                                  block({values}),
@@ -213,7 +213,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         std::vector<SwitchCaseId> cases;
 
         for (auto const& field : group.fields) {
-            auto const key{scope_member(type, ctx.declarations.enumerators.name[field.enumerator])};
+            auto const key{scope_member(type, ctx.semantic.enumerators.name[field.enumerator])};
             auto const callee{
                 member_name(receiver(setter), setter ? "template set" : "template get")};
             auto const invoke{setter ? template_call(callee, {key}, {forwarded_value()})

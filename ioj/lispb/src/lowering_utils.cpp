@@ -46,7 +46,7 @@ auto join_lines(LoweringContext const& ctx, std::span<StringId const> values) ->
 }
 
 auto source_include(LoweringContext const& ctx, ModuleSettingsId settings) -> std::string {
-    return module_include_path(ctx.text(ctx.declarations.module_settings_store.header[settings]));
+    return module_include_path(ctx.text(ctx.semantic.module_settings_store.header[settings]));
 }
 
 auto schema_dependencies(LoweringContext const& ctx, std::span<TypeId const> names)
@@ -71,7 +71,7 @@ class FunctionLowering : public CppIRBuilder {
     // Lowering
     /* **************************************** */
     auto lower_member_type(LoweringContext& ctx, ResolvedChildId member) -> CppTypeId {
-        auto const& members{ctx.declarations.children};
+        auto const& members{ctx.semantic.children};
         auto const element{ctx.resolve(members.type[member])};
         auto const count{members.count[member]};
         if (!count) {
@@ -85,7 +85,7 @@ class FunctionLowering : public CppIRBuilder {
                                FunctionSchemaId schema,
                                std::optional<Nodes> body,
                                bool inline_header_definition) -> FunctionDefinition {
-        auto const& decls{ctx.declarations};
+        auto const& decls{ctx.semantic};
         auto const& functions{decls.functions};
         auto const& parameter_schemas{decls.parameters};
         std::vector<FunctionParameterId> parameters;
@@ -153,7 +153,7 @@ class FunctionLowering : public CppIRBuilder {
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
     -> Syntax {
     auto& ir{ctx.ir};
-    auto const& values{ctx.declarations.initializers};
+    auto const& values{ctx.semantic.initializers};
     auto const index{initializer.index};
 
     switch (initializer.kind) {
