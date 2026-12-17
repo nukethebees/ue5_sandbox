@@ -10,15 +10,19 @@
 
 namespace lispb {
 
+class Strings;
 class Parser {
   public:
     // Supply a complete lexer-produced range, including its final end token.
-    explicit Parser(TokenRange range);
-    auto parse(Diagnostics& diagnostics, Sources& sources, Tokens& tokens, Forms& forms)
-        -> ErrorOr<HandleRange>;
+    Parser(
+        Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenRange range);
+    auto parse() -> ErrorOr<HandleRange>;
   private:
-    auto form(Diagnostics& diagnostics, Sources& sources, Tokens& tokens, Forms& forms)
-        -> ErrorOr<FormId>;
+    auto form() -> ErrorOr<FormId>;
+    Diagnostics& diagnostics_;
+    Strings& strings_;
+    Tokens& tokens_;
+    Forms& forms_;
     TokenRange range_;
     std::size_t index_{};
     std::vector<FormId> children_;

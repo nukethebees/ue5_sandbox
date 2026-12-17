@@ -195,7 +195,7 @@ auto parse(Sources& sources,
            std::span<CompilationFile> files,
            Diagnostics& diagnostics) -> DiagnosticId {
     for (auto& file : files) {
-        auto roots{Parser{file.tokens}.parse(diagnostics, sources, tokens, forms)};
+        auto roots{Parser{diagnostics, sources.strings(), tokens, forms, file.tokens}.parse()};
         if (!roots) {
             return roots.error();
         }

@@ -41,7 +41,7 @@ auto read_forms(Diagnostics& diagnostics,
         return ioj::err<Result>(range_result.error());
     }
     auto const range{*range_result};
-    auto roots_result{Parser{range}.parse(diagnostics, sources, tokens, forms)};
+    auto roots_result{Parser{diagnostics, sources.strings(), tokens, forms, range}.parse()};
     if (!roots_result) {
         return ioj::err<Result>(roots_result.error());
     }
