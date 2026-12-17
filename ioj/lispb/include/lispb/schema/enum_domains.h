@@ -54,25 +54,20 @@ struct EnumDomains {
     explicit EnumDomains(lispb::Declarations const& declarations);
     auto append(Diagnostics& diagnostics, lispb::DeclarationHandle declaration) -> DiagnosticId;
     auto find(lispb::DeclarationHandle declaration) const -> EnumDomainId;
-    auto index(EnumDomainId id) const -> std::uint32_t;
     auto values(EnumDomainId id) const -> std::span<lispb::EnumeratorId const>;
     auto code(EnumDomainId id, std::size_t ordinal) const -> std::optional<SignedMagnitude>;
     // Include sentinel codes, exclude the count enumerator; gaps, unknowns and negatives have no
     // range.
     auto contiguous_value_range(EnumDomainId id) const -> std::optional<ioj::MinMax<std::uint64_t>>;
 
-    std::map<EnumDomainId, StringId> overflowing_enumerators;
-    IndexedColumn<std::uint64_t, OneBasedIndex<EnumDomainId>> distinct_code_count;
     IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> minimum_value;
-    IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> maximum_value;
     IndexedColumn<EnumSignedness, OneBasedIndex<EnumDomainId>> signedness;
-    IndexedColumn<std::optional<std::uint8_t>, OneBasedIndex<EnumDomainId>> minimum_required_bits;
     IndexedColumn<lispb::EnumeratorId, OneBasedIndex<EnumDomainId>> count_value;
   private:
     lispb::Declarations const* declarations_{};
     std::vector<EnumDomainId> declarations_to_domains_;
-    std::vector<lispb::SchemaRange<lispb::EnumeratorId>> values_;
-    std::vector<std::uint32_t> code_offsets_;
+    IndexedColumn<lispb::SchemaRange<lispb::EnumeratorId>, OneBasedIndex<EnumDomainId>> values_;
+    IndexedColumn<std::uint32_t, OneBasedIndex<EnumDomainId>> code_offsets_;
     std::vector<std::optional<SignedMagnitude>> codes_;
 };
 

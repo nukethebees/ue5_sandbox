@@ -34,10 +34,6 @@ EnumDomains::EnumDomains(lispb::Declarations const& declarations)
     : declarations_{&declarations}
     , declarations_to_domains_(declarations.enums.name.size()) {}
 
-auto EnumDomains::index(EnumDomainId const id) const -> std::uint32_t {
-    assert(id.value != 0 && id.value <= values_.size());
-    return id.value - 1;
-}
 auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> EnumDomainId {
     auto const row{declaration.index()};
     auto const id{declarations_to_domains_[row]};
@@ -45,13 +41,13 @@ auto EnumDomains::find(lispb::DeclarationHandle const declaration) const -> Enum
     return id;
 }
 auto EnumDomains::values(EnumDomainId const id) const -> std::span<lispb::EnumeratorId const> {
-    return declarations_->items(values_[index(id)]);
+    return declarations_->items(values_[id]);
 }
 auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
     -> std::optional<SignedMagnitude> {
-    auto const row{index(id)};
-    assert(ordinal < values_[row].size());
-    return codes_[code_offsets_[row] + ordinal];
+
+    assert(ordinal < values_[id].size());
+    return codes_[code_offsets_[id] + ordinal];
 }
 
 auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
@@ -69,14 +65,15 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     declarations_to_domains_[source] = id;
     values_.push_back(store.enums.values[source]);
     code_offsets_.push_back(static_cast<std::uint32_t>(codes_.size()));
-    distinct_code_count.push_back(0);
+
     contiguous.emplace_back();
     largest.emplace_back();
     width.emplace_back();
     minimum_value.emplace_back();
-    maximum_value.emplace_back();
+
     signedness.push_back(store.enums.signedness[source]);
-    minimum_required_bits.emplace_back();
+    std::optional<std::uint8_t> minimum_required_bits;
+    std::optional<StringId> overflow;
     count_value.push_back({});
 
     std::optional<SignedMagnitude> previous;
@@ -85,7 +82,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     auto const name{store.strings().view(store.enums.name[source])};
     auto const ctx{std::format("Enum '{}'", name)};
     std::map<SignedMagnitude, EnumeratorId> aliases;
-    std::map<SignedMagnitude, EnumeratorId> non_count;
+
     std::size_t ordinal{};
     auto const& enumerators{store.enumerators};
     auto const helpers{store.items(store.enums.helpers[source])};
@@ -105,7 +102,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         } else if (previous) {
             code = next_enum_code(*previous);
             if (!code) {
-                overflowing_enumerators.try_emplace(id, enumerators.name[value]);
+                if (!overflow) {
+                    overflow = enumerators.name[value];
+                }
             }
         }
         has_prior_value = true;
@@ -113,7 +112,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         auto const is_count{store.enums.count[source] &&
                             enumerators.name[value] == *store.enums.count[source]};
         if (is_count) {
-            count_value[row] = value;
+            count_value[id] = value;
         }
         auto const key{enumerators.name[value]};
         if (!info.by_name.emplace(key, ordinal).second) {
@@ -172,18 +171,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                     DiagnosticKind::aliases_with_the_same_numeric_value_must_have_identical_groups>(
                     {}, ctx);
             }
-            if (!is_count) {
-                non_count.try_emplace(*code, value);
-                if (!enumerators.sentinel[value]) {
-                    info.live.insert(*code);
-                }
-            }
-
-            if (!minimum_value[row] || *code < *minimum_value[row]) {
-                minimum_value[row] = code;
-            }
-            if (!maximum_value[row] || *maximum_value[row] < *code) {
-                maximum_value[row] = code;
+            if (!is_count && !enumerators.sentinel[value]) {
+                info.live.insert(*code);
             }
         } else {
             previous.reset();
@@ -192,7 +181,9 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         codes_.push_back(code);
     }
 
-    distinct_code_count[row] = aliases.size();
+    if (!aliases.empty()) {
+        minimum_value[id] = aliases.begin()->first;
+    }
     auto const count{values(id).size()};
     if (store.enums.count[source]) {
         if (!count_value[id].value) {
@@ -204,16 +195,6 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         }
         if (count == 1) {
             return diagnostics.add<DiagnosticKind::count_must_follow_at_least_one_value>({}, ctx);
-        }
-    }
-    if (info.known && !non_count.empty()) {
-        auto const& [lo, first]{*non_count.begin()};
-        auto const& [hi, last]{*non_count.rbegin()};
-        info.first = first;
-        info.last = last;
-        largest[id] = hi;
-        if (!lo.negative && hi.magnitude - lo.magnitude == non_count.size() - 1) {
-            contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
         }
     }
     if (!aliases.empty() && aliases.size() == count && !aliases.begin()->first.negative &&
@@ -264,27 +245,26 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         }
         info.ranges.emplace(key, ioj::MinMax<std::size_t>{first, last});
     }
-    if (info.known && minimum_value[row] && maximum_value[row]) {
-        if (signedness[row] == EnumSignedness::unspecified) {
-            signedness[row] =
-                minimum_value[row]->negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
+    if (info.known && minimum_value[id]) {
+        if (signedness[id] == EnumSignedness::unspecified) {
+            signedness[id] =
+                minimum_value[id]->negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
         }
-        auto const is_signed{signedness[row] == EnumSignedness::signed_};
-        if (is_signed || !minimum_value[row]->negative) {
-            minimum_required_bits[row] = lispb::minimum_packed_integer_bits(
-                *minimum_value[row], *maximum_value[row], is_signed);
+        auto const is_signed{signedness[id] == EnumSignedness::signed_};
+        if (is_signed || !minimum_value[id]->negative) {
+            minimum_required_bits = lispb::minimum_packed_integer_bits(
+                *minimum_value[id], aliases.rbegin()->first, is_signed);
         }
     }
     if (store.enums.cpp_projection[source] ||
         store.enums.signedness[source] != schema::EnumSignedness::unspecified) {
-        if (auto const overflow{overflowing_enumerators.find(id)};
-            overflow != overflowing_enumerators.end()) {
+        if (overflow) {
             return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
-                {}, ctx, overflow->second);
+                {}, ctx, *overflow);
         }
-        if (minimum_value[row] && !minimum_required_bits[row]) {
-            auto const minimum{*minimum_value[row]};
-            if (signedness[row] == schema::EnumSignedness::unsigned_ && minimum.negative) {
+        if (minimum_value[id] && !minimum_required_bits) {
+            auto const minimum{*minimum_value[id]};
+            if (signedness[id] == schema::EnumSignedness::unsigned_ && minimum.negative) {
                 return diagnostics
                     .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
                         {}, ctx, minimum);
@@ -293,10 +273,10 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         }
     }
     if (store.enums.bit_width[source].has_value()) {
-        if (minimum_required_bits[row].has_value() &&
-            *minimum_required_bits[row] > store.enums.bit_width[source]->get()) {
+        if (minimum_required_bits.has_value() &&
+            *minimum_required_bits > store.enums.bit_width[source]->get()) {
             return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
-                {}, name, *minimum_required_bits[row], store.enums.bit_width[source]->get());
+                {}, name, *minimum_required_bits, store.enums.bit_width[source]->get());
         }
     }
 
@@ -325,7 +305,23 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
             {}, name);
     }
     width[id] = store.enums.bit_width[source] ? std::optional{store.enums.bit_width[source]->get()}
-                                              : minimum_required_bits[row];
+                                              : minimum_required_bits;
+    if (info.known && count_value[id].value) {
+        auto last{aliases.find(*code(id, count - 1))};
+        if (last->second == count_value[id]) {
+            aliases.erase(last);
+        }
+    }
+    if (info.known && !aliases.empty()) {
+        auto const& [lo, first]{*aliases.begin()};
+        auto const& [hi, last]{*aliases.rbegin()};
+        info.first = first;
+        info.last = last;
+        largest[id] = hi;
+        if (!lo.negative && hi.magnitude - lo.magnitude == aliases.size() - 1) {
+            contiguous[id] = ioj::MinMax<std::uint64_t>{lo.magnitude, hi.magnitude};
+        }
+    }
     return {};
 }
 }
