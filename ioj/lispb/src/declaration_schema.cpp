@@ -34,9 +34,7 @@ auto soa_generated_cpp_names(Declarations const& declarations, DeclarationHandle
                             "ConstView"}) {
         result.push_back(strings.intern(std::format("{}::{}", scope, name)));
     }
-    if (!soas.layout_only[row]) {
-        result.push_back(soas.name[row]);
-    }
+    result.push_back(soas.name[row]);
     if (soas.field_mask_name[row]) {
         result.push_back(*soas.field_mask_name[row]);
     }

@@ -1128,11 +1128,6 @@ class Validator {
             require_identifier(schema_name, "SOA name");
             auto const ctx{std::format("SOA '{}'", schema_name)};
             require_identifier(soa_namespace_name(schema_name), ctx + " namespace");
-            if (soas.layout_only[schema] && !soas.functions[schema].empty()) {
-                throw std::invalid_argument{
-                    std::format("{} layout-only has no owner; use view functions", ctx)};
-            }
-
             if (soas.field_mask_name[schema].has_value() !=
                 soas.field_enum_name[schema].has_value()) {
                 throw std::invalid_argument{std::format(

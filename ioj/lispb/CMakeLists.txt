@@ -71,9 +71,6 @@ target_sources(lispb
     src/setting_schemas.cpp
     src/settings_lowering.cpp
     src/settings_module_schemas.cpp
-    src/single_allocation_soa_emission.cpp
-    src/single_allocation_soa_lowering.cpp
-    src/single_allocation_soa_model.cpp
     src/soa_api.cpp
     src/soa_body.cpp
     src/soa_columns.cpp

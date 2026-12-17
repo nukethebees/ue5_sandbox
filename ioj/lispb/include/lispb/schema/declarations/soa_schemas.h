@@ -29,7 +29,6 @@ struct SoaSchemas {
     Column<SchemaRange<StringId>> using_declarations;
     Column<std::optional<TypeRefId>> equivalent_type;
     Column<std::optional<StringId>> equivalent_constructor;
-    Column<std::uint8_t> layout_only;
     Column<std::optional<StringId>> field_mask_name;
     Column<std::optional<StringId>> field_enum_name;
     Column<SchemaRange<FunctionSchemaId>> const_view_functions;

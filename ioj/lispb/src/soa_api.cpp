@@ -3,7 +3,6 @@
 #include "lowered_soa.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include "single_allocation_soa_model.h"
 #include "soa_body.h"
 #include "soa_receiver.h"
 

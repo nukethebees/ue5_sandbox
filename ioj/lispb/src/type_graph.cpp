@@ -105,10 +105,6 @@ auto forward_declaration_kind(TypeId const node, TypeGraph const& graph)
         case TypeDefinitionKind::facade:
             return lispb::LanguageKeyword::class_;
         case TypeDefinitionKind::soa:
-            if (graph.strings().view(graph.cpp_spelling(node)).empty()) {
-                return std::nullopt;
-            }
-            [[fallthrough]];
         case TypeDefinitionKind::record:
         case TypeDefinitionKind::tagged_union:
         case TypeDefinitionKind::integer_scalar:
@@ -292,8 +288,6 @@ class TypeGraphBuilder {
                             return store_.enum_arrays.cpp_projection[source] != 0;
                         case lispb::LanguageKeyword::integer_scalar:
                             return store_.integer_scalars.cpp_projection[source] != 0;
-                        case lispb::LanguageKeyword::table:
-                            return !store_.soas.layout_only[source];
                         default:
                             return true;
                     }

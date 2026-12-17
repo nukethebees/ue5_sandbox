@@ -553,8 +553,6 @@ auto SchemaAnalyzer::analyze_soa(Sources& sources,
     records.equivalent_type[record_index] = equivalent_type;
     records.equivalent_constructor[record_index] =
         optional_text_id(sources, tokens, forms, fields, P::equivalent_constructor);
-    records.layout_only[record_index] =
-        boolean_or(sources, tokens, forms, evaluator, fields, P::layout_only);
     records.field_mask_name[record_index] =
         optional_identifier(sources, tokens, forms, fields, P::field_mask_name);
     records.field_enum_name[record_index] =

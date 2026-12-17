@@ -24,7 +24,6 @@ auto SoaSchemas::append() -> DeclarationHandle {
     using_declarations.push_back({});
     equivalent_type.push_back({});
     equivalent_constructor.push_back({});
-    layout_only.push_back(false);
     field_mask_name.push_back({});
     field_enum_name.push_back({});
     const_view_functions.push_back({});
@@ -40,7 +39,6 @@ void SoaSchemas::clear() {
                                  using_declarations,
                                  equivalent_type,
                                  equivalent_constructor,
-                                 layout_only,
                                  field_mask_name,
                                  field_enum_name,
                                  const_view_functions);
