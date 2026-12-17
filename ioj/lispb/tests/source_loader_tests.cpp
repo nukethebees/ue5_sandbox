@@ -1350,14 +1350,15 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
 (schema preferences :header "Preferences.h" :namespace game
   (record VideoSettings (member vsync bool) (projections (cpp)))
   (record Preferences (member video VideoSettings) (projections (cpp))))
-(settings-module settings :header "Settings.h" :namespace game
+(settings-module settings :header "Settings.h" :source "Settings.cpp" :namespace game
   :storage Preferences
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
 )");
     auto const manifest{files_.load_ok()};
+    auto const graph{resolve_ok(files_.ctx, manifest)};
     auto const module{manifest.modules.back()};
-    auto const& store{files_.store()};
+    auto const& store{graph.declarations()};
     EXPECT_EQ(store.settings_modules.storage_module[module],
               store.normal_modules.settings[manifest.modules.front()]);
     auto const setting{store.items(store.settings_modules.settings_list[module])[0]};

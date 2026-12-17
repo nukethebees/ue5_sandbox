@@ -169,9 +169,14 @@ class InvalidRecordDeclaration : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordDeclaration, RejectsDeclaration) {
     TestContext ctx;
-    auto manifest{
-        parse_ok(ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
-    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
+    auto manifest{parse_test_manifest(
+        ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
+    if (!manifest) {
+        EXPECT_EQ(ctx.diagnostics.kind(manifest.error()),
+                  DiagnosticKind::count_must_be_greater_than_zero);
+        return;
+    }
+    EXPECT_FALSE(lower_test_manifest(ctx, *manifest));
 }
 
 INSTANTIATE_TEST_SUITE_P(

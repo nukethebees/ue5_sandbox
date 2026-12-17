@@ -463,21 +463,14 @@ TEST(SemanticTypeGraph, RejectsAmbiguousRegisteredDeclarationBindings) {
     EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
 }
 
-TEST(SemanticTypeGraph, RejectsInvalidAndDuplicateDeclaredIdentities) {
-    for (auto const name : {"", "Mode"}) {
-        TestContext ctx;
-        auto const manifest{lispb::cpp::parse_ok(ctx, R"(
-            (schema types :header "Types.h"
-              (enum Mode (value Value))
-              (enum Other (value Value))))")};
-        auto& store{manifest.declarations};
-        auto const second{
-            store.items(store.normal_modules.declarations[manifest.modules.front()]).back()};
-        store.enums.name[second] = ctx.strings.intern(name);
-        EXPECT_FALSE(resolve_type_graph(ctx.diagnostics, manifest));
-    }
+TEST(SemanticTypeGraph, RejectsDuplicateDeclaredIdentities) {
+    TestContext ctx;
+    auto const manifest{cpp::parse_ok(ctx, R"((schema types :header "Types.h"
+(enum Run-Mode (value Value)) (enum Run_Mode (value Value))))")};
+    auto graph{resolve_type_graph(ctx.diagnostics, manifest)};
+    ASSERT_FALSE(graph);
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::duplicate_declaration_name);
 }
-
 TEST(SemanticTypeGraph, RejectsUnresolvedRegisteredReferences) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(

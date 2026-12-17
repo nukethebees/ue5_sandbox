@@ -340,40 +340,23 @@ auto enum_module_with_helpers(TestContext& ctx) -> ModuleHandle {
         .modules.front();
 }
 
-TEST(Validation, RejectsInvalidEnumDefinitions) {
+void expect_invalid_schema(std::string_view declaration, DiagnosticKind kind) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& enums{declarations.enums};
-    auto& enumerators{declarations.enumerators};
-    auto& strings{ctx.strings};
-    auto module{valid_enum_module(ctx)};
-    enums.values[first_item(declarations, normal_modules.declarations[module])] = {};
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    {
-        auto const row_0{first_item(declarations, normal_modules.declarations[module])};
-
-        enums.values[row_0] = [&] {
-            auto const original_items{declarations.items(enums.values[row_0])};
-            auto rows{std::vector(original_items.begin(), original_items.end())};
-            rows.push_back(append_test_row(enumerators, [&](auto const new_enumerators) {
-                enumerators.name[new_enumerators] = strings.intern("Value");
-            }));
-            return declarations.range(rows);
-        }();
+    auto parsed{parse_test_manifest(
+        ctx, std::format(R"((schema values :header "Values.h" {}))", declaration))};
+    if (!parsed) {
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), kind) << declaration;
+        return;
     }
-    expect_invalid_module(ctx, module);
-
-    module = valid_enum_module(ctx);
-    enumerators.name[first_item(
-        declarations,
-        enums.values[first_item(declarations, normal_modules.declarations[module])])] =
-        strings.intern("bad-name");
-
-    expect_invalid_module(ctx, module);
+    auto graph{schema::resolve_type_graph(ctx.diagnostics, *parsed)};
+    ASSERT_FALSE(graph) << declaration;
+    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), kind) << declaration;
+}
+TEST(Validation, RejectsInvalidEnumDefinitions) {
+    using K = DiagnosticKind;
+    expect_invalid_schema("(enum Mode)", K::must_have_values);
+    expect_invalid_schema("(enum Mode (value Value) (value Value))", K::contains_duplicate_name);
+    expect_invalid_schema("(enum Mode (value bad.name))", K::must_be_a_cpp_identifier);
 }
 
 struct EnumValueCase {
@@ -599,26 +582,13 @@ TEST(Validation, ValidatesEnumModuleConfiguration) {
 }
 
 TEST(Validation, RejectsInvalidEnumHelpers) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& normal_modules{declarations.normal_modules};
-    auto& enums{declarations.enums};
-    for (auto const& helpers :
-         {std::vector{lispb::LanguageKeyword::traits, lispb::LanguageKeyword::traits},
-          std::vector{static_cast<lispb::LanguageKeyword>(999)},
-          std::vector{lispb::LanguageKeyword::to_serialized_string},
-          std::vector{lispb::LanguageKeyword::try_parse_serialized}}) {
-        auto invalid{enum_module_with_helpers(ctx)};
-        enums.helpers[first_item(declarations, normal_modules.declarations[invalid])] =
-            declarations.range<lispb::LanguageKeyword>(helpers);
-
-        declarations.enumerators
-            .serialized_name[first_item(
-                declarations,
-                enums.values[first_item(declarations, normal_modules.declarations[invalid])])]
-            .reset();
-
-        EXPECT_FALSE(lower_test_manifest(ctx, manifest_with(ctx, invalid)));
+    using K = DiagnosticKind;
+    expect_invalid_schema("(enum Mode :helpers (traits traits) (value Idle))",
+                          K::has_an_invalid_or_duplicate_helper);
+    expect_invalid_schema("(enum Mode :helpers (unknown) (value Idle))", K::unknown_keyword);
+    for (auto helper : {"to-serialized-string", "try-parse-serialized"}) {
+        expect_invalid_schema(std::format("(enum Mode :helpers ({}) (value Idle))", helper),
+                              K::value_requires_a_serialized_name);
     }
 }
 
@@ -943,21 +913,17 @@ TEST(Validation, RejectsInvalidSoaFieldMaskMembers) {
 }
 
 TEST(Validation, RejectsInvalidSoaMaskDimensions) {
-    auto check = [](std::string_view dimensions, std::string_view diagnostic) {
-        TestContext ctx;
-        auto const manifest{parse_ok(ctx,
-                                     std::format(R"(
-            (schema soa :header "Soa.h" :source "Soa.cpp"
-              (table FData :field-mask-name FFieldMask :field-enum-name EField
-                (column masks FFieldMask)
-                (column values int32 :mask-field true :mask-dimensions {}))))",
-                                                 dimensions))};
-        expect_invalid_module(ctx, manifest.modules.front(), diagnostic);
+    auto check = [](std::string_view dimensions, DiagnosticKind kind) {
+        expect_invalid_schema(
+            std::format(R"((table FData :field-mask-name FFieldMask :field-enum-name EField
+(column masks FFieldMask) (column values int32 :mask-field true :mask-dimensions {})))",
+                        dimensions),
+            kind);
     };
-    check(R"(((field_index "4") (field_index "2")))", "duplicate dimension names");
-    check(R"(((field-index "4")))", "must be a C++ identifier");
+    check(R"(((field-index "4") (field_index "2")))",
+          DiagnosticKind::soa_mask_field_has_duplicate_dimension_names);
+    check(R"(((field.index "4")))", DiagnosticKind::must_be_a_cpp_identifier);
 }
-
 struct InvalidSchemaTextCase {
     char const* name;
     std::string_view value;
@@ -967,13 +933,16 @@ using InvalidSoaMemberName = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto const module{valid_soa_module(ctx)};
-    auto const soa{declarations.items(declarations.normal_modules.declarations[module]).front()};
-    auto const member{declarations.items(declarations.soas.members[soa]).front()};
-    declarations.soa_members.name[member] = ctx.strings.intern(GetParam().value);
-
-    expect_invalid_module(ctx, module);
+    auto parsed{parse_test_manifest(
+        ctx,
+        std::format(R"((schema soa :header "Soa.h" (table FData (column {} int32))))",
+                    GetParam().value))};
+    if (parsed) {
+        expect_invalid_module(ctx, parsed->modules.front());
+    } else {
+        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()),
+                  DiagnosticKind::must_not_be_a_reserved_cpp_identifier);
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(Validation,
