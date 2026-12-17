@@ -85,6 +85,13 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     std::map<SignedMagnitude, EnumeratorId> non_count;
     std::size_t ordinal{};
     auto const& enumerators{store.enumerators};
+    auto const helpers{store.items(store.enums.helpers[source])};
+    auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
+                          std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
+    std::set<StringId> serialized_names;
+    if (store.enums.enum_array[source] && store.enums.count[source]) {
+        return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
+    }
 
     for (auto const value : values(id)) {
         std::optional<SignedMagnitude> code;
@@ -110,11 +117,40 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
             return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
                 {}, ctx, store.strings().view(key));
         }
+        auto const spelling{store.strings().view(key)};
+        if (store.enums.enum_array[source] &&
+            (!code || code->negative || code->magnitude != ordinal)) {
+            return diagnostics
+                .add<DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous>(
+                    {}, name, spelling, ordinal);
+        }
+        if (auto display{enumerators.display_name[value]};
+            display && store.strings().view(*display).empty()) {
+            return diagnostics.add<DiagnosticKind::must_not_be_empty>(
+                {}, std::format("{} value '{}' display name", ctx, spelling));
+        }
+        if (auto label{enumerators.serialized_name[value]}) {
+            if (store.strings().view(*label).empty()) {
+                return diagnostics.add<DiagnosticKind::must_not_be_empty>(
+                    {}, std::format("{} value '{}' serialized name", ctx, spelling));
+            }
+            if (!serialized_names.insert(*label).second) {
+                return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
+                    {}, ctx + " serialized names", store.strings().view(*label));
+            }
+        } else if (serialized && !is_count) {
+            return diagnostics.add<DiagnosticKind::value_requires_a_serialized_name>(
+                {}, ctx, spelling);
+        }
         auto const groups{store.items(enumerators.groups[value])};
         for (auto group : groups) {
             auto it{std::ranges::find(info.groups, group, &EnumGroup::name)};
             auto& target{
                 it == info.groups.end() ? info.groups.emplace_back(EnumGroup{.name = group}) : *it};
+            if (!target.distinct.empty() && target.distinct.back() == ordinal) {
+                return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
+                    {}, ctx + " enumerator groups", store.strings().view(group));
+            }
             if (!is_count) {
                 target.ordered.push_back(ordinal);
             }
@@ -202,6 +238,10 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         if (it == info.groups.end()) {
             return diagnostics.add<DiagnosticKind::is_unknown>({}, context);
         }
+        if (it->range) {
+            return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
+                {}, ctx + " contiguous groups", store.strings().view(key));
+        }
         if (it->ordered.empty()) {
             return diagnostics.add<DiagnosticKind::has_no_non_count_members>({}, context);
         }
@@ -256,7 +296,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                 {}, name, *minimum_required_bits[row], store.enums.bit_width[source]->get());
         }
     }
-    auto const helpers{store.items(store.enums.helpers[source])};
+
     if (std::ranges::contains(helpers, lispb::LanguageKeyword::formatter) &&
         !std::ranges::contains(helpers, lispb::LanguageKeyword::to_string)) {
         return diagnostics.add<DiagnosticKind::enum_formatter_requires_the_to_string_helper>({},
@@ -264,6 +304,22 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
     }
     if (store.enums.values[source].empty()) {
         return diagnostics.add<DiagnosticKind::must_have_values>({}, ctx);
+    }
+    if (std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_next) ||
+        std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_previous)) {
+        if (aliases.size() != count) {
+            return diagnostics
+                .add<DiagnosticKind::enum_cycling_requires_real_values_with_known_unique_codes>(
+                    {}, ctx);
+        }
+    }
+    auto const has_string_lookup{
+        std::ranges::contains(helpers, lispb::LanguageKeyword::to_string) ||
+        std::ranges::contains(helpers, lispb::LanguageKeyword::to_display_string) ||
+        std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string)};
+    if (has_string_lookup && aliases.size() != count) {
+        return diagnostics.add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>(
+            {}, name);
     }
     info.width = store.enums.bit_width[source] ? std::optional{store.enums.bit_width[source]->get()}
                                                : minimum_required_bits[row];

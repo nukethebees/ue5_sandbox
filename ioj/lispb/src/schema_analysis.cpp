@@ -179,15 +179,7 @@ auto SchemaAnalyzer::analyze_export_specifier(Fields const& fields) -> ErrorOr<S
         return ok<Result>(StringId{});
     }
 
-    auto identifier{this->identifier(*value, "export specifier")};
-    RETURN_IF_ERROR(identifier);
-    auto const result{*identifier};
-    if (result.value == 0) {
-        return err<Result>(diagnostics.add<DiagnosticKind::export_specifier_cannot_be_empty>(
-            forms.token_span(tokens, *value)));
-    }
-
-    return ok<Result>(result);
+    return identifier(*value, "export specifier");
 }
 
 auto SchemaAnalyzer::string_list(FormId form, std::string_view purpose, StringReader read)
@@ -739,7 +731,7 @@ auto SchemaAnalyzer::analyze_enumerator(Fields const& value) -> ErrorOr<Enumerat
     ASSIGN_OR_RETURN(records.display_name[id], optional_string(value, P::display_name));
     ASSIGN_OR_RETURN(records.serialized_name[id], optional_string(value, P::serialized_name));
     ASSIGN_OR_RETURN(records.sentinel[id], boolean_or(value, P::sentinel));
-    auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::symbol)};
+    auto identifier_list_or_result{optional_list(value, P::groups, &SchemaAnalyzer::identifier)};
     RETURN_IF_ERROR(identifier_list_or_result);
     records.groups[id] = declarations.range(std::move(*identifier_list_or_result));
     return ok<Result>(id);
@@ -1655,7 +1647,7 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         auto storage_form_result{fields.required(diagnostics, P::storage)};
         RETURN_IF_ERROR(storage_form_result);
         auto const storage_form{*storage_form_result};
-        auto storage_id_result{symbol(storage_form, "settings storage record")};
+        auto storage_id_result{identifier(storage_form, "settings storage record")};
         RETURN_IF_ERROR(storage_id_result);
         auto const storage_id{*storage_id_result};
         auto const* storage_ref{tokens.reference_name(forms.token(storage_form))};

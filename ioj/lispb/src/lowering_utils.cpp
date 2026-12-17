@@ -94,7 +94,7 @@ class FunctionLowering : public CppIRBuilder {
             parameters.push_back(
                 parameter(type, parameter_schemas.name[parameter_id], default_syntax));
         }
-        auto dependencies{type_dependencies(ctx, functions.dependencies[schema])};
+
         auto const define_in_header{!functions.definition_in_source[schema] &&
                                     (functions.is_inline[schema] ||
                                      !functions.body_lines[schema].empty() ||
@@ -117,10 +117,11 @@ class FunctionLowering : public CppIRBuilder {
             .return_syntax = trailing ? ReturnSyntax::trailing : ReturnSyntax::direct,
             .parameters = std::move(parameters),
             .implementation = {.kind = FunctionImplementationKind::body,
-                               .body =
-                                   body ? std::move(*body)
-                                        : Nodes{raw_lines(decls.items(functions.body_lines[schema]),
-                                                          dependencies)}},
+                               .body = body ? std::move(*body)
+                                            : Nodes{raw_lines(
+                                                  decls.items(functions.body_lines[schema]),
+                                                  type_dependencies(
+                                                      ctx, functions.dependencies[schema]))}},
             .exception_specification = {.kind = functions.is_noexcept[schema]
                                                   ? FunctionExceptionKind::noexcept_
                                                   : FunctionExceptionKind::potentially_throwing},

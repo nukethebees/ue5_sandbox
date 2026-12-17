@@ -103,9 +103,6 @@ class Validator {
     auto require_non_blank_value(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_non_blank_value(view(id), ctx);
     }
-    auto require_identifier(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
-        return require_identifier(view(id), ctx);
-    }
     auto require_qualified_identifier(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
         return require_qualified_identifier(view(id), ctx);
     }
@@ -265,16 +262,6 @@ class Validator {
 
         if (auto const header{types.dependency_header(dependency)}) {
             RETURN_IF_ERROR(require_value(std::string{*header}, ctx + " header"));
-        }
-        return {};
-    }
-
-    auto validate_export_specifier(lispb::StringId const value, std::string const& ctx)
-        -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (value.value != 0) {
-            RETURN_IF_ERROR(require_identifier(value, ctx));
         }
         return {};
     }
@@ -507,102 +494,6 @@ class Validator {
         return {};
     }
 
-    auto validate_enum(lispb::DeclarationHandle const& schema) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& enums{declarations_.enums};
-        auto const& enumerators{declarations_.enumerators};
-
-        auto const name{text(enums.name[schema])};
-
-        auto const enum_context{std::format("Enum '{}'", name)};
-
-        auto const& domains{graph_.enum_domains()};
-        auto const domain{domains.find(schema)};
-        auto const domain_row{domains.index(domain)};
-        auto const helpers{declarations_.items(enums.helpers[schema])};
-        std::vector<std::string> serialized_names;
-        auto const enum_values{declarations_.items(enums.values[schema])};
-        auto const value_count{enum_values.size()};
-        if (std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_next) ||
-            std::ranges::contains(helpers, lispb::LanguageKeyword::cycle_previous)) {
-            if (value_count == (enums.count[schema] ? 1u : 0u) ||
-                domains.distinct_code_count[domain_row] != value_count) {
-                return diagnostics_
-                    .add<DiagnosticKind::enum_cycling_requires_real_values_with_known_unique_codes>(
-                        {}, enum_context);
-            }
-        }
-        auto const has_string_lookup{
-            std::ranges::contains(helpers, lispb::LanguageKeyword::to_string) ||
-            std::ranges::contains(helpers, lispb::LanguageKeyword::to_display_string) ||
-            std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string)};
-        if (has_string_lookup && domains.distinct_code_count[domain_row] != value_count) {
-            return diagnostics_
-                .add<DiagnosticKind::enum_string_conversions_require_known_unique_codes>({}, name);
-        }
-        auto const has_serialized_conversion{
-            std::ranges::contains(helpers, lispb::LanguageKeyword::to_serialized_string) ||
-            std::ranges::contains(helpers, lispb::LanguageKeyword::try_parse_serialized)};
-        for (std::size_t index{}; index < value_count; ++index) {
-            auto const value{enum_values[index]};
-
-            RETURN_IF_ERROR(require_unique_names(enumerators.groups[value],
-                                                 enum_context + " enumerator groups"));
-
-            auto const groups{declarations_.items(enumerators.groups[value])};
-            for (auto const group : groups) {
-                RETURN_IF_ERROR(
-                    require_identifier(text(group), std::format("{} group name", enum_context)));
-            }
-            if (enumerators.display_name[value].has_value()) {
-                RETURN_IF_ERROR(require_value(*enumerators.display_name[value],
-                                              std::format("{} value '{}' display name",
-                                                          enum_context,
-                                                          text(enumerators.name[value]))));
-            }
-            if (enumerators.serialized_name[value].has_value()) {
-                RETURN_IF_ERROR(require_value(*enumerators.serialized_name[value],
-                                              std::format("{} value '{}' serialized name",
-                                                          enum_context,
-                                                          text(enumerators.name[value]))));
-
-                serialized_names.push_back(text(*enumerators.serialized_name[value]));
-            } else if (has_serialized_conversion &&
-                       (!enums.count[schema].has_value() ||
-                        enumerators.name[value] != *enums.count[schema])) {
-                return diagnostics_.add<DiagnosticKind::value_requires_a_serialized_name>(
-                    {}, enum_context, text(enumerators.name[value]));
-            }
-        }
-        RETURN_IF_ERROR(require_unique_names(serialized_names,
-                                             std::format("{} serialized names", enum_context)));
-
-        RETURN_IF_ERROR(require_unique_names(enums.contiguous_groups[schema],
-                                             std::format("{} contiguous groups", enum_context)));
-
-        if (enums.enum_array[schema]) {
-            if (enums.count[schema].has_value()) {
-                return diagnostics_.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
-            }
-
-            // Certify direct indexing before emitting the count specialization.
-            auto const values{domains.values(domain)};
-            auto const domain_value_count{values.size()};
-            for (std::size_t index{}; index < domain_value_count; ++index) {
-                auto const value{values[index]};
-                auto const code{domains.code(domain, index)};
-                auto const value_name{enumerators.name[value]};
-                if (!code.has_value() || code->negative || code->magnitude != index) {
-                    return diagnostics_.add<
-                        DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous>(
-                        {}, name, text(value_name), index);
-                }
-            }
-        }
-        return {};
-    }
-
     auto validate_enum_array(DeclarationHandle array) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -690,8 +581,6 @@ class Validator {
         auto const& functions{declarations_.functions};
 
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
-        RETURN_IF_ERROR(validate_export_specifier(
-            records.export_specifier[record], std::format("{} export specifier", record_context)));
 
         if (records.packed[record] &&
             (records.generate_member_names[record] || records.constraint_policy[record] ||
@@ -813,10 +702,6 @@ class Validator {
 
         auto const& unions{declarations_.tagged_unions};
         auto const name{text(unions.name[owner])};
-
-        RETURN_IF_ERROR(
-            validate_export_specifier(unions.export_specifier[owner],
-                                      std::format("Tagged union '{}' export specifier", name)));
 
         auto const tag{unions.tag_enum[owner]};
         auto const& domains{graph_.enum_domains()};
@@ -1000,10 +885,6 @@ class Validator {
             RETURN_IF_ERROR(
                 require_unique_names(member_names, std::format("Table '{}' columns", schema_name)));
 
-            RETURN_IF_ERROR(
-                validate_export_specifier(soas.export_specifier[schema],
-                                          std::format("SOA '{}' export specifier", schema_name)));
-
             for (auto const declaration : declarations_.items(soas.using_declarations[schema])) {
                 RETURN_IF_ERROR(require_non_blank_value(
                     declaration, std::format("SOA '{}' using declaration", schema_name)));
@@ -1103,8 +984,6 @@ class Validator {
             }
             RETURN_IF_ERROR(require_qualified_identifier(name, facade_context + " friend"));
         }
-        RETURN_IF_ERROR(validate_export_specifier(
-            facades.export_specifier[facade], std::format("{} export specifier", facade_context)));
 
         if (facades.reference_target[facade] && !facades.validation_lines[facade].empty()) {
             return diagnostics_
@@ -1164,11 +1043,6 @@ class Validator {
         if (!declarations_.module_settings_store.source[modules.settings[module]].has_value()) {
             return diagnostics_.add<DiagnosticKind::must_have_a_source_output>({}, ctx);
         }
-        RETURN_IF_ERROR(require_identifier(text(modules.state_name[module]),
-                                           std::format("{} state name", ctx)));
-
-        RETURN_IF_ERROR(validate_export_specifier(modules.export_specifier[module],
-                                                  std::format("{} export specifier", ctx)));
 
         if (modules.categories[module].empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_categories>({}, ctx);
@@ -1319,12 +1193,6 @@ class Validator {
                         RETURN_IF_ERROR(validate_enum_array(value));
 
                         break;
-                    case LanguageKeyword::enum_: {
-
-                        RETURN_IF_ERROR(validate_enum(value));
-
-                        break;
-                    }
                     case LanguageKeyword::record: {
 
                         RETURN_IF_ERROR(validate_record(value, manifest_.types));
