@@ -7,6 +7,7 @@
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/semantic_range.h>
 
 #include <cstdint>
 #include <map>
@@ -35,6 +36,7 @@ struct Accessor {
     lispb::ChildOccurrenceId member;
     StringId enumerator;
     std::uint8_t known;
+    SemanticRange placements{};
 };
 struct GroupFieldPath : RecordFieldPath {
     std::string accessor;

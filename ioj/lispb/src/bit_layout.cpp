@@ -405,6 +405,12 @@ class BitLayoutResolver {
                                     : cursor};
             auto const count{children_.count[child].value_or(1)};
             auto const encoded{*layouts_[child_type(child).value].encoded_bits};
+            if (!is_valid(parent)) {
+                result.members.emplace(
+                    children_.source[child],
+                    SemanticRange{static_cast<std::uint32_t>(result.placements.size()),
+                                  static_cast<std::uint32_t>(count)});
+            }
             for (std::uint64_t element{}; element < count; ++element) {
                 auto const element_path{children_.count[child] ? std::format("{}_{}", path, element)
                                                                : path};

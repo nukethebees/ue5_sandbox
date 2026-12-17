@@ -3,9 +3,11 @@
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/indices.h>
+#include <lispb/schema/semantic_range.h>
 
 #include <compare>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -65,6 +67,10 @@ struct BitLayout {
     std::uint32_t storage_bits{};
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
+    auto elements(SemanticRange range) const -> std::span<BitPlacement const> {
+        return std::span{placements}.subspan(range.begin, range.count);
+    }
+    std::map<lispb::ChildOccurrenceId, SemanticRange> members;
     BitChildren root;
     std::vector<BitPlacementId> accessors;
     std::vector<BitFactory> factories;

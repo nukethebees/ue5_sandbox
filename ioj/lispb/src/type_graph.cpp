@@ -838,33 +838,36 @@ class TypeGraphBuilder {
 
     auto resolve_packed_accessors() -> DiagnosticId {
         auto const& children{store_.child_occurrences};
-        auto const& sources{graph_.definitions().children.source};
         for (auto const type : declarations_) {
             auto const source{graph_.source_declaration(type)};
             if (source.kind() != LanguageKeyword::record ||
                 !store_.records.cpp_projection[source]) {
                 continue;
             }
+            auto& fields{graph_.definitions_.records.fields[graph_.definition(type)]};
             if (is_packed_projection(graph_, type)) {
-                for (auto const& placement : graph_.bit_layout(type).placements) {
-                    if (is_valid(placement.parent) ||
-                        !children.enum_accessor[sources[placement.child]]) {
-                        continue;
-                    }
-                    if (placement.flags.discriminator()) {
-                        return diagnostics_
-                            .add<DiagnosticKind::
-                                     enum_accessor_cannot_independently_set_packed_discriminator>(
-                                {}, placement.path);
-                    }
-                    if (!is_addressable(graph_, placement)) {
-                        return diagnostics_
-                            .add<DiagnosticKind::enum_accessor_needs_an_addressable_packed_member>(
-                                {}, placement.path);
+                auto const& layout{graph_.bit_layout(type)};
+                for (auto& [key, accessors] : fields.accessors) {
+                    for (auto& accessor : accessors) {
+                        accessor.placements = layout.members.at(accessor.member);
+                        for (auto const& placement : layout.elements(accessor.placements)) {
+                            if (placement.flags.discriminator()) {
+                                return diagnostics_.add<
+                                    DiagnosticKind::
+                                        enum_accessor_cannot_independently_set_packed_discriminator>(
+                                    {}, placement.path);
+                            }
+                            if (!placement.addressable) {
+                                return diagnostics_
+                                    .add<DiagnosticKind::
+                                             enum_accessor_needs_an_addressable_packed_member>(
+                                        {}, placement.path);
+                            }
+                        }
                     }
                 }
             }
-            for (auto& group : graph_.definitions_.records.fields[graph_.definition(type)].groups) {
+            for (auto& group : fields.groups) {
                 for (auto& field : group.fields) {
                     if (!field.storage.value && !store_.records.packed[source]) {
                         continue;
@@ -873,19 +876,18 @@ class TypeGraphBuilder {
                                          ? graph_.occurrences().type[graph_.resolved(
                                                graph_.module(type), children.type[field.storage])]
                                          : type};
-                    auto const& placements{graph_.bit_layout(owner).placements};
-                    auto const found{std::ranges::find_if(placements, [&](auto const& placement) {
-                        return !is_valid(placement.parent) &&
-                               sources[placement.child] == field.member;
-                    })};
-                    if (found == placements.end() || found->flags.discriminator() ||
-                        children.count[field.member] || !is_addressable(graph_, *found)) {
+                    auto const& layout{graph_.bit_layout(owner)};
+                    auto const found{layout.members.find(field.member)};
+                    if (found == layout.members.end() || children.count[field.member] ||
+                        !layout.placements[found->second.begin].addressable ||
+                        layout.placements[found->second.begin].flags.discriminator()) {
                         return diagnostics_
                             .add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
                                 {}, str(children.name[field.member]));
                     }
-                    field.accessor = found->path;
-                    field.logical_type = found->type;
+                    auto const& placement{layout.placements[found->second.begin]};
+                    field.accessor = placement.path;
+                    field.logical_type = placement.type;
                 }
             }
         }
