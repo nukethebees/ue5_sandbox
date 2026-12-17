@@ -886,7 +886,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     auto graph{files_.load_ok()};
     auto const& enums{graph.enums};
     auto const& schema{schema_at(graph, 0)};
-    EXPECT_EQ(enums.bit_width[schema], 3);
+    EXPECT_EQ(enums.width[schema], 3);
     EXPECT_EQ(enums.signedness[schema], EnumSignedness::unsigned_);
     EXPECT_TRUE(std::ranges::equal(
         enums.helpers[schema],
@@ -907,7 +907,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
     auto const& enums{graph.enums};
     auto const& schema{schema_at(graph, 0)};
     EXPECT_EQ(enums.signedness[schema], EnumSignedness::signed_);
-    EXPECT_FALSE(enums.bit_width[schema].has_value());
+    EXPECT_EQ(enums.width[schema], 2);
 }
 
 TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {

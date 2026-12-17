@@ -14,7 +14,6 @@
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/type_refs.h>
-#include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
 #include <lispb/schema/soa_types.h>
@@ -77,7 +76,7 @@ TEST(SemanticTypeGraph, PreservesExplicitEnumSemanticWidth) {
 
     auto const state{cpp::find_test_type(ctx.strings, graph, "State")};
     ASSERT_TRUE(state.has_value());
-    auto const& domains{graph.enum_domains()};
+    auto const& domains{graph.enums};
     auto const enumeration{*state};
     auto const values{graph.enums.values[enumeration]};
     EXPECT_EQ(domains.width[enumeration], 3);
@@ -97,8 +96,8 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
         auto const graph{lispb::cpp::analyze_ok(ctx, source)};
 
         auto const enumeration{*cpp::find_test_type(ctx.strings, graph, "State")};
-        auto const& domains{graph.enum_domains()};
-        EXPECT_EQ(domains.contiguous_value_range(enumeration), expected);
+        auto const& domains{graph.enums};
+        EXPECT_EQ(domains.contiguous[enumeration], expected);
     };
     check("(value First) (value Second) (value Third)", ioj::MinMax<std::uint64_t>{0, 2});
     check("(value Last :value 9) (value First :value 7) (value Middle :value 8) "
