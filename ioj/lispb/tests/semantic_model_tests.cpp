@@ -123,7 +123,10 @@ TEST(SemanticTypeGraph, FindsContiguousEnumValidationRangesWithoutChangingCodes)
     check(":count COUNT (value First) (value COUNT :value 17)", ioj::MinMax<std::uint64_t>{0, 0});
     check("(value First :value 0) (value Last :value 2)", std::nullopt);
     check("(value First :value -1) (value Last)", std::nullopt);
-    EXPECT_FALSE(check("(value First :value EXTERNAL)", std::nullopt));
+    TestContext invalid;
+    EXPECT_FALSE(lispb::cpp::parse_test_manifest(
+        invalid,
+        R"((schema values :header "Values.h" (enum State (value First :value EXTERNAL))))"));
     check(":count COUNT (value COUNT)", std::nullopt);
     check("", std::nullopt);
 }

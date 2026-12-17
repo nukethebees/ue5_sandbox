@@ -75,9 +75,8 @@ TEST(RecordLowering, EnumArrayUsesResolvedSerializedNamesInBothProjections) {
 TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
     for (auto const key : {"@Key Missing", "@Missing First", "@Key First", "@Key Alias"}) {
         TestContext ctx;
-        EXPECT_FALSE({
-            auto manifest{parse_test_manifest(ctx,
-                                              std::format(R"(
+        auto manifest{parse_test_manifest(ctx,
+                                          std::format(R"(
             (schema fields :header "Fields.h"
               (enum Key
                 (value First :value -3) (value Alias :value -3) (projections (cpp)))
@@ -85,10 +84,8 @@ TEST(RecordLowering, RejectsUnknownAndDuplicateEnumAccessorKeys) {
                 (member a bool :enum-accessor (@Key First))
                 (member b bool :enum-accessor ({}))
                 (projections (cpp)))))",
-                                                          key))
-                              .value()};
-            static_cast<void>(render_test_manifest(ctx, manifest).value());
-        }) << key;
+                                                      key))};
+        EXPECT_FALSE(manifest && render_test_manifest(ctx, *manifest)) << key;
     }
 }
 
@@ -238,13 +235,9 @@ class InvalidRecordReader : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidRecordReader, RejectsInvalidProjectionsFieldsAndBounds) {
     TestContext ctx;
-    EXPECT_FALSE({
-        auto const manifest{
-            parse_test_manifest(
-                ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))
-                .value()};
-        static_cast<void>(lower_test_manifest(ctx, manifest).value());
-    });
+    auto const manifest{parse_test_manifest(
+        ctx, std::format(R"((schema records :header "Records.h" {}))", GetParam()))};
+    EXPECT_FALSE(manifest && lower_test_manifest(ctx, *manifest));
 }
 
 INSTANTIATE_TEST_SUITE_P(

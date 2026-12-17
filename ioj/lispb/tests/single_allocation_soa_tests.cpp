@@ -51,7 +51,8 @@ TEST(SingleAllocationSoa, OrdinarySchemasGenerateNativeOwnersAndViews) {
             (column nested_types example::sub::Token)
             (column foreign_types other::Token)
             (column shadowed_types example::Base))))")
-                                              .value())};
+                                              .value())
+                         .value()};
     auto const output{generated_headers(files)};
     expect_contains_all(output,
                         {"namespace world_aabbs",
@@ -72,8 +73,8 @@ auto schemas() -> std::string {
           (column nested Child)))";
 }
 
-auto render(std::string_view declarations) -> ErrorOr<std::string> {
-    using Result = ErrorOr<std::string>;
+auto render(std::string_view declarations) -> lispb::ErrorOr<std::string> {
+    using Result = lispb::ErrorOr<std::string>;
     TestContext ctx;
     auto parsed{parse_test_manifest(ctx,
                                     R"((schema test :header "Test.h" :source "Test.cpp" )" +
@@ -272,7 +273,8 @@ TEST(SingleAllocationSoa, PreservesCommonApiInSchemaNamespace) {
               :body #cpp{return $column(values)[0];}cpp#)
             (mutable-view-function clear_first void :body #cpp{$column(values)[0] = 0;}cpp#)
             (view-function read_first float :const true :body #cpp{return $column(values)[0];}cpp#))))")
-                                              .value())};
+                                              .value())
+                         .value()};
     auto const header{generated_headers(files)};
     ASSERT_EQ(files.at(1).path, "Api.cpp");
     auto const& implementation{files.at(1).content};

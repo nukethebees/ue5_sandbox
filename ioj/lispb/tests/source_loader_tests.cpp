@@ -155,7 +155,7 @@ TEST_F(SourceLoaderTest, ResolvesScalarAndRegisteredDefaultsForBothProjections) 
           (projections (cpp) (s7 :tag "config")))))");
     files_.write("types.lispb", R"((type point :spelling "Point" :header "Point.h"
         (s7 :default #s7{#(0 0)}s7#)))");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const constructors{
         scheme_constructors(files_.ctx.diagnostics,
                             schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value())
@@ -182,7 +182,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
           :body ("return explicit_value;"))
         (function validate bool :const true :noexcept true)
     (projections (cpp)))))");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& schema{schema_at(manifest, 0)};
     auto const schema_row{records.index(schema)};
     auto const members{store.items(records.members[schema_row])};
@@ -222,7 +222,7 @@ TEST_F(SourceLoaderTest, DirectEvaluatedAndMacroInitializersAgree) {
           (member exponential double :default +1e3)
           (projections (cpp))))
     )");
-    auto const manifest{files_.load()};
+    auto const manifest{files_.load().value()};
     auto const& store{files_.store()};
     auto const members{
         store.items(store.records.members[store.records.index(schema_at(manifest, 0))])};
@@ -312,7 +312,7 @@ TEST_F(SourceLoaderTest, RecordMethodSignaturesOrderScalarWrappersEnumsAndHeader
     (projections (cpp)))
       (integer-scalar Count :signed false :minimum 0 :maximum 255 :bit-width 8
     (projections (cpp)))))");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const output{files_.render(manifest).front().content};
     auto const consumer{output.find("struct Consumer {")};
     for (auto const definition :
@@ -348,7 +348,7 @@ TEST_F(SourceLoaderTest,
     (projections (cpp)))
           (record C
     (projections (cpp)))))");
-        auto manifest{files_.load()};
+        auto manifest{files_.load().value()};
         auto const graph{
             lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
         auto const b{*find_test_type(graph, "values", "B")};
@@ -413,7 +413,7 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAnd
     files_.write("types.lispb", R"(
       (type external :spelling "external::Value" :header "External.h")
       (type registered :spelling "providers::Registered" :header "Providers.h"))");
-    auto const output{files_.render(files_.load()).front().content};
+    auto const output{files_.render(files_.load().value()).front().content};
     expect_contains_all(output, {"struct Rows;", "providers::Rows rows();", "struct Global;"});
     EXPECT_FALSE(output.contains("#include \"Global.h\""));
     expect_contains_all(output, {"#include \"External.h\"", "#include \"Providers.h\""});
@@ -497,7 +497,7 @@ TEST_F(SourceLoaderTest, ScalarProjectionKeepsSemanticIdentityAndDependencies) {
     (projections (cpp)))))");
     files_.write("types.lispb", R"(
       (type health :spelling "fixture::Health" :header "Vitals.h"))");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& scalar{schema_at(manifest, 0, 3)};
     EXPECT_TRUE(files_.store().integer_scalars.cpp_projection[scalar]);
     auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
@@ -556,7 +556,7 @@ TEST(SourceLoader, ScalarProjectionControlsOwningRepresentation) {
             " (code Unknown :value 0) (code Invalid :value 255 :sentinel true)"
             " (relation references Context) " +
             std::string{projection} + "))");
-        auto const manifest{files_.load()};
+        auto const manifest{files_.load().value()};
         auto const graph{
             lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
         auto const reason{*find_test_type(graph, "reasons", "Reason")};
@@ -604,7 +604,7 @@ TEST_F(SourceLoaderTest, PackedDefaultsAreValidatedWithoutChangingImplicitSentin
       (integer-scalar Partial_targetEncoding :signed false :bit-width 1)
       (integer-scalar Implicit_taskEncoding :signed false :bit-width 1)
       (integer-scalar Invalid_taskEncoding :signed false :bit-width 1)))");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     EXPECT_EQ(store.child_occurrences
                   .packed_default[store.items(store.records.members[schema_at(manifest, 0)])[0]],
               PackedIntegerValue{1});
@@ -632,7 +632,7 @@ TEST_F(SourceLoaderTest, RegisteredExternalScalarsRetainExternalIdentityAndEnric
       (type real :spelling "double" (floating-point :format ieee754-binary64)))");
     auto const registry{load_type_registry(files_.ctx, files_.path("types.lispb")).value()};
     ASSERT_EQ(registry.sources.size(), 1);
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto const registered{*graph.find_registered(graph.strings().find("signed_byte"))};
     EXPECT_EQ(graph.origin(registered), lispb::schema::TypeOrigin::registered_external);
@@ -688,7 +688,7 @@ TEST_F(SourceLoaderTest, ExternalIntegerDomainsDrivePackedWidths) {
       (type index :spelling "NativeIndex" (integer :signed false :bit-width 8 :maximum 254
         (code invalid :value 255 :sentinel true)))
 )");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     auto const packed{*find_test_type(graph, "example", "Packed")};
     auto const& layout{graph.bit_layout(packed)};
@@ -743,7 +743,7 @@ TEST_F(SourceLoaderTest, ExternalIntegerDefaultsCoverFull64BitDomains) {
     files_.write("types.lispb", R"(
       (type signed64 :spelling "int64" (integer :signed true :bit-width 64))
       (type unsigned64 :spelling "uint64" (integer :signed false :bit-width 64)))");
-    auto const graph{files_.graph()};
+    auto const graph{files_.graph().value()};
     auto const signed_domain{lispb::schema::integer_domain(
         graph, *graph.find_registered(graph.strings().find("signed64")))};
     auto const unsigned_domain{lispb::schema::integer_domain(
@@ -802,7 +802,7 @@ TEST_F(SourceLoaderTest, NormalModuleKeepsMixedDeclarationOrderAndResolvesTypes)
     (projections (cpp))))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value();
     auto const& module{manifest.modules.front()};
     auto const module_row{normal_modules.index(module)};
@@ -848,7 +848,7 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
   (record Inner (member value float (relation references Outer))
     (projections (cpp))))
 )");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const graph{lispb::schema::resolve_type_graph(files_.ctx.diagnostics, manifest).value()};
     ASSERT_TRUE(find_test_type(graph, "mixed", "Inner").has_value());
     auto const files_out{files_.render(manifest)};
@@ -873,7 +873,7 @@ TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) 
     (column items int32)))
 )");
 
-    EXPECT_FALSE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, files_.load()));
+    EXPECT_FALSE(lispb::schema::resolve_type_graph(files_.ctx.diagnostics, files_.load().value()));
 }
 
 TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
@@ -893,7 +893,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
     (column handles @handle
       (relation offset_into FData :unit elements))))
 )");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
 
     ASSERT_EQ(manifest.types.entries.size(), 1);
     EXPECT_EQ(files_.text(files_.ctx.cpp_types.spelling(
@@ -918,7 +918,7 @@ TEST_F(SourceLoaderTest, ReadsCommentsAndTypedSoa) {
 TEST_F(SourceLoaderTest, OrdinarySoaNeedsNoSourceOutput) {
     files_.write_root(R"((schema native_data :header "NativeData.h"
         (table Data (column values std::int32_t))))");
-    auto const output{files_.render(files_.load()).front().content};
+    auto const output{files_.render(files_.load().value()).front().content};
     expect_contains_all(output, {"struct Data", "soa::Owner<"});
 }
 
@@ -931,7 +931,7 @@ TEST_F(SourceLoaderTest, NativeIntegerSpellingsPreserveExplicitExternalTypes) {
     (projections (cpp)))))");
     files_.write("types.lispb", R"(
         (type engine_integer :spelling int32 :header "EngineInteger.h"))");
-    auto const output{files_.render(files_.load()).front().content};
+    auto const output{files_.render(files_.load().value()).front().content};
     expect_contains_all(output,
                         {"#include <cstdint>",
                          "std::int32_t signed_value",
@@ -961,7 +961,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
       (integer-scalar FighterState_entity_indexEncoding :signed false :minimum 0 :maximum 1000000 (code Player :value 42) (code Invalid :value 1048575 :sentinel true)))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& module{manifest.modules.front()};
     ASSERT_EQ(store.normal_modules.declarations[module].size(), 2);
     auto const& value{schema_at(manifest, 0)};
@@ -1011,7 +1011,7 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
       (integer-scalar SignedDelta_deltaEncoding :signed true :minimum -100 :maximum 100 (code Origin :value 0) (code Unknown :value -128 :sentinel true)))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& value{schema_at(manifest, 0)};
     auto const value_row{packed_values.index(value)};
     EXPECT_FALSE(packed_values.bit_order[value_row].has_value());
@@ -1075,7 +1075,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
     (relation offset_into EntityTable :unit bytes)))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& module{manifest.modules.front()};
     ASSERT_EQ(store.normal_modules.declarations[module].size(), 3U);
     auto const& scalar{schema_at(manifest, 0)};
@@ -1123,7 +1123,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitEnumBitWidth) {
     (projections (cpp))))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& schema{schema_at(manifest, 0)};
     auto const schema_row{enums.index(schema)};
     EXPECT_EQ(enums.bit_width[schema_row], 3);
@@ -1146,7 +1146,7 @@ TEST_F(SourceLoaderTest, ReadsExplicitSignedEnumDomain) {
     (projections (cpp))))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& schema{schema_at(manifest, 0)};
     auto const schema_row{enums.index(schema)};
     EXPECT_EQ(enums.signedness[schema_row], schema::EnumSignedness::signed_);
@@ -1166,7 +1166,7 @@ TEST_F(SourceLoaderTest, ReadsNamedEnumSentinels) {
     (projections (cpp))))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& values{store.enums.values[schema_at(manifest, 0)]};
     ASSERT_EQ(values.size(), 3U);
     EXPECT_FALSE(enumerators.sentinel[store.items(values)[0]]);
@@ -1205,7 +1205,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     (projections (cpp))))
 )schema");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& values{enums.values[schema_at(manifest, 0)]};
     ASSERT_EQ(values.size(), 2);
     EXPECT_EQ(enumerators.initializer[store.items(values)[0]], lispb::SignedMagnitude{0});
@@ -1218,7 +1218,7 @@ TEST_F(SourceLoaderTest, StoresIntegerEnumCodesAndRejectsOpaqueInitializers) {
     (value Invalid :value -1)
     (projections (cpp))))
 )schema");
-    auto const negative_manifest{files_.load()};
+    auto const negative_manifest{files_.load().value()};
     auto const& negative_values{enums.values[schema_at(negative_manifest, 0)]};
     EXPECT_EQ(enumerators.initializer[store.items(negative_values)[0]], lispb::SignedMagnitude{-1});
 
@@ -1255,7 +1255,7 @@ TEST_F(SourceLoaderTest, LoadsStructuredTypeReferencesAndFacadeStorage) {
     (method reset void)))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& facade{schema_at(manifest, 0)};
     auto const facade_row{facades.index(facade)};
     EXPECT_TRUE(facades.reference_target[facade_row]);
@@ -1300,7 +1300,7 @@ TEST_F(SourceLoaderTest, LoadsOpaqueCppBlocksAndKeepsQuotedBodiesCompatible) {
         "  (facade FFacade Target target\n"
         "    :validation #cpp{checkf(target != nullptr, TEXT(\"missing target\"));}cpp#))");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     ASSERT_EQ(manifest.modules.size(), 2);
 #ifdef _WIN32
     auto const newline{std::string{"\r\n"}};
@@ -1344,7 +1344,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
   (table FData
     (function empty void :body #cpp{}cpp#)))
 )");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& function{store.items(store.soas.functions[schema_at(manifest, 0)])[0]};
     auto const function_row{functions.index(function)};
     ASSERT_EQ(functions.body_lines[function_row].size(), 1);
@@ -1387,7 +1387,7 @@ TEST_F(SourceLoaderTest, LoadsSettingsControls) {
     (control float-range :min 50.0 :max 100.0 :step 0.5)))
 )");
 
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const module{manifest.modules.back()};
     auto const module_row{settings_modules.index(module)};
     ASSERT_EQ(settings_modules.settings_list[module_row].size(), 1);
@@ -1413,7 +1413,7 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
 )");
-    auto const manifest{files_.load()};
+    auto const manifest{files_.load().value()};
     auto const module{manifest.modules.back()};
     auto const& store{files_.store()};
     EXPECT_EQ(store.settings_modules.storage_module[module],
@@ -1438,7 +1438,7 @@ TEST_F(SourceLoaderTest, OrdinarySoaPreservesLogicalApi) {
     (view-function read float :body #cpp{return $column(values)[0];}cpp#)
     (mutable-view-function write void :body #cpp{$column(values)[0] = 1;}cpp#)))
 )");
-    auto manifest{files_.load()};
+    auto manifest{files_.load().value()};
     auto const& schema{schema_at(manifest, 0)};
     auto const schema_row{soas.index(schema)};
     ASSERT_EQ(soas.const_view_functions[schema_row].size(), 1U);
