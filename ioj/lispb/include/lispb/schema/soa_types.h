@@ -25,6 +25,7 @@ struct TableColumn {
 struct Table {
     std::map<StringId, SoaMemberId> direct;
     std::vector<TableColumn> columns;
+    std::vector<SoaMemberId> mask_members;
     std::uint8_t mapped{};
 };
 struct ColumnReference {

@@ -436,13 +436,13 @@ class SoaLowering : public CppIRBuilder {
         auto const& soas{decls.soas};
         auto const& members{decls.soa_members};
         auto const& dimensions{decls.soa_mask_dimensions};
-        if (!soas.field_mask_name[schema].has_value()) {
+        auto const& selected{ctx.semantic.table(schema).mask_members};
+        if (selected.empty()) {
             return {};
         }
 
         auto const mask_name{*soas.field_mask_name[schema]};
         auto const enum_name{ctx.text(*soas.field_enum_name[schema])};
-        auto const selected{decls.items(soas.members[schema])};
         auto const uint8_type{std_types().u8};
         auto const int32_type{std_types().i32};
         auto const enum_type{intern_type(enum_name)};
@@ -456,9 +456,6 @@ class SoaLowering : public CppIRBuilder {
                             : literal(0);
         };
         for (auto const member : selected) {
-            if (!members.mask_field[member]) {
-                continue;
-            }
             auto const name{title_case_identifier(ctx.text(members.name[member]))};
             values.push_back(enumerator(store_text(name), next_value()));
             previous = reference(this->name(name), enum_type);
@@ -479,7 +476,7 @@ class SoaLowering : public CppIRBuilder {
 
         for (auto const member : selected) {
             auto const selected_dimensions{decls.items(members.mask_dimensions[member])};
-            if (!members.mask_field[member] || selected_dimensions.empty()) {
+            if (selected_dimensions.empty()) {
                 continue;
             }
             auto const name{ctx.text(members.name[member])};

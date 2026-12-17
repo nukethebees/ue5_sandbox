@@ -1051,22 +1051,46 @@ class TypeGraphBuilder {
         auto const module{graph_.module(type)};
         auto& table{graph_.tables_[schema]};
         table.mapped = store_.soas.equivalent_type[schema].has_value();
+        std::set<std::string> leaves;
+        auto append = [&](TableColumn column) -> DiagnosticId {
+            auto const member{column.path.back()};
+            auto const& name{column.name};
+            if (name == "column_count" || name.contains("__") || name.back() == '_') {
+                return diagnostics_.add<
+                    DiagnosticKind::single_allocation_leaf_would_generate_reserved_identifiers>(
+                    {}, name);
+            }
+            if (!graph_.nested(member).value && !leaves.insert(name).second) {
+                return diagnostics_
+                    .add<DiagnosticKind::single_allocation_flattened_leaf_name_collision>({}, name);
+            }
+            table.columns.push_back(std::move(column));
+            return {};
+        };
         for (auto member : store_.items(store_.soas.members[schema])) {
             auto const name{members.name[member]};
-            table.direct.emplace(name, member);
+            if (!table.direct.emplace(name, member).second) {
+                return diagnostics_.add<DiagnosticKind::contains_duplicate_name>(
+                    {},
+                    std::format("Table '{}' columns", str(store_.soas.name[schema])),
+                    str(name));
+            }
+            if (members.mask_field[member]) {
+                table.mask_members.push_back(member);
+            }
             table.mapped &= members.equivalent_member[member].has_value();
             auto const occurrence{graph_.resolved(module, members.type[member])};
             auto const child{graph_.nested_table(occurrence)};
             graph_.nested_.emplace(member, child);
-            table.columns.push_back({std::string{str(name)}, {member}});
+            RETURN_IF_ERROR(append({str(name), {member}}));
             if (child.value) {
                 RETURN_IF_ERROR(follow(occurrences.type[occurrence]));
                 auto const& nested{graph_.table(child)};
                 table.mapped &= nested.mapped;
                 for (auto const& leaf : nested.columns) {
-                    auto& column{table.columns.emplace_back(
-                        TableColumn{std::format("{}_{}", str(name), leaf.name), {member}})};
-                    column.path.insert(column.path.end(), leaf.path.begin(), leaf.path.end());
+                    TableColumn column{std::format("{}_{}", str(name), leaf.name), {member}};
+                    column.path.append_range(leaf.path);
+                    RETURN_IF_ERROR(append(std::move(column)));
                 }
             }
         }
