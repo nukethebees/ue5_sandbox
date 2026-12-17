@@ -56,7 +56,7 @@ auto Project::append(Diagnostics& diagnostics,
         return err<Result>(
             diagnostics.add<DiagnosticKind::duplicate_module_file>(location, source.string()));
     }
-    auto const offset{import_names_.size()};
+    auto const offset{static_cast<std::uint32_t>(import_names_.size())};
     import_names_.append_range(imports);
     modules_.add(name,
                  HandleRange{offset, static_cast<std::uint32_t>(imports.size())},

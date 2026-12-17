@@ -368,7 +368,6 @@ class TypeGraphBuilder {
     }
 
     auto resolve_cpp_occurrence(ResolvedOccurrenceId const target,
-                                lispb::TypeRefId const reference_id,
                                 lispb::ModuleHandle const module,
                                 lispb::TypeReferenceRole const& location,
                                 bool const forward,
@@ -464,13 +463,10 @@ class TypeGraphBuilder {
                                 .dependencies(graph_.occurrences().cpp_type[target])
                                 .empty()};
                         if (emitted && graph_.emits_cpp(module)) {
-                            ASSIGN_OR_RETURN(target,
-                                             resolve_cpp_occurrence(target,
-                                                                    reference,
-                                                                    module_id,
-                                                                    role,
-                                                                    cross_signature,
-                                                                    preserve_existing));
+                            ASSIGN_OR_RETURN(
+                                target,
+                                resolve_cpp_occurrence(
+                                    target, module_id, role, cross_signature, preserve_existing));
                         }
                         if (forward) {
                             forward_eligible_.insert(target);
