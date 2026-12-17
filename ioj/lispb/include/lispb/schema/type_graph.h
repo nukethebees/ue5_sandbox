@@ -59,7 +59,7 @@ class TypeGraph {
         return generated_names_.at(declaration);
     }
     auto emits_cpp(ModuleHandle module) const -> bool {
-        return module.kind() != LanguageKeyword::schema_module || emitting_.contains(module);
+        return module.kind() != LanguageKeyword::export_cpp || emitting_.contains(module);
     }
     auto definitions() const -> TypeDefinitions const& { return definitions_; }
     auto enum_domains() const -> EnumDomains const& { return enum_domains_; }

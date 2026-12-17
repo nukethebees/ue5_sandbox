@@ -35,7 +35,6 @@ struct IntegerScalarSchemas {
     [[nodiscard]] auto append() -> DeclarationHandle;
 
     Column<StringId> name;
-    Column<std::uint8_t> cpp_projection;
     Column<IntegerDomainId> domain;
     Column<SchemaRange<lispb::LanguageKeyword>> operators;
     Column<std::optional<SemanticRelationId>> relationship;

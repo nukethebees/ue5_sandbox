@@ -46,7 +46,7 @@ target_sources(lispb
     src/lowering_utils.cpp
     src/module_assembly.cpp
     src/module_settings_store.cpp
-    src/normal_module_schemas.cpp
+    src/output_groups.cpp
     src/packed_integer_value.cpp
     src/packed_named_code_schemas.cpp
     src/packed_value_lowering.cpp

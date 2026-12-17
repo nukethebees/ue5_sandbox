@@ -10,9 +10,9 @@
 
 namespace lispb {
 
-struct NormalModuleSchemas {
+struct OutputGroups {
 
-    using Indexing = TaggedIndex<ModuleHandle, LanguageKeyword::schema_module>;
+    using Indexing = TaggedIndex<ModuleHandle, LanguageKeyword::export_cpp>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
 
@@ -20,7 +20,6 @@ struct NormalModuleSchemas {
 
     Column<ModuleSettingsId> settings;
     Column<SchemaRange<DeclarationHandle>> declarations;
-    Column<std::uint8_t> s7_constructors;
 };
 
 }

@@ -24,7 +24,7 @@
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -239,7 +239,7 @@ class TypeGraphBuilder {
             return diagnostics_.add<DiagnosticKind::duplicate_declaration_name>({}, str(name));
         }
         graph_.declared_.emplace(source, id);
-        if (logical.value) {
+        if (has_physical_name) {
             graph_.declarations_by_spelling_.emplace(logical, id);
         }
         return {};
@@ -252,7 +252,7 @@ class TypeGraphBuilder {
             module_headers_.emplace(module_id,
                                     text(lispb::module_include_path(str(
                                         store_.module_settings_store.header[module_settings]))));
-            if (module_id.kind() != lispb::LanguageKeyword::schema_module) {
+            if (module_id.kind() != lispb::LanguageKeyword::export_cpp) {
                 continue;
             }
             auto const module{module_id};
@@ -282,16 +282,16 @@ class TypeGraphBuilder {
                 auto const definition{TypeDefinitionId{
                     (static_cast<std::uint32_t>(kind) << TypeDefinitionId::kind_shift) |
                     TypeDefinitionId::index_mask}};
-                auto const& generated{
-                    graph_.generated_names_
-                        .emplace(source, lispb::generated_cpp_names(store_, source))
-                        .first->second};
-                auto const has_physical_name{!generated.empty()};
+                auto const has_physical_name{
+                    store_.module_settings_store.header[module_settings].value != 0};
+                auto& generated{graph_.generated_names_[source]};
                 if (has_physical_name) {
+                    generated = lispb::generated_cpp_names(store_, source);
                     graph_.emitting_.insert(module);
                 }
                 if (source.kind() == LanguageKeyword::enum_) {
-                    if (auto failure{graph_.enum_domains_.append(diagnostics_, source)};
+                    if (auto failure{
+                            graph_.enum_domains_.append(diagnostics_, source, has_physical_name)};
                         failure.value) {
                         return failure;
                     }
@@ -419,7 +419,7 @@ class TypeGraphBuilder {
         using Result = DiagnosticId;
 
         for (auto const module_id : manifest_.modules) {
-            if (module_id.kind() == lispb::LanguageKeyword::schema_module) {
+            if (module_id.kind() == lispb::LanguageKeyword::export_cpp) {
                 auto const module{module_id};
                 auto& forwards{graph_.forwards_[module]};
                 for (auto const declaration : graph_.expanded(module)) {
@@ -436,12 +436,10 @@ class TypeGraphBuilder {
                         auto target{*target_result};
                         auto emitted{role.part != lispb::TypeReferencePart::relationship};
                         if (declaration.kind() == lispb::LanguageKeyword::record) {
-                            emitted = emitted && store_.records.cpp_projection[declaration] != 0 &&
+                            emitted = emitted &&
                                       (!store_.records.packed[declaration] ||
                                        role.part == lispb::TypeReferencePart::enum_accessor ||
                                        role.category == lispb::TypeReferenceCategory::function);
-                        } else if (declaration.kind() == lispb::LanguageKeyword::enum_array) {
-                            emitted = store_.enum_arrays.cpp_projection[declaration] != 0;
                         } else if (declaration.kind() == lispb::LanguageKeyword::tagged_union) {
                             auto const dependency{graph_.occurrences().type[target]};
                             emitted =
@@ -465,7 +463,7 @@ class TypeGraphBuilder {
                             graph_.cpp_types()
                                 .dependencies(graph_.occurrences().cpp_type[target])
                                 .empty()};
-                        if (emitted) {
+                        if (emitted && graph_.emits_cpp(module)) {
                             ASSIGN_OR_RETURN(target,
                                              resolve_cpp_occurrence(target,
                                                                     reference,
@@ -742,7 +740,7 @@ class TypeGraphBuilder {
         for (auto const type : declarations_) {
             auto const source{graph_.source_declaration(type)};
             if (source.kind() != LanguageKeyword::record ||
-                !store_.records.cpp_projection[source]) {
+                !graph_.emits_cpp(graph_.module(type))) {
                 continue;
             }
             auto& fields{graph_.definitions_.records.fields[graph_.definition(type)]};
@@ -805,7 +803,7 @@ class TypeGraphBuilder {
         for (auto module : manifest_.modules) {
             auto const scope{scopes[store_.module_settings(module)]};
             auto& records{visible[scope]};
-            if (module.kind() == LanguageKeyword::schema_module) {
+            if (module.kind() == LanguageKeyword::export_cpp) {
                 for (auto record : graph_.expanded(module)) {
                     if (record.kind() == LanguageKeyword::record) {
                         ASSIGN_OR_RETURN(fields_[record],

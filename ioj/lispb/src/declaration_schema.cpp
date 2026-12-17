@@ -127,16 +127,10 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
     };
     switch (declaration.kind()) {
         case LanguageKeyword::enum_:
-            return declarations.enums.cpp_projection[declaration]
-                     ? std::vector<StringId>{id, strings.intern(name + "Underlying")}
-                     : std::vector<StringId>{};
+            return {id, strings.intern(name + "Underlying")};
         case LanguageKeyword::enum_array:
-            return declarations.enum_arrays.cpp_projection[declaration] ? std::vector<StringId>{id}
-                                                                        : std::vector<StringId>{};
+            return {id};
         case LanguageKeyword::record:
-            if (!declarations.records.cpp_projection[declaration]) {
-                return {};
-            }
             if (declarations.records.constraint_policy[declaration]) {
                 return {id, strings.intern(name + "Value")};
             }
@@ -145,14 +139,10 @@ auto generated_cpp_names(Declarations const& declarations, DeclarationHandle dec
             }
             return {id};
         case LanguageKeyword::tagged_union:
-            return declarations.tagged_unions.cpp_projection[declaration] ? packed_names()
-                                                                          : std::vector<StringId>{};
+        case LanguageKeyword::integer_scalar:
+            return packed_names();
         case LanguageKeyword::facade:
             return {id};
-        case LanguageKeyword::integer_scalar:
-            return declarations.integer_scalars.cpp_projection[declaration]
-                     ? packed_names()
-                     : std::vector<StringId>{};
         case LanguageKeyword::table:
             return soa_generated_cpp_names(declarations, declaration);
         default:

@@ -34,7 +34,7 @@
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
@@ -246,11 +246,11 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
                       exports + ")\n\n" + source);
 }
 
-static auto lower_schema_module(Diagnostics& diagnostics,
-                                CppIR& ir,
-                                Manifest& manifest,
-                                schema::TypeGraph const& graph,
-                                ModuleHandle module_id) -> ErrorOr<std::vector<ModuleId>> {
+static auto lower_output(Diagnostics& diagnostics,
+                         CppIR& ir,
+                         Manifest& manifest,
+                         schema::TypeGraph const& graph,
+                         ModuleHandle module_id) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 
     ModuleLowering emitter{ir};
@@ -260,41 +260,31 @@ static auto lower_schema_module(Diagnostics& diagnostics,
     detail::LoweringContext ctx{ir, diagnostics, store, graph, module_id};
     auto const module{module_id};
     switch (module.kind()) {
-        case lispb::LanguageKeyword::schema_module: {
+        case lispb::LanguageKeyword::export_cpp: {
 
             auto const index{module};
-            if (store.normal_modules.s7_constructors[index]) {
+            if (!graph.emits_cpp(module)) {
                 return ok<Result>(std::vector<ModuleId>{});
             }
-            auto const settings{store.normal_modules.settings[index]};
+            auto const settings{store.output_groups.settings[index]};
             auto const decls{graph.emission_order(module)};
             std::vector<detail::DeclarationEmission> emissions;
             emissions.reserve(decls.size() + 1);
             emissions.push_back(emitter.generated_forward_declarations(module_id, graph));
             for (auto value : decls) {
-                auto const lower_packed = [&](auto const& columns) -> detail::DeclarationEmission {
-                    if (!columns.cpp_projection[value]) {
-                        return {};
-                    }
-                    return detail::lower_packed_value(ctx, graph.declared(value));
-                };
                 switch (value.kind()) {
                     case LanguageKeyword::integer_scalar:
-                        emissions.push_back(lower_packed(store.integer_scalars));
+                        emissions.push_back(detail::lower_packed_value(ctx, graph.declared(value)));
                         break;
                     case LanguageKeyword::tagged_union:
-                        emissions.push_back(lower_packed(store.tagged_unions));
+                        emissions.push_back(detail::lower_packed_value(ctx, graph.declared(value)));
                         break;
                     case LanguageKeyword::record: {
-                        if (!store.records.cpp_projection[value]) {
-                            emissions.emplace_back();
-                            break;
-                        }
                         if (!store.records.packed[value]) {
                             emissions.push_back(detail::lower_record(ctx, value));
                             break;
                         }
-                        emissions.push_back(lower_packed(store.records));
+                        emissions.push_back(detail::lower_packed_value(ctx, graph.declared(value)));
                         if (store.records.s7_projection[value]) {
                             detail::lower_record_reader(ctx, value, emissions.back());
                         }
@@ -349,10 +339,9 @@ auto lower_modules(Diagnostics& diagnostics,
 
     std::vector<ModuleId> result;
     for (auto module : manifest.modules) {
-        auto lower_schema_module_result{
-            lower_schema_module(diagnostics, ir, manifest, graph, module)};
-        RETURN_IF_ERROR(lower_schema_module_result);
-        result.append_range(std::move(*lower_schema_module_result));
+        auto lower_output_result{lower_output(diagnostics, ir, manifest, graph, module)};
+        RETURN_IF_ERROR(lower_output_result);
+        result.append_range(std::move(*lower_output_result));
     }
     return ok<Result>(std::move(result));
 }

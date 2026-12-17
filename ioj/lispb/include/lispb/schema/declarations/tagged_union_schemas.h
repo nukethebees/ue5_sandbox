@@ -24,7 +24,6 @@ struct TaggedUnionSchemas {
     Column<TypeRefId> tag_type;
     Column<SchemaRange<ChildOccurrenceId>> cases;
     Column<std::optional<std::uint32_t>> bits;
-    Column<std::uint8_t> cpp_projection;
     Column<StringId> export_specifier;
 };
 

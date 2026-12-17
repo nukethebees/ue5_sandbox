@@ -8,7 +8,7 @@
 
 namespace lispb {
 
-static_assert(static_cast<std::uint32_t>(LanguageKeyword::schema_module) <= UINT8_MAX);
+static_assert(static_cast<std::uint32_t>(LanguageKeyword::export_cpp) <= UINT8_MAX);
 static_assert(static_cast<std::uint32_t>(LanguageKeyword::settings_module) <= UINT8_MAX);
 
 struct ModuleHandle {

@@ -10,7 +10,7 @@
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/settings_module_schemas.h>
 #include <lispb/schema/declarations/soa_schemas.h>

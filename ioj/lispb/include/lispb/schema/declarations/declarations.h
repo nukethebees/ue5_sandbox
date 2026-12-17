@@ -15,7 +15,7 @@
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
@@ -103,7 +103,7 @@ class Declarations {
     IntegerDomains integer_domains;
     IntegerScalarSchemas integer_scalars;
     ModuleSettingsStore module_settings_store;
-    NormalModuleSchemas normal_modules;
+    OutputGroups output_groups;
     PackedNamedCodeSchemas packed_named_codes;
     ParameterSchemas parameters;
     RecordSchemas records;

@@ -137,10 +137,6 @@ class EnumLowering : public CppIRBuilder {
 
         auto const& enums{ctx.declarations.enums};
         DeclarationEmission emission;
-        if (!enums.cpp_projection[schema]) {
-            return ok<Result>(std::move(emission));
-        }
-
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
                                         NameOrigin::global)};

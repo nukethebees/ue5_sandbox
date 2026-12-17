@@ -301,18 +301,11 @@ static auto collect_artifacts(Project const& project,
         compilation.add_text(std::move(file.path), std::move(file.content));
     }
 
-    auto const& schemas{manifest.declarations.normal_modules};
-    for (auto const module : manifest.modules) {
-        if (module.kind() == LanguageKeyword::schema_module && schemas.s7_constructors[module]) {
-            auto const settings{schemas.settings[module]};
-            auto const path{manifest.declarations.module_settings_store.header[settings]};
-            auto scheme_constructors_result{cpp::scheme_constructors(diagnostics, graph)};
-            RETURN_IF_ERROR(scheme_constructors_result);
-            compilation.add_text(project.strings().view(path),
-                                 std::move(*scheme_constructors_result));
-        }
+    if (auto const path{manifest.declarations.constructors_path}; path.value) {
+        auto constructors{cpp::scheme_constructors(diagnostics, graph)};
+        RETURN_IF_ERROR(constructors);
+        compilation.add_text(project.strings().view(path), std::move(*constructors));
     }
-
     RETURN_IF_ERROR(generate_documentation(diagnostics, compilation, project, target, graph));
 
     return ok<Result>(std::move(compilation));

@@ -12,8 +12,7 @@ auto RecordSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
     comparison.push_back(lispb::LanguageKeyword::none);
-    lispb::detail::append_defaults(cpp_projection,
-                                   packed,
+    lispb::detail::append_defaults(packed,
                                    bits,
                                    invalid_value,
                                    bit_order,

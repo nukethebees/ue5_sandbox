@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -43,8 +44,14 @@ struct SchemaAnalyzer {
     std::vector<Output> outputs;
     auto bind_file(SourceFileId source, std::span<FormId const> expanded) -> DiagnosticId;
     auto analyze(Manifest& manifest) -> DiagnosticId;
+    std::set<BindingId> assigned;
   private:
     auto dependencies(Fields const& fields, LanguageKeyword key) -> ErrorOr<SchemaRange<BindingId>>;
+
+    auto export_binding(FormId form) -> ErrorOr<BindingId>;
+    auto analyze_map(FormId form) -> DiagnosticId;
+    auto analyze_header(FormId form) -> ErrorOr<ModuleHandle>;
+    auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
     auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
@@ -87,7 +94,8 @@ struct SchemaAnalyzer {
                           std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionSchemaId>;
     auto analyze_column(FormId form) -> ErrorOr<SoaMemberId>;
     auto analyze_soa(FormId form) -> ErrorOr<DeclarationHandle>;
-    auto analyze_module_settings(Fields const& fields) -> ErrorOr<ModuleSettingsId>;
+    auto analyze_module_settings(Fields const& fields, bool header = false)
+        -> ErrorOr<ModuleSettingsId>;
     auto analyze_relation(FormId form) -> ErrorOr<SemanticRelationId>;
     auto analyze_projections(Fields const& owner, DeclarationHandle declaration) -> DiagnosticId;
     auto analyze_enum_array(FormId form) -> ErrorOr<DeclarationHandle>;

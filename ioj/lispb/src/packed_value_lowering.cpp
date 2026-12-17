@@ -168,8 +168,7 @@ class PackedEmitter : public CppIRBuilder {
             return named_type(ctx.text(graph.cpp_spelling(type)), NameOrigin::global);
         }
         if (kind == schema::TypeDefinitionKind::enumeration) {
-            auto const declaration_id{graph.source_declaration(type)};
-            if (ctx.declarations.enums.cpp_projection[declaration_id]) {
+            if (graph_.cpp_spelling(type).value) {
                 return named_type(ctx.text(graph.cpp_spelling(type)), NameOrigin::global);
             }
         }
@@ -349,8 +348,7 @@ class PackedEmitter : public CppIRBuilder {
             minimum = graph_.declarations().integer_domains.minimum_value[*domain];
             maximum = graph_.declarations().integer_domains.maximum_value[*domain];
         } else if (definition.kind() == schema::TypeDefinitionKind::enumeration) {
-            auto const declaration_id{graph_.source_declaration(logical)};
-            if (!context_.declarations.enums.cpp_projection[declaration_id]) {
+            if (!graph_.cpp_spelling(logical).value) {
                 auto const domain{definitions.enums.domain[definition]};
                 if (auto const range{graph_.enum_domains().contiguous_value_range(domain)}) {
                     minimum = PackedIntegerValue{range->min};
@@ -553,9 +551,7 @@ class PackedEmitter : public CppIRBuilder {
                     auto const enumerator{context_.text(
                         context_.declarations.enumerators.name[enumerators[ordinal]])};
                     auto const code{domains.code(domain, ordinal)};
-                    auto const declaration_id{graph_.source_declaration(scalar)};
-                    auto const projected{
-                        context_.declarations.enums.cpp_projection[declaration_id] != 0};
+                    auto const projected{graph_.cpp_spelling(scalar).value != 0};
                     auto const enumerator_value{
                         projected ? scope_member(type(context_.text(graph_.cpp_spelling(scalar)),
                                                       NameOrigin::global),
@@ -597,9 +593,7 @@ class PackedEmitter : public CppIRBuilder {
                         std::uint32_t bits,
                         bool checked_domain) -> Predicate {
         if (graph_.definition(logical).kind() == schema::TypeDefinitionKind::enumeration) {
-            auto const declaration_id{graph_.source_declaration(logical)};
-            auto const& enums{context_.declarations.enums};
-            if (enums.cpp_projection[declaration_id]) {
+            if (graph_.cpp_spelling(logical).value) {
                 if (graph_.bit_layout(logical).storage_bits <= bits ||
                     (checked_domain && domain_implies_width(logical, bits))) {
                     return {};
@@ -769,8 +763,7 @@ class PackedEmitter : public CppIRBuilder {
         }
     }
     auto guard_code(schema::BitGuard const& guard) -> Expr {
-        auto const declaration_id{graph_.source_declaration(guard.enumeration)};
-        if (!context_.declarations.enums.cpp_projection[declaration_id]) {
+        if (!graph_.cpp_spelling(guard.enumeration).value) {
             return cast(descriptor_value(guard.path + "_layout"), literal(guard.value));
         }
         return scope_member(

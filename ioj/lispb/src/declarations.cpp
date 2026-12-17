@@ -9,8 +9,8 @@ namespace lispb {
 
 auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
     switch (id.kind()) {
-        case LanguageKeyword::schema_module:
-            return normal_modules.settings[id];
+        case LanguageKeyword::export_cpp:
+            return output_groups.settings[id];
         case LanguageKeyword::settings_module:
             return settings_modules.settings[id];
         default:
@@ -20,7 +20,7 @@ auto Declarations::module_settings(ModuleHandle id) const -> ModuleSettingsId {
 }
 auto Declarations::expanded_declarations(ModuleHandle const module) const
     -> std::vector<DeclarationHandle> {
-    auto const authored{items(normal_modules.declarations[module])};
+    auto const authored{items(output_groups.declarations[module])};
     std::vector<DeclarationHandle> expanded;
     expanded.reserve(authored.size());
     for (auto const declaration : authored) {

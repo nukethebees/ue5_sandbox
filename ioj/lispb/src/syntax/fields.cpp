@@ -63,7 +63,8 @@ auto Fields::make(Diagnostics& diagnostics,
         }
         ++index;
         if (!forms.is_list(tokens, child)) {
-            if (allow_references && tokens.reference_name(token)) {
+            if (expected_keyword == LanguageKeyword::header ||
+                (allow_references && tokens.reference_name(token))) {
                 fields.references_.push_back(child);
                 continue;
             }

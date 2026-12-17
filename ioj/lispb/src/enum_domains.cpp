@@ -54,7 +54,8 @@ auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
     -> std::optional<ioj::MinMax<std::uint64_t>> {
     return contiguous[id];
 }
-auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration) -> DiagnosticId {
+auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration, bool generated)
+    -> DiagnosticId {
     auto const& store{*declarations_};
     auto const source{declaration.index()};
     if (declarations_to_domains_[source].value != 0) {
@@ -258,8 +259,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
                 *minimum_value[id], aliases.rbegin()->first, is_signed);
         }
     }
-    if (store.enums.cpp_projection[source] ||
-        store.enums.signedness[source] != schema::EnumSignedness::unspecified) {
+    if (generated || store.enums.signedness[source] != schema::EnumSignedness::unspecified) {
         if (overflow) {
             return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
                 {}, ctx, *overflow);

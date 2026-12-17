@@ -25,7 +25,7 @@
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
-#include <lispb/schema/declarations/normal_module_schemas.h>
+#include <lispb/schema/declarations/output_groups.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
 #include <lispb/schema/declarations/packed_named_code_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
@@ -550,7 +550,7 @@ class Validator {
                     initializer,
                     members.type[member],
                     std::format("{} member {}", record_context, text(members.name[member])),
-                    records.cpp_projection[record] && !records.packed[record]));
+                    graph_.emits_cpp(module_) && !records.packed[record]));
             }
             if (initializer.kind == InitializerKind::target &&
                 view(declarations_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
@@ -581,7 +581,7 @@ class Validator {
                                   types,
                                   ctx,
                                   signatures,
-                                  records.cpp_projection[record] && !records.packed[record]));
+                                  graph_.emits_cpp(module_) && !records.packed[record]));
 
             if (functions.definition_in_source[function] ||
                 functions.template_parameters[function] || functions.requires_clause[function]) {
@@ -666,7 +666,7 @@ class Validator {
                         {}, name, text(declarations_.enumerators.name[values[ordinal]]));
             }
         }
-        if (unions.cpp_projection[owner]) {
+        if (graph_.emits_cpp(module_)) {
             for (auto child : cases) {
                 if (children.type[child].value) {
                     RETURN_IF_ERROR(
@@ -832,7 +832,7 @@ class Validator {
 
                     if (functions.definition_in_source[function] &&
                         !declarations_.module_settings_store
-                             .source[declarations_.normal_modules.settings[module]]) {
+                             .source[declarations_.output_groups.settings[module]]) {
                         return diagnostics_
                             .add<DiagnosticKind::out_of_line_function_requires_a_source_output>(
                                 {}, ctx);
@@ -1045,14 +1045,14 @@ class Validator {
         return {};
     }
 
-    auto validate_normal_module(lispb::ModuleHandle const& module,
+    auto validate_output(lispb::ModuleHandle const& module,
 
-                                std::map<std::string, DeclarationHandle>& generated_names,
-                                std::map<DeclarationHandle, schema::RecordFields>& fields)
+                         std::map<std::string, DeclarationHandle>& generated_names,
+                         std::map<DeclarationHandle, schema::RecordFields>& fields)
         -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{declarations_.normal_modules};
+        auto const& modules{declarations_.output_groups};
         auto const& settings{declarations_.module_settings_store};
 
         std::vector<lispb::DeclarationHandle> schemas;
@@ -1147,7 +1147,7 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& settings{declarations_.module_settings_store};
-        auto const& modules{declarations_.normal_modules};
+        auto const& modules{declarations_.output_groups};
         auto const& settings_modules{declarations_.settings_modules};
 
         if (manifest_.schema_version != manifest_schema_version) {
@@ -1173,7 +1173,7 @@ class Validator {
         }
         for (auto const module : manifest_.modules) {
             module_ = module;
-            auto const settings_id{module.kind() == LanguageKeyword::schema_module
+            auto const settings_id{module.kind() == LanguageKeyword::export_cpp
                                        ? modules.settings[module]
                                        : settings_modules.settings[module]};
             RETURN_IF_ERROR(validate_settings(settings_id));
@@ -1189,8 +1189,8 @@ class Validator {
             }
 
             switch (module.kind()) {
-                case LanguageKeyword::schema_module:
-                    RETURN_IF_ERROR(validate_normal_module(module, generated_names, fields));
+                case LanguageKeyword::export_cpp:
+                    RETURN_IF_ERROR(validate_output(module, generated_names, fields));
                     break;
                 case LanguageKeyword::settings_module:
                     RETURN_IF_ERROR(validate_settings_module(module, declarations_.cpp_types));

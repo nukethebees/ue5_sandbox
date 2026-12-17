@@ -47,7 +47,6 @@ struct RecordSchemas {
     Column<std::uint8_t> packed;
     Column<std::optional<std::uint32_t>> bits;
     Column<StringId> name;
-    Column<std::uint8_t> cpp_projection;
     Column<SchemaRange<ChildOccurrenceId>> members;
     Column<SchemaRange<RecordGroup>> groups;
     Column<StringId> export_specifier;

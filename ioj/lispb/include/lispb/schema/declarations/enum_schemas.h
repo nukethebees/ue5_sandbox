@@ -23,7 +23,6 @@ struct EnumSchemas {
 
     Column<StringId> name;
     Column<std::optional<StringId>> description;
-    Column<std::uint8_t> cpp_projection;
     Column<SchemaRange<EnumeratorId>> values;
     Column<SchemaRange<StringId>> contiguous_groups;
     Column<std::optional<StringId>> count;

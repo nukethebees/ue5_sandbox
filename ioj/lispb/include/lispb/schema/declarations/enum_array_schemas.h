@@ -20,7 +20,6 @@ struct EnumArraySchemas {
     [[nodiscard]] auto append() -> DeclarationHandle;
 
     Column<StringId> name;
-    Column<std::uint8_t> cpp_projection;
     Column<std::optional<S7Projection>> s7_projection;
     Column<TypeRefId> index_type;
     Column<TypeRefId> value_type;

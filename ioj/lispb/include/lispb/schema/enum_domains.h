@@ -55,7 +55,8 @@ struct EnumDomains {
 
     EnumDomains() = default;
     explicit EnumDomains(lispb::Declarations const& declarations);
-    auto append(Diagnostics& diagnostics, lispb::DeclarationHandle declaration) -> DiagnosticId;
+    auto append(Diagnostics& diagnostics, lispb::DeclarationHandle declaration, bool generated)
+        -> DiagnosticId;
     auto find(lispb::DeclarationHandle declaration) const -> EnumDomainId;
     auto values(EnumDomainId id) const -> std::span<lispb::EnumeratorId const>;
     auto code(EnumDomainId id, std::size_t ordinal) const -> std::optional<SignedMagnitude>;
