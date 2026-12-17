@@ -2,13 +2,13 @@
 #include "enum_accessor_lowering.h"
 #include "lowering.h"
 #include "lowering_context.h"
-#include "packed_value_internal.h"
 #include "record_group_lowering.h"
 #include <ioj/min_max_formatter.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/fixed_width_integer_types.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
@@ -37,23 +37,9 @@
 namespace lispb::cpp::detail {
 namespace {
 
-auto mask(std::uint32_t bits) -> std::uint64_t {
-    return bits == 64 ? (std::numeric_limits<std::uint64_t>::max)()
-                      : (std::uint64_t{1} << bits) - 1;
-}
-
 auto composite(schema::TypeDefinitionKind kind) -> bool {
     return kind == schema::TypeDefinitionKind::record ||
            kind == schema::TypeDefinitionKind::tagged_union;
-}
-
-auto consecutive(PackedIntegerValue left, PackedIntegerValue right) -> bool {
-    if (left.negative) {
-        return left.magnitude == 1 ? right.magnitude == 0
-                                   : right.negative && right.magnitude == left.magnitude - 1;
-    }
-    return !right.negative && left.magnitude != (std::numeric_limits<std::uint64_t>::max)() &&
-           right.magnitude == left.magnitude + 1;
 }
 
 class PackedEmitter : public CppIRBuilder {
@@ -217,13 +203,13 @@ class PackedEmitter : public CppIRBuilder {
         }
         if (auto const domain{schema::integer_domain(graph, type)}) {
             auto const spelling{ctx.text(graph.cpp_spelling(type))};
-            if (kind == schema::TypeDefinitionKind::external && !packed_unsigned_width(spelling) &&
-                !packed_signed_width(spelling)) {
+            if (kind == schema::TypeDefinitionKind::external && !fixed_width_integer(spelling)) {
                 return named_type(spelling, NameOrigin::global);
             }
             return std_types().integer(bits, definitions.integer_scalars.signedness[*domain] != 0);
         }
-        if (packed_signed_width(ctx.text(graph.cpp_spelling(type)))) {
+        if (auto integer{fixed_width_integer(ctx.text(graph.cpp_spelling(type)))};
+            integer && integer->type.is_signed()) {
             return std_types().integer(bits, true);
         }
         return std_types().integer(bits);
@@ -397,9 +383,7 @@ class PackedEmitter : public CppIRBuilder {
         }
         auto initializer{init_list({})};
         auto const signedness{is_signed(logical, value_type(context_, logical, bits))};
-        auto const physical_min{PackedIntegerValue::from_parts(
-            signedness, signedness ? std::uint64_t{1} << (bits - 1) : 0)};
-        auto const physical_max{PackedIntegerValue{mask(bits - (signedness ? 1 : 0))}};
+        auto const [physical_min, physical_max]{integer_range(bits, signedness)};
         auto const lower{minimum.value_or(physical_min)};
         auto const upper{maximum.value_or(physical_max)};
         if (!raw_bits && (lower != physical_min || upper != physical_max)) {
@@ -537,9 +521,8 @@ class PackedEmitter : public CppIRBuilder {
         if (auto const domain{schema::integer_domain(graph_, scalar)}) {
             auto const& scalars{definitions.integer_scalars};
             auto const signedness{scalars.signedness[*domain] != 0};
-            auto const representable_minimum{PackedIntegerValue::from_parts(
-                signedness, signedness ? std::uint64_t{1} << (bits - 1) : 0)};
-            auto const representable_maximum{PackedIntegerValue{mask(bits - (signedness ? 1 : 0))}};
+            auto const [representable_minimum,
+                        representable_maximum]{integer_range(bits, signedness)};
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
             auto lower{scalars.minimum_value[*domain]};
@@ -591,7 +574,7 @@ class PackedEmitter : public CppIRBuilder {
                         checks.push_back(binary(
                             BinaryOperator::greater_equal, expression, range_bound(layout, "min")));
                     }
-                    if (range->max != mask(bits)) {
+                    if (range->max != integer_mask(bits)) {
                         checks.push_back(binary(
                             BinaryOperator::less_equal, expression, range_bound(layout, "max")));
                     }
@@ -630,9 +613,7 @@ class PackedEmitter : public CppIRBuilder {
         if (auto const domain{schema::integer_domain(graph_, logical)}) {
             auto const& scalars{definitions.integer_scalars};
             auto const signedness{scalars.signedness[*domain] != 0};
-            auto const minimum{PackedIntegerValue::from_parts(
-                signedness, signedness ? std::uint64_t{1} << (bits - 1) : 0)};
-            auto const maximum{PackedIntegerValue{mask(bits - (signedness ? 1 : 0))}};
+            auto const [minimum, maximum]{integer_range(bits, signedness)};
             // The stored-domain predicate omits representable endpoints.
             return scalars.maximum_value[*domain] < maximum &&
                    (!signedness || minimum < scalars.minimum_value[*domain]);
@@ -649,7 +630,7 @@ class PackedEmitter : public CppIRBuilder {
                     continue;
                 }
                 auto const code{domains.code(domain, ordinal)};
-                if (!code || code->negative || code->magnitude > mask(bits)) {
+                if (!code || code->negative || code->magnitude > integer_mask(bits)) {
                     return false;
                 }
             }
@@ -1006,7 +987,7 @@ class PackedEmitter : public CppIRBuilder {
         if (schema::is_valid(parent)) {
             auto const& placement{layout_.placements[parent.value]};
             if (auto const invalid{record_invalid(child_type)};
-                invalid && *invalid <= mask(placement.bits)) {
+                invalid && *invalid <= integer_mask(placement.bits)) {
                 auto const constant_{constant(field_metadata_[parent.value],
                                               placement.path + "_invalid_value",
                                               "storage_type",

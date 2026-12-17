@@ -506,8 +506,7 @@ class Validator {
             }
             auto const number{values.integers[initializer.index]};
             auto const bits{static_cast<std::uint32_t>(bit_count(integer.width()))};
-            auto const fits{integer.is_signed() ? packed_integer_fits_signed(number, bits)
-                                                : packed_integer_fits_unsigned(number, bits)};
+            auto const fits{packed_integer_fits(number, bits, integer.is_signed())};
             if (!fits) {
                 return diagnostics_.add<DiagnosticKind::integer_initializer_is_out_of_range>(
                     {}, context);
@@ -718,15 +717,7 @@ class Validator {
             for (std::size_t index{1}; index < code_count; ++index) {
                 auto const previous{codes[index - 1]};
                 auto const current{codes[index]};
-                auto const consecutive{
-                    previous.negative
-                        ? (previous.magnitude == 1
-                               ? current.magnitude == 0
-                               : current.negative && current.magnitude == previous.magnitude - 1)
-                        : !current.negative &&
-                              previous.magnitude != (std::numeric_limits<std::uint64_t>::max)() &&
-                              current.magnitude == previous.magnitude + 1};
-                if (!consecutive) {
+                if (!consecutive(previous, current)) {
                     return diagnostics_.add<DiagnosticKind::has_a_gap_in_its_numeric_values>(
                         {}, context);
                 }

@@ -401,10 +401,8 @@ auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
         return {};
     }
     auto const name{spelling(base)};
-    for (auto const& integer : fixed_width_integer_types) {
-        if (name == integer.native_name) {
-            return integer.type;
-        }
+    if (auto integer{fixed_width_integer(name)}; integer && integer->native_name == name) {
+        return integer->type;
     }
     if (name == "int" || name == "signed int" || name == "signed") {
         return IntegerType{IntegerWidth::bits_32, true};

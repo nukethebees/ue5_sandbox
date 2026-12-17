@@ -366,18 +366,6 @@ class EnumLowering : public CppIRBuilder {
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);
         };
-        auto consecutive = [](PackedIntegerValue const left, PackedIntegerValue const right) {
-            if (left.negative) {
-                return left.magnitude == 1
-                         ? right.magnitude == 0
-                         : right.negative && right.magnitude == left.magnitude - 1;
-            }
-
-            return !right.negative &&
-                   left.magnitude != (std::numeric_limits<std::uint64_t>::max)() &&
-                   right.magnitude == left.magnitude + 1;
-        };
-
         for (auto const group : groups) {
             std::vector<std::size_t> members;
             std::vector<Syntax> array_values;

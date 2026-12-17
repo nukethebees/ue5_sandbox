@@ -51,7 +51,6 @@ target_sources(lispb
     src/normal_module_schemas.cpp
     src/packed_integer_value.cpp
     src/packed_named_code_schemas.cpp
-    src/packed_value_internal.cpp
     src/packed_value_lowering.cpp
     src/parameter_schemas.cpp
     src/physical_type_use.cpp

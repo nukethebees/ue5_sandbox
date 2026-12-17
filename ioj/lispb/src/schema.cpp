@@ -41,11 +41,8 @@ auto resolve_type_use(Diagnostics& diagnostics,
         }
         result = types.registered.cpp_type[types.registered.index(*found)];
     } else {
-        auto const spelling{native_spelling(name)};
-        if (auto const integer{std::ranges::find(cpp::fixed_width_integer_types,
-                                                 spelling,
-                                                 &cpp::FixedWidthIntegerType::native_name)};
-            integer != cpp::fixed_width_integer_types.end()) {
+        auto const& spelling{name};
+        if (auto integer{cpp::fixed_width_integer(name)}) {
             result =
                 cpp_types.std.integer(bit_count(integer->type.width()), integer->type.is_signed());
         } else if (spelling == "std::size_t") {
@@ -86,10 +83,8 @@ auto resolve_type(Diagnostics& diagnostics, TypeRefId const reference, TypeRegis
 }
 
 auto native_spelling(std::string const& spelling) -> std::string {
-    for (auto const& type : cpp::fixed_width_integer_types) {
-        if (spelling == type.name) {
-            return std::string{type.native_name};
-        }
+    if (auto type{cpp::fixed_width_integer(spelling)}) {
+        return std::string{type->native_name};
     }
     return spelling;
 }

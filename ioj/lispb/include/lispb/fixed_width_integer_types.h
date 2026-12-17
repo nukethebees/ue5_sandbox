@@ -3,6 +3,7 @@
 #include <lispb/cpp/integer_type.h>
 
 #include <array>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -29,4 +30,12 @@ inline constexpr std::array fixed_width_integer_types{
     FixedWidthIntegerType{"uint64", "std::uint64_t", IntegerType{IntegerWidth::bits_64, false}},
 };
 
+inline auto fixed_width_integer(std::string_view spelling) -> std::optional<FixedWidthIntegerType> {
+    for (auto const& entry : fixed_width_integer_types) {
+        if (spelling == entry.name || spelling == entry.native_name) {
+            return entry;
+        }
+    }
+    return std::nullopt;
+}
 }

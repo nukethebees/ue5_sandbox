@@ -1,6 +1,5 @@
 #include <lispb/schema/type_graph.h>
 
-#include "packed_value_internal.h"
 #include "validation.h"
 
 #include <lispb/complete_dependencies.h>

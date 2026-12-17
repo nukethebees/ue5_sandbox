@@ -1,9 +1,8 @@
 #include <lispb/schema/bit_layout.h>
 
-#include "packed_value_internal.h"
-
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/fixed_width_integer_types.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_schema.h>
@@ -26,10 +25,6 @@
 
 namespace lispb::schema {
 namespace {
-
-auto mask(std::uint32_t const bits) -> std::uint64_t {
-    return bits == 64 ? std::numeric_limits<std::uint64_t>::max() : (std::uint64_t{1} << bits) - 1;
-}
 
 class BitLayoutResolver {
   public:
@@ -74,7 +69,7 @@ class BitLayoutResolver {
         }
         if (is_packed_projection(graph_, type) && definition.kind() == TypeDefinitionKind::record) {
             auto const invalid{defs_.records.invalid_raw_value[definition]};
-            if (invalid && *invalid > mask(result.storage_bits)) {
+            if (invalid && *invalid > integer_mask(result.storage_bits)) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
                         {}, graph_.strings().view(graph_.name(type))));
@@ -178,14 +173,10 @@ class BitLayoutResolver {
             switch (definition.kind()) {
                 case TypeDefinitionKind::external: {
                     auto const spelling{graph_.strings().view(graph_.cpp_spelling(type))};
-                    auto const unsigned_bits{lispb::cpp::detail::packed_unsigned_width(spelling)};
-                    auto const signed_bits{lispb::cpp::detail::packed_signed_width(spelling)};
                     if (spelling == "bool") {
                         result = 1;
-                    } else if (unsigned_bits) {
-                        result = static_cast<std::uint32_t>(*unsigned_bits);
-                    } else if (signed_bits) {
-                        result = static_cast<std::uint32_t>(*signed_bits);
+                    } else if (auto integer{cpp::fixed_width_integer(spelling)}) {
+                        result = static_cast<std::uint32_t>(cpp::bit_count(integer->type.width()));
                     }
                     break;
                 }
@@ -566,7 +557,7 @@ class BitLayoutResolver {
 
             auto const encoded{
                 (value->negative ? std::uint64_t{} - value->magnitude : value->magnitude) &
-                mask(placement.bits)};
+                integer_mask(placement.bits)};
             defaults[index] = encoded << placement.offset;
         }
         auto const definition{graph_.definition(type)};
@@ -628,7 +619,7 @@ class BitLayoutResolver {
                 auto const current_invalid{defs_.records.invalid_raw_value[current_definition]};
                 auto const local_raw{is_valid(parent)
                                          ? (*combined >> result.placements[parent.value].offset) &
-                                               mask(result.placements[parent.value].bits)
+                                               integer_mask(result.placements[parent.value].bits)
                                          : *combined};
                 if (current_invalid == local_raw) {
                     return err<Result>(
@@ -647,22 +638,20 @@ class BitLayoutResolver {
         auto const& decls{graph_.declarations()};
         auto const definition{graph_.definition(placement.type)};
         auto const kind{definition.kind()};
-        auto const signed_encoding{kind == TypeDefinitionKind::external &&
-                                   lispb::cpp::detail::packed_signed_width(
-                                       graph_.strings().view(graph_.cpp_spelling(placement.type)))
-                                       .has_value()};
+        auto const integer{
+            cpp::fixed_width_integer(graph_.strings().view(graph_.cpp_spelling(placement.type)))};
         if (!integer_domain(graph_, placement.type) &&
-            !(signed_encoding ? lispb::packed_integer_fits_signed(value, placement.bits)
-                              : lispb::packed_integer_fits_unsigned(value, placement.bits))) {
+            !packed_integer_fits(value,
+                                 placement.bits,
+                                 kind == TypeDefinitionKind::external && integer &&
+                                     integer->type.is_signed())) {
             return diagnostics.add<DiagnosticKind::packed_default_does_not_fit_its_scalar_encoding>(
                 {}, placement.path);
         }
         if (auto const domain{integer_domain(graph_, placement.type)}) {
             auto const& scalars{defs_.integer_scalars};
             auto const signed_domain{scalars.signedness[*domain] != 0};
-            auto const fits{signed_domain
-                                ? lispb::packed_integer_fits_signed(value, placement.bits)
-                                : lispb::packed_integer_fits_unsigned(value, placement.bits)};
+            auto const fits{packed_integer_fits(value, placement.bits, signed_domain)};
             auto const named{std::ranges::any_of(
                 decls.items(scalars.named_codes[*domain]),
                 [&](auto const code) { return decls.packed_named_codes.value[code] == value; })};
