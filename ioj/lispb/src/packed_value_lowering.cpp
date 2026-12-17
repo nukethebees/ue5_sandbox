@@ -188,7 +188,6 @@ class PackedEmitter : public CppIRBuilder {
         auto const& graph{ctx.semantic};
         auto const definition{graph.definition(type)};
         auto const kind{definition.kind()};
-        auto const& definitions{graph.definitions()};
         if (composite(kind) && schema::is_packed_projection(graph, type)) {
             return named_type(ctx.text(graph.cpp_spelling(type)), NameOrigin::global);
         }
@@ -206,7 +205,8 @@ class PackedEmitter : public CppIRBuilder {
             if (kind == schema::TypeDefinitionKind::external && !fixed_width_integer(spelling)) {
                 return named_type(spelling, NameOrigin::global);
             }
-            return std_types().integer(bits, definitions.integer_scalars.signedness[*domain] != 0);
+            return std_types().integer(
+                bits, graph_.declarations().integer_domains.signedness[*domain] != 0);
         }
         if (auto integer{fixed_width_integer(ctx.text(graph.cpp_spelling(type)))};
             integer && integer->type.is_signed()) {
@@ -216,7 +216,7 @@ class PackedEmitter : public CppIRBuilder {
     }
     auto is_signed(schema::TypeId logical, CppTypeId decoded) -> bool {
         if (auto const domain{schema::integer_domain(graph_, logical)}) {
-            return graph_.definitions().integer_scalars.signedness[*domain] != 0;
+            return graph_.declarations().integer_domains.signedness[*domain] != 0;
         }
         return std_types().is_signed_integer(decoded);
     }
@@ -369,8 +369,8 @@ class PackedEmitter : public CppIRBuilder {
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
         if (auto const domain{schema::integer_domain(graph_, logical)}) {
-            minimum = definitions.integer_scalars.minimum_value[*domain];
-            maximum = definitions.integer_scalars.maximum_value[*domain];
+            minimum = graph_.declarations().integer_domains.minimum_value[*domain];
+            maximum = graph_.declarations().integer_domains.maximum_value[*domain];
         } else if (definition.kind() == schema::TypeDefinitionKind::enumeration) {
             auto const declaration_id{graph_.source_declaration(logical)};
             if (!context_.declarations.enums.cpp_projection[declaration_id]) {
@@ -519,30 +519,15 @@ class PackedEmitter : public CppIRBuilder {
         };
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
         if (auto const domain{schema::integer_domain(graph_, scalar)}) {
-            auto const& scalars{definitions.integer_scalars};
+            auto const& scalars{graph_.declarations().integer_domains};
             auto const signedness{scalars.signedness[*domain] != 0};
             auto const [representable_minimum,
                         representable_maximum]{integer_range(bits, signedness)};
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
-            auto lower{scalars.minimum_value[*domain]};
-            auto upper{scalars.maximum_value[*domain]};
             auto const& codes{context_.declarations.packed_named_codes};
             auto const named_codes{context_.declarations.items(scalars.named_codes[*domain])};
-            for (std::size_t pass{}; pass < named_codes.size(); ++pass) {
-                for (auto const id : named_codes) {
-                    if (!codes.sentinel[id]) {
-                        continue;
-                    }
-                    if (consecutive(codes.value[id], lower)) {
-                        lower = codes.value[id];
-                    }
-                    if (consecutive(upper, codes.value[id])) {
-                        upper = codes.value[id];
-                    }
-                }
-            }
-            if (representable_minimum >= lower && upper >= representable_maximum) {
+            if (scalars.covers_encoding[*domain]) {
                 return {};
             }
             std::vector<Predicate> bounds;
@@ -611,7 +596,7 @@ class PackedEmitter : public CppIRBuilder {
     auto domain_implies_width(schema::TypeId logical, std::uint32_t bits) const -> bool {
         auto const& definitions{graph_.definitions()};
         if (auto const domain{schema::integer_domain(graph_, logical)}) {
-            auto const& scalars{definitions.integer_scalars};
+            auto const& scalars{graph_.declarations().integer_domains};
             auto const signedness{scalars.signedness[*domain] != 0};
             auto const [minimum, maximum]{integer_range(bits, signedness)};
             // The stored-domain predicate omits representable endpoints.
@@ -738,7 +723,7 @@ class PackedEmitter : public CppIRBuilder {
         if (!domain) {
             return;
         }
-        auto const& scalars{graph_.definitions().integer_scalars};
+        auto const& scalars{graph_.declarations().integer_domains};
         auto const& codes{context_.declarations.packed_named_codes};
         auto const decoded{access_type(placement)};
         for (auto const code : context_.declarations.items(scalars.named_codes[*domain])) {

@@ -1062,76 +1062,7 @@ class Validator {
         return {};
     }
 
-    auto validate_integer_domain(bool const signedness,
-                                 PackedIntegerValue const minimum_value,
-                                 PackedIntegerValue const maximum_value,
-                                 std::optional<BitWidth> const bit_width,
-                                 SchemaRange<PackedNamedCodeId> const named_codes,
-                                 std::string const& ctx) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (maximum_value < minimum_value) {
-            return diagnostics_.add<DiagnosticKind::minimum_exceeds_maximum>({}, ctx);
-        }
-        if (!signedness && minimum_value.negative) {
-            return diagnostics_.add<DiagnosticKind::unsigned_domain_contains_a_negative_value>({},
-                                                                                               ctx);
-        }
-        auto required_minimum{minimum_value};
-        auto required_maximum{maximum_value};
-        std::set<StringId> code_names;
-        std::set<PackedIntegerValue> code_values;
-        auto const& codes{declarations_.packed_named_codes};
-        for (auto const code : declarations_.items(named_codes)) {
-            auto const name{codes.name[code]};
-            auto const value{codes.value[code]};
-            auto const sentinel{codes.sentinel[code]};
-            auto const code_context{std::format("{} code '{}'", ctx, text(name))};
-
-            if (!code_names.insert(name).second) {
-                return diagnostics_.add<DiagnosticKind::has_duplicate_code>({}, ctx, text(name));
-            }
-            if (!code_values.insert(value).second) {
-                return diagnostics_.add<DiagnosticKind::has_duplicate_code_value>({}, ctx, value);
-            }
-            if (!signedness && value.negative) {
-                return diagnostics_.add<DiagnosticKind::is_negative_in_an_unsigned_domain>(
-                    {}, code_context);
-            }
-            auto const inside_live_range{minimum_value <= value && value <= maximum_value};
-            if (sentinel == inside_live_range) {
-                if (sentinel) {
-                    return diagnostics_
-                        .add<DiagnosticKind::sentinel_must_be_outside_the_live_range>({},
-                                                                                      code_context);
-                }
-                return diagnostics_.add<DiagnosticKind::non_sentinel_must_be_inside_the_live_range>(
-                    {}, code_context);
-            }
-            if (value < required_minimum) {
-                required_minimum = value;
-            }
-            if (required_maximum < value) {
-                required_maximum = value;
-            }
-        }
-
-        auto const minimum_bits{
-            minimum_packed_integer_bits(required_minimum, required_maximum, signedness)};
-        if (!minimum_bits.has_value()) {
-            return diagnostics_
-                .add<DiagnosticKind::domain_does_not_fit_the_supported_1_64_bit_range>({}, ctx);
-        }
-        if (bit_width.has_value() && *bit_width < *minimum_bits) {
-            return diagnostics_.add<DiagnosticKind::bit_width_is_smaller_than_the_required_bits>(
-                {}, ctx, bit_width->get(), *minimum_bits);
-        }
-        return {};
-    }
-
     auto validate_integer_scalar(lispb::DeclarationHandle const& scalar) -> DiagnosticId {
-        using Result = DiagnosticId;
-
         auto const& representations{declarations_.integer_scalars};
         auto const ctx{std::format("Integer scalar '{}'", text(representations.name[scalar]))};
 
@@ -1140,7 +1071,7 @@ class Validator {
             auto const relation_kind{
                 declarations_.semantic_relations.kind[*representations.relationship[scalar]]};
             if (is_schema_relation_unsigned_index_relation(relation_kind) &&
-                representations.signedness[scalar]) {
+                declarations_.integer_domains.signedness[representations.domain[scalar]]) {
                 return diagnostics_
                     .add<DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar>(
                         {}, ctx, relation_kind);
@@ -1699,48 +1630,6 @@ class Validator {
         return {};
     }
 
-    auto run_integer_domains() -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& registered{manifest_.types.registered};
-        std::set<ExternalScalarId> checked;
-        for (auto const& [name, type] : manifest_.types.entries) {
-            auto const scalar{registered.semantics[registered.index(type)]};
-            if (scalar.kind() != ExternalScalarKind::integer || !checked.insert(scalar).second) {
-                continue;
-            }
-            auto const row{registered.integer_index(scalar)};
-            RETURN_IF_ERROR(
-                validate_integer_domain(registered.integer_signedness[row] != 0,
-                                        registered.integer_minimums[row],
-                                        registered.integer_maximums[row],
-                                        registered.integer_widths[row],
-                                        registered.integer_codes[row],
-                                        std::format("External integer '{}'", text(name))));
-        }
-        auto const& scalars{declarations_.integer_scalars};
-        for (auto const module : manifest_.modules) {
-            if (module.kind() != LanguageKeyword::schema_module) {
-                continue;
-            }
-            auto const decls{
-                declarations_.items(declarations_.normal_modules.declarations[module])};
-            for (auto const declaration : decls) {
-                if (declaration.kind() != LanguageKeyword::integer_scalar) {
-                    continue;
-                }
-                RETURN_IF_ERROR(validate_integer_domain(
-                    scalars.signedness[declaration] != 0,
-                    scalars.minimum_value[declaration],
-                    scalars.maximum_value[declaration],
-                    scalars.bit_width[declaration],
-                    scalars.named_codes[declaration],
-                    std::format("Integer scalar '{}'", text(scalars.name[declaration]))));
-            }
-        }
-        return {};
-    }
-
     auto run() -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -1820,12 +1709,6 @@ class Validator {
 };
 
 } // namespace
-
-auto validate_integer_domains(Diagnostics& diagnostics,
-                              Manifest const& manifest,
-                              lispb::schema::TypeGraph const& graph) -> DiagnosticId {
-    return Validator{diagnostics, manifest, graph}.run_integer_domains();
-}
 
 auto validate_manifest(Diagnostics& diagnostics,
                        Manifest const& manifest,

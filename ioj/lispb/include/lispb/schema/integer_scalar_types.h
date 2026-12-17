@@ -17,11 +17,7 @@ struct IntegerScalarTypes {
 
     [[nodiscard]] auto append() -> TypeDefinitionId;
 
-    IndexedColumn<std::uint8_t, Index> signedness;
-    IndexedColumn<lispb::PackedIntegerValue, Index> minimum_value;
-    IndexedColumn<lispb::PackedIntegerValue, Index> maximum_value;
-    IndexedColumn<std::uint32_t, Index> bit_width;
-    IndexedColumn<lispb::SchemaRange<lispb::PackedNamedCodeId>, Index> named_codes;
+    IndexedColumn<IntegerDomainId, Index> domain;
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
 };
 

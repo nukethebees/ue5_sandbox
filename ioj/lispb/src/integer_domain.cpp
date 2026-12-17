@@ -10,22 +10,16 @@
 
 namespace lispb::schema {
 
-auto integer_domain(TypeGraph const& graph, TypeId const type) -> std::optional<TypeDefinitionId> {
+auto integer_domain(TypeGraph const& graph, TypeId const type) -> std::optional<IntegerDomainId> {
     auto const definition{graph.definition(type)};
     auto const& definitions{graph.definitions()};
-    if (auto const scalar{((definition).kind() == lispb::schema::TypeDefinitionKind::integer_scalar
-                               ? std::optional{definition}
-                               : std::nullopt)}) {
-        return scalar;
+    switch (definition.kind()) {
+        case TypeDefinitionKind::integer_scalar:
+            return definitions.integer_scalars.domain[definition];
+        case TypeDefinitionKind::external:
+            return definitions.externals.integer_semantics[definitions.externals.index(definition)];
+        default:
+            return std::nullopt;
     }
-    if (auto const external{((definition).kind() == lispb::schema::TypeDefinitionKind::external
-                                 ? std::optional{definition}
-                                 : std::nullopt)};
-        external &&
-        definitions.externals.integer_semantics[definitions.externals.index(*external)]) {
-        return *definitions.externals.integer_semantics[definitions.externals.index(*external)];
-    }
-    return std::nullopt;
 }
-
 }

@@ -168,7 +168,7 @@ class BitLayoutResolver {
         states_[type.value] = 1;
         std::optional<std::uint32_t> result;
         if (auto const scalar{integer_domain(graph_, type)}) {
-            result = defs_.integer_scalars.bit_width[*scalar];
+            result = graph_.declarations().integer_domains.bit_width[*scalar].get();
         } else {
             switch (definition.kind()) {
                 case TypeDefinitionKind::external: {
@@ -438,7 +438,8 @@ class BitLayoutResolver {
         }
         if (root_kind == TypeDefinitionKind::integer_scalar) {
             for (auto const code :
-                 decls.items(defs_.integer_scalars.named_codes[root_definition])) {
+                 decls.items(decls.integer_domains
+                                 .named_codes[defs_.integer_scalars.domain[root_definition]])) {
                 auto const name{
                     std::string{graph_.strings().view(decls.packed_named_codes.name[code])}};
                 if (!names.insert(name).second) {
@@ -514,7 +515,7 @@ class BitLayoutResolver {
                 RETURN_IF_ERROR(add_name(name));
             }
             if (auto const domain{integer_domain(graph_, value.type)}) {
-                for (auto const code : decls.items(defs_.integer_scalars.named_codes[*domain])) {
+                for (auto const code : decls.items(decls.integer_domains.named_codes[*domain])) {
                     auto const name{std::format(
                         "{}_{}",
                         accessor,
@@ -649,14 +650,10 @@ class BitLayoutResolver {
                 {}, placement.path);
         }
         if (auto const domain{integer_domain(graph_, placement.type)}) {
-            auto const& scalars{defs_.integer_scalars};
-            auto const signed_domain{scalars.signedness[*domain] != 0};
-            auto const fits{packed_integer_fits(value, placement.bits, signed_domain)};
-            auto const named{std::ranges::any_of(
-                decls.items(scalars.named_codes[*domain]),
-                [&](auto const code) { return decls.packed_named_codes.value[code] == value; })};
-            if (!fits || (!named && (scalars.minimum_value[*domain] > value ||
-                                     value > scalars.maximum_value[*domain]))) {
+            auto const& scalars{decls.integer_domains};
+            if ((value < scalars.minimum_value[*domain] ||
+                 value > scalars.maximum_value[*domain]) &&
+                !std::ranges::binary_search(scalars.sentinels[*domain], value)) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_outside_its_scalar_domain>(
                     {}, placement.path);
             }

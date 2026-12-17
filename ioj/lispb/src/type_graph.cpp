@@ -158,8 +158,6 @@ class TypeGraphBuilder {
 
         RETURN_IF_ERROR(resolve_type_uses());
 
-        RETURN_IF_ERROR(lispb::detail::validate_integer_domains(diagnostics_, manifest_, graph_));
-
         RETURN_IF_ERROR(resolve_definitions(true));
 
         RETURN_IF_ERROR(validate_nested_soa_types());
@@ -310,16 +308,8 @@ class TypeGraphBuilder {
         auto& externals{graph_.definitions_.externals};
         auto const external{externals.append()};
         if (metadata.kind() == lispb::ExternalScalarKind::integer) {
-            auto const& registered{manifest_.types.registered};
-            auto const source{registered.integer_index(metadata)};
-            auto& scalars{graph_.definitions_.integer_scalars};
-            auto const scalar{scalars.append()};
-            scalars.signedness[scalar] = registered.integer_signedness[source];
-            scalars.minimum_value[scalar] = registered.integer_minimums[source];
-            scalars.maximum_value[scalar] = registered.integer_maximums[source];
-            scalars.bit_width[scalar] = registered.integer_widths[source];
-            scalars.named_codes[scalar] = registered.integer_codes[source];
-            externals.integer_semantics[externals.index(external)] = scalar;
+            externals.integer_semantics[externals.index(external)] =
+                RegisteredTypes::domain(metadata);
         }
 
         return external;
@@ -754,29 +744,9 @@ class TypeGraphBuilder {
             }
             case lispb::LanguageKeyword::integer_scalar: {
                 auto const& schemas{store_.integer_scalars};
-                auto const& codes{store_.packed_named_codes};
-
-                auto minimum{schemas.minimum_value[source]};
-                auto maximum{schemas.maximum_value[source]};
-                for (auto const code_id : store_.items(schemas.named_codes[source])) {
-                    auto const code{code_id};
-                    if (codes.value[code] < minimum) {
-                        minimum = codes.value[code];
-                    }
-                    if (maximum < codes.value[code]) {
-                        maximum = codes.value[code];
-                    }
-                }
                 auto& scalars{definitions.integer_scalars};
                 auto const result{scalars.append()};
-                scalars.signedness[result] = schemas.signedness[source];
-                scalars.minimum_value[result] = schemas.minimum_value[source];
-                scalars.maximum_value[result] = schemas.maximum_value[source];
-                scalars.bit_width[result] = schemas.bit_width[source]
-                                              ? schemas.bit_width[source]->get()
-                                              : *lispb::minimum_packed_integer_bits(
-                                                    minimum, maximum, schemas.signedness[source]);
-                scalars.named_codes[result] = schemas.named_codes[source];
+                scalars.domain[result] = schemas.domain[source];
                 ASSIGN_OR_RETURN(
                     scalars.relationship[result],
                     relationship(schemas.relationship[source], module_id, "Integer scalar"));
