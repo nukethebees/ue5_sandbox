@@ -186,7 +186,7 @@ void InputSystem::synchronize(InputRoute route, MenuInputMode mode) {
         route_ = route;
         refresh_bindings();
     }
-    devices_.set_window_modes(window_input_mode(), cursor_input_);
+    devices_.set_window_modes(window_input_mode());
 }
 void InputSystem::refresh_bindings() {
     auto const first{state_.transitions.size()};
@@ -342,6 +342,7 @@ void InputSystem::button(PhysicalKey key, ButtonState edge, bool repeat) {
     }
 }
 void InputSystem::map_events(PhysicalInputBatch const& events) {
+    auto const previous_cursor_input{cursor_input_};
     auto const buttons{events.buttons.view()};
     auto const pointer_buttons{events.pointer_buttons.view()};
     auto const axes{events.axes.view()};
@@ -379,6 +380,10 @@ void InputSystem::map_events(PhysicalInputBatch const& events) {
                 apply_disconnect();
                 break;
         }
+    }
+
+    if (cursor_input_ != previous_cursor_input) {
+        devices_.set_cursor_visible(cursor_input_ == CursorInput::Pointer);
     }
 }
 void InputSystem::apply_button(PhysicalKey key,

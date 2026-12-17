@@ -15,7 +15,6 @@ struct SDL_Window;
 
 namespace ioj {
 enum class WindowInputMode : std::uint8_t { Pointer, RelativeMouse, TextEntry };
-enum class CursorInput : std::uint8_t { Pointer, Gamepad };
 
 class PhysicalInputSystem {
   public:
@@ -25,7 +24,8 @@ class PhysicalInputSystem {
     PhysicalInputSystem(PhysicalInputSystem const&) = delete;
     auto operator=(PhysicalInputSystem const&) -> PhysicalInputSystem& = delete;
 
-    void set_window_modes(WindowInputMode mode, CursorInput cursor_input);
+    void set_window_modes(WindowInputMode mode);
+    void set_cursor_visible(bool visible);
     auto poll() -> WindowInputEvents;
     auto events() const -> PhysicalInputBatch const& { return events_; }
     auto state() -> PhysicalInputState& { return state_; }

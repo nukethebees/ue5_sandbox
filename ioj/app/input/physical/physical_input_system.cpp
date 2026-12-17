@@ -135,20 +135,11 @@ PhysicalInputSystem::~PhysicalInputSystem() {
 auto PhysicalInputSystem::focused() const -> bool {
     return SDL_GetKeyboardFocus() == &window_;
 }
-void PhysicalInputSystem::set_window_modes(WindowInputMode mode, CursorInput cursor_input) {
+void PhysicalInputSystem::set_window_modes(WindowInputMode mode) {
     auto const focus{focused()};
     auto const relative{focus && mode == WindowInputMode::RelativeMouse};
     if (SDL_GetWindowRelativeMouseMode(&window_) != relative) {
         SDL_SetWindowRelativeMouseMode(&window_, relative);
-    }
-
-    auto const show_cursor{!focus || cursor_input == CursorInput::Pointer};
-    if (SDL_CursorVisible() != show_cursor) {
-        if (show_cursor) {
-            SDL_ShowCursor();
-        } else {
-            SDL_HideCursor();
-        }
     }
 
     auto const editing{focus && mode == WindowInputMode::TextEntry};
@@ -158,6 +149,13 @@ void PhysicalInputSystem::set_window_modes(WindowInputMode mode, CursorInput cur
         } else {
             SDL_StopTextInput(&window_);
         }
+    }
+}
+void PhysicalInputSystem::set_cursor_visible(bool visible) {
+    if (visible) {
+        SDL_ShowCursor();
+    } else {
+        SDL_HideCursor();
     }
 }
 // Poll and decode SDL's tagged event union.

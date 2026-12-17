@@ -54,6 +54,8 @@ class InputSystem {
     auto window_input_mode() const -> WindowInputMode;
     auto observer_input() const -> ObserverInput;
   private:
+    enum class CursorInput : std::uint8_t { Pointer, Gamepad };
+
     struct RoutedButton {
         PhysicalKey key;
         DigitalAction action;
