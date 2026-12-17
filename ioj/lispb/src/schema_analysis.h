@@ -60,7 +60,6 @@ struct SchemaAnalyzer {
     auto analyze_header(FormId form) -> ErrorOr<ModuleHandle>;
     auto analyze_settings_module(ClassifiedForm item) -> ErrorOr<ModuleHandle>;
 
-    auto identifier(FormId form, std::string_view purpose) -> ErrorOr<StringId>;
     auto keyword(FormId form, std::string_view purpose, Fields::Predicate allowed)
         -> ErrorOr<LanguageKeyword>;
     auto keywords(Fields const& fields, LanguageKeyword key, Fields::Predicate allowed)

@@ -212,6 +212,10 @@ class Validator {
         return {};
     }
 
+    auto check_specifier(StringId id) -> DiagnosticId {
+        return id.value ? require_identifier(view(id), "export specifier") : DiagnosticId{};
+    }
+
     auto require_identifier(std::string_view value, std::string const& ctx) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -522,6 +526,7 @@ class Validator {
 
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
 
+        RETURN_IF_ERROR(check_specifier(records.export_specifier[record]));
         if (records.packed[record] &&
             (records.generate_member_names[record] || records.constraint_policy[record] ||
              !records.functions[record].empty())) {
@@ -647,6 +652,7 @@ class Validator {
 
         for (auto const& group : groups) {
             auto const ctx{std::format("{} group '{}'", record_context, view(group.name))};
+            RETURN_IF_ERROR(require_identifier(view(group.name), ctx));
             auto& resolved{output.groups[TypeId{record}].emplace_back()};
             resolved.view = title_case_identifier(text(group.name));
             resolved.const_view = "Const" + resolved.view;
@@ -691,6 +697,12 @@ class Validator {
                         {}, schema_name);
             }
 
+            RETURN_IF_ERROR(check_specifier(soas.export_specifier[schema]));
+            if (soas.field_mask_name[schema]) {
+                RETURN_IF_ERROR(require_identifier(view(*soas.field_mask_name[schema]), ctx));
+                RETURN_IF_ERROR(require_identifier(view(*soas.field_enum_name[schema]), ctx));
+            }
+
             if (soas.members[schema].empty()) {
                 return diagnostics_.add<DiagnosticKind::table_must_have_columns>({}, schema_name);
             }
@@ -720,6 +732,7 @@ class Validator {
                 auto const ctx{
                     std::format("Table '{}' column '{}'", schema_name, text(members.name[member]))};
                 auto const name{view(members.name[member])};
+                RETURN_IF_ERROR(require_identifier(name, ctx));
                 if (name == "validate" || name == "capacity_blocks") {
                     return diagnostics_.add<DiagnosticKind::member_collides_with_compact_view_api>(
                         {}, name);
@@ -731,8 +744,8 @@ class Validator {
                     true));
 
                 if (soas.field_mask_name[schema].has_value() &&
-                    declarations_.type_refs.name[members.type[member]] ==
-                        *soas.field_mask_name[schema]) {
+                    types.spelling(resolved_type(members.type[member])) ==
+                        view(*soas.field_mask_name[schema])) {
                     ++mask_storage_member_count;
                     if (graph_.nested(member).value) {
                         return diagnostics_
@@ -779,6 +792,7 @@ class Validator {
                         require_value(text(declarations_.soa_mask_dimensions.extent[dimension]),
                                       std::format("SOA '{}' mask dimension extent", schema_name)));
 
+                    RETURN_IF_ERROR(require_identifier(view(index_name), ctx));
                     if (std::ranges::contains(dimension_names, index_name)) {
                         return diagnostics_
                             .add<DiagnosticKind::soa_mask_field_has_duplicate_dimension_names>(
@@ -871,6 +885,9 @@ class Validator {
         auto const& methods{declarations_.functions};
         auto const facade_context{std::format("Facade '{}'", text(facades.name[facade]))};
 
+        RETURN_IF_ERROR(check_specifier(facades.export_specifier[facade]));
+        RETURN_IF_ERROR(
+            require_identifier(view(facades.target_member_name[facade]), facade_context));
         if (facades.methods[facade].empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_methods>({}, facade_context);
         }
@@ -934,6 +951,7 @@ class Validator {
 
             auto const ctx{
                 std::format("{} method '{}'", facade_context, text(methods.name[method]))};
+            RETURN_IF_ERROR(require_identifier(view(methods.name[method]), ctx));
             RETURN_IF_ERROR(validate_function(method, types, ctx, method_signatures));
         }
 
@@ -962,6 +980,7 @@ class Validator {
             return diagnostics_.add<DiagnosticKind::must_have_a_source_output>({}, ctx);
         }
 
+        RETURN_IF_ERROR(check_specifier(modules.export_specifier[module]));
         if (modules.categories[module].empty()) {
             return diagnostics_.add<DiagnosticKind::must_have_categories>({}, ctx);
         }
@@ -977,6 +996,7 @@ class Validator {
             RETURN_IF_ERROR(require_value(text(categories.label[category]),
                                           std::format("{} category label", ctx)));
 
+            RETURN_IF_ERROR(require_identifier(view(categories.name[category]), ctx));
             if (!category_names.insert(text(categories.name[category])).second) {
                 return diagnostics_.add<DiagnosticKind::has_duplicate_category>(
                     {}, ctx, text(categories.name[category]));
@@ -989,6 +1009,15 @@ class Validator {
             auto const control{settings.control[setting]};
             auto const setting_context{
                 std::format("{} setting '{}'", ctx, text(settings.name[setting]))};
+
+            RETURN_IF_ERROR(require_identifier(view(settings.name[setting]), setting_context));
+            for (auto name : {controls.options_provider[control],
+                              controls.availability_provider[control],
+                              controls.custom_row[control]}) {
+                if (name) {
+                    RETURN_IF_ERROR(require_identifier(view(*name), setting_context));
+                }
+            }
 
             if (!setting_names.insert(text(settings.name[setting])).second) {
                 return diagnostics_.add<DiagnosticKind::has_duplicate_setting>(
@@ -1089,6 +1118,9 @@ class Validator {
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
                 for (auto item : declarations_.items(declarations_.enums.values[declaration])) {
+                    for (auto group : declarations_.items(declarations_.enumerators.groups[item])) {
+                        RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
+                    }
                     RETURN_IF_ERROR(require_identifier(view(declarations_.enumerators.name[item]),
                                                        "enumerator name"));
                 }
@@ -1145,6 +1177,8 @@ class Validator {
                         break;
                     }
                     case LanguageKeyword::tagged_union:
+                        RETURN_IF_ERROR(
+                            check_specifier(declarations_.tagged_unions.export_specifier[value]));
                         for (auto child :
                              declarations_.items(declarations_.tagged_unions.cases[value])) {
                             auto const& children{declarations_.child_occurrences};
@@ -1157,7 +1191,12 @@ class Validator {
 
                         break;
                     case LanguageKeyword::integer_scalar: {
-
+                        auto const domain{declarations_.integer_scalars.domain[value]};
+                        for (auto code : declarations_.items(
+                                 declarations_.integer_domains.named_codes[domain])) {
+                            RETURN_IF_ERROR(require_identifier(
+                                view(declarations_.packed_named_codes.name[code]), "integer code"));
+                        }
                         break;
                     }
                     case LanguageKeyword::facade: {
