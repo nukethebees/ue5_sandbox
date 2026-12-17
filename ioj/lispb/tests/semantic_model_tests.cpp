@@ -205,7 +205,7 @@ TEST(SemanticTypeGraph, ResolvesPackedIntegerScalarDomainAndLayout) {
     ASSERT_EQ(layout.placements.size(), 1U);
     EXPECT_EQ(layout.placements[0].type, health);
     EXPECT_EQ(layout.placements[0].bits, 12U);
-    EXPECT_EQ(storage_bits(layout), 16U);
+    EXPECT_EQ(cpp::storage_bits(layout), 16U);
 }
 
 TEST(SemanticTypeGraph, RetainsPackedPhysicalOrdering) {
