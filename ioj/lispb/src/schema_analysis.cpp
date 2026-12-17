@@ -1241,15 +1241,8 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
             }
             std::vector<StringId> names;
             for (auto const argument : arguments) {
-                auto name_result{identifier(argument, "constructor argument")};
-                RETURN_IF_ERROR(name_result);
-                auto const name{*name_result};
-                if (std::ranges::contains(names, name)) {
-                    return err<Result>(
-                        diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(
-                            forms.token_span(tokens, argument)));
-                }
-                names.push_back(name);
+                ASSIGN_OR_RETURN(names.emplace_back(),
+                                 identifier(argument, "constructor argument"));
             }
             constructor.mode = ConstructorMode::listed;
             constructor.arguments = declarations.range(names);

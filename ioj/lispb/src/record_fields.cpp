@@ -115,16 +115,24 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const arguments{store.items(policy.arguments)};
     auto const name{graph.strings().view(records.name[record])};
-    for (auto const argument : arguments) {
-        auto const found{fields.find(argument)};
-        if (!found || members.s7[found->member].flags.exclude()) {
+    std::vector<bool> selected(fields.ordered.size());
+    for (auto argument : arguments) {
+        auto const found{fields.by_name.find(argument)};
+        auto const unknown{found == fields.by_name.end()};
+        if (unknown || members.s7[fields.ordered[found->second].member].flags.exclude()) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                {}, name, !found ? "unknown" : "excluded", graph.strings().view(argument)));
+                {}, name, unknown ? "unknown" : "excluded", graph.strings().view(argument)));
         }
+        if (selected[found->second]) {
+            return err<Result>(diagnostics.add<DiagnosticKind::duplicate_constructor_argument>({}));
+        }
+        selected[found->second] = true;
     }
 
     std::vector<RecordArgument> result;
-    for (auto const path : fields.ordered) {
+    auto const count{fields.ordered.size()};
+    for (std::size_t position{}; position < count; ++position) {
+        auto const path{fields.ordered[position]};
         auto const member{path.member};
         if (members.s7[member].flags.exclude()) {
             if (!records.packed[record] && !path.storage.value) {
@@ -169,8 +177,7 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
 
         auto const required{policy.mode == ConstructorMode::inferred
                                 ? positional || value.kind == InitializerKind::absent
-                                : policy.mode == ConstructorMode::all ||
-                                      std::ranges::contains(arguments, field)};
+                                : policy.mode == ConstructorMode::all || selected[position]};
         if (!required && positional) {
             return err<Result>(
                 diagnostics
