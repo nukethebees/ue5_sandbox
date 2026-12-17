@@ -17,9 +17,9 @@
 namespace lispb {
 namespace {
 
-auto soa_generated_cpp_names(Strings& strings, Declarations const& declarations, TypeId schema)
+auto soa_generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId schema)
     -> std::vector<StringId> {
-    auto const& soas{declarations.soas};
+    auto const& soas{graph.soas};
     auto const scope{soa_namespace_name(strings.view(soas.name[schema]))};
     std::vector<StringId> result{strings.intern(scope)};
 
@@ -102,10 +102,8 @@ auto title_case_identifier(std::string_view const identifier) -> std::string {
     return result;
 }
 
-auto generated_cpp_names(Strings& strings,
-                         TypeGraph const& graph,
-                         Declarations const& declarations,
-                         TypeId declaration) -> std::vector<StringId> {
+auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declaration)
+    -> std::vector<StringId> {
     auto text = [&](auto id) { return std::string{strings.view(id)}; };
     auto const id{graph.name(declaration)};
     auto const name{text(id)};
@@ -122,11 +120,11 @@ auto generated_cpp_names(Strings& strings,
         case LanguageKeyword::enum_array:
             return {id};
         case LanguageKeyword::record:
-            if (declarations.records.constraint_policy[declaration]) {
+            if (graph.records.constraint_policy[declaration]) {
                 return {id, strings.intern(name + "Value")};
             }
 
-            if (declarations.records.packed[declaration]) {
+            if (graph.records.packed[declaration]) {
                 return packed_names();
             }
 
@@ -137,7 +135,7 @@ auto generated_cpp_names(Strings& strings,
         case LanguageKeyword::facade:
             return {id};
         case LanguageKeyword::table:
-            return soa_generated_cpp_names(strings, declarations, declaration);
+            return soa_generated_cpp_names(strings, graph, declaration);
         default:
             return {};
     }

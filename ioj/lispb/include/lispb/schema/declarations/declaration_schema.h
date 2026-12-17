@@ -9,14 +9,11 @@
 
 namespace lispb {
 
-class Declarations;
 class TypeGraph;
 class Strings;
 
-auto generated_cpp_names(Strings& strings,
-                         TypeGraph const& graph,
-                         Declarations const& declarations,
-                         TypeId declaration) -> std::vector<StringId>;
+auto generated_cpp_names(Strings& strings, TypeGraph const& graph, TypeId declaration)
+    -> std::vector<StringId>;
 auto soa_namespace_name(std::string_view name) -> std::string;
 auto title_case_identifier(std::string_view identifier) -> std::string;
 auto snake_case_type_name(std::string_view name, bool strip_unreal_prefix = true) -> std::string;

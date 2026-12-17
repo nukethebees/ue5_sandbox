@@ -15,9 +15,6 @@
 
   (diagnostic diagnostic_float_keyword incompatible_float32_operand "incompatible operand {} for {}")
 
-  (diagnostic diagnostic_int32_int32 unsupported_manifest_schema_version_expected
-    "Unsupported manifest schema version: {}; expected {}")
-
   (diagnostic diagnostic_keyword expected_a_initializer "expected a #{} initializer")
   (diagnostic diagnostic_keyword expected_form "expected '{}' form")
   (diagnostic diagnostic_keyword missing_required_property "missing required property ':{}'")

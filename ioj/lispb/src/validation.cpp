@@ -20,7 +20,6 @@
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/integer_scalar_schemas.h>
-#include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/module_settings_store.h>
 #include <lispb/schema/declarations/output_groups.h>
@@ -29,7 +28,6 @@
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/record_schemas.h>
 #include <lispb/schema/declarations/schema_range.h>
-#include <lispb/schema/declarations/schema_version.h>
 #include <lispb/schema/declarations/semantic_relation_schemas.h>
 #include <lispb/schema/declarations/setting_category_schemas.h>
 #include <lispb/schema/declarations/setting_control_schemas.h>
@@ -75,11 +73,9 @@ class Validator {
   public:
     cpp::CppExport output;
 
-    Validator(Diagnostics& diagnostics, Manifest const& manifest, TypeGraph const& graph)
+    Validator(Diagnostics& diagnostics, TypeGraph const& graph)
         : diagnostics_{diagnostics}
-        , manifest_{manifest}
         , graph_{graph}
-        , declarations_{manifest.declarations}
         , strings_{diagnostics.strings()} {}
 
     auto text(lispb::StringId id) const -> std::string { return std::string{strings_.view(id)}; }
@@ -268,7 +264,7 @@ class Validator {
                               bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
         using Result = ErrorOr<std::vector<std::string>>;
 
-        auto const& parameter_schemas{declarations_.parameters};
+        auto const& parameter_schemas{graph_.parameters};
         std::set<StringId> names;
         std::vector<std::string> type_names;
         bool has_default{};
@@ -293,7 +289,7 @@ class Validator {
 
                 if (initializer.kind == InitializerKind::target) {
                     RETURN_IF_ERROR(require_non_blank_value(
-                        declarations_.initializers.texts[initializer.index],
+                        graph_.initializers.texts[initializer.index],
                         std::format("{} parameter '{}' default", ctx, name)));
                 }
 
@@ -329,8 +325,8 @@ class Validator {
                            bool emit_cpp = true) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& functions{declarations_.functions};
-        auto const& type_refs{declarations_.type_refs};
+        auto const& functions{graph_.functions};
+        auto const& type_refs{graph_.type_refs};
 
         if (auto const& columns{functions.append_columns[function]}) {
             if (functions.is_static[function] || functions.is_const[function] ||
@@ -347,7 +343,7 @@ class Validator {
             }
 
             for (auto const parameter : functions.parameters[function]) {
-                auto const type{declarations_.parameters.type[parameter]};
+                auto const type{graph_.parameters.type[parameter]};
                 auto const form{type_refs.form[type]};
                 if (form == LanguageKeyword::reference ||
                     form == LanguageKeyword::rvalue_reference) {
@@ -431,7 +427,7 @@ class Validator {
     auto validate_settings(lispb::ModuleSettingsId const& settings) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{declarations_.module_settings_store};
+        auto const& modules{graph_.module_settings_store};
 
         RETURN_IF_ERROR(require_value(text(modules.name[settings]), "Module name"));
 
@@ -465,7 +461,7 @@ class Validator {
 
         auto const type{types.unqualified_type(resolved_type(reference))};
         auto const integer{types.integer_type(type)};
-        auto const& values{declarations_.initializers};
+        auto const& values{graph_.initializers};
         auto const kind{initializer.kind};
 
         if (type == types.std.bool_) {
@@ -516,9 +512,9 @@ class Validator {
                          RecordFields const& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& records{declarations_.records};
-        auto const& members{declarations_.children};
-        auto const& functions{declarations_.functions};
+        auto const& records{graph_.records};
+        auto const& members{graph_.children};
+        auto const& functions{graph_.functions};
 
         auto const record_context{std::format("Record '{}'", text(records.name[record]))};
 
@@ -570,7 +566,7 @@ class Validator {
             }
 
             if (initializer.kind == InitializerKind::target &&
-                view(declarations_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
+                view(graph_.initializers.texts[initializer.index]).find_first_of(";\r\n#") !=
                     std::string::npos) {
                 return diagnostics_.add<
                     DiagnosticKind::record_initializer_must_be_a_brace_initializer_expression_list>(
@@ -676,9 +672,9 @@ class Validator {
                       cpp::CppTypes const& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& soas{declarations_.soas};
-        auto const& members{declarations_.soa_columns};
-        auto const& functions{declarations_.functions};
+        auto const& soas{graph_.soas};
+        auto const& members{graph_.soa_columns};
+        auto const& functions{graph_.functions};
 
         for (auto const& schema : schemas) {
             auto const schema_name{text(soas.name[schema])};
@@ -783,10 +779,10 @@ class Validator {
                 std::vector<StringId> dimension_names;
 
                 for (auto const dimension : members.mask_dimensions[member]) {
-                    auto const index_name{declarations_.soa_mask_dimensions.index_name[dimension]};
+                    auto const index_name{graph_.soa_mask_dimensions.index_name[dimension]};
 
                     RETURN_IF_ERROR(
-                        require_value(text(declarations_.soa_mask_dimensions.extent[dimension]),
+                        require_value(text(graph_.soa_mask_dimensions.extent[dimension]),
                                       std::format("SOA '{}' mask dimension extent", schema_name)));
 
                     RETURN_IF_ERROR(require_identifier(view(index_name), ctx));
@@ -834,8 +830,8 @@ class Validator {
                     RETURN_IF_ERROR(validate_function(function, types, ctx, function_signatures));
 
                     if (functions.definition_in_source[function] &&
-                        !declarations_.module_settings_store
-                             .source[declarations_.output_groups.settings[module]]) {
+                        !graph_.module_settings_store
+                             .source[graph_.output_groups.settings[module]]) {
                         return diagnostics_
                             .add<DiagnosticKind::out_of_line_function_requires_a_source_output>(
                                 {}, ctx);
@@ -875,8 +871,8 @@ class Validator {
                          cpp::CppTypes const& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& facades{declarations_.facades};
-        auto const& methods{declarations_.functions};
+        auto const& facades{graph_.facades};
+        auto const& methods{graph_.functions};
         auto const facade_context{std::format("Facade '{}'", text(facades.name[facade]))};
 
         RETURN_IF_ERROR(check_specifier(facades.export_specifier[facade]));
@@ -887,7 +883,7 @@ class Validator {
         }
 
         if (facades.definitions_in_source[facade] &&
-            !declarations_.module_settings_store.source[settings].has_value()) {
+            !graph_.module_settings_store.source[settings].has_value()) {
             return diagnostics_.add<DiagnosticKind::definitions_in_source_require_a_source_output>(
                 {}, facade_context);
         }
@@ -956,21 +952,21 @@ class Validator {
         -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{declarations_.settings_modules};
-        auto const& settings{declarations_.settings};
-        auto const& controls{declarations_.setting_controls};
+        auto const& modules{graph_.settings_modules};
+        auto const& settings{graph_.settings};
+        auto const& controls{graph_.setting_controls};
         auto const storage{graph_.type(modules.storage[module])};
         if (!output.module(storage).value) {
             return diagnostics_.add<
                 DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
                 modules.span[module]);
         }
-        auto const& categories{declarations_.setting_categories};
+        auto const& categories{graph_.setting_categories};
 
         auto const ctx{
             std::format("Settings module '{}'",
-                        text(declarations_.module_settings_store.name[modules.settings[module]]))};
-        if (!declarations_.module_settings_store.source[modules.settings[module]].has_value()) {
+                        text(graph_.module_settings_store.name[modules.settings[module]]))};
+        if (!graph_.module_settings_store.source[modules.settings[module]].has_value()) {
             return diagnostics_.add<DiagnosticKind::must_have_a_source_output>({}, ctx);
         }
 
@@ -1069,7 +1065,7 @@ class Validator {
             }
 
             auto const type{std::string{types.spelling(
-                resolved_type(declarations_.children.type[graph_.setting(setting).member]))}};
+                resolved_type(graph_.children.type[graph_.setting(setting).member]))}};
             if (controls.kind[control] == lispb::LanguageKeyword::toggle && type != "bool") {
                 return diagnostics_.add<DiagnosticKind::toggle_value_type_must_be_bool>(
                     {}, setting_context);
@@ -1097,8 +1093,8 @@ class Validator {
                          cpp::CppTypes const& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& modules{declarations_.output_groups};
-        auto const& settings{declarations_.module_settings_store};
+        auto const& modules{graph_.output_groups};
+        auto const& settings{graph_.module_settings_store};
 
         std::vector<lispb::TypeId> schemas;
 
@@ -1111,17 +1107,16 @@ class Validator {
             auto const name{graph_.name(declaration)};
             RETURN_IF_ERROR(require_identifier(view(name), "type name"));
             if (declaration.kind() == LanguageKeyword::enum_) {
-                for (auto item : declarations_.enums.values[declaration]) {
-                    for (auto group : declarations_.enumerators.groups[item]) {
+                for (auto item : graph_.enums.values[declaration]) {
+                    for (auto group : graph_.enumerators.groups[item]) {
                         RETURN_IF_ERROR(require_identifier(view(group), "enum group"));
                     }
-                    RETURN_IF_ERROR(require_identifier(view(declarations_.enumerators.name[item]),
-                                                       "enumerator name"));
+                    RETURN_IF_ERROR(
+                        require_identifier(view(graph_.enumerators.name[item]), "enumerator name"));
                 }
             }
 
-            for (auto const generated_name :
-                 generated_cpp_names(strings_, graph_, declarations_, declaration)) {
+            for (auto const generated_name : generated_cpp_names(strings_, graph_, declaration)) {
                 auto const relative_name{text(generated_name)};
                 auto const qualified_name{prefix + relative_name};
                 auto const helper{declaration.kind() != LanguageKeyword::table &&
@@ -1172,9 +1167,9 @@ class Validator {
                     }
                     case LanguageKeyword::tagged_union:
                         RETURN_IF_ERROR(
-                            check_specifier(declarations_.tagged_unions.export_specifier[value]));
-                        for (auto child : declarations_.tagged_unions.cases[value]) {
-                            auto const& children{declarations_.children};
+                            check_specifier(graph_.tagged_unions.export_specifier[value]));
+                        for (auto child : graph_.tagged_unions.cases[value]) {
+                            auto const& children{graph_.children};
                             if (children.type[child].value) {
                                 RETURN_IF_ERROR(require_identifier(
                                     soa_namespace_name(text(children.name[child])),
@@ -1185,9 +1180,9 @@ class Validator {
                         break;
                     case LanguageKeyword::integer_scalar: {
                         auto const domain{value};
-                        for (auto code : declarations_.integer_scalars.named_codes[domain]) {
+                        for (auto code : graph_.integer_scalars.named_codes[domain]) {
                             RETURN_IF_ERROR(require_identifier(
-                                view(declarations_.packed_named_codes.name[code]), "integer code"));
+                                view(graph_.packed_named_codes.name[code]), "integer code"));
                         }
                         break;
                     }
@@ -1218,19 +1213,12 @@ class Validator {
     auto run(cpp::CppTypes& types) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto const& settings{declarations_.module_settings_store};
-        auto const& modules{declarations_.output_groups};
-        auto const& settings_modules{declarations_.settings_modules};
-
-        if (manifest_.schema_version != manifest_schema_version) {
-            return diagnostics_.add<DiagnosticKind::unsupported_manifest_schema_version_expected>(
-                {}, manifest_.schema_version, manifest_schema_version);
-        }
+        auto const& settings{graph_.module_settings_store};
 
         std::set<std::string> output_paths;
         std::map<std::string, TypeId> generated_names;
-        RETURN_IF_ERROR(output.resolve(diagnostics_, manifest_, graph_, types));
-        for (auto const& [id, mapping] : declarations_.mappings) {
+        RETURN_IF_ERROR(output.resolve(diagnostics_, graph_, types));
+        for (auto const& [id, mapping] : graph_.mappings) {
             auto const name{text(graph_.name(id))};
             RETURN_IF_ERROR(require_value(name, "Type name"));
             RETURN_IF_ERROR(
@@ -1241,10 +1229,8 @@ class Validator {
             }
         }
 
-        for (auto const module : manifest_.modules) {
-            auto const settings_id{module.kind() == LanguageKeyword::export_cpp
-                                       ? modules.settings[module]
-                                       : settings_modules.settings[module]};
+        for (auto const module : graph_.modules) {
+            auto const settings_id{graph_.module_settings(module)};
             RETURN_IF_ERROR(validate_settings(settings_id));
 
             for (auto const& path :
@@ -1269,14 +1255,12 @@ class Validator {
             }
         }
 
-        return cpp::project_packed(diagnostics_, declarations_, graph_, output);
+        return cpp::project_packed(diagnostics_, graph_, output);
     }
 
   private:
     Diagnostics& diagnostics_;
-    Manifest const& manifest_;
     TypeGraph const& graph_;
-    Declarations const& declarations_;
     lispb::Strings& strings_;
 
     std::set<std::string> packed_helper_names_;
@@ -1285,12 +1269,10 @@ class Validator {
 
 } // namespace
 
-auto resolve_cpp_export(Diagnostics& diagnostics,
-                        Manifest const& manifest,
-                        TypeGraph const& graph,
-                        cpp::CppTypes& types) -> ErrorOr<cpp::CppExport> {
+auto resolve_cpp_export(Diagnostics& diagnostics, TypeGraph const& graph, cpp::CppTypes& types)
+    -> ErrorOr<cpp::CppExport> {
     using Result = ErrorOr<cpp::CppExport>;
-    Validator validator{diagnostics, manifest, graph};
+    Validator validator{diagnostics, graph};
     RETURN_IF_ERROR(validator.run(types));
     return ok<Result>(std::move(validator.output));
 }

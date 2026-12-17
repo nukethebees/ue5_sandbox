@@ -13,11 +13,6 @@
 #include <string>
 #include <vector>
 
-namespace lispb {
-class Declarations;
-struct Manifest;
-}
-
 namespace lispb::cpp {
 class CppTypes;
 
@@ -61,16 +56,11 @@ struct CppExport {
                           packed.contains(p.type));
     }
     auto hidden(BitLayout const& layout, BitPlacement const& placement) const -> bool;
-    auto resolve(Diagnostics& diagnostics,
-                 Manifest const& manifest,
-                 TypeGraph const& graph,
-                 CppTypes& types) -> DiagnosticId;
+    auto resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTypes& types) -> DiagnosticId;
 };
 
 auto storage_bits(BitLayout const& layout) -> std::uint32_t;
 auto read_only(BitLayout const& layout, TypeId type, BitPlacement const& placement) -> bool;
-auto project_packed(Diagnostics& diagnostics,
-                    Declarations const& store,
-                    TypeGraph const& graph,
-                    CppExport& output) -> DiagnosticId;
+auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
+    -> DiagnosticId;
 }

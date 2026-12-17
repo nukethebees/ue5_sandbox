@@ -68,7 +68,6 @@ target_sources(lispb
     src/string_enum_parser.cpp
     src/tagged_union_schemas.cpp
     src/type_graph.cpp
-    src/type_reference_role.cpp
     src/type_refs.cpp
     src/validation.cpp
 )
