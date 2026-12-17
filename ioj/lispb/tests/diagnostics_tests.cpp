@@ -1,6 +1,7 @@
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/strings.h>
+#include <lispb/syntax/macro_expansions.h>
 #include <lispb/syntax/sources.h>
 
 #include <gtest/gtest.h>
@@ -116,7 +117,7 @@ TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {
     auto context{diagnostics.add_context<Kind::cannot_load_module>({}, cause, "data")};
     diagnostics.add_context<Kind::cannot_load_module>({}, context, "entry");
     diagnostics.add<Kind::expected_expression>({});
-    auto messages{diagnostics.render(sources)};
+    auto messages{diagnostics.render(sources, MacroExpansions{})};
     ASSERT_EQ(messages.size(), 4u);
     EXPECT_TRUE(messages[0].contains("entry"));
     EXPECT_TRUE(messages[1].contains("data"));

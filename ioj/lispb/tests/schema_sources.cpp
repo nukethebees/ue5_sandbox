@@ -37,7 +37,7 @@ auto load_type_registry(lispb::TestContext& compiler, std::filesystem::path cons
     auto& sources{compiler.sources};
     auto& tokens{compiler.tokens};
     auto& forms{compiler.forms};
-    Evaluator evaluator;
+    Evaluator evaluator{compiler.expansions};
     LoadedTypeRegistry result{.types = TypeRegistry{compiler.registered_types}, .sources = {}};
     auto load_result{sources.load(compiler.diagnostics, std::filesystem::weakly_canonical(root))};
     RETURN_IF_ERROR(load_result);
@@ -64,7 +64,7 @@ auto analyze_module_source(lispb::TestContext& compiler, lispb::SourceFileId con
     auto& sources{compiler.sources};
     auto& tokens{compiler.tokens};
     auto& forms{compiler.forms};
-    Evaluator evaluator;
+    Evaluator evaluator{compiler.expansions};
     SchemaAnalyzer schema{
         compiler.diagnostics, sources, tokens, forms, evaluator, compiler.declarations};
     std::vector<ModuleHandle> result;
@@ -123,7 +123,13 @@ auto resolve_test_project(TestContext& ctx, Project const& project, ProjectModul
     -> ErrorOr<schema::TypeGraph> {
     Manifest manifest{
         manifest_schema_version, TypeRegistry{ctx.registered_types}, ctx.declarations, {}};
-    return analyze_entry(
-        project, target, ctx.sources, ctx.tokens, ctx.forms, manifest, ctx.diagnostics);
+    return analyze_entry(project,
+                         target,
+                         ctx.sources,
+                         ctx.expansions,
+                         ctx.tokens,
+                         ctx.forms,
+                         manifest,
+                         ctx.diagnostics);
 }
 }

@@ -7,6 +7,7 @@
 #include <lispb/schema/declarations/registered_types.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/forms.h>
+#include <lispb/syntax/macro_expansions.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/tokens.h>
 
@@ -32,6 +33,7 @@ struct TestContext {
     Strings strings;
     Diagnostics diagnostics{strings};
     Sources sources{strings};
+    MacroExpansions expansions;
     Tokens tokens;
     Forms forms;
     Declarations declarations{strings};

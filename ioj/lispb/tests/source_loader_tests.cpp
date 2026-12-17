@@ -1292,7 +1292,7 @@ TEST_F(SourceLoaderTest, AcceptsEmptyCppBodyAndRejectsWrongRawTag) {
     ASSERT_FALSE(failure_result);
     auto const message{files_.ctx.diagnostics.message(failure_result.error())};
     EXPECT_TRUE(message.contains("body requires a #cpp raw literal; got #hlsl"));
-    auto const rendered{files_.ctx.diagnostics.render(files_.ctx.sources)};
+    auto const rendered{files_.ctx.diagnostics.render(files_.ctx.sources, files_.ctx.expansions)};
     ASSERT_EQ(rendered.size(), 1u);
     EXPECT_TRUE(rendered.front().contains("modules.lispb:5:32"));
 }

@@ -24,9 +24,11 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     (projections (cpp)))))");
 
     Compiler compiler;
-    auto const project{
-        load_project(compiler.diagnostics(), compiler.sources(), files.path("project.lispb"))
-            .value()};
+    auto const project{load_project(compiler.diagnostics(),
+                                    compiler.sources(),
+                                    compiler.expansions(),
+                                    files.path("project.lispb"))
+                           .value()};
     auto const target{*project.find_module("test")};
     auto const before{compiler.compile(project, target)};
     ASSERT_TRUE(before);
@@ -61,7 +63,9 @@ TEST(Compiler, ScansAllFilesBeforeParsingAndClearsDiagnosticsOnRetry) {
     Compiler compiler;
     auto& diagnostics{compiler.diagnostics()};
     auto project{
-        load_project(diagnostics, compiler.sources(), files.path("project.lispb")).value()};
+        load_project(
+            diagnostics, compiler.sources(), compiler.expansions(), files.path("project.lispb"))
+            .value()};
     auto target{*project.find_module("last")};
     auto lexical{compiler.compile(project, target)};
     ASSERT_FALSE(lexical);
@@ -75,6 +79,37 @@ TEST(Compiler, ScansAllFilesBeforeParsingAndClearsDiagnosticsOnRetry) {
     EXPECT_TRUE(compiler.compile(project, target));
     EXPECT_EQ(diagnostics.size(), 0u);
 }
+
+TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
+    test_support::TemporaryProject files{"compiler", "macro-trace"};
+    files.write("project.lispb", R"((lispb-project :language-version 2 :project-root "."
+        (module macros "macros.lispb")
+        (module entry "entry.lispb" :imports (macros))))");
+    files.write("macros.lispb",
+                "(defmacro inner () 1)\n"
+                "(defmacro outer () '(inner))\n"
+                "(export outer)");
+    files.write("entry.lispb", "(import macros outer)\n(outer)");
+
+    Compiler compiler;
+    auto& diagnostics{compiler.diagnostics()};
+    auto const project{
+        load_project(
+            diagnostics, compiler.sources(), compiler.expansions(), files.path("project.lispb"))
+            .value()};
+    auto const result{compiler.compile(project, *project.find_module("entry"))};
+    ASSERT_FALSE(result);
+
+    auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
+    ASSERT_EQ(messages.size(), 1u);
+    EXPECT_EQ(messages.front(),
+              "macros.lispb:1:20: error: macro must return syntax\n"
+              "  macro 'inner' defined at macros.lispb:1:20\n"
+              "  expanded at macros.lispb:2:21\n"
+              "  macro 'outer' defined at macros.lispb:2:20\n"
+              "  expanded at entry.lispb:2:1");
+}
+
 TEST(Compiler, RejectsUnknownDocumentationRoot) {
     test_support::TemporaryProject files{"compiler", "unknown-root"};
     files.write("project.lispb", R"(
@@ -86,9 +121,11 @@ TEST(Compiler, RejectsUnknownDocumentationRoot) {
     )");
 
     Compiler compiler;
-    auto const project{
-        load_project(compiler.diagnostics(), compiler.sources(), files.path("project.lispb"))
-            .value()};
+    auto const project{load_project(compiler.diagnostics(),
+                                    compiler.sources(),
+                                    compiler.expansions(),
+                                    files.path("project.lispb"))
+                           .value()};
     auto const target{*project.find_module("test")};
     auto failed{compiler.compile(project, target)};
     ASSERT_FALSE(failed);
@@ -112,8 +149,12 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneSourceToBothOutputs) {
 
     Compiler compiler;
     auto const path{files.path("project.lispb")};
-    auto const first{load_project(compiler.diagnostics(), compiler.sources(), path).value()};
-    auto const project{load_project(compiler.diagnostics(), compiler.sources(), path).value()};
+    auto const first{
+        load_project(compiler.diagnostics(), compiler.sources(), compiler.expansions(), path)
+            .value()};
+    auto const project{
+        load_project(compiler.diagnostics(), compiler.sources(), compiler.expansions(), path)
+            .value()};
     EXPECT_EQ(first.find_module("mixed"), project.find_module("mixed"));
     auto const target{*project.find_module("mixed")};
 

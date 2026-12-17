@@ -10,6 +10,7 @@
 #include <lispb/syntax/forms.h>
 #include <lispb/syntax/indices.h>
 #include <lispb/syntax/lexer.h>
+#include <lispb/syntax/macro_expansions.h>
 #include <lispb/syntax/reader.h>
 #include <lispb/syntax/sources.h>
 #include <lispb/syntax/token_range.h>
@@ -32,6 +33,7 @@ struct Fixture {
     lispb::Strings strings;
     lispb::Diagnostics diagnostics{strings};
     Sources sources{strings};
+    MacroExpansions expansions;
     Tokens tokens;
     Forms forms;
 
@@ -194,7 +196,7 @@ TEST(Lexer, RejectsOutOfRangeNumericLiterals) {
 
 TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
     Fixture fixture;
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const roots{fixture.read("scalars", R"(false (let ((text "true")) text))").value()};
     auto const boolean{
         evaluator
@@ -212,7 +214,7 @@ TEST(SemanticEvaluation, PreservesBooleanAndStringValues) {
 
 TEST(SemanticEvaluation, FloatLiteralsRoundAtTheirOwnPrecisionAfterEachOperation) {
     Fixture fixture;
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const roots{fixture
                          .read("precision",
                                "(+ 16777216f32 1e0f32 1f32) (+ 16777216f64 1e0 1.) "
@@ -256,7 +258,7 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
           `(values ,(+ 010 -0b11) ,(+ 16777216f32 1f32) ,(- 1e-100f64) ,(- 0f32) ,(- 0.0)))
         (numbers)
     )")};
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const expansion{
         expand_source(
             fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, evaluator, file)
@@ -284,7 +286,7 @@ TEST(SemanticEvaluation, FormattedMacroExpansionRoundTripsNumericTypesAndValues)
 
 TEST(SemanticEvaluation, RejectsNumericBindingNames) {
     Fixture fixture;
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const form{fixture.read("bad-binding", "(let ((010 2)) 010)").value().front()};
     EXPECT_FALSE(evaluator.evaluate(
         fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form));
@@ -292,7 +294,7 @@ TEST(SemanticEvaluation, RejectsNumericBindingNames) {
 TEST(SemanticEvaluation, TracksComputedAndExpandedValues) {
     Fixture fixture;
     auto form = fixture.read("nested", "(+ 1 (* 2 3))").value().front();
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto result =
         evaluator
             .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form)
@@ -329,7 +331,7 @@ TEST(SemanticEvaluation, TemplateBindingsSpliceSyntaxAndGenerateFreshNames) {
     )")};
     auto const& forms{fixture.forms};
     auto const& tokens{fixture.tokens};
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const parsed{
         read_forms(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, file)
             .value()};
@@ -359,7 +361,7 @@ TEST(SemanticEvaluation, RejectsInvalidArithmetic) {
                        ",4",
                        "(+ 1 'x)"}) {
         Fixture fixture;
-        Evaluator evaluator;
+        Evaluator evaluator{fixture.expansions};
         EXPECT_FALSE(evaluator.evaluate(fixture.diagnostics,
                                         fixture.sources,
                                         fixture.tokens,
@@ -385,7 +387,7 @@ TEST(SemanticEvaluation, FoldsHomogeneousOperandsLeftToRight) {
                       Case{"(/ 4. 2.0)", "2.0"},
                       Case{"(* -18446744073709551615 -1)", "18446744073709551615"}}) {
         Fixture fixture;
-        Evaluator evaluator;
+        Evaluator evaluator{fixture.expansions};
         EXPECT_EQ(
             evaluator.spelling(evaluator
                                    .evaluate(fixture.diagnostics,
@@ -400,7 +402,7 @@ TEST(SemanticEvaluation, FoldsHomogeneousOperandsLeftToRight) {
 TEST(SemanticEvaluation, NestedQuasiquotePreservesInnerUnquote) {
     Fixture fixture;
     auto form = fixture.read("nested", "`(a `(b ,(+ 1 2)) ,(quote c))").value().front();
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto outer = evaluator.quoted(
         evaluator
             .evaluate(fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form)
@@ -415,7 +417,7 @@ TEST(SemanticEvaluation, NestedQuasiquotePreservesInnerUnquote) {
 TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
     Fixture fixture;
     auto form = fixture.read("types", "(+ 1 (/ 8. 2.))").value().front();
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const failed{evaluator.evaluate(
         fixture.diagnostics, fixture.sources, fixture.tokens, fixture.forms, form)};
     ASSERT_FALSE(failed);
@@ -449,7 +451,7 @@ TEST(SexprReader, GeneratedPropertyNamesSupportTypedLookup) {
                              is_schema_integer_scalar_properties)
                     .value()};
 
-    Evaluator evaluator;
+    Evaluator evaluator{fixture.expansions};
     auto const minimum{fields.required(fixture.diagnostics, LanguageKeyword::minimum).value()};
     EXPECT_EQ(evaluator
                   .bounded_integer(fixture.diagnostics,
