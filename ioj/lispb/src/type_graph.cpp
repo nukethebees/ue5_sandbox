@@ -114,7 +114,6 @@ class TypeGraphBuilder {
         auto const& declarations{store_};
         auto const enum_count{declarations.enums.name.size()};
         graph_.enum_domains_ = EnumDomains{enum_count};
-        graph_.declarations_ = &declarations;
 
         std::uint32_t count{};
         auto reserve_kind = [&](LanguageKeyword kind, std::size_t rows) {

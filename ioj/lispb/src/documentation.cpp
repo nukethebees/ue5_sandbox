@@ -29,11 +29,11 @@ namespace lispb {
 namespace {
 
 auto documentation_roots(Diagnostics& diagnostics,
+                         Declarations const& store,
                          TypeGraph const& graph,
                          std::span<StringId const> roots) -> ErrorOr<std::vector<TypeId>> {
     using Result = ErrorOr<std::vector<TypeId>>;
 
-    auto& store{graph.declarations()};
     auto& strings{diagnostics.strings()};
     std::vector<TypeId> records;
 
@@ -58,9 +58,10 @@ auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-auto scheme_reference(Strings const& strings, TypeGraph const& graph, std::vector<TypeId> records)
-    -> std::string {
-    auto& store{graph.declarations()};
+auto scheme_reference(Strings const& strings,
+                      Declarations const& store,
+                      TypeGraph const& graph,
+                      std::vector<TypeId> records) -> std::string {
     auto const& fields{store.child_occurrences};
     std::string result{"# Scheme settings reference\n"};
 
@@ -139,12 +140,13 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            Project const& project,
-                           TypeGraph const& graph,
-                           StringId path) -> DiagnosticId {
+                           Declarations const& store,
+                           TypeGraph const& graph) -> DiagnosticId {
     using Result = DiagnosticId;
 
+    auto const path{store.constructors_path};
     if (path.value) {
-        auto constructors{cpp::scheme_constructors(diagnostics, graph)};
+        auto constructors{cpp::scheme_constructors(diagnostics, store, graph)};
         RETURN_IF_ERROR(constructors);
         compilation.add_text(project.strings().view(path), std::move(*constructors));
     }
@@ -156,6 +158,7 @@ auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             Project const& project,
                             ProjectModuleId target,
+                            Declarations const& store,
                             TypeGraph const& graph) -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -169,14 +172,15 @@ auto generate_documentation(Diagnostics& diagnostics,
 
         auto const range{documentation.roots()[i]};
         auto const roots{std::span{project.documentation_roots}.subspan(range.offset, range.count)};
-        auto records_result{documentation_roots(diagnostics, graph, roots)};
+        auto records_result{documentation_roots(diagnostics, store, graph, roots)};
         RETURN_IF_ERROR(records_result);
         auto records{std::move(*records_result)};
 
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
-            compilation.add_text(std::move(path),
-                                 scheme_reference(project.strings(), graph, std::move(records)));
+            compilation.add_text(
+                std::move(path),
+                scheme_reference(project.strings(), store, graph, std::move(records)));
         }
 
         return {};

@@ -21,7 +21,9 @@ namespace detail {
 struct LoweringContext;
 }
 
-auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string>;
+auto scheme_constructors(Diagnostics& diagnostics,
+                         Declarations const& store,
+                         TypeGraph const& graph) -> ErrorOr<std::string>;
 
 struct ModuleLowerer {
     Diagnostics& diagnostics;

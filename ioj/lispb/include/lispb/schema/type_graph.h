@@ -21,7 +21,6 @@
 #include <vector>
 
 namespace lispb {
-class Declarations;
 struct Manifest;
 class TypeGraphBuilder;
 
@@ -38,7 +37,6 @@ class TypeGraph {
 
     auto bit_layout(TypeId id) const -> BitLayout const& { return bit_layouts_[index(id)]; }
 
-    auto declarations() const -> Declarations const& { return *declarations_; }
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
     auto index(TypeId id) const -> std::uint32_t;
@@ -54,8 +52,6 @@ class TypeGraph {
     std::map<DeclarationHandle, Table> tables_;
     std::map<SoaMemberId, DeclarationHandle> nested_;
     std::vector<BitLayout> bit_layouts_;
-
-    Declarations const* declarations_{};
 
     std::array<std::uint32_t, 256> bases_{};
     std::vector<TypeId> types_;

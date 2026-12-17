@@ -230,9 +230,10 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
     collect_cpp_artifacts(compilation, *rendered);
-    RETURN_IF_ERROR(generate_constructors(
-        diagnostics_, compilation, project, *graph, declarations.constructors_path));
-    RETURN_IF_ERROR(generate_documentation(diagnostics_, compilation, project, target, *graph));
+    RETURN_IF_ERROR(
+        generate_constructors(diagnostics_, compilation, project, declarations, *graph));
+    RETURN_IF_ERROR(
+        generate_documentation(diagnostics_, compilation, project, target, declarations, *graph));
 
     return ok<Result>(std::move(compilation), std::move(publication));
 }

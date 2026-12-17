@@ -127,10 +127,11 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string> {
+auto scheme_constructors(Diagnostics& diagnostics,
+                         Declarations const& store,
+                         TypeGraph const& graph) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto const& store{graph.declarations()};
     auto const projection_of{[&](DeclarationHandle id) -> auto const& {
         return id.kind() == LanguageKeyword::enum_array ? store.enum_arrays.s7_projection[id]
                                                         : store.records.s7_projection[id];
