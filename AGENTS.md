@@ -16,8 +16,9 @@ Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
 ### Explicit dependencies
 
 Pass non-owning dependencies through function parameters. Change the API, function signatures and
-call sites as needed. Never add reference or pointer members or other persistent state to avoid those
-changes. Persistent non-owning dependencies require explicit approval.
+call sites as needed. Avoid adding reference or pointer members or other persistent state to avoid those
+changes. Persistent non-owning dependencies require explicit approval. 
+If a reference member would substantially simplify the code, ask the maintainer for permission to add it.
 
 # Repository workflow
 
