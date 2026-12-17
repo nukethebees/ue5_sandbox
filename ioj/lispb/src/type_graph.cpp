@@ -778,16 +778,9 @@ class TypeGraphBuilder {
                 auto const id{definitions.records.append()};
                 definitions.records.set_members(id, resolved_children);
 
-                auto const groups{store_.items(store_.records.groups[source])};
                 {
                     auto& fields{definitions.records.fields[id]};
                     fields = std::move(fields_.at(source));
-                    for (auto const& group : groups) {
-                        auto selected{record_group_fields(diagnostics_, graph_, fields, group)};
-                        RETURN_IF_ERROR(selected);
-                        definitions.records.groups[id].push_back(
-                            {group.name, std::move(*selected)});
-                    }
                     if (store_.records.s7_projection[source]) {
                         ASSIGN_OR_RETURN(
                             definitions.records.arguments[id],
@@ -866,7 +859,7 @@ class TypeGraphBuilder {
                     }
                 }
             }
-            for (auto& group : graph_.definitions_.records.groups[graph_.definition(type)]) {
+            for (auto& group : graph_.definitions_.records.fields[graph_.definition(type)].groups) {
                 for (auto& field : group.fields) {
                     if (!field.storage.value && !store_.records.packed[source]) {
                         continue;

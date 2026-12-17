@@ -36,7 +36,19 @@ struct Accessor {
     StringId enumerator;
     std::uint8_t known;
 };
+struct GroupFieldPath : RecordFieldPath {
+    std::string accessor;
+    TypeId logical_type;
+};
+struct ResolvedGroup {
+    std::string view;
+    std::string const_view;
+    std::string unpack;
+    std::vector<GroupFieldPath> fields;
+};
+
 struct RecordFields {
+    std::vector<ResolvedGroup> groups;
     std::set<StringId> direct;
     std::vector<RecordFieldPath> ordered;
     std::map<StringId, std::size_t> by_name;
@@ -55,15 +67,6 @@ struct RecordArgument : RecordFieldPath {
     SchemaInitializer default_value;
     ArgumentKind kind{};
     std::string key;
-};
-
-struct GroupFieldPath : RecordFieldPath {
-    std::string accessor;
-    TypeId logical_type;
-};
-struct ResolvedGroup {
-    StringId name;
-    std::vector<GroupFieldPath> fields;
 };
 
 auto resolve_record_arguments(Diagnostics& diagnostics,

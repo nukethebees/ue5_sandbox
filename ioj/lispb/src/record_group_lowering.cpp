@@ -32,11 +32,10 @@ class GroupLowering : public CppIRBuilder {
         auto const& declarations{ctx_.declarations};
         auto const type{ctx_.semantic.declared(record)};
         for (auto const& group :
-             ctx_.semantic.definitions().records.groups[ctx_.semantic.definition(type)]) {
-            auto const group_name{title_case_identifier(ctx_.text(group.name))};
-            auto const unpack{name("unpack_" + snake_case_type_name(group_name, false))};
+             ctx_.semantic.definitions().records.fields[ctx_.semantic.definition(type)].groups) {
+            auto const unpack{name(group.unpack)};
             for (auto const read_only : {false, true}) {
-                auto const view_name{read_only ? "Const" + group_name : group_name};
+                auto const& view_name{read_only ? group.const_view : group.view};
                 auto members{node_list()};
                 std::vector<Syntax> initializers;
                 for (auto const& path : group.fields) {

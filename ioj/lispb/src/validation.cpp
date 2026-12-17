@@ -520,57 +520,6 @@ class Validator {
         return {};
     }
 
-    auto validate_record_groups(DeclarationHandle record) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto const& records{declarations_.records};
-        auto const& children{declarations_.child_occurrences};
-        auto const members{declarations_.items(records.members[record])};
-        auto const groups{declarations_.items(records.groups[record])};
-        if (groups.empty()) {
-            return {};
-        }
-
-        auto const record_name{text(records.name[record])};
-        std::vector<std::string> cpp_names{record_name};
-        if (records.packed[record]) {
-            cpp_names.emplace_back("Base");
-        }
-        if (records.constraint_policy[record]) {
-            cpp_names.push_back(record_name + "Value");
-        }
-        for (auto const member : members) {
-            cpp_names.push_back(text(children.name[member]));
-        }
-        for (auto const function : declarations_.items(records.functions[record])) {
-            cpp_names.push_back(text(declarations_.functions.name[function]));
-        }
-
-        for (auto const& group : groups) {
-            auto const name{text(group.name)};
-            auto const context{std::format("Record '{}' group '{}'", record_name, name)};
-
-            auto const title{title_case_identifier(name)};
-            for (auto const& generated :
-                 {title, "Const" + title, "unpack_" + snake_case_type_name(title, false)}) {
-                RETURN_IF_ERROR(require_identifier(generated, context));
-
-                if (std::ranges::contains(cpp_names, generated)) {
-                    return diagnostics_
-                        .add<DiagnosticKind::conflicts_with_generated_or_declared_name>(
-                            {}, context, generated);
-                }
-                cpp_names.push_back(generated);
-            }
-
-            if (group.members.empty()) {
-                return diagnostics_.add<DiagnosticKind::must_select_at_least_one_field>({},
-                                                                                        context);
-            }
-        }
-        return {};
-    }
-
     auto validate_record(lispb::DeclarationHandle const& record,
                          TypeRegistry const& types,
                          schema::RecordFields& fields) -> DiagnosticId {
@@ -676,7 +625,37 @@ class Validator {
                 }
             }
         }
-        return validate_record_groups(record);
+        auto const groups{declarations_.items(records.groups[record])};
+        if (groups.empty()) {
+            return {};
+        }
+        auto names{fields.direct};
+        names.merge(function_names);
+        names.insert(records.name[record]);
+        if (records.packed[record]) {
+            names.insert(strings_.intern("Base"));
+        }
+        if (records.constraint_policy[record]) {
+            names.insert(strings_.intern(text(records.name[record]) + "Value"));
+        }
+        for (auto const& group : groups) {
+            auto const ctx{std::format("{} group '{}'", record_context, view(group.name))};
+            auto& resolved{fields.groups.emplace_back()};
+            resolved.view = title_case_identifier(text(group.name));
+            resolved.const_view = "Const" + resolved.view;
+            resolved.unpack = "unpack_" + snake_case_type_name(resolved.view, false);
+            for (auto const& generated : {resolved.view, resolved.const_view, resolved.unpack}) {
+                RETURN_IF_ERROR(require_identifier(generated, ctx));
+                if (!names.insert(strings_.intern(generated)).second) {
+                    return diagnostics_
+                        .add<DiagnosticKind::conflicts_with_generated_or_declared_name>(
+                            {}, ctx, generated);
+                }
+            }
+            ASSIGN_OR_RETURN(resolved.fields,
+                             schema::record_group_fields(diagnostics_, graph_, fields, group));
+        }
+        return {};
     }
 
     auto validate_tagged_union(DeclarationHandle const owner) -> DiagnosticId {
