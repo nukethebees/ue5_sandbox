@@ -158,6 +158,7 @@ class TypeGraphBuilder {
         RETURN_IF_ERROR(resolve_type_uses());
 
         RETURN_IF_ERROR(resolve_definitions(true));
+        RETURN_IF_ERROR(resolve_fields());
 
         RETURN_IF_ERROR(validate_nested_soa_types());
 
@@ -613,17 +614,6 @@ class TypeGraphBuilder {
                             break;
                     }
                 }
-            } else if (module_id.kind() == lispb::LanguageKeyword::settings_module) {
-                auto const module{module_id};
-                for (auto const setting_id :
-                     store_.items(store_.settings_modules.settings_list[module])) {
-                    auto const setting{setting_id};
-                    auto target_result{
-                        bind_reference(store_.settings.value_type[setting], module_id)};
-                    RETURN_IF_ERROR(target_result);
-                    auto const target{*target_result};
-                    add_use(module_id, {}, lispb::TypeReferenceCategory::setting, target);
-                }
             }
         }
         return {};
@@ -777,8 +767,7 @@ class TypeGraphBuilder {
                 auto const groups{store_.items(store_.records.groups[source])};
                 {
                     auto& fields{definitions.records.fields[id]};
-                    ASSIGN_OR_RETURN(fields,
-                                     record_fields(diagnostics_, graph_, module_id, source));
+                    fields = std::move(fields_.at(source));
                     for (auto const& group : groups) {
                         auto selected{record_group_fields(diagnostics_, graph_, fields, group)};
                         RETURN_IF_ERROR(selected);
@@ -891,6 +880,80 @@ class TypeGraphBuilder {
         return {};
     }
 
+    auto resolve_fields() -> DiagnosticId {
+        using Result = DiagnosticId;
+        auto& modules{store_.settings_modules};
+        auto& settings{store_.settings};
+        auto const& children{store_.child_occurrences};
+        auto const& scopes{store_.module_settings_store.namespace_name};
+        std::map<std::optional<StringId>, std::map<StringId, DeclarationHandle>> visible;
+        for (auto module : manifest_.modules) {
+            auto const scope{scopes[store_.module_settings(module)]};
+            auto& records{visible[scope]};
+            if (module.kind() == LanguageKeyword::schema_module) {
+                for (auto record : graph_.expanded(module)) {
+                    if (record.kind() == LanguageKeyword::record) {
+                        ASSIGN_OR_RETURN(fields_[record],
+                                         record_fields(diagnostics_, graph_, module, record));
+                        records.emplace(store_.records.name[record], record);
+                    }
+                }
+                continue;
+            }
+            auto const state{records.find(modules.state_name[module])};
+            if (state == records.end()) {
+                return diagnostics_.add<
+                    DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
+                    modules.span[module]);
+            }
+            modules.storage_module[module] =
+                store_.module_settings(graph_.declaration_module(state->second));
+            auto const& groups{fields_.at(state->second)};
+            for (auto setting : store_.items(modules.settings_list[module])) {
+                auto const span{settings.span[setting]};
+                auto const group{groups.find(settings.category[setting])};
+                if (!group || group->storage.value) {
+                    return diagnostics_
+                        .add<DiagnosticKind::setting_category_has_no_matching_state_record_member>(
+                            span);
+                }
+                auto const occurrence{graph_.resolved(group->module, children.type[group->member])};
+                auto const category{
+                    graph_.source_declaration(graph_.occurrences().type[occurrence])};
+                if (!fields_.contains(category) ||
+                    scopes[store_.module_settings(graph_.declaration_module(category))] != scope) {
+                    return diagnostics_
+                        .add<DiagnosticKind::
+                                 declare_the_settings_storage_record_before_the_settings_module>(
+                            span);
+                }
+                auto const field{fields_.at(category).find(settings.name[setting])};
+                if (!field) {
+                    return diagnostics_
+                        .add<DiagnosticKind::setting_has_no_matching_state_record_member>(span);
+                }
+                if (field->storage.value) {
+                    auto const nested{
+                        graph_.resolved(group->module, children.type[field->storage])};
+                    if (!fields_.contains(
+                            graph_.source_declaration(graph_.occurrences().type[nested])) ||
+                        scopes[store_.module_settings(field->module)] != scope) {
+                        return diagnostics_.add<
+                            DiagnosticKind::
+                                declare_the_settings_storage_record_before_the_settings_module>(
+                            span);
+                    }
+                    settings.packed_storage[setting] = children.name[field->storage];
+                }
+                auto const reference{children.type[field->member]};
+                settings.value_type[setting] = reference;
+                auto const target{graph_.resolved(field->module, reference)};
+                graph_.bindings_.emplace(TypeGraph::ModuleTypeReference{module, reference}, target);
+                add_use(module, {}, lispb::TypeReferenceCategory::setting, target);
+            }
+        }
+        return {};
+    }
     auto resolve_definitions(bool const primary_pass) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -1131,6 +1194,7 @@ class TypeGraphBuilder {
     lispb::Declarations& store_;
     TypeGraph graph_;
     std::vector<TypeId> declarations_;
+    std::map<DeclarationHandle, RecordFields> fields_;
     std::map<lispb::ModuleHandle, StringId> module_headers_;
     std::map<StringId, lispb::ModuleHandle> modules_by_name_;
     std::multimap<StringId, TypeId> declarations_by_name_;

@@ -29,11 +29,6 @@ struct TypeBinding;
 struct ModuleHandle;
 struct ExternalScalarId;
 
-struct ResolvedSettingsStorage {
-    DeclarationHandle record;
-    ModuleSettingsId owner;
-};
-
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
     Sources& sources;
@@ -99,10 +94,7 @@ struct SchemaAnalyzer {
     auto analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword>;
     auto analyze_facade(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_control(FormId form) -> ErrorOr<SettingControlId>;
-    auto resolve_settings_storage(FormId form, StringId storage, std::optional<StringId> scope)
-        -> ErrorOr<ResolvedSettingsStorage>;
-    auto analyze_setting(FormId form, DeclarationHandle storage, std::optional<StringId> scope)
-        -> ErrorOr<SettingId>;
+    auto analyze_setting(FormId form) -> ErrorOr<SettingId>;
     auto analyze_record_member(FormId form, bool packed, bool projected)
         -> ErrorOr<ChildOccurrenceId>;
     auto analyze_record(FormId form, LanguageKeyword kind) -> ErrorOr<DeclarationHandle>;

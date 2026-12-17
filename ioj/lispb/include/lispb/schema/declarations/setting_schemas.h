@@ -4,6 +4,7 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
+#include <lispb/syntax/source_span.h>
 
 #include <optional>
 
@@ -16,6 +17,7 @@ struct SettingSchemas {
 
     [[nodiscard]] auto append() -> SettingId;
 
+    Column<SourceSpan> span;
     Column<StringId> name;
     Column<StringId> label;
     Column<std::optional<StringId>> tooltip;

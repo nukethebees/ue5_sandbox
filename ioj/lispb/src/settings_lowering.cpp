@@ -36,6 +36,7 @@
 #include <filesystem>
 #include <format>
 #include <initializer_list>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>
@@ -46,6 +47,20 @@ namespace lispb::cpp::detail {
 namespace {
 
 class SettingsLowering : public CppIRBuilder {
+    struct ValueType {
+        CppTypeId type;
+        std::string name;
+        std::vector<SettingId> settings;
+    };
+    std::vector<ValueType> types_;
+    std::map<StringId, std::string> names_;
+    auto title(std::string const& raw) -> std::string const& {
+        auto [it, inserted]{names_.try_emplace(store_text(raw))};
+        if (inserted) {
+            it->second = title_case(raw);
+        }
+        return it->second;
+    }
     struct SettingsFunctions {
         std::array<FunctionId, 3> descriptors;
         FunctionId visitor;
@@ -68,13 +83,19 @@ class SettingsLowering : public CppIRBuilder {
         auto const& settings_store{ctx.declarations.module_settings_store};
         auto const settings{modules.settings[module]};
         auto const setting_list{ctx.declarations.items(modules.settings_list[module])};
-        std::vector<CppTypeId> setting_types;
-        setting_types.reserve(setting_list.size());
-        for (auto const setting : setting_list) {
-            setting_types.push_back(ctx.resolve(setting_schemas.value_type[setting]));
+        for (auto setting : setting_list) {
+            auto const type{ctx.resolve(setting_schemas.value_type[setting])};
+            auto const it{
+                std::ranges::find(types_, type_spelling_id(type), [this](auto const& entry) {
+                    return type_spelling_id(entry.type);
+                })};
+            auto& entry{it == types_.end() ? types_.emplace_back(ValueType{
+                                                 type, setting_type_name(ctx, setting), {}})
+                                           : *it};
+            entry.settings.push_back(setting);
         }
-        auto const functions{build_functions(ctx, module, setting_types)};
-        auto result_result{build_type_headers(ctx, module, setting_types)};
+        auto const functions{build_functions(ctx, module)};
+        auto result_result{build_type_headers(ctx, module)};
         RETURN_IF_ERROR(result_result);
         auto result{std::move(*result_result)};
         auto const include_directory{
@@ -193,7 +214,7 @@ class SettingsLowering : public CppIRBuilder {
     auto setting_type_name(LoweringContext& ctx, SettingId const setting) -> std::string {
         auto const& decls{ctx.declarations};
         auto const type{decls.settings.value_type[setting]};
-        return title_case(ctx.text(decls.type_refs.unprefixed(type)));
+        return title(ctx.text(decls.type_refs.unprefixed(type)));
     }
     auto text_literal(std::string_view const value) -> Expr { return string_literal(value); }
     auto text_value(std::string_view const value) -> Expr { return string_literal(value); }
@@ -205,9 +226,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         return member_access(group, name);
     }
-    auto build_functions(LoweringContext& ctx,
-                         ModuleHandle const module,
-                         std::span<CppTypeId const> const setting_types) -> SettingsFunctions {
+    auto build_functions(LoweringContext& ctx, ModuleHandle const module) -> SettingsFunctions {
         auto const& decls{ctx.declarations};
         auto const state_name{ctx.text(decls.settings_modules.state_name[module])};
         auto const settings{decls.items(decls.settings_modules.settings_list[module])};
@@ -248,26 +267,16 @@ class SettingsLowering : public CppIRBuilder {
                                           static_cast_expr(std_types().size_t, id)))})};
 
         std::vector<SwitchCaseId> visitor_cases;
-        std::vector<CppTypeId> value_types;
-        auto const setting_count{settings.size()};
-        for (std::size_t index{}; index < setting_count; ++index) {
-            auto const setting{settings[index]};
+        for (auto setting : settings) {
             auto const field{read_setting(decls.settings, setting, state)};
             auto const other_fields{read_setting(decls.settings, setting, named("other_states"))};
             auto const label{scope_member(named_type("GameSetting"),
-                                          title_case(ctx.text(decls.settings.name[setting])))};
+                                          title(ctx.text(decls.settings.name[setting])))};
             visitor_cases.push_back(
                 switch_case(label,
                             block({return_stmt(call(this->name("operation"),
                                                     {field, pack_expansion(other_fields)}))}),
                             false));
-
-            auto const type{setting_types[index]};
-            if (!std::ranges::contains(value_types, type_spelling_id(type), [this](auto t) {
-                    return type_spelling_id(t);
-                })) {
-                value_types.push_back(type);
-            }
         }
         FunctionDefinition const visitor{
             .name = this->name("visit_game_setting"),
@@ -284,13 +293,10 @@ class SettingsLowering : public CppIRBuilder {
 
         SettingsFunctions result{
             add_functions(categories, descriptors, descriptor), add_function(visitor), {}};
-        for (auto const type : value_types) {
+        for (auto const& entry : types_) {
+            auto const type{entry.type};
             std::vector<SwitchCaseId> cases;
-            for (std::size_t index{}; index < setting_count; ++index) {
-                if (type_spelling_id(setting_types[index]) != type_spelling_id(type)) {
-                    continue;
-                }
-                auto const setting{settings[index]};
+            for (auto setting : entry.settings) {
                 auto const name{decls.settings.name[setting]};
                 auto const group{member_access(state, decls.settings.category[setting])};
                 auto const storage{decls.settings.packed_storage[setting]};
@@ -299,7 +305,7 @@ class SettingsLowering : public CppIRBuilder {
                                                                  {value}))
                                          : assignment(member_access(group, name), value)};
                 cases.push_back(
-                    switch_case(scope_member(named_type("GameSetting"), title_case(ctx.text(name))),
+                    switch_case(scope_member(named_type("GameSetting"), title(ctx.text(name))),
                                 block({write, return_stmt(literal(true))}),
                                 false));
             }
@@ -312,9 +318,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         return result;
     }
-    auto build_type_headers(LoweringContext& ctx,
-                            ModuleHandle const module,
-                            std::span<CppTypeId const> const setting_types)
+    auto build_type_headers(LoweringContext& ctx, ModuleHandle const module)
         -> ErrorOr<std::vector<ModuleId>> {
         using Result = ErrorOr<std::vector<ModuleId>>;
 
@@ -326,7 +330,7 @@ class SettingsLowering : public CppIRBuilder {
         auto const setting_list{decls.items(modules.settings_list[module])};
         std::vector<std::string> setting_names;
         std::vector<std::string> category_names;
-        std::vector<CppTypeId> value_types;
+
         std::vector<std::string> type_names;
         auto payload_types{node_list()};
         auto const value_type_enum{named_type("GameSettingValueType")};
@@ -335,32 +339,26 @@ class SettingsLowering : public CppIRBuilder {
                                             {dependency("std::type_identity", "type_traits")})};
         std::vector<std::string> option_providers;
         std::vector<std::string> availability_providers;
-        auto const setting_count{setting_list.size()};
-        for (std::size_t index{}; index < setting_count; ++index) {
-            auto const setting{setting_list[index]};
+        for (auto const& entry : types_) {
+            auto const type{entry.type};
+            auto const& type_name{entry.name};
+            FunctionDefinition const payload_type{
+                .name = this->name("game_setting_value_type"),
+                .return_type = value_type_enum,
+                .return_syntax = ReturnSyntax::trailing,
+                .parameters = {parameter(template_type(type_identity, {type}))},
+                .implementation = {.kind = FunctionImplementationKind::body,
+                                   .body = {return_stmt(scope_member(value_type_enum, type_name))}},
+                .flags = FunctionDefinition::constexpr_header_definition};
+            payload_types.add(header_function(add_function(payload_type)), 2);
+        }
+        for (auto setting : setting_list) {
             auto const control_row{setting_schemas.control[setting]};
-            auto const type{setting_types[index]};
             auto const type_name{setting_type_name(ctx, setting)};
-            if (!std::ranges::contains(
-                    value_types, type_spelling_id(type), [this](CppTypeId value) {
-                        return type_spelling_id(value);
-                    })) {
-                value_types.push_back(type);
-                FunctionDefinition const payload_type{
-                    .name = this->name("game_setting_value_type"),
-                    .return_type = value_type_enum,
-                    .return_syntax = ReturnSyntax::trailing,
-                    .parameters = {parameter(template_type(type_identity, {type}))},
-                    .implementation = {.kind = FunctionImplementationKind::body,
-                                       .body = {return_stmt(
-                                           scope_member(value_type_enum, type_name))}},
-                    .flags = FunctionDefinition::constexpr_header_definition};
-                payload_types.add(header_function(add_function(payload_type)), 2);
-            }
             if (!std::ranges::contains(type_names, type_name)) {
                 type_names.push_back(type_name);
             }
-            setting_names.push_back(title_case(ctx.text(setting_schemas.name[setting])));
+            setting_names.push_back(title(ctx.text(setting_schemas.name[setting])));
             if (auto const provider{controls.options_provider[control_row]}) {
                 option_providers.push_back(ctx.text(*provider));
             }
@@ -369,7 +367,7 @@ class SettingsLowering : public CppIRBuilder {
             }
         }
         for (auto const category : decls.items(modules.categories[module])) {
-            category_names.push_back(title_case(ctx.text(decls.setting_categories.name[category])));
+            category_names.push_back(title(ctx.text(decls.setting_categories.name[category])));
         }
 
         auto const& settings_store{decls.module_settings_store};
@@ -444,7 +442,7 @@ class SettingsLowering : public CppIRBuilder {
             auto const duplicates{std::ranges::unique(names)};
             names.erase(duplicates.begin(), duplicates.end());
             for (auto const& name : names) {
-                result.push_back(title_case(name));
+                result.push_back(title(name));
             }
             return result;
         };
@@ -515,8 +513,7 @@ class SettingsLowering : public CppIRBuilder {
         std::vector<Syntax> categories;
         for (auto const category : decls.items(modules.categories[module])) {
             categories.push_back(init_list({
-                enum_value("GameSettingCategory",
-                           title_case(ctx.text(category_schemas.name[category]))),
+                enum_value("GameSettingCategory", title(ctx.text(category_schemas.name[category]))),
                 text_value(ctx.text(category_schemas.label[category])),
             }));
         }
@@ -526,16 +523,16 @@ class SettingsLowering : public CppIRBuilder {
             auto const options{controls.options_provider[control_row]};
             auto const availability{controls.availability_provider[control_row]};
             descriptors.push_back(init_list({
-                enum_value("GameSetting", title_case(ctx.text(setting_schemas.name[setting]))),
+                enum_value("GameSetting", title(ctx.text(setting_schemas.name[setting]))),
                 enum_value("GameSettingCategory",
-                           title_case(ctx.text(setting_schemas.category[setting]))),
+                           title(ctx.text(setting_schemas.category[setting]))),
                 enum_value("GameSettingValueType", setting_type_name(ctx, setting)),
                 enum_value("GameSettingDevice", device_name(setting_schemas.device[setting])),
                 enum_value("SettingControlKind", control_name(controls.kind[control_row])),
                 enum_value("GameSettingOptionProvider",
-                           options ? title_case(ctx.text(*options)) : "None"),
+                           options ? title(ctx.text(*options)) : "None"),
                 enum_value("GameSettingAvailabilityProvider",
-                           availability ? title_case(ctx.text(*availability)) : "Always"),
+                           availability ? title(ctx.text(*availability)) : "Always"),
                 text_value(ctx.text(setting_schemas.label[setting])),
                 text_value(ctx.optional_text(setting_schemas.tooltip[setting]).value_or("")),
                 literal(controls.minimum[control_row].value_or(0.0)),

@@ -10,7 +10,7 @@ auto SettingSchemas::append() -> SettingId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     device.push_back(lispb::LanguageKeyword::shared);
     lispb::detail::append_defaults(
-        name, label, tooltip, category, packed_storage, value_type, control);
+        span, name, label, tooltip, category, packed_storage, value_type, control);
     return SettingId{index + 1};
 }
 

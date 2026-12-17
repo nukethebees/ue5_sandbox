@@ -6,6 +6,7 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_range.h>
+#include <lispb/syntax/source_span.h>
 
 namespace lispb {
 
@@ -17,6 +18,7 @@ struct SettingsModuleSchemas {
     [[nodiscard]] auto append() -> ModuleHandle;
 
     Column<ModuleSettingsId> settings;
+    Column<SourceSpan> span;
     Column<StringId> state_name;
     Column<ModuleSettingsId> storage_module;
     Column<StringId> export_specifier;

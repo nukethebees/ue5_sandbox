@@ -983,36 +983,7 @@ auto SchemaAnalyzer::analyze_control(FormId const form) -> ErrorOr<SettingContro
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::resolve_settings_storage(FormId form,
-                                              StringId storage,
-                                              std::optional<StringId> scope)
-    -> ErrorOr<ResolvedSettingsStorage> {
-    using Result = ErrorOr<ResolvedSettingsStorage>;
-
-    auto const& modules{declarations.normal_modules};
-    auto const count{modules.settings.size()};
-    for (std::size_t i{}; i < count; ++i) {
-        auto const owner{modules.settings[i]};
-        if (declarations.module_settings_store.namespace_name[owner] != scope) {
-            continue;
-        }
-
-        for (auto id : declarations.items(modules.declarations[i])) {
-            if (id.kind() == LanguageKeyword::record && declarations.records.name[id] == storage) {
-                return ok<Result>(ResolvedSettingsStorage{id, owner});
-            }
-        }
-    }
-
-    return err<Result>(
-        diagnostics
-            .add<DiagnosticKind::declare_the_settings_storage_record_before_the_settings_module>(
-                forms.token_span(tokens, form)));
-}
-
-auto SchemaAnalyzer::analyze_setting(FormId const form,
-                                     DeclarationHandle storage,
-                                     std::optional<StringId> scope) -> ErrorOr<SettingId> {
+auto SchemaAnalyzer::analyze_setting(FormId form) -> ErrorOr<SettingId> {
     using Result = ErrorOr<SettingId>;
 
     auto fields{read_fields(form,
@@ -1038,55 +1009,7 @@ auto SchemaAnalyzer::analyze_setting(FormId const form,
     auto required_result{fields->required(diagnostics, P::category)};
     RETURN_IF_ERROR(required_result);
     ASSIGN_OR_RETURN(records.category[record_id], identifier(*required_result, "setting category"));
-    auto const groups{declarations.items(declarations.records.members[storage])};
-    auto const& children{declarations.child_occurrences};
-    auto const group{std::ranges::find(groups,
-                                       records.category[record_id],
-                                       [&](ChildOccurrenceId id) { return children.name[id]; })};
-    if (group == groups.end()) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::setting_category_has_no_matching_state_record_member>(
-                forms.token_span(tokens, form)));
-    }
-
-    auto const group_type{declarations.type_refs.unprefixed(children.type[*group])};
-    auto category_record_result{resolve_settings_storage(form, group_type, scope)};
-    RETURN_IF_ERROR(category_record_result);
-    auto const category_record{category_record_result->record};
-    std::optional<ChildOccurrenceId> member;
-    auto bind = [&](ChildOccurrenceId field,
-                    std::optional<StringId> packed_storage) -> DiagnosticId {
-        if (children.name[field] != records.name[record_id]) {
-            return {};
-        }
-        if (member) {
-            return diagnostics.add<DiagnosticKind::setting_matches_multiple_state_record_members>(
-                forms.token_span(tokens, form));
-        }
-        member = field;
-        records.packed_storage[record_id] = packed_storage;
-        return {};
-    };
-    for (auto const field : declarations.items(declarations.records.members[category_record])) {
-        if (children.member_visibility[field] == MemberVisibility::inline_members) {
-            auto const type{declarations.type_refs.unprefixed(children.type[field])};
-            auto nested_result{resolve_settings_storage(form, type, scope)};
-            RETURN_IF_ERROR(nested_result);
-            auto const nested{nested_result->record};
-            for (auto const logical : declarations.items(declarations.records.members[nested])) {
-                RETURN_IF_ERROR(bind(logical, children.name[field]));
-            }
-        } else {
-            RETURN_IF_ERROR(bind(field, std::nullopt));
-        }
-    }
-    if (!member) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::setting_has_no_matching_state_record_member>(
-                forms.token_span(tokens, form)));
-    }
-
-    records.value_type[record_id] = children.type[*member];
+    records.span[record_id] = forms.token_span(tokens, form);
     if (fields->optional(P::device).has_value()) {
         ASSIGN_OR_RETURN(
             records.device[record_id],
@@ -1738,13 +1661,6 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         auto const* storage_ref{tokens.reference_name(forms.token(storage_form))};
         auto const storage{storage_ref ? canonical_name(sources.strings(), storage_ref->spelling)
                                        : storage_id};
-        auto optional_identifier_result{
-            optional_string(fields, P::namespace_, &SchemaAnalyzer::symbol)};
-        RETURN_IF_ERROR(optional_identifier_result);
-        auto resolve_settings_storage_result{
-            resolve_settings_storage(form, storage, *optional_identifier_result)};
-        RETURN_IF_ERROR(resolve_settings_storage_result);
-        auto const [state, owner]{*resolve_settings_storage_result};
         std::vector<SettingCategoryId> categories;
         std::vector<SettingId> settings;
         DiagnosticId first_error{};
@@ -1772,11 +1688,7 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
                         categories.push_back(record_id);
                     }
                 } else {
-                    ASSIGN_OR_RETURN(
-                        settings.emplace_back(),
-                        analyze_setting(declaration,
-                                        state,
-                                        declarations.module_settings_store.namespace_name[owner]));
+                    ASSIGN_OR_RETURN(settings.emplace_back(), analyze_setting(declaration));
                 }
                 return {};
             };
@@ -1792,7 +1704,7 @@ auto SchemaAnalyzer::analyze_module(FormId const form) -> ErrorOr<ModuleHandle> 
         auto& records{declarations.settings_modules};
         auto const record_id{records.append()};
         ASSIGN_OR_RETURN(records.settings[record_id], analyze_module_settings(fields));
-        records.storage_module[record_id] = owner;
+        records.span[record_id] = forms.token_span(tokens, form);
         records.state_name[record_id] = storage;
         ASSIGN_OR_RETURN(records.export_specifier[record_id], analyze_export_specifier(fields));
         records.categories[record_id] = declarations.range(categories);
