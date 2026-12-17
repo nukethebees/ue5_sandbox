@@ -1783,9 +1783,7 @@ auto SchemaAnalyzer::analyze(Manifest& manifest) -> DiagnosticId {
             }
             ASSIGN_OR_RETURN(declarations.constructors_path,
                              text_id(fields->positional(0), "constructors path"));
-        } else if (item.keyword == P::settings_module) {
-            ASSIGN_OR_RETURN(manifest.modules.emplace_back(), analyze_settings_module(item));
-        } else {
+        } else if (item.keyword == P::export_cpp) {
             auto fields{read_fields(item.form, P::export_cpp, 0, nullptr, is_cpp_exports)};
             RETURN_IF_ERROR(fields);
             for (auto const& child : fields->declarations()) {
@@ -1795,6 +1793,12 @@ auto SchemaAnalyzer::analyze(Manifest& manifest) -> DiagnosticId {
                     ASSIGN_OR_RETURN(manifest.modules.emplace_back(), analyze_header(child.form));
                 }
             }
+        }
+    }
+    for (auto const& [source, item] : outputs) {
+        if (item.keyword == P::settings_module) {
+            file = source;
+            ASSIGN_OR_RETURN(manifest.modules.emplace_back(), analyze_settings_module(item));
         }
     }
     std::map<SourceFileId, std::vector<DeclarationHandle>> logical;
