@@ -170,7 +170,8 @@ class TypeGraphBuilder {
 
         RETURN_IF_ERROR(check_cycles(Edges::aggregate));
 
-        ASSIGN_OR_RETURN(graph_.bit_layouts_, resolve_bit_layouts(diagnostics_, graph_));
+        ASSIGN_OR_RETURN(graph_.bit_layouts_,
+                         resolve_bit_layouts(diagnostics_, graph_, aggregate_order_));
         RETURN_IF_ERROR(resolve_packed_accessors());
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
@@ -1024,6 +1025,9 @@ class TypeGraphBuilder {
                 }
             }
             path.pop_back();
+            if (edges == Edges::aggregate) {
+                aggregate_order_.push_back(type);
+            }
             state = 2;
             return {};
         };
@@ -1090,6 +1094,8 @@ class TypeGraphBuilder {
                 break;
             }
             case TypeDefinitionKind::tagged_union:
+                RETURN_IF_ERROR(follow(
+                    definitions.children.semantic_type[definitions.tagged_unions.tag[definition]]));
                 for (auto const id : definitions.tagged_unions.cases_of(definition)) {
                     RETURN_IF_ERROR(follow(definitions.children.semantic_type[id.child]));
                 }
@@ -1217,6 +1223,7 @@ class TypeGraphBuilder {
     lispb::Declarations& store_;
     TypeGraph graph_;
     std::vector<TypeId> declarations_;
+    std::vector<TypeId> aggregate_order_;
     std::map<DeclarationHandle, RecordFields> fields_;
     std::map<lispb::ModuleHandle, StringId> module_headers_;
     std::map<StringId, lispb::ModuleHandle> modules_by_name_;

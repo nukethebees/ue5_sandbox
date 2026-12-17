@@ -7,6 +7,7 @@
 #include <compare>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -62,8 +63,9 @@ struct BitLayout {
 #pragma clang diagnostic pop
 #endif
 
-auto resolve_bit_layouts(Diagnostics& diagnostics, TypeGraph const& graph)
-    -> ErrorOr<std::vector<BitLayout>>;
+auto resolve_bit_layouts(Diagnostics& diagnostics,
+                         TypeGraph const& graph,
+                         std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>>;
 auto is_addressable(TypeGraph const& graph, BitPlacement const& placement) -> bool;
 auto is_packed_projection(TypeGraph const& graph, TypeId type) -> bool;
 auto is_tagged_payload_boundary(TypeGraph const& graph,

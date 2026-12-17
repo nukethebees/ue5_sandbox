@@ -32,47 +32,55 @@ class BitLayoutResolver {
         : graph_{graph}
         , defs_{graph.definitions()}
         , children_{defs_.children}
-        , states_(graph.types().size())
-        , widths_(graph.types().size()) {}
+        , layouts_(graph.types().size())
+        , extents_(children_.source.size()) {}
 
-    auto resolve(Diagnostics& diagnostics, TypeId const type) -> ErrorOr<BitLayout> {
-        using Result = ErrorOr<BitLayout>;
-
-        BitLayout result;
-        ASSIGN_OR_RETURN(result.encoded_bits, width(diagnostics, type));
+    auto resolve(Diagnostics& diagnostics, std::span<TypeId const> order)
+        -> ErrorOr<std::vector<BitLayout>> {
+        using Result = ErrorOr<std::vector<BitLayout>>;
+        for (auto type : order) {
+            ASSIGN_OR_RETURN(layouts_[type.value].encoded_bits, width(diagnostics, type));
+        }
+        for (auto type : graph_.types()) {
+            RETURN_IF_ERROR(build(diagnostics, type));
+        }
+        return ok<Result>(std::move(layouts_));
+    }
+  private:
+    auto build(Diagnostics& diagnostics, TypeId type) -> DiagnosticId {
+        using Result = DiagnosticId;
+        auto& result{layouts_[type.value]};
         if (!result.encoded_bits) {
             auto const definition{graph_.definition(type)};
             if (is_packed_projection(graph_, type) ||
                 definition.kind() == TypeDefinitionKind::tagged_union ||
                 (definition.kind() == TypeDefinitionKind::record &&
                  defs_.records.packed[definition])) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
-                        {}, graph_.strings().view(graph_.name(type))));
+                return diagnostics
+                    .add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
+                        {}, graph_.strings().view(graph_.name(type)));
             }
-            return ok<Result>(std::move(result));
+            return {};
         }
         auto const bits{*result.encoded_bits};
         if (bits <= 64) {
             result.storage_bits = bits <= 8 ? 8 : bits <= 16 ? 16 : bits <= 32 ? 32 : 64;
         }
         if (is_packed_projection(graph_, type) && (bits == 0 || bits > 64)) {
-            return err<Result>(
-                diagnostics
-                    .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>(
-                        {}, graph_.strings().view(graph_.name(type))));
+            return diagnostics
+                .add<DiagnosticKind::packed_cpp_owners_require_an_encoding_between_1_and_64>(
+                    {}, graph_.strings().view(graph_.name(type)));
         }
         auto const definition{graph_.definition(type)};
         if (bits > 64 && definition.kind() == TypeDefinitionKind::record &&
             !defs_.records.packed[definition]) {
-            return ok<Result>(std::move(result));
+            return {};
         }
         if (is_packed_projection(graph_, type) && definition.kind() == TypeDefinitionKind::record) {
             auto const invalid{defs_.records.invalid_raw_value[definition]};
             if (invalid && *invalid > integer_mask(result.storage_bits)) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
-                        {}, graph_.strings().view(graph_.name(type))));
+                return diagnostics.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
+                    {}, graph_.strings().view(graph_.name(type)));
             }
         }
         RETURN_IF_ERROR(flatten(diagnostics, result, type, "", 0, {}, {}));
@@ -88,26 +96,23 @@ class BitLayoutResolver {
                 auto const row{graph_.definition(placement.type)};
                 auto const domain{defs_.enums.domain[row]};
                 if (graph_.enum_domains().signedness[domain] == EnumSignedness::signed_) {
-                    return err<Result>(
-                        diagnostics
-                            .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
-                                {}, graph_.strings().view(graph_.name(placement.type))));
+                    return diagnostics
+                        .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
+                            {}, graph_.strings().view(graph_.name(placement.type)));
                 }
                 if (!graph_.strings().view(graph_.cpp_spelling(placement.type)).empty()) {
                     continue;
                 }
                 if (!graph_.enum_domains().indices[domain].known) {
-                    return err<Result>(
-                        diagnostics
-                            .add<DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
-                                {}, graph_.strings().view(graph_.name(placement.type))));
+                    return diagnostics
+                        .add<DiagnosticKind::logical_only_packed_enums_require_numeric_codes>(
+                            {}, graph_.strings().view(graph_.name(placement.type)));
                 }
             }
         }
         ASSIGN_OR_RETURN(result.default_raw_value, default_value(diagnostics, type, result));
-        return ok<Result>(std::move(result));
+        return {};
     }
-  private:
     auto children_of(TypeId const type) const -> std::span<ChildOccurrenceId const> {
         auto const definition{graph_.definition(type)};
         if (definition.kind() == TypeDefinitionKind::record) {
@@ -118,51 +123,25 @@ class BitLayoutResolver {
     auto child_type(ChildOccurrenceId const row) const -> TypeId {
         return graph_.occurrences().type[children_.semantic_type[row]];
     }
-    auto explicit_width(TypeId const type) const -> std::optional<std::uint32_t> {
-        auto const definition{graph_.definition(type)};
-        if (definition.kind() == TypeDefinitionKind::record) {
-            return defs_.records.bits[definition];
-        }
-        if (definition.kind() == TypeDefinitionKind::tagged_union) {
-            return defs_.tagged_unions.bits[definition];
-        }
-        return std::nullopt;
-    }
-    auto extent(Diagnostics& diagnostics, ChildOccurrenceId const id)
-        -> ErrorOr<std::optional<std::uint32_t>> {
-        using Result = ErrorOr<std::optional<std::uint32_t>>;
-
+    auto extent(ChildOccurrenceId id) -> std::optional<std::uint32_t> {
         auto const occurrence{children_.semantic_type[id]};
-        if (graph_.occurrences().physical_form[occurrence] != lispb::PhysicalTypeForm::value ||
-            graph_.occurrences().physical_flags[occurrence].cv_qualified() ||
-            !graph_.occurrences().physical_flags[occurrence].names_semantic_type()) {
-            return ok<Result>(std::nullopt);
+        auto const& occurrences{graph_.occurrences()};
+        if (!occurrences.contains_value(occurrence) ||
+            occurrences.physical_flags[occurrence].cv_qualified()) {
+            return {};
         }
-        auto width_result{width(diagnostics, child_type(id))};
-        RETURN_IF_ERROR(width_result);
-        auto const bits{*width_result};
-        if (!bits) {
-            return ok<Result>(std::nullopt);
-        }
+        auto const bits{layouts_[child_type(id).value].encoded_bits};
         auto const count{children_.count[id].value_or(1)};
-        if (*bits && count > std::numeric_limits<std::uint32_t>::max() / *bits) {
-            return ok<Result>(std::nullopt);
+        if (!bits || (*bits && count > std::numeric_limits<std::uint32_t>::max() / *bits)) {
+            return {};
         }
-        return ok<Result>(static_cast<std::uint32_t>(*bits * count));
+        return extents_[id.value - 1] = static_cast<std::uint32_t>(*bits * count);
     }
     auto width(Diagnostics& diagnostics, TypeId const type)
         -> ErrorOr<std::optional<std::uint32_t>> {
         using Result = ErrorOr<std::optional<std::uint32_t>>;
 
         auto const definition{graph_.definition(type)};
-        if (states_[type.value] == 2) {
-            return ok<Result>(widths_[type.value]);
-        }
-        if (states_[type.value] == 1) {
-            return err<Result>(diagnostics.add<DiagnosticKind::recursive_fixed_width_encoding>(
-                {}, graph_.strings().view(graph_.name(type))));
-        }
-        states_[type.value] = 1;
         std::optional<std::uint32_t> result;
         if (auto const scalar{integer_domain(graph_, type)}) {
             result = graph_.declarations().integer_domains.bit_width[*scalar].get();
@@ -184,9 +163,7 @@ class BitLayoutResolver {
                 case TypeDefinitionKind::tagged_union: {
                     auto const& tagged{defs_.tagged_unions};
                     auto const tag{tagged.tag[definition]};
-                    auto tag_bits_result{extent(diagnostics, tag)};
-                    RETURN_IF_ERROR(tag_bits_result);
-                    auto const tag_bits{*tag_bits_result};
+                    auto const tag_bits{extent(tag)};
                     if (!tag_bits) {
                         return err<Result>(
                             diagnostics
@@ -200,9 +177,7 @@ class BitLayoutResolver {
                         if (!is_valid(children_.semantic_type[child])) {
                             continue;
                         }
-                        auto bits_result{extent(diagnostics, child)};
-                        RETURN_IF_ERROR(bits_result);
-                        auto const bits{*bits_result};
+                        auto const bits{extent(child)};
                         if (!bits) {
                             return err<Result>(
                                 diagnostics
@@ -230,9 +205,7 @@ class BitLayoutResolver {
                     std::uint64_t total{};
                     bool fixed{true};
                     for (auto const child : children_of(type)) {
-                        auto bits_result2{extent(diagnostics, child)};
-                        RETURN_IF_ERROR(bits_result2);
-                        auto const bits{*bits_result2};
+                        auto const bits{extent(child)};
                         if (!bits) {
                             fixed = false;
                             break;
@@ -244,7 +217,7 @@ class BitLayoutResolver {
                         }
                     }
                     if (fixed) {
-                        auto const specified{explicit_width(type)};
+                        auto const specified{defs_.records.bits[definition]};
                         if (specified && *specified < total) {
                             return err<Result>(
                                 diagnostics.add<
@@ -259,8 +232,6 @@ class BitLayoutResolver {
                     break;
             }
         }
-        states_[type.value] = 2;
-        widths_[type.value] = result;
         return ok<Result>(result);
     }
     auto flatten_tagged(Diagnostics& diagnostics,
@@ -280,13 +251,9 @@ class BitLayoutResolver {
             return prefix.empty() ? name : std::format("{}_{}", prefix, name);
         };
         auto const tag_type{child_type(tag)};
-        auto tag_bits_result{width(diagnostics, tag_type)};
-        RETURN_IF_ERROR(tag_bits_result);
-        auto const tag_bits{*(*tag_bits_result)};
+        auto const tag_bits{*layouts_[tag_type.value].encoded_bits};
         auto const tag_path{member_path(tag)};
-        auto extent_result{extent(diagnostics, tag)};
-        RETURN_IF_ERROR(extent_result);
-        auto const tag_extent{extent_result->value()};
+        auto const tag_extent{extents_[tag.value - 1]};
         result.append_placement({.child = tag,
                                  .type = tag_type,
                                  .path = tag_path,
@@ -308,15 +275,13 @@ class BitLayoutResolver {
             auto const path{member_path(child)};
             auto case_guards{guards};
             case_guards.push_back(guard);
-            auto width_result{width(diagnostics, payload_type)};
-            RETURN_IF_ERROR(width_result);
             auto const index{
                 result.append_placement({.child = child,
                                          .type = payload_type,
                                          .path = path,
                                          .parent = parent,
                                          .offset = base + tag_extent,
-                                         .bits = *(*width_result),
+                                         .bits = *layouts_[payload_type.value].encoded_bits,
                                          .flags = lispb::BitPlacementFlags{false, true},
                                          .guards = case_guards})};
             RETURN_IF_ERROR(flatten(
@@ -346,18 +311,11 @@ class BitLayoutResolver {
             auto const name{
                 lispb::soa_namespace_name(graph_.strings().view(children_.name[child]))};
             auto const path{prefix.empty() ? name : std::format("{}_{}", prefix, name)};
-            auto required_extent_result{extent(diagnostics, child)};
-            RETURN_IF_ERROR(required_extent_result);
-            auto const required_extent{*required_extent_result};
-            assert(required_extent.has_value());
-            auto const child_extent{*required_extent};
-            auto relative_result{width(diagnostics, type)};
-            RETURN_IF_ERROR(relative_result);
-            auto const relative{msb ? *(*relative_result) - cursor - child_extent : cursor};
+            auto const child_extent{extents_[child.value - 1]};
+            auto const relative{msb ? *layouts_[type.value].encoded_bits - cursor - child_extent
+                                    : cursor};
             auto const count{children_.count[child].value_or(1)};
-            auto width_result{width(diagnostics, child_type(child))};
-            RETURN_IF_ERROR(width_result);
-            auto const encoded{*(*width_result)};
+            auto const encoded{*layouts_[child_type(child).value].encoded_bits};
             for (std::uint64_t element{}; element < count; ++element) {
                 auto const element_path{children_.count[child] ? std::format("{}_{}", path, element)
                                                                : path};
@@ -658,8 +616,8 @@ class BitLayoutResolver {
     TypeGraph const& graph_;
     TypeDefinitions const& defs_;
     ChildOccurrences const& children_;
-    std::vector<std::uint8_t> states_;
-    std::vector<std::optional<std::uint32_t>> widths_;
+    std::vector<BitLayout> layouts_;
+    std::vector<std::uint32_t> extents_;
 };
 
 }
@@ -671,20 +629,10 @@ auto BitLayout::append_placement(BitPlacement placement) -> BitPlacementId {
     return id;
 }
 
-auto resolve_bit_layouts(Diagnostics& diagnostics, TypeGraph const& graph)
-    -> ErrorOr<std::vector<BitLayout>> {
-    using Result = ErrorOr<std::vector<BitLayout>>;
-
-    BitLayoutResolver resolver{graph};
-    std::vector<BitLayout> layouts;
-    layouts.reserve(graph.types().size());
-    for (auto const type : graph.types()) {
-        auto resolve_result{resolver.resolve(diagnostics, type)};
-        RETURN_IF_ERROR(resolve_result);
-        layouts.push_back(std::move(*resolve_result));
-    }
-
-    return ok<Result>(std::move(layouts));
+auto resolve_bit_layouts(Diagnostics& diagnostics,
+                         TypeGraph const& graph,
+                         std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
+    return BitLayoutResolver{graph}.resolve(diagnostics, order);
 }
 
 auto is_addressable(TypeGraph const& graph, BitPlacement const& placement) -> bool {
