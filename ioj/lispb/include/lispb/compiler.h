@@ -53,7 +53,7 @@ class Compiler {
     RegisteredTypes registered_types_{cpp_types_, declarations_};
     cpp::CppIR ir_{strings_, cpp_types_};
 
-    lispb::Manifest manifest_;
+    Manifest manifest_;
     schema::TypeGraph types_;
     CompiledTarget output_;
 };
