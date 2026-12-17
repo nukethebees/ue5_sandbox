@@ -228,7 +228,7 @@ INSTANTIATE_TEST_SUITE_P(
     InvalidSoaDeclaration,
     testing::Values(
         "(export-cpp (header \"Test.h\" Counts)) (table Counts (column column_count "
-        "std::uint32_t))",
+        "@U32))",
         "(export-cpp (header \"Test.h\" Counts Rows)) (table Counts (column count @U32))"
         "(table Rows (column column @Counts))",
         "(export-cpp (header \"Test.h\" Rows rows)) (table Rows (column value @Real)) (table rows "

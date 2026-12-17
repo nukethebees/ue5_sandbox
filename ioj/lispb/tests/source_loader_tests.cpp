@@ -837,11 +837,11 @@ INSTANTIATE_TEST_SUITE_P(
     SourceLoaderInvalidDeclaration,
     testing::Values(InvalidSourceCase{"UnknownBitOrder",
                                       "(packed-record Value :bits 32 :bit-order byte-first (member "
-                                      "value std::uint32_t))"},
+                                      "value @U32))"},
                     InvalidSourceCase{
                         "NegativeInvalidValue",
                         "(packed-record Value :bits 8 :invalid-value -1 (member value "
-                        "uint8))"}),
+                        "@U8))"}),
     [](auto const& info) { return info.param.name; });
 
 TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
