@@ -6,6 +6,8 @@
 #include <cassert>
 #include <compare>
 #include <cstddef>
+#include <format>
+#include <type_traits>
 #include <utility>
 
 namespace ioj {
@@ -112,3 +114,28 @@ using Vector3f = Vector<float, 3>;
 using Point2f = Vector<float, 2>;
 using Point3f = Vector<float, 3>;
 }
+
+template <typename T, std::size_t N, typename Char>
+    requires std::formattable<T const&, Char>
+struct std::formatter<ioj::Vector<T, N>, Char> : std::formatter<std::remove_cv_t<T>, Char> {
+    using Base = std::formatter<std::remove_cv_t<T>, Char>;
+
+    template <typename FormatContext>
+    auto format(ioj::Vector<T, N> const& value, FormatContext& context) const ->
+        typename FormatContext::iterator {
+        auto output{context.out()};
+        *output++ = Char{'('};
+        for (std::size_t index{}; index < N; ++index) {
+            if (index != 0) {
+                *output++ = Char{','};
+                *output++ = Char{' '};
+            }
+
+            context.advance_to(output);
+            output = Base::format(value[index], context);
+        }
+
+        *output++ = Char{')'};
+        return output;
+    }
+};
