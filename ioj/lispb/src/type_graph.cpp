@@ -107,10 +107,9 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
 
     auto const tag{graph.type(graph.children.type[unions.tag[owner]])};
     auto const& domains{graph.enum_domains()};
-    auto const domain{tag};
 
     auto const cases{unions.cases[owner]};
-    auto const& index{domains.indices[domain]};
+    auto const& index{domains.indices[tag]};
     if (!index.unique_codes || !index.nonnegative) {
         return diagnostics
             .add<DiagnosticKind::tagged_union_needs_unique_nonnegative_numeric_tag_codes>({}, name);
@@ -126,7 +125,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
         }
     }
 
-    if (domains.signedness[domain] == EnumSignedness::signed_) {
+    if (domains.signedness[tag] == EnumSignedness::signed_) {
         return diagnostics.add<DiagnosticKind::tagged_union_requires_an_unsigned_tag>({}, name);
     }
 
@@ -213,31 +212,8 @@ auto SchemaAnalyzer::resolve_definition(TypeId type) -> DiagnosticId {
         }
         case LanguageKeyword::tagged_union:
             return validate_tagged_union(type);
-        case LanguageKeyword::record: {
-            auto& records{graph.records};
-            ASSIGN_OR_RETURN(records.fields[type], record_fields(diagnostics, graph, type));
-            auto const& children{graph.children};
-            for (auto child : records.members[type]) {
-                auto const ref{children.type[child]};
-                if (graph.type(ref) == TypeId::boolean() &&
-                    graph.type_refs.form[ref] == LanguageKeyword::value) {
-                    auto const kind{children.initializer[child].kind};
-                    if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
-                        kind != InitializerKind::type_default && kind != InitializerKind::target) {
-                        return diagnostics.add<DiagnosticKind::requires_a_boolean_initializer>(
-                            {}, str(children.name[child]));
-                    }
-                }
-                RETURN_IF_ERROR(relationship(children.relationship[child], "Child occurrence"));
-            }
-            if (records.s7_projection[type]) {
-                ASSIGN_OR_RETURN(
-                    records.arguments[type],
-                    resolve_record_arguments(
-                        records.readers[type], diagnostics, graph, records.fields[type], type));
-            }
-            return {};
-        }
+        case LanguageKeyword::record:
+            return resolve_record(type);
         case LanguageKeyword::table:
             for (auto member : graph.soas.members[type]) {
                 auto const& columns{graph.soa_columns};
@@ -477,7 +453,7 @@ auto TypeGraph::register_type(LanguageKeyword kind) -> TypeId {
                                     rows.bit_order,
                                     rows.constraint_policy,
                                     rows.generate_member_names,
-                                    rows.constructor,
+
                                     rows.readers,
                                     rows.fields,
                                     rows.arguments,

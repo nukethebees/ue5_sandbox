@@ -87,12 +87,4 @@ struct ReaderRequirements {
     auto needs_reader() const -> bool { return construct || allows_none || !checked.empty(); }
 };
 
-auto resolve_record_arguments(ReaderRequirements& reader,
-                              Diagnostics& diagnostics,
-                              TypeGraph const& graph,
-                              RecordFields const& fields,
-                              TypeId record) -> ErrorOr<std::vector<RecordArgument>>;
-
-auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::TypeId record)
-    -> ErrorOr<RecordFields>;
 }

@@ -281,8 +281,8 @@ auto CppExport::resolve(Diagnostics& diagnostics, TypeGraph const& graph, CppTyp
                     RETURN_IF_ERROR(bind(children.type[child],
                                          label,
                                          graph.records.packed[owner] ? Use::encoded : Use::member));
-                    if (auto const key{children.enum_accessor[child]}) {
-                        RETURN_IF_ERROR(bind(key->enumeration, label + " enum accessor"));
+                    if (auto const key{children.enum_accessor[child]}; is_valid(key)) {
+                        RETURN_IF_ERROR(bind(key, label + " enum accessor"));
                     }
                     RETURN_IF_ERROR(relation(children.relationship[child]));
                 }

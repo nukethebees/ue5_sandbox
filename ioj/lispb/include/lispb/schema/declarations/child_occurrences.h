@@ -13,11 +13,6 @@ namespace lispb {
 
 enum class MemberVisibility : std::uint8_t { named, inline_members };
 
-struct EnumAccessorKey {
-    TypeRefId enumeration;
-    StringId enumerator;
-};
-
 struct ChildOccurrences {
     using Indexing = OneBasedIndex<ResolvedChildId>;
     template <typename T>
@@ -29,7 +24,7 @@ struct ChildOccurrences {
     Column<StringId> name;
     Column<TypeRefId> type;
     Column<std::optional<std::uint64_t>> count;
-    Column<std::optional<EnumAccessorKey>> enum_accessor;
+    Column<TypeRefId> enum_accessor;
     Column<std::optional<SemanticRelationId>> relationship;
     Column<SchemaInitializer> initializer;
     Column<S7FieldOptions> s7;

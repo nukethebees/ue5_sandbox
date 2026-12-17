@@ -19,15 +19,14 @@
 
 namespace lispb {
 
-auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::TypeId record)
-    -> ErrorOr<RecordFields> {
-    using Result = ErrorOr<RecordFields>;
+auto SchemaAnalyzer::resolve_record(TypeId record) -> DiagnosticId {
+    using Result = DiagnosticId;
 
     auto const& children{graph.children};
     auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(graph.name(record))};
 
-    RecordFields result;
+    auto& result{graph.records.fields[record]};
     std::optional<StringId> duplicate;
     auto append = [&](RecordFieldPath path) {
         auto const name{children.name[path.member]};
@@ -43,42 +42,49 @@ auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::Type
 
     for (auto const member : records.members[record]) {
         if (!result.direct.insert(children.name[member]).second) {
-            return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
-                {}, record_name, diagnostics.strings().view(children.name[member])));
+            return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
+                {}, record_name, diagnostics.strings().view(children.name[member]));
         }
 
-        if (auto const key{children.enum_accessor[member]}) {
+        auto const ref{children.type[member]};
+        if (graph.type(ref) == TypeId::boolean() &&
+            graph.type_refs.form[ref] == LanguageKeyword::value) {
+            auto const kind{children.initializer[member].kind};
+            if (kind != InitializerKind::absent && kind != InitializerKind::boolean &&
+                kind != InitializerKind::type_default && kind != InitializerKind::target) {
+                return diagnostics.add<DiagnosticKind::requires_a_boolean_initializer>(
+                    {}, str(children.name[member]));
+            }
+        }
+        RETURN_IF_ERROR(relationship(children.relationship[member], "Child occurrence"));
+        if (auto const occurrence{children.enum_accessor[member]}; is_valid(occurrence)) {
+            auto const key{accessor_keys.at(member)};
             auto const ctx{std::format("Record '{}' member '{}'",
                                        record_name,
                                        diagnostics.strings().view(children.name[member]))};
-            auto const occurrence{key->enumeration};
             auto const type{graph.type(occurrence)};
             if (type.kind() != LanguageKeyword::enum_) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
-                                                                                            ctx));
+                return diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
+                                                                                               ctx);
             }
 
             auto const& domains{graph.enum_domains()};
-            auto const enumeration{type};
-            auto const domain{enumeration};
-            auto const& names{domains.indices[domain].by_name};
-            auto const it{names.find(key->enumerator)};
-            auto const name{diagnostics.strings().view(key->enumerator)};
+
+            auto const& names{domains.indices[type].by_name};
+            auto const it{names.find(key)};
+            auto const name{diagnostics.strings().view(key)};
             if (it == names.end()) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name));
+                return diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name);
             }
 
-            auto const code{domains.code(domain, it->second)};
-            auto const enumerator{graph.enums.values[enumeration][it->second]};
+            auto const code{domains.code(type, it->second)};
+            auto const enumerator{graph.enums.values[type][it->second]};
             if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name));
+                return diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name);
             }
 
             auto& group{
-                result.accessors.try_emplace(domain, AccessorGroup{occurrence, {}}).first->second};
+                result.accessors.try_emplace(type, AccessorGroup{occurrence, {}}).first->second};
             group.fields.push_back({member, enumerator, result.direct.size() - 1});
         }
 
@@ -87,17 +93,12 @@ auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::Type
             continue;
         }
 
-        auto const occurrence{children.type[member]};
-        auto const type{graph.type(occurrence)};
-        auto const nested{type};
-        if (records.packed[record] || children.count[member] ||
-            !graph.type_refs.plain(occurrence) || !nested.value ||
+        auto const nested{graph.type(ref)};
+        if (records.packed[record] || children.count[member] || !graph.type_refs.plain(ref) ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
-            return err<Result>(
-                diagnostics
-                    .add<DiagnosticKind::
-                             record_field_inline_members_requires_a_single_packed_record_value>(
-                        {}, record_name, diagnostics.strings().view(children.name[member])));
+            return diagnostics.add<
+                DiagnosticKind::record_field_inline_members_requires_a_single_packed_record_value>(
+                {}, record_name, diagnostics.strings().view(children.name[member]));
         }
 
         for (auto const leaf : records.members[nested]) {
@@ -106,23 +107,19 @@ auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::Type
     }
 
     if (duplicate) {
-        return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
-            {}, record_name, diagnostics.strings().view(*duplicate)));
+        return diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
+            {}, record_name, diagnostics.strings().view(*duplicate));
     }
 
-    return ok<Result>(std::move(result));
+    return records.s7_projection[record] ? resolve_record_arguments(record) : DiagnosticId{};
 }
 
-auto resolve_record_arguments(ReaderRequirements& reader,
-                              Diagnostics& diagnostics,
-                              TypeGraph const& graph,
-                              RecordFields const& fields,
-                              TypeId record) -> ErrorOr<std::vector<RecordArgument>> {
-    using Result = ErrorOr<std::vector<RecordArgument>>;
-
-    auto const& records{graph.records};
+auto SchemaAnalyzer::resolve_record_arguments(TypeId record) -> DiagnosticId {
+    auto& records{graph.records};
+    auto const& fields{records.fields[record]};
+    auto& reader{records.readers[record]};
     auto const& members{graph.children};
-    auto const& policy{records.constructor[record]};
+    auto const& policy{constructors[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{diagnostics.strings().view(graph.name(record))};
 
@@ -132,22 +129,18 @@ auto resolve_record_arguments(ReaderRequirements& reader,
         auto const found{fields.by_name.find(argument)};
         auto const unknown{found == fields.by_name.end()};
         if (unknown || members.s7[fields.ordered[found->second].member].flags.exclude()) {
-            return err<Result>(diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                span,
-                name,
-                unknown ? "unknown" : "excluded",
-                diagnostics.strings().view(argument)));
+            return diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
+                span, name, unknown ? "unknown" : "excluded", diagnostics.strings().view(argument));
         }
 
         if (selected[found->second]) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span));
+            return diagnostics.add<DiagnosticKind::duplicate_constructor_argument>(span);
         }
 
         selected[found->second] = true;
     }
 
-    std::vector<RecordArgument> result;
+    auto& result{records.arguments[record]};
     reader.projected = records.packed[record];
     auto const count{fields.ordered.size()};
 
@@ -167,9 +160,8 @@ auto resolve_record_arguments(ReaderRequirements& reader,
             auto const occurrence{members.type[member]};
             if (members.count[member] || !graph.type_refs.plain(occurrence) ||
                 graph.type(occurrence) != TypeId::boolean()) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
-                        {}, std::format("Record '{}'", name), diagnostics.strings().view(field)));
+                return diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
+                    {}, std::format("Record '{}'", name), diagnostics.strings().view(field));
             }
         }
 
@@ -188,11 +180,11 @@ auto resolve_record_arguments(ReaderRequirements& reader,
 
             if (value.kind == InitializerKind::type_default ||
                 value.kind == InitializerKind::absent) {
-                return err<Result>(diagnostics.add<DiagnosticKind::missing_s7_default>(
+                return diagnostics.add<DiagnosticKind::missing_s7_default>(
                     {},
                     name,
                     diagnostics.strings().view(field),
-                    diagnostics.strings().view(graph.name(target))));
+                    diagnostics.strings().view(graph.name(target)));
             }
         }
 
@@ -200,16 +192,14 @@ auto resolve_record_arguments(ReaderRequirements& reader,
                                 ? positional || value.kind == InitializerKind::absent
                                 : policy.mode == ConstructorMode::all || selected[position]};
         if (!required && positional) {
-            return err<Result>(
-                diagnostics
-                    .add<DiagnosticKind::record_positional_constructor_must_require_every_field>(
-                        {}, name));
+            return diagnostics
+                .add<DiagnosticKind::record_positional_constructor_must_require_every_field>({},
+                                                                                             name);
         }
 
         if (!required && value.kind == InitializerKind::absent) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
-                    {}, name, diagnostics.strings().view(field)));
+            return diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
+                {}, name, diagnostics.strings().view(field));
         }
 
         result.push_back({path,
@@ -240,7 +230,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
         }
     }
 
-    return ok<Result>(std::move(result));
+    return {};
 }
 
 auto SchemaAnalyzer::bind_exports() -> DiagnosticId {

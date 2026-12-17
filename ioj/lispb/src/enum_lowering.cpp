@@ -193,7 +193,6 @@ class EnumLowering : public CppIRBuilder {
         -> std::string {
         auto const& settings_store{ctx.semantic.module_settings_store};
         auto const namespace_name{settings_store.namespace_name[settings]};
-        auto const& enums{ctx.semantic.enums};
         auto name{ctx.text(ctx.semantic.name(schema))};
 
         if (namespace_name) {
@@ -211,14 +210,13 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.semantic.enums};
         auto const& enumerators{ctx.semantic.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{schema};
         auto const declared_values{enums.values[schema]};
         auto const value_count{declared_values.size()};
 
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified, NameOrigin::global)};
 
-        auto const& dense{domains.indices[domain].dense};
+        auto const& dense{domains.indices[schema].dense};
         auto const values{dense.empty() ? declared_values : std::span<EnumeratorId const>{dense}};
         std::vector<Syntax> sparse_keys;
 
@@ -284,8 +282,7 @@ class EnumLowering : public CppIRBuilder {
                                 TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{schema};
-        auto const& info{domains.indices[domain]};
+        auto const& info{domains.indices[schema]};
         auto const first{info.first};
         auto const last{info.last};
 
@@ -317,18 +314,17 @@ class EnumLowering : public CppIRBuilder {
         auto const& declarations{ctx.semantic};
         auto const& enumerators{declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{schema};
         auto const values{declarations.enums.values[schema]};
 
         auto result{node_list()};
-        auto const unsigned_storage{domains.signedness[domain] == EnumSignedness::unsigned_};
+        auto const unsigned_storage{domains.signedness[schema] == EnumSignedness::unsigned_};
 
-        auto code = [&](std::size_t const ordinal) { return *domains.code(domain, ordinal); };
+        auto code = [&](std::size_t const ordinal) { return *domains.code(schema, ordinal); };
         auto member = [&](std::size_t const ordinal) {
             return scope_member(enum_type, enumerators.name[values[ordinal]]);
         };
 
-        for (auto const& resolved : domains.indices[domain].groups) {
+        for (auto const& resolved : domains.indices[schema].groups) {
             auto const group{resolved.name};
             auto const& members{resolved.distinct};
             std::vector<Syntax> array_values;
@@ -348,7 +344,7 @@ class EnumLowering : public CppIRBuilder {
                        2);
 
             std::vector<Expr> predicates;
-            auto const& ranges{domains.indices[domain].ranges};
+            auto const& ranges{domains.indices[schema].ranges};
             if (auto range{ranges.find(group)}; range != ranges.end()) {
                 auto const range_type{template_type(
                     named_type("ioj::EnumeratorRange",
@@ -463,7 +459,6 @@ class EnumLowering : public CppIRBuilder {
         auto const helpers{enums.helpers[schema]};
 
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{schema};
         auto parsers{node_list()};
         if (!std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)) {
             return {};
@@ -474,7 +469,7 @@ class EnumLowering : public CppIRBuilder {
         std::size_t ordinal{};
 
         for (auto const value : enums.values[schema]) {
-            auto const code{domains.code(domain, ordinal++)};
+            auto const code{domains.code(schema, ordinal++)};
             auto const value_name{ctx.text(enumerators.name[value])};
             auto const serialized{enumerators.serialized_name[value]};
             if (!serialized) {

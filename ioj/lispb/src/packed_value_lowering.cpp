@@ -178,7 +178,6 @@ class PackedEmitter : public CppIRBuilder {
     auto scalar_owner() const -> bool { return !composite(type_.kind()); }
 
     auto value_type(LoweringContext& ctx, TypeId type, std::uint32_t bits) -> CppTypeId {
-        auto const& declarations{ctx.semantic};
         auto const kind{type.kind()};
         if (composite(kind) && ctx.output.packed.contains(type)) {
             return named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global);

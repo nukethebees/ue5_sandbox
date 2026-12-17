@@ -21,18 +21,6 @@ struct RecordGroup {
     std::vector<RecordFieldPath> members;
 };
 
-enum class ConstructorMode : std::uint8_t { inferred, all, listed };
-
-struct ConstructorArgument {
-    StringId name;
-    SourceSpan span;
-};
-
-struct RecordConstructor {
-    ConstructorMode mode{};
-    std::vector<ConstructorArgument> arguments;
-};
-
 struct RecordSchemas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::record>;
     template <typename T>
@@ -40,7 +28,6 @@ struct RecordSchemas {
 
     Column<std::optional<StringId>> constraint_policy;
     Column<std::uint8_t> generate_member_names;
-    Column<RecordConstructor> constructor;
     Column<ReaderRequirements> readers;
     Column<RecordFields> fields;
     Column<std::vector<RecordArgument>> arguments;

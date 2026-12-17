@@ -1163,14 +1163,8 @@ auto SchemaAnalyzer::analyze_record_member(FormId const form, bool packed, bool 
                 forms.token_span(tokens, parts[0])));
         }
 
-        auto analyze_type_ref_result2{analyze_type_ref(parts[0])};
-        RETURN_IF_ERROR(analyze_type_ref_result2);
-
-        auto identifier_result2{symbol(parts[1], "accessor enumerator")};
-        RETURN_IF_ERROR(identifier_result2);
-
-        records.enum_accessor[record_id] =
-            EnumAccessorKey{*analyze_type_ref_result2, *identifier_result2};
+        ASSIGN_OR_RETURN(records.enum_accessor[record_id], analyze_type_ref(parts[0]));
+        ASSIGN_OR_RETURN(accessor_keys[record_id], symbol(parts[1], "accessor enumerator"));
     }
 
     if (packed) {
@@ -1305,7 +1299,7 @@ auto SchemaAnalyzer::analyze_record(TypeId record_id, FormId const form, Languag
                     forms.token_span(tokens, declaration));
             }
 
-            auto& constructor{records.constructor[record_id]};
+            auto& constructor{constructors[record_id]};
             if (constructor.mode != ConstructorMode::inferred) {
                 return diagnostics.add<DiagnosticKind::duplicate_record_constructor>(
                     forms.token_span(tokens, declaration));

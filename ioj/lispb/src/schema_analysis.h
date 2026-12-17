@@ -51,6 +51,20 @@ struct SchemaAnalyzer {
 
     std::set<BindingId> assigned;
 
+    enum class ConstructorMode : std::uint8_t { inferred, all, listed };
+
+    struct ConstructorArgument {
+        StringId name;
+        SourceSpan span;
+    };
+
+    struct RecordConstructor {
+        ConstructorMode mode{};
+        std::vector<ConstructorArgument> arguments;
+    };
+
+    std::map<TypeId, RecordConstructor> constructors;
+    std::map<ResolvedChildId, StringId> accessor_keys;
     struct PendingGroup {
         StringId name;
         std::vector<StringId> members;
@@ -60,6 +74,8 @@ struct SchemaAnalyzer {
     std::vector<TypeId> aggregate_order;
   private:
     enum class Edges { tables, aggregate };
+    auto resolve_record(TypeId record) -> DiagnosticId;
+    auto resolve_record_arguments(TypeId record) -> DiagnosticId;
     auto bind_exports() -> DiagnosticId;
     auto resolve_soa_body(TypeId schema, FunctionSchemaId function) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
