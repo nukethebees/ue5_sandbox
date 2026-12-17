@@ -54,9 +54,24 @@ Record member and function parameter defaults accept LispB scalars and tagged C+
 
 Execution currently uses a tree walk. Template macros receive unevaluated forms. A macro can use positional parameters, a final `&rest` parameter, parallel lexical `let` bindings, and `,@` to splice list syntax into a quasiquoted list. Each `(gensym)` produces a fresh identifier. The compiler reserves the `lispb_gensym_` atom prefix for these identifiers.
 
-| Input | What to edit |
+## Records and tables
+
+| Declaration | Representation |
 | --- | --- |
-| Schema | Define a logical type. Add `(projections (cpp))` for an owning C++ type. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb) · [External scalar registry](../../lispb/schema/types.lispb) |
+| `record` | One aggregate with ordinary C++ members |
+| `packed-record` | One value with consecutive bit fields |
+| `tagged-union` | A tag followed by space for the largest case |
+| `table` | A single-allocation collection of rows stored by column |
+
+Add `(projections (cpp))` to a value declaration to generate an owning C++ type. A table always generates an owner and views. Generated includes use the path after the `include/` directory, or the filename for other paths. [External scalar registry](../../lispb/schema/types.lispb)
+
+```lisp
+(table LineTraces
+  (column starts @ioj_vectors_3f)
+  (column ends @ioj_vectors_3f))
+```
+
+An unqualified table value contributes its columns recursively. Other column types store one element per row. Use `traces.starts().xs()` to access the first nested column.
 
 Each table header contains its owner, resolved column views, layout and compact views. A resolved view can borrow columns from independent allocations. Call `.resolve()` once before a hot loop. Reacquire views after storage moves or borrowed rows are removed or reordered.
 
@@ -110,12 +125,14 @@ pitch = true;
 
 An ordinary field binds by reference. A mutable packed flag binds through a proxy that reads and writes its bit. Keep the bindings within the record’s lifetime. Use `:inline-members true` on a packed options member to expose its flags by name in parent groups and Scheme settings. [Controls settings](../../lispb/schema/settings.lispb)
 
-## Packed tagged unions
+## Packed values
+
+Each member takes its type's encoded width multiplied by its element count. A nested type uses its logical width even when its standalone C++ storage is wider. Use `:bits` on the enclosing type for additional space. An empty `(packed-record Padding2 :bits 2)` without a projection can occupy a gap between members. [Entity IDs](../../lispb/schema/ioj_entity_id.lispb)
 
 A packed `tagged-union` owns its discriminator. Declare each case once, with an optional payload and the usual enum value metadata:
 
 ```lisp
-(tagged-union Command :layout packed
+(tagged-union Command
   (tag CommandKind)
   (case Move @Position)
   (case Stop)
@@ -125,6 +142,8 @@ A packed `tagged-union` owns its discriminator. Declare each case once, with an 
 `Command::make_move(position)` selects the case. Read the tag with `kind()` and the active payload with `move()`. The encoding uses the discriminator width plus the largest payload width. Enclosing packed records use this logical width.
 
 ## Enum-keyed record members
+
+Enums preserve declaration order and explicit codes. Select optional generated operations with `:helpers`.
 
 Use `:enum-accessor (@Enum Enumerator)` on a member to generate `get<Key>()` and `set<Key>(value)`. Ordinary getters return references. Packed accessors use the field's existing read and write operations.
 

@@ -59,6 +59,11 @@ Expansion retains integer, float32, float64, boolean and string payloads and com
 
 ## Code generation
 
+* `record` and `packed-record` share a record definition. Layout resolution computes logical widths
+  and offsets before C++ lowering chooses accessors for the resolved placements.
+* Table nesting follows resolved by-value table references. A single lowering pass emits the owner,
+  layout and views with the same column names.
+
 * Define all fixed language spellings in one generated `LanguageKeyword : std::uint16_t` enum.
   Consumers use cached keywords and generated groups for contextual restrictions. Open identifiers
   and metadata-owned property names remain strings. Packed declaration and module handles
