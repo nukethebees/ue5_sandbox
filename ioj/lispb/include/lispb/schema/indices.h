@@ -15,11 +15,9 @@ namespace lispb {
 struct BitPlacement;
 struct DeclarationTag;
 class TypeGraph;
-struct EnumDomains;
 
 using BitPlacementId = Index<BitPlacement, std::numeric_limits<std::uint32_t>::max()>;
 using DeclarationId = Index<DeclarationTag>;
-using EnumDomainId = Index<EnumDomains>;
 
 class TypeId {
   public:

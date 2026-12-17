@@ -3,7 +3,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declaration_schema.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
-#include <lispb/schema/integer_domain.h>
 #include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 
@@ -60,7 +59,6 @@ static void inputs(CppExport const& output_types,
 }
 
 static auto validate_names(Diagnostics& diagnostics,
-                           Declarations const& decls,
                            TypeGraph const& graph,
                            CppExport const& output,
                            BitLayout const& result,
@@ -81,7 +79,7 @@ static auto validate_names(Diagnostics& diagnostics,
 
     auto const root_kind{type.kind()};
     if (root_kind == LanguageKeyword::record || root_kind == LanguageKeyword::tagged_union) {
-        if (root_kind == LanguageKeyword::record && decls.records.invalid_value[type]) {
+        if (root_kind == LanguageKeyword::record && graph.records.invalid_value[type]) {
             names.insert("invalid_value");
         }
     } else {
@@ -100,10 +98,9 @@ static auto validate_names(Diagnostics& diagnostics,
     }
 
     if (root_kind == LanguageKeyword::integer_scalar) {
-        for (auto const code :
-             decls.integer_domains.named_codes[decls.integer_scalars.domain[type]]) {
+        for (auto const code : graph.integer_scalars.named_codes[type]) {
             auto const name{
-                std::string{diagnostics.strings().view(decls.packed_named_codes.name[code])}};
+                std::string{diagnostics.strings().view(graph.packed_named_codes.name[code])}};
             if (!names.insert(name).second) {
                 return diagnostics.add<DiagnosticKind::projected_scalar_cpp_name_collision>(
                     {}, name, diagnostics.strings().view(graph.name(type)));
@@ -147,7 +144,7 @@ static auto validate_names(Diagnostics& diagnostics,
             continue;
         }
 
-        if (kind == LanguageKeyword::record && decls.records.invalid_value[value.type]) {
+        if (kind == LanguageKeyword::record && graph.records.invalid_value[value.type]) {
             RETURN_IF_ERROR(add_name(accessor + "_invalid_value"));
         }
 
@@ -162,12 +159,12 @@ static auto validate_names(Diagnostics& diagnostics,
             RETURN_IF_ERROR(add_name(name));
         }
 
-        if (auto const domain{integer_domain(decls, value.type)}) {
-            for (auto const code : decls.integer_domains.named_codes[*domain]) {
+        if (value.type.kind() == LanguageKeyword::integer_scalar) {
+            for (auto const code : graph.integer_scalars.named_codes[value.type]) {
                 auto const name{std::format(
                     "{}_{}",
                     accessor,
-                    std::string{diagnostics.strings().view(decls.packed_named_codes.name[code])})};
+                    std::string{diagnostics.strings().view(graph.packed_named_codes.name[code])})};
                 RETURN_IF_ERROR(add_name(name));
             }
         }
@@ -176,12 +173,10 @@ static auto validate_names(Diagnostics& diagnostics,
     return {};
 }
 
-auto project_packed(Diagnostics& diagnostics,
-                    Declarations const& store,
-                    TypeGraph const& graph,
-                    CppExport& output) -> DiagnosticId {
+auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
+    -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& children{store.children};
+    auto const& children{graph.children};
 
     for (auto& [type, projection] : output.packed) {
         auto const& layout{graph.bit_layout(type)};
@@ -193,7 +188,7 @@ auto project_packed(Diagnostics& diagnostics,
         }
 
         if (type.kind() == LanguageKeyword::record) {
-            auto const invalid{store.records.invalid_value[type]};
+            auto const invalid{graph.records.invalid_value[type]};
             if (invalid && *invalid > integer_mask(storage_bits(layout))) {
                 return diagnostics.add<DiagnosticKind::invalid_value_exceeds_the_owning_storage>(
                     {}, diagnostics.strings().view(graph.name(type)));
@@ -208,7 +203,7 @@ auto project_packed(Diagnostics& diagnostics,
             ++index;
             if (p.type.kind() == LanguageKeyword::enum_) {
                 auto const& domains{graph.enum_domains()};
-                auto const domain{domains.find(p.type)};
+                auto const domain{p.type};
                 if (domains.signedness[domain] == EnumSignedness::signed_) {
                     return diagnostics
                         .add<DiagnosticKind::packed_enum_members_require_an_unsigned_encoding>(
@@ -240,7 +235,7 @@ auto project_packed(Diagnostics& diagnostics,
                 factory.name =
                     "make_" + (is_valid(parent) ? layout.placements[parent.value].path + "_" : "") +
                     soa_namespace_name(
-                        diagnostics.strings().view(store.enumerators.name[item.guard.enumerator]));
+                        diagnostics.strings().view(graph.enumerators.name[item.guard.enumerator]));
                 if (is_valid(parent)) {
                     factory.guards = layout.placements[parent.value].guards;
                 }
@@ -260,7 +255,7 @@ auto project_packed(Diagnostics& diagnostics,
         };
         factories(factories, {}, true);
         factories(factories, {}, false);
-        RETURN_IF_ERROR(validate_names(diagnostics, store, graph, output, layout, type));
+        RETURN_IF_ERROR(validate_names(diagnostics, graph, output, layout, type));
         if (projection.factories.empty()) {
             BitFactory constructor;
             inputs(output, layout, {}, {}, constructor.inputs);
@@ -304,7 +299,7 @@ auto project_packed(Diagnostics& diagnostics,
 
         for (auto& group : output.groups[type]) {
             for (auto& field : group.fields) {
-                if (!field.storage.value && !store.records.packed[source]) {
+                if (!field.storage.value && !graph.records.packed[source]) {
                     continue;
                 }
 

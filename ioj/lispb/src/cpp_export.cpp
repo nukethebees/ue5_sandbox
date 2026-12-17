@@ -98,9 +98,9 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         if (auto integer{fixed_width_integer(name)}; integer && id.kind() == K::integer_scalar) {
-            auto const domain{store.integer_scalars.domain[id]};
-            if (store.integer_domains.bit_width[domain].get() > bit_count(integer->type.width()) ||
-                integer->type.is_signed() != (store.integer_domains.signedness[domain] != 0)) {
+            auto const domain{id};
+            if (store.integer_scalars.bit_width[domain].get() > bit_count(integer->type.width()) ||
+                integer->type.is_signed() != (store.integer_scalars.signedness[domain] != 0)) {
                 return diagnostics
                     .add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(mapping.span,
                                                                                        name);

@@ -13,7 +13,6 @@
 #include <vector>
 
 namespace lispb {
-class Declarations;
 
 struct BitGuard {
     std::string path;
@@ -68,7 +67,6 @@ struct BitLayout {
 #endif
 
 auto resolve_bit_layouts(Diagnostics& diagnostics,
-                         Declarations const& store,
                          TypeGraph const& graph,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>>;
 }

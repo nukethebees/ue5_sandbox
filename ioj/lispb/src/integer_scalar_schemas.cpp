@@ -12,7 +12,7 @@ auto IntegerScalarSchemas::append() -> TypeId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
 
-    lispb::detail::append_defaults(name, domain, operators, relationship);
+    lispb::detail::append_defaults(name, operators, relationship);
     return TypeId{LanguageKeyword::integer_scalar, index};
 }
 

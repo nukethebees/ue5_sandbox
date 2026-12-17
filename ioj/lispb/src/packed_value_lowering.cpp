@@ -20,7 +20,6 @@
 #include <lispb/schema/declarations/tagged_union_schemas.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/integer_domain.h>
 #include <lispb/schema/type_graph.h>
 
 #include <algorithm>
@@ -195,13 +194,13 @@ class PackedEmitter : public CppIRBuilder {
             return std_types().bool_;
         }
 
-        if (auto const domain{integer_domain(declarations, type)}) {
+        if (type.kind() == LanguageKeyword::integer_scalar) {
             auto const spelling{ctx.text(ctx.output.spelling(type))};
             if (ctx.output.mapped(type)) {
                 return named_type(spelling, NameOrigin::global);
             }
 
-            return std_types().integer(bits, declarations.integer_domains.signedness[*domain] != 0);
+            return std_types().integer(bits, declarations.integer_scalars.signedness[type] != 0);
         }
 
         return std_types().integer(bits);
@@ -209,8 +208,8 @@ class PackedEmitter : public CppIRBuilder {
 
     auto is_signed(TypeId logical, CppTypeId decoded) -> bool {
         auto const& declarations{context_.declarations};
-        if (auto const domain{integer_domain(declarations, logical)}) {
-            return declarations.integer_domains.signedness[*domain] != 0;
+        if (logical.kind() == LanguageKeyword::integer_scalar) {
+            return declarations.integer_scalars.signedness[logical] != 0;
         }
 
         return std_types().is_signed_integer(decoded);
@@ -397,12 +396,12 @@ class PackedEmitter : public CppIRBuilder {
         std::optional<PackedIntegerValue> maximum;
 
         auto const& declarations{context_.declarations};
-        if (auto const domain{integer_domain(declarations, logical)}) {
-            minimum = declarations.integer_domains.minimum_value[*domain];
-            maximum = declarations.integer_domains.maximum_value[*domain];
+        if (logical.kind() == LanguageKeyword::integer_scalar) {
+            minimum = declarations.integer_scalars.minimum_value[logical];
+            maximum = declarations.integer_scalars.maximum_value[logical];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.spelling(logical).value) {
-                auto const domain{graph_.enum_domains().find(logical)};
+                auto const domain{logical};
                 if (auto const range{graph_.enum_domains().contiguous_value_range(domain)}) {
                     minimum = PackedIntegerValue{range->min};
                     maximum = PackedIntegerValue{range->max};
@@ -559,27 +558,27 @@ class PackedEmitter : public CppIRBuilder {
 
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
         auto const& declarations{context_.declarations};
-        if (auto const domain{integer_domain(declarations, scalar)}) {
-            auto const& scalars{declarations.integer_domains};
-            auto const signedness{scalars.signedness[*domain] != 0};
+        if (scalar.kind() == LanguageKeyword::integer_scalar) {
+            auto const& scalars{declarations.integer_scalars};
+            auto const signedness{scalars.signedness[scalar] != 0};
             auto const [representable_minimum,
                         representable_maximum]{integer_range(bits, signedness)};
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
 
             auto const& codes{declarations.packed_named_codes};
-            auto const named_codes{scalars.named_codes[*domain]};
+            auto const named_codes{scalars.named_codes[scalar]};
 
-            if (scalars.covers_encoding[*domain]) {
+            if (scalars.covers_encoding[scalar]) {
                 return {};
             }
 
             std::vector<Predicate> bounds;
-            if (representable_minimum < scalars.minimum_value[*domain]) {
+            if (representable_minimum < scalars.minimum_value[scalar]) {
                 bounds.push_back(binary(BinaryOperator::greater_equal, expression, minimum));
             }
 
-            if (scalars.maximum_value[*domain] < representable_maximum) {
+            if (scalars.maximum_value[scalar] < representable_maximum) {
                 bounds.push_back(binary(BinaryOperator::less_equal, expression, maximum));
             }
 
@@ -603,7 +602,7 @@ class PackedEmitter : public CppIRBuilder {
             case LanguageKeyword::enum_: {
                 auto const& domains{graph_.enum_domains()};
                 auto const enumeration{scalar};
-                auto const domain{domains.find(enumeration)};
+                auto const domain{enumeration};
                 if (auto const range{domains.contiguous_value_range(domain)}) {
                     std::vector<Predicate> checks;
                     if (range->min != 0) {
@@ -651,18 +650,18 @@ class PackedEmitter : public CppIRBuilder {
 
     auto domain_implies_width(TypeId logical, std::uint32_t bits) const -> bool {
         auto const& declarations{context_.declarations};
-        if (auto const domain{integer_domain(declarations, logical)}) {
-            auto const& scalars{declarations.integer_domains};
-            auto const signedness{scalars.signedness[*domain] != 0};
+        if (logical.kind() == LanguageKeyword::integer_scalar) {
+            auto const& scalars{declarations.integer_scalars};
+            auto const signedness{scalars.signedness[logical] != 0};
             auto const [minimum, maximum]{integer_range(bits, signedness)};
             // The stored-domain predicate omits representable endpoints.
-            return scalars.maximum_value[*domain] < maximum &&
-                   (!signedness || minimum < scalars.minimum_value[*domain]);
+            return scalars.maximum_value[logical] < maximum &&
+                   (!signedness || minimum < scalars.minimum_value[logical]);
         }
 
         if (logical.kind() == LanguageKeyword::enum_) {
             auto const& domains{graph_.enum_domains()};
-            auto const domain{domains.find(logical)};
+            auto const domain{logical};
             auto const& info{domains.indices[domain]};
 
             return info.known && domains.largest[domain] &&
@@ -760,16 +759,15 @@ class PackedEmitter : public CppIRBuilder {
                            std::string const& accessor,
                            Nodes& metadata) {
         auto const& declarations{context_.declarations};
-        auto const domain{integer_domain(declarations, placement.type)};
-        if (!domain) {
+        if (placement.type.kind() != LanguageKeyword::integer_scalar) {
             return;
         }
 
-        auto const& scalars{declarations.integer_domains};
+        auto const& scalars{declarations.integer_scalars};
         auto const& codes{declarations.packed_named_codes};
         auto const decoded{access_type(placement)};
 
-        for (auto const code : scalars.named_codes[*domain]) {
+        for (auto const code : scalars.named_codes[placement.type]) {
             constant(metadata,
                      (scalar_owner() ? "" : accessor + "_") + context_.text(codes.name[code]),
                      decoded,

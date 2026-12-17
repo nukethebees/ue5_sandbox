@@ -17,14 +17,12 @@
 
 namespace lispb {
 
-auto record_fields(Diagnostics& diagnostics,
-                   Declarations const& store,
-                   TypeGraph const& graph,
-                   lispb::TypeId record) -> ErrorOr<RecordFields> {
+auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::TypeId record)
+    -> ErrorOr<RecordFields> {
     using Result = ErrorOr<RecordFields>;
 
-    auto const& children{store.children};
-    auto const& records{store.records};
+    auto const& children{graph.children};
+    auto const& records{graph.records};
     auto const record_name{diagnostics.strings().view(records.name[record])};
 
     RecordFields result;
@@ -61,7 +59,7 @@ auto record_fields(Diagnostics& diagnostics,
 
             auto const& domains{graph.enum_domains()};
             auto const enumeration{type};
-            auto const domain{domains.find(enumeration)};
+            auto const domain{enumeration};
             auto const& names{domains.indices[domain].by_name};
             auto const it{names.find(key->enumerator)};
             auto const name{diagnostics.strings().view(key->enumerator)};
@@ -71,7 +69,7 @@ auto record_fields(Diagnostics& diagnostics,
             }
 
             auto const code{domains.code(domain, it->second)};
-            auto const enumerator{store.enums.values[enumeration][it->second]};
+            auto const enumerator{graph.enums.values[enumeration][it->second]};
             if (code ? !keys[type].insert(*code).second : !unresolved.insert(enumerator).second) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name));
@@ -91,7 +89,7 @@ auto record_fields(Diagnostics& diagnostics,
         auto const type{graph.type(occurrence)};
         auto const nested{type};
         if (records.packed[record] || children.count[member] ||
-            !store.type_refs.plain(occurrence) || !nested.value ||
+            !graph.type_refs.plain(occurrence) || !nested.value ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
             return err<Result>(
                 diagnostics
@@ -115,14 +113,13 @@ auto record_fields(Diagnostics& diagnostics,
 
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
-                              Declarations const& store,
                               TypeGraph const& graph,
                               RecordFields const& fields,
                               TypeId record) -> ErrorOr<std::vector<RecordArgument>> {
     using Result = ErrorOr<std::vector<RecordArgument>>;
 
-    auto const& records{store.records};
-    auto const& members{store.children};
+    auto const& records{graph.records};
+    auto const& members{graph.children};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const name{diagnostics.strings().view(records.name[record])};
@@ -166,7 +163,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
         auto const field{members.name[member]};
         if (records.packed[record] || path.storage.value) {
             auto const occurrence{members.type[member]};
-            if (members.count[member] || !store.type_refs.plain(occurrence) ||
+            if (members.count[member] || !graph.type_refs.plain(occurrence) ||
                 graph.type(occurrence) != TypeId::boolean()) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::packed_s7_member_must_be_a_single_boolean>(
@@ -222,7 +219,7 @@ auto resolve_record_arguments(ReaderRequirements& reader,
         argument.direct = !path.storage.value && !records.packed[record];
         argument.allows_none =
             value.kind == InitializerKind::target &&
-            diagnostics.strings().view(store.initializers.texts[value.index]) == ":none";
+            diagnostics.strings().view(graph.initializers.texts[value.index]) == ":none";
         argument.requires_construction =
             argument.direct && members.initializer[member].kind == InitializerKind::absent;
 
@@ -245,7 +242,6 @@ auto resolve_record_arguments(ReaderRequirements& reader,
 }
 
 auto record_group_fields(Diagnostics& diagnostics,
-                         Declarations const& store,
                          RecordFields const& fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>> {
     using Result = ErrorOr<std::vector<GroupFieldPath>>;

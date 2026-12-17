@@ -25,7 +25,6 @@
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/enum_signedness.h>
 #include <lispb/schema/indices.h>
-#include <lispb/schema/integer_domain.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/strings.h>
@@ -107,7 +106,7 @@ auto SchemaAnalyzer::validate_tagged_union(TypeId owner) -> DiagnosticId {
 
     auto const tag{graph.type(graph.children.type[unions.tag[owner]])};
     auto const& domains{graph.enum_domains()};
-    auto const domain{domains.find(tag)};
+    auto const domain{tag};
 
     auto const cases{unions.cases[owner]};
     auto const& index{domains.indices[domain]};
@@ -142,7 +141,7 @@ auto SchemaAnalyzer::validate_integer_scalar(lispb::TypeId const& scalar) -> Dia
         auto const relation_kind{
             graph.semantic_relations.kind[*representations.relationship[scalar]]};
         if (is_schema_relation_unsigned_index_relation(relation_kind) &&
-            graph.integer_domains.signedness[representations.domain[scalar]]) {
+            graph.integer_scalars.signedness[scalar]) {
             return diagnostics
                 .add<DiagnosticKind::relationship_s_requires_an_unsigned_integer_scalar>(
                     {}, ctx, relation_kind);

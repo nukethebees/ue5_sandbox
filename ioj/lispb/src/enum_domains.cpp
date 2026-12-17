@@ -31,48 +31,30 @@ auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitud
 
 } // namespace
 
-EnumDomains::EnumDomains(std::size_t enum_count)
-    : declarations_to_domains_(enum_count) {}
-
-auto EnumDomains::find(lispb::TypeId const declaration) const -> EnumDomainId {
-    auto const row{declaration.index()};
-    auto const id{declarations_to_domains_[row]};
-    assert(id.value != 0);
-
-    return id;
-}
-
-auto EnumDomains::code(EnumDomainId const id, std::size_t const ordinal) const
+auto EnumDomains::code(TypeId const id, std::size_t const ordinal) const
     -> std::optional<SignedMagnitude> {
     auto const range{code_ranges_[id]};
-    assert(ordinal < static_cast<std::uint32_t>(values.size()));
+    assert(ordinal < range.count);
     return codes_[range.begin + ordinal];
 }
 
-auto EnumDomains::contiguous_value_range(EnumDomainId const id) const
+auto EnumDomains::contiguous_value_range(TypeId const id) const
     -> std::optional<ioj::MinMax<std::uint64_t>> {
     return contiguous[id];
 }
 
-auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, TypeId declaration)
+auto EnumDomains::append(Diagnostics& diagnostics, TypeGraph const& graph, TypeId id)
     -> DiagnosticId {
-    auto const source{declaration.index()};
-    if (declarations_to_domains_[source].value != 0) {
-        return {};
-    }
-
-    auto const row{static_cast<std::uint32_t>(code_ranges_.size())};
-    auto const id{EnumDomainId{row + 1}};
-    declarations_to_domains_[source] = id;
-    auto const values{store.enums.values[declaration]};
-    code_ranges_.push_back({static_cast<std::uint32_t>(codes_.size()), range.count});
-
+    auto const values{graph.enums.values[id]};
+    assert(id.index() == code_ranges_.size());
+    code_ranges_.push_back(
+        {static_cast<std::uint32_t>(codes_.size()), static_cast<std::uint32_t>(values.size())});
     contiguous.emplace_back();
     largest.emplace_back();
     width.emplace_back();
     minimum_value.emplace_back();
 
-    signedness.push_back(store.enums.signedness[source]);
+    signedness.push_back(graph.enums.signedness[id]);
     std::optional<std::uint8_t> minimum_required_bits;
     std::optional<StringId> overflow;
     count_value.push_back({});
@@ -81,18 +63,18 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
     bool has_prior_value{};
     auto& info{indices.emplace_back()};
 
-    auto const name{diagnostics.strings().view(store.enums.name[source])};
+    auto const name{diagnostics.strings().view(graph.enums.name[id])};
     auto const ctx{std::format("Enum '{}'", name)};
     std::map<SignedMagnitude, EnumeratorId> aliases;
 
     std::size_t ordinal{};
-    auto const& enumerators{store.enumerators};
-    auto const helpers{store.enums.helpers[declaration]};
+    auto const& enumerators{graph.enumerators};
+    auto const helpers{graph.enums.helpers[id]};
     auto const serialized{std::ranges::contains(helpers, LanguageKeyword::to_serialized_string) ||
                           std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)};
     std::set<StringId> serialized_names;
 
-    if (store.enums.enum_array[source] && store.enums.count[source]) {
+    if (graph.enums.enum_array[id] && graph.enums.count[id]) {
         return diagnostics.add<DiagnosticKind::enum_array_count_sentinel>({}, name);
     }
 
@@ -113,8 +95,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
 
         has_prior_value = true;
 
-        auto const is_count{store.enums.count[source] &&
-                            enumerators.name[value] == *store.enums.count[source]};
+        auto const is_count{graph.enums.count[id] &&
+                            enumerators.name[value] == *graph.enums.count[id]};
         if (is_count) {
             count_value[id] = value;
         }
@@ -126,8 +108,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
         }
 
         auto const spelling{diagnostics.strings().view(key)};
-        if (store.enums.enum_array[source] &&
-            (!code || code->negative || code->magnitude != ordinal)) {
+        if (graph.enums.enum_array[id] && (!code || code->negative || code->magnitude != ordinal)) {
             return diagnostics
                 .add<DiagnosticKind::enum_array_enum_value_must_have_the_zero_based_contiguous>(
                     {}, name, spelling, ordinal);
@@ -207,10 +188,10 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
     info.unique_codes = aliases.size() == count;
     info.nonnegative = !aliases.empty() && !aliases.begin()->first.negative;
 
-    if (store.enums.count[source]) {
+    if (graph.enums.count[id]) {
         if (!count_value[id].value) {
             return diagnostics.add<DiagnosticKind::count_does_not_name_an_enum_value>(
-                {}, ctx, diagnostics.strings().view(*store.enums.count[source]));
+                {}, ctx, diagnostics.strings().view(*graph.enums.count[id]));
         }
 
         if (values.back() != count_value[id]) {
@@ -241,7 +222,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
         members.erase(duplicates.begin(), duplicates.end());
     }
 
-    for (auto key : store.enums.contiguous_groups[declaration]) {
+    for (auto key : graph.enums.contiguous_groups[id]) {
         auto const context{
             std::format("{} contiguous group '{}'", ctx, diagnostics.strings().view(key))};
         auto it{std::ranges::find(info.groups, key, &EnumGroup::name)};
@@ -314,11 +295,11 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
         }
     }
 
-    if (store.enums.bit_width[source].has_value()) {
+    if (graph.enums.bit_width[id].has_value()) {
         if (minimum_required_bits.has_value() &&
-            *minimum_required_bits > store.enums.bit_width[source]->get()) {
+            *minimum_required_bits > graph.enums.bit_width[id]->get()) {
             return diagnostics.add<DiagnosticKind::insufficient_enum_bit_width>(
-                {}, name, *minimum_required_bits, store.enums.bit_width[source]->get());
+                {}, name, *minimum_required_bits, graph.enums.bit_width[id]->get());
         }
     }
 
@@ -350,8 +331,8 @@ auto EnumDomains::append(Diagnostics& diagnostics, Declarations const& store, Ty
             {}, name);
     }
 
-    width[id] = store.enums.bit_width[source] ? std::optional{store.enums.bit_width[source]->get()}
-                                              : minimum_required_bits;
+    width[id] = graph.enums.bit_width[id] ? std::optional{graph.enums.bit_width[id]->get()}
+                                          : minimum_required_bits;
     if (info.known && count_value[id].value) {
         auto last{aliases.find(*code(id, count - 1))};
         if (last->second == count_value[id]) {

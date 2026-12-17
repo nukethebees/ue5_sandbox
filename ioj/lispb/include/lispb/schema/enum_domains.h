@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace lispb {
-class Declarations;
+class TypeGraph;
 
 struct EnumGroup {
     StringId name;
@@ -43,29 +43,25 @@ struct EnumIndex {
 };
 
 struct EnumDomains {
-    IndexedColumn<std::optional<ioj::MinMax<std::uint64_t>>, OneBasedIndex<EnumDomainId>>
-        contiguous;
-    IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> largest;
-    IndexedColumn<std::optional<std::uint8_t>, OneBasedIndex<EnumDomainId>> width;
-    IndexedColumn<EnumIndex, OneBasedIndex<EnumDomainId>> indices;
+    using Index = TaggedIndex<TypeId, LanguageKeyword::enum_>;
+    IndexedColumn<std::optional<ioj::MinMax<std::uint64_t>>, Index> contiguous;
+    IndexedColumn<std::optional<SignedMagnitude>, Index> largest;
+    IndexedColumn<std::optional<std::uint8_t>, Index> width;
+    IndexedColumn<EnumIndex, Index> indices;
 
-    EnumDomains() = default;
-    explicit EnumDomains(std::size_t enum_count);
-    auto append(Diagnostics& diagnostics, Declarations const& store, TypeId declaration)
+    auto append(Diagnostics& diagnostics, TypeGraph const& graph, TypeId declaration)
         -> DiagnosticId;
-    auto find(lispb::TypeId declaration) const -> EnumDomainId;
-    auto code(EnumDomainId id, std::size_t ordinal) const -> std::optional<SignedMagnitude>;
+    auto code(TypeId id, std::size_t ordinal) const -> std::optional<SignedMagnitude>;
     // Include sentinel codes, exclude the count enumerator; gaps, unknowns and negatives have no
     // range.
-    auto contiguous_value_range(EnumDomainId id) const -> std::optional<ioj::MinMax<std::uint64_t>>;
+    auto contiguous_value_range(TypeId id) const -> std::optional<ioj::MinMax<std::uint64_t>>;
 
-    IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> minimum_value;
-    IndexedColumn<EnumSignedness, OneBasedIndex<EnumDomainId>> signedness;
-    IndexedColumn<lispb::EnumeratorId, OneBasedIndex<EnumDomainId>> count_value;
+    IndexedColumn<std::optional<SignedMagnitude>, Index> minimum_value;
+    IndexedColumn<EnumSignedness, Index> signedness;
+    IndexedColumn<lispb::EnumeratorId, Index> count_value;
 
   private:
-    std::vector<EnumDomainId> declarations_to_domains_;
-    IndexedColumn<SemanticRange, OneBasedIndex<EnumDomainId>> code_ranges_;
+    IndexedColumn<SemanticRange, Index> code_ranges_;
     std::vector<std::optional<SignedMagnitude>> codes_;
 };
 

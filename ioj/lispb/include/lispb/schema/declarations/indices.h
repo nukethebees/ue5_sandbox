@@ -4,8 +4,6 @@
 
 namespace lispb {
 
-struct IntegerDomains;
-using IntegerDomainId = Index<IntegerDomains>;
 struct EnumeratorSchemas;
 struct FunctionSchemas;
 struct ModuleSettingsStore;

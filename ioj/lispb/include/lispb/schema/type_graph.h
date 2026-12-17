@@ -67,7 +67,6 @@ class TypeGraph {
     EnumArraySchemas enum_arrays;
     FacadeSchemas facades;
     FunctionSchemas functions;
-    IntegerDomains integer_domains;
     IntegerScalarSchemas integer_scalars;
     ModuleSettingsStore module_settings_store;
     OutputGroups output_groups;

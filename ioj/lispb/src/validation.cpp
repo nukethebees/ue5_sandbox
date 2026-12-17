@@ -1189,8 +1189,8 @@ class Validator {
 
                         break;
                     case LanguageKeyword::integer_scalar: {
-                        auto const domain{declarations_.integer_scalars.domain[value]};
-                        for (auto code : declarations_.integer_domains.named_codes[domain]) {
+                        auto const domain{value};
+                        for (auto code : declarations_.integer_scalars.named_codes[domain]) {
                             RETURN_IF_ERROR(require_identifier(
                                 view(declarations_.packed_named_codes.name[code]), "integer code"));
                         }

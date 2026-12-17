@@ -35,7 +35,6 @@ target_sources(lispb
     src/format_expansion.cpp
     src/function_schemas.cpp
     src/generator.cpp
-    src/integer_domain.cpp
     src/integer_scalar_schemas.cpp
     src/lowering_context.cpp
     src/lowering_utils.cpp

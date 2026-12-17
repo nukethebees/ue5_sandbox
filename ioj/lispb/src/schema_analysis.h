@@ -145,7 +145,7 @@ struct SchemaAnalyzer {
     auto analyze_tagged_union(FormId form) -> ErrorOr<TypeId>;
     auto analyze_integer_scalar(FormId form) -> ErrorOr<TypeId>;
     auto analyze_normal_declaration(ClassifiedForm item) -> ErrorOr<TypeId>;
-    auto read_integer_domain(FormId form, Fields const& fields) -> ErrorOr<IntegerDomainId>;
+    auto read_integer_domain(FormId form, Fields const& fields, TypeId type) -> DiagnosticId;
 };
 
 }

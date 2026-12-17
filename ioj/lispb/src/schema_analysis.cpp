@@ -1465,9 +1465,9 @@ auto SchemaAnalyzer::analyze_tagged_union(FormId const form) -> ErrorOr<TypeId> 
     return ok<Result>(id);
 }
 
-auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
-    -> ErrorOr<IntegerDomainId> {
-    using Result = ErrorOr<IntegerDomainId>;
+auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields, TypeId type)
+    -> DiagnosticId {
+    using Result = DiagnosticId;
 
     auto const span{forms.token_span(tokens, form)};
     auto const ctx{"Integer scalar"};
@@ -1487,10 +1487,9 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     auto const lower{fields.optional(P::minimum)};
     auto const upper{fields.optional(P::maximum)};
     if (!bit_width && (!lower || !upper)) {
-        return err<Result>(
-            diagnostics
-                .add<DiagnosticKind::integer_scalar_requires_bit_width_or_both_minimum_and_maximum>(
-                    span));
+        return diagnostics
+            .add<DiagnosticKind::integer_scalar_requires_bit_width_or_both_minimum_and_maximum>(
+                span);
     }
 
     auto [minimum_value,
@@ -1508,12 +1507,12 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     auto& codes{graph.packed_named_codes};
 
     if (maximum_value < minimum_value) {
-        return err<Result>(diagnostics.add<DiagnosticKind::minimum_exceeds_maximum>(span, ctx));
+        return diagnostics.add<DiagnosticKind::minimum_exceeds_maximum>(span, ctx);
     }
 
     if (!signedness && minimum_value.negative) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::unsigned_domain_contains_a_negative_value>(span, ctx));
+        return diagnostics.add<DiagnosticKind::unsigned_domain_contains_a_negative_value>(span,
+                                                                                          ctx);
     }
 
     auto required_minimum{minimum_value};
@@ -1544,31 +1543,28 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
         auto const code_context{std::format("{} code '{}'", ctx, sources.strings().view(name))};
 
         if (!code_names.insert(name).second) {
-            return err<Result>(diagnostics.add<DiagnosticKind::has_duplicate_code>(
-                span, ctx, sources.strings().view(name)));
+            return diagnostics.add<DiagnosticKind::has_duplicate_code>(
+                span, ctx, sources.strings().view(name));
         }
 
         if (!code_values.insert(value).second) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::has_duplicate_code_value>(span, ctx, value));
+            return diagnostics.add<DiagnosticKind::has_duplicate_code_value>(span, ctx, value);
         }
 
         if (!signedness && value.negative) {
-            return err<Result>(diagnostics.add<DiagnosticKind::is_negative_in_an_unsigned_domain>(
-                span, code_context));
+            return diagnostics.add<DiagnosticKind::is_negative_in_an_unsigned_domain>(span,
+                                                                                      code_context);
         }
 
         auto const inside_live_range{minimum_value <= value && value <= maximum_value};
         if (sentinel == inside_live_range) {
             if (sentinel) {
-                return err<Result>(
-                    diagnostics.add<DiagnosticKind::sentinel_must_be_outside_the_live_range>(
-                        span, code_context));
+                return diagnostics.add<DiagnosticKind::sentinel_must_be_outside_the_live_range>(
+                    span, code_context);
             }
 
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::non_sentinel_must_be_inside_the_live_range>(
-                    span, code_context));
+            return diagnostics.add<DiagnosticKind::non_sentinel_must_be_inside_the_live_range>(
+                span, code_context);
         }
 
         if (sentinel) {
@@ -1582,15 +1578,13 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
     auto const minimum_bits{
         minimum_packed_integer_bits(required_minimum, required_maximum, signedness)};
     if (!minimum_bits.has_value()) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::domain_does_not_fit_the_supported_1_64_bit_range>(span,
-                                                                                              ctx));
+        return diagnostics.add<DiagnosticKind::domain_does_not_fit_the_supported_1_64_bit_range>(
+            span, ctx);
     }
 
     if (bit_width.has_value() && *bit_width < *minimum_bits) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::bit_width_is_smaller_than_the_required_bits>(
-                span, ctx, bit_width->get(), *minimum_bits));
+        return diagnostics.add<DiagnosticKind::bit_width_is_smaller_than_the_required_bits>(
+            span, ctx, bit_width->get(), *minimum_bits);
     }
 
     auto const effective{bit_width.value_or(BitWidth::make(*minimum_bits))};
@@ -1611,18 +1605,17 @@ auto SchemaAnalyzer::read_integer_domain(FormId form, Fields const& fields)
         }
     }
 
-    auto& domains{graph.integer_domains};
+    auto& domains{graph.integer_scalars};
     domains.bit_width.push_back(effective);
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.signedness.push_back(signedness);
     domains.named_codes.emplace_back();
-    domains.named_codes.set(IntegerDomainId{static_cast<std::uint32_t>(domains.bit_width.size())},
-                            named_codes);
+    domains.named_codes.set(type, named_codes);
     domains.sentinels.push_back(std::move(sentinels));
     domains.covers_encoding.push_back(range.min == start && range.max == end);
 
-    return ok<Result>(IntegerDomainId{static_cast<std::uint32_t>(domains.bit_width.size())});
+    return {};
 }
 
 auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<TypeId> {
@@ -1653,7 +1646,7 @@ auto SchemaAnalyzer::analyze_integer_scalar(FormId const form) -> ErrorOr<TypeId
     auto const record_id{records.append()};
 
     ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "integer scalar name"));
-    ASSIGN_OR_RETURN(records.domain[record_id], read_integer_domain(form, *fields));
+    RETURN_IF_ERROR(read_integer_domain(form, *fields, record_id));
     auto operators_result{keywords(*fields, P::operators, is_schema_scalar_operator)};
     RETURN_IF_ERROR(operators_result);
     records.operators.set(record_id, *operators_result);

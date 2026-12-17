@@ -15,27 +15,20 @@
 
 namespace lispb {
 
-struct IntegerDomains {
-    template <typename T>
-    using Column = IndexedColumn<T, OneBasedIndex<IntegerDomainId>>;
-    Column<std::uint8_t> signedness;
-    Column<PackedIntegerValue> minimum_value;
-    Column<PackedIntegerValue> maximum_value;
-    Column<BitWidth> bit_width;
-    ListColumn<PackedNamedCodeId, OneBasedIndex<IntegerDomainId>> named_codes;
-    Column<std::vector<PackedIntegerValue>> sentinels;
-    Column<std::uint8_t> covers_encoding;
-};
-
 struct IntegerScalarSchemas {
     using Indexing = TaggedIndex<TypeId, LanguageKeyword::integer_scalar>;
     template <typename T>
     using Column = IndexedColumn<T, Indexing>;
-
+    Column<std::uint8_t> signedness;
+    Column<PackedIntegerValue> minimum_value;
+    Column<PackedIntegerValue> maximum_value;
+    Column<BitWidth> bit_width;
+    ListColumn<PackedNamedCodeId, Indexing> named_codes;
+    Column<std::vector<PackedIntegerValue>> sentinels;
+    Column<std::uint8_t> covers_encoding;
     [[nodiscard]] auto append() -> TypeId;
 
     Column<StringId> name;
-    Column<IntegerDomainId> domain;
     ListColumn<lispb::LanguageKeyword, Indexing> operators;
     Column<std::optional<SemanticRelationId>> relationship;
 };

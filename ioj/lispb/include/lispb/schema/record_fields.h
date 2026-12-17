@@ -16,7 +16,6 @@
 #include <vector>
 
 namespace lispb {
-class Declarations;
 struct RecordGroup;
 class TypeGraph;
 
@@ -53,7 +52,7 @@ struct RecordFields {
     std::set<StringId> direct;
     std::vector<RecordFieldPath> ordered;
     std::map<StringId, std::size_t> by_name;
-    std::map<EnumDomainId, AccessorGroup> accessors;
+    std::map<TypeId, AccessorGroup> accessors;
     auto find(StringId name) const -> std::optional<RecordFieldPath> {
         auto it{by_name.find(name)};
         if (it == by_name.end()) {
@@ -91,17 +90,13 @@ struct ReaderRequirements {
 
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
-                              Declarations const& store,
                               TypeGraph const& graph,
                               RecordFields const& fields,
                               TypeId record) -> ErrorOr<std::vector<RecordArgument>>;
 
-auto record_fields(Diagnostics& diagnostics,
-                   Declarations const& store,
-                   TypeGraph const& graph,
-                   lispb::TypeId record) -> ErrorOr<RecordFields>;
+auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::TypeId record)
+    -> ErrorOr<RecordFields>;
 auto record_group_fields(Diagnostics& diagnostics,
-                         Declarations const& store,
                          RecordFields const& fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>>;
 

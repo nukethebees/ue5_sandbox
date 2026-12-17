@@ -211,7 +211,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.declarations.enums};
         auto const& enumerators{ctx.declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{domains.find(schema)};
+        auto const domain{schema};
         auto const declared_values{enums.values[schema]};
         auto const value_count{declared_values.size()};
 
@@ -267,14 +267,13 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_bit_width(LoweringContext& ctx, TypeId schema) -> std::uint8_t {
         auto const& domains{ctx.semantic.enum_domains()};
-        return *domains.width[domains.find(schema)];
+        return *domains.width[schema];
     }
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
         auto const& domains{ctx.semantic.enum_domains()};
         return std_types().integer(enum_bit_width(ctx, schema),
-                                   domains.signedness[domains.find(schema)] ==
-                                       EnumSignedness::signed_);
+                                   domains.signedness[schema] == EnumSignedness::signed_);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
@@ -285,7 +284,7 @@ class EnumLowering : public CppIRBuilder {
                                 TypeId const schema,
                                 CppTypeId const enum_type) -> Nodes {
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{domains.find(schema)};
+        auto const domain{schema};
         auto const& info{domains.indices[domain]};
         auto const first{info.first};
         auto const last{info.last};
@@ -318,7 +317,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& declarations{ctx.declarations};
         auto const& enumerators{declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{domains.find(schema)};
+        auto const domain{schema};
         auto const values{declarations.enums.values[schema]};
 
         auto result{node_list()};
@@ -462,7 +461,7 @@ class EnumLowering : public CppIRBuilder {
         auto const helpers{enums.helpers[schema]};
 
         auto const& domains{ctx.semantic.enum_domains()};
-        auto const domain{domains.find(schema)};
+        auto const domain{schema};
         auto parsers{node_list()};
         if (!std::ranges::contains(helpers, LanguageKeyword::try_parse_serialized)) {
             return {};
