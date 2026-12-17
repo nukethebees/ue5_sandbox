@@ -19,7 +19,6 @@
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/external_scalar_kind.h>
-#include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -336,7 +335,6 @@ class Validator {
                            TypeRegistry const& types,
                            std::string const& ctx,
                            std::set<std::string>& signatures,
-                           bool const soa_owner = false,
                            bool emit_cpp = true) -> DiagnosticId {
         using Result = DiagnosticId;
 
@@ -344,7 +342,7 @@ class Validator {
         auto const& type_refs{declarations_.type_refs};
 
         if (auto const columns{functions.append_columns[function]}) {
-            if (!soa_owner || functions.is_static[function] || functions.is_const[function] ||
+            if (functions.is_static[function] || functions.is_const[function] ||
                 functions.is_constexpr[function] || !functions.body_lines[function].empty()) {
                 return diagnostics_
                     .add<DiagnosticKind::
@@ -976,7 +974,6 @@ class Validator {
                                   types,
                                   ctx,
                                   signatures,
-                                  false,
                                   records.cpp_projection[record] && !records.packed[record]));
 
             if (functions.definition_in_source[function] ||
@@ -1189,17 +1186,15 @@ class Validator {
                 RETURN_IF_ERROR(require_non_blank_value(
                     declaration, std::format("SOA '{}' using declaration", schema_name)));
             }
-            auto validate_functions = [&](SchemaRange<FunctionSchemaId> function_ids,
-                                          std::set<std::string>& function_signatures,
-                                          bool const read_only,
-                                          bool const owner = false) -> DiagnosticId {
+            auto validate_functions =
+                [&](SchemaRange<FunctionSchemaId> function_ids,
+                    std::set<std::string>& function_signatures) -> DiagnosticId {
                 using Result = DiagnosticId;
 
                 for (auto const function : declarations_.items(function_ids)) {
                     auto const ctx{std::format(
                         "SOA '{}' function '{}'", schema_name, text(functions.name[function]))};
-                    RETURN_IF_ERROR(
-                        validate_function(function, types, ctx, function_signatures, owner));
+                    RETURN_IF_ERROR(validate_function(function, types, ctx, function_signatures));
 
                     if (auto const columns{functions.append_columns[function]}) {
                         auto const declared{declarations_.items(soas.members[schema])};
@@ -1215,11 +1210,6 @@ class Validator {
                                     {}, ctx, text(column));
                             }
                         }
-                    }
-                    if (read_only && !functions.is_const[function] &&
-                        !functions.is_static[function]) {
-                        return diagnostics_
-                            .add<DiagnosticKind::read_only_view_functions_must_be_const>({}, ctx);
                     }
                     if (functions.definition_in_source[function] &&
                         !declarations_.module_settings_store
@@ -1256,14 +1246,12 @@ class Validator {
             };
             std::set<std::string> owner_signatures;
             std::set<std::string> view_signatures;
-            RETURN_IF_ERROR(
-                validate_functions(soas.functions[schema], owner_signatures, false, true));
+            RETURN_IF_ERROR(validate_functions(soas.functions[schema], owner_signatures));
+
+            RETURN_IF_ERROR(validate_functions(soas.const_view_functions[schema], view_signatures));
 
             RETURN_IF_ERROR(
-                validate_functions(soas.const_view_functions[schema], view_signatures, true));
-
-            RETURN_IF_ERROR(
-                validate_functions(soas.mutable_view_functions[schema], view_signatures, false));
+                validate_functions(soas.mutable_view_functions[schema], view_signatures));
         }
         for (auto const& root : schemas) {
             std::set<std::string> flattened_names;
@@ -1315,7 +1303,7 @@ class Validator {
         using Result = DiagnosticId;
 
         auto const& facades{declarations_.facades};
-        auto const& methods{declarations_.facade_methods};
+        auto const& methods{declarations_.functions};
         auto const facade_context{std::format("Facade '{}'", text(facades.name[facade]))};
 
         if (facades.methods[facade].empty()) {
@@ -1377,15 +1365,7 @@ class Validator {
 
             auto const ctx{
                 std::format("{} method '{}'", facade_context, text(methods.name[method]))};
-            auto parameter_types_result{
-                parameter_type_names(methods.parameters[method], types, ctx)};
-            RETURN_IF_ERROR(parameter_types_result);
-            auto const parameter_types{std::move(*parameter_types_result)};
-            auto const method_signature{
-                signature(methods.name[method], parameter_types, methods.is_const[method])};
-            if (!method_signatures.insert(method_signature).second) {
-                return diagnostics_.add<DiagnosticKind::duplicate_signature>({}, ctx);
-            }
+            RETURN_IF_ERROR(validate_function(method, types, ctx, method_signatures));
         }
         return {};
     }

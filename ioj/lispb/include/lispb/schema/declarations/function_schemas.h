@@ -2,6 +2,7 @@
 
 #include <lispb/indexed_column.h>
 #include <lispb/indices.h>
+#include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
 
@@ -18,6 +19,8 @@ struct FunctionSchemas {
     [[nodiscard]] auto append() -> FunctionSchemaId;
 
     Column<StringId> name;
+    Column<std::optional<StringId>> target_name;
+    Column<std::optional<LanguageKeyword>> access;
     Column<TypeRefId> return_type;
     Column<SchemaRange<ParameterId>> parameters;
     Column<SchemaRange<StringId>> body_lines;

@@ -34,7 +34,6 @@ target_sources(lispb
     src/enumerator_schemas.cpp
     src/external_types.cpp
     src/facade_lowering.cpp
-    src/facade_method_schemas.cpp
     src/facade_schemas.cpp
     src/facade_types.cpp
     src/format_expansion.cpp

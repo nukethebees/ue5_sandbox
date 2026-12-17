@@ -392,14 +392,16 @@ auto SchemaAnalyzer::analyze_parameter(FormId const form) -> ErrorOr<ParameterId
     return ok<Result>(record_id);
 }
 
-auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
+auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner, std::optional<P> access)
     -> ErrorOr<FunctionSchemaId> {
     using Result = ErrorOr<FunctionSchemaId>;
 
     auto fields{read_fields(form,
                             *forms.head_keyword(tokens, form),
                             2,
-                            is_schema_function_properties,
+                            forms.head_keyword(tokens, form) == P::method
+                                ? is_schema_facade_method_properties
+                                : is_schema_function_properties,
                             is_schema_callable_declarations)};
     RETURN_IF_ERROR(fields);
 
@@ -408,21 +410,29 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
         ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(declaration));
     }
 
-    auto is_static_result{boolean_or(*fields, P::static_)};
-    RETURN_IF_ERROR(is_static_result);
-    auto const is_static{*is_static_result};
-    auto boolean_or_result{boolean_or(
-        *fields,
-        P::const_,
-        forms.head_keyword(tokens, form) == LanguageKeyword::view_function && !is_static)};
-    RETURN_IF_ERROR(boolean_or_result);
-    auto const is_const{*boolean_or_result};
-    if (forms.head_keyword(tokens, form) == LanguageKeyword::view_function && !is_static &&
-        !is_const) {
+    auto& records{declarations.functions};
+    auto const record_id{records.append()};
+    auto const head{forms.head_keyword(tokens, form)};
+    auto const method{head == P::method};
+    ASSIGN_OR_RETURN(records.name[record_id],
+                     method ? identifier(fields->positional(0), "facade method name")
+                            : symbol(fields->positional(0), "function name"));
+    ASSIGN_OR_RETURN(records.return_type[record_id], analyze_type_ref(fields->positional(1)));
+    records.parameters[record_id] = declarations.range(parameters);
+    ASSIGN_OR_RETURN(records.is_static[record_id], boolean_or(*fields, P::static_));
+    auto const read_only{head == P::view_function && !records.is_static[record_id]};
+    ASSIGN_OR_RETURN(records.is_const[record_id], boolean_or(*fields, P::const_, read_only));
+    ASSIGN_OR_RETURN(records.is_noexcept[record_id], boolean_or(*fields, P::noexcept_));
+    if (method) {
+        ASSIGN_OR_RETURN(records.target_name[record_id],
+                         optional_string(*fields, P::target_name, &SchemaAnalyzer::symbol));
+        records.access[record_id] = access;
+        return ok<Result>(record_id);
+    }
+    if (read_only && !records.is_const[record_id]) {
         return err<Result>(
             diagnostics.add<DiagnosticKind::mutable_view_function>(forms.token_span(tokens, form)));
     }
-
     auto body_lines_result{cpp_lines_or(*fields, P::body)};
     RETURN_IF_ERROR(body_lines_result);
     auto body_lines{std::move(*body_lines_result)};
@@ -436,11 +446,6 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
                 forms.token_span(tokens, form)));
     }
 
-    auto& records{declarations.functions};
-    auto const record_id{records.append()};
-    ASSIGN_OR_RETURN(records.name[record_id], symbol(fields->positional(0), "function name"));
-    ASSIGN_OR_RETURN(records.return_type[record_id], analyze_type_ref(fields->positional(1)));
-    records.parameters[record_id] = declarations.range(parameters);
     records.body_lines[record_id] = declarations.range(body_lines);
     if (fields->optional(P::append_columns)) {
         auto identifier_list_or_result{
@@ -456,9 +461,6 @@ auto SchemaAnalyzer::analyze_function(FormId const form, bool soa_owner)
     records.dependencies[record_id] = declarations.range(std::move(*identifier_list_or_result2));
     ASSIGN_OR_RETURN(records.trailing_return_type[record_id],
                      optional_type(*fields, P::trailing_return_type));
-    records.is_const[record_id] = is_const;
-    ASSIGN_OR_RETURN(records.is_noexcept[record_id], boolean_or(*fields, P::noexcept_));
-    records.is_static[record_id] = is_static;
     ASSIGN_OR_RETURN(records.is_inline[record_id], boolean_or(*fields, P::inline_));
     ASSIGN_OR_RETURN(records.definition_in_source[record_id],
                      boolean_or(*fields, P::definition_in_source));
@@ -858,37 +860,6 @@ auto SchemaAnalyzer::analyze_facade_access(Fields const& fields,
     return ok<Result>(fallback);
 }
 
-auto SchemaAnalyzer::analyze_facade_method(FormId const form,
-                                           std::optional<LanguageKeyword> const access)
-    -> ErrorOr<FacadeMethodId> {
-    using Result = ErrorOr<FacadeMethodId>;
-
-    auto method_result{read_fields(form,
-                                   LanguageKeyword::method,
-                                   2,
-                                   is_schema_facade_method_properties,
-                                   is_schema_callable_declarations)};
-    RETURN_IF_ERROR(method_result);
-    auto const method{std::move(*method_result)};
-
-    std::vector<ParameterId> parameters;
-    for (auto const parameter : method.declarations()) {
-        ASSIGN_OR_RETURN(parameters.emplace_back(), analyze_parameter(parameter));
-    }
-
-    auto& records{declarations.facade_methods};
-    auto const id{records.append()};
-    ASSIGN_OR_RETURN(records.name[id], identifier(method.positional(0), "facade method name"));
-    ASSIGN_OR_RETURN(records.return_type[id], analyze_type_ref(method.positional(1)));
-    records.parameters[id] = declarations.range(parameters);
-    ASSIGN_OR_RETURN(records.is_const[id], boolean_or(method, P::const_));
-    ASSIGN_OR_RETURN(records.is_noexcept[id], boolean_or(method, P::noexcept_));
-    ASSIGN_OR_RETURN(records.target_name[id],
-                     optional_string(method, P::target_name, &SchemaAnalyzer::symbol));
-    records.access[id] = access;
-    return ok<Result>(id);
-}
-
 auto SchemaAnalyzer::analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword> {
     using Result = ErrorOr<LanguageKeyword>;
 
@@ -912,11 +883,11 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
                             is_schema_facade_declarations)};
     RETURN_IF_ERROR(fields);
 
-    std::vector<FacadeMethodId> methods;
+    std::vector<FunctionSchemaId> methods;
     for (auto const declaration : fields->declarations()) {
         auto const head{forms.head_keyword(tokens, declaration)};
         if (head == LanguageKeyword::method) {
-            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_facade_method(declaration));
+            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(declaration));
             continue;
         }
 
@@ -927,7 +898,7 @@ auto SchemaAnalyzer::analyze_facade(FormId const form) -> ErrorOr<DeclarationHan
         auto const group{std::move(*group_result)};
 
         for (auto const method : group.declarations()) {
-            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_facade_method(method, access));
+            ASSIGN_OR_RETURN(methods.emplace_back(), analyze_function(method, false, access));
         }
     }
 

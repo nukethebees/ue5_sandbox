@@ -21,7 +21,7 @@ struct FacadeSchemas {
     Column<StringId> name;
     Column<TypeRefId> target_type;
     Column<StringId> target_member_name;
-    Column<SchemaRange<FacadeMethodId>> methods;
+    Column<SchemaRange<FunctionSchemaId>> methods;
     Column<SchemaRange<StringId>> validation_lines;
     Column<SchemaRange<StringId>> validation_dependencies;
     Column<StringId> export_specifier;

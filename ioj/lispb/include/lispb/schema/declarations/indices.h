@@ -7,7 +7,6 @@ namespace lispb {
 struct IntegerDomains;
 using IntegerDomainId = Index<IntegerDomains>;
 struct EnumeratorSchemas;
-struct FacadeMethodSchemas;
 struct FunctionSchemas;
 struct ModuleSettingsStore;
 struct PackedNamedCodeSchemas;
@@ -23,7 +22,6 @@ struct SoaMemberSchemas;
 struct TypeRefs;
 
 using EnumeratorId = Index<EnumeratorSchemas>;
-using FacadeMethodId = Index<FacadeMethodSchemas>;
 using FunctionSchemaId = Index<FunctionSchemas>;
 using ModuleSettingsId = Index<ModuleSettingsStore>;
 using PackedNamedCodeId = Index<PackedNamedCodeSchemas>;

@@ -19,7 +19,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
-#include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/parameter_schemas.h>
 #include <lispb/schema/declarations/type_registry.h>
@@ -40,7 +39,7 @@ class FacadeLowering : public CppIRBuilder {
         : CppIRBuilder{ir} {}
     auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission {
         auto const& facades{ctx.declarations.facades};
-        auto const& method_schemas{ctx.declarations.facade_methods};
+        auto const& method_schemas{ctx.declarations.functions};
         auto const& parameter_schemas{ctx.declarations.parameters};
         auto const& decls{ctx.declarations};
         auto const target_type{ctx.resolve(facades.target_type[facade])};
@@ -66,22 +65,12 @@ class FacadeLowering : public CppIRBuilder {
             .flags = flags};
         std::vector<FunctionId> methods;
         for (auto const method : decls.items(facades.methods[facade])) {
-            std::vector<FunctionParameterId> parameters;
             std::vector<Syntax> arguments;
             for (auto const parameter_id : decls.items(method_schemas.parameters[method])) {
                 auto type{ctx.resolve(parameter_schemas.type[parameter_id])};
                 auto const forwarding{type_spelling(type) == "auto&&"};
                 auto const is_pack{parameter_schemas.is_pack[parameter_id]};
-                if (is_pack) {
-                    type = decorate_type(type, "", "...");
-                }
                 auto const name{parameter_schemas.name[parameter_id]};
-                Syntax default_syntax{};
-                if (parameter_schemas.default_value[parameter_id]) {
-                    default_syntax = lower_initializer(
-                        ctx, *parameter_schemas.default_value[parameter_id], type);
-                }
-                parameters.push_back(parameter(type, name, default_syntax));
                 auto argument{named(name)};
                 if (forwarding) {
                     argument = template_call(type_reference(std_types().forward),
@@ -117,18 +106,8 @@ class FacadeLowering : public CppIRBuilder {
             } else {
                 body.add(return_stmt(call_expr, std::move(validation_dependencies)));
             }
-            FunctionDefinition const function{
-                .name = this->name(method_schemas.name[method]),
-                .return_type = return_type,
-                .parameters = std::move(parameters),
-                .implementation = {.kind = FunctionImplementationKind::body, .body = body.build()},
-                .exception_specification = {.kind =
-                                                method_schemas.is_noexcept[method]
-                                                    ? FunctionExceptionKind::noexcept_
-                                                    : FunctionExceptionKind::potentially_throwing},
-                .receiver = method_schemas.is_const[method] ? FunctionReceiver::const_
-                                                            : FunctionReceiver::unqualified,
-                .flags = flags};
+            auto function{lower_schema_function(ctx, method, body.build())};
+            function.flags = flags;
             methods.push_back(add_function(function));
         }
 

@@ -81,7 +81,9 @@ struct SchemaAnalyzer {
     auto analyze_initializer(Fields const& fields, LanguageKeyword context)
         -> ErrorOr<std::optional<SchemaInitializer>>;
     auto analyze_parameter(FormId form) -> ErrorOr<ParameterId>;
-    auto analyze_function(FormId form, bool soa_owner = false) -> ErrorOr<FunctionSchemaId>;
+    auto analyze_function(FormId form,
+                          bool soa_owner = false,
+                          std::optional<LanguageKeyword> access = {}) -> ErrorOr<FunctionSchemaId>;
     auto analyze_column(FormId form) -> ErrorOr<SoaMemberId>;
     auto analyze_soa(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_module_settings(Fields const& fields) -> ErrorOr<ModuleSettingsId>;
@@ -94,8 +96,6 @@ struct SchemaAnalyzer {
     auto analyze_facade_target_storage(FormId form) -> ErrorOr<bool>;
     auto analyze_facade_access(Fields const& fields, LanguageKeyword key, LanguageKeyword fallback)
         -> ErrorOr<LanguageKeyword>;
-    auto analyze_facade_method(FormId form, std::optional<LanguageKeyword> access = {})
-        -> ErrorOr<FacadeMethodId>;
     auto analyze_facade_friend_kind(Fields const& fields) -> ErrorOr<LanguageKeyword>;
     auto analyze_facade(FormId form) -> ErrorOr<DeclarationHandle>;
     auto analyze_control(FormId form) -> ErrorOr<SettingControlId>;

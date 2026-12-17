@@ -9,6 +9,8 @@ namespace lispb {
 auto FunctionSchemas::append() -> FunctionSchemaId {
     auto const index{static_cast<std::uint32_t>(name.size())};
     lispb::detail::append_defaults(name,
+                                   target_name,
+                                   access,
                                    return_type,
                                    parameters,
                                    body_lines,

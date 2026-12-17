@@ -19,7 +19,6 @@
 #include <lispb/schema/declarations/enumerator_schemas.h>
 #include <lispb/schema/declarations/external_scalar_id.h>
 #include <lispb/schema/declarations/external_scalar_kind.h>
-#include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -1058,9 +1057,9 @@ class TypeGraphBuilder {
                     };
                     add_reference(store_.facades.target_type[source]);
                     for (auto const method : store_.items(store_.facades.methods[source])) {
-                        add_reference(store_.facade_methods.return_type[method]);
+                        add_reference(store_.functions.return_type[method]);
                         for (auto const parameter :
-                             store_.items(store_.facade_methods.parameters[method])) {
+                             store_.items(store_.functions.parameters[method])) {
                             add_reference(store_.parameters.type[parameter]);
                         }
                     }

@@ -7,7 +7,6 @@
 #include <lispb/schema/declarations/enum_array_schemas.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/enumerator_schemas.h>
-#include <lispb/schema/declarations/facade_method_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
 #include <lispb/schema/declarations/function_schemas.h>
 #include <lispb/schema/declarations/indices.h>
@@ -84,7 +83,6 @@ class Declarations {
     EnumeratorSchemas enumerators;
     EnumSchemas enums;
     EnumArraySchemas enum_arrays;
-    FacadeMethodSchemas facade_methods;
     FacadeSchemas facades;
     FunctionSchemas functions;
     IntegerDomains integer_domains;
@@ -115,8 +113,6 @@ class Declarations {
             return declaration_handle_items_;
         } else if constexpr (std::same_as<Id, EnumeratorId>) {
             return enumerator_id_items_;
-        } else if constexpr (std::same_as<Id, FacadeMethodId>) {
-            return facade_method_id_items_;
         } else if constexpr (std::same_as<Id, FunctionSchemaId>) {
             return function_schema_id_items_;
         } else if constexpr (std::same_as<Id, lispb::LanguageKeyword>) {
@@ -152,7 +148,6 @@ class Declarations {
     std::vector<TypeRefId> type_ref_items_;
     std::vector<DeclarationHandle> declaration_handle_items_;
     std::vector<EnumeratorId> enumerator_id_items_;
-    std::vector<FacadeMethodId> facade_method_id_items_;
     std::vector<FunctionSchemaId> function_schema_id_items_;
     std::vector<lispb::LanguageKeyword> keyword_items_;
     std::vector<PackedNamedCodeId> packed_named_code_id_items_;

@@ -51,14 +51,15 @@ auto visit_type_references(Declarations const& store,
         }
         return {};
     };
-    auto functions = [&](auto const& columns, Category category, auto methods) -> DiagnosticId {
+    auto functions = [&](Category category, SchemaRange<FunctionSchemaId> methods) -> DiagnosticId {
+        auto const& columns{store.functions};
         using Result = DiagnosticId;
 
         std::uint32_t index{};
         for (auto const method : store.items(methods)) {
             auto location{role(category, columns.name[method], index++)};
             auto kind{Kind::ordinary};
-            if constexpr (requires { columns.body_lines; }) {
+            if (category != Category::method) {
                 kind = (columns.body_lines[method].empty() && !columns.append_columns[method]) ||
                                columns.definition_in_source[method]
                          ? Kind::function_declaration
@@ -76,7 +77,7 @@ auto visit_type_references(Declarations const& store,
                                               : kind};
                 RETURN_IF_ERROR(visit(location, store.parameters.type[parameter], parameter_kind));
             }
-            if constexpr (requires { columns.trailing_return_type; }) {
+            {
                 location.part = Part::trailing_return;
                 location.parameter = {};
                 RETURN_IF_ERROR(optional(location, columns.trailing_return_type[method], kind));
@@ -119,8 +120,7 @@ auto visit_type_references(Declarations const& store,
             RETURN_IF_ERROR(visit(
                 role(Category::target), store.facades.target_type[declaration], Kind::ordinary));
 
-            RETURN_IF_ERROR(functions(
-                store.facade_methods, Category::method, store.facades.methods[declaration]));
+            RETURN_IF_ERROR(functions(Category::method, store.facades.methods[declaration]));
 
             break;
         case LanguageKeyword::integer_scalar:
@@ -132,27 +132,23 @@ auto visit_type_references(Declarations const& store,
             RETURN_IF_ERROR(children(
                 store.child_occurrences, store.records.members[declaration], Category::member));
 
-            RETURN_IF_ERROR(functions(
-                store.functions, Category::function, store.records.functions[declaration]));
+            RETURN_IF_ERROR(functions(Category::function, store.records.functions[declaration]));
 
             break;
         case LanguageKeyword::table:
             RETURN_IF_ERROR(
                 children(store.soa_members, store.soas.members[declaration], Category::member));
 
-            RETURN_IF_ERROR(
-                functions(store.functions, Category::function, store.soas.functions[declaration]));
+            RETURN_IF_ERROR(functions(Category::function, store.soas.functions[declaration]));
 
             RETURN_IF_ERROR(
                 optional(role(Category::equivalent_type), store.soas.equivalent_type[declaration]));
 
-            RETURN_IF_ERROR(functions(store.functions,
-                                      Category::const_view_function,
+            RETURN_IF_ERROR(functions(Category::const_view_function,
                                       store.soas.const_view_functions[declaration]));
 
-            RETURN_IF_ERROR(functions(store.functions,
-                                      Category::view_function,
-                                      store.soas.mutable_view_functions[declaration]));
+            RETURN_IF_ERROR(
+                functions(Category::view_function, store.soas.mutable_view_functions[declaration]));
 
             break;
         case LanguageKeyword::tagged_union: {
