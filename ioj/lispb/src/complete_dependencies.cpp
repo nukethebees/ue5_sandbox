@@ -1,5 +1,6 @@
 #include <lispb/complete_dependencies.h>
 
+#include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/type_reference_kind.h>
 #include <lispb/schema/record_types.h>
 #include <lispb/schema/soa_columns.h>
@@ -13,7 +14,6 @@
 #include <cstddef>
 #include <ranges>
 #include <span>
-#include <stdexcept>
 #include <string>
 
 namespace lispb::detail {
@@ -113,34 +113,42 @@ auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependenci
     return result;
 }
 
-void validate_complete_definition_cycles(schema::TypeGraph const& graph,
-                                         CompleteDependencies const& dependencies) {
+auto validate_complete_definition_cycles(Diagnostics& diagnostics,
+                                         schema::TypeGraph const& graph,
+                                         CompleteDependencies const& dependencies) -> DiagnosticId {
     std::vector<bool> visited(graph.types().size());
     std::vector<schema::TypeId> active;
-    auto visit = [&](auto&& self, schema::TypeId type) -> void {
+    auto visit = [&](auto&& self, schema::TypeId type) -> DiagnosticId {
         if (visited[type.value]) {
-            return;
+            return {};
         }
         if (auto const cycle{std::ranges::find(active, type)}; cycle != active.end()) {
-            std::string message{"C++ complete-definition dependency cycle: "};
+            std::string message{};
             for (auto entry{cycle}; entry != active.end(); ++entry) {
                 message += graph.strings().view(graph.cpp_spelling(*entry));
                 message += " -> ";
             }
             message += graph.strings().view(graph.cpp_spelling(type));
-            throw std::invalid_argument{message};
+            return diagnostics.add<DiagnosticKind::cpp_complete_definition_dependency_cycle>(
+                {}, message);
         }
         active.push_back(type);
         for (auto const dependency : dependencies.of(type)) {
-            self(self, dependency);
+            if (auto error{self(self, dependency)}; error.value) {
+                return error;
+            }
         }
         active.pop_back();
         visited[type.value] = true;
+        return {};
     };
     auto const count{static_cast<std::uint32_t>(graph.types().size())};
     for (std::uint32_t index{}; index < count; ++index) {
-        visit(visit, schema::TypeId{index});
+        if (auto error{visit(visit, schema::TypeId{index})}; error.value) {
+            return error;
+        }
     }
+    return {};
 }
 
 }

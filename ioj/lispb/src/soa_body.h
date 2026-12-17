@@ -1,9 +1,10 @@
 #pragma once
 
+#include <lispb/diagnostics.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <format>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,17 +20,18 @@ class TypeGraph;
 namespace lispb::cpp::detail {
 
 template <typename Visit>
-void scan_soa_columns(std::string_view const body,
+auto scan_soa_columns(Diagnostics& diagnostics,
+                      std::string_view const body,
                       std::string_view const schema_name,
-                      Visit&& visit) {
+                      Visit&& visit) -> DiagnosticId {
     constexpr std::string_view marker{"$column("};
     std::size_t begin{};
     std::vector<std::string> path;
     while ((begin = body.find(marker, begin)) != std::string::npos) {
         auto const end{body.find(')', begin + marker.size())};
         if (end == std::string::npos) {
-            throw std::invalid_argument{
-                std::format("Unterminated $column reference in SOA '{}'", schema_name)};
+            return diagnostics.add<DiagnosticKind::unterminated_column_reference_in_soa>(
+                {}, schema_name);
         }
         path.clear();
         auto part{begin + marker.size()};
@@ -40,20 +42,24 @@ void scan_soa_columns(std::string_view const body,
                 name.find_first_not_of(
                     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789") !=
                     std::string::npos) {
-                throw std::invalid_argument{
-                    std::format("Invalid $column path in SOA '{}'", schema_name)};
+                return diagnostics.add<DiagnosticKind::invalid_column_path_in_soa>({}, schema_name);
             }
             path.emplace_back(name);
             part = separator + 1;
         }
-        visit(begin, end + 1, path);
+        if (auto error{visit(begin, end + 1, path)}; error.value) {
+            return error;
+        }
+
         begin = end + 1;
     }
+    return {};
 }
 
-void validate_soa_body_columns(schema::TypeGraph const& graph,
+auto validate_soa_body_columns(Diagnostics& diagnostics,
+                               schema::TypeGraph const& graph,
                                ModuleHandle module,
                                DeclarationHandle schema,
-                               std::string_view body);
+                               std::string_view body) -> DiagnosticId;
 
 }

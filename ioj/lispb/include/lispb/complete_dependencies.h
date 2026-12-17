@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/schema/indices.h>
 
 #include <cstdint>
@@ -21,7 +22,8 @@ struct CompleteDependencies {
 
 auto is_record_signature(schema::TypeUseId use, schema::TypeGraph const& graph) -> bool;
 auto complete_dependencies(schema::TypeGraph const& graph) -> CompleteDependencies;
-void validate_complete_definition_cycles(schema::TypeGraph const& graph,
-                                         CompleteDependencies const& dependencies);
+auto validate_complete_definition_cycles(Diagnostics& diagnostics,
+                                         schema::TypeGraph const& graph,
+                                         CompleteDependencies const& dependencies) -> DiagnosticId;
 
 }

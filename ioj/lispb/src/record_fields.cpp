@@ -1,5 +1,8 @@
 #include <lispb/schema/record_fields.h>
 
+#include <ioj/expected.h>
+
+#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -10,13 +13,16 @@
 
 #include <algorithm>
 #include <format>
-#include <stdexcept>
+#include <utility>
 
 namespace lispb::schema {
 
-auto record_fields(TypeGraph const& graph,
+auto record_fields(Diagnostics& diagnostics,
+                   TypeGraph const& graph,
                    lispb::ModuleHandle module,
-                   lispb::DeclarationHandle record) -> std::vector<RecordFieldPath> {
+                   lispb::DeclarationHandle record) -> ErrorOr<std::vector<RecordFieldPath>> {
+    using Result = ErrorOr<std::vector<RecordFieldPath>>;
+
     auto const& store{graph.declarations()};
     auto const& children{store.child_occurrences};
     auto const& records{store.records};
@@ -42,11 +48,11 @@ auto record_fields(TypeGraph const& graph,
             !occurrences.contains_value(occurrence) ||
             occurrences.physical_flags[occurrence].cv_qualified() || !nested.value ||
             nested.kind() != lispb::LanguageKeyword::record || !records.packed[nested]) {
-            throw std::invalid_argument{
-                std::format("Record '{}' field '{}': inline-members requires a single packed "
-                            "record value inside a native record",
-                            record_name,
-                            graph.strings().view(children.name[member]))};
+            return ioj::err<Result>(
+                diagnostics
+                    .add<DiagnosticKind::
+                             record_field_inline_members_requires_a_single_packed_record_value>(
+                        {}, record_name, graph.strings().view(children.name[member])));
         }
 
         auto const nested_module{graph.module(type)};
@@ -56,10 +62,10 @@ auto record_fields(TypeGraph const& graph,
     }
     std::ranges::sort(names);
     if (auto const duplicate{std::ranges::adjacent_find(names)}; duplicate != names.end()) {
-        throw std::invalid_argument{std::format(
-            "Record '{}' has ambiguous field '{}'", record_name, graph.strings().view(*duplicate))};
+        return ioj::err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
+            {}, record_name, graph.strings().view(*duplicate)));
     }
-    return result;
+    return ioj::ok<Result>(std::move(result));
 }
 
 auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) -> std::string {
@@ -68,14 +74,21 @@ auto scheme_field_name(TypeGraph const& graph, lispb::ChildOccurrenceId member) 
     return name;
 }
 
-auto resolve_record_arguments(TypeGraph const& graph,
+auto resolve_record_arguments(Diagnostics& diagnostics,
+                              TypeGraph const& graph,
                               TypeRegistry const& types,
                               ModuleHandle module,
-                              DeclarationHandle record) -> std::vector<RecordArgument> {
+                              DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>> {
+    using Result = ErrorOr<std::vector<RecordArgument>>;
+
     auto const& store{graph.declarations()};
     auto const& records{store.records};
     auto const& members{store.child_occurrences};
-    auto const fields{record_fields(graph, module, record)};
+    auto fields_result{record_fields(diagnostics, graph, module, record)};
+    if (!fields_result) {
+        return ioj::err<Result>(fields_result.error());
+    }
+    auto const fields{(*std::move(fields_result))};
     auto const& policy{records.constructor[record]};
     auto const positional{records.s7_projection[record]->positional != 0};
     auto const arguments{store.items(policy.arguments)};
@@ -84,10 +97,12 @@ auto resolve_record_arguments(TypeGraph const& graph,
         auto const found{std::ranges::find(
             fields, argument, [&](auto path) { return members.name[path.member]; })};
         if (found == fields.end() || members.s7[found->member].flags.exclude()) {
-            throw std::invalid_argument{std::format("Record '{}' has {} constructor argument '{}'",
-                                                    name,
-                                                    found == fields.end() ? "unknown" : "excluded",
-                                                    graph.strings().view(argument))};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
+                    {},
+                    name,
+                    found == fields.end() ? "unknown" : "excluded",
+                    graph.strings().view(argument)));
         }
     }
 
@@ -116,11 +131,12 @@ auto resolve_record_arguments(TypeGraph const& graph,
             }
             if (value.kind == InitializerKind::type_default ||
                 value.kind == InitializerKind::absent) {
-                throw std::invalid_argument{
-                    std::format("Record '{}' field '{}' has no registered S7 default for '{}'",
-                                name,
-                                graph.strings().view(field),
-                                graph.strings().view(store.type_refs.name[reference]))};
+                return ioj::err<Result>(
+                    diagnostics.add<DiagnosticKind::record_field_has_no_registered_s7_default_for>(
+                        {},
+                        name,
+                        graph.strings().view(field),
+                        graph.strings().view(store.type_refs.name[reference])));
             }
         }
 
@@ -129,26 +145,34 @@ auto resolve_record_arguments(TypeGraph const& graph,
                                 : policy.mode == ConstructorMode::all ||
                                       std::ranges::contains(arguments, field)};
         if (!required && positional) {
-            throw std::invalid_argument{
-                std::format("Record '{}' positional constructor must require every field", name)};
+            return ioj::err<Result>(
+                diagnostics
+                    .add<DiagnosticKind::record_positional_constructor_must_require_every_field>(
+                        {}, name));
         }
         if (!required && value.kind == InitializerKind::absent) {
-            throw std::invalid_argument{
-                std::format("Record '{}' optional field '{}' has no default",
-                            name,
-                            graph.strings().view(field))};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::record_optional_field_has_no_default>(
+                    {}, name, graph.strings().view(field)));
         }
         result.push_back({path, value, required ? ArgumentKind::required : ArgumentKind::optional});
     }
-    return result;
+    return ioj::ok<Result>(std::move(result));
 }
 
-auto record_group_fields(TypeGraph const& graph,
+auto record_group_fields(Diagnostics& diagnostics,
+                         TypeGraph const& graph,
                          lispb::ModuleHandle module,
                          lispb::DeclarationHandle record,
-                         lispb::RecordGroup const& group) -> std::vector<RecordFieldPath> {
+                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<RecordFieldPath>> {
+    using Result = ErrorOr<std::vector<RecordFieldPath>>;
+
     auto const& store{graph.declarations()};
-    auto const fields{record_fields(graph, module, record)};
+    auto fields_result{record_fields(diagnostics, graph, module, record)};
+    if (!fields_result) {
+        return ioj::err<Result>(fields_result.error());
+    }
+    auto const fields{(*std::move(fields_result))};
     auto const group_name{graph.strings().view(group.name)};
     std::vector<RecordFieldPath> result;
     for (auto const name : store.items(group.members)) {
@@ -156,17 +180,17 @@ auto record_group_fields(TypeGraph const& graph,
             return store.child_occurrences.name[path.member];
         })};
         if (found == fields.end()) {
-            throw std::invalid_argument{std::format("Record group '{}' names unknown field '{}'",
-                                                    group_name,
-                                                    graph.strings().view(name))};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
+                    {}, group_name, graph.strings().view(name)));
         }
         if (std::ranges::contains(result, found->member, &RecordFieldPath::member)) {
-            throw std::invalid_argument{std::format(
-                "Record group '{}' repeats field '{}'", group_name, graph.strings().view(name))};
+            return ioj::err<Result>(diagnostics.add<DiagnosticKind::record_group_repeats_field>(
+                {}, group_name, graph.strings().view(name)));
         }
         result.push_back(*found);
     }
-    return result;
+    return ioj::ok<Result>(std::move(result));
 }
 
 }

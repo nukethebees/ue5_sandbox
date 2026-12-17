@@ -1,6 +1,9 @@
 #include <lispb/schema/declarations/type_registry.h>
 
+#include <ioj/expected.h>
+
 #include <lispb/cpp/cpp_types.h>
+#include <lispb/diagnostics.h>
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/external_scalar_kind.h>
 #include <lispb/strings.h>
@@ -8,7 +11,6 @@
 #include <algorithm>
 #include <cassert>
 #include <format>
-#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -59,8 +61,12 @@ void TypeRegistry::clear() {
     entries.clear();
 }
 
-auto external_scalar_schema(TypeRegistry const& types, std::string_view const spelling)
-    -> std::optional<ExternalScalarId> {
+auto external_scalar_schema(Diagnostics& diagnostics,
+                            TypeRegistry const& types,
+                            std::string_view const spelling)
+    -> ErrorOr<std::optional<ExternalScalarId>> {
+    using Result = ErrorOr<std::optional<ExternalScalarId>>;
+
     auto const normalized{native_spelling(std::string{spelling})};
     std::optional<ExternalScalarId> result;
     for (auto const& [name, registered] : types.entries) {
@@ -71,12 +77,13 @@ auto external_scalar_schema(TypeRegistry const& types, std::string_view const sp
             continue;
         }
         if (result && *result != types.registered.semantics[row]) {
-            throw std::invalid_argument{
-                std::format("Conflicting scalar descriptions for C++ type '{}'", spelling)};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::conflicting_scalar_descriptions_for_cpp_type>(
+                    {}, spelling));
         }
         result = types.registered.semantics[row];
     }
-    return result;
+    return ioj::ok<Result>(result);
 }
 
 } // namespace lispb

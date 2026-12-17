@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
 #include <lispb/schema/indices.h>
 
@@ -60,7 +61,8 @@ struct BitLayout {
 #pragma clang diagnostic pop
 #endif
 
-auto resolve_bit_layouts(TypeGraph const& graph) -> std::vector<BitLayout>;
+auto resolve_bit_layouts(Diagnostics& diagnostics, TypeGraph const& graph)
+    -> ErrorOr<std::vector<BitLayout>>;
 auto is_packed_projection(TypeGraph const& graph, TypeId type) -> bool;
 auto is_tagged_payload_boundary(TypeGraph const& graph,
                                 TypeId root,

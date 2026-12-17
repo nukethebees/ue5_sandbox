@@ -1,7 +1,10 @@
 #include <lispb/schema.h>
 
+#include <ioj/expected.h>
+
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/indices.h>
@@ -15,15 +18,17 @@
 #include <algorithm>
 #include <cassert>
 #include <format>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 
 namespace lispb {
 
-auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
-    -> ResolvedCppTypeUse {
+auto resolve_type_use(Diagnostics& diagnostics,
+                      TypeRefId const reference_id,
+                      TypeRegistry const& types) -> ErrorOr<ResolvedCppTypeUse> {
+    using Result = ErrorOr<ResolvedCppTypeUse>;
+
     auto const& references{types.declarations.type_refs};
     auto const reference{references.index(reference_id)};
     auto& cpp_types{types.cpp_types};
@@ -32,7 +37,8 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
     if (auto const* logical{references.logical(reference_id)}) {
         auto const found{types.find(logical->spelling)};
         if (!found.has_value()) {
-            throw std::invalid_argument{std::format("Unknown C++ type reference: {}", name)};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::unknown_cpp_type_reference>({}, name));
         }
         result = types.registered.cpp_type[types.registered.index(*found)];
     } else {
@@ -68,11 +74,18 @@ auto resolve_type_use(TypeRefId const reference_id, TypeRegistry const& types)
                                            cpp_types.strings().view(physical.object_spelling) ==
                                                cpp_types.strings().view(base.object_spelling) &&
                                            base.form == PhysicalTypeForm::value);
-    return {.cpp_type = result, .physical = physical};
+    return ioj::ok<Result>(ResolvedCppTypeUse{.cpp_type = result, .physical = physical});
 }
 
-auto resolve_type(TypeRefId const reference, TypeRegistry const& types) -> cpp::CppTypeId {
-    return resolve_type_use(reference, types).cpp_type;
+auto resolve_type(Diagnostics& diagnostics, TypeRefId const reference, TypeRegistry const& types)
+    -> ErrorOr<cpp::CppTypeId> {
+    using Result = ErrorOr<cpp::CppTypeId>;
+
+    auto resolve_type_use_result{resolve_type_use(diagnostics, reference, types)};
+    if (!resolve_type_use_result) {
+        return ioj::err<Result>(resolve_type_use_result.error());
+    }
+    return ioj::ok<Result>((*resolve_type_use_result).cpp_type);
 }
 
 auto native_spelling(std::string const& spelling) -> std::string {

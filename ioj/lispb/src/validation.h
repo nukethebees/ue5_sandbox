@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/schema.h>
 #include <lispb/schema/declarations/manifest.h>
 
@@ -10,7 +11,11 @@ class TypeGraph;
 namespace lispb::detail {
 
 // Validate authored and registered domains before constructing semantic integer definitions.
-void validate_integer_domains(Manifest const& manifest, lispb::schema::TypeGraph const& graph);
-void validate_manifest(Manifest const& manifest, lispb::schema::TypeGraph const& graph);
+auto validate_integer_domains(Diagnostics& diagnostics,
+                              Manifest const& manifest,
+                              lispb::schema::TypeGraph const& graph) -> DiagnosticId;
+auto validate_manifest(Diagnostics& diagnostics,
+                       Manifest const& manifest,
+                       lispb::schema::TypeGraph const& graph) -> DiagnosticId;
 
 } // namespace lispb::cpp::detail

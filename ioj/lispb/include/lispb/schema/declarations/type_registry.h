@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/registered_types.h>
 
@@ -38,7 +39,8 @@ struct TypeRegistry {
     std::vector<TypeBinding> entries;
 };
 
-auto external_scalar_schema(TypeRegistry const& types, std::string_view spelling)
-    -> std::optional<ExternalScalarId>;
+auto external_scalar_schema(Diagnostics& diagnostics,
+                            TypeRegistry const& types,
+                            std::string_view spelling) -> ErrorOr<std::optional<ExternalScalarId>>;
 
 }

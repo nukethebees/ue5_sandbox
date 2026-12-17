@@ -98,14 +98,13 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
     signedness.push_back(store.enums.signedness[source]);
     minimum_required_bits.emplace_back();
     count_value.push_back({});
-    std::string error;
+
     std::optional<SignedMagnitude> previous;
     bool has_prior_value{};
     bool all_codes_known{true};
     std::vector<SignedMagnitude> distinct_codes;
     distinct_codes.reserve(values(id).size());
     auto const& enumerators{store.enumerators};
-    auto const& strings{store.strings()};
 
     for (auto const value : values(id)) {
         auto const value_row{enumerators.index(value)};
@@ -116,10 +115,8 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
             code = SignedMagnitude{};
         } else if (previous) {
             code = next_enum_code(*previous);
-            if (!code && error.empty()) {
-                error = std::format("Implicit value for enumerator '{}' overflows the supported "
-                                    "64-bit analysis range.",
-                                    strings.view(enumerators.name[value]));
+            if (!code) {
+                overflowing_enumerators.try_emplace(id, enumerators.name[value]);
             }
         }
         has_prior_value = true;
@@ -154,20 +151,10 @@ auto EnumDomains::append(lispb::DeclarationHandle const declaration) -> EnumDoma
                 minimum_value[row]->negative ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
         }
         auto const is_signed{signedness[row] == EnumSignedness::signed_};
-        if (!is_signed && minimum_value[row]->negative) {
-            error = std::format("Explicitly unsigned enum domain contains negative value {}.",
-                                lispb::to_string(*minimum_value[row]));
-        } else {
+        if (is_signed || !minimum_value[row]->negative) {
             minimum_required_bits[row] = lispb::minimum_packed_integer_bits(
                 *minimum_value[row], *maximum_value[row], is_signed);
-            if (!minimum_required_bits[row]) {
-                error = "Enum value domain does not fit its signedness within the supported 64-bit "
-                        "analysis range.";
-            }
         }
-    }
-    if (!error.empty()) {
-        errors.emplace(id, std::move(error));
     }
     return id;
 }

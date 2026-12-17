@@ -2,6 +2,7 @@
 
 #include <lispb/complete_dependencies.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
@@ -71,8 +72,9 @@ class TypeGraph {
     }
     auto find_declared(lispb::ModuleHandle module, StringId name) const -> std::optional<TypeId>;
     auto find_registered(StringId name) const -> std::optional<TypeId>;
-    auto find_reference(lispb::TypeRefId reference, lispb::ModuleHandle module) const
-        -> std::optional<TypeId>;
+    auto find_reference(Diagnostics& diagnostics,
+                        lispb::TypeRefId reference,
+                        lispb::ModuleHandle module) const -> ErrorOr<std::optional<TypeId>>;
     // Every authored occurrence is bound before semantic definitions and lowering.
     auto resolved(lispb::ModuleHandle module, lispb::TypeRefId reference) const
         -> ResolvedOccurrenceId;
@@ -141,7 +143,8 @@ class TypeGraph {
 #pragma clang diagnostic pop
 #endif
 
-auto resolve_type_graph(lispb::Manifest const& manifest) -> TypeGraph;
+auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifest)
+    -> ErrorOr<TypeGraph>;
 auto forward_declaration_kind(TypeId node, TypeGraph const& graph)
     -> std::optional<lispb::LanguageKeyword>;
 auto uses_forward_declaration(ResolvedOccurrenceId reference,

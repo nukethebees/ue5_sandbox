@@ -3,6 +3,7 @@
 #include <ioj/min_max.h>
 
 #include <lispb/indexed_column.h>
+#include <lispb/indices.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/schema_range.h>
@@ -15,7 +16,6 @@
 #include <map>
 #include <optional>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace lispb {
@@ -37,7 +37,7 @@ struct EnumDomains {
     // range.
     auto contiguous_value_range(EnumDomainId id) const -> std::optional<ioj::MinMax<std::uint64_t>>;
 
-    std::map<EnumDomainId, std::string> errors;
+    std::map<EnumDomainId, StringId> overflowing_enumerators;
     IndexedColumn<std::uint64_t, OneBasedIndex<EnumDomainId>> distinct_code_count;
     IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> minimum_value;
     IndexedColumn<std::optional<SignedMagnitude>, OneBasedIndex<EnumDomainId>> maximum_value;
