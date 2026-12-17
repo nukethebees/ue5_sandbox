@@ -164,7 +164,7 @@ class BitLayoutResolver {
                                     .add<DiagnosticKind::
                                              tagged_union_payload_has_no_fixed_width_encoding>(
                                         {},
-                                        strings.view(children_.name[child]),
+                                        diagnostics.strings().view(children_.name[child]),
                                         diagnostics.strings().view(graph_.name(type))));
                         }
 
