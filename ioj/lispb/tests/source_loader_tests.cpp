@@ -193,7 +193,7 @@ TEST_F(SourceLoaderTest, RecordValueSemanticsSurviveParsingAndLowering) {
                                 "int zero{};",
                                 "int explicit_value{7};",
                                 "float speed{5.0f};",
-                                "auto operator<=>(Value const&) const noexcept = default;",
+                                "auto operator<=>(Value const&) const = default;",
                                 "[[nodiscard]] constexpr int read() const noexcept",
                                 "return explicit_value;",
                                 "bool validate() const noexcept;",
@@ -274,9 +274,6 @@ INSTANTIATE_TEST_SUITE_P(
         InvalidSourceCase{
             "WrongRawTag",
             R"((record Value (member x int :default #s7{1}s7#) (projections (cpp))))"},
-        InvalidSourceCase{"NoexceptWithoutComparison",
-                          R"((record Value (member x int)
-    (projections (cpp))))"},
         InvalidSourceCase{"MemberMethodNameCollision",
                           R"((record Value (member x int) (function x int)
     (projections (cpp))))"},

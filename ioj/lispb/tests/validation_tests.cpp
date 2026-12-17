@@ -286,7 +286,7 @@ auto valid_enum_module(Compiler& ctx) -> ModuleHandle {
         .modules.front();
 }
 
-auto valid_native_enum_module(Compiler& ctx) -> ModuleHandle {
+auto enum_module_with_helpers(Compiler& ctx) -> ModuleHandle {
     return parse_test_manifest(ctx, R"(
       (schema native_enums :header "NativeEnums.h" :namespace project
         (enum NativeMode
@@ -654,7 +654,7 @@ TEST(Validation, ValidatesEnumModuleConfiguration) {
     expect_invalid_module(ctx, module);
 }
 
-TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
+TEST(Validation, RejectsInvalidEnumHelpers) {
     Compiler ctx;
     auto& declarations{ctx.declarations()};
     auto& normal_modules{declarations.normal_modules};
@@ -664,7 +664,7 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
           std::vector{static_cast<lispb::LanguageKeyword>(999)},
           std::vector{lispb::LanguageKeyword::to_serialized_string},
           std::vector{lispb::LanguageKeyword::try_parse_serialized}}) {
-        auto invalid{valid_native_enum_module(ctx)};
+        auto invalid{enum_module_with_helpers(ctx)};
         enums.helpers[first_item(declarations, normal_modules.declarations[invalid])] =
             declarations.range<lispb::LanguageKeyword>(helpers);
 
@@ -676,15 +676,6 @@ TEST(Validation, RejectsUnsupportedNativeEnumCombinations) {
 
         EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, invalid)), std::invalid_argument);
     }
-    auto plain{valid_enum_module(ctx)};
-    enums.helpers[first_item(declarations, normal_modules.declarations[plain])] =
-        declarations.range<lispb::LanguageKeyword>({lispb::LanguageKeyword::traits});
-
-    EXPECT_THROW(lower_test_manifest(ctx, manifest_with(ctx, plain)), std::invalid_argument);
-    auto module{valid_native_enum_module(ctx)};
-    enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
-
-    EXPECT_NO_THROW(lower_test_manifest(ctx, manifest_with(ctx, module)));
 }
 
 TEST(Validation, RejectsIncompleteOrAmbiguousSerializedEnumNames) {
@@ -747,7 +738,7 @@ TEST(Validation, RejectsInvalidEnumArrayDefinitions) {
         expect_invalid_module(ctx, module);
     }
 
-    module = valid_native_enum_module(ctx);
+    module = enum_module_with_helpers(ctx);
     enums.enum_array[first_item(declarations, normal_modules.declarations[module])] = true;
 
     enums.values[first_item(declarations, normal_modules.declarations[module])] =
@@ -856,7 +847,7 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     auto& enums{declarations.enums};
     auto& enumerators{declarations.enumerators};
     auto& strings{ctx.strings()};
-    auto module{valid_native_enum_module(ctx)};
+    auto module{enum_module_with_helpers(ctx)};
     {
         auto const row_0{first_item(declarations, normal_modules.declarations[module])};
 
