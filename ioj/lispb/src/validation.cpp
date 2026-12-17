@@ -652,11 +652,7 @@ class Validator {
                                                                                         context);
             }
             auto const number{values.integers[initializer.index]};
-            auto width_result{integer.width(diagnostics)};
-            if (!width_result) {
-                return width_result.error();
-            }
-            auto const bits{static_cast<std::uint32_t>(bit_count((*width_result)))};
+            auto const bits{static_cast<std::uint32_t>(bit_count(integer.width()))};
             auto const fits{integer.is_signed() ? packed_integer_fits_signed(number, bits)
                                                 : packed_integer_fits_unsigned(number, bits)};
             if (!fits) {

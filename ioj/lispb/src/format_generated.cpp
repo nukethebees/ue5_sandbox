@@ -58,7 +58,6 @@ class FormatTemporary {
                     {}, candidate.string(), ec.message());
             }
         } while (true);
-        return {};
     }
     ~FormatTemporary() {
         if (directory_.empty()) {
