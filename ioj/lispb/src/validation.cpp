@@ -668,7 +668,7 @@ class Validator {
             }
 
             ASSIGN_OR_RETURN(resolved.fields,
-                             record_group_fields(diagnostics_, graph_, fields, group));
+                             record_group_fields(diagnostics_, declarations_, fields, group));
         }
 
         return {};
@@ -845,8 +845,8 @@ class Validator {
                     }
 
                     auto& body{output.bodies[schema][function]};
-                    RETURN_IF_ERROR(
-                        resolve_soa_body(diagnostics_, graph_, schema, function, ctx, body));
+                    RETURN_IF_ERROR(resolve_soa_body(
+                        diagnostics_, declarations_, graph_, schema, function, ctx, body));
                     RETURN_IF_ERROR(
                         require_identifier(text(functions.name[function]),
                                            std::format("SOA '{}' function name", schema_name)));
@@ -1279,7 +1279,7 @@ class Validator {
             }
         }
 
-        return cpp::project_packed(diagnostics_, graph_, output);
+        return cpp::project_packed(diagnostics_, declarations_, graph_, output);
     }
 
   private:

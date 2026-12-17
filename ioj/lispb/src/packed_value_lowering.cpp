@@ -180,7 +180,7 @@ class PackedEmitter : public CppIRBuilder {
     auto scalar_owner() const -> bool { return !composite(type_.kind()); }
 
     auto value_type(LoweringContext& ctx, TypeId type, std::uint32_t bits) -> CppTypeId {
-        auto const& graph{ctx.semantic};
+        auto const& declarations{ctx.declarations};
         auto const kind{type.kind()};
         if (composite(kind) && ctx.output.packed.contains(type)) {
             return named_type(ctx.text(ctx.output.spelling(type)), NameOrigin::global);
@@ -196,22 +196,22 @@ class PackedEmitter : public CppIRBuilder {
             return std_types().bool_;
         }
 
-        if (auto const domain{integer_domain(graph, type)}) {
+        if (auto const domain{integer_domain(declarations, type)}) {
             auto const spelling{ctx.text(ctx.output.spelling(type))};
             if (ctx.output.mapped(type)) {
                 return named_type(spelling, NameOrigin::global);
             }
 
-            return std_types().integer(
-                bits, graph_.declarations().integer_domains.signedness[*domain] != 0);
+            return std_types().integer(bits, declarations.integer_domains.signedness[*domain] != 0);
         }
 
         return std_types().integer(bits);
     }
 
     auto is_signed(TypeId logical, CppTypeId decoded) -> bool {
-        if (auto const domain{integer_domain(graph_, logical)}) {
-            return graph_.declarations().integer_domains.signedness[*domain] != 0;
+        auto const& declarations{context_.declarations};
+        if (auto const domain{integer_domain(declarations, logical)}) {
+            return declarations.integer_domains.signedness[*domain] != 0;
         }
 
         return std_types().is_signed_integer(decoded);
@@ -397,9 +397,10 @@ class PackedEmitter : public CppIRBuilder {
         std::optional<PackedIntegerValue> minimum;
         std::optional<PackedIntegerValue> maximum;
 
-        if (auto const domain{integer_domain(graph_, logical)}) {
-            minimum = graph_.declarations().integer_domains.minimum_value[*domain];
-            maximum = graph_.declarations().integer_domains.maximum_value[*domain];
+        auto const& declarations{context_.declarations};
+        if (auto const domain{integer_domain(declarations, logical)}) {
+            minimum = declarations.integer_domains.minimum_value[*domain];
+            maximum = declarations.integer_domains.maximum_value[*domain];
         } else if (logical.kind() == LanguageKeyword::enum_) {
             if (!context_.output.spelling(logical).value) {
                 auto const domain{graph_.enum_domains().find(logical.declaration())};
@@ -558,16 +559,17 @@ class PackedEmitter : public CppIRBuilder {
         };
 
         auto const layout{prefix.empty() ? "value_layout" : prefix + "_layout"};
-        if (auto const domain{integer_domain(graph_, scalar)}) {
-            auto const& scalars{graph_.declarations().integer_domains};
+        auto const& declarations{context_.declarations};
+        if (auto const domain{integer_domain(declarations, scalar)}) {
+            auto const& scalars{declarations.integer_domains};
             auto const signedness{scalars.signedness[*domain] != 0};
             auto const [representable_minimum,
                         representable_maximum]{integer_range(bits, signedness)};
             auto const minimum{range_bound(layout, "min")};
             auto const maximum{range_bound(layout, "max")};
 
-            auto const& codes{context_.declarations.packed_named_codes};
-            auto const named_codes{context_.declarations.items(scalars.named_codes[*domain])};
+            auto const& codes{declarations.packed_named_codes};
+            auto const named_codes{declarations.items(scalars.named_codes[*domain])};
 
             if (scalars.covers_encoding[*domain]) {
                 return {};
@@ -618,7 +620,6 @@ class PackedEmitter : public CppIRBuilder {
                     return all(checks);
                 }
 
-                auto const& declarations{context_.declarations};
                 auto const enumerators{declarations.items(declarations.enums.values[enumeration])};
                 auto const count_value{domains.count_value[domain]};
                 std::vector<Predicate> checks;
@@ -650,8 +651,9 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto domain_implies_width(TypeId logical, std::uint32_t bits) const -> bool {
-        if (auto const domain{integer_domain(graph_, logical)}) {
-            auto const& scalars{graph_.declarations().integer_domains};
+        auto const& declarations{context_.declarations};
+        if (auto const domain{integer_domain(declarations, logical)}) {
+            auto const& scalars{declarations.integer_domains};
             auto const signedness{scalars.signedness[*domain] != 0};
             auto const [minimum, maximum]{integer_range(bits, signedness)};
             // The stored-domain predicate omits representable endpoints.
@@ -752,22 +754,23 @@ class PackedEmitter : public CppIRBuilder {
             return {};
         }
 
-        return graph_.declarations().records.invalid_value[record_id.declaration()];
+        return context_.declarations.records.invalid_value[record_id.declaration()];
     }
 
     void integer_constants(BitPlacement const& placement,
                            std::string const& accessor,
                            Nodes& metadata) {
-        auto const domain{integer_domain(graph_, placement.type)};
+        auto const& declarations{context_.declarations};
+        auto const domain{integer_domain(declarations, placement.type)};
         if (!domain) {
             return;
         }
 
-        auto const& scalars{graph_.declarations().integer_domains};
-        auto const& codes{context_.declarations.packed_named_codes};
+        auto const& scalars{declarations.integer_domains};
+        auto const& codes{declarations.packed_named_codes};
         auto const decoded{access_type(placement)};
 
-        for (auto const code : context_.declarations.items(scalars.named_codes[*domain])) {
+        for (auto const code : declarations.items(scalars.named_codes[*domain])) {
             constant(metadata,
                      (scalar_owner() ? "" : accessor + "_") + context_.text(codes.name[code]),
                      decoded,

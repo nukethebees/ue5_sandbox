@@ -105,7 +105,7 @@ class TypeGraphBuilder {
         RETURN_IF_ERROR(resolve_settings());
         RETURN_IF_ERROR(check_cycles(Edges::aggregate));
         ASSIGN_OR_RETURN(graph_.bit_layouts_,
-                         resolve_bit_layouts(diagnostics_, graph_, aggregate_order_));
+                         resolve_bit_layouts(diagnostics_, store_, graph_, aggregate_order_));
         return ok<Result>(std::move(graph_));
     }
 
@@ -332,7 +332,7 @@ class TypeGraphBuilder {
                     RETURN_IF_ERROR(validate_tagged_union(source));
                 } else {
                     ASSIGN_OR_RETURN(definitions.records.fields[type],
-                                     record_fields(diagnostics_, graph_, source));
+                                     record_fields(diagnostics_, store_, graph_, source));
                 }
 
                 auto const children{tagged ? store_.tagged_unions.cases[source]
@@ -406,7 +406,7 @@ class TypeGraphBuilder {
                     ASSIGN_OR_RETURN(
                         records.arguments[type],
                         resolve_record_arguments(
-                            reader, diagnostics_, graph_, records.fields[type], source));
+                            reader, diagnostics_, store_, graph_, records.fields[type], source));
                 }
 
                 return {};

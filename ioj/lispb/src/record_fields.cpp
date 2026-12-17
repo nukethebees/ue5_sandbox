@@ -19,11 +19,11 @@
 namespace lispb {
 
 auto record_fields(Diagnostics& diagnostics,
+                   Declarations const& store,
                    TypeGraph const& graph,
                    lispb::DeclarationHandle record) -> ErrorOr<RecordFields> {
     using Result = ErrorOr<RecordFields>;
 
-    auto const& store{graph.declarations()};
     auto const& children{store.child_occurrences};
     auto const& records{store.records};
     auto const record_name{diagnostics.strings().view(records.name[record])};
@@ -116,12 +116,12 @@ auto record_fields(Diagnostics& diagnostics,
 
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
+                              Declarations const& store,
                               TypeGraph const& graph,
                               RecordFields const& fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>> {
     using Result = ErrorOr<std::vector<RecordArgument>>;
 
-    auto const& store{graph.declarations()};
     auto const& records{store.records};
     auto const& members{store.child_occurrences};
     auto const& policy{records.constructor[record]};
@@ -245,12 +245,11 @@ auto resolve_record_arguments(ReaderRequirements& reader,
 }
 
 auto record_group_fields(Diagnostics& diagnostics,
-                         TypeGraph const& graph,
+                         Declarations const& store,
                          RecordFields const& fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>> {
     using Result = ErrorOr<std::vector<GroupFieldPath>>;
 
-    auto const& store{graph.declarations()};
     auto const group_name{diagnostics.strings().view(group.name)};
     std::vector<GroupFieldPath> result;
 

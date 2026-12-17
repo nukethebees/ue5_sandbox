@@ -17,6 +17,7 @@
 #include <vector>
 
 namespace lispb {
+class Declarations;
 struct RecordGroup;
 class TypeGraph;
 
@@ -91,15 +92,17 @@ struct ReaderRequirements {
 
 auto resolve_record_arguments(ReaderRequirements& reader,
                               Diagnostics& diagnostics,
+                              Declarations const& store,
                               TypeGraph const& graph,
                               RecordFields const& fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>>;
 
 auto record_fields(Diagnostics& diagnostics,
+                   Declarations const& store,
                    TypeGraph const& graph,
                    lispb::DeclarationHandle record) -> ErrorOr<RecordFields>;
 auto record_group_fields(Diagnostics& diagnostics,
-                         TypeGraph const& graph,
+                         Declarations const& store,
                          RecordFields const& fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>>;
 

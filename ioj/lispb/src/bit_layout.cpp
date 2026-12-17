@@ -35,30 +35,31 @@ class BitLayoutResolver {
         , layouts_(graph.slot_count())
         , extents_(children_.source.size()) {}
 
-    auto resolve(Diagnostics& diagnostics, std::span<TypeId const> order)
+    auto resolve(Diagnostics& diagnostics, Declarations const& store, std::span<TypeId const> order)
         -> ErrorOr<std::vector<BitLayout>> {
         using Result = ErrorOr<std::vector<BitLayout>>;
 
         for (auto type : order) {
-            ASSIGN_OR_RETURN(layouts_[graph_.index(type)].encoded_bits, width(diagnostics, type));
+            ASSIGN_OR_RETURN(layouts_[graph_.index(type)].encoded_bits,
+                             width(diagnostics, store, type));
         }
 
         for (auto type : graph_.types()) {
-            RETURN_IF_ERROR(build(diagnostics, type));
+            RETURN_IF_ERROR(build(diagnostics, store, type));
         }
 
         return ok<Result>(std::move(layouts_));
     }
 
   private:
-    auto build(Diagnostics& diagnostics, TypeId type) -> DiagnosticId {
+    auto build(Diagnostics& diagnostics, Declarations const& store, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto& result{layouts_[graph_.index(type)]};
         if (!result.encoded_bits) {
             if (type.kind() == LanguageKeyword::tagged_union ||
                 (type.kind() == LanguageKeyword::record &&
-                 graph_.declarations().records.packed[type.declaration()])) {
+                 store.records.packed[type.declaration()])) {
                 return diagnostics
                     .add<DiagnosticKind::packed_projection_has_no_fixed_width_encoding>(
                         {}, diagnostics.strings().view(graph_.name(type)));
@@ -69,11 +70,11 @@ class BitLayoutResolver {
 
         auto const bits{*result.encoded_bits};
         if (bits > 64 && type.kind() == LanguageKeyword::record &&
-            !graph_.declarations().records.packed[type.declaration()]) {
+            !store.records.packed[type.declaration()]) {
             return {};
         }
 
-        flatten(diagnostics.strings(), result, type, "", 0, {}, {});
+        flatten(diagnostics.strings(), store, result, type, "", 0, {}, {});
         if (!result.root.alternatives.empty()) {
             std::ranges::sort(
                 result.root.alternatives, {}, [](auto const& item) { return item.guard.value; });
@@ -83,7 +84,8 @@ class BitLayoutResolver {
             append(result, {.type = type, .path = "value", .bits = bits});
             result.default_raw_value = 0;
         } else {
-            ASSIGN_OR_RETURN(result.default_raw_value, default_value(diagnostics, type, result));
+            ASSIGN_OR_RETURN(result.default_raw_value,
+                             default_value(diagnostics, store, type, result));
         }
 
         return {};
@@ -101,9 +103,9 @@ class BitLayoutResolver {
         return graph_.type(children_.semantic_type[row]);
     }
 
-    auto extent(ResolvedChildId id) -> std::optional<std::uint32_t> {
+    auto extent(Declarations const& store, ResolvedChildId id) -> std::optional<std::uint32_t> {
         auto const occurrence{children_.semantic_type[id]};
-        if (!graph_.declarations().type_refs.plain(occurrence)) {
+        if (!store.type_refs.plain(occurrence)) {
             return {};
         }
 
@@ -119,14 +121,14 @@ class BitLayoutResolver {
         return result;
     }
 
-    auto width(Diagnostics& diagnostics, TypeId const type)
+    auto width(Diagnostics& diagnostics, Declarations const& store, TypeId const type)
         -> ErrorOr<std::optional<std::uint32_t>> {
         using Result = ErrorOr<std::optional<std::uint32_t>>;
 
         std::optional<std::uint32_t> result;
 
-        if (auto const scalar{integer_domain(graph_, type)}) {
-            result = graph_.declarations().integer_domains.bit_width[*scalar].get();
+        if (auto const scalar{integer_domain(store, type)}) {
+            result = store.integer_domains.bit_width[*scalar].get();
         } else {
             switch (type.kind()) {
                 case LanguageKeyword::bool_:
@@ -140,7 +142,7 @@ class BitLayoutResolver {
                 case LanguageKeyword::tagged_union: {
                     auto const& tagged{defs_.tagged_unions};
                     auto const tag{tagged.tag[type]};
-                    auto const tag_bits{extent(tag)};
+                    auto const tag_bits{extent(store, tag)};
                     if (!tag_bits) {
                         return err<Result>(
                             diagnostics
@@ -157,7 +159,7 @@ class BitLayoutResolver {
                             continue;
                         }
 
-                        auto const bits{extent(child)};
+                        auto const bits{extent(store, child)};
                         if (!bits) {
                             return err<Result>(
                                 diagnostics
@@ -172,8 +174,7 @@ class BitLayoutResolver {
                     }
 
                     auto const required{std::uint64_t{*tag_bits} + payload_bits};
-                    auto const specified{
-                        graph_.declarations().tagged_unions.bits[type.declaration()]};
+                    auto const specified{store.tagged_unions.bits[type.declaration()]};
                     if (required > 64 || (specified && *specified < required)) {
                         return err<Result>(
                             diagnostics.add<
@@ -190,7 +191,7 @@ class BitLayoutResolver {
                     bool fixed{true};
 
                     for (auto const child : children_of(type)) {
-                        auto const bits{extent(child)};
+                        auto const bits{extent(store, child)};
                         if (!bits) {
                             fixed = false;
                             break;
@@ -204,8 +205,7 @@ class BitLayoutResolver {
                     }
 
                     if (fixed) {
-                        auto const specified{
-                            graph_.declarations().records.bits[type.declaration()]};
+                        auto const specified{store.records.bits[type.declaration()]};
                         if (specified && *specified < total) {
                             return err<Result>(
                                 diagnostics.add<
@@ -239,6 +239,7 @@ class BitLayoutResolver {
     }
 
     void flatten_tagged(Strings const& strings,
+                        Declarations const& store,
                         BitLayout& result,
                         TypeId type,
                         std::string const& prefix,
@@ -294,6 +295,7 @@ class BitLayoutResolver {
             if (is_valid(payload)) {
 
                 flatten(strings,
+                        store,
                         result,
                         child_type(child),
                         path,
@@ -310,6 +312,7 @@ class BitLayoutResolver {
     }
 
     void flatten(Strings const& strings,
+                 Declarations const& store,
                  BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
@@ -318,11 +321,11 @@ class BitLayoutResolver {
                  std::vector<BitGuard> const& guards) {
 
         if (type.kind() == LanguageKeyword::tagged_union) {
-            return flatten_tagged(strings, result, type, prefix, base, parent, guards);
+            return flatten_tagged(strings, store, result, type, prefix, base, parent, guards);
         }
 
         auto const msb{type.kind() == LanguageKeyword::record &&
-                       graph_.declarations().records.bit_order[type.declaration()] ==
+                       store.records.bit_order[type.declaration()] ==
                            lispb::LanguageKeyword::msb_first};
         std::uint32_t cursor{};
         auto const first{result.placements.size()};
@@ -367,6 +370,7 @@ class BitLayoutResolver {
             auto const placement{result.placements[index.value]};
 
             flatten(strings,
+                    store,
                     result,
                     placement.type,
                     placement.path,
@@ -376,8 +380,10 @@ class BitLayoutResolver {
         }
     }
 
-    auto default_value(Diagnostics& diagnostics, TypeId const type, BitLayout const& result) const
-        -> ErrorOr<std::optional<std::uint64_t>> {
+    auto default_value(Diagnostics& diagnostics,
+                       Declarations const& store,
+                       TypeId const type,
+                       BitLayout const& result) const -> ErrorOr<std::optional<std::uint64_t>> {
         using Result = ErrorOr<std::optional<std::uint64_t>>;
 
         if (!result.encoded_bits || *result.encoded_bits > 64) {
@@ -409,7 +415,7 @@ class BitLayoutResolver {
                         {}, placement.path));
             }
 
-            RETURN_IF_ERROR(validate_default(diagnostics, placement, *value));
+            RETURN_IF_ERROR(validate_default(diagnostics, store, placement, *value));
 
             auto const encoded{
                 (value->negative ? std::uint64_t{} - value->magnitude : value->magnitude) &
@@ -418,7 +424,7 @@ class BitLayoutResolver {
         }
 
         auto const invalid{type.kind() == LanguageKeyword::record
-                               ? graph_.declarations().records.invalid_value[type.declaration()]
+                               ? store.records.invalid_value[type.declaration()]
                                : std::nullopt};
         if (!any && invalid) {
             return ok<Result>(invalid);
@@ -463,8 +469,7 @@ class BitLayoutResolver {
             }
 
             if (combined && current_type.kind() == LanguageKeyword::record) {
-                auto const current_invalid{
-                    graph_.declarations().records.invalid_value[current_type.declaration()]};
+                auto const current_invalid{store.records.invalid_value[current_type.declaration()]};
                 auto const local_raw{is_valid(parent)
                                          ? (*combined >> result.placements[parent.value].offset) &
                                                integer_mask(result.placements[parent.value].bits)
@@ -484,21 +489,21 @@ class BitLayoutResolver {
     }
 
     auto validate_default(Diagnostics& diagnostics,
+                          Declarations const& store,
                           BitPlacement const& placement,
                           lispb::PackedIntegerValue const value) const -> DiagnosticId {
-        auto const& decls{graph_.declarations()};
+        auto const scalar{integer_domain(store, placement.type)};
         auto const kind{placement.type.kind()};
-        if (!integer_domain(graph_, placement.type) &&
-            !packed_integer_fits(value, placement.bits, false)) {
+        if (!scalar && !packed_integer_fits(value, placement.bits, false)) {
             return diagnostics.add<DiagnosticKind::packed_default_does_not_fit_its_scalar_encoding>(
                 {}, placement.path);
         }
 
-        if (auto const domain{integer_domain(graph_, placement.type)}) {
-            auto const& scalars{decls.integer_domains};
-            if ((value < scalars.minimum_value[*domain] ||
-                 value > scalars.maximum_value[*domain]) &&
-                !std::ranges::binary_search(scalars.sentinels[*domain], value)) {
+        if (scalar) {
+            auto const& scalars{store.integer_domains};
+            if ((value < scalars.minimum_value[*scalar] ||
+                 value > scalars.maximum_value[*scalar]) &&
+                !std::ranges::binary_search(scalars.sentinels[*scalar], value)) {
                 return diagnostics.add<DiagnosticKind::packed_default_is_outside_its_scalar_domain>(
                     {}, placement.path);
             }
@@ -525,9 +530,10 @@ class BitLayoutResolver {
 }
 
 auto resolve_bit_layouts(Diagnostics& diagnostics,
+                         Declarations const& store,
                          TypeGraph const& graph,
                          std::span<TypeId const> order) -> ErrorOr<std::vector<BitLayout>> {
-    return BitLayoutResolver{graph}.resolve(diagnostics, order);
+    return BitLayoutResolver{graph}.resolve(diagnostics, store, order);
 }
 
 }

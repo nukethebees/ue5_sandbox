@@ -6,7 +6,8 @@
 #include <optional>
 
 namespace lispb {
-class TypeGraph;
+class Declarations;
 
-auto integer_domain(TypeGraph const& graph, TypeId type) -> std::optional<IntegerDomainId>;
+auto integer_domain(Declarations const& declarations, TypeId type)
+    -> std::optional<IntegerDomainId>;
 }

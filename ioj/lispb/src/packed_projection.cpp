@@ -61,6 +61,7 @@ static void inputs(CppExport const& output_types,
 }
 
 static auto validate_names(Diagnostics& diagnostics,
+                           Declarations const& decls,
                            TypeGraph const& graph,
                            CppExport const& output,
                            BitLayout const& result,
@@ -78,7 +79,6 @@ static auto validate_names(Diagnostics& diagnostics,
                                 "from_canonical_raw",
                                 "is_valid",
                                 "value_"};
-    auto const& decls{graph.declarations()};
 
     auto const root_kind{type.kind()};
     if (root_kind == LanguageKeyword::record || root_kind == LanguageKeyword::tagged_union) {
@@ -166,7 +166,7 @@ static auto validate_names(Diagnostics& diagnostics,
             RETURN_IF_ERROR(add_name(name));
         }
 
-        if (auto const domain{integer_domain(graph, value.type)}) {
+        if (auto const domain{integer_domain(decls, value.type)}) {
             for (auto const code : decls.items(decls.integer_domains.named_codes[*domain])) {
                 auto const name{std::format(
                     "{}_{}",
@@ -180,10 +180,11 @@ static auto validate_names(Diagnostics& diagnostics,
     return {};
 }
 
-auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
-    -> DiagnosticId {
+auto project_packed(Diagnostics& diagnostics,
+                    Declarations const& store,
+                    TypeGraph const& graph,
+                    CppExport& output) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const& store{graph.declarations()};
     auto const& children{store.child_occurrences};
 
     for (auto& [type, projection] : output.packed) {
@@ -263,7 +264,7 @@ auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport&
         };
         factories(factories, {}, true);
         factories(factories, {}, false);
-        RETURN_IF_ERROR(validate_names(diagnostics, graph, output, layout, type));
+        RETURN_IF_ERROR(validate_names(diagnostics, store, graph, output, layout, type));
         if (projection.factories.empty()) {
             BitFactory constructor;
             inputs(output, layout, {}, {}, constructor.inputs);

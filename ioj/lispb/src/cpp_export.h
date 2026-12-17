@@ -14,6 +14,7 @@
 #include <vector>
 
 namespace lispb {
+class Declarations;
 struct Manifest;
 }
 
@@ -69,6 +70,8 @@ struct CppExport {
 
 auto storage_bits(BitLayout const& layout) -> std::uint32_t;
 auto read_only(BitLayout const& layout, TypeId type, BitPlacement const& placement) -> bool;
-auto project_packed(Diagnostics& diagnostics, TypeGraph const& graph, CppExport& output)
-    -> DiagnosticId;
+auto project_packed(Diagnostics& diagnostics,
+                    Declarations const& store,
+                    TypeGraph const& graph,
+                    CppExport& output) -> DiagnosticId;
 }

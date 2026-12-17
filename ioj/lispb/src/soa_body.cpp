@@ -19,12 +19,12 @@
 namespace lispb::detail {
 
 auto resolve_soa_body(Diagnostics& diagnostics,
+                      Declarations const& decls,
                       TypeGraph const& graph,
                       DeclarationHandle schema,
                       FunctionSchemaId function,
                       std::string_view ctx,
                       SoaBody& result) -> DiagnosticId {
-    auto const& decls{graph.declarations()};
     auto const schema_name{diagnostics.strings().view(decls.soas.name[schema])};
 
     if (auto columns{decls.functions.append_columns[function]}) {
