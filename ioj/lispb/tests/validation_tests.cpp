@@ -304,7 +304,8 @@ TEST(Validation, RejectsInvalidEnumDefinitions) {
     using K = DiagnosticKind;
     expect_invalid_schema("(enum Mode)", K::must_have_values);
     expect_invalid_schema("(enum Mode (value Value) (value Value))", K::contains_duplicate_name);
-    expect_invalid_schema("(enum Mode (value bad.name))", K::must_be_a_cpp_identifier);
+    expect_invalid_schema(R"((enum Mode (value bad.name)) (export-cpp (header "Mode.h" Mode)))",
+                          K::must_be_a_cpp_identifier);
 }
 
 struct EnumValueCase {
@@ -830,16 +831,12 @@ using InvalidSoaMemberName = testing::TestWithParam<InvalidSchemaTextCase>;
 
 TEST_P(InvalidSoaMemberName, RejectsReservedNamesAndGeneratedApiCollisions) {
     TestContext ctx;
-    auto parsed{parse_test_manifest(
+    auto const manifest{parse_ok(
         ctx,
         std::format(R"((export-cpp (header "Soa.h" FData)) (table FData (column {} @I32)))",
                     GetParam().value))};
-    if (parsed) {
-        expect_invalid_module(ctx, parsed->modules.front());
-    } else {
-        EXPECT_EQ(ctx.diagnostics.kind(parsed.error()),
-                  DiagnosticKind::must_not_be_a_reserved_cpp_identifier);
-    }
+    EXPECT_TRUE(resolve_type_graph(ctx.diagnostics, manifest));
+    expect_invalid_module(ctx, manifest.modules.front());
 }
 
 INSTANTIATE_TEST_SUITE_P(Validation,
