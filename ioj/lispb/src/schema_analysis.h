@@ -29,9 +29,9 @@ struct Manifest;
 struct ModuleHandle;
 struct SchemaAnalyzer {
     Diagnostics& diagnostics;
-    Sources& sources;
-    Tokens& tokens;
-    Forms& forms;
+    Sources const& sources;
+    Tokens const& tokens;
+    Forms const& forms;
     Evaluator& evaluator;
     Declarations& declarations;
 

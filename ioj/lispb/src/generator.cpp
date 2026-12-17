@@ -246,16 +246,12 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
                       exports + ")\n\n" + source);
 }
 
-static auto lower_output(Diagnostics& diagnostics,
-                         CppIR& ir,
-                         Manifest const& manifest,
-                         schema::TypeGraph const& graph,
-                         ModuleHandle module_id) -> ErrorOr<std::vector<ModuleId>> {
+auto ModuleLowerer::lower_output(Declarations& store, ModuleHandle module_id)
+    -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 
     ModuleLowering emitter{ir};
 
-    auto& store{manifest.declarations};
     std::vector<ModuleId> result;
     detail::LoweringContext ctx{ir, diagnostics, store, graph, module_id};
     auto const module{module_id};
@@ -331,22 +327,19 @@ static auto lower_output(Diagnostics& diagnostics,
     return ok<Result>(std::move(result));
 }
 
-auto lower_modules(Diagnostics& diagnostics,
-                   CppIR& ir,
-                   Manifest const& manifest,
-                   schema::TypeGraph const& graph) -> ErrorOr<std::vector<ModuleId>> {
+auto ModuleLowerer::lower_modules(Manifest const& manifest) -> ErrorOr<std::vector<ModuleId>> {
     using Result = ErrorOr<std::vector<ModuleId>>;
 
     std::vector<ModuleId> result;
     for (auto module : manifest.modules) {
-        auto lower_output_result{lower_output(diagnostics, ir, manifest, graph, module)};
+        auto lower_output_result{lower_output(manifest.declarations, module)};
         RETURN_IF_ERROR(lower_output_result);
         result.append_range(std::move(*lower_output_result));
     }
     return ok<Result>(std::move(result));
 }
 
-static auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::vector<CppFileId> {
+auto ModuleRenderer::schema_files(std::span<ModuleId const> modules) -> std::vector<CppFileId> {
     std::vector<CppFileId> result;
     for (auto const module : modules) {
         auto const row{ir.modules.index(module)};
@@ -362,7 +355,7 @@ static auto schema_files(CppIR& ir, std::span<ModuleId const> modules) -> std::v
     return result;
 }
 
-static auto render_files(Diagnostics& diagnostics, CppIR& ir, std::span<CppFileId const> files)
+auto ModuleRenderer::render_files(std::span<CppFileId const> files)
     -> ErrorOr<std::vector<GeneratedFile>> {
     using Result = ErrorOr<std::vector<GeneratedFile>>;
 
@@ -386,9 +379,12 @@ static auto render_files(Diagnostics& diagnostics, CppIR& ir, std::span<CppFileI
     return ok<Result>(std::move(result));
 }
 
-auto format_files(Diagnostics& diagnostics,
-                  std::span<GeneratedFile> files,
-                  std::filesystem::path const& project_root) -> DiagnosticId {
+auto ModuleRenderer::render_modules(std::span<ModuleId const> modules)
+    -> ErrorOr<std::vector<GeneratedFile>> {
+    return render_files(schema_files(modules));
+}
+
+auto FileFormatter::format_files(std::span<GeneratedFile> files) -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::vector<detail::FormatInput> inputs;
@@ -407,11 +403,6 @@ auto format_files(Diagnostics& diagnostics,
         selected[index]->content = std::move(formatted[index]);
     }
     return {};
-}
-
-auto render_modules(Diagnostics& diagnostics, CppIR& ir, std::span<ModuleId const> modules)
-    -> ErrorOr<std::vector<GeneratedFile>> {
-    return render_files(diagnostics, ir, schema_files(ir, modules));
 }
 
 } // namespace lispb::cpp

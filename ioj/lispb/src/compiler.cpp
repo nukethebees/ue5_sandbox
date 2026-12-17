@@ -5,13 +5,14 @@
 
 #include <lispb/compilation.h>
 #include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/cpp_types.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/language_keyword.h>
 #include <lispb/project.h>
 #include <lispb/project_module_id.h>
+#include <lispb/publication_options.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/schema_version.h>
@@ -30,17 +31,32 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace lispb {
+namespace {
 
-static auto documentation_roots(Diagnostics& diagnostics,
-                                schema::TypeGraph const& graph,
-                                std::span<StringId const> roots)
+struct ArtifactCollector {
+    Project const& project;
+    ProjectModuleId target;
+    schema::TypeGraph const& graph;
+    Diagnostics& diagnostics;
+    Compilation& compilation;
+
+    auto publication_options() const -> PublicationOptions;
+    void collect_cpp_artifacts(std::span<cpp::GeneratedFile> rendered);
+    auto generate_constructors(StringId path) -> DiagnosticId;
+    auto generate_documentation() -> DiagnosticId;
+  private:
+    auto documentation_roots(std::span<StringId const> roots)
+        -> ErrorOr<std::vector<schema::TypeId>>;
+    auto scheme_reference(std::vector<schema::TypeId> records) const -> std::string;
+};
+
+auto ArtifactCollector::documentation_roots(std::span<StringId const> roots)
     -> ErrorOr<std::vector<schema::TypeId>> {
     using Result = ErrorOr<std::vector<schema::TypeId>>;
 
@@ -67,8 +83,7 @@ static auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema::TypeId> records)
-    -> std::string {
+auto ArtifactCollector::scheme_reference(std::vector<schema::TypeId> records) const -> std::string {
     auto& store{graph.declarations()};
     auto& strings{graph.strings()};
     auto const& fields{store.child_occurrences};
@@ -116,11 +131,7 @@ static auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema:
     return result;
 }
 
-static auto generate_documentation(Diagnostics& diagnostics,
-                                   Compilation& compilation,
-                                   Project const& project,
-                                   ProjectModuleId target,
-                                   schema::TypeGraph const& graph) -> DiagnosticId {
+auto ArtifactCollector::generate_documentation() -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const documentation{project.documentation.view().resolve()};
@@ -132,29 +143,23 @@ static auto generate_documentation(Diagnostics& diagnostics,
 
         auto const range{documentation.roots()[i]};
         auto const roots{std::span{project.documentation_roots}.subspan(range.offset, range.count)};
-        auto records_result{documentation_roots(diagnostics, graph, roots)};
+        auto records_result{documentation_roots(roots)};
         RETURN_IF_ERROR(records_result);
         auto records{std::move(*records_result)};
         std::filesystem::path path{project.strings().view(documentation.paths()[i])};
         if (!path.empty()) {
-            compilation.add_text(std::move(path), scheme_reference(graph, std::move(records)));
+            compilation.add_text(std::move(path), scheme_reference(std::move(records)));
         }
         return {};
     }
     return {};
 }
 
-void Compiler::reset_compilation() {
-    diagnostics_.clear();
-    expansions_.clear();
-    strings_.reset_temporary();
-    sources_.refresh();
-}
-auto load_files(Project const& project,
-                ProjectModuleId target,
-                Sources& sources,
-                Diagnostics& diagnostics) -> ErrorOr<std::vector<CompilationFile>> {
+} // namespace
+
+auto EntryLoader::load_files(ProjectModuleId target) -> ErrorOr<std::vector<CompilationFile>> {
     using Result = ErrorOr<std::vector<CompilationFile>>;
+
     auto const closure{project.closure(target)};
     std::vector<CompilationFile> files;
     files.reserve(closure.size());
@@ -170,10 +175,8 @@ auto load_files(Project const& project,
     }
     return ok<Result>(std::move(files));
 }
-auto scan(Sources& sources,
-          Tokens& tokens,
-          std::span<CompilationFile> files,
-          Diagnostics& diagnostics) -> DiagnosticId {
+
+auto EntryScanner::scan(std::span<CompilationFile> files) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto& file : files) {
@@ -181,27 +184,25 @@ auto scan(Sources& sources,
     }
     return {};
 }
-auto parse(Sources& sources,
-           Tokens& tokens,
-           Forms& forms,
-           std::span<CompilationFile> files,
-           Diagnostics& diagnostics) -> DiagnosticId {
+
+auto EntryParser::parse(std::span<CompilationFile> files) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto& file : files) {
-        auto roots{Parser{diagnostics, sources.strings(), tokens, forms, file.tokens}.parse()};
+        auto roots{Parser{diagnostics, strings, tokens, forms, file.tokens}.parse()};
         RETURN_IF_ERROR(roots);
         file.roots = *roots;
         forms.cache_forms(file.source, *roots);
     }
     return {};
 }
-auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, Manifest& manifest)
+
+auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, SchemaAnalyzer& analysis)
     -> DiagnosticId {
     using Result = DiagnosticId;
+
     std::vector<HandleRange> exports(project.module_count());
     std::vector<BindingId> exported;
-    SchemaAnalyzer analysis{diagnostics, sources, tokens, forms, evaluator, manifest.declarations};
     for (auto const& current : files) {
         auto const module{current.module};
         auto const file{current.source};
@@ -247,9 +248,11 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, Manifest& 
                 body.push_back(form);
             }
         }
+
         auto expand_forms_result{evaluator.expand_forms(forms.range(body))};
         RETURN_IF_ERROR(expand_forms_result);
         RETURN_IF_ERROR(analysis.bind_file(file, forms.items(*expand_forms_result)));
+
         auto start{static_cast<std::uint32_t>(exported.size())};
         for (auto form : export_names) {
             auto identifier_result2{
@@ -264,18 +267,16 @@ auto EntryEvaluator::evaluate(std::span<CompilationFile const> files, Manifest& 
         }
         exports[module.value] = {start, static_cast<std::uint32_t>(exported.size()) - start};
     }
-    return analysis.analyze(manifest);
+
+    return {};
 }
-auto resolve_types(Manifest const& manifest, Diagnostics& diagnostics)
-    -> ErrorOr<schema::TypeGraph> {
-    return schema::resolve_type_graph(diagnostics, manifest);
-}
-static auto publication_options(Project const& project, ProjectModuleId target)
-    -> PublicationOptions {
+
+auto ArtifactCollector::publication_options() const -> PublicationOptions {
     PublicationOptions publication{.path_base = project.root,
                                    .output_root = project.output_path(target),
                                    .entry = std::string{project.module_name(target)}};
-    for (std::uint32_t index{}; index < project.module_count(); ++index) {
+    auto const count{project.module_count()};
+    for (std::uint32_t index{}; index < count; ++index) {
         auto const module{ProjectModuleId{index}};
         publication.entries.emplace(project.module_name(module));
         auto root{project.output_path(module)};
@@ -285,75 +286,81 @@ static auto publication_options(Project const& project, ProjectModuleId target)
     }
     return publication;
 }
-static auto collect_artifacts(Project const& project,
-                              ProjectModuleId target,
-                              Manifest const& manifest,
-                              schema::TypeGraph const& graph,
-                              std::vector<cpp::GeneratedFile>& rendered,
-                              Diagnostics& diagnostics) -> ErrorOr<Compilation> {
-    using Result = ErrorOr<Compilation>;
 
-    Compilation compilation;
+void ArtifactCollector::collect_cpp_artifacts(std::span<cpp::GeneratedFile> rendered) {
     for (auto& file : rendered) {
         compilation.add_text(std::move(file.path), std::move(file.content));
     }
+}
 
-    if (auto const path{manifest.declarations.constructors_path}; path.value) {
+auto ArtifactCollector::generate_constructors(StringId path) -> DiagnosticId {
+    using Result = DiagnosticId;
+
+    if (path.value) {
         auto constructors{cpp::scheme_constructors(diagnostics, graph)};
         RETURN_IF_ERROR(constructors);
         compilation.add_text(project.strings().view(path), std::move(*constructors));
     }
-    RETURN_IF_ERROR(generate_documentation(diagnostics, compilation, project, target, graph));
 
-    return ok<Result>(std::move(compilation));
+    return {};
 }
 
-auto analyze_entry(Project const& project,
-                   ProjectModuleId target,
-                   Sources& sources,
-                   MacroExpansions& expansions,
-                   Tokens& tokens,
-                   Forms& forms,
-                   Manifest& manifest,
-                   Diagnostics& diagnostics) -> ErrorOr<schema::TypeGraph> {
-    using Result = ErrorOr<schema::TypeGraph>;
-    auto files{load_files(project, target, sources, diagnostics)};
-    RETURN_IF_ERROR(files);
-
-    RETURN_IF_ERROR(scan(sources, tokens, *files, diagnostics));
-
-    RETURN_IF_ERROR(parse(sources, tokens, forms, *files, diagnostics));
-    Evaluator evaluator{diagnostics, sources, tokens, forms, expansions};
-    EntryEvaluator evaluation{project, sources, tokens, forms, evaluator, diagnostics};
-    RETURN_IF_ERROR(evaluation.evaluate(*files, manifest));
-    return resolve_types(manifest, diagnostics);
+void Compiler::reset_compilation() {
+    diagnostics_.clear();
+    expansions_.clear();
+    strings_.reset_temporary();
+    sources_.refresh();
 }
+
 auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorOr<CompiledTarget> {
     using Result = ErrorOr<CompiledTarget>;
-    reset_compilation();
 
+    reset_compilation();
     TemporaryStringScope temporary_strings{strings_};
+
+    EntryLoader loader{project, sources_, diagnostics_};
+    auto files{loader.load_files(target)};
+    RETURN_IF_ERROR(files);
+
     Tokens tokens;
+    EntryScanner scanner{sources_, tokens, diagnostics_};
+    RETURN_IF_ERROR(scanner.scan(*files));
+
     Forms forms;
+    EntryParser parser{strings_, tokens, forms, diagnostics_};
+    RETURN_IF_ERROR(parser.parse(*files));
+
+    Evaluator evaluator{diagnostics_, sources_, tokens, forms, expansions_};
     Declarations declarations{strings_};
+    SchemaAnalyzer analysis{diagnostics_, sources_, tokens, forms, evaluator, declarations};
+    EntryEvaluator entry{project, sources_, tokens, forms, evaluator, diagnostics_};
+    RETURN_IF_ERROR(entry.evaluate(*files, analysis));
+
     Manifest manifest{manifest_schema_version, declarations, {}};
-    auto graph{analyze_entry(
-        project, target, sources_, expansions_, tokens, forms, manifest, diagnostics_)};
+    RETURN_IF_ERROR(analysis.analyze(manifest));
+
+    auto const graph{schema::resolve_type_graph(diagnostics_, manifest)};
     RETURN_IF_ERROR(graph);
 
     cpp::CppIR ir{strings_, declarations.cpp_types};
-    auto modules{cpp::lower_modules(diagnostics_, ir, manifest, *graph)};
+    cpp::ModuleLowerer lowerer{diagnostics_, ir, *graph};
+    auto const modules{lowerer.lower_modules(manifest)};
     RETURN_IF_ERROR(modules);
 
-    auto rendered{cpp::render_modules(diagnostics_, ir, *modules)};
+    cpp::ModuleRenderer renderer{diagnostics_, ir};
+    auto rendered{renderer.render_modules(*modules)};
     RETURN_IF_ERROR(rendered);
 
-    auto publication{publication_options(project, target)};
-    RETURN_IF_ERROR(cpp::format_files(diagnostics_, *rendered, publication.path_base));
+    Compilation compilation;
+    ArtifactCollector artifacts{project, target, *graph, diagnostics_, compilation};
+    auto publication{artifacts.publication_options()};
+    cpp::FileFormatter formatter{diagnostics_, publication.path_base};
+    RETURN_IF_ERROR(formatter.format_files(*rendered));
 
-    auto compilation{collect_artifacts(project, target, manifest, *graph, *rendered, diagnostics_)};
-    RETURN_IF_ERROR(compilation);
+    artifacts.collect_cpp_artifacts(*rendered);
+    RETURN_IF_ERROR(artifacts.generate_constructors(declarations.constructors_path));
+    RETURN_IF_ERROR(artifacts.generate_documentation());
 
-    return ok<Result>(std::move(*compilation), std::move(publication));
+    return ok<Result>(std::move(compilation), std::move(publication));
 }
 }
