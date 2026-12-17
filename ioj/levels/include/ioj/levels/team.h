@@ -11,7 +11,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj {
 using TeamUnderlying = std::uint8_t;
 

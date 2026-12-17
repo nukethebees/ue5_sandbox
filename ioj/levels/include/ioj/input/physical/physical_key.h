@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj {
 using PhysicalKeyUnderlying = std::uint16_t;
 

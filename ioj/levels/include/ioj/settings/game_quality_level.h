@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj {
 using GameQualityLevelUnderlying = std::uint8_t;
 

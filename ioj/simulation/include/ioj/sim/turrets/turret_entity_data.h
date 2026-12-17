@@ -45,9 +45,7 @@ struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto integral_biases(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto view_fire_point_locations(this ColumnReceiver auto&& self) {
-        return Columns::column<2>(self);
-    }
+    auto fire_point_locations(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto laser_cooldowns(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
     auto laser_damages(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
     auto target_refresh_countdowns_periods(this ColumnReceiver auto&& self) {
@@ -57,10 +55,8 @@ struct Schema
         return Columns::column<6>(self);
     }
     auto target_ids(this ColumnReceiver auto&& self) { return Columns::column<7>(self); }
-    auto view_target_locations(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
-    auto view_target_velocities(this ColumnReceiver auto&& self) {
-        return Columns::column<9>(self);
-    }
+    auto target_locations(this ColumnReceiver auto&& self) { return Columns::column<8>(self); }
+    auto target_velocities(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
 };
 
 /* **************************************** */
@@ -96,9 +92,9 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t target_velocities_zs_column{15ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& fire_point_locations_view{source.view_fire_point_locations()};
-        auto const& target_locations_view{source.view_target_locations()};
-        auto const& target_velocities_view{source.view_target_velocities()};
+        auto const& fire_point_locations_view{source.fire_point_locations()};
+        auto const& target_locations_view{source.target_locations()};
+        auto const& target_velocities_view{source.target_velocities()};
         return func(source.entity_ids(),
                     source.integral_biases(),
                     fire_point_locations_view.xs(),

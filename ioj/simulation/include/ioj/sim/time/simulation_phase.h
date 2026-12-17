@@ -8,7 +8,6 @@
 
 #include <cassert>
 #include <cstdint>
-
 namespace ioj::sim {
 using SimulationPhaseUnderlying = std::uint8_t;
 

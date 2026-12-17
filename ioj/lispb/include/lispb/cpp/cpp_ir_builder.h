@@ -21,53 +21,43 @@ class CppIRBuilder {
     StandardTypes const& std_types() const { return ir_.types.standard_types(); }
 
     CppTypeId intern_type(std::string_view spelling,
-                          std::span<TypeDependencyId const> dependencies = {},
-                          std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
-        return ir_.types.intern(spelling, dependencies, passing);
+                          std::span<TypeDependencyId const> dependencies = {}) {
+        return ir_.types.intern(spelling, dependencies);
     }
 
     CppTypeId intern_type(std::string_view spelling,
-                          std::initializer_list<TypeDependencyId> dependencies,
-                          std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
-        return ir_.types.intern(spelling, dependencies, passing);
+                          std::initializer_list<TypeDependencyId> dependencies) {
+        return ir_.types.intern(spelling, dependencies);
     }
 
     CppTypeId named_type(std::string_view spelling,
-                         std::span<TypeDependencyId const> dependencies = {},
-                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
-        return ir_.types.named(spelling, dependencies, passing);
+                         std::span<TypeDependencyId const> dependencies = {}) {
+        return ir_.types.named(spelling, dependencies);
     }
 
     CppTypeId named_type(std::string_view spelling,
-                         std::initializer_list<TypeDependencyId> dependencies,
-                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
-        return ir_.types.named(spelling, dependencies, passing);
-    }
-
-    CppTypeId named_type(std::string_view spelling,
-                         NameOrigin origin,
-                         std::span<TypeDependencyId const> dependencies = {},
-                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
-        return ir_.types.named(spelling, origin, dependencies, passing);
+                         std::initializer_list<TypeDependencyId> dependencies) {
+        return ir_.types.named(spelling, dependencies);
     }
 
     CppTypeId named_type(std::string_view spelling,
                          NameOrigin origin,
-                         std::initializer_list<TypeDependencyId> dependencies,
-                         std::optional<lispb::LanguageKeyword> passing = std::nullopt) {
-        return ir_.types.named(spelling, origin, dependencies, passing);
+                         std::span<TypeDependencyId const> dependencies = {}) {
+        return ir_.types.named(spelling, origin, dependencies);
+    }
+
+    CppTypeId named_type(std::string_view spelling,
+                         NameOrigin origin,
+                         std::initializer_list<TypeDependencyId> dependencies) {
+        return ir_.types.named(spelling, origin, dependencies);
     }
 
     CppTypeId reference_type(CppTypeId type) { return ir_.types.reference(type); }
 
-    CppTypeId compose_type(std::span<CppTypePart const> parts,
-                           std::optional<CppTypeId> policy_source = {}) {
-        return ir_.types.compose(parts, policy_source);
-    }
+    CppTypeId compose_type(std::span<CppTypePart const> parts) { return ir_.types.compose(parts); }
 
-    CppTypeId compose_type(std::initializer_list<CppTypePart> parts,
-                           std::optional<CppTypeId> policy_source = {}) {
-        return ir_.types.compose(parts, policy_source);
+    CppTypeId compose_type(std::initializer_list<CppTypePart> parts) {
+        return ir_.types.compose(parts);
     }
 
     CppTypeId decorate_type(CppTypeId base, std::string_view prefix, std::string_view suffix) {

@@ -7,7 +7,6 @@
 #include "ioj/min_max.h"
 
 #include <cstdint>
-
 namespace ioj {
 using PhysicalEventKindUnderlying = std::uint8_t;
 

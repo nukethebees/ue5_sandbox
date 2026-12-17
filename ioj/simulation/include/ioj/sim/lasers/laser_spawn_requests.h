@@ -43,9 +43,9 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_rotations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto view_base_velocities(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto rotations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto base_velocities(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto damages(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
     auto speeds(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
     auto max_distances(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
@@ -85,9 +85,9 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t sources_column{14ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& rotations_view{source.view_rotations()};
-        auto const& base_velocities_view{source.view_base_velocities()};
+        auto const& locations_view{source.locations()};
+        auto const& rotations_view{source.rotations()};
+        auto const& base_velocities_view{source.base_velocities()};
         return func(locations_view.xs(),
                     locations_view.ys(),
                     locations_view.zs(),

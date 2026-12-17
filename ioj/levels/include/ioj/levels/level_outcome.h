@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj {
 using LevelOutcomeUnderlying = std::uint8_t;
 

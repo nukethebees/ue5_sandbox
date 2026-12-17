@@ -14,7 +14,6 @@
 #include <compare>
 #include <cstdint>
 #include <utility>
-
 namespace ioj {
 using ApplicationErrorUnderlying = std::uint8_t;
 

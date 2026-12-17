@@ -13,7 +13,7 @@ struct BitPlacementFlags;
 
 namespace detail {
 using BitPlacementFlagsBase =
-    ioj::PackedValueBase<BitPlacementFlags, ioj::PackedStorage<std::uint8_t, 3>{0}>;
+    ioj::PackedValueBase<BitPlacementFlags, ioj::PackedStorage<std::uint8_t, 2>{0}>;
 } // namespace detail
 
 struct BitPlacementFlags : detail::BitPlacementFlagsBase {
@@ -22,32 +22,20 @@ struct BitPlacementFlags : detail::BitPlacementFlagsBase {
     using Base = detail::BitPlacementFlagsBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
 
-    // reserved
-    static constexpr ioj::PackedField<storage_type, bool, 0, 1> reserved_layout{};
-
     // discriminator
-    static constexpr ioj::PackedField<storage_type, bool, 1, 1> discriminator_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 0, 1> discriminator_layout{};
 
     // alternative
-    static constexpr ioj::PackedField<storage_type, bool, 2, 1> alternative_layout{};
+    static constexpr ioj::PackedField<storage_type, bool, 1, 1> alternative_layout{};
 
     constexpr BitPlacementFlags() noexcept = default;
-    constexpr explicit BitPlacementFlags(bool const reserved_value,
-                                         bool const discriminator_value,
+    constexpr explicit BitPlacementFlags(bool const discriminator_value,
                                          bool const alternative_value) noexcept
         : Base{static_cast<storage_type>(
-              ioj::packed_pack<decltype(reserved_layout)>(reserved_value) |
               ioj::packed_pack<decltype(discriminator_layout)>(discriminator_value) |
               ioj::packed_pack<decltype(alternative_layout)>(alternative_value))} {}
 
     [[nodiscard]] constexpr auto operator<=>(BitPlacementFlags const&) const noexcept = default;
-
-    [[nodiscard]] constexpr auto reserved() const noexcept -> bool {
-        return extract<decltype(reserved_layout)>();
-    }
-    constexpr void set_reserved(bool const value) noexcept {
-        insert<decltype(reserved_layout)>(value);
-    }
 
     [[nodiscard]] constexpr auto discriminator() const noexcept -> bool {
         return extract<decltype(discriminator_layout)>();

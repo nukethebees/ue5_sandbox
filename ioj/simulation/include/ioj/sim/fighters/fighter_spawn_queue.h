@@ -38,8 +38,8 @@ using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto entity_indices(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto view_directions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto locations(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto directions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
     auto teams(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
 };
 
@@ -68,8 +68,8 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t teams_column{7ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
-        auto const& directions_view{source.view_directions()};
+        auto const& locations_view{source.locations()};
+        auto const& directions_view{source.directions()};
         return func(source.entity_indices(),
                     locations_view.xs(),
                     locations_view.ys(),

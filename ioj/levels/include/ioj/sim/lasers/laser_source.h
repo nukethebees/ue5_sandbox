@@ -8,7 +8,7 @@
 
 namespace ioj::sim {
 struct LaserSource {
-    bool operator==(LaserSource const&) const noexcept = default;
+    bool operator==(LaserSource const&) const = default;
 
     Team team{Team::White};
     EntityType type{EntityType::Turret};

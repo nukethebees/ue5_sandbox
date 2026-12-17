@@ -7,7 +7,6 @@
 #include "ioj/min_max.h"
 
 #include <cstdint>
-
 namespace ioj::sim {
 using LaserFiringStateUnderlying = std::uint8_t;
 

@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace lispb::cpp {
 using BinaryOperatorUnderlying = std::uint8_t;
 

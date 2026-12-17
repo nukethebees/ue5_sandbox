@@ -15,7 +15,6 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-
 namespace ioj::levels {
 using EffectKindUnderlying = std::uint8_t;
 

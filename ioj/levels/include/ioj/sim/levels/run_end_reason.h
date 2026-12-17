@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj::sim {
 using RunEndReasonUnderlying = std::uint8_t;
 

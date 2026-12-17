@@ -11,7 +11,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::levels {
 using EntityArchetypeUnderlying = std::uint8_t;
 

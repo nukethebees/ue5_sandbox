@@ -10,7 +10,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::sim {
 using ShipTriggerModeUnderlying = std::uint8_t;
 

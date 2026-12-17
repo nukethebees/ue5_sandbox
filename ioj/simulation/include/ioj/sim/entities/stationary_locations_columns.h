@@ -32,7 +32,7 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto locations(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
 };
 
 /* **************************************** */
@@ -55,7 +55,7 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t locations_zs_column{2ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& locations_view{source.view_locations()};
+        auto const& locations_view{source.locations()};
         return func(locations_view.xs(), locations_view.ys(), locations_view.zs());
     }
 };

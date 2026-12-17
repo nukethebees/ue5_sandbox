@@ -7,8 +7,8 @@
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/simulation_constraints.h"
 #include "ioj/sim/lasers/laser_weapon_sim_config.h"
-#include "ship_laser_mode.h"
-#include "trigger_mode.h"
+#include "ioj/sim/player/ship_laser_mode.h"
+#include "ioj/sim/player/trigger_mode.h"
 
 #include <array>
 #include <string_view>

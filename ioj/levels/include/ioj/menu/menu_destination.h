@@ -12,7 +12,6 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
-
 namespace ioj {
 using SettingsPromptResultUnderlying = std::uint8_t;
 

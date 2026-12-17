@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj {
 using GameAntiAliasingMethodUnderlying = std::uint8_t;
 

@@ -12,7 +12,6 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj {
 struct ExplosionStyleIndex;
 

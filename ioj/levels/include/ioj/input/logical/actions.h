@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <utility>
-
 namespace ioj {
 using DigitalActionUnderlying = std::uint8_t;
 

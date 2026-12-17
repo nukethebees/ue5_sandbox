@@ -10,7 +10,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj {
 using FlightMappingUnderlying = std::uint8_t;
 

@@ -11,7 +11,6 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-
 namespace ioj {
 using LaunchDisplayModeUnderlying = std::uint8_t;
 

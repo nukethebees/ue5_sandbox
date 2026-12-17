@@ -9,7 +9,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
 namespace ioj::sim {
 using BlastKindUnderlying = std::uint8_t;
 

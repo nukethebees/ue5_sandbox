@@ -35,8 +35,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_origins(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto origins(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto directions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto instigator_ids(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
@@ -64,8 +64,8 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t instigator_ids_column{6ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& origins_view{source.view_origins()};
-        auto const& directions_view{source.view_directions()};
+        auto const& origins_view{source.origins()};
+        auto const& directions_view{source.directions()};
         return func(origins_view.xs(),
                     origins_view.ys(),
                     origins_view.zs(),

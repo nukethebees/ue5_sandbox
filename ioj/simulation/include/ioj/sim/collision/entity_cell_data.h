@@ -38,10 +38,10 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_min_points(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_max_points(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto view_min_cells(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto view_max_cells(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto min_points(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto max_points(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto min_cells(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto max_cells(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
 };
 
@@ -75,10 +75,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t entity_ids_column{12ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& min_points_view{source.view_min_points()};
-        auto const& max_points_view{source.view_max_points()};
-        auto const& min_cells_view{source.view_min_cells()};
-        auto const& max_cells_view{source.view_max_cells()};
+        auto const& min_points_view{source.min_points()};
+        auto const& max_points_view{source.max_points()};
+        auto const& min_cells_view{source.min_cells()};
+        auto const& max_cells_view{source.max_cells()};
         return func(min_points_view.xs(),
                     min_points_view.ys(),
                     min_points_view.zs(),

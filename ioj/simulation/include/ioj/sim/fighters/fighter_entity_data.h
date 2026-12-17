@@ -59,15 +59,13 @@ struct Schema
     auto entity_ids(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto integral_biases(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto float_biases(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto view_desired_move_locations(this ColumnReceiver auto&& self) {
+    auto desired_move_locations(this ColumnReceiver auto&& self) {
         return Columns::column<3>(self);
     }
-    auto view_desired_aiming_directions(this ColumnReceiver auto&& self) {
+    auto desired_aiming_directions(this ColumnReceiver auto&& self) {
         return Columns::column<4>(self);
     }
-    auto view_movement_directions(this ColumnReceiver auto&& self) {
-        return Columns::column<5>(self);
-    }
+    auto movement_directions(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
     auto move_distances(this ColumnReceiver auto&& self) { return Columns::column<6>(self); }
     auto navigation_update_countdowns_remaining_ticks(this ColumnReceiver auto&& self) {
         return Columns::column<7>(self);
@@ -75,9 +73,7 @@ struct Schema
     auto navigation_update_countdowns_periods(this ColumnReceiver auto&& self) {
         return Columns::column<8>(self);
     }
-    auto view_separation_steering(this ColumnReceiver auto&& self) {
-        return Columns::column<9>(self);
-    }
+    auto separation_steering(this ColumnReceiver auto&& self) { return Columns::column<9>(self); }
     auto navigation_risk_tiers(this ColumnReceiver auto&& self) {
         return Columns::column<10>(self);
     }
@@ -92,12 +88,8 @@ struct Schema
     }
     auto attack_cooldowns(this ColumnReceiver auto&& self) { return Columns::column<14>(self); }
     auto target_ids(this ColumnReceiver auto&& self) { return Columns::column<15>(self); }
-    auto view_target_locations(this ColumnReceiver auto&& self) {
-        return Columns::column<16>(self);
-    }
-    auto view_target_velocities(this ColumnReceiver auto&& self) {
-        return Columns::column<17>(self);
-    }
+    auto target_locations(this ColumnReceiver auto&& self) { return Columns::column<16>(self); }
+    auto target_velocities(this ColumnReceiver auto&& self) { return Columns::column<17>(self); }
     auto intercept_times(this ColumnReceiver auto&& self) { return Columns::column<18>(self); }
     auto target_distance_sq(this ColumnReceiver auto&& self) { return Columns::column<19>(self); }
     auto target_radii(this ColumnReceiver auto&& self) { return Columns::column<20>(self); }
@@ -155,12 +147,12 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t carrier_launched_column{33ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& desired_move_locations_view{source.view_desired_move_locations()};
-        auto const& desired_aiming_directions_view{source.view_desired_aiming_directions()};
-        auto const& movement_directions_view{source.view_movement_directions()};
-        auto const& separation_steering_view{source.view_separation_steering()};
-        auto const& target_locations_view{source.view_target_locations()};
-        auto const& target_velocities_view{source.view_target_velocities()};
+        auto const& desired_move_locations_view{source.desired_move_locations()};
+        auto const& desired_aiming_directions_view{source.desired_aiming_directions()};
+        auto const& movement_directions_view{source.movement_directions()};
+        auto const& separation_steering_view{source.separation_steering()};
+        auto const& target_locations_view{source.target_locations()};
+        auto const& target_velocities_view{source.target_velocities()};
         return func(source.entity_ids(),
                     source.integral_biases(),
                     source.float_biases(),

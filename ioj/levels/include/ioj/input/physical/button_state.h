@@ -8,7 +8,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj {
 using ButtonStateUnderlying = std::uint8_t;
 

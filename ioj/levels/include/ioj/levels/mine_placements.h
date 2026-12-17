@@ -13,7 +13,6 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
-
 namespace ioj::levels {
 using MinefieldShapeUnderlying = std::uint8_t;
 

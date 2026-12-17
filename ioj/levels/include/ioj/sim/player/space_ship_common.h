@@ -9,7 +9,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj::sim::player {
 using BoostBrakeStateUnderlying = std::uint8_t;
 

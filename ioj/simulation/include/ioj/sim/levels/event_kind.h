@@ -8,7 +8,6 @@
 
 #include <array>
 #include <cstdint>
-
 namespace ioj::sim {
 using EventKindUnderlying = std::uint8_t;
 

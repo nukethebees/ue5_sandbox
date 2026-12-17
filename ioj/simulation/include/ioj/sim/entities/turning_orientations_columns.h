@@ -34,8 +34,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_current(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_desired(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto current(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto desired(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto fractions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
@@ -65,8 +65,8 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t fractions_column{8ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& current_view{source.view_current()};
-        auto const& desired_view{source.view_desired()};
+        auto const& current_view{source.current()};
+        auto const& desired_view{source.desired()};
         return func(current_view.xs(),
                     current_view.ys(),
                     current_view.zs(),

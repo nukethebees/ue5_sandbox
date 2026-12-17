@@ -8,7 +8,7 @@
 
 namespace ioj {
 struct IndexSpan {
-    auto operator<=>(IndexSpan const&) const noexcept = default;
+    auto operator<=>(IndexSpan const&) const = default;
 
     [[nodiscard]] constexpr bool is_empty() const noexcept { return count == 0; }
 

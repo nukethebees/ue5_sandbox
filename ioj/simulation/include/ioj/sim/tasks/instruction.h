@@ -15,7 +15,6 @@
 #include <compare>
 #include <cstdint>
 #include <utility>
-
 namespace ioj::sim::tasks {
 struct MoveTo;
 

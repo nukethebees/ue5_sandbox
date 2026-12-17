@@ -9,7 +9,6 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
-
 namespace ioj::host {
 using PlayerActionUnderlying = std::uint8_t;
 
