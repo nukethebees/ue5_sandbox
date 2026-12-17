@@ -84,12 +84,12 @@ class SoaApiLowering : public CppIRBuilder {
                 auto dependencies{
                     schema_dependencies(ctx, function_schemas.dependencies[function_id])};
                 Nodes implementation{raw_parts(body, dependencies)};
-                if (!resolved.append.empty()) {
+                if (function_schemas.append_columns[function_id]) {
                     auto const& columns{resolved.append};
                     auto const parameters{
                         ctx.declarations.items(function_schemas.parameters[function_id])};
                     auto const& parameter_schemas{ctx.declarations.parameters};
-                    std::string index_name{"function_id"};
+                    std::string index_name{"row"};
                     while (std::ranges::any_of(parameters, [&](auto parameter_id) {
                         return ctx.text(parameter_schemas.name[parameter_id]) == index_name;
                     })) {
