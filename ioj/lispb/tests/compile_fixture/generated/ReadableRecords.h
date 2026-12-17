@@ -29,7 +29,6 @@
 #endif
 
 #include "ioj/enum_traits.h"
-
 namespace codegen_compile_fixture {
 struct KeyedFields {
     template <auto Key>
@@ -42,8 +41,8 @@ struct KeyedFields {
             } else {
                 static_assert(false, "Unsupported enum accessor key");
             }
-        } else if constexpr (std::same_as<decltype(Key), groups::Priority>) {
-            if constexpr (Key == groups::Priority::One) {
+        } else if constexpr (std::same_as<decltype(Key), groups::Overlap>) {
+            if constexpr (Key == groups::Overlap::Two) {
                 return (static_cast<decltype(self)&&>(self).enabled);
             } else {
                 static_assert(false, "Unsupported enum accessor key");
@@ -71,8 +70,8 @@ struct KeyedFields {
             } else {
                 static_assert(false, "Unsupported enum accessor key");
             }
-        } else if constexpr (std::same_as<decltype(Key), groups::Priority>) {
-            if constexpr (Key == groups::Priority::One) {
+        } else if constexpr (std::same_as<decltype(Key), groups::Overlap>) {
+            if constexpr (Key == groups::Overlap::Two) {
                 self.enabled = static_cast<decltype(value)&&>(value);
             } else {
                 static_assert(false, "Unsupported enum accessor key");
@@ -90,20 +89,20 @@ struct KeyedFields {
         }
     }
 
-    constexpr decltype(auto) get(this auto&& self, groups::Priority key) {
+    constexpr decltype(auto) get(this auto&& self, groups::Overlap key) {
         switch (key) {
-            case groups::Priority::One:
-                return static_cast<decltype(self)&&>(self).template get<groups::Priority::One>();
+            case groups::Overlap::Two:
+                return static_cast<decltype(self)&&>(self).template get<groups::Overlap::Two>();
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();
         }
     }
 
-    constexpr void set(this auto& self, groups::Priority key, bool value) {
+    constexpr void set(this auto& self, groups::Overlap key, bool value) {
         switch (key) {
-            case groups::Priority::One:
-                return self.template set<groups::Priority::One>(
+            case groups::Overlap::Two:
+                return self.template set<groups::Overlap::Two>(
                     static_cast<decltype(value)&&>(value));
             default:
                 assert((false && "Unmapped enum accessor key"));
@@ -158,6 +157,9 @@ struct KeyedBits : detail::KeyedBitsBase {
 
     // move
     static constexpr ioj::PackedField<storage_type, bool, 0, 1> move_layout{};
+
+    // gap
+    static constexpr ioj::PackedField<storage_type, storage_type, 1, 2> gap_layout{};
 
     // kill
     static constexpr ioj::PackedField<storage_type, bool, 3, 1> kill_layout{};

@@ -7,7 +7,9 @@
 #include "ioj/single_allocation/column_types.h"
 #include "ioj/single_allocation/compact_view.h"
 #include "ioj/single_allocation/layout.h"
+#include "ioj/single_allocation/operations.h"
 #include "ioj/single_allocation/view.h"
+#include "ioj/soa/storage.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -95,6 +97,19 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace f_mask_rows8
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// masks: FFieldMask8
+// values: std::int32_t
+struct FMaskRows8
+    : ioj::soa_storage_detail::OwnerRowOperations<
+          FMaskRows8,
+          ioj::soa::Owner<f_mask_rows8::CompactView, f_mask_rows8::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 enum class EField9 : std::uint8_t {
     Values = 0,
     Tail = static_cast<std::uint8_t>(Values) + (8),
@@ -178,6 +193,20 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace f_mask_rows9
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (3 logical, 3 physical):
+// masks: FFieldMask9
+// values: std::int32_t
+// tail: std::int32_t
+struct FMaskRows9
+    : ioj::soa_storage_detail::OwnerRowOperations<
+          FMaskRows9,
+          ioj::soa::Owner<f_mask_rows9::CompactView, f_mask_rows9::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 enum class EField16 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (16),
@@ -257,6 +286,19 @@ struct CompactView
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace f_mask_rows16
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// masks: FFieldMask16
+// values: std::int32_t
+struct FMaskRows16
+    : ioj::soa_storage_detail::OwnerRowOperations<
+          FMaskRows16,
+          ioj::soa::Owner<f_mask_rows16::CompactView, f_mask_rows16::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
 
 enum class EField17 : std::uint8_t {
     Values = 0,
@@ -338,6 +380,19 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace f_mask_rows17
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// masks: FFieldMask17
+// values: std::int32_t
+struct FMaskRows17
+    : ioj::soa_storage_detail::OwnerRowOperations<
+          FMaskRows17,
+          ioj::soa::Owner<f_mask_rows17::CompactView, f_mask_rows17::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 enum class EField32 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (32),
@@ -418,6 +473,19 @@ static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace f_mask_rows32
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// masks: FFieldMask32
+// values: std::int32_t
+struct FMaskRows32
+    : ioj::soa_storage_detail::OwnerRowOperations<
+          FMaskRows32,
+          ioj::soa::Owner<f_mask_rows32::CompactView, f_mask_rows32::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 enum class EField33 : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + (33),
@@ -497,4 +565,17 @@ struct CompactView
 static_assert(ioj::soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace f_mask_rows33
+
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// masks: FFieldMask33
+// values: std::int32_t
+struct FMaskRows33
+    : ioj::soa_storage_detail::OwnerRowOperations<
+          FMaskRows33,
+          ioj::soa::Owner<f_mask_rows33::CompactView, f_mask_rows33::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
 } // namespace codegen_compile_fixture

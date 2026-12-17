@@ -131,120 +131,10 @@ struct ActionHandle : detail::ActionHandleBase {
 
 static_assert(ioj::valid_packed_value_layout<ActionHandle>());
 
-using PriorityUnderlying = std::uint8_t;
+using OverlapUnderlying = std::uint8_t;
 
 // Logical bit width: 3.
-enum class Priority : PriorityUnderlying {
-    Three,
-    One,
-    Four,
-    Two,
-    Five,
-    Six,
-};
-
-inline constexpr std::array<Priority, 4ULL> priority_a_values{
-    Priority::Three,
-    Priority::One,
-    Priority::Two,
-    Priority::Six,
-};
-
-[[nodiscard]] constexpr auto is_a(Priority const value) noexcept -> bool {
-    return value <= Priority::One || value == Priority::Two || value == Priority::Six;
-}
-
-inline constexpr std::array<Priority, 3ULL> priority_b_values{
-    Priority::Three,
-    Priority::One,
-    Priority::Four,
-};
-
-[[nodiscard]] constexpr auto is_b(Priority const value) noexcept -> bool {
-    return value <= Priority::Four;
-}
-
-inline constexpr std::array<Priority, 3ULL> priority_c_values{
-    Priority::Three,
-    Priority::Two,
-    Priority::Five,
-};
-
-[[nodiscard]] constexpr auto is_c(Priority const value) noexcept -> bool {
-    return value == Priority::Three || (value >= Priority::Two && value <= Priority::Five);
-}
-
-} // namespace codegen_compile_fixture::groups
-
-namespace ioj {
-template <>
-inline constexpr MinMax<codegen_compile_fixture::groups::Priority>
-    enum_range<codegen_compile_fixture::groups::Priority>{
-        codegen_compile_fixture::groups::Priority::Three,
-        codegen_compile_fixture::groups::Priority::Six,
-    };
-} // namespace ioj
-
-namespace codegen_compile_fixture::groups {
-using AutomaticUnderlying = std::uint8_t;
-
-// Logical bit width: 3.
-enum class Automatic : AutomaticUnderlying {
-    Three,
-    One,
-    Two,
-    Six,
-    Four,
-    Five,
-};
-
-inline constexpr std::array<Automatic, 4ULL> automatic_a_values{
-    Automatic::Three,
-    Automatic::One,
-    Automatic::Two,
-    Automatic::Six,
-};
-
-[[nodiscard]] constexpr auto is_a(Automatic const value) noexcept -> bool {
-    return value <= Automatic::Six;
-}
-
-inline constexpr std::array<Automatic, 3ULL> automatic_b_values{
-    Automatic::Three,
-    Automatic::One,
-    Automatic::Four,
-};
-
-[[nodiscard]] constexpr auto is_b(Automatic const value) noexcept -> bool {
-    return value <= Automatic::One || value == Automatic::Four;
-}
-
-inline constexpr std::array<Automatic, 3ULL> automatic_c_values{
-    Automatic::Three,
-    Automatic::Two,
-    Automatic::Five,
-};
-
-[[nodiscard]] constexpr auto is_c(Automatic const value) noexcept -> bool {
-    return value == Automatic::Three || value == Automatic::Two || value == Automatic::Five;
-}
-
-} // namespace codegen_compile_fixture::groups
-
-namespace ioj {
-template <>
-inline constexpr MinMax<codegen_compile_fixture::groups::Automatic>
-    enum_range<codegen_compile_fixture::groups::Automatic>{
-        codegen_compile_fixture::groups::Automatic::Three,
-        codegen_compile_fixture::groups::Automatic::Five,
-    };
-} // namespace ioj
-
-namespace codegen_compile_fixture::groups {
-using ManualUnderlying = std::uint8_t;
-
-// Logical bit width: 3.
-enum class Manual : ManualUnderlying {
+enum class Overlap : OverlapUnderlying {
     One,
     Two,
     Three,
@@ -253,25 +143,25 @@ enum class Manual : ManualUnderlying {
     Six,
 };
 
-[[nodiscard]] constexpr auto cycle_next(Manual const value) noexcept -> Manual {
+[[nodiscard]] constexpr auto cycle_next(Overlap const value) noexcept -> Overlap {
     switch (value) {
-        case Manual::One: {
-            return Manual::Two;
+        case Overlap::One: {
+            return Overlap::Two;
         }
-        case Manual::Two: {
-            return Manual::Three;
+        case Overlap::Two: {
+            return Overlap::Three;
         }
-        case Manual::Three: {
-            return Manual::Four;
+        case Overlap::Three: {
+            return Overlap::Four;
         }
-        case Manual::Four: {
-            return Manual::Five;
+        case Overlap::Four: {
+            return Overlap::Five;
         }
-        case Manual::Five: {
-            return Manual::Six;
+        case Overlap::Five: {
+            return Overlap::Six;
         }
-        case Manual::Six: {
-            return Manual::One;
+        case Overlap::Six: {
+            return Overlap::One;
         }
         default: {
             assert((false));
@@ -280,37 +170,45 @@ enum class Manual : ManualUnderlying {
     }
 }
 
-inline constexpr std::array<Manual, 4ULL> manual_a_values{
-    Manual::One,
-    Manual::Two,
-    Manual::Three,
-    Manual::Six,
+inline constexpr std::array<Overlap, 4ULL> overlap_a_values{
+    Overlap::One,
+    Overlap::Two,
+    Overlap::Three,
+    Overlap::Six,
 };
 
-[[nodiscard]] constexpr auto is_a(Manual const value) noexcept -> bool {
-    return value <= Manual::Three || value == Manual::Six;
+[[nodiscard]] constexpr auto is_a(Overlap const value) noexcept -> bool {
+    return value <= Overlap::Three || value == Overlap::Six;
 }
 
-inline constexpr std::array<Manual, 3ULL> manual_b_values{Manual::One, Manual::Three, Manual::Four};
+inline constexpr std::array<Overlap, 3ULL> overlap_b_values{
+    Overlap::One,
+    Overlap::Three,
+    Overlap::Four,
+};
 
-[[nodiscard]] constexpr auto is_b(Manual const value) noexcept -> bool {
-    return value == Manual::One || (value >= Manual::Three && value <= Manual::Four);
+[[nodiscard]] constexpr auto is_b(Overlap const value) noexcept -> bool {
+    return value == Overlap::One || (value >= Overlap::Three && value <= Overlap::Four);
 }
 
-inline constexpr std::array<Manual, 3ULL> manual_c_values{Manual::Two, Manual::Three, Manual::Five};
+inline constexpr std::array<Overlap, 3ULL> overlap_c_values{
+    Overlap::Two,
+    Overlap::Three,
+    Overlap::Five,
+};
 
-[[nodiscard]] constexpr auto is_c(Manual const value) noexcept -> bool {
-    return (value >= Manual::Two && value <= Manual::Three) || value == Manual::Five;
+[[nodiscard]] constexpr auto is_c(Overlap const value) noexcept -> bool {
+    return (value >= Overlap::Two && value <= Overlap::Three) || value == Overlap::Five;
 }
 
 } // namespace codegen_compile_fixture::groups
 
 namespace ioj {
 template <>
-inline constexpr MinMax<codegen_compile_fixture::groups::Manual>
-    enum_range<codegen_compile_fixture::groups::Manual>{
-        codegen_compile_fixture::groups::Manual::One,
-        codegen_compile_fixture::groups::Manual::Six,
+inline constexpr MinMax<codegen_compile_fixture::groups::Overlap>
+    enum_range<codegen_compile_fixture::groups::Overlap>{
+        codegen_compile_fixture::groups::Overlap::One,
+        codegen_compile_fixture::groups::Overlap::Six,
     };
 } // namespace ioj
 
@@ -510,55 +408,19 @@ inline constexpr auto enum_strings<codegen_compile_fixture::groups::Action, Seri
 };
 
 template <>
-struct EnumTraits<codegen_compile_fixture::groups::Priority> {
+struct EnumTraits<codegen_compile_fixture::groups::Overlap> {
     static constexpr std::array values{
-        codegen_compile_fixture::groups::Priority::Three,
-        codegen_compile_fixture::groups::Priority::One,
-        codegen_compile_fixture::groups::Priority::Four,
-        codegen_compile_fixture::groups::Priority::Two,
-        codegen_compile_fixture::groups::Priority::Five,
-        codegen_compile_fixture::groups::Priority::Six,
+        codegen_compile_fixture::groups::Overlap::One,
+        codegen_compile_fixture::groups::Overlap::Two,
+        codegen_compile_fixture::groups::Overlap::Three,
+        codegen_compile_fixture::groups::Overlap::Four,
+        codegen_compile_fixture::groups::Overlap::Five,
+        codegen_compile_fixture::groups::Overlap::Six,
     };
 };
 
 template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::groups::Priority>() noexcept
-    -> std::size_t {
-    return 6ULL;
-}
-
-template <>
-struct EnumTraits<codegen_compile_fixture::groups::Automatic> {
-    static constexpr std::array values{
-        codegen_compile_fixture::groups::Automatic::Three,
-        codegen_compile_fixture::groups::Automatic::One,
-        codegen_compile_fixture::groups::Automatic::Two,
-        codegen_compile_fixture::groups::Automatic::Six,
-        codegen_compile_fixture::groups::Automatic::Four,
-        codegen_compile_fixture::groups::Automatic::Five,
-    };
-};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::groups::Automatic>() noexcept
-    -> std::size_t {
-    return 6ULL;
-}
-
-template <>
-struct EnumTraits<codegen_compile_fixture::groups::Manual> {
-    static constexpr std::array values{
-        codegen_compile_fixture::groups::Manual::One,
-        codegen_compile_fixture::groups::Manual::Two,
-        codegen_compile_fixture::groups::Manual::Three,
-        codegen_compile_fixture::groups::Manual::Four,
-        codegen_compile_fixture::groups::Manual::Five,
-        codegen_compile_fixture::groups::Manual::Six,
-    };
-};
-
-template <>
-[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::groups::Manual>() noexcept
+[[nodiscard]] constexpr auto enum_count<codegen_compile_fixture::groups::Overlap>() noexcept
     -> std::size_t {
     return 6ULL;
 }

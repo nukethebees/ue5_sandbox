@@ -556,6 +556,19 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace odd_pairs
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// first: OddBytes
+// second: OddBytes
+struct OddPairs
+    : soa_storage_detail::OwnerRowOperations<
+          OddPairs,
+          soa::Owner<odd_pairs::CompactView, odd_pairs::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 namespace vector_groups {
 struct Schema;
 struct View;
@@ -575,8 +588,8 @@ using Pointers = Columns::pointers;
 
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
-    auto view_starts(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_ends(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto starts(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
+    auto ends(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
 };
 
 /* **************************************** */
@@ -602,8 +615,8 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t ends_zs_column{5ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& starts_view{source.view_starts()};
-        auto const& ends_view{source.view_ends()};
+        auto const& starts_view{source.starts()};
+        auto const& ends_view{source.ends()};
         return func(starts_view.xs(),
                     starts_view.ys(),
                     starts_view.zs(),
@@ -629,6 +642,25 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace vector_groups
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 6 physical):
+// starts:
+//   xs: float
+//   ys: float
+//   zs: float
+// ends:
+//   xs: float
+//   ys: float
+//   zs: float
+struct VectorGroups
+    : soa_storage_detail::OwnerRowOperations<
+          VectorGroups,
+          soa::Owner<vector_groups::CompactView, vector_groups::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 namespace single_rows {
 struct Schema;
 struct View;
@@ -650,8 +682,8 @@ using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto values(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_positions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto view_velocities(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto velocities(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -678,8 +710,8 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t velocities_zs_column{6ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& positions_view{source.view_positions()};
-        auto const& velocities_view{source.view_velocities()};
+        auto const& positions_view{source.positions()};
+        auto const& velocities_view{source.velocities()};
         return func(source.values(),
                     positions_view.xs(),
                     positions_view.ys(),
@@ -750,9 +782,9 @@ using Pointers = Columns::pointers;
 struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto bytes(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
-    auto view_odd(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
+    auto odd(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
     auto aligned32(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
-    auto view_nested(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
+    auto nested(this ColumnReceiver auto&& self) { return Columns::column<3>(self); }
     auto aligned64(this ColumnReceiver auto&& self) { return Columns::column<4>(self); }
     auto aligned256(this ColumnReceiver auto&& self) { return Columns::column<5>(self); }
 };
@@ -786,10 +818,10 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t aligned256_column{11ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& odd_view{source.view_odd()};
-        auto const& nested_view{source.view_nested()};
-        auto const& nested_starts_view{nested_view.view_starts()};
-        auto const& nested_ends_view{nested_view.view_ends()};
+        auto const& odd_view{source.odd()};
+        auto const& nested_view{source.nested()};
+        auto const& nested_starts_view{nested_view.starts()};
+        auto const& nested_ends_view{nested_view.ends()};
         return func(source.bytes(),
                     odd_view.first(),
                     odd_view.second(),
@@ -943,6 +975,19 @@ static_assert(soa_storage_detail::validate_compact_view<CompactView>());
 
 } // namespace api_coordinates
 
+/* **************************************** */
+// Owner
+/* **************************************** */
+// Columns (2 logical, 2 physical):
+// xs: float
+// ys: float
+struct ApiCoordinates
+    : soa_storage_detail::OwnerRowOperations<
+          ApiCoordinates,
+          soa::Owner<api_coordinates::CompactView, api_coordinates::CompactConstView>> {
+    using implementation_type::implementation_type;
+};
+
 enum class ApiField : std::uint8_t {
     Values = 0,
     Count = static_cast<std::uint8_t>(Values) + 1,
@@ -977,7 +1022,7 @@ struct Schema
     : soa_storage_detail::ViewTypes<View, ConstView, CompactView, CompactConstView, Columns> {
     auto values(this ColumnReceiver auto&& self) { return Columns::column<0>(self); }
     auto masks(this ColumnReceiver auto&& self) { return Columns::column<1>(self); }
-    auto view_positions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
+    auto positions(this ColumnReceiver auto&& self) { return Columns::column<2>(self); }
 };
 
 /* **************************************** */
@@ -1009,7 +1054,7 @@ struct Layout : Pointers::apply<single_allocation_layout::ColumnLayouts> {
     static constexpr std::size_t positions_ys_column{3ULL};
     template <typename Columns, typename Func>
     static auto with_columns(Columns const& source, Func&& func) {
-        auto const& positions_view{source.view_positions()};
+        auto const& positions_view{source.positions()};
         return func(source.values(), source.masks(), positions_view.xs(), positions_view.ys());
     }
 };

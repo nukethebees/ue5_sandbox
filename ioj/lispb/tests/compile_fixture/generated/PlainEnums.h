@@ -16,7 +16,6 @@
 // NOLINTBEGIN(readability-enum-initial-value): mixed enum ordinals are a fixture input.
 
 #include "ioj/enum_traits.h"
-
 namespace codegen_compile_fixture {
 using EPlainFixtureUnderlying = std::uint8_t;
 

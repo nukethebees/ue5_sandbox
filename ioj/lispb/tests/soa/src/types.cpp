@@ -26,17 +26,17 @@ auto CompactView::x_at(std::uint32_t index) const -> float {
 
 namespace api_owner {
 auto ConstView::first_x() const -> float {
-    return this->view_positions().xs()[0];
+    return this->positions().xs()[0];
 }
 auto View::first_x() const -> float {
-    return this->view_positions().xs()[0];
+    return this->positions().xs()[0];
 }
 auto CompactConstView::first_x() const -> float {
-    return this->view_positions().xs()[0];
+    return this->positions().xs()[0];
 }
 
 auto CompactView::first_x() const -> float {
-    return this->view_positions().xs()[0];
+    return this->positions().xs()[0];
 }
 
 } // namespace api_owner

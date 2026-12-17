@@ -30,6 +30,9 @@ struct Defaults : detail::DefaultsBase {
     // low
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 3> low_layout{};
 
+    // gap
+    static constexpr ioj::PackedField<storage_type, storage_type, 3, 2> gap_layout{};
+
     // delta
     static constexpr ioj::PackedField<storage_type, std::int8_t, 5, 5> delta_layout{};
 
@@ -89,6 +92,9 @@ struct DefaultsMsb : detail::DefaultsMsbBase {
 
     // low
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 13, 3> low_layout{};
+
+    // gap
+    static constexpr ioj::PackedField<storage_type, storage_type, 11, 2> gap_layout{};
 
     // delta
     static constexpr ioj::PackedField<storage_type, std::int8_t, 6, 5> delta_layout{};
@@ -215,6 +221,9 @@ struct PackedSingle : detail::PackedSingleBase {
     // Storage
     using Base = detail::PackedSingleBase;
     using packed_integer_tag = ioj::packed::IntegerTag;
+
+    // low
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 4> low_layout{};
 
     // value
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 4, 4> value_layout{};
@@ -386,6 +395,9 @@ struct NetworkHeader : detail::NetworkHeaderBase {
 
     // kind
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 20, 8> kind_layout{};
+
+    // future
+    static constexpr ioj::PackedField<storage_type, storage_type, 16, 4> future_layout{};
 
     // length
     static constexpr ioj::PackedField<storage_type, std::uint16_t, 0, 16> length_layout{};

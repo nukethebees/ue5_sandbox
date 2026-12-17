@@ -177,7 +177,7 @@ struct ValueDefaults {
 };
 
 struct SpanValue {
-    auto operator<=>(SpanValue const&) const noexcept = default;
+    auto operator<=>(SpanValue const&) const = default;
 
     [[nodiscard]] constexpr std::int32_t end() const noexcept { return offset + count; }
 
