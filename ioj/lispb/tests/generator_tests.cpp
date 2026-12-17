@@ -8,6 +8,7 @@
 #include <lispb/compiled_target.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/error_or.h>
 #include <lispb/generated_file.h>
 #include <lispb/generator.h>
 #include <lispb/indices.h>
@@ -45,9 +46,8 @@ auto generated_target(Diagnostics& diagnostics,
                       std::filesystem::path const& output_root) -> ErrorOr<CompiledTarget> {
     using Result = ErrorOr<CompiledTarget>;
 
-    if (auto error{format_files(diagnostics, files, project_root)}; error.value) {
-        return ioj::err<Result>(FailureId::make(error));
-    }
+    FileFormatter formatter{diagnostics, project_root};
+    RETURN_IF_ERROR(formatter.format_files(files));
 
     CompiledTarget target{
         .publication =
@@ -177,8 +177,9 @@ INSTANTIATE_TEST_SUITE_P(Generator,
 TEST(Generator, RendersDeterministically) {
     TestContext ctx;
     auto const modules{lower_ok(ctx, example_manifest(ctx))};
-    EXPECT_EQ(render_modules(ctx.diagnostics, ctx.ir, modules).value().front().content,
-              render_modules(ctx.diagnostics, ctx.ir, modules).value().front().content);
+    ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
+    EXPECT_EQ(renderer.render_modules(modules).value().front().content,
+              renderer.render_modules(modules).value().front().content);
 }
 
 class OutputTest : public testing::Test {

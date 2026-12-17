@@ -44,8 +44,9 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
 
     auto graph_result{schema::resolve_type_graph(ctx.diagnostics, manifest)};
     RETURN_IF_ERROR(graph_result);
-    auto const& graph{*graph_result};
-    return lower_modules(ctx.diagnostics, ctx.ir, manifest, graph);
+
+    ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, *graph_result};
+    return lowerer.lower_modules(manifest);
 }
 auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest> {
     auto const file{ctx.sources.add("test.lispb", source)};
@@ -67,7 +68,9 @@ auto render_test_manifest(TestContext& ctx, Manifest manifest)
 
     auto lower_test_manifest_result{lower_test_manifest(ctx, std::move(manifest))};
     RETURN_IF_ERROR(lower_test_manifest_result);
-    return render_modules(ctx.diagnostics, ctx.ir, std::move(*lower_test_manifest_result));
+
+    ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
+    return renderer.render_modules(*lower_test_manifest_result);
 }
 auto parse_ok(TestContext& ctx, std::string_view source, std::source_location location)
     -> Manifest {
@@ -90,10 +93,11 @@ auto render_ok(TestContext& ctx,
                Manifest manifest,
                schema::TypeGraph const& graph,
                std::source_location location) -> std::vector<GeneratedFile> {
-    auto modules{require_success(
-        ctx.diagnostics, lower_modules(ctx.diagnostics, ctx.ir, manifest, graph), location)};
-    return require_success(
-        ctx.diagnostics, render_modules(ctx.diagnostics, ctx.ir, modules), location);
+    ModuleLowerer lowerer{ctx.diagnostics, ctx.ir, graph};
+    auto const modules{require_success(ctx.diagnostics, lowerer.lower_modules(manifest), location)};
+
+    ModuleRenderer renderer{ctx.diagnostics, ctx.ir};
+    return require_success(ctx.diagnostics, renderer.render_modules(modules), location);
 }
 auto collected_dependencies(CppIR const& ir, NodeId node) -> std::vector<TypeDependencyId> {
     std::vector<TypeDependencyId> result;

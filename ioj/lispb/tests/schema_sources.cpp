@@ -8,7 +8,9 @@
 #include <lispb/error_or.h>
 #include <lispb/project.h>
 #include <lispb/schema/declarations/declarations.h>
+#include <lispb/schema/declarations/manifest.h>
 #include <lispb/schema/declarations/schema_version.h>
+#include <lispb/schema/type_graph.h>
 #include <lispb/strings.h>
 #include <lispb/syntax/evaluator.h>
 #include <lispb/syntax/forms.h>
@@ -34,14 +36,27 @@ auto analyze_module_source(TestContext& ctx, SourceFileId file) -> ErrorOr<Manif
 
 auto resolve_test_project(TestContext& ctx, Project const& project, ProjectModuleId target)
     -> ErrorOr<schema::TypeGraph> {
+    using Result = ErrorOr<schema::TypeGraph>;
+
+    EntryLoader loader{project, ctx.sources, ctx.diagnostics};
+    auto files{loader.load_files(target)};
+    RETURN_IF_ERROR(files);
+
+    EntryScanner scanner{ctx.sources, ctx.tokens, ctx.diagnostics};
+    RETURN_IF_ERROR(scanner.scan(*files));
+
+    EntryParser parser{ctx.strings, ctx.tokens, ctx.forms, ctx.diagnostics};
+    RETURN_IF_ERROR(parser.parse(*files));
+
+    Evaluator evaluator{ctx.diagnostics, ctx.sources, ctx.tokens, ctx.forms, ctx.expansions};
+    SchemaAnalyzer analysis{
+        ctx.diagnostics, ctx.sources, ctx.tokens, ctx.forms, evaluator, ctx.declarations};
+    EntryEvaluator entry{project, ctx.sources, ctx.tokens, ctx.forms, evaluator, ctx.diagnostics};
+    RETURN_IF_ERROR(entry.evaluate(*files, analysis));
+
     Manifest manifest{manifest_schema_version, ctx.declarations, {}};
-    return analyze_entry(project,
-                         target,
-                         ctx.sources,
-                         ctx.expansions,
-                         ctx.tokens,
-                         ctx.forms,
-                         manifest,
-                         ctx.diagnostics);
+    RETURN_IF_ERROR(analysis.analyze(manifest));
+
+    return schema::resolve_type_graph(ctx.diagnostics, manifest);
 }
 }
