@@ -655,11 +655,11 @@ struct PackedOpaqueState : detail::PackedOpaqueStateBase {
     using packed_integer_tag = ioj::packed::IntegerTag;
 
     // state
-    static constexpr ioj::PackedField<storage_type, OpaqueState, 0, 8> state_layout{};
+    static constexpr ioj::PackedField<storage_type, OpaqueState, 0, 7> state_layout{};
 
     constexpr PackedOpaqueState() noexcept = default;
     constexpr explicit PackedOpaqueState(OpaqueState const state_value) noexcept
-        : Base{static_cast<storage_type>(state_value)} {
+        : Base{ioj::packed_pack<decltype(state_layout)>(state_value)} {
         assert((is_valid_state(state_value)));
     }
 

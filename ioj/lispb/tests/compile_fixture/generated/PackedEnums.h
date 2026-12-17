@@ -30,12 +30,12 @@ inline constexpr MinMax<codegen_compile_fixture::PackedState>
 } // namespace ioj
 
 namespace codegen_compile_fixture {
-using OpaqueStateUnderlying = std::uint32_t;
+using OpaqueStateUnderlying = std::uint8_t;
 
-// Logical bit width: 8.
+// Logical bit width: 7.
 enum class OpaqueState : OpaqueStateUnderlying {
     Zero = 0,
-    Max = 255,
+    Max = 127,
 };
 
 } // namespace codegen_compile_fixture

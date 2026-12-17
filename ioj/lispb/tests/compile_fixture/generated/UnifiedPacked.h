@@ -173,7 +173,7 @@ struct WideEntityId;
 
 namespace detail {
 using WideEntityIdBase =
-    ioj::PackedValueBase<WideEntityId, ioj::PackedStorage<std::uint64_t, 32>{0}>;
+    ioj::PackedValueBase<WideEntityId, ioj::PackedStorage<std::uint64_t, 33>{0}>;
 } // namespace detail
 
 struct WideEntityId : detail::WideEntityIdBase {
@@ -237,7 +237,7 @@ struct NestedId : detail::NestedIdBase {
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
 
     // target
-    static constexpr ioj::PackedField<storage_type, storage_type, 8, 32> target_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 8, 33> target_layout{};
 
     // target_index
     static constexpr ioj::PackedField<storage_type, std::uint32_t, 8, 24> target_index_layout{};
@@ -300,11 +300,11 @@ static_assert(ioj::valid_packed_value_layout<NestedId>());
 struct PaddedInvalid;
 
 namespace detail {
-inline constexpr std::uint16_t padded_invalid_default_raw_value{256ULL};
+inline constexpr std::uint16_t padded_invalid_default_raw_value{512ULL};
 
 using PaddedInvalidBase =
     ioj::PackedValueBase<PaddedInvalid,
-                         ioj::PackedStorage<std::uint16_t, 8>{padded_invalid_default_raw_value}>;
+                         ioj::PackedStorage<std::uint16_t, 9>{padded_invalid_default_raw_value}>;
 } // namespace detail
 
 struct PaddedInvalid : detail::PaddedInvalidBase {
@@ -339,7 +339,7 @@ struct EmbeddedPaddedInvalid;
 
 namespace detail {
 using EmbeddedPaddedInvalidBase =
-    ioj::PackedValueBase<EmbeddedPaddedInvalid, ioj::PackedStorage<std::uint8_t, 8>{0}>;
+    ioj::PackedValueBase<EmbeddedPaddedInvalid, ioj::PackedStorage<std::uint16_t, 9>{0}>;
 } // namespace detail
 
 struct EmbeddedPaddedInvalid : detail::EmbeddedPaddedInvalidBase {
@@ -349,14 +349,15 @@ struct EmbeddedPaddedInvalid : detail::EmbeddedPaddedInvalidBase {
     using packed_integer_tag = ioj::packed::IntegerTag;
 
     // nested
-    static constexpr ioj::PackedField<storage_type, storage_type, 0, 8> nested_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 0, 9> nested_layout{};
 
     // nested_data
     static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> nested_data_layout{};
 
     constexpr EmbeddedPaddedInvalid() noexcept = default;
     constexpr explicit EmbeddedPaddedInvalid(PaddedInvalid const nested_value) noexcept
-        : Base{static_cast<storage_type>(nested_value.raw_value())} {
+        : Base{ioj::packed_pack<decltype(nested_layout)>(
+              static_cast<storage_type>(nested_value.raw_value()))} {
         assert((nested_value.is_valid()));
     }
 

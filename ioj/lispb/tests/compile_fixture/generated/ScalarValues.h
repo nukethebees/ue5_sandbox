@@ -14,7 +14,7 @@ struct RegisteredInt;
 
 namespace detail {
 using RegisteredIntBase =
-    ioj::PackedValueBase<RegisteredInt, ioj::PackedStorage<std::uint32_t, 8>{0}>;
+    ioj::PackedValueBase<RegisteredInt, ioj::PackedStorage<std::uint16_t, 9>{0}>;
 } // namespace detail
 
 struct RegisteredInt : detail::RegisteredIntBase {
@@ -24,7 +24,7 @@ struct RegisteredInt : detail::RegisteredIntBase {
     using packed_integer_tag = ioj::packed::ScalarTag;
 
     // value
-    using value_type = std::int8_t;
+    using value_type = std::int16_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
         value_layout{{value_type{-100}, value_type{100}}};
 
@@ -60,7 +60,7 @@ static_assert(ioj::valid_packed_value_layout<RegisteredInt>());
 struct StandardInt;
 
 namespace detail {
-using StandardIntBase = ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint32_t, 8>{0}>;
+using StandardIntBase = ioj::PackedValueBase<StandardInt, ioj::PackedStorage<std::uint8_t, 8>{0}>;
 } // namespace detail
 
 struct StandardInt : detail::StandardIntBase {
@@ -76,7 +76,7 @@ struct StandardInt : detail::StandardIntBase {
 
     constexpr StandardInt() noexcept = default;
     constexpr explicit StandardInt(value_type const value) noexcept
-        : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
+        : Base{static_cast<storage_type>(value)} {
         assert((is_valid_value(value)));
     }
 

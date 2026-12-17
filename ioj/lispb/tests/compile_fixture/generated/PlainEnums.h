@@ -48,7 +48,7 @@ inline constexpr MinMax<codegen_compile_fixture::EPlainFixture>
 } // namespace ioj
 
 namespace codegen_compile_fixture {
-using ENameOnlyFixtureUnderlying = std::int32_t;
+using ENameOnlyFixtureUnderlying = std::uint8_t;
 
 // Logical bit width: 1.
 enum class ENameOnlyFixture : ENameOnlyFixtureUnderlying {
@@ -114,7 +114,7 @@ inline constexpr MinMax<codegen_compile_fixture::EReorderedFixture>
 } // namespace ioj
 
 namespace codegen_compile_fixture {
-using EMissingNamesUnderlying = std::int32_t;
+using EMissingNamesUnderlying = std::uint8_t;
 
 // Logical bit width: 2.
 enum class EMissingNames : EMissingNamesUnderlying {
