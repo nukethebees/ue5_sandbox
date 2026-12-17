@@ -495,7 +495,6 @@ class Validator {
     }
 
     auto validate_enum_array(DeclarationHandle array) -> DiagnosticId {
-        using Result = DiagnosticId;
 
         auto const& arrays{declarations_.enum_arrays};
         auto const name{text(arrays.name[array])};
