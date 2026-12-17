@@ -1,3 +1,4 @@
+#include <lispb/diagnostic_reader.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/strings.h>

@@ -1,5 +1,6 @@
 #include <ioj/expected.h>
 
+#include <lispb/diagnostic_reader.h>
 #include <lispb/diagnostics.h>
 #include <lispb/format_expansion.h>
 #include <lispb/language_keyword.h>
