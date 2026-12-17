@@ -1349,9 +1349,9 @@ TEST_F(SourceLoaderTest, SettingsCanUseAPreviouslyDeclaredRecord) {
     files_.write_root(R"(
 (schema preferences :header "Preferences.h" :namespace game
   (record VideoSettings (member vsync bool) (projections (cpp)))
-  (record Preferences (member video VideoSettings) (projections (cpp))))
+  (record User-Preferences (member video VideoSettings) (projections (cpp))))
 (settings-module settings :header "Settings.h" :source "Settings.cpp" :namespace game
-  :storage Preferences
+  :storage @User_Preferences
   (category video "Video")
   (setting vsync "VSync" :category video (control toggle)))
 )");
