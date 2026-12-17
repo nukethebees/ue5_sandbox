@@ -725,14 +725,14 @@ struct ApiSource {
         std::array<float, 2> y{3.0f, 5.0f};
         auto xs() const -> std::span<float const> { return x; }
         auto ys() const -> std::span<float const> { return y; }
-    } positions;
+    } position_columns;
     std::array<float, 2> value_columns{11.0f, 13.0f};
     std::array<ApiMask, 2> mask_columns{};
     auto num() const -> std::uint32_t { return 2; }
     void validate() const {}
     auto values() const -> std::span<float const> { return value_columns; }
     auto masks() const -> std::span<ApiMask const> { return mask_columns; }
-    auto positions() const -> Positions const& { return positions; }
+    auto positions() const -> Positions const& { return position_columns; }
 };
 
 TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
