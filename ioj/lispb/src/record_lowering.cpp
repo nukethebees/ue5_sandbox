@@ -88,14 +88,14 @@ class RecordLowering : public CppIRBuilder {
             !records.functions[record_id].empty()) {
             members.new_lines(2);
         }
-        std::vector<EnumAccessorMember> keyed_members;
+        std::map<ChildOccurrenceId, EnumAccessorMember> keyed_members;
         for (auto const member : ctx.declarations.items(records.members[record_id])) {
             if (auto const key{record_members.enum_accessor[member]}) {
-                keyed_members.push_back(
-                    {*key, record_members.name[member], lower_member_type(ctx, member)});
+                keyed_members[member] = {
+                    key->enumerator, record_members.name[member], lower_member_type(ctx, member)};
             }
         }
-        members.append(lower_enum_accessors(ctx, keyed_members, false));
+        members.append(lower_enum_accessors(ctx, record_id, keyed_members, false));
         for (auto const member : ctx.declarations.items(records.members[record_id])) {
             auto const initializer{record_members.initializer[member]};
             auto const type{lower_member_type(ctx, member)};

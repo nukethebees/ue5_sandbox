@@ -4,21 +4,23 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/child_occurrences.h>
+#include <lispb/schema/declarations/declaration_handle.h>
 
-#include <span>
+#include <map>
 #include <vector>
 
 namespace lispb::cpp::detail {
 struct LoweringContext;
 
 struct EnumAccessorMember {
-    EnumAccessorKey key;
+    StringId enumerator;
     StringId field;
     CppTypeId value_type;
     std::vector<StringId> elements{};
 };
 
 auto lower_enum_accessors(LoweringContext& context,
-                          std::span<EnumAccessorMember const> members,
+                          DeclarationHandle record,
+                          std::map<ChildOccurrenceId, EnumAccessorMember> const& members,
                           bool packed) -> Nodes;
 }

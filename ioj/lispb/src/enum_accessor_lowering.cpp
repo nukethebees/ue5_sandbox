@@ -23,41 +23,37 @@ namespace {
 class EnumAccessorLowering : public CppIRBuilder {
   public:
     EnumAccessorLowering(LoweringContext& context,
-                         std::span<EnumAccessorMember const> fields,
+                         DeclarationHandle record,
+                         std::map<ChildOccurrenceId, EnumAccessorMember> const& fields,
                          bool packed)
         : CppIRBuilder{context.ir}
         , packed_{packed} {
-        for (auto const& field : fields) {
-            auto const type{
-                context.semantic.occurrences()
-                    .type[context.semantic.resolved(context.module, field.key.enumeration)]};
-            auto const existing{std::ranges::find(groups_, type, &Group::enumeration)};
-            auto& group{existing == groups_.end() ? groups_.emplace_back(Group{.enumeration = type})
-                                                  : *existing};
-            group.type = context.resolve(field.key.enumeration);
-            auto const& domains{context.semantic.enum_domains()};
-            auto const domain{domains.find(context.semantic.source_declaration(type))};
-            auto const values{domains.values(domain)};
-            auto const found{std::ranges::find_if(values, [&](auto value) {
-                return context.declarations.enumerators.name[value] == field.key.enumerator;
-            })};
-            assert(found != values.end());
-            auto const known{domains.code(domain, found - values.begin()).has_value()};
-            for (auto const& previous : group.fields) {
-                if (!known || std::ranges::contains(group.symbolic_keys, previous.key.enumerator)) {
-                    alias_checks_.push_back(
-                        static_assertion(binary(BinaryOperator::not_equal,
-                                                scope_member(group.type, previous.key.enumerator),
-                                                scope_member(group.type, field.key.enumerator)),
-                                         store_text("Duplicate enum-accessor key")));
+        auto const& graph{context.semantic};
+        auto const id{
+            graph.find_declared(context.module, context.declarations.records.name[record]).value()};
+        for (auto const& [type, accessors] :
+             graph.definitions().records.fields[graph.definition(id)].accessors) {
+            auto& group{groups_.emplace_back()};
+            auto const& keys{context.declarations.child_occurrences.enum_accessor};
+            group.type = context.resolve(keys[accessors.front().member]->enumeration);
+            for (auto const& accessor : accessors) {
+                auto const& field{fields.at(accessor.member)};
+                auto const known{accessor.known};
+                for (auto const& previous : group.fields) {
+                    if (!known || std::ranges::contains(group.symbolic_keys, previous.enumerator)) {
+                        alias_checks_.push_back(
+                            static_assertion(binary(BinaryOperator::not_equal,
+                                                    scope_member(group.type, previous.enumerator),
+                                                    scope_member(group.type, field.enumerator)),
+                                             store_text("Duplicate enum-accessor key")));
+                    }
                 }
+                if (!known) {
+                    group.symbolic_keys.push_back(field.enumerator);
+                }
+                group.fields.push_back(field);
             }
-            if (!known) {
-                group.symbolic_keys.push_back(field.key.enumerator);
-            }
-            group.fields.push_back(field);
         }
-        std::ranges::sort(groups_, {}, &Group::enumeration);
     }
 
     auto emit() -> Nodes {
@@ -80,7 +76,7 @@ class EnumAccessorLowering : public CppIRBuilder {
     }
   private:
     struct Group {
-        schema::TypeId enumeration;
+
         CppTypeId type;
         std::vector<EnumAccessorMember> fields;
         std::vector<StringId> symbolic_keys;
@@ -169,7 +165,7 @@ class EnumAccessorLowering : public CppIRBuilder {
             for (auto const& field : group.fields | std::views::reverse) {
                 auto const equal{binary(BinaryOperator::equal,
                                         named("Key"),
-                                        scope_member(group.type, field.key.enumerator))};
+                                        scope_member(group.type, field.enumerator))};
                 values = if_stmt(equal, access(field, setter), block({values}), true);
             }
             if (groups_.size() == 1) {
@@ -193,7 +189,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         }
         std::vector<SwitchCaseId> cases;
         for (auto const& field : group.fields) {
-            auto const key{scope_member(group.type, field.key.enumerator)};
+            auto const key{scope_member(group.type, field.enumerator)};
             auto const callee{
                 member_name(receiver(setter), setter ? "template set" : "template get")};
             auto const invoke{setter ? template_call(callee, {key}, {forwarded_value()})
@@ -220,11 +216,12 @@ class EnumAccessorLowering : public CppIRBuilder {
 }
 
 auto lower_enum_accessors(LoweringContext& context,
-                          std::span<EnumAccessorMember const> members,
+                          DeclarationHandle record,
+                          std::map<ChildOccurrenceId, EnumAccessorMember> const& members,
                           bool packed) -> Nodes {
     if (members.empty()) {
         return {};
     }
-    return EnumAccessorLowering{context, members, packed}.emit();
+    return EnumAccessorLowering{context, record, members, packed}.emit();
 }
 }

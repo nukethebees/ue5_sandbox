@@ -9,7 +9,8 @@
 #include <lispb/schema/indices.h>
 
 #include <cstdint>
-#include <span>
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,23 @@ struct RecordFieldPath {
     lispb::ModuleHandle module;
 };
 
+struct Accessor {
+    lispb::ChildOccurrenceId member;
+    StringId enumerator;
+    std::uint8_t known;
+};
+struct RecordFields {
+    std::vector<RecordFieldPath> ordered;
+    std::map<StringId, std::size_t> by_name;
+    std::map<TypeId, std::vector<Accessor>> accessors;
+    auto find(StringId name) const -> std::optional<RecordFieldPath> {
+        auto it{by_name.find(name)};
+        if (it == by_name.end()) {
+            return std::nullopt;
+        }
+        return ordered[it->second];
+    }
+};
 enum class ArgumentKind : std::uint8_t { excluded, required, optional };
 
 struct RecordArgument : RecordFieldPath {
@@ -49,16 +67,16 @@ struct ResolvedGroup {
 auto resolve_record_arguments(Diagnostics& diagnostics,
                               TypeGraph const& graph,
                               TypeRegistry const& types,
-                              std::span<RecordFieldPath const> fields,
+                              RecordFields const& fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>>;
 
 auto record_fields(Diagnostics& diagnostics,
                    TypeGraph const& graph,
                    lispb::ModuleHandle module,
-                   lispb::DeclarationHandle record) -> ErrorOr<std::vector<RecordFieldPath>>;
+                   lispb::DeclarationHandle record) -> ErrorOr<RecordFields>;
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,
-                         std::span<RecordFieldPath const> fields,
+                         RecordFields const& fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>>;
 
 }

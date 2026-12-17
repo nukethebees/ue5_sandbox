@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <format>
+#include <set>
 #include <utility>
 
 namespace lispb::schema {
@@ -20,21 +21,50 @@ namespace lispb::schema {
 auto record_fields(Diagnostics& diagnostics,
                    TypeGraph const& graph,
                    lispb::ModuleHandle module,
-                   lispb::DeclarationHandle record) -> ErrorOr<std::vector<RecordFieldPath>> {
-    using Result = ErrorOr<std::vector<RecordFieldPath>>;
+                   lispb::DeclarationHandle record) -> ErrorOr<RecordFields> {
+    using Result = ErrorOr<RecordFields>;
 
     auto const& store{graph.declarations()};
     auto const& children{store.child_occurrences};
     auto const& records{store.records};
     auto const record_name{graph.strings().view(records.name[record])};
-    std::vector<StringId> names;
-    std::vector<RecordFieldPath> result;
+    RecordFields result;
+    std::optional<StringId> duplicate;
     auto append = [&](RecordFieldPath path) {
-        names.push_back(children.name[path.member]);
-        result.push_back(path);
+        auto const name{children.name[path.member]};
+        if (!result.by_name.emplace(name, result.ordered.size()).second) {
+            duplicate = name;
+        }
+        result.ordered.push_back(path);
     };
-
+    std::map<TypeId, std::set<std::string>> keys;
     for (auto const member : store.items(records.members[record])) {
+        if (auto const key{children.enum_accessor[member]}) {
+            auto const ctx{std::format("Record '{}' member '{}'",
+                                       record_name,
+                                       graph.strings().view(children.name[member]))};
+            auto const type{graph.occurrences().type[graph.resolved(module, key->enumeration)]};
+            if (graph.definition(type).kind() != TypeDefinitionKind::enumeration) {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>({},
+                                                                                            ctx));
+            }
+            auto const& domains{graph.enum_domains()};
+            auto const domain{domains.find(graph.source_declaration(type))};
+            auto const& names{domains.indices[domain].by_name};
+            auto const it{names.find(key->enumerator)};
+            auto const name{graph.strings().view(key->enumerator)};
+            if (it == names.end()) {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::unknown_accessor_enumerator>({}, ctx, name));
+            }
+            auto const code{domains.code(domain, it->second)};
+            if (!keys[type].insert(code ? lispb::to_string(*code) : std::string{name}).second) {
+                return err<Result>(
+                    diagnostics.add<DiagnosticKind::duplicate_enum_accessor_key>({}, ctx, name));
+            }
+            result.accessors[type].push_back({member, key->enumerator, code.has_value()});
+        }
         if (children.member_visibility[member] == lispb::MemberVisibility::named) {
             append({{}, member, module});
             continue;
@@ -60,8 +90,7 @@ auto record_fields(Diagnostics& diagnostics,
             append({member, leaf, nested_module});
         }
     }
-    std::ranges::sort(names);
-    if (auto const duplicate{std::ranges::adjacent_find(names)}; duplicate != names.end()) {
+    if (duplicate) {
         return err<Result>(diagnostics.add<DiagnosticKind::record_has_ambiguous_field>(
             {}, record_name, graph.strings().view(*duplicate)));
     }
@@ -71,7 +100,7 @@ auto record_fields(Diagnostics& diagnostics,
 auto resolve_record_arguments(Diagnostics& diagnostics,
                               TypeGraph const& graph,
                               TypeRegistry const& types,
-                              std::span<RecordFieldPath const> fields,
+                              RecordFields const& fields,
                               DeclarationHandle record) -> ErrorOr<std::vector<RecordArgument>> {
     using Result = ErrorOr<std::vector<RecordArgument>>;
 
@@ -83,19 +112,15 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
     auto const arguments{store.items(policy.arguments)};
     auto const name{graph.strings().view(records.name[record])};
     for (auto const argument : arguments) {
-        auto const found{std::ranges::find(
-            fields, argument, [&](auto path) { return members.name[path.member]; })};
-        if (found == fields.end() || members.s7[found->member].flags.exclude()) {
+        auto const found{fields.find(argument)};
+        if (!found || members.s7[found->member].flags.exclude()) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_has_constructor_argument>(
-                {},
-                name,
-                found == fields.end() ? "unknown" : "excluded",
-                graph.strings().view(argument)));
+                {}, name, !found ? "unknown" : "excluded", graph.strings().view(argument)));
         }
     }
 
     std::vector<RecordArgument> result;
-    for (auto const path : fields) {
+    for (auto const path : fields.ordered) {
         auto const member{path.member};
         if (members.s7[member].flags.exclude()) {
             if (!records.packed[record] && !path.storage.value) {
@@ -163,7 +188,7 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
 
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,
-                         std::span<RecordFieldPath const> fields,
+                         RecordFields const& fields,
                          lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>> {
     using Result = ErrorOr<std::vector<GroupFieldPath>>;
 
@@ -171,10 +196,8 @@ auto record_group_fields(Diagnostics& diagnostics,
     auto const group_name{graph.strings().view(group.name)};
     std::vector<GroupFieldPath> result;
     for (auto const name : store.items(group.members)) {
-        auto const found{std::ranges::find(fields, name, [&](auto const& path) {
-            return store.child_occurrences.name[path.member];
-        })};
-        if (found == fields.end()) {
+        auto const found{fields.find(name)};
+        if (!found) {
             return err<Result>(diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
                 {}, group_name, graph.strings().view(name)));
         }

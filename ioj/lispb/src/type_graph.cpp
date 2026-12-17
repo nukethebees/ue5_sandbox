@@ -758,14 +758,12 @@ class TypeGraphBuilder {
                     values.semantic_type[tag] = resolve_ref(schemas.tag_type[source], module_id);
                     auto const& domains{graph_.enum_domains()};
                     auto const domain{domains.find(schemas.tag_enum[source])};
-                    auto const enumerators{domains.values(domain)};
+                    auto const& by_name{domains.indices[domain].by_name};
                     std::vector<std::uint64_t> codes;
                     codes.reserve(resolved_children.size());
                     for (auto const value : store_.items(schemas.case_values[source])) {
-                        auto const found{std::ranges::find(enumerators, value)};
-                        assert(found != enumerators.end());
-                        auto const code{domains.code(
-                            domain, static_cast<std::size_t>(found - enumerators.begin()))};
+                        auto const code{
+                            domains.code(domain, by_name.at(store_.enumerators.name[value]))};
                         assert(code && !code->negative);
                         codes.push_back(code->magnitude);
                     }
@@ -777,15 +775,12 @@ class TypeGraphBuilder {
                 definitions.records.set_members(id, resolved_children);
 
                 auto const groups{store_.items(store_.records.groups[source])};
-                if (!groups.empty() || store_.records.s7_projection[source] ||
-                    std::ranges::any_of(store_.items(children), [&](auto member) {
-                        return store_.child_occurrences.member_visibility[member] ==
-                               MemberVisibility::inline_members;
-                    })) {
-                    auto fields{record_fields(diagnostics_, graph_, module_id, source)};
-                    RETURN_IF_ERROR(fields);
+                {
+                    auto& fields{definitions.records.fields[id]};
+                    ASSIGN_OR_RETURN(fields,
+                                     record_fields(diagnostics_, graph_, module_id, source));
                     for (auto const& group : groups) {
-                        auto selected{record_group_fields(diagnostics_, graph_, *fields, group)};
+                        auto selected{record_group_fields(diagnostics_, graph_, fields, group)};
                         RETURN_IF_ERROR(selected);
                         definitions.records.groups[id].push_back(
                             {group.name, std::move(*selected)});
@@ -794,7 +789,7 @@ class TypeGraphBuilder {
                         ASSIGN_OR_RETURN(
                             definitions.records.arguments[id],
                             resolve_record_arguments(
-                                diagnostics_, graph_, manifest_.types, *fields, source));
+                                diagnostics_, graph_, manifest_.types, fields, source));
                     }
                 }
                 set_layout(definitions.records, store_.records, id);

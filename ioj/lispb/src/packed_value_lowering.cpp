@@ -98,7 +98,7 @@ class PackedEmitter : public CppIRBuilder {
                        {dependency("ioj::PackedStorage", "ioj/packed_value.h")})));
         packed_members();
         if (graph_.definition(type_).kind() == schema::TypeDefinitionKind::record) {
-            std::vector<EnumAccessorMember> keyed_members;
+            std::map<ChildOccurrenceId, EnumAccessorMember> keyed_members;
             for (auto const& placement : layout_.placements) {
                 if (schema::is_valid(placement.parent)) {
                     continue;
@@ -109,18 +109,21 @@ class PackedEmitter : public CppIRBuilder {
                     auto const& children{context_.declarations.child_occurrences};
                     if (auto const count{children.count[source]}) {
                         auto const field{children.name[source]};
-                        if (keyed_members.empty() || keyed_members.back().field != field) {
+                        if (!keyed_members.contains(source)) {
                             auto const array{template_type(
                                 std_types().array, {type, intern_type(std::to_string(*count))})};
-                            keyed_members.push_back({*key, field, array});
+                            keyed_members[source] = {key->enumerator, field, array};
                         }
-                        keyed_members.back().elements.push_back(text(field_name(placement)));
+                        keyed_members[source].elements.push_back(text(field_name(placement)));
                     } else {
-                        keyed_members.push_back({*key, text(field_name(placement)), type});
+                        keyed_members[source] = {
+                            key->enumerator, text(field_name(placement)), type};
                     }
                 }
             }
-            append(functions_, lower_enum_accessors(context_, keyed_members, true));
+            append(functions_,
+                   lower_enum_accessors(
+                       context_, graph_.source_declaration(type_), keyed_members, true));
             append(functions_,
                    lower_record_groups(context_, graph_.source_declaration(type_), type(name_)));
         }

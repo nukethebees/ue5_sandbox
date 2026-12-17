@@ -728,15 +728,9 @@ class Validator {
             RETURN_IF_ERROR(require_qualified_identifier(*records.constraint_policy[record],
                                                          "Record constraint policy"));
         }
-        struct AccessorKey {
-            auto operator<=>(AccessorKey const&) const = default;
-
-            schema::TypeId enumeration;
-            std::string code;
-        };
-
+        bool has_accessors{};
         std::vector<std::string> member_names;
-        std::set<AccessorKey> accessor_keys;
+
         member_names.reserve(records.members[record].size());
         for (auto const member : declarations_.items(records.members[record])) {
             auto const ctx{
@@ -744,35 +738,7 @@ class Validator {
 
             member_names.push_back(text(members.name[member]));
 
-            if (auto const key{members.enum_accessor[member]}) {
-                auto enumeration_result{
-                    graph_.find_reference(diagnostics_, key->enumeration, module_)};
-                RETURN_IF_ERROR(enumeration_result);
-                auto const enumeration{*enumeration_result};
-                if (!enumeration || graph_.definition(*enumeration).kind() !=
-                                        schema::TypeDefinitionKind::enumeration) {
-                    return diagnostics_.add<DiagnosticKind::enum_accessor_requires_a_declared_enum>(
-                        {}, ctx);
-                }
-                auto const& domains{graph_.enum_domains()};
-                auto const domain{domains.find(graph_.source_declaration(*enumeration))};
-                auto const values{domains.values(domain)};
-                auto const found{std::ranges::find_if(values, [&](auto value) {
-                    return declarations_.enumerators.name[value] == key->enumerator;
-                })};
-                if (found == values.end()) {
-                    return diagnostics_.add<DiagnosticKind::unknown_accessor_enumerator>(
-                        {}, ctx, text(key->enumerator));
-                }
-                auto const code{domains.code(domain, found - values.begin())};
-                if (!accessor_keys
-                         .emplace(*enumeration,
-                                  code ? lispb::to_string(*code) : text(key->enumerator))
-                         .second) {
-                    return diagnostics_.add<DiagnosticKind::duplicate_enum_accessor_key>(
-                        {}, ctx, text(key->enumerator));
-                }
-            }
+            has_accessors |= members.enum_accessor[member].has_value();
             if (records.packed[record] && (members.s7[member].minimum.kind != BoundKind::absent ||
                                            members.s7[member].maximum.kind != BoundKind::absent)) {
                 return diagnostics_
@@ -784,7 +750,7 @@ class Validator {
 
         RETURN_IF_ERROR(validate_record_groups(record));
 
-        if (!accessor_keys.empty()) {
+        if (has_accessors) {
             for (auto const name : {"get", "set"}) {
                 if (view(records.name[record]) == name ||
                     std::ranges::contains(member_names, name)) {

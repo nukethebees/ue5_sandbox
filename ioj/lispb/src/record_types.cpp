@@ -9,7 +9,8 @@ namespace lispb::schema {
 auto RecordTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(members.size())};
     bit_order.push_back(lispb::LanguageKeyword::lsb_first);
-    lispb::detail::append_defaults(members, groups, arguments, packed, bits, invalid_raw_value);
+    lispb::detail::append_defaults(
+        members, fields, groups, arguments, packed, bits, invalid_raw_value);
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::record) << 24) | row};
 }
 auto RecordTypes::members_of(TypeDefinitionId const id) const
