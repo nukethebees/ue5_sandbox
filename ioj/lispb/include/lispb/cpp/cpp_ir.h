@@ -1,5 +1,4 @@
 #pragma once
-
 #include <ioj/enum_array.h>
 
 #include <lispb/cpp/access_indentation.h>
@@ -484,6 +483,8 @@ class CppIR {
     std::vector<TemplateParameterId> template_parameter_references_;
     ir::TemplateIdExprs template_id_exprs_;
     ir::ParenthesizedExprs parenthesized_exprs_;
+    auto validate_function_node(Diagnostics& diagnostics, std::uint32_t index) const
+        -> DiagnosticId;
     auto function_node(FunctionId function,
                        std::optional<CppTypeId> owner,
                        bool declaration,

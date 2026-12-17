@@ -4,11 +4,13 @@
 #include "lowering_context.h"
 #include "packed_value_internal.h"
 #include "record_group_lowering.h"
+#include <ioj/expected.h>
 #include <ioj/min_max_formatter.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
+#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/bit_layout.h>
 #include <lispb/schema/declarations/bit_placement_flags.h>
@@ -30,7 +32,6 @@
 #include <map>
 #include <optional>
 #include <set>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -73,7 +74,9 @@ class PackedEmitter : public CppIRBuilder {
         field_metadata_.resize(layout_.placements.size());
     }
 
-    auto emit() -> Nodes {
+    auto emit() -> ErrorOr<Nodes> {
+        using Result = ErrorOr<Nodes>;
+
         auto const owner_namespace{context_.text(graph_.namespace_name(type_))};
         auto const detail_namespace{(owner_namespace.empty() ? "" : owner_namespace + "::") +
                                     "detail::"};
@@ -121,14 +124,17 @@ class PackedEmitter : public CppIRBuilder {
                 auto const source{graph_.definitions().children.source[placement.child]};
                 if (auto const key{context_.declarations.child_occurrences.enum_accessor[source]}) {
                     if (placement.flags.discriminator()) {
-                        throw std::invalid_argument{std::format(
-                            "enum-accessor cannot independently set packed discriminator: {}",
-                            placement.path)};
+                        return ioj::err<Result>(
+                            context_.diagnostics.add<
+                                DiagnosticKind::
+                                    enum_accessor_cannot_independently_set_packed_discriminator>(
+                                {}, placement.path));
                     }
                     if (!addressable(placement)) {
-                        throw std::invalid_argument{
-                            std::format("enum-accessor needs an addressable packed member: {}",
-                                        placement.path)};
+                        return ioj::err<Result>(
+                            context_.diagnostics.add<
+                                DiagnosticKind::enum_accessor_needs_an_addressable_packed_member>(
+                                {}, placement.path));
                     }
                     auto const type{value_type(context_, placement.type, placement.bits)};
                     auto const& children{context_.declarations.child_occurrences};
@@ -146,9 +152,12 @@ class PackedEmitter : public CppIRBuilder {
                 }
             }
             append(functions_, lower_enum_accessors(context_, keyed_members, true));
-            append(functions_,
-                   lower_record_groups(
-                       context_, graph_.source_declaration(type_), type(name_), type_));
+            auto lower_record_groups_result{lower_record_groups(
+                context_, graph_.source_declaration(type_), type(name_), type_)};
+            if (!lower_record_groups_result) {
+                return ioj::err<Result>(lower_record_groups_result.error());
+            }
+            append(functions_, (*lower_record_groups_result));
         }
         Nodes members{access()};
         members.push_back(lines(1));
@@ -200,12 +209,12 @@ class PackedEmitter : public CppIRBuilder {
                                          .export_specifier = export_specifier,
                                          .dependencies = dependencies_})};
         context_.ir.set_scope_bindings(record_id, inherited);
-        return {
+        return ioj::ok<Result>(Nodes{
             forward_declaration(name(name_), lispb::LanguageKeyword::struct_, {}, export_specifier),
             namespace_node(text("detail"), detail_members),
             record_id,
             static_assertion(external_template_call(
-                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))};
+                "ioj::valid_packed_value_layout", "ioj/packed_value.h", {type(name_)}, {}))});
     }
   private:
     auto scalar_owner() const -> bool { return !composite(graph_.definition(type_).kind()); }
@@ -1275,7 +1284,9 @@ class PackedEmitter : public CppIRBuilder {
 } // namespace
 
 auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurrenceId member)
-    -> PackedGroupField {
+    -> ErrorOr<PackedGroupField> {
+    using Result = ErrorOr<PackedGroupField>;
+
     auto const& graph{ctx.semantic};
     auto const& layout{graph.bit_layout(owner)};
     for (auto const& placement : layout.placements) {
@@ -1289,16 +1300,22 @@ auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurre
              !schema::is_packed_projection(graph, placement.type))) {
             break;
         }
-        return {placement.path, placement.type};
+        return ioj::ok<Result>(PackedGroupField{placement.path, placement.type});
     }
-    throw std::invalid_argument{
-        std::format("group field '{}' has no independent packed accessor",
-                    ctx.text(ctx.declarations.child_occurrences.name[member]))};
+    return ioj::err<Result>(
+        ctx.diagnostics.add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
+            {}, ctx.text(ctx.declarations.child_occurrences.name[member])));
 }
 
 auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId type)
-    -> DeclarationEmission {
-    return {.header = PackedEmitter{ctx, type}.emit()};
+    -> ErrorOr<DeclarationEmission> {
+    using Result = ErrorOr<DeclarationEmission>;
+
+    auto emit_result{PackedEmitter{ctx, type}.emit()};
+    if (!emit_result) {
+        return ioj::err<Result>(emit_result.error());
+    }
+    return ioj::ok<Result>(DeclarationEmission{.header = (*emit_result)});
 }
 
 } // namespace lispb::cpp::detail

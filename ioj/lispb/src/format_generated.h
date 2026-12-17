@@ -1,5 +1,7 @@
 #pragma once
 
+#include <lispb/error_or.h>
+
 #include <filesystem>
 #include <span>
 #include <string>
@@ -13,6 +15,7 @@ struct FormatInput {
     std::filesystem::path destination;
 };
 
-auto format_generated(std::span<FormatInput const> files) -> std::vector<std::string>;
+auto format_generated(Diagnostics& diagnostics, std::span<FormatInput const> files)
+    -> ErrorOr<std::vector<std::string>>;
 
 }

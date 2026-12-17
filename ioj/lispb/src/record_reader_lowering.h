@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/error_or.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 
 #include <string>
@@ -10,7 +11,7 @@ struct DeclarationEmission;
 struct LoweringContext;
 
 auto record_reader_header_path(std::string_view header) -> std::string;
-void lower_record_reader(LoweringContext& ctx,
+auto lower_record_reader(LoweringContext& ctx,
                          DeclarationHandle record,
-                         DeclarationEmission& emission);
+                         DeclarationEmission& emission) -> DiagnosticId;
 }

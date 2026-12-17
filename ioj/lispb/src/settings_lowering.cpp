@@ -1,6 +1,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
+#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_files.h>
@@ -15,6 +16,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
+#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -57,7 +59,10 @@ class SettingsLowering : public CppIRBuilder {
     /* **************************************** */
     // Lowering
     /* **************************************** */
-    auto lower_settings_module(LoweringContext& ctx, ModuleHandle module) -> std::vector<ModuleId> {
+    auto lower_settings_module(LoweringContext& ctx, ModuleHandle module)
+        -> ErrorOr<std::vector<ModuleId>> {
+        using Result = ErrorOr<std::vector<ModuleId>>;
+
         auto const& modules{ctx.declarations.settings_modules};
         auto const& setting_schemas{ctx.declarations.settings};
         auto const& settings_store{ctx.declarations.module_settings_store};
@@ -72,7 +77,11 @@ class SettingsLowering : public CppIRBuilder {
                 ctx.resolve(setting_schemas.value_type[setting_schemas.index(setting)]));
         }
         auto const functions{build_functions(ctx, module, setting_types)};
-        auto result{build_type_headers(ctx, module, setting_types)};
+        auto result_result{build_type_headers(ctx, module, setting_types)};
+        if (!result_result) {
+            return ioj::err<Result>(result_result.error());
+        }
+        auto result{(*std::move(result_result))};
         auto const include_directory{
             std::filesystem::path{source_include(ctx, settings)}.parent_path()};
         auto header_nodes{node_list()};
@@ -118,7 +127,7 @@ class SettingsLowering : public CppIRBuilder {
         }
         result.push_back(
             append_module(settings_store.name[settings_row], header_file, source_file));
-        return result;
+        return ioj::ok<Result>(std::move(result));
     }
   private:
     /* **************************************** */
@@ -313,7 +322,9 @@ class SettingsLowering : public CppIRBuilder {
     auto build_type_headers(LoweringContext& ctx,
                             ModuleHandle const module,
                             std::span<CppTypeId const> const setting_types)
-        -> std::vector<ModuleId> {
+        -> ErrorOr<std::vector<ModuleId>> {
+        using Result = ErrorOr<std::vector<ModuleId>>;
+
         auto const& modules{ctx.declarations.settings_modules};
         auto const& setting_schemas{ctx.declarations.settings};
         auto const& controls{ctx.declarations.setting_controls};
@@ -430,10 +441,15 @@ class SettingsLowering : public CppIRBuilder {
         auto const scope{settings_store.namespace_name[settings_row]};
         auto const qualified_type{scope ? ctx.text(*scope) + "::GameSettingValueType"
                                         : "::GameSettingValueType"};
+        auto enum_strings_specialization_result{
+            enum_strings_specialization(ctx, qualified_type, "Name", type_names)};
+        if (!enum_strings_specialization_result) {
+            return ioj::err<Result>(enum_strings_specialization_result.error());
+        }
         emit_header("GameSettingValueType",
                     value_type_nodes.build(),
                     {},
-                    {enum_strings_specialization(ctx, qualified_type, "Name", type_names)});
+                    {(*enum_strings_specialization_result)});
         auto provider_names = [this](std::vector<std::string>& names,
                                      std::vector<std::string> result) {
             std::ranges::sort(names);
@@ -493,7 +509,7 @@ class SettingsLowering : public CppIRBuilder {
              "GameSettingOptionProvider",
              "GameSettingAvailabilityProvider"});
 
-        return result;
+        return ioj::ok<Result>(std::move(result));
     }
     auto build_source(LoweringContext& ctx,
                       ModuleHandle const module,
@@ -578,7 +594,8 @@ class SettingsLowering : public CppIRBuilder {
 
 } // namespace
 
-auto lower_settings_module(LoweringContext& ctx, ModuleHandle module) -> std::vector<ModuleId> {
+auto lower_settings_module(LoweringContext& ctx, ModuleHandle module)
+    -> ErrorOr<std::vector<ModuleId>> {
     return SettingsLowering{ctx.ir}.lower_settings_module(ctx, module);
 }
 

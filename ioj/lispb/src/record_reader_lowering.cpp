@@ -5,11 +5,13 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include <ioj/ascii.h>
+#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/diagnostics.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/packed_integer_value.h>
@@ -25,7 +27,6 @@
 #include <format>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -87,8 +88,8 @@ class RecordReaderLowering : public CppIRBuilder {
     explicit RecordReaderLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    void
-        lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission) {
+    auto lower(LoweringContext& ctx, DeclarationHandle const record, DeclarationEmission& emission)
+        -> DiagnosticId {
         auto const& records{ctx.declarations.records};
         auto const type{ctx.semantic.find_declared(ctx.module, records.name[record]).value()};
         auto const value_type{named_type(ctx.text(ctx.semantic.cpp_spelling(type)) +
@@ -119,8 +120,9 @@ class RecordReaderLowering : public CppIRBuilder {
 
             auto const key{schema::scheme_field_name(ctx.semantic, field)};
             if (key.empty() || !std::ranges::all_of(key, ioj::is_lowercase_symbol_character)) {
-                throw std::invalid_argument{
-                    "S7 field names must contain lowercase letters, digits or hyphens"};
+                return ctx.diagnostics
+                    .add<DiagnosticKind::
+                             s7_field_names_must_contain_lowercase_letters_digits_or_hyphens>({});
             }
             keys.push_back(key);
             if (allows_none(ctx, path)) {
@@ -132,7 +134,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         std::ranges::sort(keys);
         if (auto const duplicate{std::ranges::adjacent_find(keys)}; duplicate != keys.end()) {
-            throw std::invalid_argument{std::format("Duplicate S7 field name: {}", *duplicate)};
+            return ctx.diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, *duplicate);
         }
 
         schema.add(array_member("field_names", std_types().string_view, names));
@@ -171,7 +173,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const s7_namespace{store_text("ioj::s7")};
         if (children.empty()) {
             emission.header_global.push_back(namespace_node(s7_namespace, {metadata}));
-            return;
+            return {};
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
@@ -188,6 +190,7 @@ class RecordReaderLowering : public CppIRBuilder {
         })};
         ctx.ir.set_scope_bindings(reader, std::array{store_text("value_type"), store_text("read")});
         emission.reader_declarations.push_back(reader);
+        return {};
     }
   private:
     void collect_reader_includes(LoweringContext const& ctx,
@@ -405,10 +408,14 @@ class RecordReaderLowering : public CppIRBuilder {
 
 } // namespace
 
-void lower_record_reader(LoweringContext& ctx,
+auto lower_record_reader(LoweringContext& ctx,
                          DeclarationHandle const record,
-                         DeclarationEmission& emission) {
-    RecordReaderLowering{ctx.ir}.lower(ctx, record, emission);
+                         DeclarationEmission& emission) -> DiagnosticId {
+    if (auto error{RecordReaderLowering{ctx.ir}.lower(ctx, record, emission)}; error.value) {
+        return error;
+    }
+
+    return {};
 }
 
 } // namespace lispb::cpp::detail

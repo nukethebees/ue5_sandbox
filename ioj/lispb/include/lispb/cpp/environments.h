@@ -4,6 +4,7 @@
 #include <lispb/cpp/environment_kind.h>
 #include <lispb/cpp/symbol_binding.h>
 #include <lispb/cpp/symbol_lookup.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 
 #include <cstddef>
@@ -25,7 +26,8 @@ class Environments {
 
     // Require valid parent/row IDs. Only the global environment has a null parent.
     // Throw length_error when the 16-bit environment ID space is exhausted.
-    auto append(EnvironmentId parent, EnvironmentKind kind) -> EnvironmentId;
+    auto append(Diagnostics& diagnostics, EnvironmentId parent, EnvironmentKind kind)
+        -> ErrorOr<EnvironmentId>;
     auto parent(EnvironmentId environment) const -> EnvironmentId;
     auto kind(EnvironmentId environment) const -> EnvironmentKind;
     auto symbols(EnvironmentId environment) const -> SymbolTable const&;
@@ -39,10 +41,11 @@ class Environments {
                  CppTypeId aliased_type = {}) -> SymbolBinding;
     // Preserve declaration ownership for injected names and anonymous namespace imports.
     auto bind(EnvironmentId environment, StringId name, SymbolBinding symbol) -> SymbolBinding;
-    auto named(EnvironmentId parent,
+    auto named(Diagnostics& diagnostics,
+               EnvironmentId parent,
                EnvironmentKind kind,
                StringId name,
-               CppDeclarationId declaration = {}) -> EnvironmentId;
+               CppDeclarationId declaration = {}) -> ErrorOr<EnvironmentId>;
     void import_symbols(EnvironmentId destination, EnvironmentId source);
 
     // Search parents for the first component, then only its introduced scopes.
@@ -50,8 +53,10 @@ class Environments {
     auto lookup(EnvironmentId environment, std::span<StringId const> name) const -> SymbolLookup;
     auto lookup_local(EnvironmentId environment, StringId name) const -> SymbolLookup;
     // Register names supplied by includes without claiming knowledge of their contents.
-    // Allocate scopes only for qualifiers; throw length_error if external IDs are exhausted.
-    auto reference(EnvironmentId environment, std::span<StringId const> name) -> SymbolBinding;
+    // Allocate scopes only for qualifiers.
+    auto reference(Diagnostics& diagnostics,
+                   EnvironmentId environment,
+                   std::span<StringId const> name) -> ErrorOr<SymbolBinding>;
     // Ignore unknown contents when locating an already registered owner scope.
     // Return null when no such scope exists.
     auto find_environment(EnvironmentId environment, std::span<StringId const> name) const

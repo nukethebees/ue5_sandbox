@@ -26,6 +26,7 @@ namespace lispb::cpp::detail {
 
 struct LoweringContext {
     CppIR& ir;
+    Diagnostics& diagnostics;
     Declarations& declarations;
     TypeRegistry const& types;
     schema::TypeGraph const& semantic;

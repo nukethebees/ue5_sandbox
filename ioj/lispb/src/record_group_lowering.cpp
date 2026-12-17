@@ -1,15 +1,18 @@
 #include "record_group_lowering.h"
 
 #include "lowering_utils.h"
+#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/unary_operator.h>
+#include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/declarations/physical_type_form.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/type_graph.h>
 
+#include <utility>
 #include <vector>
 
 namespace lispb::cpp::detail {
@@ -27,12 +30,18 @@ class GroupLowering : public CppIRBuilder {
         , ctx_{ctx} {}
 
     auto emit(DeclarationHandle record, CppTypeId self, std::optional<schema::TypeId> packed_owner)
-        -> Nodes {
+        -> ErrorOr<Nodes> {
+        using Result = ErrorOr<Nodes>;
+
         auto result{node_list()};
         auto const& declarations{ctx_.declarations};
         for (auto const& group : declarations.items(declarations.records.groups[record])) {
-            auto const fields{
-                schema::record_group_fields(ctx_.semantic, ctx_.module, record, group)};
+            auto fields_result{schema::record_group_fields(
+                ctx_.diagnostics, ctx_.semantic, ctx_.module, record, group)};
+            if (!fields_result) {
+                return ioj::err<Result>(fields_result.error());
+            }
+            auto const fields{(*std::move(fields_result))};
             auto const group_name{title_case_identifier(ctx_.text(group.name))};
             auto const unpack{name("unpack_" + snake_case_type_name(group_name, false))};
             for (auto const read_only : {false, true}) {
@@ -40,7 +49,11 @@ class GroupLowering : public CppIRBuilder {
                 auto members{node_list()};
                 std::vector<Syntax> initializers;
                 for (auto const& path : fields) {
-                    auto const field{lower_field(path, self, packed_owner, read_only)};
+                    auto field_result{lower_field(path, self, packed_owner, read_only)};
+                    if (!field_result) {
+                        return ioj::err<Result>(field_result.error());
+                    }
+                    auto const field{(*field_result)};
                     members.add(instance_member(field.type,
                                                 declarations.child_occurrences.name[path.member]),
                                 1);
@@ -66,14 +79,16 @@ class GroupLowering : public CppIRBuilder {
                             .receiver = FunctionReceiver::const_rvalue})),
                        2);
         }
-        return result.build();
+        return ioj::ok<Result>(result.build());
     }
 
   private:
     auto lower_field(schema::RecordFieldPath const& path,
                      CppTypeId self,
                      std::optional<schema::TypeId> packed_owner,
-                     bool read_only) -> GroupField {
+                     bool read_only) -> ErrorOr<GroupField> {
+        using Result = ErrorOr<GroupField>;
+
         auto const& members{ctx_.declarations.child_occurrences};
         if (!packed_owner && path.storage.value == 0) {
             auto type{lower_member_type(ctx_, path.member)};
@@ -89,8 +104,8 @@ class GroupLowering : public CppIRBuilder {
                                {dependency("std::remove_reference_t", "type_traits")}),
                     {type});
             }
-            return {decorate_type(type, "", read_only ? " const&" : "&"),
-                    named(members.name[path.member])};
+            return ioj::ok<Result>(GroupField{decorate_type(type, "", read_only ? " const&" : "&"),
+                                              named(members.name[path.member])});
         }
 
         auto owner_type{self};
@@ -102,7 +117,11 @@ class GroupLowering : public CppIRBuilder {
             owner_type = ctx_.resolve(reference);
             object = named(members.name[path.storage]);
         }
-        auto const field{packed_group_field(ctx_, *packed_owner, path.member)};
+        auto field_result{packed_group_field(ctx_, *packed_owner, path.member)};
+        if (!field_result) {
+            return ioj::err<Result>(field_result.error());
+        }
+        auto const field{(*field_result)};
         auto const proxy{template_type(
             named_type("ioj::PackedFieldRef",
                        NameOrigin::global,
@@ -111,9 +130,10 @@ class GroupLowering : public CppIRBuilder {
              address_of(scope_name(owner_type, field.accessor)),
              address_of(scope_name(owner_type, "set_" + field.accessor))})};
         if (read_only && ctx_.text(ctx_.semantic.cpp_spelling(field.logical_type)) != "bool") {
-            return {nested_type(proxy, "value_type"), call(member_name(object, field.accessor))};
+            return ioj::ok<Result>(GroupField{nested_type(proxy, "value_type"),
+                                              call(member_name(object, field.accessor))});
         }
-        return {proxy, init_list({object}, proxy)};
+        return ioj::ok<Result>(GroupField{proxy, init_list({object}, proxy)});
     }
 
     LoweringContext& ctx_;
@@ -124,7 +144,7 @@ class GroupLowering : public CppIRBuilder {
 auto lower_record_groups(LoweringContext& ctx,
                          DeclarationHandle record,
                          CppTypeId self,
-                         std::optional<schema::TypeId> packed_owner) -> Nodes {
+                         std::optional<schema::TypeId> packed_owner) -> ErrorOr<Nodes> {
     return GroupLowering{ctx}.emit(record, self, packed_owner);
 }
 

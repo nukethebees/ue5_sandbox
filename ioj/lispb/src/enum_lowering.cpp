@@ -4,6 +4,7 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include "string_enum_parser.h"
+#include <ioj/expected.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -17,6 +18,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/return_syntax.h>
+#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema/declarations/declarations.h>
@@ -36,7 +38,6 @@
 #include <limits>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -66,10 +67,13 @@ class EnumLowering : public CppIRBuilder {
         return header_function(add_function(function));
     }
 
-    auto enum_strings_specialization(std::string_view qualified,
+    auto enum_strings_specialization(Diagnostics& diagnostics,
+                                     std::string_view qualified,
                                      std::string_view category,
                                      std::span<std::string const> names,
-                                     std::span<Syntax const> sparse_keys = {}) -> NodeId {
+                                     std::span<Syntax const> sparse_keys = {}) -> ErrorOr<NodeId> {
+        using Result = ErrorOr<NodeId>;
+
         std::string blob;
         std::vector<std::size_t> offsets{0};
         auto const offset_count{names.size() + 1};
@@ -84,7 +88,8 @@ class EnumLowering : public CppIRBuilder {
 
         auto const maximum{offsets.back()};
         if (maximum > std::numeric_limits<std::uint32_t>::max()) {
-            throw std::length_error{"Enum string table exceeds uint32_t offsets"};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::enum_string_table_exceeds_uint32_t_offsets>({}));
         }
 
         auto const bits{maximum <= 255 ? 8 : maximum <= 65535 ? 16 : 32};
@@ -123,15 +128,17 @@ class EnumLowering : public CppIRBuilder {
             initializer,
             {.template_declaration = template_specialization(),
              .flags = VariableOptions::inline_constexpr})};
-        return namespace_node(store_text("ioj"), {variable_id});
+        return ioj::ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
     }
 
     auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
-        -> DeclarationEmission {
+        -> ErrorOr<DeclarationEmission> {
+        using Result = ErrorOr<DeclarationEmission>;
+
         auto const& enums{ctx.declarations.enums};
         DeclarationEmission emission;
         if (!enums.cpp_projection[schema]) {
-            return emission;
+            return ioj::ok<Result>(emission);
         }
 
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
@@ -163,8 +170,12 @@ class EnumLowering : public CppIRBuilder {
                                     : helper == lispb::LanguageKeyword::to_display_string
                                         ? "Display"
                                         : "Serialized"};
-                emission.header_global.push_back(
-                    packed_enum_strings(ctx, settings, schema, category));
+                auto packed_enum_strings_result{
+                    packed_enum_strings(ctx, settings, schema, category)};
+                if (!packed_enum_strings_result) {
+                    return ioj::err<Result>(packed_enum_strings_result.error());
+                }
+                emission.header_global.push_back((*packed_enum_strings_result));
             }
         }
 
@@ -172,7 +183,7 @@ class EnumLowering : public CppIRBuilder {
             emission.header_global.push_back(enum_formatter(ctx, settings, schema));
         }
 
-        return emission;
+        return ioj::ok<Result>(emission);
     }
 
   private:
@@ -196,7 +207,8 @@ class EnumLowering : public CppIRBuilder {
     auto packed_enum_strings(LoweringContext& ctx,
                              ModuleSettingsId settings,
                              DeclarationHandle schema,
-                             std::string_view category) -> NodeId {
+                             std::string_view category) -> ErrorOr<NodeId> {
+
         auto const& enums{ctx.declarations.enums};
         auto const& enumerators{ctx.declarations.enumerators};
         auto const& domains{ctx.semantic.enum_domains()};
@@ -232,7 +244,8 @@ class EnumLowering : public CppIRBuilder {
                     : value_name);
         }
 
-        return enum_strings_specialization(qualified, category, names, sparse_keys);
+        return enum_strings_specialization(
+            ctx.diagnostics, qualified, category, names, sparse_keys);
     }
 
     auto enum_values(LoweringContext& ctx, DeclarationHandle schema) -> std::vector<EnumValueId> {
@@ -644,11 +657,12 @@ auto enum_count_specialization(LoweringContext& ctx, CppTypeId enum_type, std::s
 auto enum_strings_specialization(LoweringContext& ctx,
                                  std::string_view qualified,
                                  std::string_view category,
-                                 std::span<std::string const> names) -> NodeId {
-    return EnumLowering{ctx.ir}.enum_strings_specialization(qualified, category, names);
+                                 std::span<std::string const> names) -> ErrorOr<NodeId> {
+    return EnumLowering{ctx.ir}.enum_strings_specialization(
+        ctx.diagnostics, qualified, category, names);
 }
 auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
-    -> DeclarationEmission {
+    -> ErrorOr<DeclarationEmission> {
     return EnumLowering{ctx.ir}.lower_enum(ctx, schema, settings);
 }
 

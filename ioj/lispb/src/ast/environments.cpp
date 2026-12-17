@@ -1,7 +1,10 @@
 #include <lispb/cpp/environments.h>
 
+#include <ioj/expected.h>
+
+#include <lispb/diagnostics.h>
+
 #include <cassert>
-#include <stdexcept>
 
 namespace lispb::cpp {
 
@@ -24,11 +27,15 @@ auto Environments::index(EnvironmentId environment) const -> std::size_t {
     assert(!environment.is_null() && environment.value < parents_.size());
     return environment.value;
 }
-auto Environments::append(EnvironmentId parent, EnvironmentKind kind) -> EnvironmentId {
+auto Environments::append(Diagnostics& diagnostics, EnvironmentId parent, EnvironmentKind kind)
+    -> ErrorOr<EnvironmentId> {
+    using Result = ErrorOr<EnvironmentId>;
+
     (void)index(parent);
     assert(kind != EnvironmentKind::global);
     if (parents_.size() == EnvironmentId::null_value) {
-        throw std::length_error{"C++ environment ID capacity exceeded"};
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::cpp_environment_id_capacity_exceeded>({}));
     }
 
     EnvironmentId const result{static_cast<std::uint16_t>(parents_.size())};
@@ -36,7 +43,7 @@ auto Environments::append(EnvironmentId parent, EnvironmentKind kind) -> Environ
     kinds_.push_back(kind);
     symbols_.emplace_back();
     bindings_complete_.push_back(true);
-    return result;
+    return ioj::ok<Result>(result);
 }
 auto Environments::parent(EnvironmentId environment) const -> EnvironmentId {
     return parents_[index(environment)];
@@ -88,21 +95,28 @@ auto Environments::find_local(EnvironmentId environment, StringId name) const ->
     auto const found{table.find(name)};
     return found == table.end() ? SymbolBinding{} : found->second;
 }
-auto Environments::named(EnvironmentId parent,
+auto Environments::named(Diagnostics& diagnostics,
+                         EnvironmentId parent,
                          EnvironmentKind kind,
                          StringId name,
-                         CppDeclarationId declaration) -> EnvironmentId {
+                         CppDeclarationId declaration) -> ErrorOr<EnvironmentId> {
+    using Result = ErrorOr<EnvironmentId>;
+
     auto const existing{find_local(parent, name)};
     if (!existing.introduced_scope.is_null()) {
-        return existing.introduced_scope;
+        return ioj::ok<Result>(existing.introduced_scope);
     }
 
-    auto const introduced_scope{append(parent, kind)};
+    auto introduced_scope_result{append(diagnostics, parent, kind)};
+    if (!introduced_scope_result) {
+        return ioj::err<Result>(introduced_scope_result.error());
+    }
+    auto const introduced_scope{(*introduced_scope_result)};
     if (declaration.is_null()) {
         declaration = CppDeclarationId{introduced_scope};
     }
     declare(parent, name, declaration, introduced_scope);
-    return introduced_scope;
+    return ioj::ok<Result>(introduced_scope);
 }
 void Environments::import_symbols(EnvironmentId destination, EnvironmentId source) {
     assert(destination != source);
@@ -149,23 +163,32 @@ auto Environments::lookup(EnvironmentId environment, std::span<StringId const> n
     }
     return result;
 }
-auto Environments::reference(EnvironmentId environment, std::span<StringId const> name)
-    -> SymbolBinding {
+auto Environments::reference(Diagnostics& diagnostics,
+                             EnvironmentId environment,
+                             std::span<StringId const> name) -> ErrorOr<SymbolBinding> {
+    using Result = ErrorOr<SymbolBinding>;
+
     assert(!name.empty());
     auto const count{name.size()};
     for (std::size_t component{}; component + 1 < count; ++component) {
-        environment = named(environment, EnvironmentKind::external, name[component]);
+        auto named_result{
+            named(diagnostics, environment, EnvironmentKind::external, name[component])};
+        if (!named_result) {
+            return ioj::err<Result>(named_result.error());
+        }
+        environment = (*named_result);
     }
     auto const existing{find_local(environment, name.back())};
     if (!existing.declaration.is_null()) {
-        return existing;
+        return ioj::ok<Result>(existing);
     }
     if (external_declaration_count_ == 0x01000000U) {
-        throw std::length_error{"C++ external declaration ID capacity exceeded"};
+        return ioj::err<Result>(
+            diagnostics.add<DiagnosticKind::cpp_external_declaration_id_capacity_exceeded>({}));
     }
 
     auto const declaration{CppDeclarationId{ExternalDeclarationId{external_declaration_count_++}}};
-    return declare(environment, name.back(), declaration);
+    return ioj::ok<Result>(declare(environment, name.back(), declaration));
 }
 auto Environments::find_environment(EnvironmentId environment, std::span<StringId const> name) const
     -> EnvironmentId {

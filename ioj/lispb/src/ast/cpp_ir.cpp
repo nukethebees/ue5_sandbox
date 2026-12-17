@@ -31,6 +31,7 @@
 #include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
+#include <lispb/diagnostics.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/strings.h>
@@ -45,7 +46,6 @@
 #include <optional>
 #include <set>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -486,15 +486,21 @@ auto CppIR::member_initializer(StringId member, Syntax value) -> MemberInitializ
     return result;
 }
 
+auto CppIR::validate_function_node(Diagnostics& diagnostics, std::uint32_t index) const
+    -> DiagnosticId {
+    if (function_nodes_.owner[index] &&
+        functions_.implementation[function_nodes_.function[index].value].kind() ==
+            FunctionImplementationKind::deleted) {
+        return diagnostics
+            .add<DiagnosticKind::a_deleted_function_cannot_be_an_out_of_line_definition>({});
+    }
+    return {};
+}
 auto CppIR::function_node(FunctionId function,
                           std::optional<CppTypeId> owner,
                           bool declaration,
                           bool header,
                           std::optional<ReturnSyntax> return_syntax) -> NodeId {
-    if (owner &&
-        functions_.implementation[function.value].kind() == FunctionImplementationKind::deleted) {
-        throw std::invalid_argument{"A deleted function cannot be an out-of-line definition"};
-    }
     assert(declaration ||
            functions_.implementation[function.value].kind() != FunctionImplementationKind::none);
     auto const index{function_nodes_.function.size()};

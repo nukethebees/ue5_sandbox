@@ -29,7 +29,8 @@ class EnumAccessorLowering : public CppIRBuilder {
         , packed_{packed} {
         for (auto const& field : fields) {
             auto const type{
-                *context.semantic.find_reference(field.key.enumeration, context.module)};
+                context.semantic.occurrences()
+                    .type[context.semantic.resolved(context.module, field.key.enumeration)]};
             auto const existing{std::ranges::find(groups_, type, &Group::enumeration)};
             auto& group{existing == groups_.end() ? groups_.emplace_back(Group{.enumeration = type})
                                                   : *existing};

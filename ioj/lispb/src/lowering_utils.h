@@ -1,4 +1,5 @@
 #include <lispb/cpp/indices.h>
+#include <lispb/error_or.h>
 #pragma once
 #include "lowering_context.h"
 
@@ -25,14 +26,14 @@ auto enum_count_specialization(LoweringContext& ctx, CppTypeId enum_type, std::s
 auto enum_strings_specialization(LoweringContext& ctx,
                                  std::string_view qualified,
                                  std::string_view category,
-                                 std::span<std::string const> names) -> NodeId;
+                                 std::span<std::string const> names) -> ErrorOr<NodeId>;
 
 auto lower_schema_function(LoweringContext& ctx,
                            FunctionSchemaId schema,
                            std::optional<Nodes> body = std::nullopt,
-                           bool inline_header_definition = false) -> FunctionDefinition;
+                           bool inline_header_definition = false) -> ErrorOr<FunctionDefinition>;
 auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppTypeId destination)
-    -> Syntax;
+    -> ErrorOr<Syntax>;
 auto lower_member_type(LoweringContext& ctx, ChildOccurrenceId member) -> CppTypeId;
 
 auto join_lines(LoweringContext const& ctx, SchemaRange<StringId> values) -> std::string;

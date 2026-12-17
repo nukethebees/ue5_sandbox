@@ -2,10 +2,12 @@
 
 #include "declaration_emission.h"
 #include "lowering_context.h"
+#include <ioj/expected.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/diagnostics.h>
 #include <lispb/schema/declarations/declarations.h>
 #include <lispb/schema/enum_domains.h>
 #include <lispb/schema/type_graph.h>
@@ -13,14 +15,17 @@
 
 #include <format>
 #include <set>
-#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace lispb::cpp::detail {
 
-auto enum_array_field_names(schema::TypeGraph const& graph, schema::TypeId type)
-    -> std::vector<StringId> {
+auto enum_array_field_names(Diagnostics& diagnostics,
+                            schema::TypeGraph const& graph,
+                            schema::TypeId type) -> ErrorOr<std::vector<StringId>> {
+    using Result = ErrorOr<std::vector<StringId>>;
+
     auto const& definitions{graph.definitions()};
     auto const index{definitions.enum_arrays.index_type[graph.definition(type)]};
     auto const enumeration{graph.definition(graph.occurrences().type[index])};
@@ -36,14 +41,16 @@ auto enum_array_field_names(schema::TypeGraph const& graph, schema::TypeId type)
             key.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
                 std::string_view::npos) {
-            throw std::invalid_argument{std::format("Invalid S7 field name '{}'", key)};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::invalid_s7_field_name>({}, key));
         }
         if (!seen.insert(name).second) {
-            throw std::invalid_argument{std::format("Duplicate S7 field name: {}", key)};
+            return ioj::err<Result>(
+                diagnostics.add<DiagnosticKind::duplicate_s7_field_name>({}, key));
         }
         names.push_back(name);
     }
-    return names;
+    return ioj::ok<Result>(std::move(names));
 }
 
 namespace {
@@ -53,10 +60,12 @@ class EnumArrayLowering : public CppIRBuilder {
     explicit EnumArrayLowering(CppIR& ir)
         : CppIRBuilder{ir} {}
 
-    auto lower(LoweringContext& ctx, DeclarationHandle array) -> DeclarationEmission {
+    auto lower(LoweringContext& ctx, DeclarationHandle array) -> ErrorOr<DeclarationEmission> {
+        using Result = ErrorOr<DeclarationEmission>;
+
         auto const& arrays{ctx.declarations.enum_arrays};
         if (!arrays.cpp_projection[array]) {
-            return {};
+            return ioj::ok<Result>(DeclarationEmission{});
         }
 
         auto const index{ctx.resolve(arrays.index_type[array])};
@@ -69,7 +78,7 @@ class EnumArrayLowering : public CppIRBuilder {
         DeclarationEmission emission{.header = {using_declaration(arrays.name[array], alias)}};
         auto const& s7{arrays.s7_projection[array]};
         if (!s7) {
-            return emission;
+            return ioj::ok<Result>(emission);
         }
 
         auto const type{ctx.semantic.find_declared(ctx.module, arrays.name[array]).value()};
@@ -82,7 +91,12 @@ class EnumArrayLowering : public CppIRBuilder {
             {index})};
 
         std::vector<Syntax> names;
-        for (auto const field : enum_array_field_names(ctx.semantic, type)) {
+        auto enum_array_field_names_result{
+            enum_array_field_names(ctx.diagnostics, ctx.semantic, type)};
+        if (!enum_array_field_names_result) {
+            return ioj::err<Result>(enum_array_field_names_result.error());
+        }
+        for (auto const field : (*std::move(enum_array_field_names_result))) {
             names.push_back(string_literal(field));
         }
 
@@ -101,13 +115,14 @@ class EnumArrayLowering : public CppIRBuilder {
             .dependencies = {dependency("ioj::s7::RecordSchema", "ioj/s7/record_schema.h")},
         })};
         emission.header_global.push_back(namespace_node(store_text("ioj::s7"), {metadata}));
-        return emission;
+        return ioj::ok<Result>(emission);
     }
 };
 
 }
 
-auto lower_enum_array(LoweringContext& ctx, DeclarationHandle array) -> DeclarationEmission {
+auto lower_enum_array(LoweringContext& ctx, DeclarationHandle array)
+    -> ErrorOr<DeclarationEmission> {
     return EnumArrayLowering{ctx.ir}.lower(ctx, array);
 }
 

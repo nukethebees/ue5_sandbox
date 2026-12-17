@@ -3,6 +3,7 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/nodes.h>
+#include <lispb/error_or.h>
 #include <lispb/schema/indices.h>
 
 #include <optional>
@@ -16,10 +17,10 @@ struct PackedGroupField {
 };
 
 auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurrenceId member)
-    -> PackedGroupField;
+    -> ErrorOr<PackedGroupField>;
 auto lower_record_groups(LoweringContext& ctx,
                          DeclarationHandle record,
                          CppTypeId self,
-                         std::optional<schema::TypeId> packed_owner = {}) -> Nodes;
+                         std::optional<schema::TypeId> packed_owner = {}) -> ErrorOr<Nodes>;
 
 }

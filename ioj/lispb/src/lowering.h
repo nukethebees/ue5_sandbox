@@ -4,6 +4,7 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/indices.h>
+#include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/schema/declarations/enum_schemas.h>
 #include <lispb/schema/declarations/facade_schemas.h>
@@ -25,14 +26,16 @@ namespace lispb::cpp::detail {
 auto assemble_module(LoweringContext& ctx,
                      ModuleSettingsId settings,
                      std::span<DeclarationEmission> emissions) -> std::vector<ModuleId>;
-auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission;
+auto lower_record(LoweringContext& ctx, DeclarationHandle schema) -> ErrorOr<DeclarationEmission>;
 auto lower_packed_value(LoweringContext& ctx,
                         DeclarationHandle schema,
-                        schema::TypeId semantic_type) -> DeclarationEmission;
+                        schema::TypeId semantic_type) -> ErrorOr<DeclarationEmission>;
 auto lower_enum(LoweringContext& ctx, DeclarationHandle schema, ModuleSettingsId settings)
-    -> DeclarationEmission;
-auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema) -> DeclarationEmission;
-auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> DeclarationEmission;
-auto lower_settings_module(LoweringContext& ctx, ModuleHandle module) -> std::vector<ModuleId>;
+    -> ErrorOr<DeclarationEmission>;
+auto lower_soa_declaration(LoweringContext& ctx, DeclarationHandle schema)
+    -> ErrorOr<DeclarationEmission>;
+auto lower_facade(LoweringContext& ctx, DeclarationHandle facade) -> ErrorOr<DeclarationEmission>;
+auto lower_settings_module(LoweringContext& ctx, ModuleHandle module)
+    -> ErrorOr<std::vector<ModuleId>>;
 
 } // namespace lispb::cpp::detail

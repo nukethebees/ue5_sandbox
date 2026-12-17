@@ -1,5 +1,6 @@
 #include <lispb/cpp/cpp_renderer.h>
 
+#include <ioj/expected.h>
 #include <ioj/is_any.h>
 
 #include <lispb/cpp/access_indentation.h>
@@ -33,6 +34,7 @@
 #include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
+#include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -48,7 +50,6 @@
 #include <limits>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -142,18 +143,31 @@ auto binary_precedence(BinaryOperator operation) -> int {
 CppRenderer::CppRenderer(CppIR const& ir, std::string_view indent_text)
     : ir_{ir}
     , indent_text_{indent_text} {}
-auto CppRenderer::render(Expr expr, RenderContext const& ctx) -> std::string {
+auto CppRenderer::render(Diagnostics& diagnostics, Expr expr, RenderContext const& ctx)
+    -> ErrorOr<std::string> {
+
     state_.clear();
-    return expression(expr, ctx);
+    return expression(diagnostics, expr, ctx);
 }
-auto CppRenderer::render(NodeId node, RenderContext const& ctx) -> std::string {
+auto CppRenderer::render(Diagnostics& diagnostics, NodeId node, RenderContext const& ctx)
+    -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+
     state_.clear();
-    initialize_environments(std::span{&node, 1});
+    if (auto error{initialize_environments(diagnostics, std::span{&node, 1})}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
     std::string output;
-    append_node(output, node, ctx);
-    return output;
+    if (auto error{append_node(diagnostics, output, node, ctx)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
+    return ioj::ok<Result>(std::move(output));
 }
-auto CppRenderer::render(CppFileId file) -> std::string {
+auto CppRenderer::render(Diagnostics& diagnostics, CppFileId file) -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+
     state_.clear();
     auto const row{ir_.files.index(file)};
     auto const file_nodes{ir_.files.nodes(file)};
@@ -183,7 +197,10 @@ auto CppRenderer::render(CppFileId file) -> std::string {
     if (!system.empty()) {
         include_groups.push_back(std::move(system));
     }
-    initialize_environments(file_nodes);
+    if (auto error{initialize_environments(diagnostics, file_nodes)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
     RenderContext const ctx{.include_groups = include_groups};
     std::string output;
     if (flags.clang_format_off()) {
@@ -205,7 +222,9 @@ auto CppRenderer::render(CppFileId file) -> std::string {
     }
     if (!file_nodes.empty()) {
         output += "\n\n";
-        append_nodes(output, file_nodes, ctx, 1);
+        if (auto error{append_nodes(diagnostics, output, file_nodes, ctx, 1)}; error.value) {
+            return ioj::err<Result>(FailureId::make(error));
+        }
     }
     for (auto const epilogue : ir_.files.epilogue(file)) {
         output += "\n\n";
@@ -218,16 +237,25 @@ auto CppRenderer::render(CppFileId file) -> std::string {
     if (flags.clang_format_off()) {
         output += "// clang-format on\n";
     }
-    return output;
+    return ioj::ok<Result>(std::move(output));
 }
-auto CppRenderer::render_nodes(std::span<NodeId const> values,
+auto CppRenderer::render_nodes(Diagnostics& diagnostics,
+                               std::span<NodeId const> values,
                                RenderContext const& ctx,
-                               int newlines) -> std::string {
+                               int newlines) -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+
     state_.clear();
-    initialize_environments(values);
+    if (auto error{initialize_environments(diagnostics, values)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
     std::string output;
-    append_nodes(output, values, ctx, newlines);
-    return output;
+    if (auto error{append_nodes(diagnostics, output, values, ctx, newlines)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
+    return ioj::ok<Result>(std::move(output));
 }
 
 /* **************************************** */
@@ -263,12 +291,15 @@ auto CppRenderer::in_record_scope(EnvironmentId environment) const -> bool {
 /* **************************************** */
 // Types and environments
 /* **************************************** */
-void CppRenderer::append_type(std::string& output, CppTypeId const type, RenderContext const& ctx) {
+auto CppRenderer::append_type(Diagnostics& diagnostics,
+                              std::string& output,
+                              CppTypeId const type,
+                              RenderContext const& ctx) -> DiagnosticId {
     assert(type.value != 0 && type.value <= ir_.types.shapes_.size());
     auto const shape{ir_.types.shapes_[type.value - 1]};
     if (shape.form == CppTypeForm::closure) {
-        throw std::logic_error{
-            "An unnamed closure type must be named through its owning declaration"};
+        return diagnostics
+            .add<DiagnosticKind::an_unnamed_closure_type_must_be_named_through_its_owning>({});
     }
 
     if (shape.form == CppTypeForm::raw) {
@@ -279,53 +310,87 @@ void CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
              std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)) {
             components.push_back(component);
         }
-        append_name(output, components, shape.origin);
+        if (auto error{append_name(diagnostics, output, components, shape.origin)}; error.value) {
+            return error;
+        }
+
     } else if (shape.form == CppTypeForm::decltype_) {
         output += "decltype(";
-        append_expr(output, shape.operand, ctx);
+        if (auto error{append_expr(diagnostics, output, shape.operand, ctx)}; error.value) {
+            return error;
+        }
+
         output += ')';
     } else if (shape.form == CppTypeForm::template_id) {
-        append_expr(output, shape.operand, ctx);
+        if (auto error{append_expr(diagnostics, output, shape.operand, ctx)}; error.value) {
+            return error;
+        }
+
     } else if (shape.form == CppTypeForm::nested) {
-        append_type(output, shape.owner, ctx);
+        if (auto error{append_type(diagnostics, output, shape.owner, ctx)}; error.value) {
+            return error;
+        }
+
         output += "::";
         output += ir_.strings.view(shape.member);
     } else {
         for (auto const part :
              std::span{ir_.types.parts_}.subspan(shape.parts.begin, shape.parts.count)) {
             if (part.type.value != 0) {
-                append_type(output, part.type, ctx);
+                if (auto error{append_type(diagnostics, output, part.type, ctx)}; error.value) {
+                    return error;
+                }
+
             } else {
                 output += ir_.strings.view(part.text);
             }
         }
     }
+    return {};
 }
-auto CppRenderer::alias_scope(SymbolBinding alias) -> EnvironmentId {
+auto CppRenderer::alias_scope(Diagnostics& diagnostics, SymbolBinding alias)
+    -> ErrorOr<EnvironmentId> {
+    using Result = ErrorOr<EnvironmentId>;
+
     auto const shape{ir_.types.shapes_[alias.aliased_type.value - 1]};
     if (shape.form != CppTypeForm::named) {
-        return {};
+        return ioj::ok<Result>(EnvironmentId{});
     }
     auto const components{
         std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)};
-    auto const resolved{resolve_name(components, shape.origin, alias.declaring_scope)};
-    if (resolved.prefix_size != components.size()) {
-        return {};
+    auto resolved_result{
+        resolve_name(diagnostics, components, shape.origin, alias.declaring_scope)};
+    if (!resolved_result) {
+        return ioj::err<Result>(resolved_result.error());
     }
-    return resolved.symbol.aliased_type.value != 0 ? alias_scope(resolved.symbol)
-                                                   : resolved.symbol.introduced_scope;
+    auto const resolved{(*resolved_result)};
+    if (resolved.prefix_size != components.size()) {
+        return ioj::ok<Result>(EnvironmentId{});
+    }
+    if (resolved.symbol.aliased_type.value != 0) {
+        return alias_scope(diagnostics, resolved.symbol);
+    }
+    return ioj::ok<Result>(resolved.symbol.introduced_scope);
 }
 
-auto CppRenderer::resolve_name(std::span<StringId const> components,
+auto CppRenderer::resolve_name(Diagnostics& diagnostics,
+                               std::span<StringId const> components,
                                NameOrigin origin,
-                               EnvironmentId environment) -> ResolvedName {
+                               EnvironmentId environment) -> ErrorOr<ResolvedName> {
+    using Result = ErrorOr<ResolvedName>;
+
     auto& environments{state_.environments};
     auto const start{origin == NameOrigin::global ? environments.global() : environment};
     auto const first{environments.lookup(start, components.first(1))};
     if (first.status != LookupStatus::found) {
-        return origin == NameOrigin::global
-                 ? ResolvedName{environments.reference(start, components), components.size()}
-                 : ResolvedName{};
+        if (origin == NameOrigin::global) {
+            auto reference_result{environments.reference(diagnostics, start, components)};
+            if (!reference_result) {
+                return ioj::err<Result>(reference_result.error());
+            }
+            return ioj::ok<Result>(ResolvedName{(*reference_result), components.size()});
+        }
+        return ioj::ok<Result>(ResolvedName{});
     }
 
     ResolvedName result{first.symbol, 1};
@@ -333,28 +398,37 @@ auto CppRenderer::resolve_name(std::span<StringId const> components,
     while (result.prefix_size < count) {
         auto scope{result.symbol.introduced_scope};
         if (result.symbol.aliased_type.value != 0) {
-            scope = alias_scope(result.symbol);
+            auto alias_scope_result{alias_scope(diagnostics, result.symbol)};
+            if (!alias_scope_result) {
+                return ioj::err<Result>(alias_scope_result.error());
+            }
+            scope = (*alias_scope_result);
         }
         if (scope.is_null()) {
-            return result;
+            return ioj::ok<Result>(result);
         }
         auto const next{environments.lookup_local(scope, components[result.prefix_size])};
         if (next.status != LookupStatus::found) {
             if (origin == NameOrigin::global) {
-                return {environments.reference(scope, components.subspan(result.prefix_size)),
-                        count};
+                auto reference_result2{environments.reference(
+                    diagnostics, scope, components.subspan(result.prefix_size))};
+                if (!reference_result2) {
+                    return ioj::err<Result>(reference_result2.error());
+                }
+                return ioj::ok<Result>(ResolvedName{(*reference_result2), count});
             }
-            return result;
+            return ioj::ok<Result>(result);
         }
         result.symbol = next.symbol;
         ++result.prefix_size;
     }
-    return result;
+    return ioj::ok<Result>(result);
 }
 
-void CppRenderer::append_name(std::string& output,
+auto CppRenderer::append_name(Diagnostics& diagnostics,
+                              std::string& output,
                               std::span<StringId const> components,
-                              NameOrigin origin) {
+                              NameOrigin origin) -> DiagnosticId {
     std::string canonical;
     for (auto const component : components) {
         if (!canonical.empty()) {
@@ -362,16 +436,25 @@ void CppRenderer::append_name(std::string& output,
         }
         canonical += ir_.strings.view(component);
     }
-    auto const target{resolve_name(components, origin, state_.current)};
+    auto target_result{resolve_name(diagnostics, components, origin, state_.current)};
+    if (!target_result) {
+        return target_result.error();
+    }
+    auto const target{(*target_result)};
     if (target.prefix_size == 0) {
         output += canonical;
-        return;
+        return {};
     }
 
     auto const count{components.size()};
     for (auto first{target.prefix_size - 1};; --first) {
         auto const candidate{components.subspan(first, target.prefix_size - first)};
-        auto const result{resolve_name(candidate, NameOrigin::enclosing, state_.current)};
+        auto result_result{
+            resolve_name(diagnostics, candidate, NameOrigin::enclosing, state_.current)};
+        if (!result_result) {
+            return result_result.error();
+        }
+        auto const result{(*result_result)};
         if (result.prefix_size == candidate.size() &&
             result.symbol.same_declaration(target.symbol)) {
             for (auto component{first}; component < count; ++component) {
@@ -380,7 +463,7 @@ void CppRenderer::append_name(std::string& output,
                 }
                 output += ir_.strings.view(components[component]);
             }
-            return;
+            return {};
         }
         if (first == 0) {
             // Preserve authored qualification when the complete name cannot be checked.
@@ -390,9 +473,10 @@ void CppRenderer::append_name(std::string& output,
                 output += "::";
             }
             output += canonical;
-            return;
+            return {};
         }
     }
+    return {};
 }
 
 /* **************************************** */
@@ -418,9 +502,10 @@ void CppRenderer::declare_name(EnvironmentId environment,
         environments.mark_unknown(environment);
     }
 }
-void CppRenderer::collect_environment(EnvironmentId environment,
+auto CppRenderer::collect_environment(Diagnostics& diagnostics,
+                                      EnvironmentId environment,
                                       std::span<NodeId const> children,
-                                      bool bindings_known) {
+                                      bool bindings_known) -> DiagnosticId {
     auto& state{state_};
     auto& environments{state.environments};
     for (auto const node : children) {
@@ -439,14 +524,29 @@ void CppRenderer::collect_environment(EnvironmentId environment,
                 std::string const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
                 auto nested{environment};
                 if (name.empty()) {
-                    nested = environments.append(environment, EnvironmentKind::namespace_);
+                    auto append_result{
+                        environments.append(diagnostics, environment, EnvironmentKind::namespace_)};
+                    if (!append_result) {
+                        return append_result.error();
+                    }
+                    nested = (*append_result);
                 } else {
                     for (auto const component : environment_detail::components(ir_.strings, name)) {
-                        nested = environments.named(nested, EnvironmentKind::namespace_, component);
+                        auto named_result{environments.named(
+                            diagnostics, nested, EnvironmentKind::namespace_, component)};
+                        if (!named_result) {
+                            return named_result.error();
+                        }
+                        nested = (*named_result);
                     }
                 }
                 state.node_environments[RenderState::node_key(node, environment)] = nested;
-                collect_environment(nested, ir_.nodes(ir_.namespace_nodes_.children[i]));
+                if (auto error{collect_environment(
+                        diagnostics, nested, ir_.nodes(ir_.namespace_nodes_.children[i]))};
+                    error.value) {
+                    return error;
+                }
+
                 if (name.empty()) {
                     environments.import_symbols(environment, nested);
                 }
@@ -457,18 +557,32 @@ void CppRenderer::collect_environment(EnvironmentId environment,
                 auto nested{EnvironmentId{}};
                 if (name.value == 0) {
                     environments.mark_unknown(environment);
-                    nested = environments.append(environment, EnvironmentKind::record);
+                    auto append_result2{
+                        environments.append(diagnostics, environment, EnvironmentKind::record)};
+                    if (!append_result2) {
+                        return append_result2.error();
+                    }
+                    nested = (*append_result2);
                     environments.mark_unknown(nested);
                 } else {
-                    nested =
-                        environments.named(environment, EnvironmentKind::record, name, declaration);
+                    auto named_result2{environments.named(
+                        diagnostics, environment, EnvironmentKind::record, name, declaration)};
+                    if (!named_result2) {
+                        return named_result2.error();
+                    }
+                    nested = (*named_result2);
                     auto const symbol{environments.declare(environment, name, declaration, nested)};
                     environments.bind(nested, name, symbol);
                 }
                 state.node_environments[RenderState::node_key(node, environment)] = nested;
                 collect_template_parameters(nested, ir_.struct_nodes_.template_declaration[i]);
                 auto const known{ir_.scope_bindings_.contains(node.value)};
-                collect_environment(nested, ir_.nodes(ir_.struct_nodes_.children[i]), known);
+                if (auto error{collect_environment(
+                        diagnostics, nested, ir_.nodes(ir_.struct_nodes_.children[i]), known)};
+                    error.value) {
+                    return error;
+                }
+
                 if (!known && ir_.struct_nodes_.bases[i].count != 0) {
                     environments.mark_unknown(nested);
                 }
@@ -481,8 +595,12 @@ void CppRenderer::collect_environment(EnvironmentId environment,
             }
             case NodeKind::enum_: {
                 auto const name{ir_.strings.intern(ir_.strings.view(ir_.enum_nodes_.name[i]))};
-                auto const nested{
-                    environments.named(environment, EnvironmentKind::record, name, declaration)};
+                auto nested_result{environments.named(
+                    diagnostics, environment, EnvironmentKind::record, name, declaration)};
+                if (!nested_result) {
+                    return nested_result.error();
+                }
+                auto const nested{(*nested_result)};
                 auto const range{ir_.enum_nodes_.values[i]};
                 for (auto const enumerator : ir::range_values(ir_.enumerator_references_, range)) {
                     environments.declare(
@@ -511,14 +629,25 @@ void CppRenderer::collect_environment(EnvironmentId environment,
                     assert(shape.form == CppTypeForm::named && shape.parts.count > 1);
                     auto const components{std::span{ir_.types.name_components_}.subspan(
                         shape.parts.begin, shape.parts.count)};
-                    auto const qualifier{resolve_name(
-                        components.first(components.size() - 1), shape.origin, environment)};
+                    auto resolve_name_result{resolve_name(diagnostics,
+                                                          components.first(components.size() - 1),
+                                                          shape.origin,
+                                                          environment)};
+                    if (!resolve_name_result) {
+                        return resolve_name_result.error();
+                    }
+                    auto const qualifier{(*resolve_name_result)};
                     auto const inherited_constructor{
                         qualifier.prefix_size == components.size() - 1 &&
                         qualifier.symbol.aliased_type.value != 0 &&
                         components.back() == components[components.size() - 2]};
                     if (!inherited_constructor) {
-                        auto const target{resolve_name(components, shape.origin, environment)};
+                        auto target_result{
+                            resolve_name(diagnostics, components, shape.origin, environment)};
+                        if (!target_result) {
+                            return target_result.error();
+                        }
+                        auto const target{(*target_result)};
                         if (target.prefix_size == components.size()) {
                             environments.bind(environment, components.back(), target.symbol);
                         } else {
@@ -571,6 +700,7 @@ void CppRenderer::collect_environment(EnvironmentId environment,
             }
         }
     }
+    return {};
 }
 void CppRenderer::collect_template_parameters(EnvironmentId environment, TemplateId declaration) {
     auto& state{state_};
@@ -592,80 +722,126 @@ void CppRenderer::collect_template_parameters(EnvironmentId environment, Templat
         }
     }
 }
-auto CppRenderer::block_environment(std::span<NodeId const> children, EnvironmentKind kind)
-    -> EnvironmentId {
+auto CppRenderer::block_environment(Diagnostics& diagnostics,
+                                    std::span<NodeId const> children,
+                                    EnvironmentKind kind) -> ErrorOr<EnvironmentId> {
+    using Result = ErrorOr<EnvironmentId>;
+
     auto& state{state_};
-    auto const environment{state.environments.append(state.current, kind)};
-    collect_environment(environment, children);
-    return environment;
+    auto environment_result{state.environments.append(diagnostics, state.current, kind)};
+    if (!environment_result) {
+        return ioj::err<Result>(environment_result.error());
+    }
+    auto const environment{(*environment_result)};
+    if (auto error{collect_environment(diagnostics, environment, children)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
+    return ioj::ok<Result>(environment);
 }
-auto CppRenderer::record_environment(std::string_view owner) -> EnvironmentId {
+auto CppRenderer::record_environment(Diagnostics& diagnostics, std::string_view owner)
+    -> ErrorOr<EnvironmentId> {
+    using Result = ErrorOr<EnvironmentId>;
+
     auto& state{state_};
     auto const name{environment_detail::untemplated(owner)};
     auto const components{environment_detail::components(ir_.strings, name)};
     auto const parent{name.starts_with("::") ? state.environments.global() : state.current};
     auto const found{state.environments.find_environment(parent, components)};
     if (!found.is_null()) {
-        return found;
+        return ioj::ok<Result>(found);
     }
 
-    auto const unknown{state.environments.append(state.current, EnvironmentKind::record)};
+    auto unknown_result{
+        state.environments.append(diagnostics, state.current, EnvironmentKind::record)};
+    if (!unknown_result) {
+        return ioj::err<Result>(unknown_result.error());
+    }
+    auto const unknown{(*unknown_result)};
     state.environments.mark_unknown(unknown);
-    return unknown;
+    return ioj::ok<Result>(unknown);
 }
-void CppRenderer::initialize_environments(std::span<NodeId const> children) {
+auto CppRenderer::initialize_environments(Diagnostics& diagnostics,
+                                          std::span<NodeId const> children) -> DiagnosticId {
     auto& state{state_};
-    collect_environment(state.environments.global(), children);
+    if (auto error{collect_environment(diagnostics, state.environments.global(), children)};
+        error.value) {
+        return error;
+    }
+
+    return {};
 }
-auto CppRenderer::type_symbol(CppTypeId type, EnvironmentId environment) -> SymbolBinding {
+auto CppRenderer::type_symbol(Diagnostics& diagnostics, CppTypeId type, EnvironmentId environment)
+    -> ErrorOr<SymbolBinding> {
+    using Result = ErrorOr<SymbolBinding>;
+
     type = ir_.types.unqualified_type(type);
     if (type.value == 0) {
-        return {};
+        return ioj::ok<Result>(SymbolBinding{});
     }
     auto const shape{ir_.types.shapes_[type.value - 1]};
     if (shape.form == CppTypeForm::named) {
         auto const components{
             std::span{ir_.types.name_components_}.subspan(shape.parts.begin, shape.parts.count)};
-        auto const resolved{resolve_name(components, shape.origin, environment)};
+        auto resolved_result{resolve_name(diagnostics, components, shape.origin, environment)};
+        if (!resolved_result) {
+            return ioj::err<Result>(resolved_result.error());
+        }
+        auto const resolved{(*resolved_result)};
         if (resolved.prefix_size == components.size() && !resolved.symbol.flags.ambiguous()) {
-            return resolved.symbol;
+            return ioj::ok<Result>(resolved.symbol);
         }
     } else if (shape.form == CppTypeForm::raw) {
         auto const name{ir_.types.spelling_id(type)};
         auto const found{state_.environments.lookup(environment, std::span{&name, 1})};
         if (found.status == LookupStatus::found) {
-            return found.symbol;
+            return ioj::ok<Result>(found.symbol);
         }
     }
-    return {};
+    return ioj::ok<Result>(SymbolBinding{});
 }
-auto CppRenderer::value_symbol(Syntax value) -> SymbolBinding {
+auto CppRenderer::value_symbol(Diagnostics& diagnostics, Syntax value) -> ErrorOr<SymbolBinding> {
+    using Result = ErrorOr<SymbolBinding>;
+
     if (value.kind() == SyntaxKind::expression) {
         auto const expression{value.expression()};
         if (expression.kind() == ExprKind::symbol_reference) {
-            return value_symbol(ir_.symbol_references_[expression.index()]);
+            return value_symbol(diagnostics, ir_.symbol_references_[expression.index()]);
         }
     } else if (value.kind() == SyntaxKind::name) {
         auto const name{ir_.named_exprs_.spelling[value.index()]};
         auto const found{state_.environments.lookup(state_.current, std::span{&name, 1})};
         if (found.status == LookupStatus::found) {
-            return found.symbol;
+            return ioj::ok<Result>(found.symbol);
         }
     } else if (value.kind() == SyntaxKind::scope_name) {
-        auto const owner{type_symbol(ir_.scope_name_owners_[value.index()], state_.current)};
-        auto const scope{owner.aliased_type.value != 0 ? alias_scope(owner)
-                                                       : owner.introduced_scope};
+        auto type_symbol_result{
+            type_symbol(diagnostics, ir_.scope_name_owners_[value.index()], state_.current)};
+        if (!type_symbol_result) {
+            return ioj::err<Result>(type_symbol_result.error());
+        }
+        auto const owner{(*type_symbol_result)};
+        auto scope{owner.introduced_scope};
+        if (owner.aliased_type.value) {
+            auto alias_scope_result{alias_scope(diagnostics, owner)};
+            if (!alias_scope_result) {
+                return ioj::err<Result>(alias_scope_result.error());
+            }
+            scope = (*alias_scope_result);
+        }
         if (!scope.is_null()) {
             auto const found{
                 state_.environments.lookup_local(scope, ir_.scope_name_members_[value.index()])};
             if (found.status == LookupStatus::found) {
-                return found.symbol;
+                return ioj::ok<Result>(found.symbol);
             }
         }
     }
-    return {};
+    return ioj::ok<Result>(SymbolBinding{});
 }
-auto CppRenderer::declaration_destination(SymbolBinding symbol) -> TypeDestination {
+auto CppRenderer::declaration_destination(Diagnostics& diagnostics, SymbolBinding symbol)
+    -> ErrorOr<TypeDestination> {
+
     CppTypeId type{};
     if (symbol.declaration.kind() == CppDeclarationKind::parameter) {
         type = ir_.get_view(FunctionParameterId{symbol.declaration.index()}).type;
@@ -685,42 +861,74 @@ auto CppRenderer::declaration_destination(SymbolBinding symbol) -> TypeDestinati
                 break;
         }
     }
-    return destination_type(type, symbol.declaring_scope);
+    return destination_type(diagnostics, type, symbol.declaring_scope);
 }
-auto CppRenderer::destination_type(CppTypeId type, EnvironmentId environment) -> TypeDestination {
+auto CppRenderer::destination_type(Diagnostics& diagnostics,
+                                   CppTypeId type,
+                                   EnvironmentId environment) -> ErrorOr<TypeDestination> {
+    using Result = ErrorOr<TypeDestination>;
+
     type = ir_.types.unqualified_type(type);
     if (type.value == 0 || ir_.types.integer_type(type).is_valid()) {
-        return {type, environment};
+        return ioj::ok<Result>(TypeDestination{type, environment});
     }
-    auto const symbol{type_symbol(type, environment)};
+    auto symbol_result{type_symbol(diagnostics, type, environment)};
+    if (!symbol_result) {
+        return ioj::err<Result>(symbol_result.error());
+    }
+    auto const symbol{(*symbol_result)};
     if (symbol.aliased_type.value != 0) {
-        return destination_type(symbol.aliased_type, symbol.declaring_scope);
+        return destination_type(diagnostics, symbol.aliased_type, symbol.declaring_scope);
     }
-    return {type, environment};
+    return ioj::ok<Result>(TypeDestination{type, environment});
 }
-auto CppRenderer::value_destination(Expr value) -> TypeDestination {
+auto CppRenderer::value_destination(Diagnostics& diagnostics, Expr value)
+    -> ErrorOr<TypeDestination> {
+    using Result = ErrorOr<TypeDestination>;
+
     if (value.kind() == ExprKind::symbol_reference) {
-        if (auto const type{declaration_destination(value_symbol(value))}; type.type.value != 0) {
-            return type;
+        auto value_symbol_result{value_symbol(diagnostics, value)};
+        if (!value_symbol_result) {
+            return ioj::err<Result>(value_symbol_result.error());
+        }
+        auto declaration_destination_result{
+            declaration_destination(diagnostics, (*value_symbol_result))};
+        if (!declaration_destination_result) {
+            return ioj::err<Result>(declaration_destination_result.error());
+        }
+        if (auto const type{(*declaration_destination_result)}; type.type.value != 0) {
+            return ioj::ok<Result>(type);
         }
     } else if (value.kind() == ExprKind::subscript) {
-        auto const object_type{value_destination(ir_.subscript_exprs_.object[value.index()])};
+        auto value_destination_result{
+            value_destination(diagnostics, ir_.subscript_exprs_.object[value.index()])};
+        if (!value_destination_result) {
+            return ioj::err<Result>(value_destination_result.error());
+        }
+        auto const object_type{(*value_destination_result)};
         if (object_type.type.value != 0) {
             return destination_type(
+                diagnostics,
                 ir_.types.shapes_[object_type.type.value - 1].initializer_element_type,
                 object_type.scope);
         }
     }
-    return destination_type(ir_.expression_type(value), state_.current);
+    return destination_type(diagnostics, ir_.expression_type(value), state_.current);
 }
 
 /* **************************************** */
 // Expressions and declarations
 /* **************************************** */
-auto CppRenderer::expression(Expr expr, RenderContext const& ctx) -> std::string {
+auto CppRenderer::expression(Diagnostics& diagnostics, Expr expr, RenderContext const& ctx)
+    -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+
     std::string output;
-    append_expr(output, expr, ctx);
-    return output;
+    if (auto error{append_expr(diagnostics, output, expr, ctx)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
+    return ioj::ok<Result>(std::move(output));
 }
 auto CppRenderer::expr_precedence(Expr expr) -> int {
     switch (expr.kind()) {
@@ -757,18 +965,26 @@ auto promoted_integer_type(IntegerType type) -> IntegerType {
 }
 }
 
-auto CppRenderer::brace_integer_type(CppTypeId type, EnvironmentId scope) -> IntegerType {
+auto CppRenderer::brace_integer_type(Diagnostics& diagnostics, CppTypeId type, EnvironmentId scope)
+    -> ErrorOr<IntegerType> {
+    using Result = ErrorOr<IntegerType>;
+
     auto const shape{ir_.types.shapes_[type.value - 1]};
     if (shape.unqualified_type.value != 0) {
-        return {};
+        return ioj::ok<Result>(IntegerType{});
     }
     if (auto const integer{ir_.types.integer_type(type)}; integer.is_valid()) {
-        return integer;
+        return ioj::ok<Result>(integer);
     }
-    auto const symbol{type_symbol(type, scope)};
-    return symbol.aliased_type.value != 0
-             ? brace_integer_type(symbol.aliased_type, symbol.declaring_scope)
-             : IntegerType{};
+    auto symbol_result{type_symbol(diagnostics, type, scope)};
+    if (!symbol_result) {
+        return ioj::err<Result>(symbol_result.error());
+    }
+    auto const symbol{(*symbol_result)};
+    if (symbol.aliased_type.value != 0) {
+        return brace_integer_type(diagnostics, symbol.aliased_type, symbol.declaring_scope);
+    }
+    return ioj::ok<Result>(IntegerType{});
 }
 auto CppRenderer::integer_constant(Expr const value) const -> std::optional<IntegerConstant> {
     auto constant = [&](auto const number) -> IntegerConstant {
@@ -856,29 +1072,46 @@ auto CppRenderer::is_numeric_initializer(Syntax const value) const -> bool {
             return integer_constant(expr).has_value();
     }
 }
-auto CppRenderer::append_integer_constant(std::string& output,
+auto CppRenderer::append_integer_constant(Diagnostics& diagnostics,
+                                          std::string& output,
                                           IntegerConstant const value,
                                           IntegerEmission const emission,
                                           TypeDestination const destination,
-                                          RenderContext const& ctx) -> bool {
-    auto const resolved{destination_type(destination.type, destination.scope)};
+                                          RenderContext const& ctx) -> ErrorOr<bool> {
+    using Result = ErrorOr<bool>;
+
+    auto resolved_result{destination_type(diagnostics, destination.type, destination.scope)};
+    if (!resolved_result) {
+        return ioj::err<Result>(resolved_result.error());
+    }
+    auto const resolved{(*resolved_result)};
     auto const fits{integer_contains(ir_.types.integer_type(resolved.type), value.number)};
     if (emission == IntegerEmission::initializer && !fits) {
-        return false;
+        return ioj::ok<Result>(false);
     }
 
     auto const preserve_type{emission == IntegerEmission::preserve_type || !fits};
     bool const small{preserve_type && value.type.width() < IntegerWidth::bits_32};
     bool const conversion{emission == IntegerEmission::conversion};
-    bool const braces{
-        conversion &&
-        integer_contains(brace_integer_type(destination.type, destination.scope), value.number) &&
-        ir_.types.spelling(destination.type).find_first_of(" \t\r\n*&") == std::string_view::npos};
+    bool braces{};
+    if (conversion) {
+        auto brace_integer_type_result{
+            brace_integer_type(diagnostics, destination.type, destination.scope)};
+        if (!brace_integer_type_result) {
+            return ioj::err<Result>(brace_integer_type_result.error());
+        }
+        braces = integer_contains((*brace_integer_type_result), value.number) &&
+                 ir_.types.spelling(destination.type).find_first_of(" \t\r\n*&") ==
+                     std::string_view::npos;
+    }
     if (conversion) {
         if (!braces) {
             output += "static_cast<";
         }
-        append_type(output, destination.type, ctx);
+        if (auto error{append_type(diagnostics, output, destination.type, ctx)}; error.value) {
+            return ioj::err<Result>(FailureId::make(error));
+        }
+
         output += braces ? "{" : ">(";
     }
     if (small) {
@@ -886,7 +1119,10 @@ auto CppRenderer::append_integer_constant(std::string& output,
         auto const type{value.type.is_signed()
                             ? (value.type.width() == IntegerWidth::bits_8 ? types.i8 : types.i16)
                             : (value.type.width() == IntegerWidth::bits_8 ? types.u8 : types.u16)};
-        append_type(output, type, ctx);
+        if (auto error{append_type(diagnostics, output, type, ctx)}; error.value) {
+            return ioj::err<Result>(FailureId::make(error));
+        }
+
         output += '{';
     }
 
@@ -936,25 +1172,32 @@ auto CppRenderer::append_integer_constant(std::string& output,
     if (conversion) {
         output += braces ? '}' : ')';
     }
-    return true;
+    return ioj::ok<Result>(true);
 }
-auto CppRenderer::append_conditional_initializer(std::string& output,
+auto CppRenderer::append_conditional_initializer(Diagnostics& diagnostics,
+                                                 std::string& output,
                                                  Expr value,
                                                  CppTypeId destination,
                                                  RenderContext const& ctx,
-                                                 int minimum) -> bool {
+                                                 int minimum) -> ErrorOr<bool> {
+    using Result = ErrorOr<bool>;
+
     if (value.kind() == ExprKind::parenthesized) {
-        return append_conditional_initializer(
-            output, ir_.parenthesized_exprs_.operand[value.index()], destination, ctx, minimum);
+        return append_conditional_initializer(diagnostics,
+                                              output,
+                                              ir_.parenthesized_exprs_.operand[value.index()],
+                                              destination,
+                                              ctx,
+                                              minimum);
     }
     if (value.kind() != ExprKind::conditional) {
-        return false;
+        return ioj::ok<Result>(false);
     }
     auto const index{value.index()};
     auto when_true{integer_constant(ir_.conditional_exprs_.when_true[index])};
     auto when_false{integer_constant(ir_.conditional_exprs_.when_false[index])};
     if (!when_true || !when_false) {
-        return false;
+        return ioj::ok<Result>(false);
     }
 
     auto const left{promoted_integer_type(when_true->type)};
@@ -975,65 +1218,116 @@ auto CppRenderer::append_conditional_initializer(std::string& output,
     convert(*when_false);
     auto const type{ir_.types.integer_type(destination)};
     if (!integer_contains(type, when_true->number) || !integer_contains(type, when_false->number)) {
-        return false;
+        return ioj::ok<Result>(false);
     }
 
     // Apply the original common type before shortening either branch.
     if (minimum > 0) {
         output += '(';
     }
-    append_expr(output, ir_.conditional_exprs_.condition[index], ctx, 1);
+    if (auto error{
+            append_expr(diagnostics, output, ir_.conditional_exprs_.condition[index], ctx, 1)};
+        error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
     output += " ? ";
-    append_integer_constant(
-        output, *when_true, IntegerEmission::initializer, {destination, state_.current}, ctx);
+    auto append_integer_constant_result{append_integer_constant(diagnostics,
+                                                                output,
+                                                                *when_true,
+                                                                IntegerEmission::initializer,
+                                                                {destination, state_.current},
+                                                                ctx)};
+    if (!append_integer_constant_result) {
+        return ioj::err<Result>(append_integer_constant_result.error());
+    }
+
     output += " : ";
-    append_integer_constant(
-        output, *when_false, IntegerEmission::initializer, {destination, state_.current}, ctx);
+    auto append_integer_constant_result2{append_integer_constant(diagnostics,
+                                                                 output,
+                                                                 *when_false,
+                                                                 IntegerEmission::initializer,
+                                                                 {destination, state_.current},
+                                                                 ctx)};
+    if (!append_integer_constant_result2) {
+        return ioj::err<Result>(append_integer_constant_result2.error());
+    }
+
     if (minimum > 0) {
         output += ')';
     }
-    return true;
+    return ioj::ok<Result>(true);
 }
-auto CppRenderer::call_destinations(Syntax callee, ir::Range arguments)
-    -> std::vector<TypeDestination> {
-    auto const symbol{value_symbol(callee)};
+auto CppRenderer::call_destinations(Diagnostics& diagnostics, Syntax callee, ir::Range arguments)
+    -> ErrorOr<std::vector<TypeDestination>> {
+    using Result = ErrorOr<std::vector<TypeDestination>>;
+
+    auto symbol_result{value_symbol(diagnostics, callee)};
+    if (!symbol_result) {
+        return ioj::err<Result>(symbol_result.error());
+    }
+    auto const symbol{(*symbol_result)};
     if (symbol.flags.ambiguous() || symbol.flags.overloaded() ||
         symbol.declaration.kind() != CppDeclarationKind::function) {
-        return {};
+        return ioj::ok<Result>(std::vector<TypeDestination>{});
     }
     auto const function{ir_.get_view(FunctionId{symbol.declaration.index()})};
     if (function.template_declaration || arguments.count > function.parameters.size()) {
-        return {};
+        return ioj::ok<Result>(std::vector<TypeDestination>{});
     }
     // Integer arguments cannot introduce additional candidates through ADL.
     for (auto const argument : ir_.exprs(arguments)) {
-        if (argument.kind() != SyntaxKind::expression ||
-            (!integer_constant(argument.expression()) &&
-             !ir_.types.integer_type(value_destination(argument.expression()).type).is_valid())) {
-            return {};
+        if (argument.kind() != SyntaxKind::expression) {
+            return ioj::ok<Result>(std::vector<TypeDestination>{});
+        }
+        if (!integer_constant(argument.expression())) {
+            auto value_destination_result{value_destination(diagnostics, argument.expression())};
+            if (!value_destination_result) {
+                return ioj::err<Result>(value_destination_result.error());
+            }
+            if (!ir_.types.integer_type((*value_destination_result).type).is_valid()) {
+                return ioj::ok<Result>(std::vector<TypeDestination>{});
+            }
         }
     }
     std::vector<TypeDestination> destinations;
     destinations.reserve(function.parameters.size());
     for (auto const parameter : function.parameters) {
-        auto const type{destination_type(ir_.get_view(parameter).type, symbol.declaring_scope)};
+        auto destination_type_result{
+            destination_type(diagnostics, ir_.get_view(parameter).type, symbol.declaring_scope)};
+        if (!destination_type_result) {
+            return ioj::err<Result>(destination_type_result.error());
+        }
+        auto const type{(*destination_type_result)};
         destinations.push_back(type);
     }
-    return destinations;
+    return ioj::ok<Result>(std::move(destinations));
 }
-auto CppRenderer::aggregate_members(TypeDestination type) -> std::vector<SymbolBinding> {
-    auto symbol{type_symbol(type.type, type.scope)};
+auto CppRenderer::aggregate_members(Diagnostics& diagnostics, TypeDestination type)
+    -> ErrorOr<std::vector<SymbolBinding>> {
+    using Result = ErrorOr<std::vector<SymbolBinding>>;
+
+    auto symbol_result{type_symbol(diagnostics, type.type, type.scope)};
+    if (!symbol_result) {
+        return ioj::err<Result>(symbol_result.error());
+    }
+    auto symbol{(*symbol_result)};
     while (symbol.aliased_type.value != 0) {
-        symbol = type_symbol(symbol.aliased_type, symbol.declaring_scope);
+        auto type_symbol_result{
+            type_symbol(diagnostics, symbol.aliased_type, symbol.declaring_scope)};
+        if (!type_symbol_result) {
+            return ioj::err<Result>(type_symbol_result.error());
+        }
+        symbol = (*type_symbol_result);
     }
     auto const node{symbol.declaration.node()};
     if (!node || node->kind() != NodeKind::struct_) {
-        return {};
+        return ioj::ok<Result>(std::vector<SymbolBinding>{});
     }
     auto const index{node->index()};
     if (ir_.struct_nodes_.bases[index].count != 0 ||
         ir_.struct_nodes_.template_declaration[index]) {
-        return {};
+        return ioj::ok<Result>(std::vector<SymbolBinding>{});
     }
     bool public_members{ir_.struct_nodes_.record_kind[index] == lispb::LanguageKeyword::struct_};
     std::vector<SymbolBinding> members;
@@ -1041,7 +1335,7 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> std::vector<SymbolB
         switch (child.kind()) {
             case NodeKind::instance_member:
                 if (!public_members) {
-                    return {};
+                    return ioj::ok<Result>(std::vector<SymbolBinding>{});
                 }
                 members.push_back({.declaration = CppDeclarationId{child},
                                    .declaring_scope = symbol.introduced_scope});
@@ -1057,63 +1351,123 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> std::vector<SymbolB
             case NodeKind::static_assert_:
                 break;
             default:
-                return {};
+                return ioj::ok<Result>(std::vector<SymbolBinding>{});
         }
     }
-    return members;
+    return ioj::ok<Result>(std::move(members));
 }
-void CppRenderer::append_initializer(std::string& output,
+auto CppRenderer::append_initializer(Diagnostics& diagnostics,
+                                     std::string& output,
                                      Syntax const value,
                                      CppTypeId const destination,
                                      RenderContext const& ctx,
-                                     int const minimum) {
-    append_initializer(output, value, TypeDestination{destination, state_.current}, ctx, minimum);
+                                     int const minimum) -> DiagnosticId {
+    if (auto error{append_initializer(diagnostics,
+                                      output,
+                                      value,
+                                      TypeDestination{destination, state_.current},
+                                      ctx,
+                                      minimum)};
+        error.value) {
+        return error;
+    }
+
+    return {};
 }
-void CppRenderer::append_initializer(std::string& output,
+auto CppRenderer::append_initializer(Diagnostics& diagnostics,
+                                     std::string& output,
                                      Syntax const value,
                                      TypeDestination destination,
                                      RenderContext const& ctx,
-                                     int const minimum) {
-    destination = destination_type(destination.type, destination.scope);
+                                     int const minimum) -> DiagnosticId {
+    auto destination_type_result{
+        destination_type(diagnostics, destination.type, destination.scope)};
+    if (!destination_type_result) {
+        return destination_type_result.error();
+    }
+    destination = (*destination_type_result);
     if (value.kind() == SyntaxKind::expression) {
-        if (auto const constant{integer_constant(value.expression())};
-            constant && append_integer_constant(
-                            output, *constant, IntegerEmission::initializer, destination, ctx)) {
-            return;
+        if (auto const constant{integer_constant(value.expression())}; constant) {
+            auto append_integer_constant_result{append_integer_constant(
+                diagnostics, output, *constant, IntegerEmission::initializer, destination, ctx)};
+            if (!append_integer_constant_result) {
+                return append_integer_constant_result.error();
+            }
+            if ((*append_integer_constant_result)) {
+                return {};
+            }
         }
-        if (append_conditional_initializer(
-                output, value.expression(), destination.type, ctx, minimum)) {
-            return;
+        auto append_conditional_initializer_result{append_conditional_initializer(
+            diagnostics, output, value.expression(), destination.type, ctx, minimum)};
+        if (!append_conditional_initializer_result) {
+            return append_conditional_initializer_result.error();
+        }
+        if ((*append_conditional_initializer_result)) {
+            return {};
         }
     }
     if (value.kind() == SyntaxKind::initializer_list) {
-        append_initializer_list(
-            output, ir_.initializer_exprs_.elements[value.index()], destination, ctx);
-        return;
+        if (auto error{append_initializer_list(diagnostics,
+                                               output,
+                                               ir_.initializer_exprs_.elements[value.index()],
+                                               destination,
+                                               ctx)};
+            error.value) {
+            return error;
+        }
+
+        return {};
     }
-    append_expr(output, value, ctx, minimum);
+    if (auto error{append_expr(diagnostics, output, value, ctx, minimum)}; error.value) {
+        return error;
+    }
+
+    return {};
 }
-void CppRenderer::append_initializer_list(std::string& output,
+auto CppRenderer::append_initializer_list(Diagnostics& diagnostics,
+                                          std::string& output,
                                           ir::Range const elements,
                                           TypeDestination destination,
                                           RenderContext const& ctx,
-                                          bool const followed_by_semicolon) {
+                                          bool const followed_by_semicolon) -> DiagnosticId {
     auto const values{ir_.exprs(elements)};
-    destination = destination_type(destination.type, destination.scope);
+    auto destination_type_result{
+        destination_type(diagnostics, destination.type, destination.scope)};
+    if (!destination_type_result) {
+        return destination_type_result.error();
+    }
+    destination = (*destination_type_result);
     auto element_type{destination};
     if (element_type.type.value != 0) {
         if (auto const type{
                 ir_.types.shapes_[element_type.type.value - 1].initializer_element_type};
             type.value != 0) {
-            element_type = destination_type(type, destination.scope);
+            auto destination_type_result2{destination_type(diagnostics, type, destination.scope)};
+            if (!destination_type_result2) {
+                return destination_type_result2.error();
+            }
+            element_type = (*destination_type_result2);
         }
     }
-    auto const members{aggregate_members(destination)};
+    auto members_result{aggregate_members(diagnostics, destination)};
+    if (!members_result) {
+        return members_result.error();
+    }
+    auto const members{(*std::move(members_result))};
     // Brace elision can consume several values for one non-scalar member.
-    auto const positional_members_known{std::ranges::all_of(members, [&](SymbolBinding member) {
-        return ir_.types.integer_type(declaration_destination(member).type).is_valid();
-    })};
-    auto append_element = [&](std::size_t member_index, RenderContext const& element_ctx) {
+    bool positional_members_known{true};
+    for (auto member : members) {
+        auto declaration_destination_result{declaration_destination(diagnostics, member)};
+        if (!declaration_destination_result) {
+            return declaration_destination_result.error();
+        }
+        if (!ir_.types.integer_type((*declaration_destination_result).type).is_valid()) {
+            positional_members_known = false;
+            break;
+        }
+    }
+    auto append_element = [&](std::size_t member_index,
+                              RenderContext const& element_ctx) -> DiagnosticId {
         auto const element{values[member_index]};
         auto type{element_type};
         auto value{element};
@@ -1122,54 +1476,90 @@ void CppRenderer::append_initializer_list(std::string& output,
             auto const member{std::ranges::find_if(members, [&](SymbolBinding candidate) {
                 return ir_.instance_members_.name[candidate.declaration.index()] == name;
             })};
-            type = member != members.end() ? declaration_destination(*member) : TypeDestination{};
+            type = {};
+            if (member != members.end()) {
+                auto declaration_destination_result{declaration_destination(diagnostics, *member)};
+                if (!declaration_destination_result) {
+                    return declaration_destination_result.error();
+                }
+                type = (*declaration_destination_result);
+            }
             value = ir_.designated_initializers_.value[element.index()];
             output += '.';
             output += ir_.strings.view(name);
             output += " = ";
         } else if (positional_members_known && member_index < members.size()) {
-            type = declaration_destination(members[member_index]);
+            auto declaration_destination_result2{
+                declaration_destination(diagnostics, members[member_index])};
+            if (!declaration_destination_result2) {
+                return declaration_destination_result2.error();
+            }
+            type = (*declaration_destination_result2);
         }
         if (!members.empty() && !positional_members_known &&
             element.kind() != SyntaxKind::designated_initializer) {
             type = {};
         }
-        append_initializer(output, value, type, element_ctx, 1);
+        if (auto error{append_initializer(diagnostics, output, value, type, element_ctx, 1)};
+            error.value) {
+            return error;
+        }
+
+        return {};
     };
 
-    append_braced_list(output, values, ctx, followed_by_semicolon, append_element);
+    if (auto error{append_braced_list(
+            diagnostics, output, values, ctx, followed_by_semicolon, append_element)};
+        error.value) {
+        return error;
+    }
+
+    return {};
 }
-void CppRenderer::append_wrapped_initializer(std::string& output,
+auto CppRenderer::append_wrapped_initializer(Diagnostics& diagnostics,
+                                             std::string& output,
                                              Syntax value,
                                              TypeDestination destination,
                                              RenderContext const& ctx,
-                                             bool followed_by_semicolon) {
+                                             bool followed_by_semicolon) -> DiagnosticId {
     // Authored C++ can supply the entire contents of the braces, including a final comma.
     if (value.kind() == SyntaxKind::authored_fragment) {
         output += '{';
-        append_expr(output, value, ctx);
+        if (auto error{append_expr(diagnostics, output, value, ctx)}; error.value) {
+            return error;
+        }
+
         output += '}';
-        return;
+        return {};
     }
 
-    append_braced_list(output,
-                       std::span{&value, 1},
-                       ctx,
-                       followed_by_semicolon,
-                       [&](std::size_t, RenderContext const& element_ctx) {
-                           append_initializer(output, value, destination, element_ctx);
-                       });
+    auto append_single = [&](std::size_t, RenderContext const& element_ctx) -> DiagnosticId {
+        if (auto error{append_initializer(diagnostics, output, value, destination, element_ctx)};
+            error.value) {
+            return error;
+        }
+
+        return {};
+    };
+    if (auto error{append_braced_list(
+            diagnostics, output, std::span{&value, 1}, ctx, followed_by_semicolon, append_single)};
+        error.value) {
+        return error;
+    }
+
+    return {};
 }
-void CppRenderer::append_braced_list(std::string& output,
+auto CppRenderer::append_braced_list(Diagnostics& diagnostics,
+                                     std::string& output,
                                      std::span<Syntax const> const values,
                                      RenderContext const& ctx,
                                      bool const followed_by_semicolon,
-                                     auto append_element) {
+                                     auto append_element) -> DiagnosticId {
     output += '{';
     auto const count{values.size()};
     if (count == 0) {
         output += '}';
-        return;
+        return {};
     }
 
     constexpr std::size_t column_limit{100};
@@ -1190,7 +1580,9 @@ void CppRenderer::append_braced_list(std::string& output,
         output += '\n';
         append_indent(output, element_ctx);
         auto const begin{output.size()};
-        append_element(index, element_ctx);
+        if (auto error{append_element(index, element_ctx)}; error.value) {
+            return error;
+        }
 
         auto const text{std::string_view{output}.substr(begin)};
         if (fits) {
@@ -1224,29 +1616,43 @@ void CppRenderer::append_braced_list(std::string& output,
         append_indent(output, ctx);
     }
     output += '}';
+    return {};
 }
-void CppRenderer::append_expr(
-    std::string& output, Expr expr, RenderContext const& ctx, int minimum, bool equal) {
+auto CppRenderer::append_expr(Diagnostics& diagnostics,
+                              std::string& output,
+                              Expr expr,
+                              RenderContext const& ctx,
+                              int minimum,
+                              bool equal) -> DiagnosticId {
     auto const index{expr.index()};
     auto const precedence{expr_precedence(expr)};
     auto const parenthesize{precedence < minimum || (equal && precedence == minimum)};
     if (parenthesize) {
         output += '(';
     }
-    auto append_arguments = [&](ir::Range range) {
+    auto append_arguments = [&](ir::Range range) -> DiagnosticId {
         bool first{true};
         for (auto const argument : ir_.exprs(range)) {
             if (!first) {
                 output += ", ";
             }
-            append_expr(output, argument, ctx, 1);
+            if (auto error{append_expr(diagnostics, output, argument, ctx, 1)}; error.value) {
+                return error;
+            }
+
             first = false;
         }
+        return {};
     };
     switch (expr.kind()) {
         case ExprKind::parenthesized:
             output += '(';
-            append_expr(output, ir_.parenthesized_exprs_.operand[index], ctx);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.parenthesized_exprs_.operand[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             output += ')';
             break;
         case ExprKind::literal:
@@ -1263,8 +1669,17 @@ void CppRenderer::append_expr(
         case ExprKind::u16_literal:
         case ExprKind::u32_literal:
         case ExprKind::u64_literal:
-            append_integer_constant(
-                output, *integer_constant(expr), IntegerEmission::preserve_type, {}, ctx);
+            auto append_integer_constant_result{
+                append_integer_constant(diagnostics,
+                                        output,
+                                        *integer_constant(expr),
+                                        IntegerEmission::preserve_type,
+                                        {},
+                                        ctx)};
+            if (!append_integer_constant_result) {
+                return append_integer_constant_result.error();
+            }
+
             break;
         case ExprKind::f32_literal:
             expr_detail::append_floating_literal(output, ir_.numeric_literal_exprs_.f32[index]);
@@ -1281,10 +1696,20 @@ void CppRenderer::append_expr(
             output += ir_.strings.view(ir_.raw_exprs_.text[index]);
             break;
         case ExprKind::call: {
-            append_expr(output, ir_.call_exprs_.callee[index], ctx, 12);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.call_exprs_.callee[index], ctx, 12)};
+                error.value) {
+                return error;
+            }
+
             output += '(';
             auto const arguments{ir_.call_exprs_.arguments[index]};
-            auto const destinations{call_destinations(ir_.call_exprs_.callee[index], arguments)};
+            auto destinations_result{
+                call_destinations(diagnostics, ir_.call_exprs_.callee[index], arguments)};
+            if (!destinations_result) {
+                return destinations_result.error();
+            }
+            auto const destinations{(*std::move(destinations_result))};
             std::size_t argument_index{};
             for (auto const argument : ir_.exprs(arguments)) {
                 if (argument_index != 0) {
@@ -1292,36 +1717,64 @@ void CppRenderer::append_expr(
                 }
                 auto const type{argument_index < destinations.size() ? destinations[argument_index]
                                                                      : TypeDestination{}};
-                append_initializer(output, argument, type, ctx, 1);
+                if (auto error{append_initializer(diagnostics, output, argument, type, ctx, 1)};
+                    error.value) {
+                    return error;
+                }
+
                 ++argument_index;
             }
             output += ')';
             break;
         }
         case ExprKind::member_access:
-            append_expr(output, ir_.member_exprs_.object[index], ctx, 12);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.member_exprs_.object[index], ctx, 12)};
+                error.value) {
+                return error;
+            }
+
             output += ir_.member_exprs_.through_pointer[index] ? "->" : ".";
             output += ir_.strings.view(ir_.member_exprs_.member[index]);
             break;
         case ExprKind::subscript:
-            append_expr(output, ir_.subscript_exprs_.object[index], ctx, 12);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.subscript_exprs_.object[index], ctx, 12)};
+                error.value) {
+                return error;
+            }
+
             output += '[';
-            append_expr(output, ir_.subscript_exprs_.index[index], ctx, 1);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.subscript_exprs_.index[index], ctx, 1)};
+                error.value) {
+                return error;
+            }
+
             output += ']';
             break;
         case ExprKind::binary: {
             auto const operation{ir_.binary_exprs_.operation[index]};
-            auto append_operand = [&](Expr operand, bool right) {
+            auto append_operand = [&](Expr operand, bool right) -> DiagnosticId {
                 auto const conjunction{
                     operation == BinaryOperator::logical_or && operand.kind() == ExprKind::binary &&
                     ir_.binary_exprs_.operation[operand.index()] == BinaryOperator::logical_and};
-                append_expr(output,
-                            operand,
-                            ctx,
-                            conjunction ? expr_precedence(operand) : precedence,
-                            right || conjunction);
+                if (auto error{append_expr(diagnostics,
+                                           output,
+                                           operand,
+                                           ctx,
+                                           conjunction ? expr_precedence(operand) : precedence,
+                                           right || conjunction)};
+                    error.value) {
+                    return error;
+                }
+
+                return {};
             };
-            append_operand(ir_.binary_exprs_.left[index], false);
+            if (auto error{append_operand(ir_.binary_exprs_.left[index], false)}; error.value) {
+                return error;
+            }
+
             output += ' ';
             output += to_serialized_string(operation);
             output += ' ';
@@ -1329,76 +1782,146 @@ void CppRenderer::append_expr(
                 output.pop_back();
                 output += "\n    ";
             }
-            append_operand(ir_.binary_exprs_.right[index], true);
+            if (auto error{append_operand(ir_.binary_exprs_.right[index], true)}; error.value) {
+                return error;
+            }
+
             break;
         }
         case ExprKind::unary: {
             auto const operation{ir_.unary_exprs_.operation[index]};
             auto const operand{ir_.unary_exprs_.operand[index]};
             output += to_serialized_string(operation);
-            append_expr(output, operand, ctx, 11, true);
+            if (auto error{append_expr(diagnostics, output, operand, ctx, 11, true)}; error.value) {
+                return error;
+            }
+
             break;
         }
         case ExprKind::static_cast_: {
             auto const target{ir_.cast_exprs_.type[index]};
             auto const operand{ir_.cast_exprs_.operand[index]};
             if (auto const constant{integer_constant(operand)}) {
-                append_integer_constant(
-                    output, *constant, IntegerEmission::conversion, {target, state_.current}, ctx);
+                auto append_integer_constant_result2{
+                    append_integer_constant(diagnostics,
+                                            output,
+                                            *constant,
+                                            IntegerEmission::conversion,
+                                            {target, state_.current},
+                                            ctx)};
+                if (!append_integer_constant_result2) {
+                    return append_integer_constant_result2.error();
+                }
+
                 break;
             }
             output += "static_cast<";
-            append_type(output, target, ctx);
+            if (auto error{append_type(diagnostics, output, target, ctx)}; error.value) {
+                return error;
+            }
+
             output += ">(";
-            append_initializer(output, operand, target, ctx, 1);
+            if (auto error{append_initializer(diagnostics, output, operand, target, ctx, 1)};
+                error.value) {
+                return error;
+            }
+
             output += ')';
             break;
         }
         case ExprKind::conditional:
-            append_expr(output, ir_.conditional_exprs_.condition[index], ctx, 1);
+            if (auto error{append_expr(
+                    diagnostics, output, ir_.conditional_exprs_.condition[index], ctx, 1)};
+                error.value) {
+                return error;
+            }
+
             output += " ? ";
-            append_expr(output, ir_.conditional_exprs_.when_true[index], ctx);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.conditional_exprs_.when_true[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             output += " : ";
-            append_expr(output, ir_.conditional_exprs_.when_false[index], ctx);
+            if (auto error{append_expr(
+                    diagnostics, output, ir_.conditional_exprs_.when_false[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             break;
         case ExprKind::sizeof_type:
             output += "sizeof(";
-            append_type(output, ir_.sizeof_exprs_.type[index], ctx);
+            if (auto error{append_type(diagnostics, output, ir_.sizeof_exprs_.type[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             output += ')';
             break;
         case ExprKind::initializer_list:
             if (auto const type{ir_.initializer_exprs_.type[index]}) {
-                append_type(output, *type, ctx);
+                if (auto error{append_type(diagnostics, output, *type, ctx)}; error.value) {
+                    return error;
+                }
             }
-            append_initializer_list(
-                output,
-                ir_.initializer_exprs_.elements[index],
-                {ir_.initializer_exprs_.type[index].value_or(CppTypeId{}), state_.current},
-                ctx);
+            if (auto error{append_initializer_list(
+                    diagnostics,
+                    output,
+                    ir_.initializer_exprs_.elements[index],
+                    {ir_.initializer_exprs_.type[index].value_or(CppTypeId{}), state_.current},
+                    ctx)};
+                error.value) {
+                return error;
+            }
+
             break;
         case ExprKind::lambda: {
             output += '[';
-            append_arguments(ir_.lambda_exprs_.captures[index]);
-            output += ']';
-            EnvironmentGuard const guard{
-                state_.current,
-                state_.environments.append(state_.current, EnvironmentKind::function)};
-            if (auto const declaration{ir_.lambda_exprs_.template_declaration[index]}) {
-                append_template(output, declaration, ctx, false);
+            if (auto error{append_arguments(ir_.lambda_exprs_.captures[index])}; error.value) {
+                return error;
             }
-            append_parameters(
-                output,
-                ir::range_values(ir_.parameter_references_, ir_.lambda_exprs_.parameters[index]),
-                ctx,
-                true);
+
+            output += ']';
+            auto guard_result{
+                state_.environments.append(diagnostics, state_.current, EnvironmentKind::function)};
+            if (!guard_result) {
+                return guard_result.error();
+            }
+            EnvironmentGuard const guard{state_.current, (*guard_result)};
+            if (auto const declaration{ir_.lambda_exprs_.template_declaration[index]}) {
+                if (auto error{append_template(diagnostics, output, declaration, ctx, false)};
+                    error.value) {
+                    return error;
+                }
+            }
+            if (auto error{append_parameters(diagnostics,
+                                             output,
+                                             ir::range_values(ir_.parameter_references_,
+                                                              ir_.lambda_exprs_.parameters[index]),
+                                             ctx,
+                                             true)};
+                error.value) {
+                return error;
+            }
+
             auto const body{ir_.nodes(ir_.lambda_exprs_.body[index])};
-            state_.current = block_environment(body);
+            auto block_environment_result{block_environment(diagnostics, body)};
+            if (!block_environment_result) {
+                return block_environment_result.error();
+            }
+            state_.current = (*block_environment_result);
             output += " {";
             if (!body.empty()) {
                 output += '\n';
                 auto body_context{ctx.indent()};
                 body_context.return_destination = {};
-                append_nodes(output, body, body_context, 1);
+                if (auto error{append_nodes(diagnostics, output, body, body_context, 1)};
+                    error.value) {
+                    return error;
+                }
+
                 output += '\n';
                 append_indent(output, ctx);
             }
@@ -1406,7 +1929,11 @@ void CppRenderer::append_expr(
             break;
         }
         case ExprKind::symbol_reference:
-            append_expr(output, ir_.symbol_references_[index], ctx);
+            if (auto error{append_expr(diagnostics, output, ir_.symbol_references_[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             break;
         case ExprKind::invalid:
             std::unreachable();
@@ -1414,11 +1941,13 @@ void CppRenderer::append_expr(
     if (parenthesize) {
         output += ')';
     }
+    return {};
 }
-void CppRenderer::append_template(std::string& output,
+auto CppRenderer::append_template(Diagnostics& diagnostics,
+                                  std::string& output,
                                   TemplateId declaration,
                                   RenderContext const& ctx,
-                                  bool keyword) {
+                                  bool keyword) -> DiagnosticId {
     assert(declaration);
     auto const row{declaration.index()};
     output += keyword ? "template <" : "<";
@@ -1448,12 +1977,20 @@ void CppRenderer::append_template(std::string& output,
                     auto const default_type{ir_.type_template_parameters_.default_type[index]};
                     if (default_type.value != 0) {
                         output += " = ";
-                        append_type(output, default_type, ctx);
+                        if (auto error{append_type(diagnostics, output, default_type, ctx)};
+                            error.value) {
+                            return error;
+                        }
                     }
                     break;
                 }
                 case TemplateParameterKind::value: {
-                    append_type(output, ir_.value_template_parameters_.type[index], ctx);
+                    if (auto error{append_type(
+                            diagnostics, output, ir_.value_template_parameters_.type[index], ctx)};
+                        error.value) {
+                        return error;
+                    }
+
                     if (ir_.value_template_parameters_.pack[index]) {
                         output += "...";
                     }
@@ -1464,8 +2001,15 @@ void CppRenderer::append_template(std::string& output,
                     }
                     if (auto const value{ir_.value_template_parameters_.default_value[index]}) {
                         output += " = ";
-                        append_initializer(
-                            output, value, ir_.value_template_parameters_.type[index], ctx);
+                        if (auto error{
+                                append_initializer(diagnostics,
+                                                   output,
+                                                   value,
+                                                   ir_.value_template_parameters_.type[index],
+                                                   ctx)};
+                            error.value) {
+                            return error;
+                        }
                     }
                     break;
                 }
@@ -1479,11 +2023,13 @@ void CppRenderer::append_template(std::string& output,
         }
     }
     output += '>';
+    return {};
 }
-void CppRenderer::append_parameters(std::string& output,
+auto CppRenderer::append_parameters(Diagnostics& diagnostics,
+                                    std::string& output,
                                     std::span<FunctionParameterId const> parameters,
                                     RenderContext const& ctx,
-                                    bool defaults) {
+                                    bool defaults) -> DiagnosticId {
     output += '(';
     auto const count{parameters.size()};
     for (std::size_t p{}; p < count; ++p) {
@@ -1492,7 +2038,10 @@ void CppRenderer::append_parameters(std::string& output,
         }
         auto const parameter{parameters[p]};
         auto const view{ir_.get_view(parameter)};
-        append_type(output, view.type, ctx);
+        if (auto error{append_type(diagnostics, output, view.type, ctx)}; error.value) {
+            return error;
+        }
+
         auto const name{view.name};
         if (name.value != 0) {
             output += ' ';
@@ -1501,14 +2050,21 @@ void CppRenderer::append_parameters(std::string& output,
         }
         if (auto const value{view.default_value}; value && defaults) {
             output += " = ";
-            append_initializer(output, value, view.type, ctx);
+            if (auto error{append_initializer(diagnostics, output, value, view.type, ctx)};
+                error.value) {
+                return error;
+            }
         }
     }
     output += ')';
+    return {};
 }
-auto CppRenderer::signature(std::uint32_t index,
+auto CppRenderer::signature(Diagnostics& diagnostics,
+                            std::uint32_t index,
                             RenderContext const& ctx,
-                            EnvironmentId& environment) -> std::string {
+                            EnvironmentId& environment) -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+
     auto const& nodes{ir_.function_nodes_};
     auto const function{ir_.get_view(nodes.function[index])};
     auto const declaration{nodes.declaration[index] != 0};
@@ -1516,10 +2072,15 @@ auto CppRenderer::signature(std::uint32_t index,
     auto const owner{nodes.owner[index]};
     auto const format{function.formatting};
     auto const implementation{function.implementation};
-    if (owner && implementation.kind == FunctionImplementationKind::deleted) {
-        throw std::invalid_argument{
-            std::format("Function '{}' deleted function cannot be an out-of-line definition",
-                        expression(function.name, ctx))};
+    if (auto failure{ir_.validate_function_node(diagnostics, index)}; failure.value) {
+        auto expression_result{expression(diagnostics, function.name, ctx)};
+        if (!expression_result) {
+            return ioj::err<Result>(expression_result.error());
+        }
+        return ioj::err<Result>(
+            diagnostics.add_context<
+                DiagnosticKind::function_deleted_function_cannot_be_an_out_of_line_definition>(
+                {}, FailureId::make(failure), (*std::move(expression_result))));
     }
     auto const return_syntax{nodes.return_syntax[index].value_or(function.return_syntax)};
     auto const receiver{function.receiver};
@@ -1533,12 +2094,19 @@ auto CppRenderer::signature(std::uint32_t index,
     auto& state{state_};
     EnvironmentGuard const guard{state.current, state.current};
     auto const enclosing{state.current};
-    auto const template_environment{
-        state.environments.append(enclosing, EnvironmentKind::template_)};
+    auto template_environment_result{
+        state.environments.append(diagnostics, enclosing, EnvironmentKind::template_)};
+    if (!template_environment_result) {
+        return ioj::err<Result>(template_environment_result.error());
+    }
+    auto const template_environment{(*template_environment_result)};
     state.current = template_environment;
     std::string template_text;
     if (auto const declaration{function.template_declaration}) {
-        append_template(template_text, declaration, ctx);
+        if (auto error{append_template(diagnostics, template_text, declaration, ctx)};
+            error.value) {
+            return ioj::err<Result>(FailureId::make(error));
+        }
     }
     if (function.flags.is_inline() && header && (owner || !in_record_scope(enclosing))) {
         output += "inline ";
@@ -1558,28 +2126,50 @@ auto CppRenderer::signature(std::uint32_t index,
         if (return_syntax == ReturnSyntax::trailing) {
             output += "auto";
         } else {
-            append_type(output, function.return_type, ctx);
+            if (auto error{append_type(diagnostics, output, function.return_type, ctx)};
+                error.value) {
+                return ioj::err<Result>(FailureId::make(error));
+            }
         }
         output += ' ';
     } else if (function.kind == FunctionKind::explicit_constructor && !owner) {
         output += "explicit ";
     }
     if (owner) {
-        append_type(output, *owner, ctx);
+        if (auto error{append_type(diagnostics, output, *owner, ctx)}; error.value) {
+            return ioj::err<Result>(FailureId::make(error));
+        }
+
         output += "::";
     }
-    append_expr(output, function.name, ctx);
+    if (auto error{append_expr(diagnostics, output, function.name, ctx)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
     state.current = enclosing;
     if (owner) {
-        state.current = record_environment(ir_.types.spelling(*owner));
+        auto record_environment_result{record_environment(diagnostics, ir_.types.spelling(*owner))};
+        if (!record_environment_result) {
+            return ioj::err<Result>(record_environment_result.error());
+        }
+        state.current = (*record_environment_result);
     }
     auto const owner_environment{state.current};
-    auto const function_environment{
-        state.environments.append(state.current, EnvironmentKind::function)};
+    auto function_environment_result{
+        state.environments.append(diagnostics, state.current, EnvironmentKind::function)};
+    if (!function_environment_result) {
+        return ioj::err<Result>(function_environment_result.error());
+    }
+    auto const function_environment{(*function_environment_result)};
     state.environments.import_symbols(function_environment, template_environment);
     state.current = function_environment;
     environment = function_environment;
-    append_parameters(output, function.parameters, ctx, declaration || header);
+    if (auto error{append_parameters(
+            diagnostics, output, function.parameters, ctx, declaration || header)};
+        error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
     switch (receiver) {
         case FunctionReceiver::unqualified:
         case FunctionReceiver::static_:
@@ -1609,7 +2199,11 @@ auto CppRenderer::signature(std::uint32_t index,
             break;
         case FunctionExceptionKind::conditional:
             output += " noexcept(";
-            append_expr(output, exception.condition, ctx);
+            if (auto error{append_expr(diagnostics, output, exception.condition, ctx)};
+                error.value) {
+                return ioj::err<Result>(FailureId::make(error));
+            }
+
             output += ')';
             break;
     }
@@ -1617,10 +2211,16 @@ auto CppRenderer::signature(std::uint32_t index,
         output += format.trailing_return_placement == FunctionTrailingReturnPlacement::next_line
                     ? "\n    -> "
                     : " -> ";
-        append_type(output, function.return_type, ctx);
+        if (auto error{append_type(diagnostics, output, function.return_type, ctx)}; error.value) {
+            return ioj::err<Result>(FailureId::make(error));
+        }
     }
     if (auto const clause{function.requires_clause}) {
-        auto const value{expression(clause, ctx)};
+        auto value_result{expression(diagnostics, clause, ctx)};
+        if (!value_result) {
+            return ioj::err<Result>(value_result.error());
+        }
+        auto const value{(*std::move(value_result))};
         switch (format.requires_placement) {
             case FunctionRequiresPlacement::trailing_next_line:
                 output += "\n    requires ";
@@ -1646,11 +2246,24 @@ auto CppRenderer::signature(std::uint32_t index,
             output += ir_.strings.view(ir_.initializers_.member[row]);
             auto const member{
                 state.environments.lookup_local(owner_environment, ir_.initializers_.member[row])};
-            auto const type{member.status == LookupStatus::found
-                                ? declaration_destination(member.symbol)
-                                : TypeDestination{}};
-            append_wrapped_initializer(
-                output, ir_.initializers_.value[row], type, initializer_ctx, false);
+            TypeDestination type{};
+            if (member.status == LookupStatus::found) {
+                auto declaration_destination_result{
+                    declaration_destination(diagnostics, member.symbol)};
+                if (!declaration_destination_result) {
+                    return ioj::err<Result>(declaration_destination_result.error());
+                }
+                type = (*declaration_destination_result);
+            }
+            if (auto error{append_wrapped_initializer(diagnostics,
+                                                      output,
+                                                      ir_.initializers_.value[row],
+                                                      type,
+                                                      initializer_ctx,
+                                                      false)};
+                error.value) {
+                return ioj::err<Result>(FailureId::make(error));
+            }
         }
     }
     if (!template_text.empty()) {
@@ -1665,9 +2278,12 @@ auto CppRenderer::signature(std::uint32_t index,
         output +=
             implementation.kind == FunctionImplementationKind::defaulted ? "default" : "delete";
     }
-    return output;
+    return ioj::ok<Result>(std::move(output));
 }
-void CppRenderer::append_node(std::string& output, NodeId node, RenderContext const& ctx) {
+auto CppRenderer::append_node(Diagnostics& diagnostics,
+                              std::string& output,
+                              NodeId node,
+                              RenderContext const& ctx) -> DiagnosticId {
     auto& state{state_};
     EnvironmentGuard const scope_guard{state.current, state.current};
     auto const enclosing{state.current};
@@ -1683,20 +2299,48 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         indent();
         output += text;
     };
-    auto type = [&](CppTypeId id) { append_type(output, id, ctx); };
-    auto text = [&](StringId id) { output += ir_.strings.view(id); };
-    auto expr = [&](Syntax id) { append_expr(output, id, ctx); };
-    auto scoped_nodes = [&](ir::Range children) {
-        EnvironmentGuard const guard{state.current, block_environment(ir_.nodes(children))};
-        append_nodes(output, ir_.nodes(children), ctx.indent(), 1);
+    auto type = [&](CppTypeId id) -> DiagnosticId {
+        if (auto error{append_type(diagnostics, output, id, ctx)}; error.value) {
+            return error;
+        }
+        return {};
     };
-    auto template_prefix = [&](TemplateId declaration) {
+    auto text = [&](StringId id) { output += ir_.strings.view(id); };
+    auto expr = [&](Syntax id) -> DiagnosticId {
+        if (auto error{append_expr(diagnostics, output, id, ctx)}; error.value) {
+            return error;
+        }
+        return {};
+    };
+    auto scoped_nodes = [&](ir::Range children) -> DiagnosticId {
+        auto block_environment_result{block_environment(diagnostics, ir_.nodes(children))};
+        if (!block_environment_result) {
+            return block_environment_result.error();
+        }
+        EnvironmentGuard const guard{state.current, (*block_environment_result)};
+        if (auto error{append_nodes(diagnostics, output, ir_.nodes(children), ctx.indent(), 1)};
+            error.value) {
+            return error;
+        }
+
+        return {};
+    };
+    auto template_prefix = [&](TemplateId declaration) -> DiagnosticId {
         if (declaration) {
-            state.current = state.environments.append(state.current, EnvironmentKind::template_);
+            auto append_result{
+                state.environments.append(diagnostics, state.current, EnvironmentKind::template_)};
+            if (!append_result) {
+                return append_result.error();
+            }
+            state.current = (*append_result);
             indent();
-            append_template(output, declaration, ctx);
+            if (auto error{append_template(diagnostics, output, declaration, ctx)}; error.value) {
+                return error;
+            }
+
             output += '\n';
         }
+        return {};
     };
     auto include = [&](std::string_view path, bool system) {
         write_prefix("#include ");
@@ -1704,17 +2348,28 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         output += path;
         output += system ? '>' : '"';
     };
-    auto initialize = [&](Syntax value, CppTypeId destination) {
+    auto initialize = [&](Syntax value, CppTypeId destination) -> DiagnosticId {
         if (value.kind() == SyntaxKind::initializer_list) {
-            append_initializer_list(output,
-                                    ir_.initializer_exprs_.elements[value.index()],
-                                    {destination, state_.current},
-                                    ctx,
-                                    true);
-            return;
+            if (auto error{append_initializer_list(diagnostics,
+                                                   output,
+                                                   ir_.initializer_exprs_.elements[value.index()],
+                                                   {destination, state_.current},
+                                                   ctx,
+                                                   true)};
+                error.value) {
+                return error;
+            }
+
+            return {};
         }
 
-        append_wrapped_initializer(output, value, {destination, state_.current}, ctx, true);
+        if (auto error{append_wrapped_initializer(
+                diagnostics, output, value, {destination, state_.current}, ctx, true)};
+            error.value) {
+            return error;
+        }
+
+        return {};
     };
     auto member = [&](auto const& members, std::string_view prefix) {
         indent();
@@ -1733,7 +2388,10 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             auto part_context{ctx};
             part_context.indent_level = 0;
             for (auto const part : ir_.exprs(ir_.raw_nodes_.parts[i])) {
-                append_expr(rendered, part, part_context);
+                if (auto error{append_expr(diagnostics, rendered, part, part_context)};
+                    error.value) {
+                    return error;
+                }
             }
             write(rendered);
             break;
@@ -1765,8 +2423,18 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::block:
             write("{");
             output += '\n';
-            state.current = block_environment(ir_.nodes(ir_.block_nodes_.children[i]));
-            append_nodes(output, ir_.nodes(ir_.block_nodes_.children[i]), ctx.indent(), 1);
+            auto block_environment_result{
+                block_environment(diagnostics, ir_.nodes(ir_.block_nodes_.children[i]))};
+            if (!block_environment_result) {
+                return block_environment_result.error();
+            }
+            state.current = (*block_environment_result);
+            if (auto error{append_nodes(
+                    diagnostics, output, ir_.nodes(ir_.block_nodes_.children[i]), ctx.indent(), 1)};
+                error.value) {
+                return error;
+            }
+
             close("}");
             break;
         case NodeKind::if_stmt: {
@@ -1774,9 +2442,16 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             indent();
             for (;;) {
                 output += ir_.if_stmt_nodes_.is_constexpr[branch] ? "if constexpr (" : "if (";
-                expr(ir_.if_stmt_nodes_.condition[branch]);
+                if (auto error{expr(ir_.if_stmt_nodes_.condition[branch])}; error.value) {
+                    return error;
+                }
+
                 output += ") {\n";
-                scoped_nodes(ir_.if_stmt_nodes_.then_children[branch]);
+                if (auto error{scoped_nodes(ir_.if_stmt_nodes_.then_children[branch])};
+                    error.value) {
+                    return error;
+                }
+
                 close("}");
                 auto const otherwise{ir_.if_stmt_nodes_.else_children[branch]};
                 if (!otherwise) {
@@ -1789,7 +2464,10 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                     continue;
                 }
                 output += " else {\n";
-                scoped_nodes(*otherwise);
+                if (auto error{scoped_nodes(*otherwise)}; error.value) {
+                    return error;
+                }
+
                 close("}");
                 break;
             }
@@ -1797,23 +2475,44 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         }
         case NodeKind::for_stmt: {
             auto const initializer{ir_.for_stmt_nodes_.initializer[i]};
-            state.current = block_environment(std::span{&initializer, 1});
+            auto block_environment_result2{
+                block_environment(diagnostics, std::span{&initializer, 1})};
+            if (!block_environment_result2) {
+                return block_environment_result2.error();
+            }
+            state.current = (*block_environment_result2);
             write_prefix("for (");
             auto initializer_context{ctx};
             initializer_context.indent_level = 0;
-            append_node(output, initializer, initializer_context);
+            if (auto error{append_node(diagnostics, output, initializer, initializer_context)};
+                error.value) {
+                return error;
+            }
+
             output += ' ';
-            expr(ir_.for_stmt_nodes_.condition[i]);
+            if (auto error{expr(ir_.for_stmt_nodes_.condition[i])}; error.value) {
+                return error;
+            }
+
             output += "; ";
-            expr(ir_.for_stmt_nodes_.increment[i]);
+            if (auto error{expr(ir_.for_stmt_nodes_.increment[i])}; error.value) {
+                return error;
+            }
+
             output += ") {\n";
-            scoped_nodes(ir_.for_stmt_nodes_.children[i]);
+            if (auto error{scoped_nodes(ir_.for_stmt_nodes_.children[i])}; error.value) {
+                return error;
+            }
+
             close("}");
             break;
         }
         case NodeKind::switch_stmt: {
             write_prefix("switch (");
-            expr(ir_.switch_stmt_nodes_.condition[i]);
+            if (auto error{expr(ir_.switch_stmt_nodes_.condition[i])}; error.value) {
+                return error;
+            }
+
             output += ") {";
             auto const range{ir_.switch_stmt_nodes_.cases[i]};
             for (auto const case_id : ir::range_values(ir_.case_references_, range)) {
@@ -1821,14 +2520,20 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 indent();
                 if (auto const label{ir_.cases_.label[case_id.value]}) {
                     output += "case ";
-                    expr(*label);
+                    if (auto error{expr(*label)}; error.value) {
+                        return error;
+                    }
+
                 } else {
                     output += "default";
                 }
                 auto const row{case_id.value};
                 auto const braced{ir_.cases_.braced[row]};
                 output += braced ? ": {\n" : ":\n";
-                scoped_nodes(ir_.cases_.body[row]);
+                if (auto error{scoped_nodes(ir_.cases_.body[row])}; error.value) {
+                    return error;
+                }
+
                 if (braced) {
                     close("}");
                 }
@@ -1841,35 +2546,61 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         case NodeKind::expr_stmt:
             indent();
-            expr(ir_.expr_stmt_nodes_.expr[i]);
+            if (auto error{expr(ir_.expr_stmt_nodes_.expr[i])}; error.value) {
+                return error;
+            }
+
             output += ';';
             break;
         case NodeKind::declaration_macro:
             indent();
-            expr(ir_.declaration_macros_[i]);
+            if (auto error{expr(ir_.declaration_macros_[i])}; error.value) {
+                return error;
+            }
+
             output += ';';
             break;
         case NodeKind::return_stmt:
             write_prefix("return");
             if (auto const value{ir_.return_stmt_nodes_.expr[i]}) {
                 output += ' ';
-                append_initializer(output, *value, ctx.return_destination, ctx);
+                if (auto error{append_initializer(
+                        diagnostics, output, *value, ctx.return_destination, ctx)};
+                    error.value) {
+                    return error;
+                }
             }
             output += ';';
             break;
         case NodeKind::assignment_stmt:
             indent();
-            expr(ir_.assignment_stmt_nodes_.target[i]);
+            if (auto error{expr(ir_.assignment_stmt_nodes_.target[i])}; error.value) {
+                return error;
+            }
+
             output += " = ";
-            append_initializer(output,
-                               ir_.assignment_stmt_nodes_.value[i],
-                               value_destination(ir_.assignment_stmt_nodes_.target[i]),
-                               ctx);
+            auto value_destination_result{
+                value_destination(diagnostics, ir_.assignment_stmt_nodes_.target[i])};
+            if (!value_destination_result) {
+                return value_destination_result.error();
+            }
+            if (auto error{append_initializer(diagnostics,
+                                              output,
+                                              ir_.assignment_stmt_nodes_.value[i],
+                                              (*value_destination_result),
+                                              ctx)};
+                error.value) {
+                return error;
+            }
+
             output += ';';
             break;
         case NodeKind::variable_declaration_stmt: {
             auto const& variables{ir_.variable_declaration_stmt_nodes_};
-            template_prefix(variables.template_declaration[i]);
+            if (auto error{template_prefix(variables.template_declaration[i])}; error.value) {
+                return error;
+            }
+
             indent();
             auto const flags{variables.flags[i]};
             if (flags.is_inline()) {
@@ -1878,12 +2609,21 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             if (flags.is_constexpr()) {
                 output += "constexpr ";
             }
-            type(variables.type[i]);
+            if (auto error{type(variables.type[i])}; error.value) {
+                return error;
+            }
+
             output += ' ';
-            expr(variables.name[i]);
+            if (auto error{expr(variables.name[i])}; error.value) {
+                return error;
+            }
+
             declare_name(enclosing, variables.name[i], CppDeclarationId{node});
             if (auto const initializer{variables.initializer[i]}) {
-                initialize(*initializer, variables.type[i]);
+                if (auto error{initialize(*initializer, variables.type[i])}; error.value) {
+                    return error;
+                }
+
             } else {
                 output += "{}";
             }
@@ -1892,7 +2632,10 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         }
         case NodeKind::static_assert_:
             write_prefix("static_assert(");
-            expr(ir_.static_assert_nodes_.condition[i]);
+            if (auto error{expr(ir_.static_assert_nodes_.condition[i])}; error.value) {
+                return error;
+            }
+
             if (auto const message{ir_.strings.view(ir_.static_assert_nodes_.message[i])};
                 !message.empty()) {
                 output += ", \"";
@@ -1939,7 +2682,11 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::forward_declaration:
-            template_prefix(ir_.forward_declaration_nodes_.template_declaration[i]);
+            if (auto error{template_prefix(ir_.forward_declaration_nodes_.template_declaration[i])};
+                error.value) {
+                return error;
+            }
+
             indent();
             output += to_serialized_string(ir_.forward_declaration_nodes_.kind[i]);
             output += ' ';
@@ -1948,11 +2695,18 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 text(specifier);
                 output += ' ';
             }
-            expr(ir_.forward_declaration_nodes_.name[i]);
+            if (auto error{expr(ir_.forward_declaration_nodes_.name[i])}; error.value) {
+                return error;
+            }
+
             output += ';';
             break;
         case NodeKind::friend_declaration: {
-            template_prefix(ir_.friend_declaration_nodes_.template_declaration[i]);
+            if (auto error{template_prefix(ir_.friend_declaration_nodes_.template_declaration[i])};
+                error.value) {
+                return error;
+            }
+
             write_prefix("friend ");
             auto const& declarations{ir_.friend_declaration_nodes_};
             auto const range{declarations.names[i]};
@@ -1977,38 +2731,65 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 auto const shape{ir_.types.shapes_[imported.value - 1]};
                 auto const components{std::span{ir_.types.name_components_}.subspan(
                     shape.parts.begin, shape.parts.count)};
-                auto const target{resolve_name(components, shape.origin, state_.current)};
+                auto target_result{
+                    resolve_name(diagnostics, components, shape.origin, state_.current)};
+                if (!target_result) {
+                    return target_result.error();
+                }
+                auto const target{(*target_result)};
                 if (target.prefix_size == components.size() &&
                     target.symbol.declaring_scope == state_.current &&
                     !in_record_scope(state_.current)) {
                     break;
                 }
                 write_prefix("using ");
-                append_name(output, components.first(components.size() - 1), shape.origin);
+                if (auto error{append_name(diagnostics,
+                                           output,
+                                           components.first(components.size() - 1),
+                                           shape.origin)};
+                    error.value) {
+                    return error;
+                }
+
                 output += "::";
                 text(components.back());
                 output += ';';
                 break;
             }
-            template_prefix(ir_.using_declaration_nodes_.template_declaration[i]);
+            if (auto error{template_prefix(ir_.using_declaration_nodes_.template_declaration[i])};
+                error.value) {
+                return error;
+            }
+
             write_prefix("using ");
             text(ir_.using_declaration_nodes_.name[i]);
             output += " = ";
-            type(ir_.using_declaration_nodes_.type[i]);
+            if (auto error{type(ir_.using_declaration_nodes_.type[i])}; error.value) {
+                return error;
+            }
+
             output += ';';
             break;
         case NodeKind::instance_member:
             member(ir_.instance_members_, "");
             break;
         case NodeKind::constexpr_member: {
-            template_prefix(ir_.constexpr_members_.template_declaration[i]);
+            if (auto error{template_prefix(ir_.constexpr_members_.template_declaration[i])};
+                error.value) {
+                return error;
+            }
+
             member(ir_.constexpr_members_, "static constexpr ");
             break;
         }
         case NodeKind::function: {
             auto const function{ir_.get_view(ir_.function_nodes_.function[i])};
             EnvironmentId function_environment;
-            write(signature(i, ctx, function_environment));
+            auto signature_result{signature(diagnostics, i, ctx, function_environment)};
+            if (!signature_result) {
+                return signature_result.error();
+            }
+            write((*std::move(signature_result)));
             auto const implementation{function.implementation};
             if (ir_.function_nodes_.declaration[i] ||
                 implementation.kind != FunctionImplementationKind::body) {
@@ -2017,15 +2798,27 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             }
             auto const body{implementation.body};
             state.current = function_environment;
-            state.current = block_environment(body);
+            auto block_environment_result3{block_environment(diagnostics, body)};
+            if (!block_environment_result3) {
+                return block_environment_result3.error();
+            }
+            state.current = (*block_environment_result3);
             auto const format{function.formatting};
             auto body_context{ctx};
-            body_context.return_destination =
-                destination_type(function.return_type, function_environment);
+            auto destination_type_result{
+                destination_type(diagnostics, function.return_type, function_environment)};
+            if (!destination_type_result) {
+                return destination_type_result.error();
+            }
+            body_context.return_destination = (*destination_type_result);
             if (format.body_layout == FunctionBodyLayout::compact) {
                 body_context.indent_level = 0;
                 output += " { ";
-                append_nodes(output, body, body_context, 1);
+                if (auto error{append_nodes(diagnostics, output, body, body_context, 1)};
+                    error.value) {
+                    return error;
+                }
+
                 output += " }";
             } else {
                 if (format.opening_brace_placement ==
@@ -2035,7 +2828,11 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                     output += " {";
                 }
                 output += '\n';
-                append_nodes(output, body, body_context.indent(), 1);
+                if (auto error{append_nodes(diagnostics, output, body, body_context.indent(), 1)};
+                    error.value) {
+                    return error;
+                }
+
                 close("}");
             }
             break;
@@ -2054,7 +2851,9 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             if (auto const underlying{ir_.enum_nodes_.underlying_type[i]};
                 underlying.value != 0 && !ir_.types.spelling(underlying).empty()) {
                 output += " : ";
-                type(underlying);
+                if (auto error{type(underlying)}; error.value) {
+                    return error;
+                }
             }
             output += " {\n";
             auto const range{ir_.enum_nodes_.values[i]};
@@ -2064,8 +2863,14 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 append_indented(output, ir_.strings.view(ir_.enumerators_.name[row]), ctx.indent());
                 if (auto const initializer{ir_.enumerators_.initializer[row]}) {
                     output += " = ";
-                    append_initializer(
-                        output, *initializer, ir_.enum_nodes_.underlying_type[i], ctx);
+                    if (auto error{append_initializer(diagnostics,
+                                                      output,
+                                                      *initializer,
+                                                      ir_.enum_nodes_.underlying_type[i],
+                                                      ctx)};
+                        error.value) {
+                        return error;
+                    }
                 }
                 output += ',';
                 if (e + 1 < end) {
@@ -2077,10 +2882,16 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         }
         case NodeKind::struct_: {
             if (auto const parameters{ir_.struct_nodes_.template_declaration[i]}) {
-                template_prefix(parameters);
+                if (auto error{template_prefix(parameters)}; error.value) {
+                    return error;
+                }
+
                 if (auto const clause{ir_.struct_nodes_.requires_clause[i]}) {
                     write_prefix("    requires ");
-                    expr(clause);
+                    if (auto error{expr(clause)}; error.value) {
+                        return error;
+                    }
+
                     output += '\n';
                 }
             }
@@ -2091,17 +2902,31 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 output += ir_.strings.view(specifier);
             }
             output += ' ';
-            expr(ir_.struct_nodes_.name[i]);
+            if (auto error{expr(ir_.struct_nodes_.name[i])}; error.value) {
+                return error;
+            }
+
             bool first{true};
             for (auto const base : ir_.type_list(ir_.struct_nodes_.bases[i])) {
                 output += first ? " : " : ", ";
-                type(base);
+                if (auto error{type(base)}; error.value) {
+                    return error;
+                }
+
                 first = false;
             }
             auto member_context{ctx.indent()};
             state.current = state.node_environments.at(RenderState::node_key(node, enclosing));
             output += " {\n";
-            append_nodes(output, ir_.nodes(ir_.struct_nodes_.children[i]), member_context, 2);
+            if (auto error{append_nodes(diagnostics,
+                                        output,
+                                        ir_.nodes(ir_.struct_nodes_.children[i]),
+                                        member_context,
+                                        2)};
+                error.value) {
+                return error;
+            }
+
             close("};");
             break;
         }
@@ -2111,7 +2936,12 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             output += name;
             output += name.empty() ? "{\n" : " {\n";
             state.current = state.node_environments.at(RenderState::node_key(node, enclosing));
-            append_nodes(output, ir_.nodes(ir_.namespace_nodes_.children[i]), ctx, 2);
+            if (auto error{append_nodes(
+                    diagnostics, output, ir_.nodes(ir_.namespace_nodes_.children[i]), ctx, 2)};
+                error.value) {
+                return error;
+            }
+
             close("} // namespace");
             if (!name.empty()) {
                 output += ' ';
@@ -2122,11 +2952,13 @@ void CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         case NodeKind::invalid:
             std::unreachable();
     }
+    return {};
 }
-void CppRenderer::append_nodes(std::string& output,
+auto CppRenderer::append_nodes(Diagnostics& diagnostics,
+                               std::string& output,
                                std::span<NodeId const> values,
                                RenderContext const& ctx,
-                               int newlines) {
+                               int newlines) -> DiagnosticId {
     auto const start{output.size()};
     for (auto const node : values) {
         if (node.kind() == NodeKind::new_lines) {
@@ -2141,56 +2973,95 @@ void CppRenderer::append_nodes(std::string& output,
             output.append(static_cast<std::size_t>(newlines), '\n');
         }
         auto const before_node{output.size()};
-        append_node(output, node, ctx);
+        if (auto error{append_node(diagnostics, output, node, ctx)}; error.value) {
+            return error;
+        }
+
         if (output.size() == before_node) {
             output.resize(before_separator);
         }
     }
+    return {};
 }
 
-auto CppRenderer::render(Syntax syntax, RenderContext const& ctx) -> std::string {
+auto CppRenderer::render(Diagnostics& diagnostics, Syntax syntax, RenderContext const& ctx)
+    -> ErrorOr<std::string> {
+
     state_.clear();
-    return expression(syntax, ctx);
+    return expression(diagnostics, syntax, ctx);
 }
-auto CppRenderer::expression(Syntax syntax, RenderContext const& ctx) -> std::string {
+auto CppRenderer::expression(Diagnostics& diagnostics, Syntax syntax, RenderContext const& ctx)
+    -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+
     std::string output;
-    append_expr(output, syntax, ctx);
-    return output;
+    if (auto error{append_expr(diagnostics, output, syntax, ctx)}; error.value) {
+        return ioj::err<Result>(FailureId::make(error));
+    }
+
+    return ioj::ok<Result>(std::move(output));
 }
 auto CppRenderer::expr_precedence(Syntax syntax) -> int {
     return syntax.kind() == SyntaxKind::expression ? expr_precedence(syntax.expression()) : 12;
 }
-void CppRenderer::append_expr(
-    std::string& output, Syntax syntax, RenderContext const& ctx, int minimum, bool equal) {
+auto CppRenderer::append_expr(Diagnostics& diagnostics,
+                              std::string& output,
+                              Syntax syntax,
+                              RenderContext const& ctx,
+                              int minimum,
+                              bool equal) -> DiagnosticId {
     auto const index{syntax.index()};
-    auto append_arguments = [&](ir::Range range) {
+    auto append_arguments = [&](ir::Range range) -> DiagnosticId {
         bool first{true};
         for (auto argument : ir_.exprs(range)) {
             if (!first) {
                 output += ", ";
             }
-            append_expr(output, argument, ctx, 1);
+            if (auto error{append_expr(diagnostics, output, argument, ctx, 1)}; error.value) {
+                return error;
+            }
+
             first = false;
         }
+        return {};
     };
     switch (syntax.kind()) {
         case SyntaxKind::expression:
-            append_expr(output, syntax.expression(), ctx, minimum, equal);
+            if (auto error{
+                    append_expr(diagnostics, output, syntax.expression(), ctx, minimum, equal)};
+                error.value) {
+                return error;
+            }
+
             break;
         case SyntaxKind::name:
             output += ir_.strings.view(ir_.named_exprs_.spelling[index]);
             break;
         case SyntaxKind::type_reference:
-            append_type(output, CppTypeId{index}, ctx);
+            if (auto error{append_type(diagnostics, output, CppTypeId{index}, ctx)}; error.value) {
+                return error;
+            }
+
             break;
         case SyntaxKind::macro_invocation:
-            append_expr(output, ir_.call_exprs_.callee[index], ctx);
+            if (auto error{append_expr(diagnostics, output, ir_.call_exprs_.callee[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             output += '(';
-            append_arguments(ir_.call_exprs_.arguments[index]);
+            if (auto error{append_arguments(ir_.call_exprs_.arguments[index])}; error.value) {
+                return error;
+            }
+
             output += ')';
             break;
         case SyntaxKind::pack_expansion:
-            append_expr(output, ir_.pack_patterns_[index], ctx, 1);
+            if (auto error{append_expr(diagnostics, output, ir_.pack_patterns_[index], ctx, 1)};
+                error.value) {
+                return error;
+            }
+
             output += "...";
             break;
         case SyntaxKind::capture:
@@ -2201,29 +3072,57 @@ void CppRenderer::append_expr(
             output += ir_.strings.view(StringId{index});
             break;
         case SyntaxKind::template_id:
-            append_expr(output, ir_.template_id_exprs_.callee[index], ctx, 12);
+            if (auto error{append_expr(
+                    diagnostics, output, ir_.template_id_exprs_.callee[index], ctx, 12)};
+                error.value) {
+                return error;
+            }
+
             output += '<';
-            append_arguments(ir_.template_id_exprs_.arguments[index]);
+            if (auto error{append_arguments(ir_.template_id_exprs_.arguments[index])};
+                error.value) {
+                return error;
+            }
+
             output += '>';
             break;
         case SyntaxKind::member_name:
-            append_expr(output, ir_.member_exprs_.object[index], ctx, 12);
+            if (auto error{
+                    append_expr(diagnostics, output, ir_.member_exprs_.object[index], ctx, 12)};
+                error.value) {
+                return error;
+            }
+
             output += ir_.member_exprs_.through_pointer[index] ? "->" : ".";
             output += ir_.strings.view(ir_.member_exprs_.member[index]);
             break;
         case SyntaxKind::scope_name:
-            append_type(output, ir_.scope_name_owners_[index], ctx);
+            if (auto error{append_type(diagnostics, output, ir_.scope_name_owners_[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             output += "::";
             output += ir_.strings.view(ir_.scope_name_members_[index]);
             break;
         case SyntaxKind::initializer_list:
-            append_initializer_list(output, ir_.initializer_exprs_.elements[index], {}, ctx);
+            if (auto error{append_initializer_list(
+                    diagnostics, output, ir_.initializer_exprs_.elements[index], {}, ctx)};
+                error.value) {
+                return error;
+            }
+
             break;
         case SyntaxKind::designated_initializer:
             output += '.';
             output += ir_.strings.view(ir_.designated_initializers_.member[index]);
             output += " = ";
-            append_expr(output, ir_.designated_initializers_.value[index], ctx);
+            if (auto error{append_expr(
+                    diagnostics, output, ir_.designated_initializers_.value[index], ctx)};
+                error.value) {
+                return error;
+            }
+
             break;
         case SyntaxKind::authored_fragment:
             output += ir_.strings.view(ir_.authored_fragments_[index]);
@@ -2231,6 +3130,7 @@ void CppRenderer::append_expr(
         case SyntaxKind::invalid:
             std::unreachable();
     }
+    return {};
 }
 
 } // namespace lispb::cpp
