@@ -82,3 +82,6 @@ changes. Persistent non-owning dependencies require explicit approval.
 - Do not deviate from approved plans.
 - After context compaction or session resumption, reread `AGENTS.md`, and the active plan. Reconcile progress against the working tree before continuing.
 - Do not use sub-agents unless asked
+- Use apply_patch for ordinary source edits.
+- Use scripts only for genuinely repetitive bulk transformations.
+- Group related statements into logical paragraphs separated by blank lines. Keep operations and their immediate error checks together.
