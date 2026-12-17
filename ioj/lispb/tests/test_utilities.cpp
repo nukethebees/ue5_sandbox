@@ -48,8 +48,6 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
     return lower_modules(ctx.diagnostics, ctx.ir, manifest, graph);
 }
 auto parse_test_manifest(TestContext& ctx, std::string_view source) -> ErrorOr<Manifest> {
-    using Result = ErrorOr<Manifest>;
-
     auto const file{ctx.sources.add("test.lispb", source)};
     return analyze_module_source(ctx, file);
 }

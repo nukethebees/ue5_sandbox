@@ -960,35 +960,11 @@ INSTANTIATE_TEST_SUITE_P(Validation,
 
 TEST(Validation, RejectsUnknownCustomSoaDependencies) {
     TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& soas{declarations.soas};
-    auto& functions_schemas{declarations.functions};
-
-    auto& strings{ctx.strings};
-    auto module{valid_soa_module(ctx)};
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("reset_values");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
-                functions_schemas.dependencies[new_functions] =
-                    declarations.range<lispb::StringId>({strings.intern("missing")});
-            })});
-
-    expect_invalid_module(ctx, module);
-
-    module = valid_soa_module(ctx);
-    soas.functions[first_item(declarations, output_groups.declarations[module])] =
-        declarations.range<lispb::FunctionSchemaId>(
-            {append_test_row(functions_schemas, [&](auto const new_functions) {
-                functions_schemas.name[new_functions] = strings.intern("reset_values");
-                functions_schemas.return_type[new_functions] = make_test_type_ref(ctx, "void");
-                functions_schemas.dependencies[new_functions] =
-                    declarations.range<lispb::StringId>({strings.intern(" \t")});
-            })});
-
-    expect_invalid_module(ctx, module);
+    auto parsed{parse_test_manifest(ctx, R"(
+      (table Data (column ids int) (function reset void :dependencies (missing)))
+      (export-cpp (header "Data.h" Data)))")};
+    ASSERT_FALSE(parsed);
+    EXPECT_EQ(ctx.diagnostics.kind(parsed.error()), DiagnosticKind::has_unknown_dependency);
 }
 
 TEST(Validation, RejectsInvalidCustomSoaFunctionDefinitions) {

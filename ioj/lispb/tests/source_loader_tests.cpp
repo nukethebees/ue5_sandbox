@@ -93,7 +93,6 @@ class TemporaryManifest {
     auto store() const -> Declarations& { return ctx.declarations; }
 
     auto text(lispb::StringId id) const -> std::string_view { return ctx.strings.view(id); }
-    auto text(std::string_view value) const -> std::string_view { return value; }
     template <typename Id>
     auto text(std::optional<Id> id) const -> std::optional<std::string_view> {
         return id.transform([&](auto value) { return text(value); });
