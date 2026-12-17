@@ -101,7 +101,7 @@ TEST(PackedRecord, LogicalRecordsAndArraysHaveFlatConstantOffsets) {
     }
 }
 
-TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
+TEST(PackedRecord, LogicalReferencesNeedNoCppSpelling) {
     TestContext ctx;
     auto const graph{resolve_ok(ctx, parse_ok(ctx, R"(
 (integer-scalar Index :bit-width 24)
@@ -114,17 +114,6 @@ TEST(PackedRecord, QualifiedLogicalReferencesNeedNoCppSpelling) {
     auto const& layout{graph.bit_layout(*find_test_type(graph, "Handle"))};
     EXPECT_EQ(layout.encoded_bits, 24U);
     EXPECT_EQ(placement(layout, "target_index").offset, 0U);
-
-    TestContext duplicate_context;
-    auto const duplicates{parse_ok(duplicate_context, R"(
-(integer-scalar Value :bit-width 8)
-
-(export-cpp (header "First.h" (namespace shared Value)))
-      (integer-scalar Value :bit-width 16)
-
-(export-cpp (header "Second.h" (namespace shared Value)))
-)")};
-    EXPECT_TRUE(schema::resolve_type_graph(duplicate_context.diagnostics, duplicates));
 }
 
 TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalIntermediates) {

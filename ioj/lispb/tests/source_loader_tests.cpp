@@ -361,8 +361,8 @@ TEST_F(SourceLoaderTest, RecordMethodCrossModuleForwardsRespectPhysicalOwnersAnd
     auto const output{render_ok(files_.ctx, files_.load_ok()).front().content};
     expect_contains_all(output, {"struct Rows;", "providers::Rows rows();", "struct Global;"});
     EXPECT_FALSE(output.contains("#include \"Global.h\""));
-    expect_contains_all(output, {"#include \"External.h\"", "#include \"Providers.h\""});
-    expect_contains_none(output, {"struct Value;", "struct Registered;"});
+    expect_contains_all(output, {"#include \"External.h\"", "struct Registered;"});
+    expect_contains_none(output, {"struct Value;", "#include \"Providers.h\""});
 }
 
 TEST_F(SourceLoaderTest, RecordMethodSignaturesRejectCompleteDefinitionCycles) {
@@ -664,10 +664,11 @@ TEST_F(SourceLoaderTest, OrdersPhysicalDependenciesWithoutChangingDeclarationInd
     EXPECT_LT(header.find("struct Inner"), header.find("struct Payload"));
     EXPECT_LT(header.find("struct Payload"), header.find("struct Outer"));
     auto const& declarations{store.output_groups.declarations[manifest.modules.front()]};
+    ASSERT_EQ(declarations.size(), 3U);
     EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[0])), "Outer");
-    EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[1])), "Index");
-    EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[2])), "Payload");
-    EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[3])), "Inner");
+    EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[1])), "Payload");
+    EXPECT_EQ(files_.text(declaration_name(store, store.items(declarations)[2])), "Inner");
+    EXPECT_FALSE(header.contains("struct Index"));
 }
 
 TEST_F(SourceLoaderTest, NormalModuleRejectsCrossKindGeneratedCppNameCollision) {
@@ -757,8 +758,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
 )");
 
     auto manifest{files_.load_ok()};
-    auto const& module{manifest.modules.front()};
-    ASSERT_EQ(store.output_groups.declarations[module].size(), 2);
+    ASSERT_EQ(manifest.modules.size(), 2U);
     auto const& value{schema_at(manifest, 0)};
     EXPECT_EQ(files_.text(packed_values.name[value]), "FighterState");
     EXPECT_EQ(packed_values.bit_order[value], lispb::LanguageKeyword::msb_first);
@@ -768,7 +768,7 @@ TEST_F(SourceLoaderTest, ReadsPackedValueModule) {
     auto const& index{store.items(packed_values.members[value])[0]};
     auto const index_row{index};
 
-    auto const scalar{schema_at(manifest, 0, 1)};
+    auto const scalar{schema_at(manifest, 1)};
     auto const& domains{store.integer_domains};
     auto const domain{store.integer_scalars.domain[scalar]};
     EXPECT_EQ(domains.minimum_value[domain], 0U);
@@ -812,7 +812,7 @@ TEST_F(SourceLoaderTest, ReadsSignedArbitraryWidthPackedField) {
     EXPECT_EQ(files_.text(store.type_refs.name[packed_fields.type[delta]]),
               "@SignedDelta_deltaEncoding");
 
-    auto const scalar{schema_at(manifest, 0, 1)};
+    auto const scalar{schema_at(manifest, 1)};
     auto const& domains{store.integer_domains};
     auto const domain{store.integer_scalars.domain[scalar]};
     EXPECT_EQ(domains.minimum_value[domain], PackedIntegerValue{-100});
@@ -867,8 +867,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
 )");
 
     auto manifest{files_.load_ok()};
-    auto const& module{manifest.modules.front()};
-    ASSERT_EQ(store.output_groups.declarations[module].size(), 3U);
+    ASSERT_EQ(manifest.modules.size(), 2U);
     auto const& scalar{schema_at(manifest, 0)};
     EXPECT_EQ(files_.text(integer_scalars.name[scalar]), "DamageReason");
     auto const& domains{store.integer_domains};
@@ -888,7 +887,7 @@ TEST_F(SourceLoaderTest, ReadsStandaloneIntegerScalarDomain) {
                   type_refs.name[semantic_relations.target[*integer_scalars.relationship[scalar]]]),
               "EntityTable");
     EXPECT_FALSE(semantic_relations.unit[*integer_scalars.relationship[scalar]].has_value());
-    auto const& offset{schema_at(manifest, 0, 2)};
+    auto const& offset{schema_at(manifest, 1, 1)};
     ASSERT_TRUE(integer_scalars.relationship[offset].has_value());
     EXPECT_EQ(semantic_relations.kind[*integer_scalars.relationship[offset]],
               lispb::LanguageKeyword::offset_into);

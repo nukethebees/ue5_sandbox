@@ -149,14 +149,14 @@ TEST(SemanticTypeGraph, ResolvesStandaloneIntegerScalarWithoutPhysicalFacts) {
 (integer-scalar DamageReason :signed false :minimum 0 :maximum 10
             (code Unknown :value 0)
             (code Invalid :value 15 :sentinel true)
-            (relation offset_into project::EntityTable :unit bytes))
+            (relation offset_into @EntityTable :unit bytes))
           (integer-scalar EntityTable :signed false :minimum 0 :maximum 1023 :bit-width 10)
 )")};
     auto const graph{cpp::resolve_ok(ctx, manifest)};
     auto const scalar_id{lispb::cpp::find_test_type(graph, "DamageReason")};
     ASSERT_TRUE(scalar_id.has_value());
     auto const& node{*scalar_id};
-    EXPECT_EQ(cpp::test_text(ctx.strings, graph.namespace_name(node)), "project");
+    EXPECT_FALSE(graph.cpp_spelling(node).value);
     auto const scalar{graph.definition(node).kind() == TypeDefinitionKind::integer_scalar
                           ? std::optional{graph.definition(node)}
                           : std::nullopt};
@@ -449,13 +449,12 @@ TEST(SemanticTypeGraph, RejectsSignedEnumProjectionInPackedRecord) {
 
 TEST(SemanticTypeGraph, RejectsDuplicateDeclaredIdentities) {
     TestContext ctx;
-    auto const manifest{
-        cpp::parse_ok(ctx, R"((enum Run-Mode (value Value)) (enum Run_Mode (value Value)))")};
-    auto graph{resolve_type_graph(ctx.diagnostics, manifest)};
-    ASSERT_FALSE(graph);
-    EXPECT_EQ(ctx.diagnostics.kind(graph.error()), DiagnosticKind::duplicate_declaration_name);
+    auto const manifest{cpp::parse_test_manifest(
+        ctx, R"((enum Run-Mode (value Value)) (enum Run_Mode (value Value)))")};
+    ASSERT_FALSE(manifest);
+    EXPECT_EQ(ctx.diagnostics.kind(manifest.error()), DiagnosticKind::duplicate_binding);
 }
-TEST(SemanticTypeGraph, RejectsUnresolvedRegisteredReferences) {
+TEST(SemanticTypeGraph, RejectsUnresolvedLogicalReferences) {
     TestContext ctx;
     auto const manifest{lispb::cpp::parse_ok(ctx, R"(
 (record Mode (member value @missing))

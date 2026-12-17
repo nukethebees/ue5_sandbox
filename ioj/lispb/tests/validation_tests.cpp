@@ -184,14 +184,14 @@ TEST(Validation, FunctionQualifiersAreSharedByRecordsAndAllSoaReceivers) {
         for (int receiver{}; receiver < 4; ++receiver) {
             SCOPED_TRACE(receiver);
             SCOPED_TRACE(diagnostic);
-            auto module{valid_soa_module(ctx)};
+            auto module{
+                receiver == 0
+                    ? parse_ok(ctx, R"((record Record) (export-cpp (header "Record.h" Record)))")
+                          .modules.front()
+                    : valid_soa_module(ctx)};
             if (receiver == 0) {
-                output_groups.declarations[module] = declarations.range<lispb::DeclarationHandle>(
-                    {append_test_row(records, [&](auto const new_records) {
-                        records.name[new_records] = strings.intern("Record");
-                        records.functions[new_records] =
-                            declarations.range<lispb::FunctionSchemaId>({function});
-                    })});
+                auto const record{first_item(declarations, output_groups.declarations[module])};
+                records.functions[record] = declarations.range<lispb::FunctionSchemaId>({function});
             } else {
                 {
                     auto const soa{first_item(declarations, output_groups.declarations[module])};
@@ -757,18 +757,6 @@ TEST(Validation, RequiresKnownSemanticFactsWhenEnumBackingIsDerived) {
     EXPECT_FALSE(lower_test_manifest(ctx, manifest_with(ctx, module)));
 }
 
-TEST(Validation, RejectsEmptyModuleOutputs) {
-    TestContext ctx;
-    auto& declarations{ctx.declarations};
-    auto& output_groups{declarations.output_groups};
-    auto& settings{declarations.module_settings_store};
-    auto const module{valid_soa_module(ctx)};
-    auto const row{output_groups.settings[module]};
-    settings.header[row] = {};
-
-    expect_invalid_module(ctx, module);
-}
-
 TEST(Validation, RejectsEmptyNamespace) {
     TestContext ctx;
     auto& declarations{ctx.declarations};
@@ -783,6 +771,7 @@ TEST(Validation, RejectsEmptyNamespace) {
 TEST(Validation, RejectsInvalidExports) {
     for (auto source :
          {R"((export-cpp (map Value "FValue" :header "")))",
+          R"((record Value) (export-cpp (header "" Value)))",
           R"((export-cpp (header "A.h" Missing)))",
           R"((record Value) (export-cpp (header "A.h" Value) (header "B.h" Value)))",
           R"((integer-scalar Value :bit-width 16) (export-cpp (map Value "std::uint8_t")))"}) {
@@ -1168,12 +1157,12 @@ TEST(Validation, RejectsInvalidSettingsDefinitions) {
     auto& settings_schemas{declarations.settings};
     auto& kind{declarations.setting_controls.kind[settings_schemas.control[setting]]};
     settings_schemas.category[setting] = ctx.strings.intern("missing");
-    expect_invalid_module(ctx, module);
+    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
     settings_schemas.category[setting] = ctx.strings.intern("video");
     kind = lispb::LanguageKeyword::choice;
-    expect_invalid_module(ctx, module);
+    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
     kind = lispb::LanguageKeyword::custom;
-    expect_invalid_module(ctx, module);
+    EXPECT_FALSE(lower_test_manifest(ctx, manifest));
 }
 
 TEST(Validation, NormalModuleReservesGeneratedNamesAcrossDeclarationKinds) {
