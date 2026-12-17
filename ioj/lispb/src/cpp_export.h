@@ -47,7 +47,6 @@ struct CppExport {
     std::map<TypeId, PackedProjection> packed;
     std::map<TypeId, std::vector<ResolvedGroup>> groups;
     std::map<TypeId, std::vector<ReaderInclude>> reader_includes;
-    SoaBodies bodies;
 
     auto spelling(TypeId id) const -> StringId { return representations.at(id).spelling; }
     auto module(TypeId id) const -> ModuleHandle { return representations.at(id).module; }

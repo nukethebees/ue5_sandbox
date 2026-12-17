@@ -67,7 +67,7 @@ auto SchemaAnalyzer::finalize() -> DiagnosticId {
     RETURN_IF_ERROR(resolve_settings());
     RETURN_IF_ERROR(check_cycles(Edges::aggregate));
     ASSIGN_OR_RETURN(graph.bit_layouts_, resolve_bit_layouts(diagnostics, graph, aggregate_order));
-    return {};
+    return bind_exports();
 }
 
 auto SchemaAnalyzer::str(StringId id) const -> std::string {

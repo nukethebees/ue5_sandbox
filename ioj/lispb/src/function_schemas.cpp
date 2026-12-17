@@ -15,6 +15,7 @@ auto FunctionSchemas::append() -> FunctionSchemaId {
                                    parameters,
                                    body_lines,
                                    append_columns,
+                                   columns,
                                    dependencies,
                                    trailing_return_type,
                                    is_const,

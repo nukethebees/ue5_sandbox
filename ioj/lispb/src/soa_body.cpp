@@ -1,4 +1,4 @@
-#include "soa_body.h"
+#include "schema_analysis.h"
 
 #include <lispb/diagnostics.h>
 #include <lispb/indices.h>
@@ -15,21 +15,16 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::detail {
-
-auto resolve_soa_body(Diagnostics& diagnostics,
-                      Declarations const& decls,
-                      TypeGraph const& graph,
-                      TypeId schema,
-                      FunctionSchemaId function,
-                      std::string_view ctx,
-                      SoaBody& result) -> DiagnosticId {
-    auto const schema_name{diagnostics.strings().view(decls.soas.name[schema])};
-
-    if (auto columns{decls.functions.append_columns[function]}) {
+namespace lispb {
+auto SchemaAnalyzer::resolve_soa_body(TypeId schema, FunctionSchemaId function) -> DiagnosticId {
+    auto const schema_name{str(graph.name(schema))};
+    auto const ctx{
+        std::format("SOA '{}' function '{}'", schema_name, str(graph.functions.name[function]))};
+    if (auto pending{append_columns.find(function)}; pending != append_columns.end()) {
+        auto& resolved{graph.functions.append_columns[function].emplace()};
         auto const& direct{graph.table(schema).direct};
 
-        for (auto column : *columns) {
+        for (auto column : pending->second) {
             auto it{direct.find(column)};
             if (it == direct.end() || is_valid(graph.nested(it->second))) {
                 return diagnostics
@@ -37,27 +32,22 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                         {}, ctx, diagnostics.strings().view(column));
             }
 
-            result.append.push_back(it->second);
+            if (std::ranges::contains(resolved, it->second)) {
+                return diagnostics.add<DiagnosticKind::contains_duplicate_name>(
+                    {}, ctx + " append columns", str(column));
+            }
+            resolved.push_back(it->second);
         }
     }
 
-    bool first{true};
-
-    for (auto const line : decls.functions.body_lines[function]) {
-        if (!first) {
-            result.text += '\n';
-        }
-
-        first = false;
-        auto const offset{result.text.size()};
+    std::size_t offset{};
+    for (auto line : graph.functions.body_lines[function]) {
         auto const body{diagnostics.strings().view(line)};
-        result.text += body;
-
         constexpr std::string_view marker{"$column("};
         std::size_t begin{};
 
         while ((begin = body.find(marker, begin)) != std::string::npos) {
-            if (decls.functions.is_static[function]) {
+            if (graph.functions.is_static[function]) {
                 return diagnostics
                     .add<DiagnosticKind::static_function_cannot_access_a_receiver_column>({}, ctx);
             }
@@ -89,15 +79,15 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                 auto const found{members.find(diagnostics.strings().find(key))};
                 if (found == members.end()) {
                     return diagnostics.add<DiagnosticKind::soa_has_no_column>(
-                        {}, diagnostics.strings().view(decls.soas.name[current]), key);
+                        {}, diagnostics.strings().view(graph.soas.name[current]), key);
                 }
 
                 auto const member{found->second};
-                column.path.push_back(decls.soa_columns.name[member]);
+                column.path.push_back(member);
 
                 if (separator < end) {
                     current = graph.nested(member);
-                    if (!current.value) {
+                    if (!is_valid(current)) {
                         return diagnostics
                             .add<DiagnosticKind::table_column_path_requires_a_nested_column>({},
                                                                                              key);
@@ -107,9 +97,10 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                 part = separator + 1;
             }
 
-            result.columns.push_back(std::move(column));
+            graph.functions.columns[function].push_back(std::move(column));
             begin = end + 1;
         }
+        offset += body.size() + 1;
     }
 
     return {};

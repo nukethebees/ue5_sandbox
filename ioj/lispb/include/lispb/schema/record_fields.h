@@ -16,7 +16,6 @@
 #include <vector>
 
 namespace lispb {
-struct RecordGroup;
 class TypeGraph;
 
 struct RecordFieldPath {
@@ -96,8 +95,4 @@ auto resolve_record_arguments(ReaderRequirements& reader,
 
 auto record_fields(Diagnostics& diagnostics, TypeGraph const& graph, lispb::TypeId record)
     -> ErrorOr<RecordFields>;
-auto record_group_fields(Diagnostics& diagnostics,
-                         RecordFields const& fields,
-                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>>;
-
 }

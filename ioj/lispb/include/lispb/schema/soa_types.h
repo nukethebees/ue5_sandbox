@@ -28,27 +28,4 @@ struct Table {
     std::uint8_t mapped{};
 };
 
-struct ColumnReference {
-    std::size_t begin;
-    std::size_t end;
-    std::vector<StringId> path;
-};
-
-struct SoaBody {
-    std::vector<SoaColumnId> append;
-    std::string text;
-    std::vector<ColumnReference> columns;
-};
-using SoaBodies = std::map<TypeId, std::map<FunctionSchemaId, SoaBody>>;
-struct SoaTypes {
-    using Index = TaggedIndex<TypeId, LanguageKeyword::table>;
-
-    [[nodiscard]] auto columns_of(TypeId id) const -> std::span<SoaColumnId const>;
-    void set_columns(TypeId id, std::span<SoaColumnId const> values);
-
-    IndexedColumn<SemanticRange, Index> columns;
-    std::vector<SoaColumnId> columns_values;
-    IndexedColumn<TypeRefId, Index> equivalent_type;
-};
-
 } // namespace lispb

@@ -81,14 +81,13 @@ class SoaApiLowering : public CppIRBuilder {
         auto append = [&](std::span<FunctionSchemaId const> const functions) {
             for (auto const function_id : functions) {
                 auto const& function_schemas{ctx.declarations.functions};
-                auto const& resolved{ctx.output.bodies.at(schema).at(function_id)};
-                auto const body{expand_columns(ctx, resolved, receiver)};
+                auto const body{expand_columns(ctx, function_id, receiver)};
                 auto dependencies{
                     schema_dependencies(ctx, function_schemas.dependencies[function_id])};
                 Nodes implementation{raw_parts(body, dependencies)};
 
                 if (function_schemas.append_columns[function_id]) {
-                    auto const& columns{resolved.append};
+                    auto const& columns{*function_schemas.append_columns[function_id]};
                     auto const parameters{function_schemas.parameters[function_id]};
                     auto const& parameter_schemas{ctx.declarations.parameters};
                     std::string index_name{"row"};
@@ -261,13 +260,14 @@ class SoaApiLowering : public CppIRBuilder {
         });
     }
 
-    auto expand_columns(LoweringContext& ctx, SoaBody const& resolved, SoaReceiver const receiver)
+    auto expand_columns(LoweringContext& ctx, FunctionSchemaId function, SoaReceiver const receiver)
         -> std::vector<Syntax> {
-        std::string_view const body{resolved.text};
+        auto const text{join_lines(ctx, ctx.semantic.functions.body_lines[function])};
+        std::string_view const body{text};
         std::vector<Syntax> result;
         std::size_t copied{};
 
-        for (auto const& reference : resolved.columns) {
+        for (auto const& reference : ctx.semantic.functions.columns[function]) {
             auto const& path{reference.path};
             result.push_back(authored_fragment(body.substr(copied, reference.begin - copied)));
             auto const owner{receiver == SoaReceiver::owner};
@@ -275,8 +275,11 @@ class SoaApiLowering : public CppIRBuilder {
 
             for (std::size_t index{}; index < path.size(); ++index) {
                 column =
-                    call(!owner && index == 0 ? pointer_member_access(column, ctx.text(path[index]))
-                                              : member_access(column, ctx.text(path[index])));
+                    call(!owner && index == 0
+                             ? pointer_member_access(
+                                   column, ctx.text(ctx.semantic.soa_columns.name[path[index]]))
+                             : member_access(column,
+                                             ctx.text(ctx.semantic.soa_columns.name[path[index]])));
             }
 
             result.push_back(column);

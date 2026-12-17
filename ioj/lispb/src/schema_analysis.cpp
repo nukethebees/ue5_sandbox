@@ -495,7 +495,7 @@ auto SchemaAnalyzer::analyze_function(FormId const form,
         auto identifier_list_or_result{
             optional_list(*fields, P::append_columns, &SchemaAnalyzer::symbol)};
         RETURN_IF_ERROR(identifier_list_or_result);
-        records.append_columns[record_id] = std::move(*identifier_list_or_result);
+        append_columns[record_id] = std::move(*identifier_list_or_result);
     }
 
     auto dependencies_result{dependencies(*fields, P::dependencies)};
@@ -1283,7 +1283,7 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
 
     std::vector<FunctionSchemaId> functions;
     std::vector<ResolvedChildId> members;
-    std::vector<RecordGroup> groups;
+    std::vector<PendingGroup> groups;
 
     auto& records{graph.records};
     auto const record_id{records.append()};
@@ -1349,7 +1349,9 @@ auto SchemaAnalyzer::analyze_record(FormId const form, LanguageKeyword const kin
     }
 
     records.members.set(record_id, members);
-    records.groups.set(record_id, groups);
+    if (!groups.empty()) {
+        pending_groups.emplace(record_id, std::move(groups));
+    }
 
     if (auto const bits{fields->optional(P::bits)}) {
         ASSIGN_OR_RETURN(records.bits[record_id], width(*bits, "record bits"));

@@ -1,6 +1,5 @@
 #include "validation.h"
 
-#include "soa_body.h"
 #include <ioj/enum_traits.h>
 
 #include <lispb/cpp/cpp_types.h>
@@ -333,7 +332,7 @@ class Validator {
         auto const& functions{declarations_.functions};
         auto const& type_refs{declarations_.type_refs};
 
-        if (auto const columns{functions.append_columns[function]}) {
+        if (auto const& columns{functions.append_columns[function]}) {
             if (functions.is_static[function] || functions.is_const[function] ||
                 functions.is_constexpr[function] || !functions.body_lines[function].empty()) {
                 return diagnostics_
@@ -346,8 +345,6 @@ class Validator {
                 return diagnostics_
                     .add<DiagnosticKind::append_columns_requires_one_column_per_parameter>({}, ctx);
             }
-
-            RETURN_IF_ERROR(require_unique_names(*columns, std::format("{} append columns", ctx)));
 
             for (auto const parameter : functions.parameters[function]) {
                 auto const type{declarations_.parameters.type[parameter]};
@@ -632,7 +629,7 @@ class Validator {
             }
         }
 
-        auto const groups{records.groups[record]};
+        auto const& groups{records.groups[record]};
         if (groups.empty()) {
             return {};
         }
@@ -666,8 +663,9 @@ class Validator {
                 }
             }
 
-            ASSIGN_OR_RETURN(resolved.fields,
-                             record_group_fields(diagnostics_, declarations_, fields, group));
+            for (auto path : group.members) {
+                resolved.fields.push_back({path, {}, {}});
+            }
         }
 
         return {};
@@ -843,9 +841,6 @@ class Validator {
                                 {}, ctx);
                     }
 
-                    auto& body{output.bodies[schema][function]};
-                    RETURN_IF_ERROR(resolve_soa_body(
-                        diagnostics_, declarations_, graph_, schema, function, ctx, body));
                     RETURN_IF_ERROR(
                         require_identifier(text(functions.name[function]),
                                            std::format("SOA '{}' function name", schema_name)));

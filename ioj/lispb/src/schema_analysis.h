@@ -51,9 +51,17 @@ struct SchemaAnalyzer {
 
     std::set<BindingId> assigned;
 
+    struct PendingGroup {
+        StringId name;
+        std::vector<StringId> members;
+    };
+    std::map<TypeId, std::vector<PendingGroup>> pending_groups;
+    std::map<FunctionSchemaId, std::vector<StringId>> append_columns;
     std::vector<TypeId> aggregate_order;
   private:
     enum class Edges { tables, aggregate };
+    auto bind_exports() -> DiagnosticId;
+    auto resolve_soa_body(TypeId schema, FunctionSchemaId function) -> DiagnosticId;
     auto finalize() -> DiagnosticId;
     auto str(StringId id) const -> std::string;
     auto declaration_name(TypeId id) const -> std::string;

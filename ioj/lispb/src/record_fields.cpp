@@ -1,5 +1,7 @@
 #include <lispb/schema/record_fields.h>
 
+#include "schema_analysis.h"
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
@@ -241,30 +243,45 @@ auto resolve_record_arguments(ReaderRequirements& reader,
     return ok<Result>(std::move(result));
 }
 
-auto record_group_fields(Diagnostics& diagnostics,
-                         RecordFields const& fields,
-                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>> {
-    using Result = ErrorOr<std::vector<GroupFieldPath>>;
-
-    auto const group_name{diagnostics.strings().view(group.name)};
-    std::vector<GroupFieldPath> result;
-
-    for (auto const name : group.members) {
-        auto const found{fields.find(name)};
-        if (!found) {
-            return err<Result>(diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
-                {}, group_name, diagnostics.strings().view(name)));
+auto SchemaAnalyzer::bind_exports() -> DiagnosticId {
+    using Result = DiagnosticId;
+    for (auto module : graph.modules) {
+        if (module.kind() != LanguageKeyword::export_cpp) {
+            continue;
         }
-
-        if (std::ranges::contains(result, found->member, &RecordFieldPath::member)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::record_group_repeats_field>(
-                {}, group_name, diagnostics.strings().view(name)));
+        for (auto type : graph.output_groups.declarations[module]) {
+            if (type.kind() == LanguageKeyword::table) {
+                for (auto methods : {graph.soas.functions[type],
+                                     graph.soas.const_view_functions[type],
+                                     graph.soas.mutable_view_functions[type]}) {
+                    for (auto method : methods) {
+                        RETURN_IF_ERROR(resolve_soa_body(type, method));
+                    }
+                }
+            }
+            auto const it{pending_groups.find(type)};
+            if (it == pending_groups.end()) {
+                continue;
+            }
+            for (auto const& group : it->second) {
+                auto& resolved{graph.records.groups[type].emplace_back()};
+                resolved.name = group.name;
+                for (auto name : group.members) {
+                    auto const path{graph.records.fields[type].find(name)};
+                    if (!path) {
+                        return diagnostics.add<DiagnosticKind::record_group_names_unknown_field>(
+                            {}, str(group.name), str(name));
+                    }
+                    if (std::ranges::contains(
+                            resolved.members, path->member, &RecordFieldPath::member)) {
+                        return diagnostics.add<DiagnosticKind::record_group_repeats_field>(
+                            {}, str(group.name), str(name));
+                    }
+                    resolved.members.push_back(*path);
+                }
+            }
         }
-
-        result.push_back({*found, {}, {}});
     }
-
-    return ok<Result>(std::move(result));
+    return {};
 }
-
 }
