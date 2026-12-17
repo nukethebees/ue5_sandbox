@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct SoaColumns {
     using Index = ZeroBasedIndex<SoaColumnId, std::numeric_limits<std::uint32_t>::max()>;
@@ -17,4 +17,4 @@ struct SoaColumns {
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

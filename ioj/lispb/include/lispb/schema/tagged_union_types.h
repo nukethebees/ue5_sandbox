@@ -11,10 +11,10 @@
 #include <span>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct ResolvedCase {
-    ChildOccurrenceId child;
+    ResolvedChildId child;
     EnumeratorId enumerator;
     std::uint64_t code;
 };
@@ -22,11 +22,11 @@ struct ResolvedCase {
 struct TaggedUnionTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::tagged_union>;
 
-    [[nodiscard]] auto append(ChildOccurrenceId tag_member, std::span<ResolvedCase const> values)
+    [[nodiscard]] auto append(ResolvedChildId tag_member, std::span<ResolvedCase const> values)
         -> TypeDefinitionId;
     [[nodiscard]] auto cases_of(TypeDefinitionId id) const -> std::span<ResolvedCase const>;
 
-    IndexedColumn<ChildOccurrenceId, Index> tag;
+    IndexedColumn<ResolvedChildId, Index> tag;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
     IndexedColumn<SemanticRange, Index> cases;
     std::vector<ResolvedCase> case_values;

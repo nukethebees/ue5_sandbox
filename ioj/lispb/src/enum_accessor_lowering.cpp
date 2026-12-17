@@ -23,8 +23,7 @@ class EnumAccessorLowering : public CppIRBuilder {
         : CppIRBuilder{ir}
         , packed_{packed} {}
 
-    auto emit(LoweringContext& ctx, schema::TypeId record, std::span<CppTypeId const> types)
-        -> Nodes {
+    auto emit(LoweringContext& ctx, TypeId record, std::span<CppTypeId const> types) -> Nodes {
         auto const& graph{ctx.semantic};
         auto const& fields{graph.definitions().records.fields[graph.definition(record)]};
         auto const& groups{fields.accessors};
@@ -99,8 +98,8 @@ class EnumAccessorLowering : public CppIRBuilder {
     }
 
     auto access(LoweringContext& ctx,
-                schema::BitLayout const& layout,
-                schema::Accessor const& field,
+                BitLayout const& layout,
+                Accessor const& field,
                 CppTypeId value_type,
                 bool setter) -> BlockId {
         auto const& members{ctx.declarations.child_occurrences};
@@ -154,7 +153,7 @@ class EnumAccessorLowering : public CppIRBuilder {
 
     auto keyed_function(LoweringContext& ctx,
                         auto const& groups,
-                        schema::BitLayout const& layout,
+                        BitLayout const& layout,
                         std::span<CppTypeId const> member_types,
                         bool setter) -> NodeId {
         auto result{function(setter)};
@@ -200,7 +199,7 @@ class EnumAccessorLowering : public CppIRBuilder {
     }
 
     auto runtime_function(LoweringContext& ctx,
-                          schema::AccessorGroup const& group,
+                          AccessorGroup const& group,
                           CppTypeId value,
                           bool setter) -> NodeId {
         auto const type{ctx.semantic.occurrences().cpp_type[group.enumeration]};
@@ -238,10 +237,9 @@ class EnumAccessorLowering : public CppIRBuilder {
 };
 }
 
-auto lower_enum_accessors(LoweringContext& context,
-                          schema::TypeId record,
-                          std::span<CppTypeId const> types) -> Nodes {
-    return EnumAccessorLowering{context.ir, schema::is_packed_projection(context.semantic, record)}
-        .emit(context, record, types);
+auto lower_enum_accessors(LoweringContext& context, TypeId record, std::span<CppTypeId const> types)
+    -> Nodes {
+    return EnumAccessorLowering{context.ir, is_packed_projection(context.semantic, record)}.emit(
+        context, record, types);
 }
 }

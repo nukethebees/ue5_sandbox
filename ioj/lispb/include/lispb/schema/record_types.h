@@ -12,14 +12,14 @@
 #include <span>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct RecordTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::record>;
 
     [[nodiscard]] auto append() -> TypeDefinitionId;
-    [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ChildOccurrenceId const>;
-    void set_members(TypeDefinitionId id, std::span<ChildOccurrenceId const> values);
+    [[nodiscard]] auto members_of(TypeDefinitionId id) const -> std::span<ResolvedChildId const>;
+    void set_members(TypeDefinitionId id, std::span<ResolvedChildId const> values);
 
     IndexedColumn<std::uint8_t, Index> packed;
     IndexedColumn<std::optional<std::uint32_t>, Index> bits;
@@ -29,7 +29,7 @@ struct RecordTypes {
     IndexedColumn<RecordFields, Index> fields;
     IndexedColumn<std::vector<RecordArgument>, Index> arguments;
     IndexedColumn<SemanticRange, Index> members;
-    std::vector<ChildOccurrenceId> members_values;
+    std::vector<ResolvedChildId> members_values;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

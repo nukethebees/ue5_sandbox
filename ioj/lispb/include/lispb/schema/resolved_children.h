@@ -9,19 +9,19 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::schema {
+namespace lispb {
 
-struct ChildOccurrences {
-    using Index = OneBasedIndex<ChildOccurrenceId>;
+struct ResolvedChildren {
+    using Index = OneBasedIndex<ResolvedChildId>;
 
-    [[nodiscard]] auto append() -> ChildOccurrenceId;
+    [[nodiscard]] auto append() -> ResolvedChildId;
 
-    IndexedColumn<lispb::ChildOccurrenceId, Index> source;
+    IndexedColumn<ChildOccurrenceId, Index> source;
     IndexedColumn<StringId, Index> name;
     IndexedColumn<ResolvedOccurrenceId, Index> semantic_type;
     IndexedColumn<std::optional<std::uint64_t>, Index> count;
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
-    IndexedColumn<std::optional<lispb::PackedIntegerValue>, Index> default_value;
+    IndexedColumn<std::optional<PackedIntegerValue>, Index> default_value;
 };
 
 }

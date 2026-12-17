@@ -210,7 +210,7 @@ auto Compiler::compile(Project const& project, ProjectModuleId target) -> ErrorO
     Manifest manifest{manifest_schema_version, declarations, {}};
     RETURN_IF_ERROR(analysis.analyze(manifest));
 
-    auto const graph{schema::resolve_type_graph(diagnostics_, manifest)};
+    auto const graph{resolve_type_graph(diagnostics_, manifest)};
     RETURN_IF_ERROR(graph);
 
     cpp::CppIR ir{strings_, declarations.cpp_types};

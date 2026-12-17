@@ -264,7 +264,7 @@
   (column roots @handle_range))
 
 (export-cpp
-  (header "schema/type_definition_kind.h" (namespace lispb::schema TypeDefinitionKind))
+  (header "schema/type_definition_kind.h" (namespace lispb TypeDefinitionKind))
   (header "value_id.h" (namespace lispb ValueKind ValueId))
   (header "token_kind.h" (namespace lispb TokenKind))
   (header "word_spelling.h" (namespace lispb WordSpelling))

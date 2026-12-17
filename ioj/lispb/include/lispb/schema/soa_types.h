@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct TableColumn {
     std::string name;
@@ -54,4 +54,4 @@ struct SoaTypes {
     IndexedColumn<ResolvedOccurrenceId, Index> equivalent_type;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

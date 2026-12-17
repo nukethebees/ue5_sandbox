@@ -23,9 +23,6 @@
 namespace lispb {
 class Declarations;
 struct Manifest;
-}
-
-namespace lispb::schema {
 
 struct EnumGroup {
     StringId name;

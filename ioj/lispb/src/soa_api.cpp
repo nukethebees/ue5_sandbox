@@ -264,9 +264,8 @@ class SoaApiLowering : public CppIRBuilder {
         });
     }
 
-    auto expand_columns(LoweringContext& ctx,
-                        schema::SoaBody const& resolved,
-                        SoaReceiver const receiver) -> std::vector<Syntax> {
+    auto expand_columns(LoweringContext& ctx, SoaBody const& resolved, SoaReceiver const receiver)
+        -> std::vector<Syntax> {
         std::string_view const body{resolved.text};
         std::vector<Syntax> result;
         std::size_t copied{};

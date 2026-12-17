@@ -32,13 +32,11 @@ namespace lispb {
 class Strings;
 class Declarations;
 struct Manifest;
+class TypeGraphBuilder;
+
 namespace cpp {
 class CppTypes;
 }
-}
-
-namespace lispb::schema {
-class TypeGraphBuilder;
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct EnumArrayTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::enum_array>;
@@ -20,4 +20,4 @@ struct EnumArrayTypes {
     IndexedColumn<std::vector<StringId>, Index> field_names;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct FacadeTypes {
     [[nodiscard]] auto append() -> TypeDefinitionId;
@@ -14,4 +14,4 @@ struct FacadeTypes {
     std::vector<lispb::DeclarationHandle> source;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

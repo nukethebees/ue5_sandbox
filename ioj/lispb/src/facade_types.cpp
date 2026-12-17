@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto FacadeTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(source.size())};
@@ -20,4 +20,4 @@ auto FacadeTypes::index(TypeDefinitionId const id) const -> std::uint32_t {
     return row;
 }
 
-} // namespace lispb::schema
+} // namespace lispb

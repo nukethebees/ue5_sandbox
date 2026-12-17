@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct ResolvedOccurrences {
     using Index = OneBasedIndex<ResolvedOccurrenceId>;
@@ -24,4 +24,4 @@ struct ResolvedOccurrences {
     IndexedColumn<lispb::PhysicalTypeUseFlags, Index> physical_flags;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

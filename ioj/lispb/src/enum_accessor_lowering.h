@@ -9,7 +9,6 @@
 namespace lispb::cpp::detail {
 struct LoweringContext;
 
-auto lower_enum_accessors(LoweringContext& context,
-                          schema::TypeId record,
-                          std::span<CppTypeId const> types) -> Nodes;
+auto lower_enum_accessors(LoweringContext& context, TypeId record, std::span<CppTypeId const> types)
+    -> Nodes;
 }

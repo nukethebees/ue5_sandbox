@@ -76,11 +76,9 @@ namespace {
 
 class Validator {
   public:
-    schema::SoaBodies bodies;
+    SoaBodies bodies;
 
-    Validator(Diagnostics& diagnostics,
-              Manifest const& manifest,
-              lispb::schema::TypeGraph const& graph)
+    Validator(Diagnostics& diagnostics, Manifest const& manifest, TypeGraph const& graph)
         : diagnostics_{diagnostics}
         , manifest_{manifest}
         , graph_{graph}
@@ -540,8 +538,7 @@ class Validator {
         }
 
         auto const value{graph_.resolved(module_, arrays.value_type[array])};
-        if (graph_.definition(occurrences.type[value]).kind() ==
-            schema::TypeDefinitionKind::enum_array) {
+        if (graph_.definition(occurrences.type[value]).kind() == TypeDefinitionKind::enum_array) {
             return diagnostics_.add<DiagnosticKind::cannot_contain_another_enum_array>({}, context);
         }
 
@@ -550,7 +547,7 @@ class Validator {
 
     auto validate_record(lispb::DeclarationHandle const& record,
                          cpp::CppTypes const& types,
-                         schema::RecordFields& fields) -> DiagnosticId {
+                         RecordFields& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& records{declarations_.records};
@@ -701,7 +698,7 @@ class Validator {
             }
 
             ASSIGN_OR_RETURN(resolved.fields,
-                             schema::record_group_fields(diagnostics_, graph_, fields, group));
+                             record_group_fields(diagnostics_, graph_, fields, group));
         }
 
         return {};
@@ -747,7 +744,7 @@ class Validator {
             }
         }
 
-        if (domains.signedness[domain] == schema::EnumSignedness::signed_) {
+        if (domains.signedness[domain] == EnumSignedness::signed_) {
             return diagnostics_.add<DiagnosticKind::tagged_union_requires_an_unsigned_tag>({},
                                                                                            name);
         }
@@ -1163,8 +1160,7 @@ class Validator {
     auto validate_output(lispb::ModuleHandle const& module,
 
                          std::map<std::string, DeclarationHandle>& generated_names,
-                         std::map<DeclarationHandle, schema::RecordFields>& fields)
-        -> DiagnosticId {
+                         std::map<DeclarationHandle, RecordFields>& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& modules{declarations_.output_groups};
@@ -1266,7 +1262,7 @@ class Validator {
         return {};
     }
 
-    auto run(std::map<DeclarationHandle, schema::RecordFields>& fields) -> DiagnosticId {
+    auto run(std::map<DeclarationHandle, RecordFields>& fields) -> DiagnosticId {
         using Result = DiagnosticId;
 
         auto const& settings{declarations_.module_settings_store};
@@ -1333,7 +1329,7 @@ class Validator {
   private:
     Diagnostics& diagnostics_;
     Manifest const& manifest_;
-    lispb::schema::TypeGraph const& graph_;
+    TypeGraph const& graph_;
     Declarations& declarations_;
     lispb::Strings& strings_;
 
@@ -1346,10 +1342,9 @@ class Validator {
 
 auto validate_manifest(Diagnostics& diagnostics,
                        Manifest const& manifest,
-                       lispb::schema::TypeGraph const& graph,
-                       std::map<DeclarationHandle, schema::RecordFields>& fields)
-    -> ErrorOr<schema::SoaBodies> {
-    using Result = ErrorOr<schema::SoaBodies>;
+                       TypeGraph const& graph,
+                       std::map<DeclarationHandle, RecordFields>& fields) -> ErrorOr<SoaBodies> {
+    using Result = ErrorOr<SoaBodies>;
 
     Validator validator{diagnostics, manifest, graph};
     RETURN_IF_ERROR(validator.run(fields));

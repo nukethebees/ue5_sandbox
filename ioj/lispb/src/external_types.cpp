@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto ExternalTypes::append(LanguageKeyword format) -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(float_formats.size())};
@@ -19,4 +19,4 @@ auto ExternalTypes::index(TypeDefinitionId const id) const -> std::uint32_t {
 
     return row;
 }
-} // namespace lispb::schema
+} // namespace lispb

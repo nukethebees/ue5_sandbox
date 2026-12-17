@@ -5,8 +5,8 @@
 namespace lispb::detail {
 
 struct TypeDependencyEdge {
-    schema::TypeId owner;
-    schema::TypeId target;
+    TypeId owner;
+    TypeId target;
 };
 
 }

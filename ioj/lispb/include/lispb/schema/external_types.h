@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct ExternalTypes {
     [[nodiscard]] auto append(LanguageKeyword format = {}) -> TypeDefinitionId;
@@ -15,4 +15,4 @@ struct ExternalTypes {
     std::vector<LanguageKeyword> float_formats;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

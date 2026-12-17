@@ -10,7 +10,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/schema.h>
-#include <lispb/schema/child_occurrences.h>
 #include <lispb/schema/declarations/child_occurrences.h>
 #include <lispb/schema/declarations/declaration_handle.h>
 #include <lispb/schema/declarations/declaration_schema.h>
@@ -52,6 +51,7 @@
 #include <lispb/schema/integer_scalar_types.h>
 #include <lispb/schema/record_fields.h>
 #include <lispb/schema/record_types.h>
+#include <lispb/schema/resolved_children.h>
 #include <lispb/schema/soa_columns.h>
 #include <lispb/schema/soa_types.h>
 #include <lispb/schema/tagged_union_types.h>
@@ -81,7 +81,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 TypeGraph::TypeGraph(lispb::Declarations& declarations, lispb::cpp::CppTypes& cpp_types)
     : declarations_{&declarations}
@@ -693,7 +693,7 @@ class TypeGraphBuilder {
                 auto const children{record ? store_.records.members[source]
                                            : store_.tagged_unions.cases[source]};
 
-                std::vector<ChildOccurrenceId> resolved_children;
+                std::vector<ResolvedChildId> resolved_children;
                 auto& values{definitions.children};
                 auto const& authored{store_.child_occurrences};
 
@@ -1142,7 +1142,7 @@ class TypeGraphBuilder {
                 RETURN_IF_ERROR(follow(definitions.enum_arrays.value_type[definition]));
 
                 break;
-            case lispb::schema::TypeDefinitionKind::record: {
+            case TypeDefinitionKind::record: {
                 for (auto const id : definitions.records.members_of(definition)) {
                     RETURN_IF_ERROR(follow(definitions.children.semantic_type[id]));
                 }
@@ -1343,7 +1343,7 @@ class TypeGraphBuilder {
 #endif
 
 auto TypeGraph::index(TypeId const id) const -> std::uint32_t {
-    assert(lispb::schema::is_valid(id) && id.value < definitions_ids_.size());
+    assert(is_valid(id) && id.value < definitions_ids_.size());
     return id.value;
 }
 
@@ -1434,7 +1434,7 @@ auto TypeGraph::resolved(lispb::ModuleHandle const module, lispb::TypeRefId cons
 }
 
 auto TypeGraph::dependencies_of(TypeId const id) const -> std::span<TypeId const> {
-    assert(lispb::schema::is_valid(id) && id.value < definitions_ids_.size());
+    assert(is_valid(id) && id.value < definitions_ids_.size());
     return dependencies_.of(id);
 }
 
@@ -1448,4 +1448,4 @@ auto resolve_type_graph(Diagnostics& diagnostics, lispb::Manifest const& manifes
     return TypeGraphBuilder{diagnostics, manifest}.build();
 }
 
-} // namespace lispb::schema
+} // namespace lispb

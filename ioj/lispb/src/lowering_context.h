@@ -10,16 +10,13 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::schema {
+namespace lispb {
+class Declarations;
 class TypeGraph;
 }
 
 namespace lispb::cpp {
 class CppIR;
-}
-
-namespace lispb {
-class Declarations;
 }
 
 namespace lispb::cpp::detail {
@@ -28,7 +25,7 @@ struct LoweringContext {
     CppIR& ir;
     Diagnostics& diagnostics;
     Declarations& declarations;
-    schema::TypeGraph const& semantic;
+    TypeGraph const& semantic;
     ModuleHandle module;
 
     auto resolve(TypeRefId reference) const -> CppTypeId;

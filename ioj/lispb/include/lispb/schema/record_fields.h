@@ -18,21 +18,17 @@
 
 namespace lispb {
 struct RecordGroup;
-}
-
-namespace lispb::schema {
-
 class TypeGraph;
 
 struct RecordFieldPath {
     // Empty for a direct field. Otherwise the leaf is accessed through this packed member.
-    lispb::ChildOccurrenceId storage;
-    lispb::ChildOccurrenceId member;
+    ChildOccurrenceId storage;
+    ChildOccurrenceId member;
     lispb::ModuleHandle module;
 };
 
 struct Accessor {
-    lispb::ChildOccurrenceId member;
+    ChildOccurrenceId member;
     EnumeratorId enumerator;
     std::size_t position;
     SemanticRange placements{};

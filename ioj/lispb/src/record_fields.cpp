@@ -15,7 +15,7 @@
 #include <set>
 #include <utility>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto record_fields(Diagnostics& diagnostics,
                    TypeGraph const& graph,

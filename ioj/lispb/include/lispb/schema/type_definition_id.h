@@ -5,7 +5,7 @@
 #include <compare>
 #include <cstdint>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct TypeDefinitionId {
     static constexpr std::uint32_t index_mask{0x00ffffffu};
@@ -22,4 +22,4 @@ struct TypeDefinitionId {
 };
 static_assert(sizeof(TypeDefinitionId) == 4);
 
-} // namespace lispb::schema
+} // namespace lispb

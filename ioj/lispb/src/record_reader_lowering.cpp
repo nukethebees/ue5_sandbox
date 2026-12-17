@@ -96,7 +96,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         for (auto const& include : requirements.includes) {
             emission.reader_includes.push_back(
-                include.kind == schema::ReaderInclude::Kind::custom
+                include.kind == ReaderInclude::Kind::custom
                     ? include.header
                     : store_text(record_reader_header_path(ctx.text(include.header))));
         }
@@ -142,7 +142,7 @@ class RecordReaderLowering : public CppIRBuilder {
   private:
     auto projection(LoweringContext& ctx,
                     CppTypeId value_type,
-                    std::span<schema::RecordArgument const> fields) -> CppTypeId {
+                    std::span<RecordArgument const> fields) -> CppTypeId {
         auto const& members{ctx.declarations.child_occurrences};
         auto const descriptor{[&](std::string_view type) {
             auto const symbol{"ioj::s7::" + std::string{type}};
@@ -156,7 +156,7 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const storage{path.storage};
             auto const field{members.name[member]};
 
-            if (path.direct || path.kind == schema::ArgumentKind::excluded) {
+            if (path.direct || path.kind == ArgumentKind::excluded) {
                 descriptors.push_back(template_type(descriptor("DirectField"),
                                                     {address_of(scope_member(value_type, field))}));
                 continue;
@@ -244,7 +244,7 @@ class RecordReaderLowering : public CppIRBuilder {
     }
 
     auto field_checks(LoweringContext& ctx,
-                      std::span<schema::RecordArgument const> fields,
+                      std::span<RecordArgument const> fields,
                       std::span<std::size_t const> checked) -> NodeId {
         struct RuleGroup {
             S7FieldOptions options;
@@ -307,8 +307,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }));
     }
 
-    auto construction(LoweringContext& ctx, std::span<schema::RecordArgument const> fields)
-        -> NodeId {
+    auto construction(LoweringContext& ctx, std::span<RecordArgument const> fields) -> NodeId {
         auto const& members{ctx.declarations.child_occurrences};
         std::vector<Syntax> initializers;
         auto const value_type{named_type("value_type")};

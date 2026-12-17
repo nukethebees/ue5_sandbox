@@ -4,7 +4,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto RecordTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(members.size())};
@@ -15,17 +15,16 @@ auto RecordTypes::append() -> TypeDefinitionId {
     return TypeDefinitionId{(static_cast<std::uint32_t>(TypeDefinitionKind::record) << 24) | row};
 }
 
-auto RecordTypes::members_of(TypeDefinitionId const id) const
-    -> std::span<ChildOccurrenceId const> {
+auto RecordTypes::members_of(TypeDefinitionId const id) const -> std::span<ResolvedChildId const> {
     auto const range{members[id]};
     return std::span{members_values}.subspan(range.begin, range.count);
 }
 
 void RecordTypes::set_members(TypeDefinitionId const id,
-                              std::span<ChildOccurrenceId const> const values) {
+                              std::span<ResolvedChildId const> const values) {
     members[id] = {static_cast<std::uint32_t>(members_values.size()),
                    static_cast<std::uint32_t>(values.size())};
     members_values.insert(members_values.end(), values.begin(), values.end());
 }
 
-} // namespace lispb::schema
+} // namespace lispb

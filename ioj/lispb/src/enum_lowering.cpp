@@ -276,7 +276,7 @@ class EnumLowering : public CppIRBuilder {
         auto const& domains{ctx.semantic.enum_domains()};
         return std_types().integer(enum_bit_width(ctx, schema),
                                    domains.signedness[domains.find(schema)] ==
-                                       schema::EnumSignedness::signed_);
+                                       EnumSignedness::signed_);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, DeclarationHandle const schema) -> NodeId {
@@ -324,8 +324,7 @@ class EnumLowering : public CppIRBuilder {
         auto const values{domains.values(domain)};
 
         auto result{node_list()};
-        auto const unsigned_storage{domains.signedness[domain] ==
-                                    schema::EnumSignedness::unsigned_};
+        auto const unsigned_storage{domains.signedness[domain] == EnumSignedness::unsigned_};
 
         auto code = [&](std::size_t const ordinal) { return *domains.code(domain, ordinal); };
         auto member = [&](std::size_t const ordinal) {

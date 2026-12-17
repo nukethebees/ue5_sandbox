@@ -3,7 +3,7 @@
 #include <lispb/indices.h>
 #include <lispb/schema/type_origin.h>
 
-namespace lispb::schema {
+namespace lispb {
 struct TypeIdentity {
     TypeOrigin origin{TypeOrigin::declaration};
     StringId module_name;

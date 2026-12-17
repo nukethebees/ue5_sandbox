@@ -8,7 +8,7 @@
 
 #include <map>
 
-namespace lispb::schema {
+namespace lispb {
 class TypeGraph;
 }
 
@@ -16,8 +16,7 @@ namespace lispb::detail {
 
 auto validate_manifest(Diagnostics& diagnostics,
                        Manifest const& manifest,
-                       lispb::schema::TypeGraph const& graph,
-                       std::map<DeclarationHandle, schema::RecordFields>& fields)
-    -> ErrorOr<schema::SoaBodies>;
+                       TypeGraph const& graph,
+                       std::map<DeclarationHandle, RecordFields>& fields) -> ErrorOr<SoaBodies>;
 
 } // namespace lispb::cpp::detail

@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto SoaTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(columns.size())};
@@ -22,4 +22,4 @@ void SoaTypes::set_columns(TypeDefinitionId const id, std::span<SoaColumnId cons
                    static_cast<std::uint32_t>(values.size())};
     columns_values.insert(columns_values.end(), values.begin(), values.end());
 }
-} // namespace lispb::schema
+} // namespace lispb

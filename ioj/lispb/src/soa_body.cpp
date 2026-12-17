@@ -19,11 +19,11 @@
 namespace lispb::detail {
 
 auto resolve_soa_body(Diagnostics& diagnostics,
-                      schema::TypeGraph const& graph,
+                      TypeGraph const& graph,
                       DeclarationHandle schema,
                       FunctionSchemaId function,
                       std::string_view ctx,
-                      schema::SoaBody& result) -> DiagnosticId {
+                      SoaBody& result) -> DiagnosticId {
     auto const& decls{graph.declarations()};
     auto const schema_name{decls.strings().view(decls.soas.name[schema])};
 
@@ -69,7 +69,7 @@ auto resolve_soa_body(Diagnostics& diagnostics,
                     {}, schema_name);
             }
 
-            schema::ColumnReference column{offset + begin, offset + end + 1, {}};
+            ColumnReference column{offset + begin, offset + end + 1, {}};
             auto current{schema};
             auto part{begin + marker.size()};
 

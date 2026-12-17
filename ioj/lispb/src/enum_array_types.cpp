@@ -4,7 +4,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto EnumArrayTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(index_type.size())};
@@ -14,4 +14,4 @@ auto EnumArrayTypes::append() -> TypeDefinitionId {
                             row};
 }
 
-} // namespace lispb::schema
+} // namespace lispb

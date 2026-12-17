@@ -12,7 +12,7 @@ auto EnumSchemas::append() -> DeclarationHandle {
     auto const index{static_cast<std::uint32_t>(name.size())};
     assert(index < 0x00fffffe);
 
-    signedness.push_back(schema::EnumSignedness::unspecified);
+    signedness.push_back(EnumSignedness::unspecified);
     lispb::detail::append_defaults(
         name, description, values, contiguous_groups, count, bit_width, enum_array, helpers);
 

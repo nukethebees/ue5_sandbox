@@ -4,7 +4,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto ResolvedOccurrences::append() -> ResolvedOccurrenceId {
     auto const id{ResolvedOccurrenceId{static_cast<std::uint32_t>(type.size() + 1)}};
@@ -19,4 +19,4 @@ auto ResolvedOccurrences::contains_value(ResolvedOccurrenceId const id) const ->
            physical_flags[id].names_semantic_type();
 }
 
-} // namespace lispb::schema
+} // namespace lispb

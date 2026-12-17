@@ -12,21 +12,18 @@
 namespace lispb {
 class Declarations;
 struct Manifest;
-namespace schema {
 class TypeGraph;
-}
 }
 
 namespace lispb::cpp {
 class CppIR;
 
-auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& graph)
-    -> ErrorOr<std::string>;
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string>;
 
 struct ModuleLowerer {
     Diagnostics& diagnostics;
     CppIR& ir;
-    schema::TypeGraph const& graph;
+    TypeGraph const& graph;
 
     auto lower_modules(Manifest const& manifest) -> ErrorOr<std::vector<ModuleId>>;
 

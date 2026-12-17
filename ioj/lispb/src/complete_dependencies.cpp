@@ -7,7 +7,7 @@
 
 namespace lispb::detail {
 
-auto TypeDependencies::of(schema::TypeId type) const -> std::span<schema::TypeId const> {
+auto TypeDependencies::of(TypeId type) const -> std::span<TypeId const> {
     return std::span{targets}.subspan(offsets[type.value],
                                       offsets[type.value + 1] - offsets[type.value]);
 }

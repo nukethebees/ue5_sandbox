@@ -88,7 +88,7 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     // Module emission
     /* **************************************** */
-    auto generated_forward_declarations(ModuleHandle module, schema::TypeGraph const& graph)
+    auto generated_forward_declarations(ModuleHandle module, TypeGraph const& graph)
         -> detail::DeclarationEmission {
         auto decls{node_list()};
         auto prefix{node_list()};
@@ -117,8 +117,7 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& graph)
-    -> ErrorOr<std::string> {
+auto scheme_constructors(Diagnostics& diagnostics, TypeGraph const& graph) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     auto const& store{graph.declarations()};
@@ -127,7 +126,7 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
                                                         : store.records.s7_projection[id];
     }};
     auto const text{[&](StringId id) { return std::string{graph.strings().view(id)}; }};
-    std::map<std::string, schema::TypeId> tags;
+    std::map<std::string, TypeId> tags;
     std::set<std::string> functions{"ioj-constructor",
                                     "ioj-logic-record",
                                     "copy-with",
@@ -190,14 +189,14 @@ auto scheme_constructors(Diagnostics& diagnostics, schema::TypeGraph const& grap
             }
         } else {
             for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
-                if (path.kind == schema::ArgumentKind::excluded) {
+                if (path.kind == ArgumentKind::excluded) {
                     continue;
                 }
 
                 auto const& key{path.key};
                 std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
 
-                if (path.kind == schema::ArgumentKind::required) {
+                if (path.kind == ArgumentKind::required) {
                     defaults += " #f";
                     continue;
                 }

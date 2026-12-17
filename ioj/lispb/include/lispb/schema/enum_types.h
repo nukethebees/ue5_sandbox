@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct EnumTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::enumeration>;
@@ -18,4 +18,4 @@ struct EnumTypes {
     IndexedColumn<std::optional<std::uint8_t>, Index> bit_width;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

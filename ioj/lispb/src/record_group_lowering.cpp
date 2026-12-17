@@ -75,8 +75,7 @@ class GroupLowering : public CppIRBuilder {
     }
 
   private:
-    auto lower_field(schema::GroupFieldPath const& path, CppTypeId self, bool read_only)
-        -> GroupField {
+    auto lower_field(GroupFieldPath const& path, CppTypeId self, bool read_only) -> GroupField {
         auto const& members{ctx_.declarations.child_occurrences};
         if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};

@@ -15,7 +15,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lispb::schema {
+namespace lispb {
 namespace {
 
 auto next_enum_code(SignedMagnitude const value) -> std::optional<SignedMagnitude> {
@@ -302,7 +302,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
         }
     }
 
-    if (generated || store.enums.signedness[source] != schema::EnumSignedness::unspecified) {
+    if (generated || store.enums.signedness[source] != EnumSignedness::unspecified) {
         if (overflow) {
             return diagnostics.add<DiagnosticKind::implicit_enumerator_overflow>(
                 {}, ctx, *overflow);
@@ -310,7 +310,7 @@ auto EnumDomains::append(Diagnostics& diagnostics, DeclarationHandle declaration
 
         if (minimum_value[id] && !minimum_required_bits) {
             auto const minimum{*minimum_value[id]};
-            if (signedness[id] == schema::EnumSignedness::unsigned_ && minimum.negative) {
+            if (signedness[id] == EnumSignedness::unsigned_ && minimum.negative) {
                 return diagnostics
                     .add<DiagnosticKind::explicitly_unsigned_enum_domain_contains_negative_value>(
                         {}, ctx, minimum);

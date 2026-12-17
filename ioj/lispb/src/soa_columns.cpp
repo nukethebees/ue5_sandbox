@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto SoaColumns::append() -> SoaColumnId {
     auto const row{static_cast<std::uint32_t>(semantic_type.size())};
@@ -12,4 +12,4 @@ auto SoaColumns::append() -> SoaColumnId {
     return SoaColumnId{row};
 }
 
-} // namespace lispb::schema
+} // namespace lispb

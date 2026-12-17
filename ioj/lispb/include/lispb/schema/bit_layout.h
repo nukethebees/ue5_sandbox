@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct BitGuard {
     std::string path;
@@ -38,7 +38,7 @@ struct BitFactory {
 };
 
 struct BitPlacement {
-    ChildOccurrenceId child;
+    ResolvedChildId child;
     TypeId type;
     std::string path;
     BitPlacementId parent;
@@ -70,7 +70,7 @@ struct BitLayout {
     std::uint32_t storage_bits{};
     std::optional<std::uint64_t> default_raw_value;
     std::vector<BitPlacement> placements;
-    std::map<lispb::ChildOccurrenceId, SemanticRange> members;
+    std::map<ChildOccurrenceId, SemanticRange> members;
     BitChildren root;
     std::vector<BitPlacementId> accessors;
     std::vector<BitFactory> factories;

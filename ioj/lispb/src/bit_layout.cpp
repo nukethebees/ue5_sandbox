@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::schema {
+namespace lispb {
 namespace {
 
 class BitLayoutResolver {
@@ -158,7 +158,7 @@ class BitLayoutResolver {
         return {};
     }
 
-    auto children_of(TypeId const type) const -> std::span<ChildOccurrenceId const> {
+    auto children_of(TypeId const type) const -> std::span<ResolvedChildId const> {
         auto const definition{graph_.definition(type)};
         if (definition.kind() == TypeDefinitionKind::record) {
             return defs_.records.members_of(definition);
@@ -167,11 +167,11 @@ class BitLayoutResolver {
         return {};
     }
 
-    auto child_type(ChildOccurrenceId const row) const -> TypeId {
+    auto child_type(ResolvedChildId const row) const -> TypeId {
         return graph_.occurrences().type[children_.semantic_type[row]];
     }
 
-    auto extent(ChildOccurrenceId id) -> std::optional<std::uint32_t> {
+    auto extent(ResolvedChildId id) -> std::optional<std::uint32_t> {
         auto const occurrence{children_.semantic_type[id]};
         auto const& occurrences{graph_.occurrences()};
         if (!occurrences.contains_value(occurrence) ||
@@ -364,7 +364,7 @@ class BitLayoutResolver {
 
         auto const definition{graph_.definition(type)};
         auto const tag{defs_.tagged_unions.tag[definition]};
-        auto const member_path = [&](ChildOccurrenceId child) {
+        auto const member_path = [&](ResolvedChildId child) {
             auto const name{
                 lispb::soa_namespace_name(graph_.strings().view(children_.name[child]))};
             return prefix.empty() ? name : std::format("{}_{}", prefix, name);
@@ -772,9 +772,9 @@ class BitLayoutResolver {
     TypeId root_;
     TypeGraph const& graph_;
     TypeDefinitions const& defs_;
-    ChildOccurrences const& children_;
+    ResolvedChildren const& children_;
     std::vector<BitLayout> layouts_;
-    IndexedColumn<std::uint32_t, ChildOccurrences::Index> extents_;
+    IndexedColumn<std::uint32_t, ResolvedChildren::Index> extents_;
 };
 
 }

@@ -27,7 +27,7 @@ struct EnumSchemas {
     Column<SchemaRange<StringId>> contiguous_groups;
     Column<std::optional<StringId>> count;
     Column<std::optional<BitWidth>> bit_width;
-    Column<schema::EnumSignedness> signedness;
+    Column<EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
     Column<SchemaRange<lispb::LanguageKeyword>> helpers;
 };

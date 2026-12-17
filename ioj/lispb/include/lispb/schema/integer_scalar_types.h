@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct IntegerScalarTypes {
     using Index = TaggedIndex<TypeDefinitionId, TypeDefinitionKind::integer_scalar>;
@@ -21,4 +21,4 @@ struct IntegerScalarTypes {
     IndexedColumn<ResolvedOccurrenceId, Index> relationship;
 };
 
-} // namespace lispb::schema
+} // namespace lispb

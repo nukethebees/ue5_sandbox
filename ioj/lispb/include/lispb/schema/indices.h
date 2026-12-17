@@ -5,20 +5,20 @@
 #include <cstdint>
 #include <limits>
 
-namespace lispb::schema {
+namespace lispb {
 
 struct BitPlacement;
 struct DeclarationTag;
 class TypeGraph;
 struct EnumDomains;
-struct ChildOccurrences;
+struct ResolvedChildren;
 struct ResolvedOccurrences;
 struct SoaColumns;
 
 using BitPlacementId = Index<BitPlacement, std::numeric_limits<std::uint32_t>::max()>;
 using DeclarationId = Index<DeclarationTag>;
 using EnumDomainId = Index<EnumDomains>;
-using ChildOccurrenceId = Index<ChildOccurrences>;
+using ResolvedChildId = Index<ResolvedChildren>;
 using ResolvedOccurrenceId = Index<ResolvedOccurrences>;
 using SoaColumnId = Index<SoaColumns>;
 using TypeId = Index<TypeGraph, std::numeric_limits<std::uint32_t>::max()>;

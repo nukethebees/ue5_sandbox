@@ -29,13 +29,13 @@ namespace lispb {
 namespace {
 
 auto documentation_roots(Diagnostics& diagnostics,
-                         schema::TypeGraph const& graph,
-                         std::span<StringId const> roots) -> ErrorOr<std::vector<schema::TypeId>> {
-    using Result = ErrorOr<std::vector<schema::TypeId>>;
+                         TypeGraph const& graph,
+                         std::span<StringId const> roots) -> ErrorOr<std::vector<TypeId>> {
+    using Result = ErrorOr<std::vector<TypeId>>;
 
     auto& store{graph.declarations()};
     auto& strings{graph.strings()};
-    std::vector<schema::TypeId> records;
+    std::vector<TypeId> records;
 
     for (auto const root : roots) {
         auto const before{records.size()};
@@ -58,8 +58,7 @@ auto documentation_roots(Diagnostics& diagnostics,
     return ok<Result>(std::move(records));
 }
 
-auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema::TypeId> records)
-    -> std::string {
+auto scheme_reference(TypeGraph const& graph, std::vector<TypeId> records) -> std::string {
     auto& store{graph.declarations()};
     auto& strings{graph.strings()};
     auto const& fields{store.child_occurrences};
@@ -75,7 +74,7 @@ auto scheme_reference(schema::TypeGraph const& graph, std::vector<schema::TypeId
 
         for (auto const& path : graph.definitions().records.arguments[graph.definition(type)]) {
             auto const member{path.member};
-            if (path.kind == schema::ArgumentKind::excluded) {
+            if (path.kind == ArgumentKind::excluded) {
                 continue;
             }
 
@@ -141,7 +140,7 @@ void collect_cpp_artifacts(Compilation& compilation, std::span<cpp::GeneratedFil
 auto generate_constructors(Diagnostics& diagnostics,
                            Compilation& compilation,
                            Project const& project,
-                           schema::TypeGraph const& graph,
+                           TypeGraph const& graph,
                            StringId path) -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -158,7 +157,7 @@ auto generate_documentation(Diagnostics& diagnostics,
                             Compilation& compilation,
                             Project const& project,
                             ProjectModuleId target,
-                            schema::TypeGraph const& graph) -> DiagnosticId {
+                            TypeGraph const& graph) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const documentation{project.documentation.view().resolve()};

@@ -871,12 +871,12 @@ auto SchemaAnalyzer::analyze_enum(FormId const form, P head, std::vector<Enumera
         ASSIGN_OR_RETURN(records.bit_width[record_id], width(*value, "enum bit width"));
     }
 
-    records.signedness[record_id] = schema::EnumSignedness::unspecified;
+    records.signedness[record_id] = EnumSignedness::unspecified;
     if (auto const signedness{fields->optional(P::signed_)}) {
         auto boolean_result{evaluator.boolean(*signedness, "signed")};
         RETURN_IF_ERROR(boolean_result);
         records.signedness[record_id] =
-            (*boolean_result) ? schema::EnumSignedness::signed_ : schema::EnumSignedness::unsigned_;
+            (*boolean_result) ? EnumSignedness::signed_ : EnumSignedness::unsigned_;
     }
 
     ASSIGN_OR_RETURN(records.enum_array[record_id], boolean_or(*fields, P::enum_array));

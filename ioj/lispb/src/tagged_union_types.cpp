@@ -1,8 +1,8 @@
 #include <lispb/schema/tagged_union_types.h>
 
-namespace lispb::schema {
+namespace lispb {
 
-auto TaggedUnionTypes::append(ChildOccurrenceId const tag_member,
+auto TaggedUnionTypes::append(ResolvedChildId const tag_member,
                               std::span<ResolvedCase const> const values) -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(cases.size())};
     tag.push_back(tag_member);
@@ -21,4 +21,4 @@ auto TaggedUnionTypes::cases_of(TypeDefinitionId const id) const -> std::span<Re
     return std::span{case_values}.subspan(range.begin, range.count);
 }
 
-} // namespace lispb::schema
+} // namespace lispb

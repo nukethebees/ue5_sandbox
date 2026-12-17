@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-namespace lispb::schema {
+namespace lispb {
 
 auto EnumTypes::append() -> TypeDefinitionId {
     auto const row{static_cast<std::uint32_t>(domain.size())};
@@ -13,4 +13,4 @@ auto EnumTypes::append() -> TypeDefinitionId {
                             row};
 }
 
-} // namespace lispb::schema
+} // namespace lispb
