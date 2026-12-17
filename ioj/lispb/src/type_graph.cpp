@@ -197,6 +197,7 @@ class TypeGraphBuilder {
             return ioj::err<Result>(resolve_bit_layouts_result.error());
         }
         graph_.bit_layouts_ = std::move(*resolve_bit_layouts_result);
+        RETURN_IF_ERROR(resolve_packed_accessors(diagnostics));
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
         if (auto error{lispb::detail::validate_complete_definition_cycles(
@@ -981,6 +982,62 @@ class TypeGraphBuilder {
             default:
                 std::unreachable();
         }
+    }
+
+    auto resolve_packed_accessors(Diagnostics& diagnostics) -> DiagnosticId {
+        auto const& children{store_.child_occurrences};
+        auto const& sources{graph_.definitions().children.source};
+        for (auto const type : declarations_) {
+            auto const source{graph_.source_declaration(type)};
+            if (source.kind() != LanguageKeyword::record ||
+                !store_.records.cpp_projection[source]) {
+                continue;
+            }
+            if (is_packed_projection(graph_, type)) {
+                for (auto const& placement : graph_.bit_layout(type).placements) {
+                    if (is_valid(placement.parent) ||
+                        !children.enum_accessor[sources[placement.child]]) {
+                        continue;
+                    }
+                    if (placement.flags.discriminator()) {
+                        return diagnostics
+                            .add<DiagnosticKind::
+                                     enum_accessor_cannot_independently_set_packed_discriminator>(
+                                {}, placement.path);
+                    }
+                    if (!is_addressable(graph_, placement)) {
+                        return diagnostics
+                            .add<DiagnosticKind::enum_accessor_needs_an_addressable_packed_member>(
+                                {}, placement.path);
+                    }
+                }
+            }
+            for (auto& group : graph_.definitions_.records.groups[graph_.definition(type)]) {
+                for (auto& field : group.fields) {
+                    if (!field.storage.value && !store_.records.packed[source]) {
+                        continue;
+                    }
+                    auto const owner{field.storage.value
+                                         ? graph_.occurrences().type[graph_.resolved(
+                                               graph_.module(type), children.type[field.storage])]
+                                         : type};
+                    auto const& placements{graph_.bit_layout(owner).placements};
+                    auto const found{std::ranges::find_if(placements, [&](auto const& placement) {
+                        return !is_valid(placement.parent) &&
+                               sources[placement.child] == field.member;
+                    })};
+                    if (found == placements.end() || found->flags.discriminator() ||
+                        children.count[field.member] || !is_addressable(graph_, *found)) {
+                        return diagnostics
+                            .add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
+                                {}, str(children.name[field.member]));
+                    }
+                    field.accessor = found->path;
+                    field.logical_type = found->type;
+                }
+            }
+        }
+        return {};
     }
 
     auto resolve_definitions(Diagnostics& diagnostics, bool const primary_pass) -> DiagnosticId {

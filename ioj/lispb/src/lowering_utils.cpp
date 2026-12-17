@@ -163,11 +163,6 @@ auto lower_initializer(LoweringContext& ctx, SchemaInitializer initializer, CppT
             auto const integer{values.integers[index]};
             if (integer.negative) {
                 auto const value{packed_integer_as_signed(integer)};
-                if (!value) {
-                    return ioj::err<Result>(
-                        ctx.diagnostics.add<DiagnosticKind::cpp_initializer_is_below_int64_min>(
-                            {}));
-                }
                 return ioj::ok<Result>(ir.literal(*value));
             }
             if (integer.magnitude <= std::numeric_limits<int>::max()) {

@@ -396,7 +396,8 @@ class Validator {
     auto parameter_type_names(Diagnostics& diagnostics,
                               SchemaRange<ParameterId> parameters,
                               TypeRegistry const& types,
-                              std::string const& ctx) -> ErrorOr<std::vector<std::string>> {
+                              std::string const& ctx,
+                              bool emit_cpp = true) -> ErrorOr<std::vector<std::string>> {
         using Result = ErrorOr<std::vector<std::string>>;
 
         auto const& parameter_schemas{declarations_.parameters};
@@ -426,7 +427,8 @@ class Validator {
                 if (auto error{validate_initializer(diagnostics,
                                                     initializer,
                                                     parameter_schemas.type[parameter],
-                                                    std::format("{} parameter {}", ctx, name))};
+                                                    std::format("{} parameter {}", ctx, name),
+                                                    emit_cpp)};
                     error.value) {
                     return ioj::err<Result>(FailureId::make(error));
                 }
@@ -472,7 +474,8 @@ class Validator {
                            TypeRegistry const& types,
                            std::string const& ctx,
                            std::set<std::string>& signatures,
-                           bool const soa_owner = false) -> DiagnosticId {
+                           bool const soa_owner = false,
+                           bool emit_cpp = true) -> DiagnosticId {
         auto const& functions{declarations_.functions};
         auto const& type_refs{declarations_.type_refs};
 
@@ -577,8 +580,8 @@ class Validator {
                                                                                             ctx);
         }
 
-        auto parameter_type_names_result{
-            parameter_type_names(diagnostics, functions.parameters[function], types, ctx)};
+        auto parameter_type_names_result{parameter_type_names(
+            diagnostics, functions.parameters[function], types, ctx, emit_cpp)};
         if (!parameter_type_names_result) {
             return parameter_type_names_result.error();
         }
@@ -635,7 +638,8 @@ class Validator {
     auto validate_initializer(Diagnostics& diagnostics,
                               SchemaInitializer initializer,
                               TypeRefId reference,
-                              std::string const& context) -> DiagnosticId {
+                              std::string const& context,
+                              bool emit_cpp) -> DiagnosticId {
         if (initializer.kind == InitializerKind::target) {
             return {};
         }
@@ -671,6 +675,12 @@ class Validator {
                     std::numeric_limits<float>::max()) {
                 return diagnostics.add<DiagnosticKind::initializer_exceeds_float_range>({},
                                                                                         context);
+            }
+        }
+        if (emit_cpp && kind == InitializerKind::integer) {
+            auto const number{values.integers[initializer.index]};
+            if (number.negative && !packed_integer_as_signed(number)) {
+                return diagnostics.add<DiagnosticKind::cpp_initializer_is_below_int64_min>({});
             }
         }
         return {};
@@ -1218,7 +1228,8 @@ class Validator {
                         diagnostics,
                         initializer,
                         members.type[member],
-                        std::format("{} member {}", record_context, text(members.name[member])))};
+                        std::format("{} member {}", record_context, text(members.name[member])),
+                        records.cpp_projection[record] && !records.packed[record])};
                     error.value) {
                     return error;
                 }
@@ -1247,7 +1258,14 @@ class Validator {
                 return diagnostics.add<DiagnosticKind::collides_with_a_member_or_owning_type>({},
                                                                                               ctx);
             }
-            if (auto error{validate_function(diagnostics, function, types, ctx, signatures)};
+            if (auto error{
+                    validate_function(diagnostics,
+                                      function,
+                                      types,
+                                      ctx,
+                                      signatures,
+                                      false,
+                                      records.cpp_projection[record] && !records.packed[record])};
                 error.value) {
                 return error;
             }

@@ -790,6 +790,12 @@ auto resolve_bit_layouts(Diagnostics& diagnostics, TypeGraph const& graph)
     return ioj::ok<Result>(std::move(layouts));
 }
 
+auto is_addressable(TypeGraph const& graph, BitPlacement const& placement) -> bool {
+    auto const kind{graph.definition(placement.type).kind()};
+    return placement.bits != 0 &&
+           ((kind != TypeDefinitionKind::record && kind != TypeDefinitionKind::tagged_union) ||
+            is_packed_projection(graph, placement.type));
+}
 auto is_packed_projection(TypeGraph const& graph, TypeId const type) -> bool {
     if (graph.origin(type) != TypeOrigin::declaration ||
         graph.strings().view(graph.cpp_spelling(type)).empty()) {

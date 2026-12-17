@@ -6,6 +6,7 @@
 #include <lispb/schema/declarations/indices.h>
 #include <lispb/schema/declarations/module_handle.h>
 #include <lispb/schema/declarations/schema_initializer.h>
+#include <lispb/schema/indices.h>
 
 #include <cstdint>
 #include <span>
@@ -36,9 +37,13 @@ struct RecordArgument : RecordFieldPath {
     std::string key;
 };
 
+struct GroupFieldPath : RecordFieldPath {
+    std::string accessor;
+    TypeId logical_type;
+};
 struct ResolvedGroup {
     StringId name;
-    std::vector<RecordFieldPath> fields;
+    std::vector<GroupFieldPath> fields;
 };
 
 auto resolve_record_arguments(Diagnostics& diagnostics,
@@ -54,6 +59,6 @@ auto record_fields(Diagnostics& diagnostics,
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          std::span<RecordFieldPath const> fields,
-                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<RecordFieldPath>>;
+                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>>;
 
 }

@@ -29,8 +29,7 @@ class GroupLowering : public CppIRBuilder {
         : CppIRBuilder{ctx.ir}
         , ctx_{ctx} {}
 
-    auto emit(DeclarationHandle record, CppTypeId self, std::optional<schema::TypeId> packed_owner)
-        -> ErrorOr<Nodes> {
+    auto emit(DeclarationHandle record, CppTypeId self) -> ErrorOr<Nodes> {
         using Result = ErrorOr<Nodes>;
 
         auto result{node_list()};
@@ -46,7 +45,7 @@ class GroupLowering : public CppIRBuilder {
                 auto members{node_list()};
                 std::vector<Syntax> initializers;
                 for (auto const& path : group.fields) {
-                    auto field_result{lower_field(path, self, packed_owner, read_only)};
+                    auto field_result{lower_field(path, self, read_only)};
                     if (!field_result) {
                         return ioj::err<Result>(field_result.error());
                     }
@@ -80,14 +79,12 @@ class GroupLowering : public CppIRBuilder {
     }
 
   private:
-    auto lower_field(schema::RecordFieldPath const& path,
-                     CppTypeId self,
-                     std::optional<schema::TypeId> packed_owner,
-                     bool read_only) -> ErrorOr<GroupField> {
+    auto lower_field(schema::GroupFieldPath const& path, CppTypeId self, bool read_only)
+        -> ErrorOr<GroupField> {
         using Result = ErrorOr<GroupField>;
 
         auto const& members{ctx_.declarations.child_occurrences};
-        if (!packed_owner && path.storage.value == 0) {
+        if (path.accessor.empty()) {
             auto type{lower_member_type(ctx_, path.member)};
             auto const occurrence{ctx_.semantic.resolved(path.module, members.type[path.member])};
             auto const& uses{ctx_.semantic.occurrences()};
@@ -109,26 +106,19 @@ class GroupLowering : public CppIRBuilder {
         auto object{unary(UnaryOperator::dereference, named("this"))};
         if (path.storage.value != 0) {
             auto const reference{members.type[path.storage]};
-            auto const occurrence{ctx_.semantic.resolved(ctx_.module, reference)};
-            packed_owner = ctx_.semantic.occurrences().type[occurrence];
             owner_type = ctx_.resolve(reference);
             object = named(members.name[path.storage]);
         }
-        auto field_result{packed_group_field(ctx_, *packed_owner, path.member)};
-        if (!field_result) {
-            return ioj::err<Result>(field_result.error());
-        }
-        auto const field{*field_result};
         auto const proxy{template_type(
             named_type("ioj::PackedFieldRef",
                        NameOrigin::global,
                        {dependency("ioj::PackedFieldRef", "ioj/packed_value.h")}),
             {type_reference(read_only ? decorate_type(owner_type, "", " const") : owner_type),
-             address_of(scope_name(owner_type, field.accessor)),
-             address_of(scope_name(owner_type, "set_" + field.accessor))})};
-        if (read_only && ctx_.text(ctx_.semantic.cpp_spelling(field.logical_type)) != "bool") {
+             address_of(scope_name(owner_type, path.accessor)),
+             address_of(scope_name(owner_type, "set_" + path.accessor))})};
+        if (read_only && ctx_.text(ctx_.semantic.cpp_spelling(path.logical_type)) != "bool") {
             return ioj::ok<Result>(GroupField{nested_type(proxy, "value_type"),
-                                              call(member_name(object, field.accessor))});
+                                              call(member_name(object, path.accessor))});
         }
         return ioj::ok<Result>(GroupField{proxy, init_list({object}, proxy)});
     }
@@ -138,11 +128,9 @@ class GroupLowering : public CppIRBuilder {
 
 }
 
-auto lower_record_groups(LoweringContext& ctx,
-                         DeclarationHandle record,
-                         CppTypeId self,
-                         std::optional<schema::TypeId> packed_owner) -> ErrorOr<Nodes> {
-    return GroupLowering{ctx}.emit(record, self, packed_owner);
+auto lower_record_groups(LoweringContext& ctx, DeclarationHandle record, CppTypeId self)
+    -> ErrorOr<Nodes> {
+    return GroupLowering{ctx}.emit(record, self);
 }
 
 }

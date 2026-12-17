@@ -180,12 +180,12 @@ auto resolve_record_arguments(Diagnostics& diagnostics,
 auto record_group_fields(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          std::span<RecordFieldPath const> fields,
-                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<RecordFieldPath>> {
-    using Result = ErrorOr<std::vector<RecordFieldPath>>;
+                         lispb::RecordGroup const& group) -> ErrorOr<std::vector<GroupFieldPath>> {
+    using Result = ErrorOr<std::vector<GroupFieldPath>>;
 
     auto const& store{graph.declarations()};
     auto const group_name{graph.strings().view(group.name)};
-    std::vector<RecordFieldPath> result;
+    std::vector<GroupFieldPath> result;
     for (auto const name : store.items(group.members)) {
         auto const found{std::ranges::find(fields, name, [&](auto const& path) {
             return store.child_occurrences.name[path.member];
@@ -199,7 +199,7 @@ auto record_group_fields(Diagnostics& diagnostics,
             return ioj::err<Result>(diagnostics.add<DiagnosticKind::record_group_repeats_field>(
                 {}, group_name, graph.strings().view(name)));
         }
-        result.push_back(*found);
+        result.push_back({*found, {}, {}});
     }
     return ioj::ok<Result>(std::move(result));
 }

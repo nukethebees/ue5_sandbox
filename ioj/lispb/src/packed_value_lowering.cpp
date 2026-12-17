@@ -123,19 +123,6 @@ class PackedEmitter : public CppIRBuilder {
                 }
                 auto const source{graph_.definitions().children.source[placement.child]};
                 if (auto const key{context_.declarations.child_occurrences.enum_accessor[source]}) {
-                    if (placement.flags.discriminator()) {
-                        return ioj::err<Result>(
-                            context_.diagnostics.add<
-                                DiagnosticKind::
-                                    enum_accessor_cannot_independently_set_packed_discriminator>(
-                                {}, placement.path));
-                    }
-                    if (!addressable(placement)) {
-                        return ioj::err<Result>(
-                            context_.diagnostics.add<
-                                DiagnosticKind::enum_accessor_needs_an_addressable_packed_member>(
-                                {}, placement.path));
-                    }
                     auto const type{value_type(context_, placement.type, placement.bits)};
                     auto const& children{context_.declarations.child_occurrences};
                     if (auto const count{children.count[source]}) {
@@ -152,8 +139,8 @@ class PackedEmitter : public CppIRBuilder {
                 }
             }
             append(functions_, lower_enum_accessors(context_, keyed_members, true));
-            auto lower_record_groups_result{lower_record_groups(
-                context_, graph_.source_declaration(type_), type(name_), type_)};
+            auto lower_record_groups_result{
+                lower_record_groups(context_, graph_.source_declaration(type_), type(name_))};
             if (!lower_record_groups_result) {
                 return ioj::err<Result>(lower_record_groups_result.error());
             }
@@ -757,8 +744,7 @@ class PackedEmitter : public CppIRBuilder {
         return composite(graph_.definition(placement.type).kind()) || projected_boundary(placement);
     }
     auto addressable(schema::BitPlacement const& placement) const -> bool {
-        return placement.bits != 0 &&
-               (!aggregate(placement) || schema::is_packed_projection(graph_, placement.type));
+        return schema::is_addressable(graph_, placement);
     }
     auto access_type(schema::BitPlacement const& placement) -> CppTypeId {
         if (scalar_owner()) {
@@ -1282,30 +1268,6 @@ class PackedEmitter : public CppIRBuilder {
 };
 
 } // namespace
-
-auto packed_group_field(LoweringContext& ctx, schema::TypeId owner, ChildOccurrenceId member)
-    -> ErrorOr<PackedGroupField> {
-    using Result = ErrorOr<PackedGroupField>;
-
-    auto const& graph{ctx.semantic};
-    auto const& layout{graph.bit_layout(owner)};
-    for (auto const& placement : layout.placements) {
-        if (schema::is_valid(placement.parent) ||
-            graph.definitions().children.source[placement.child] != member) {
-            continue;
-        }
-        if (placement.bits == 0 || placement.flags.discriminator() ||
-            ctx.declarations.child_occurrences.count[member] ||
-            (composite(graph.definition(placement.type).kind()) &&
-             !schema::is_packed_projection(graph, placement.type))) {
-            break;
-        }
-        return ioj::ok<Result>(PackedGroupField{placement.path, placement.type});
-    }
-    return ioj::err<Result>(
-        ctx.diagnostics.add<DiagnosticKind::group_field_has_no_independent_packed_accessor>(
-            {}, ctx.text(ctx.declarations.child_occurrences.name[member])));
-}
 
 auto lower_packed_value(LoweringContext& ctx, DeclarationHandle, schema::TypeId type)
     -> ErrorOr<DeclarationEmission> {
