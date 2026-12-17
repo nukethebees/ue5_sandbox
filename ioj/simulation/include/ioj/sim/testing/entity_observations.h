@@ -31,7 +31,7 @@ inline auto observe_entity(EntityTables const& tables, EntityId id)
         .team = is_team_agent(type) ? tables.teams()[team_agent_index(id)] : Team::White,
         .health = is_team_agent(type) ? tables.healths()[team_agent_index(id)] : Health{1}};
     if (is_moving(type)) {
-        result.velocity = tables.motion(type).view_velocities()[row];
+        result.velocity = tables.motion(type).velocities()[row];
     }
     return result;
 }

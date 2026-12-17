@@ -18,9 +18,9 @@ inline void add_laser_spawn(lasers::LaserSpawnRequests& requests,
     auto const row{requests.num()};
     requests.add_uninitialised(1);
     auto const view{requests.view()};
-    set_vector(view.view_locations(), row, location);
-    view.view_rotations().resolve().set(row, to_quaternion(rotation));
-    set_vector(view.view_base_velocities(), row, velocity);
+    set_vector(view.locations(), row, location);
+    view.rotations().resolve().set(row, to_quaternion(rotation));
+    set_vector(view.base_velocities(), row, velocity);
     view.damages()[row] = damage;
     view.speeds()[row] = speed;
     view.max_distances()[row] = distance;

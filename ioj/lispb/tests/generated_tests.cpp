@@ -231,6 +231,7 @@ TEST(GeneratedPackedDefaults, ConstructsDefaultsAndSupportsPartialRawConstructio
     static_assert(ioj::valid_packed_value_layout<DefaultsMsb>());
     static_assert(ioj::valid_packed_value_layout<PartialDefaults>());
     constexpr Defaults value{};
+    static_assert(Defaults{5, -3}.raw_value() == value.raw_value());
     static_assert(value.low() == 5 && value.delta() == -3);
     static_assert(Defaults::from_raw(0).raw_value() == 0);
     static_assert(Defaults::from_raw(0xffff).raw_value() == 0xffff);

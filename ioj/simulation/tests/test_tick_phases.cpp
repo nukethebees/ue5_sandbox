@@ -248,8 +248,8 @@ TEST(TickPhases, ThinkingFireIsDeferredWithActionMovementSnapshot) {
 
     auto const lasers{simulation.read_access().lasers().instances()};
     ASSERT_EQ(lasers.num(), 1);
-    EXPECT_NEAR(lasers.view_locations().ys()[0], 200.f, 0.001f);
-    EXPECT_NEAR(lasers.view_velocities().ys()[0], 1000.f, 0.002f);
+    EXPECT_NEAR(lasers.locations().ys()[0], 200.f, 0.001f);
+    EXPECT_NEAR(lasers.velocities().ys()[0], 1000.f, 0.002f);
 }
 
 TEST(TickPhases, ActionMovementIsVisibleToSameTickOverlapDetection) {
@@ -407,8 +407,8 @@ TEST(TickPhases, ExistingProjectilesUsePreMovementTargetsAndBoundsAdvanceAfterwa
     auto const found{std::ranges::find(ids, player->unique_entity_id)};
     ASSERT_NE(found, ids.end());
     auto const row{static_cast<std::uint32_t>(found - ids.begin())};
-    EXPECT_NEAR(bounds.view_min_points()[row].y(), 190.f, 0.001f);
-    EXPECT_NEAR(bounds.view_max_points()[row].y(), 210.f, 0.001f);
+    EXPECT_NEAR(bounds.min_points()[row].y(), 190.f, 0.001f);
+    EXPECT_NEAR(bounds.max_points()[row].y(), 210.f, 0.001f);
 }
 
 TEST(TickPhases, AcceptedFireSurvivesShooterDeathAndDeathCannotBeHealed) {

@@ -25,14 +25,14 @@ struct LevelSimTestAccess {
     static void queue_laser_spawns(LevelSim& simulation,
                                    lasers::LaserSpawnRequests::CompactConstView requests) {
         auto const destination{simulation.lasers_simulation_.append_spawn_requests(requests.num())};
-        copy_vectors(destination.view_locations(), requests.view_locations());
-        auto const rotations{destination.view_rotations().resolve()};
-        auto const source_rotations{requests.view_rotations().resolve()};
+        copy_vectors(destination.locations(), requests.locations());
+        auto const rotations{destination.rotations().resolve()};
+        auto const source_rotations{requests.rotations().resolve()};
         auto const count{source_rotations.xs().size()};
         for (std::uint32_t i{}; i < count; ++i) {
             rotations.set(i, source_rotations[i]);
         }
-        copy_vectors(destination.view_base_velocities(), requests.view_base_velocities());
+        copy_vectors(destination.base_velocities(), requests.base_velocities());
         std::ranges::copy(requests.damages(), destination.damages().begin());
         std::ranges::copy(requests.speeds(), destination.speeds().begin());
         std::ranges::copy(requests.max_distances(), destination.max_distances().begin());

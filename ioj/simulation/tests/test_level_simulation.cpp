@@ -750,8 +750,8 @@ TEST(IojSimulation, LevelSimCollisionBoundsTest) {
     simulation.advance(clk_period);
     auto const current_static_bounds{queries.static_collision_bounds()};
     ASSERT_EQ(current_static_bounds.num(), 1);
-    EXPECT_EQ(current_static_bounds.view_min_points()[0].y(), 490.f);
-    EXPECT_EQ(current_static_bounds.view_max_points()[0].y(), 510.f);
+    EXPECT_EQ(current_static_bounds.min_points()[0].y(), 490.f);
+    EXPECT_EQ(current_static_bounds.max_points()[0].y(), 510.f);
 }
 
 TEST(IojSimulation, LevelSimCompiledInitialisationTest) {

@@ -377,7 +377,7 @@ TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
     auto view{owner.view()};
     view.assign_first(7.0f);
     view.values()[1] = 9.0f;
-    auto positions{view.view_positions()};
+    auto positions{view.positions()};
     static_assert(std::is_same_v<decltype(positions), api_coordinates::CompactView>);
     positions.xs()[0] = 2.0f;
     positions.ys()[0] = 3.0f;
@@ -394,13 +394,13 @@ TEST(Soa, LogicalApiSurvivesCompactOnlyStorageAndNestedLayouts) {
 
     owner.reserve(owner.capacity() + 1);
     view = owner.view();
-    positions = view.view_positions();
+    positions = view.positions();
     EXPECT_EQ(view.first_x(), 6.0f);
     EXPECT_EQ(positions.x_at(0), 6.0f);
     EXPECT_EQ(owner.append_from(view.slice(0, 1)), 2);
     owner.copy_elements(1, owner.const_view(), 0, 2);
     EXPECT_EQ(owner.const_view().values()[2], 9.0f);
-    EXPECT_EQ(owner.const_view().view_positions()[1].x, 6.0f);
+    EXPECT_EQ(owner.const_view().positions()[1].x, 6.0f);
 
     EquivalentOwner equivalent{};
     equivalent.set_num(1);
@@ -418,16 +418,16 @@ TEST(Soa, PartialAppendDefaultsUnspecifiedColumnsAcrossGrowthAndReuse) {
     EXPECT_EQ(owner.append_value(owner.values()[0]), row);
     EXPECT_EQ(owner.values()[row], 17.0f);
     EXPECT_FALSE(owner.masks()[row].has(ApiField::Values));
-    EXPECT_EQ(owner.view_positions()[row], (ApiPair{0.0f, 0.0f}));
+    EXPECT_EQ(owner.positions()[row], (ApiPair{0.0f, 0.0f}));
 
     owner.masks()[0].set(ApiField::Values);
-    owner.view_positions().set(0, ApiPair{3.0f, 4.0f});
+    owner.positions().set(0, ApiPair{3.0f, 4.0f});
     owner.reset();
     EXPECT_EQ(owner.append_empty(), 0U);
     EXPECT_EQ(owner.num(), 1U);
     EXPECT_EQ(owner.values()[0], 0.0f);
     EXPECT_FALSE(owner.masks()[0].has(ApiField::Values));
-    EXPECT_EQ(owner.view_positions()[0], (ApiPair{0.0f, 0.0f}));
+    EXPECT_EQ(owner.positions()[0], (ApiPair{0.0f, 0.0f}));
 }
 
 TEST(Soa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
@@ -435,8 +435,8 @@ TEST(Soa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
     EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
     EXPECT_EQ(owner.add(4.0f, ApiMask{}, ApiPair{5.0f, 6.0f}), 1U);
     EXPECT_EQ(owner.values()[0], 1.0f);
-    EXPECT_EQ(owner.view_positions()[0], (ApiPair{2.0f, 3.0f}));
-    EXPECT_EQ(owner.view_positions()[1], (ApiPair{5.0f, 6.0f}));
+    EXPECT_EQ(owner.positions()[0], (ApiPair{2.0f, 3.0f}));
+    EXPECT_EQ(owner.positions()[1], (ApiPair{5.0f, 6.0f}));
 
     ApiMask mask{};
     mask.set(ApiField::Values);
@@ -445,16 +445,16 @@ TEST(Soa, NestedEquivalentValuesSupportOwnerAndMutableViewRowOperations) {
     view.set(1, 10.0f, mask, ApiPair{11.0f, 12.0f});
     EXPECT_EQ(view.values()[0], 7.0f);
     EXPECT_TRUE(view.masks()[0].has(ApiField::Values));
-    EXPECT_EQ(view.view_positions()[0], (ApiPair{8.0f, 9.0f}));
+    EXPECT_EQ(view.positions()[0], (ApiPair{8.0f, 9.0f}));
     EXPECT_EQ(view.values()[1], 10.0f);
     EXPECT_TRUE(view.masks()[1].has(ApiField::Values));
-    EXPECT_EQ(view.view_positions()[1], (ApiPair{11.0f, 12.0f}));
+    EXPECT_EQ(view.positions()[1], (ApiPair{11.0f, 12.0f}));
 
     auto const resolved{view.resolve()};
     resolved.set(1, 13.0f, ApiMask{}, ApiPair{14.0f, 15.0f});
     EXPECT_EQ(view.values()[1], 13.0f);
     EXPECT_FALSE(view.masks()[1].has(ApiField::Values));
-    EXPECT_EQ(view.view_positions()[1], (ApiPair{14.0f, 15.0f}));
+    EXPECT_EQ(view.positions()[1], (ApiPair{14.0f, 15.0f}));
 }
 
 TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
@@ -473,7 +473,7 @@ TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
     auto const allocations{state.allocations};
     auto const compact{owner.view()};
     auto resolved{compact.resolve()};
-    auto positions{resolved.view_positions()};
+    auto positions{resolved.positions()};
     static_assert(std::is_same_v<decltype(positions), api_coordinates::View>);
     resolved.assign_first(7.0f);
     positions.xs()[1] = 4.0f;
@@ -482,24 +482,23 @@ TEST(Soa, ResolvedViewsBorrowColumnsAndPreserveNestedLogicalApi) {
 
     EXPECT_EQ(owner.first_value(), 7.0f);
     EXPECT_EQ(resolved.values().data(), compact.values().data());
-    EXPECT_EQ(positions.xs().data(), compact.view_positions().xs().data());
+    EXPECT_EQ(positions.xs().data(), compact.positions().xs().data());
     EXPECT_EQ(resolved.slice(1, 1).first_x(), 6.0f);
     EXPECT_EQ(positions.slice(1, 1)[0].y, 9.0f);
-    EXPECT_EQ(compact.view_positions().resolve().xs().data(), positions.xs().data());
+    EXPECT_EQ(compact.positions().resolve().xs().data(), positions.xs().data());
     EXPECT_EQ(resolved.right(1).num(), 1U);
     EXPECT_EQ(state.allocations, allocations);
 
     api_owner::ConstView const immutable{resolved};
     static_assert(std::is_same_v<decltype(immutable.values()), std::span<float const>>);
-    static_assert(
-        std::is_same_v<decltype(immutable.view_positions().xs()), std::span<float const>>);
+    static_assert(std::is_same_v<decltype(immutable.positions().xs()), std::span<float const>>);
     static_assert(!CanAssignFirst<api_owner::ConstView>);
     EXPECT_EQ(immutable.values().data(), resolved.values().data());
     static_assert(std::is_same_v<decltype(immutable.const_view()), api_owner::ConstView>);
     static_assert(std::is_same_v<decltype(immutable.const_view(1, 1)), api_owner::ConstView>);
     EXPECT_EQ(immutable.const_view().values().data(), resolved.values().data());
-    EXPECT_EQ(immutable.const_view(1, 1).view_positions()[0].x, 6.0f);
-    EXPECT_EQ(resolved.const_view(1, 1).view_positions()[0].x, 6.0f);
+    EXPECT_EQ(immutable.const_view(1, 1).positions()[0].x, 6.0f);
+    EXPECT_EQ(resolved.const_view(1, 1).positions()[0].x, 6.0f);
     EXPECT_EQ(owner.const_view().resolve().values().data(), resolved.values().data());
 }
 
@@ -509,35 +508,35 @@ TEST(Soa, ResolvedViewsAcceptIndependentSpansAndServeAsAppendSources) {
     std::array xs{7.0f, 11.0f};
     std::array ys{13.0f, 17.0f};
     api_owner::View source{std::span{values}, std::span{masks}, std::span{xs}, std::span{ys}};
-    EXPECT_EQ(source.view_positions().xs().data(), xs.data());
-    EXPECT_EQ(source.view_positions().ys().data(), ys.data());
-    source.view_positions().shift_x(1.0f);
+    EXPECT_EQ(source.positions().xs().data(), xs.data());
+    EXPECT_EQ(source.positions().ys().data(), ys.data());
+    source.positions().shift_x(1.0f);
     EXPECT_EQ(xs[1], 12.0f);
     ApiOwner owner;
     owner.append_from(source);
     EXPECT_EQ(owner.total(), 8.0f);
-    EXPECT_EQ(owner.const_view().view_positions()[1].x, 12.0f);
+    EXPECT_EQ(owner.const_view().positions()[1].x, 12.0f);
 }
 
 TEST(Soa, LogicalInsertionAndAssignmentPreserveNestedColumnsAcrossGrowth) {
     ApiOwner owner;
     EXPECT_EQ(owner.add(1.0f, ApiMask{}, ApiPair{2.0f, 3.0f}), 0U);
     EXPECT_EQ(owner.values()[0], 1.0f);
-    EXPECT_EQ(owner.view_positions()[0].y, 3.0f);
+    EXPECT_EQ(owner.positions()[0].y, 3.0f);
     owner.set_num(owner.capacity());
     auto const first{owner.num()};
-    EXPECT_EQ(owner.add(owner.values()[0], owner.masks()[0], owner.view_positions()[0]), first);
+    EXPECT_EQ(owner.add(owner.values()[0], owner.masks()[0], owner.positions()[0]), first);
     EXPECT_EQ(owner.values()[first], 1.0f);
-    EXPECT_EQ(owner.view_positions()[first], (ApiPair{2.0f, 3.0f}));
+    EXPECT_EQ(owner.positions()[first], (ApiPair{2.0f, 3.0f}));
 
     auto rows{owner.view().resolve()};
     rows.set(first, 4.0f, ApiMask{}, ApiPair{5.0f, 6.0f});
     EXPECT_EQ(owner.values()[first], 4.0f);
-    EXPECT_EQ(owner.view_positions()[first].y, 6.0f);
+    EXPECT_EQ(owner.positions()[first].y, 6.0f);
     owner.view().set(first, 7.0f, ApiMask{}, ApiPair{8.0f, 9.0f});
     EXPECT_EQ(owner.values()[first], 7.0f);
-    EXPECT_EQ(owner.view_positions()[first].x, 8.0f);
-    auto const positions{owner.view_positions()};
+    EXPECT_EQ(owner.positions()[first].x, 8.0f);
+    auto const positions{owner.positions()};
     positions.set(first, positions.ys()[first], positions.xs()[first]);
     EXPECT_EQ(positions[first], (ApiPair{9.0f, 8.0f}));
     static_assert(std::is_same_v<decltype(std::as_const(owner).values()), std::span<float const>>);
@@ -568,9 +567,9 @@ TEST(Soa, EmptyResolvedViewsCanBeSlicedAndConverted) {
     auto const resolved{owner.view().resolve()};
     EXPECT_TRUE(resolved.is_empty());
     EXPECT_TRUE(resolved.slice(0, 0).is_empty());
-    EXPECT_TRUE(resolved.const_view().view_positions().is_empty());
+    EXPECT_TRUE(resolved.const_view().positions().is_empty());
     EXPECT_EQ(resolved.values().data(), nullptr);
-    EXPECT_EQ(resolved.view_positions().xs().data(), nullptr);
+    EXPECT_EQ(resolved.positions().xs().data(), nullptr);
     EXPECT_EQ(api_owner::CompactView{}.resolve().values().data(), nullptr);
     owner.reserve(2);
     EXPECT_EQ(owner.const_view().resolve().values().data(), owner.values().data());
@@ -585,8 +584,8 @@ TEST(Soa, ResolvedSelfAppendPreservesAliasedColumnsAcrossGrowthAndAllocationFail
     auto rows{owner.view().resolve()};
     rows.values()[0] = 3.0f;
     rows.values()[1] = 5.0f;
-    rows.view_positions().xs()[0] = 7.0f;
-    rows.view_positions().ys()[1] = 11.0f;
+    rows.positions().xs()[0] = 7.0f;
+    rows.positions().ys()[1] = 11.0f;
     rows.masks()[1].set(ApiField::Values);
     auto const source{rows.const_view(0, 2)};
     auto const first{owner.num()};
@@ -602,8 +601,8 @@ TEST(Soa, ResolvedSelfAppendPreservesAliasedColumnsAcrossGrowthAndAllocationFail
     EXPECT_EQ(owner.append_from(source), first);
     auto const appended{owner.const_view().slice(first, 2).resolve()};
     EXPECT_TRUE(std::ranges::equal(appended.values(), std::array{3.0f, 5.0f}));
-    EXPECT_EQ(appended.view_positions()[0].x, 7.0f);
-    EXPECT_EQ(appended.view_positions()[1].y, 11.0f);
+    EXPECT_EQ(appended.positions()[0].x, 7.0f);
+    EXPECT_EQ(appended.positions()[1].y, 11.0f);
     EXPECT_TRUE(appended.masks()[1].has(ApiField::Values));
     EXPECT_EQ(state.allocations, allocations + 1);
 }
@@ -705,7 +704,7 @@ TEST(Soa, PermutationAndSortingKeepNestedRowsAlignedAndRestoreScratch) {
     owner.sort(
         [](auto const& rows, std::uint32_t left, std::uint32_t right) {
             auto const values{rows.values()};
-            auto const ordinals{rows.view_positions().xs()};
+            auto const ordinals{rows.positions().xs()};
             return values[left] != values[right] ? values[left] > values[right]
                                                  : ordinals[left] < ordinals[right];
         },
@@ -733,7 +732,7 @@ struct ApiSource {
     void validate() const {}
     auto values() const -> std::span<float const> { return value_columns; }
     auto masks() const -> std::span<ApiMask const> { return mask_columns; }
-    auto view_positions() const -> Positions const& { return positions; }
+    auto positions() const -> Positions const& { return positions; }
 };
 
 TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
@@ -746,7 +745,7 @@ TEST(Soa, LogicalApiAcceptsIndependentColumnsAndCompactSourcesDuringGrowth) {
     auto const compact{owner.const_view().left(2)};
     auto const first{owner.append_from(compact)};
     EXPECT_EQ(owner.const_view().values()[first + 1], 13.0f);
-    EXPECT_EQ(owner.const_view().view_positions()[first + 1].y, 5.0f);
+    EXPECT_EQ(owner.const_view().positions()[first + 1].y, 5.0f);
     EXPECT_TRUE(owner.const_view().masks()[first + 1].has(ApiField::Values));
     EXPECT_EQ(owner.const_view().first_x(), 2.0f);
 }
@@ -844,7 +843,7 @@ TEST(Soa, LayoutGrowthAndMoves) {
         EXPECT_EQ(view.aligned32().back().value, 32);
         EXPECT_EQ(view.aligned64().back().value, 64);
         EXPECT_EQ(view.aligned256().back().value, 256);
-        auto const nested{view.view_nested().view_starts()};
+        auto const nested{view.nested().starts()};
         EXPECT_EQ(nested.xs().back(), 0.f);
         EXPECT_TRUE(
             std::ranges::equal(nested.ys().first(previous), std::views::iota(0U, previous)));
@@ -868,7 +867,7 @@ TEST(Soa, LayoutGrowthAndMoves) {
     EXPECT_EQ(owner.capacity(), capacity);
     owner.set_num(129);
     owner.remove_at_swap(3, 2);
-    EXPECT_EQ(owner.view_nested().view_starts().ys()[3], 127.f);
+    EXPECT_EQ(owner.nested().starts().ys()[3], 127.f);
     EXPECT_EQ(owner.num(), 127);
     auto const* data{owner.view().bytes().data()};
     auto moved{std::move(owner)};
@@ -921,14 +920,14 @@ TEST(Soa, SwapRemovalHandlesEveryBoundaryCase) {
         owner.set_num(6);
         auto columns{owner.view()};
         std::iota(columns.values().begin(), columns.values().end(), 0);
-        std::iota(columns.view_positions().xs().begin(), columns.view_positions().xs().end(), 0.0f);
+        std::iota(columns.positions().xs().begin(), columns.positions().xs().end(), 0.0f);
 
         owner.remove_at_swap(index, count);
 
         ASSERT_EQ(owner.num(), expected.size());
         columns = owner.view();
         EXPECT_TRUE(std::ranges::equal(columns.values(), expected));
-        EXPECT_TRUE(std::ranges::equal(columns.view_positions().xs(), expected));
+        EXPECT_TRUE(std::ranges::equal(columns.positions().xs(), expected));
     };
     std::array const unchanged{0, 1, 2, 3, 4, 5};
     std::array const one_removed{0, 1, 5, 3, 4};
@@ -1080,13 +1079,13 @@ TEST(Soa, OddSizedGroupsPreservePaddedStridesAcrossGrowth) {
     static_assert(std::is_trivially_copyable_v<odd_pairs::CompactView>);
     SingleAlignmentRows owner;
     owner.set_num(1);
-    auto const initial{owner.view_odd()};
+    auto const initial{owner.odd()};
     std::memset(initial.first().data(), 17, sizeof(initial.first()[0]));
     std::memset(initial.second().data(), 31, sizeof(initial.second()[0]));
 
     for (auto count : {1U, 65U, 193U}) {
         owner.set_num(count);
-        auto const view{owner.view_odd()};
+        auto const view{owner.odd()};
         auto const blocks{owner.capacity() / SingleAlignmentRows::capacity_granularity};
         using Layout = SingleAlignmentRows::Layout;
         auto const stride{Layout::offset(Layout::odd_second_column, blocks) -
@@ -1112,18 +1111,18 @@ TEST(Soa, OddSizedGroupsPreservePaddedStridesAcrossGrowth) {
 TEST(Soa, HomogeneousNestedGroupsReuseViewsAndPhysicalColumnOrder) {
     SingleAlignmentRows owner;
     owner.set_num(3);
-    auto const view{owner.view_nested()};
+    auto const view{owner.nested()};
     static_assert(sizeof(decltype(view)) == 16);
-    static_assert(std::is_same_v<decltype(view.view_starts()), vectors::CompactView>);
-    static_assert(std::is_same_v<decltype(view.view_ends()), vectors::CompactView>);
+    static_assert(std::is_same_v<decltype(view.starts()), vectors::CompactView>);
+    static_assert(std::is_same_v<decltype(view.ends()), vectors::CompactView>);
     float ordinal{};
     view.each_column([&](auto&& column) {
         static_assert(std::is_rvalue_reference_v<decltype(column)>);
         std::ranges::fill(column, ++ordinal);
     });
 
-    auto const starts{view.view_starts()};
-    auto const ends{view.view_ends()};
+    auto const starts{view.starts()};
+    auto const ends{view.ends()};
     EXPECT_EQ(starts.xs()[1], 1.0f);
     EXPECT_EQ(starts.ys()[1], 2.0f);
     EXPECT_EQ(starts.zs()[1], 3.0f);
@@ -1131,16 +1130,16 @@ TEST(Soa, HomogeneousNestedGroupsReuseViewsAndPhysicalColumnOrder) {
     EXPECT_EQ(ends.ys()[1], 5.0f);
     EXPECT_EQ(ends.zs()[1], 6.0f);
     auto const slice{view.const_view().slice(1, 1)};
-    EXPECT_EQ(slice.view_starts().ys().data(), starts.ys().data() + 1);
-    EXPECT_EQ(slice.view_ends().zs().data(), ends.zs().data() + 1);
-    EXPECT_EQ(slice.view_ends().zs()[0], 6.0f);
+    EXPECT_EQ(slice.starts().ys().data(), starts.ys().data() + 1);
+    EXPECT_EQ(slice.ends().zs().data(), ends.zs().data() + 1);
+    EXPECT_EQ(slice.ends().zs()[0], 6.0f);
 }
 
 TEST(Soa, CompactViewsAndBulkAppend) {
     using Owner = SingleRows;
-    using Positions = decltype(std::declval<Owner::CompactView>().view_positions());
-    using ConstPositions = decltype(std::declval<Owner::CompactConstView>().view_positions());
-    using Velocities = decltype(std::declval<Owner::CompactView>().view_velocities());
+    using Positions = decltype(std::declval<Owner::CompactView>().positions());
+    using ConstPositions = decltype(std::declval<Owner::CompactConstView>().positions());
+    using Velocities = decltype(std::declval<Owner::CompactView>().velocities());
     static_assert(sizeof(Positions) == 16);
     static_assert(std::is_trivially_copyable_v<Positions>);
     static_assert(std::is_convertible_v<Positions, ConstPositions>);
@@ -1153,35 +1152,34 @@ TEST(Soa, CompactViewsAndBulkAppend) {
     static_assert(std::is_same_v<decltype(std::declval<Positions>().xs()), std::span<float>>);
     static_assert(
         std::is_same_v<decltype(std::declval<ConstPositions>().xs()), std::span<float const>>);
+    static_assert(std::is_same_v<decltype(std::declval<Owner::CompactView>().positions().resolve()),
+                                 vectors::View>);
     static_assert(
-        std::is_same_v<decltype(std::declval<Owner::CompactView>().view_positions().resolve()),
-                       vectors::View>);
-    static_assert(
-        std::is_same_v<decltype(std::declval<Owner::CompactConstView>().view_positions().resolve()),
+        std::is_same_v<decltype(std::declval<Owner::CompactConstView>().positions().resolve()),
                        vectors::ConstView>);
     Owner source{};
     source.set_num(129);
     auto view{source.view()};
     std::iota(view.values().begin(), view.values().end(), 0);
-    std::iota(view.view_positions().xs().begin(), view.view_positions().xs().end(), 0.0f);
+    std::iota(view.positions().xs().begin(), view.positions().xs().end(), 0.0f);
     source.reserve(1024);
     view = source.view();
     auto const slice{view.slice(1, 64)};
-    ConstPositions const const_positions = slice.view_positions();
-    EXPECT_EQ(const_positions.xs().data(), view.view_positions().xs().data() + 1);
+    ConstPositions const const_positions = slice.positions();
+    EXPECT_EQ(const_positions.xs().data(), view.positions().xs().data() + 1);
     EXPECT_EQ(const_positions.num(), 64);
     static_assert(std::is_same_v<decltype(const_positions.const_view()), ConstPositions>);
     static_assert(std::is_same_v<decltype(const_positions.const_view(1, 1)), ConstPositions>);
     EXPECT_EQ(const_positions.const_view().xs().data(), const_positions.xs().data());
     EXPECT_EQ(const_positions.const_view(1, 1).xs()[0], 2.0f);
     EXPECT_EQ(slice.values()[63], 64);
-    EXPECT_EQ(view.view_positions().xs()[1], 1.f);
+    EXPECT_EQ(view.positions().xs()[1], 1.f);
     Owner::CompactConstView const const_view{slice};
-    EXPECT_EQ(const_view.view_positions().xs()[0], 1.f);
+    EXPECT_EQ(const_view.positions().xs()[0], 1.f);
     static_assert(std::is_same_v<decltype(const_view.const_view()), Owner::CompactConstView>);
     static_assert(std::is_same_v<decltype(const_view.const_view(1, 1)), Owner::CompactConstView>);
     EXPECT_EQ(const_view.const_view().values().data(), const_view.values().data());
-    EXPECT_EQ(const_view.const_view(1, 1).view_positions().xs()[0], 2.0f);
+    EXPECT_EQ(const_view.const_view(1, 1).positions().xs()[0], 2.0f);
     Owner destination{};
     EXPECT_EQ(destination.append_from(source), 0);
     EXPECT_EQ(destination.append_from(const_view), 129);
@@ -1190,7 +1188,7 @@ TEST(Soa, CompactViewsAndBulkAppend) {
     EXPECT_EQ(destination.append_from(destination), first);
     EXPECT_EQ(destination.num(), 2 * first);
     EXPECT_EQ(destination.values()[first + 64], 64);
-    EXPECT_EQ(destination.view_positions().xs()[first + 64], 64.f);
+    EXPECT_EQ(destination.positions().xs()[first + 64], 64.f);
     auto self{destination.slice(63, 65)};
     destination.append_from(self);
     EXPECT_EQ(destination.view().values()[2 * static_cast<std::size_t>(first)], 63);
@@ -1233,8 +1231,8 @@ struct IndependentRows {
     auto xs() const { return std::span{xs_}; }
     auto ys() const { return std::span{ys_}; }
     auto zs() const { return std::span{zs_}; }
-    auto view_positions() const -> IndependentRows const& { return *this; }
-    auto view_velocities() const -> IndependentRows const& { return *this; }
+    auto positions() const -> IndependentRows const& { return *this; }
+    auto velocities() const -> IndependentRows const& { return *this; }
 };
 
 TEST(Soa, IndependentColumnsAppendDirectly) {
@@ -1248,7 +1246,7 @@ TEST(Soa, IndependentColumnsAppendDirectly) {
     EXPECT_EQ(destination.num(), 66);
     EXPECT_EQ(destination.const_view().values()[0], -1);
     EXPECT_EQ(destination.const_view().values()[65], 164);
-    EXPECT_EQ(destination.const_view().view_positions().xs()[65], 64.f);
+    EXPECT_EQ(destination.const_view().positions().xs()[65], 64.f);
     EXPECT_EQ(source.values_[64], 164);
     destination.reset();
     EXPECT_EQ(destination.append_from(source, 1, 16), 0);
@@ -1263,9 +1261,9 @@ TEST(Soa, IndependentColumnsAppendDirectly) {
     EXPECT_EQ(destination.values()[32], 164);
     EXPECT_EQ(destination.values()[33], 100);
     EXPECT_EQ(destination.values()[34], 132);
-    EXPECT_EQ(destination.view_positions().xs()[32], 64.f);
-    EXPECT_EQ(destination.view_positions().xs()[33], 0.f);
-    EXPECT_EQ(destination.view_positions().xs()[34], 32.f);
+    EXPECT_EQ(destination.positions().xs()[32], 64.f);
+    EXPECT_EQ(destination.positions().xs()[33], 0.f);
+    EXPECT_EQ(destination.positions().xs()[34], 32.f);
 }
 
 TEST(Soa, DescendingRemovalExhaustiveSubsets) {
@@ -1278,7 +1276,7 @@ TEST(Soa, DescendingRemovalExhaustiveSubsets) {
             for (auto remaining{count}; remaining > 0; --remaining) {
                 auto const row{remaining - 1};
                 view.values()[row] = row;
-                view.view_positions().xs()[row] = static_cast<float>(row);
+                view.positions().xs()[row] = static_cast<float>(row);
                 if (mask & (1u << row)) {
                     indices.push_back(row);
                 }
@@ -1299,7 +1297,7 @@ TEST(Soa, DescendingRemovalExhaustiveSubsets) {
             owner.remove_at_swap(std::span<std::uint32_t const>{indices});
             EXPECT_EQ(owner.capacity(), capacity);
             EXPECT_TRUE(std::ranges::equal(owner.view().values(), expected));
-            EXPECT_TRUE(std::ranges::equal(owner.view().view_positions().xs(), expected));
+            EXPECT_TRUE(std::ranges::equal(owner.view().positions().xs(), expected));
         }
     }
 }

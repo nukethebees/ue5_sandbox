@@ -149,7 +149,7 @@ TEST(PackedRecord, ProjectedDescendantsAreDefinedBeforeOwnersAcrossLogicalInterm
 
 TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
     Compiler ctx;
-    auto const graph{schema::resolve_type_graph(parse_test_manifest(ctx, R"(
+    auto const manifest{parse_test_manifest(ctx, R"(
       (schema values :header "Values.h"
         (integer-scalar Version :bit-width 4)
         (integer-scalar Length :bit-width 16)
@@ -157,11 +157,16 @@ TEST(PackedRecord, EmptyRecordsPreserveGapsInMostSignificantFirstOrder) {
         (packed-record Header :bits 32 :bit-order msb-first
           (member version @Version) (member future @Padding12) (member length @Length)
           (projections (cpp))))
-    )"))};
+    )")};
+    auto const graph{schema::resolve_type_graph(manifest)};
     auto const& layout{graph.bit_layout(*find_test_type(graph, "values", "Header"))};
     EXPECT_EQ(placement(layout, "version").offset, 28U);
     EXPECT_EQ(placement(layout, "length").offset, 0U);
     EXPECT_EQ(placement(layout, "future").bits, 12U);
+
+    auto const files{render_test_manifest(ctx, manifest)};
+    ASSERT_EQ(files.size(), 1U);
+    expect_contains_none(files.front().content, {" future()", "set_future(", "future_value"});
 }
 
 TEST(TaggedUnion, ResolvesOwnedEnumSparseCasesAndNestedLogicalExtent) {

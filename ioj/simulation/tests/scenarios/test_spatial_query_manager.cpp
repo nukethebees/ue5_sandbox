@@ -123,7 +123,7 @@ TEST(SpatialQueries, CurrentMotionAndCompactedRowsPrecedeGridPublication) {
     owners.remove(removed);
     owners.fighters.reserve(128);
     auto const spawned{owners.spawn(EntityType::Fighter, {200, 0, 0})};
-    owners.entity_tables.motion(EntityType::Fighter).view_velocities().set(0, {1, 2, 3});
+    owners.entity_tables.motion(EntityType::Fighter).velocities().set(0, {1, 2, 3});
     owners.publish();
 
     auto const& queries{fixture.queries};

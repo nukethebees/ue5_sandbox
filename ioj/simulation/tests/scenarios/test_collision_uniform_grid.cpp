@@ -150,8 +150,8 @@ auto make_line_traces(std::span<Vector3f const> const starts, std::span<Vector3f
     auto const count{static_cast<std::int32_t>(starts.size())};
     traces.set_num(count);
     auto const columns{traces.view()};
-    auto const trace_starts{columns.view_starts().resolve()};
-    auto const trace_ends{columns.view_ends().resolve()};
+    auto const trace_starts{columns.starts().resolve()};
+    auto const trace_ends{columns.ends().resolve()};
     for (std::int32_t i{}; i < count; ++i) {
         set_vector(trace_starts, i, starts[i]);
         set_vector(trace_ends, i, ends[i]);
@@ -255,7 +255,7 @@ void check_traces(TraceFixture const& fixture, std::span<ExpectedTrace const> co
     auto const view{hits.const_view().resolve()};
     auto const hit_flags{view.hits()};
     auto const entities{view.entities()};
-    auto const locations{view.view_locations()};
+    auto const locations{view.locations()};
     for (std::int32_t i{}; i < count; ++i) {
         auto const& trace_case{cases[i]};
         SCOPED_TRACE(trace_case.name);
@@ -385,15 +385,14 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
     EXPECT_EQ(TraceHit{1}, rotated_hits.const_view().hits()[0])
         << "Trace finds rotated box in its new grid cell";
     EXPECT_EQ(TraceHit{0}, rotated_hits.const_view().hits()[1]) << "Trace misses old unrotated box";
-    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - rotated_hits.const_view().view_locations()[0]),
-              0.001f)
+    EXPECT_LE(size(Vector3f{{-5.f, 150.f, 0.f}} - rotated_hits.const_view().locations()[0]), 0.001f)
         << "Rotated box has swapped extents";
     auto const swept{run_sweeps(rotated, rotated_starts, rotated_ends, Vector3f{{2.f, 2.f, 2.f}})};
     EXPECT_EQ(TraceHit{1}, swept.const_view().hits()[0]) << "Sweep uses rotated cached box";
-    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.const_view().view_locations()[0]), 0.001f)
+    EXPECT_LE(size(Vector3f{{-7.f, 150.f, 0.f}} - swept.const_view().locations()[0]), 0.001f)
         << "Sweep expands rotated world bounds";
     auto const cached{rotated.grid.entity_world_bounds()};
-    EXPECT_LE(size(Vector3f{{-5.f, 130.f, -10.f}} - cached.view_min_points()[0]), 0.001f)
+    EXPECT_LE(size(Vector3f{{-5.f, 130.f, -10.f}} - cached.min_points()[0]), 0.001f)
         << "Visualisation reads the same rotated cached bounds";
 
     rotated.update_entities(std::array{Vector3f{}}, std::array{std::uint8_t{1}});
@@ -466,7 +465,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceAppliesAABBCentre) {
             << "Mixed entity-type trace resolves its entity";
         auto const world_centre{mixed_locations[i] + local_centres[i]};
         auto const expected_type_contact{world_centre - Vector3f{{0.f, half_extents[i].y(), 0.f}}};
-        EXPECT_LE(size(expected_type_contact - mixed_hits.const_view().view_locations()[i]),
+        EXPECT_LE(size(expected_type_contact - mixed_hits.const_view().locations()[i]),
                   hit_location_tolerance)
             << "Mixed entity-type trace applies its AABB row";
     }
@@ -1034,16 +1033,16 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridTraceEmptyBatchesAndOutpu
     reused_hits.add_defaulted(1);
     LineTraces hit_trace;
     hit_trace.set_num(1);
-    set_vector(hit_trace.view().view_starts(), 0, Vector3f{{-20.f, 0.f, 0.f}});
-    set_vector(hit_trace.view().view_ends(), 0, Vector3f{{20.f, 0.f, 0.f}});
+    set_vector(hit_trace.view().starts(), 0, Vector3f{{-20.f, 0.f, 0.f}});
+    set_vector(hit_trace.view().ends(), 0, Vector3f{{20.f, 0.f, 0.f}});
     populated_fixture.grid.trace_aabbs(hit_trace.const_view(), reused_hits.view());
     EXPECT_EQ(TraceHit{1}, reused_hits.const_view().hits()[0])
         << "Reused output initially records hit";
 
     LineTraces miss_trace;
     miss_trace.set_num(1);
-    set_vector(miss_trace.view().view_starts(), 0, Vector3f{{-20.f, 20.f, 0.f}});
-    set_vector(miss_trace.view().view_ends(), 0, Vector3f{{20.f, 20.f, 0.f}});
+    set_vector(miss_trace.view().starts(), 0, Vector3f{{-20.f, 20.f, 0.f}});
+    set_vector(miss_trace.view().ends(), 0, Vector3f{{20.f, 20.f, 0.f}});
     populated_fixture.grid.trace_aabbs(miss_trace.const_view(), reused_hits.view());
     EXPECT_EQ(TraceHit{0}, reused_hits.const_view().hits()[0])
         << "Reused output clears stale hit flag";
@@ -1115,7 +1114,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
         << "Static hit has no dynamic entity";
     EXPECT_EQ(0, static_hits.const_view().static_geometry_indices()[0].value())
         << "Static hit identifies canonical static geometry";
-    EXPECT_LE(size(Vector3f{{-60.f, 0.f, 0.f}} - static_hits.const_view().view_locations()[0]),
+    EXPECT_LE(size(Vector3f{{-60.f, 0.f, 0.f}} - static_hits.const_view().locations()[0]),
               hit_location_tolerance)
         << "Static hit reports nearest entry point";
 
@@ -1129,7 +1128,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridStaticGeometry) {
         run_sweeps(fixture, offset_starts, offset_ends, Vector3f{{20.f, 20.f, 20.f}})};
     EXPECT_EQ(TraceHit{1}, sweep_hits.const_view().hits()[0])
         << "AABB sweep detects static geometry";
-    EXPECT_LE(size(Vector3f{{-80.f, 80.f, 0.f}} - sweep_hits.const_view().view_locations()[0]),
+    EXPECT_LE(size(Vector3f{{-80.f, 80.f, 0.f}} - sweep_hits.const_view().locations()[0]),
               hit_location_tolerance)
         << "AABB sweep reports expanded entry point";
 

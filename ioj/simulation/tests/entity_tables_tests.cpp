@@ -90,7 +90,7 @@ TEST(EntityMotion, CopiesMixedTypesAndReportsMissingEntitiesWithoutChangingIds) 
     auto const player{owners.spawn(EntityType::PlayerShip, {{70, 80, 90}})};
     auto const dead{owners.spawn(EntityType::Fighter)};
     owners.remove(dead);
-    owners.entity_tables.motion(EntityType::Fighter).view_velocities().set(0, {{1, 2, 3}});
+    owners.entity_tables.motion(EntityType::Fighter).velocities().set(0, {{1, 2, 3}});
     owners.player_velocity = {4, 5, 6};
     owners.publish();
     std::array ids{
