@@ -168,17 +168,14 @@ class TypeGraphBuilder {
 
         RETURN_IF_ERROR(validate_nested_soa_types());
 
-        auto bodies{lispb::detail::validate_manifest(diagnostics_, manifest_, graph_)};
-        RETURN_IF_ERROR(bodies);
-        graph_.bodies_ = std::move(*bodies);
+        ASSIGN_OR_RETURN(graph_.bodies_,
+                         lispb::detail::validate_manifest(diagnostics_, manifest_, graph_));
 
         RETURN_IF_ERROR(resolve_definitions(false));
 
         RETURN_IF_ERROR(validate_aggregate_cycles());
 
-        auto resolve_bit_layouts_result{resolve_bit_layouts(diagnostics_, graph_)};
-        RETURN_IF_ERROR(resolve_bit_layouts_result);
-        graph_.bit_layouts_ = std::move(*resolve_bit_layouts_result);
+        ASSIGN_OR_RETURN(graph_.bit_layouts_, resolve_bit_layouts(diagnostics_, graph_));
         RETURN_IF_ERROR(resolve_packed_accessors());
         build_edges();
         graph_.complete_dependencies_ = lispb::detail::complete_dependencies(graph_);
@@ -471,13 +468,9 @@ class TypeGraphBuilder {
                 return err<Result>(diagnostics_.add<DiagnosticKind::unknown_logical_type_reference>(
                     {}, str(store_.type_refs.name[reference])));
             }
-            auto resolve_type_use_result2{
-                lispb::resolve_type_use(diagnostics_, reference, manifest_.types)};
-            RETURN_IF_ERROR(resolve_type_use_result2);
-            resolved = *resolve_type_use_result2;
-            auto raw_external_result{raw_external(store_.type_refs.name[reference])};
-            RETURN_IF_ERROR(raw_external_result);
-            semantic_type = *raw_external_result;
+            ASSIGN_OR_RETURN(resolved,
+                             lispb::resolve_type_use(diagnostics_, reference, manifest_.types));
+            ASSIGN_OR_RETURN(semantic_type, raw_external(store_.type_refs.name[reference]));
         }
         auto const result{add_occurrence(semantic_type, resolved.cpp_type, resolved.physical)};
         graph_.bindings_.emplace(key, result);
@@ -596,16 +589,16 @@ class TypeGraphBuilder {
                             emitted = !graph_.nested_table(target).value;
                         }
                         if (emitted) {
-                            auto resolve_cpp_occurrence_result{resolve_cpp_occurrence(
+                            ASSIGN_OR_RETURN(
                                 target,
-                                reference,
-                                module_id,
-                                role,
-                                kind,
-                                declaration.kind() == lispb::LanguageKeyword::record,
-                                preserve_existing)};
-                            RETURN_IF_ERROR(resolve_cpp_occurrence_result);
-                            target = *resolve_cpp_occurrence_result;
+                                resolve_cpp_occurrence(target,
+                                                       reference,
+                                                       module_id,
+                                                       role,
+                                                       kind,
+                                                       declaration.kind() ==
+                                                           lispb::LanguageKeyword::record,
+                                                       preserve_existing));
                         }
                         graph_.bindings_.at({module_id, reference}) = target;
                         add_use(module_id, declaration, role.category, target, kind);
@@ -754,9 +747,8 @@ class TypeGraphBuilder {
                 arrays.index_type[result] = resolve_ref(schemas.index_type[source], module_id);
                 arrays.value_type[result] = resolve_ref(schemas.value_type[source], module_id);
                 if (schemas.s7_projection[source]) {
-                    auto names{enum_array_field_names(graph_, arrays.index_type[result])};
-                    RETURN_IF_ERROR(names);
-                    arrays.field_names[result] = std::move(*names);
+                    ASSIGN_OR_RETURN(arrays.field_names[result],
+                                     enum_array_field_names(graph_, arrays.index_type[result]));
                 }
                 return ok<Result>(result);
             }
@@ -796,10 +788,9 @@ class TypeGraphBuilder {
                                               : *lispb::minimum_packed_integer_bits(
                                                     minimum, maximum, schemas.signedness[source]);
                 scalars.named_codes[scalar_index] = schemas.named_codes[source];
-                auto relationship_result{
-                    relationship(schemas.relationship[source], module_id, "Integer scalar")};
-                RETURN_IF_ERROR(relationship_result);
-                scalars.relationship[scalar_index] = *relationship_result;
+                ASSIGN_OR_RETURN(
+                    scalars.relationship[scalar_index],
+                    relationship(schemas.relationship[source], module_id, "Integer scalar"));
                 return ok<Result>(result);
             }
 
@@ -825,10 +816,9 @@ class TypeGraphBuilder {
                         }
                     }
                     values.count[row] = authored.count[child];
-                    auto relationship_result2{
-                        relationship(authored.relationship[child], module_id, "Child occurrence")};
-                    RETURN_IF_ERROR(relationship_result2);
-                    values.relationship[row] = *relationship_result2;
+                    ASSIGN_OR_RETURN(
+                        values.relationship[row],
+                        relationship(authored.relationship[child], module_id, "Child occurrence"));
                     values.default_value[row] = authored.packed_default[child];
                     resolved_children.push_back(id);
                 }
@@ -878,10 +868,10 @@ class TypeGraphBuilder {
                             {group.name, std::move(*selected)});
                     }
                     if (store_.records.s7_projection[source]) {
-                        auto arguments{resolve_record_arguments(
-                            diagnostics_, graph_, manifest_.types, *fields, source)};
-                        RETURN_IF_ERROR(arguments);
-                        definitions.records.arguments[id] = std::move(*arguments);
+                        ASSIGN_OR_RETURN(
+                            definitions.records.arguments[id],
+                            resolve_record_arguments(
+                                diagnostics_, graph_, manifest_.types, *fields, source));
                     }
                 }
                 set_layout(definitions.records, store_.records, id);
@@ -903,14 +893,12 @@ class TypeGraphBuilder {
                     auto const column{column_definitions.append()};
                     auto const row{column_definitions.index(column)};
                     column_definitions.semantic_type[row] = resolved;
-                    auto relationship_result3{
-                        relationship(members.relationship[member],
-                                     module_id,
-                                     std::format("SOA '{}' member '{}'",
-                                                 str(store_.soas.name[source]),
-                                                 str(members.name[member])))};
-                    RETURN_IF_ERROR(relationship_result3);
-                    column_definitions.relationship[row] = *relationship_result3;
+                    ASSIGN_OR_RETURN(column_definitions.relationship[row],
+                                     relationship(members.relationship[member],
+                                                  module_id,
+                                                  std::format("SOA '{}' member '{}'",
+                                                              str(store_.soas.name[source]),
+                                                              str(members.name[member]))));
                     columns.push_back(column);
                 }
                 auto const result{soas.append()};
@@ -998,10 +986,8 @@ class TypeGraphBuilder {
             if (primary != primary_pass) {
                 continue;
             }
-            auto resolve_normal_definition_result{
-                resolve_normal_definition(graph_.module(declaration), source)};
-            RETURN_IF_ERROR(resolve_normal_definition_result);
-            graph_.definitions_ids_[declaration.value] = *resolve_normal_definition_result;
+            ASSIGN_OR_RETURN(graph_.definitions_ids_[declaration.value],
+                             resolve_normal_definition(graph_.module(declaration), source));
         }
         return {};
     }

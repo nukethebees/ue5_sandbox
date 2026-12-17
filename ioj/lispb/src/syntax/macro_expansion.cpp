@@ -263,9 +263,7 @@ class Expander {
                 break;
             }
 
-            auto evaluate_macro_result{evaluate_macro(form, *id, trace)};
-            RETURN_IF_ERROR(evaluate_macro_result);
-            form = *evaluate_macro_result;
+            ASSIGN_OR_RETURN(form, evaluate_macro(form, *id, trace));
             ++depth;
         }
 

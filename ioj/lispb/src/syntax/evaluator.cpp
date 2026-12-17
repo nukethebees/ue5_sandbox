@@ -321,9 +321,8 @@ auto Evaluator::evaluate(Diagnostics& diagnostics,
             auto operand = forms.child(form, 1);
             auto result{operand};
             if (operation != LanguageKeyword::quote) {
-                auto expand_result{expand(diagnostics, sources, tokens, forms, operand, 1, scope)};
-                RETURN_IF_ERROR(expand_result);
-                result = *expand_result;
+                ASSIGN_OR_RETURN(result,
+                                 expand(diagnostics, sources, tokens, forms, operand, 1, scope));
             }
             quoted_forms_.push_back(result);
             return ok<Result>(append(ValueKind::syntax, form, quoted_forms_.size() - 1));

@@ -159,23 +159,21 @@ auto analyze_project(Diagnostics& diagnostics,
             std::filesystem::path destination{"."};
             std::vector<StringId> dependencies;
             if (auto imports{fields.optional(tokens, forms, P::imports)}) {
-                auto names_result{
-                    names(diagnostics, sources, tokens, forms, *imports, "module imports")};
-                RETURN_IF_ERROR(names_result);
-                dependencies = std::move(*names_result);
+                ASSIGN_OR_RETURN(
+                    dependencies,
+                    names(diagnostics, sources, tokens, forms, *imports, "module imports"));
             }
             if (auto registry{fields.optional(tokens, forms, P::types)}) {
-                auto identifier_result2{forms.identifier(
-                    diagnostics, sources, tokens, *registry, "type registry module")};
-                RETURN_IF_ERROR(identifier_result2);
-                registry_name = *identifier_result2;
+                ASSIGN_OR_RETURN(
+                    registry_name,
+                    forms.identifier(
+                        diagnostics, sources, tokens, *registry, "type registry module"));
                 dependencies.push_back(registry_name);
             }
             if (auto output{fields.optional(tokens, forms, P::output_root)}) {
-                auto output_path_result{
-                    output_path(diagnostics, sources, tokens, forms, *output, "output root")};
-                RETURN_IF_ERROR(output_path_result);
-                destination = std::move(*output_path_result);
+                ASSIGN_OR_RETURN(
+                    destination,
+                    output_path(diagnostics, sources, tokens, forms, *output, "output root"));
             }
             auto append_result{project.append(diagnostics,
                                               forms.token_span(tokens, declaration),

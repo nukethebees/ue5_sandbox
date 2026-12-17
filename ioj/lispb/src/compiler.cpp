@@ -181,9 +181,7 @@ auto scan(Sources& sources,
     using Result = DiagnosticId;
 
     for (auto& file : files) {
-        auto range{lex(diagnostics, sources, tokens, file.source)};
-        RETURN_IF_ERROR(range);
-        file.tokens = *range;
+        ASSIGN_OR_RETURN(file.tokens, lex(diagnostics, sources, tokens, file.source));
     }
     return {};
 }

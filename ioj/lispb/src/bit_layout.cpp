@@ -44,9 +44,7 @@ class BitLayoutResolver {
         using Result = ErrorOr<BitLayout>;
 
         BitLayout result;
-        auto width_result{width(diagnostics, type)};
-        RETURN_IF_ERROR(width_result);
-        result.encoded_bits = *width_result;
+        ASSIGN_OR_RETURN(result.encoded_bits, width(diagnostics, type));
         if (!result.encoded_bits) {
             auto const definition{graph_.definition(type)};
             if (is_packed_projection(graph_, type) ||
@@ -114,9 +112,7 @@ class BitLayoutResolver {
                 }
             }
         }
-        auto default_value_result{default_value(diagnostics, type, result)};
-        RETURN_IF_ERROR(default_value_result);
-        result.default_raw_value = *default_value_result;
+        ASSIGN_OR_RETURN(result.default_raw_value, default_value(diagnostics, type, result));
         return ok<Result>(std::move(result));
     }
   private:
@@ -622,10 +618,10 @@ class BitLayoutResolver {
                     auto const kind{graph_.definition(value.type).kind()};
                     auto encoded{defaults[element]};
                     if (kind == TypeDefinitionKind::record) {
-                        auto self_result{self(
-                            self, value.type, BitPlacementId{static_cast<std::uint32_t>(element)})};
-                        RETURN_IF_ERROR(self_result);
-                        encoded = *self_result;
+                        ASSIGN_OR_RETURN(encoded,
+                                         self(self,
+                                              value.type,
+                                              BitPlacementId{static_cast<std::uint32_t>(element)}));
                     }
                     child = combine(child, encoded);
                 }

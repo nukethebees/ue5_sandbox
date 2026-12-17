@@ -168,10 +168,9 @@ auto Environments::reference(Diagnostics& diagnostics,
     assert(!name.empty());
     auto const count{name.size()};
     for (std::size_t component{}; component + 1 < count; ++component) {
-        auto named_result{
-            named(diagnostics, environment, EnvironmentKind::external, name[component])};
-        RETURN_IF_ERROR(named_result);
-        environment = *named_result;
+        ASSIGN_OR_RETURN(
+            environment,
+            named(diagnostics, environment, EnvironmentKind::external, name[component]));
     }
     auto const existing{find_local(environment, name.back())};
     if (!existing.declaration.is_null()) {

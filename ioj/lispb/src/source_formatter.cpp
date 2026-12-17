@@ -49,9 +49,7 @@ auto parse_document(Diagnostics& diagnostics, Sources& sources, View path, View 
 
     Document doc;
     auto file{sources.add(path, text)};
-    auto read_forms_result{read_forms(diagnostics, sources, doc.tokens, doc.forms, file)};
-    RETURN_IF_ERROR(read_forms_result);
-    doc.roots = *read_forms_result;
+    ASSIGN_OR_RETURN(doc.roots, read_forms(diagnostics, sources, doc.tokens, doc.forms, file));
     return ok<Result>(std::move(doc));
 }
 
@@ -457,18 +455,17 @@ auto cpp(Diagnostics& diagnostics, Sources& sources, View path, View source, Con
                     cpp_columns(source.substr(line_start, open + 1 - line_start))};
                 std::string formatted;
                 if (!payload.contains('\n')) {
-                    auto render_result{render(diagnostics,
-                                              sources,
-                                              path,
-                                              payload,
-                                              config,
-                                              0,
-                                              start_column,
-                                              newline,
-                                              source,
-                                              open + 1)};
-                    RETURN_IF_ERROR(render_result);
-                    formatted = std::move(*render_result);
+                    ASSIGN_OR_RETURN(formatted,
+                                     render(diagnostics,
+                                            sources,
+                                            path,
+                                            payload,
+                                            config,
+                                            0,
+                                            start_column,
+                                            newline,
+                                            source,
+                                            open + 1));
                 }
                 if (payload.contains('\n') || formatted.contains('\n') ||
                     start_column + formatted.size() + closing.size() > config.width) {
@@ -547,16 +544,13 @@ auto format_source_file(Diagnostics& diagnostics,
     auto const source{std::move(*source_result)};
     std::string output;
     if (ext == ".lispb") {
-        auto render_result{render(diagnostics, sources, file.string(), source, config, 0, 0, "\n")};
-        RETURN_IF_ERROR(render_result);
-        output = std::move(*render_result);
+        ASSIGN_OR_RETURN(output,
+                         render(diagnostics, sources, file.string(), source, config, 0, 0, "\n"));
         if (!output.empty()) {
             output += '\n';
         }
     } else {
-        auto cpp_result{cpp(diagnostics, sources, file.string(), source, config)};
-        RETURN_IF_ERROR(cpp_result);
-        output = std::move(*cpp_result);
+        ASSIGN_OR_RETURN(output, cpp(diagnostics, sources, file.string(), source, config));
     }
 
     if (source != output) {

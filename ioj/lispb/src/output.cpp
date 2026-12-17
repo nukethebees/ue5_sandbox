@@ -456,9 +456,7 @@ static auto compare_outputs(Diagnostics& diagnostics,
     auto const& previous{*previous_result};
     Inventory previous_inventory;
     if (previous) {
-        auto parse_inventory_result{parse_inventory(diagnostics, *previous)};
-        RETURN_IF_ERROR(parse_inventory_result);
-        previous_inventory = std::move(*parse_inventory_result);
+        ASSIGN_OR_RETURN(previous_inventory, parse_inventory(diagnostics, *previous));
     }
     Inventory inventory;
     std::map<std::string, std::string> keys;

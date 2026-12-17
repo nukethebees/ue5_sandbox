@@ -7,6 +7,7 @@
 #include <concepts>
 #include <expected>
 #include <optional>
+#include <utility>
 
 namespace lispb {
 using ioj::err;
@@ -48,4 +49,11 @@ auto propagate(FailureId failure) -> Result {
         if (auto const lispb_failure{::lispb::detail::failure_of((expression))}; lispb_failure) { \
             return ::lispb::detail::propagate<Result>(*lispb_failure);                            \
         }                                                                                         \
+    } while (false)
+
+#define ASSIGN_OR_RETURN(destination, expression) \
+    do {                                          \
+        auto lispb_result{(expression)};          \
+        RETURN_IF_ERROR(lispb_result);            \
+        (destination) = std::move(*lispb_result); \
     } while (false)
