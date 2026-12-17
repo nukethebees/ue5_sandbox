@@ -24,7 +24,6 @@ struct TaggedUnionSchemas {
     Column<StringId> name;
     Column<DeclarationHandle> tag_enum;
     Column<TypeRefId> tag_type;
-    Column<std::uint8_t> inferred_tag_name;
     Column<SchemaRange<ChildOccurrenceId>> cases;
     Column<SchemaRange<EnumeratorId>> case_values;
     Column<std::optional<std::uint32_t>> bits;

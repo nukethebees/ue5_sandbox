@@ -28,7 +28,6 @@ auto EnumSchemas::append() -> DeclarationHandle {
     bit_width.push_back({});
     signedness.push_back(schema::EnumSignedness::unspecified);
     enum_array.push_back(false);
-    native_api.push_back(false);
     helpers.push_back({});
     return DeclarationHandle{(static_cast<std::uint32_t>(LanguageKeyword::enum_) << 24) |
                              (index + 1)};
@@ -46,7 +45,6 @@ void EnumSchemas::clear() {
                                  bit_width,
                                  signedness,
                                  enum_array,
-                                 native_api,
                                  helpers);
 }
 

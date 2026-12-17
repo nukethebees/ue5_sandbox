@@ -17,7 +17,6 @@
   :header-include "ioj/sim/time/simulation_phase.h"
   :namespace ioj::sim
   (enum SimulationPhase
-    :native-api true
     :helpers (cycle-next)
     (value Preparation)
     (value Thinking)

@@ -791,10 +791,6 @@ auto SchemaAnalyzer::analyze_enum(Sources& sources,
             forms.fail(sources, tokens, *list, "helpers must be a list");
         }
 
-        if (!boolean_or(sources, tokens, forms, evaluator, fields, P::native_api)) {
-            forms.fail(sources, tokens, *list, "helpers requires :native-api true");
-        }
-
         for (auto const& child : forms.children(*list)) {
             helpers.push_back(
                 forms.keyword(sources, tokens, child, "enum helper", is_schema_enum_helper));
@@ -846,8 +842,6 @@ auto SchemaAnalyzer::analyze_enum(Sources& sources,
 
     records.enum_array[record_index] =
         boolean_or(sources, tokens, forms, evaluator, fields, P::enum_array);
-    records.native_api[record_index] =
-        boolean_or(sources, tokens, forms, evaluator, fields, P::native_api);
     records.helpers[record_index] = declarations.range(helpers);
     if (auto const ordering{fields.optional(tokens, forms, P::ordering)}) {
         if (forms.is_list(tokens, *ordering)) {
@@ -1520,7 +1514,6 @@ auto SchemaAnalyzer::analyze_tagged_union(Sources& sources,
         tag_type, ReferenceName{enums.name[tag], {}, enums.name[tag]});
     unions.tag_type[id] = tag_type;
     unions.tag_enum[id] = tag;
-    unions.inferred_tag_name[id] = !tag_form;
     unions.cases[id] = declarations.range(cases);
     return id;
 }

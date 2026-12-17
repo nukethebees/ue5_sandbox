@@ -6,18 +6,8 @@
   :header "ioj/levels/include/ioj/input/physical/button_state.h"
   :header-include "ioj/input/physical/button_state.h"
   :namespace ioj
-  (enum ButtonState
-    :native-api true
-    :helpers (traits)
-    (value Released)
-    (value Pressed)
-    (projections (cpp)))
-  (enum WindowFocus
-    :native-api true
-    :helpers (traits)
-    (value Lost)
-    (value Gained)
-    (projections (cpp))))
+  (enum ButtonState :helpers (traits) (value Released) (value Pressed) (projections (cpp)))
+  (enum WindowFocus :helpers (traits) (value Lost) (value Gained) (projections (cpp))))
 
 (defmacro action-bits
   (&rest entries)
@@ -31,7 +21,6 @@
   :header-include "ioj/input/logical/actions.h"
   :namespace ioj
   (enum DigitalAction
-    :native-api true
     :helpers (traits)
     (value Pause)
     (value Boost)
@@ -61,28 +50,20 @@
     (value BenchmarkToggle)
     (value BenchmarkEnd)
     (projections (cpp)))
-  (enum Axis1DAction
-    :enum-array true
-    :native-api true
-    :helpers (traits)
-    (value Accelerate)
-    (projections (cpp)))
+  (enum Axis1DAction :enum-array true :helpers (traits) (value Accelerate) (projections (cpp)))
   (enum Axis2DAction
     :enum-array true
-    :native-api true
     :helpers (traits)
     (value FlightTurn)
     (value ObserverLookDelta)
     (projections (cpp)))
   (enum MenuInputMode
-    :native-api true
     :helpers (traits)
     (value Navigation)
     (value BindingCapture)
     (value TextEntry)
     (projections (cpp)))
   (enum InputContext
-    :native-api true
     :helpers (traits)
     (value Menu)
     (value Gameplay)
@@ -91,7 +72,6 @@
     (projections (cpp)))
   (enum ObserverLookMode (value Pointer) (value Camera) (projections (cpp)))
   (enum MenuCommand
-    :native-api true
     :helpers (traits)
     (value Up)
     (value Down)
@@ -103,7 +83,6 @@
     (value Back :groups (single_press))
     (projections (cpp)))
   (enum MenuControl
-    :native-api true
     (value ReturnToLevels)
     (value Launch)
     (value BattleSpeed :groups (text_entry))
@@ -125,7 +104,6 @@
     (value RevertDisplay)
     (projections (cpp)))
   (enum MainMenuItem
-    :native-api true
     :helpers (traits cycle-next cycle-previous)
     (value SelectLevel)
     (value DataArchive)
@@ -138,25 +116,17 @@
     (value Quit)
     (projections (cpp)))
   (enum BindingGroup
-    :native-api true
     :helpers (traits to-string)
     (value Flight)
     (value Combat)
     (value Utility)
     (projections (cpp)))
   (enum InputResponse
-    :native-api true
     :helpers (traits)
     (value TurnPointerDelta)
     (value GamepadTurn)
     (projections (cpp)))
-  (enum FlightAxis
-    :native-api true
-    :helpers (traits)
-    (value None)
-    (value Pitch)
-    (value Yaw)
-    (projections (cpp)))
+  (enum FlightAxis :helpers (traits) (value None) (value Pitch) (value Yaw) (projections (cpp)))
 
   (record DigitalActions
     :layout packed
@@ -217,7 +187,6 @@
   :namespace ioj
   (enum PhysicalKey
     :ordering manual
-    :native-api true
     :helpers (traits to-display-string to-serialized-string)
     (value Unbound :value 0 :serialized-name "Unbound")
     (keyboard-keys
@@ -393,7 +362,6 @@
   :namespace ioj
   (enum FlightMapping
     :enum-array true
-    :native-api true
     :helpers (traits to-serialized-string)
     (value GeneralPauseKeyboardMouse :serialized-name "General.Pause.KeyboardMouse")
     (value GeneralPauseGamepad :serialized-name "General.Pause.Gamepad" :groups (gamepad_mapping))
@@ -455,7 +423,6 @@
   :header-include "ioj/input/input_actions.h"
   :namespace ioj::host
   (enum PlayerAction
-    :native-api true
     :helpers (traits)
     (value OpenPause)
     (value RequestResume)
@@ -466,7 +433,6 @@
     (projections (cpp)))
   (enum BenchmarkAction (value ToggleSimulation) (value End) (projections (cpp)))
   (enum PauseMenuItem
-    :native-api true
     :helpers (traits cycle-next cycle-previous)
     (value Resume)
     (value Audio)
@@ -481,7 +447,7 @@
   :namespace ioj
   (tagged-union InputCommand
     :layout packed
-    (tag InputCommandKind :native-api true :helpers (traits))
+    (tag InputCommandKind :helpers (traits))
     (case Action @player_host_actions/PlayerAction)
     (case Navigation @game_input_actions/MenuCommand)
     (case Capture @physical_key/PhysicalKey)
@@ -501,7 +467,6 @@
   :header "ioj/app/include/ioj/input/physical/event_kind.h"
   :namespace ioj
   (enum PhysicalEventKind
-    :native-api true
     (value Button)
     (value PointerButton)
     (value Axis)

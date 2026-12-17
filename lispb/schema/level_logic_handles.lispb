@@ -9,7 +9,6 @@
   :namespace ioj::levels
   (enum EffectKind
     :bit-width effect-kind-bits
-    :native-api true
     :helpers (traits to-serialized-string try-parse-serialized)
     (serialized-values
       (Win "win")

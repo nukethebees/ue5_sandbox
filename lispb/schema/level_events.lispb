@@ -24,7 +24,6 @@
   :namespace ioj::sim
   (enum EventKind
     :bit-width event-kind-bits
-    :native-api true
     :helpers (traits)
     :ordering manual
     (value Win :groups (tick_end task_value_event terminal))

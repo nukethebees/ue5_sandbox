@@ -40,7 +40,6 @@
   :header "binary_operator.h"
   :namespace lispb::cpp
   (enum BinaryOperator
-    :native-api true
     :helpers (to-serialized-string)
     (serialized-values
       (equal "==")
@@ -65,7 +64,6 @@
   :header "unary_operator.h"
   :namespace lispb::cpp
   (enum UnaryOperator
-    :native-api true
     :helpers (to-serialized-string)
     (serialized-values
       (logical_not "!")

@@ -10,7 +10,6 @@
   :namespace ioj::sim::detail
   (enum TimerState
     :bit-width 2
-    :native-api true
     (value NotStarted)
     (value Started)
     (value Finished)

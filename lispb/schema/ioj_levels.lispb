@@ -31,7 +31,6 @@
   :header-include "ioj/levels/team.h"
   :namespace ioj
   (enum Team
-    :native-api true
     :helpers (to-string traits to-serialized-string formatter)
     :enum-array true
     (value White :serialized-name "white")
@@ -47,7 +46,6 @@
   :header-include "ioj/levels/entity_archetype.h"
   :namespace ioj::levels
   (enum EntityArchetype
-    :native-api true
     :enum-array true
     :helpers (to-string traits to-serialized-string formatter)
     (serialized-values

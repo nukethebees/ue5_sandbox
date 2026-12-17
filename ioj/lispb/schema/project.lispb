@@ -71,7 +71,6 @@
   :header "language_keyword.h"
   :namespace lispb
   (enum LanguageKeyword
-    :native-api true
     :helpers (try-parse-serialized to-serialized-string)
     (keyword-values
       (add "+" (reserved_macro_name evaluation_form))
@@ -210,7 +209,6 @@
         (schema_record_member_properties schema_integer_scalar_properties
           schema_external_integer_properties))
       (namespace_ "namespace" (schema_schema_module_properties schema_settings_module_properties))
-      (native_api "native-api" (schema_enum_properties))
       (nodiscard "nodiscard" (schema_function_properties))
       (noexcept_ "noexcept" (schema_function_properties schema_facade_method_properties))
       (nonempty "nonempty" (schema_record_member_properties))

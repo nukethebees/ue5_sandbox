@@ -3,7 +3,6 @@
   :header-include "ioj/sim/fighters/fighter_navigation_types.h"
   :namespace ioj::sim::fighters
   (enum NavigationRiskTier
-    :native-api true
     :helpers (traits)
     :enum-array true
     (value Clear)

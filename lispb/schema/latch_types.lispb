@@ -3,13 +3,7 @@
 (schema latch_state
   :header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
   :namespace ioj::sim
-  (enum LatchState
-    :bit-width 2
-    :native-api true
-    (value Unset)
-    (value False)
-    (value True)
-    (projections (cpp))))
+  (enum LatchState :bit-width 2 (value Unset) (value False) (value True) (projections (cpp))))
 
 (schema latch_handle
   :header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"

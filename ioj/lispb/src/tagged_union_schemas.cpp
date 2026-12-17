@@ -19,7 +19,6 @@ auto TaggedUnionSchemas::append() -> DeclarationHandle {
     name.emplace_back();
     tag_enum.emplace_back();
     tag_type.emplace_back();
-    inferred_tag_name.push_back(false);
     cases.emplace_back();
     case_values.emplace_back();
     bits.emplace_back();
@@ -30,15 +29,8 @@ auto TaggedUnionSchemas::append() -> DeclarationHandle {
                              (row + 1)};
 }
 void TaggedUnionSchemas::clear() {
-    detail::clear_schema_columns(name,
-                                 tag_enum,
-                                 tag_type,
-                                 inferred_tag_name,
-                                 cases,
-                                 case_values,
-                                 bits,
-                                 cpp_projection,
-                                 export_specifier);
+    detail::clear_schema_columns(
+        name, tag_enum, tag_type, cases, case_values, bits, cpp_projection, export_specifier);
 }
 
 }

@@ -137,76 +137,40 @@ class EnumLowering : public CppIRBuilder {
         auto const qualified{qualified_enum_name(ctx, settings, schema)};
         auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
                                         NameOrigin::global)};
-        if (enums.native_api[schema]) {
-            auto prefix{node_list()};
-            auto const needs_traits{
-                std::ranges::contains(ctx.declarations.items(enums.helpers[schema]),
-                                      lispb::LanguageKeyword::traits) ||
-                enums.enum_array[schema]};
-            prefix.add(include(store_text("ioj/enum_traits.h"), IncludeStyle::quoted), 2);
-            emission.header_prefix = prefix.build();
-            auto decls{node_list()};
-            decls.append({native_enum_declaration(ctx, schema), native_enum_parser(ctx, schema)});
-            for (auto helper : ctx.declarations.items(enums.helpers[schema])) {
-                if (helper == lispb::LanguageKeyword::cycle_next ||
-                    helper == lispb::LanguageKeyword::cycle_previous) {
-                    decls.add(native_enum_cycle(ctx, schema, enum_type, helper), 2);
-                }
-            }
-
-            decls.append(group_declarations(ctx, schema, enum_type, enums.name[schema]));
-            emission.header = decls.build();
-            emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
-            if (needs_traits) {
-                emission.header_global = {
-                    namespace_node(store_text("ioj"), native_enum_traits(ctx, schema, enum_type))};
-            }
-
-            auto const helpers{ctx.declarations.items(enums.helpers[schema])};
-            for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
-                if (std::ranges::contains(helpers, helper)) {
-                    auto const category{helper == lispb::LanguageKeyword::to_string ? "Name"
-                                        : helper == lispb::LanguageKeyword::to_display_string
-                                            ? "Display"
-                                            : "Serialized"};
-                    emission.header_global.push_back(
-                        packed_enum_strings(ctx, settings, schema, category));
-                }
-            }
-
-            if (std::ranges::contains(ctx.declarations.items(enums.helpers[schema]),
-                                      lispb::LanguageKeyword::formatter)) {
-                emission.header_global.push_back(native_enum_formatter(ctx, settings, schema));
-            }
-
-            return emission;
-        }
-
-        auto decls{node_list()};
-        auto const underlying{enum_underlying_type(ctx, schema)};
-        auto const underlying_alias{ctx.text(enums.name[schema]) + "Underlying"};
-        decls.add(using_declaration(store_text(underlying_alias), underlying), 2);
-
-        decls.add(enum_bit_width_comment(ctx, schema), 1);
-        if (auto const description{ctx.declarations.enums.description[schema]}) {
-            decls.add(line_comment(ctx.text(*description)), 1);
-        }
-
-        decls.add(enumeration(
-                      enums.name[schema], intern_type(underlying_alias), enum_values(ctx, schema)),
-                  2);
-
-        emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
+        auto const helpers{ctx.declarations.items(enums.helpers[schema])};
         emission.header_prefix.push_back(
             include(store_text("ioj/enum_traits.h"), IncludeStyle::quoted));
-        if (enums.enum_array[schema]) {
-            emission.header_global.push_back(namespace_node(
-                store_text("ioj"),
-                {enum_count_specialization(enum_type, enums.values[schema].size())}));
+        auto decls{node_list()};
+        decls.append({enum_declaration(ctx, schema), enum_parser(ctx, schema)});
+        for (auto const helper : helpers) {
+            if (helper == lispb::LanguageKeyword::cycle_next ||
+                helper == lispb::LanguageKeyword::cycle_previous) {
+                decls.add(enum_cycle(ctx, schema, enum_type, helper), 2);
+            }
         }
 
         decls.append(group_declarations(ctx, schema, enum_type, enums.name[schema]));
         emission.header = decls.build();
+        emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
+        if (enums.enum_array[schema] || std::ranges::contains(helpers, LanguageKeyword::traits)) {
+            emission.header_global = {
+                namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
+        }
+
+        for (auto const helper : language_keyword_schema_enum_helper_string_conversion_values) {
+            if (std::ranges::contains(helpers, helper)) {
+                auto const category{helper == lispb::LanguageKeyword::to_string ? "Name"
+                                    : helper == lispb::LanguageKeyword::to_display_string
+                                        ? "Display"
+                                        : "Serialized"};
+                emission.header_global.push_back(
+                    packed_enum_strings(ctx, settings, schema, category));
+            }
+        }
+
+        if (std::ranges::contains(helpers, LanguageKeyword::formatter)) {
+            emission.header_global.push_back(enum_formatter(ctx, settings, schema));
+        }
 
         return emission;
     }
@@ -286,11 +250,6 @@ class EnumLowering : public CppIRBuilder {
         }
 
         return values;
-    }
-
-    auto native_enum_name(LoweringContext& ctx, ModuleSettingsId settings, DeclarationHandle schema)
-        -> std::string {
-        return "::" + qualified_enum_name(ctx, settings, schema);
     }
 
     auto enum_bit_width(LoweringContext& ctx, DeclarationHandle schema) -> std::uint8_t {
@@ -528,7 +487,7 @@ class EnumLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto native_enum_declaration(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
+    auto enum_declaration(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const alias{ctx.text(enums.name[schema]) + "Underlying"};
         auto decls{node_list()};
@@ -556,7 +515,7 @@ class EnumLowering : public CppIRBuilder {
         return decls.build();
     }
 
-    auto native_enum_parser(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
+    auto enum_parser(LoweringContext& ctx, DeclarationHandle const schema) -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const& enumerators{ctx.declarations.enumerators};
         auto const name{ctx.text(enums.name[schema])};
@@ -589,10 +548,10 @@ class EnumLowering : public CppIRBuilder {
         return parsers.build();
     }
 
-    auto native_enum_cycle(LoweringContext& ctx,
-                           DeclarationHandle const schema,
-                           CppTypeId const enum_type,
-                           lispb::LanguageKeyword helper) -> NodeId {
+    auto enum_cycle(LoweringContext& ctx,
+                    DeclarationHandle const schema,
+                    CppTypeId const enum_type,
+                    lispb::LanguageKeyword helper) -> NodeId {
         auto const& enums{ctx.declarations.enums};
         std::vector<StringId> values;
         for (auto const value : ctx.declarations.items(enums.values[schema])) {
@@ -626,9 +585,8 @@ class EnumLowering : public CppIRBuilder {
         return header_function(add_function(function));
     }
 
-    auto native_enum_traits(LoweringContext& ctx,
-                            DeclarationHandle schema,
-                            CppTypeId const enum_type) -> Nodes {
+    auto enum_traits(LoweringContext& ctx, DeclarationHandle schema, CppTypeId const enum_type)
+        -> Nodes {
         auto const& enums{ctx.declarations.enums};
         auto const value_count{enums.values[schema].size() - (enums.count[schema] ? 1 : 0)};
         auto result{node_list()};
@@ -660,11 +618,10 @@ class EnumLowering : public CppIRBuilder {
         return result.build();
     }
 
-    auto native_enum_formatter(LoweringContext& ctx,
-                               ModuleSettingsId settings,
-                               DeclarationHandle schema) -> NodeId {
+    auto enum_formatter(LoweringContext& ctx, ModuleSettingsId settings, DeclarationHandle schema)
+        -> NodeId {
         auto const enum_type{
-            named_type(native_enum_name(ctx, settings, schema), NameOrigin::global)};
+            named_type("::" + qualified_enum_name(ctx, settings, schema), NameOrigin::global)};
         auto const formatter{
             add_record({.name = template_id(this->name("formatter"), {type_reference(enum_type)}),
                         .children = {},

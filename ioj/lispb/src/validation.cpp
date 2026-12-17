@@ -530,9 +530,6 @@ class Validator {
                                 *enums.bit_width[schema])};
             }
         }
-        if (!enums.native_api[schema] && !enums.helpers[schema].empty()) {
-            throw std::invalid_argument{std::format("{} helpers require native-api", enum_context)};
-        }
         auto const helpers{declarations_.items(enums.helpers[schema])};
         for (auto const helper : helpers) {
             if (!is_schema_enum_helper(helper) || std::ranges::count(helpers, helper) != 1) {

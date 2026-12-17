@@ -34,7 +34,6 @@ struct EnumSchemas {
     Column<std::optional<std::uint8_t>> bit_width;
     Column<schema::EnumSignedness> signedness;
     Column<std::uint8_t> enum_array;
-    Column<std::uint8_t> native_api;
     Column<SchemaRange<lispb::LanguageKeyword>> helpers;
 };
 

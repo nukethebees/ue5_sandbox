@@ -41,7 +41,6 @@
   ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
   (packed-index-handle ExplosionStyleIndex)
   (enum ExplosionStyle
-    :native-api true
     :helpers (traits)
     :enum-array true
     (value PlayerDeath)

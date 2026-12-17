@@ -2,15 +2,10 @@
   :header "ioj/levels/include/ioj/menu/menu_destination.h"
   :header-include "ioj/menu/menu_destination.h"
   :namespace ioj
-  (enum SettingsPromptResult
-    :native-api true
-    (value Stay)
-    (value Discard)
-    (value Saved)
-    (projections (cpp)))
+  (enum SettingsPromptResult (value Stay) (value Discard) (value Saved) (projections (cpp)))
   (tagged-union MenuDestination
     :layout packed
-    (tag MenuDestinationKind :native-api true)
+    (tag MenuDestinationKind)
     (case None)
     (case Page @game_input_actions/MainMenuItem)
     (case PauseItem @player_host_actions/PauseMenuItem)
@@ -29,7 +24,6 @@
   :header-include "player/application_work.h"
   :namespace ioj
   (enum ApplicationError
-    :native-api true
     :helpers (to-string)
     (value LocateFiles)
     (value LoadSettings)
@@ -70,7 +64,7 @@
   (tagged-union ApplicationWork
     :layout packed
     :bits application-work-bits
-    (tag LoopControl :native-api true :bit-width loop-control-bits)
+    (tag LoopControl :bit-width loop-control-bits)
     (case Launch @LaunchRequestIndex)
     (case ReturnToMainMenu)
     (case Quit)
