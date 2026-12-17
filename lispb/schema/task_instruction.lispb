@@ -1,7 +1,8 @@
+(import common-scalars UInt32)
 (import ioj-entity-id EntityId)
 (import task-handles InstructionHandle)
 
-(packed-record MoveTo :bits 32 (member location_index std::uint32_t))
+(packed-record MoveTo :bits 32 (member location_index @UInt32))
 (tagged-union Instruction
   (tag InstructionKind :helpers (to-serialized-string))
   (case Kill @EntityId :value 0 :serialized-name "kill")

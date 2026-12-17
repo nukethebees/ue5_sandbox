@@ -1,3 +1,5 @@
+(import ioj-simulation-model LaserSimConfig)
+(import common-scalars Void)
 (import phase-interface phase-interface)
 (import sandbox-types
   lasers_action_inputs
@@ -6,19 +8,19 @@
   lasers_sim)
 
 (phase-interface InitialisationInterface @lasers_sim
-  (method initialise void (parameter config (type-ref ioj::sim::LaserSimConfig :suffix " const&"))))
+  (method initialise @Void
+    (parameter config (type-ref @LaserSimConfig :const true :form reference))))
 
 (phase-interface PreparationInterface @lasers_sim
-  (method commit_spawns void
-    (parameter inputs (type-ref @lasers_preparation_inputs :suffix " const"))))
+  (method commit_spawns @Void (parameter inputs (type-ref @lasers_preparation_inputs :const true))))
 
 (phase-interface ActionInterface @lasers_sim
-  (method simulate void (parameter inputs (type-ref @lasers_action_inputs :suffix " const"))))
+  (method simulate @Void (parameter inputs (type-ref @lasers_action_inputs :const true))))
 
 (phase-interface ResolutionCommitInterface @lasers_sim
-  (method cleanup_instances void
-    (parameter inputs (type-ref @lasers_resolution_commit_inputs :suffix " const")))
-  (method finish_action void))
+  (method cleanup_instances @Void
+    (parameter inputs (type-ref @lasers_resolution_commit_inputs :const true)))
+  (method finish_action @Void))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/lasers/phase_interface.h"

@@ -66,12 +66,13 @@ duplicate. Literal strings and native C++ expressions keep their original text.
 | `tagged-union` | A tag followed by space for the largest case |
 | `table` | A single-allocation collection of rows stored by column |
 
-Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. A `map` alone binds an opaque type. See [common scalars](../../lispb/schema/common_scalars.lispb) for shared numeric types.
+Use a top-level `export-cpp` to choose an existing C++ spelling or generate definitions in a header. An integer can supply a packed width without a C++ representation. Declare native types with `external-type`. Each `map` supplies a C++ representation for a declared type. See [common scalars](../../lispb/schema/common_scalars.lispb) for shared numeric types.
 
 ```lisp
 (integer-scalar UInt8 :bit-width 8)
 (floating-point Float32 :format ieee754-binary32)
 (integer-scalar GridCellCount :bit-width 32)
+(external-type Point)
 
 (export-cpp
   (map UInt8 "std::uint8_t" :header "cstdint")
@@ -79,6 +80,8 @@ Use a top-level `export-cpp` to choose an existing C++ spelling or generate defi
   (map Point "math::Point" :header "math/point.h")
   (header "include/game/grid.h" (namespace game GridCellCount)))
 ```
+
+Use `@Name` for declared types in fields and signatures. The built-in `bool` takes one packed bit and needs no declaration or map. Use `(type-ref @Point :const true :form reference)` for a const reference. Other forms are `pointer` and `rvalue-reference`.
 
 Group maps and headers in one `export-cpp` at the end of each module. Multiple blocks are allowed. Each header takes an optional `:source`, `:prelude` and `:epilogue`. List names directly for global scope or inside one `namespace`. Generated includes use the path after `include/`, or the filename for other paths.
 
@@ -115,7 +118,7 @@ Each table header contains its owner, resolved column views, layout and compact 
 | `:default #cpp{...}cpp#` | Authored C++, including `#cpp{}cpp#` for `{}` | Required |
 | `(s7 :exclude true)` | Unchanged | Omitted |
 
-Set the Scheme value for `'default` on the corresponding [map](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
+Set the Scheme value for `'default` on the corresponding [declaration](../../lispb/schema/types.lispb), for example `(s7 :default #s7{#(0 0 0)}s7#)` on `ioj_vector_3f`. Packed integer defaults specify the encoded value.
 
 Add `(constructor all)` to require all visible fields, `(constructor id count)` to require exactly those fields, or `(constructor)` to make every field optional. Optional fields need a scalar or registered default and accept keyword overrides. Use schema field names, including flattened packed fields. Positional records require every visible field.
 

@@ -1,3 +1,4 @@
+(import common-scalars UInt32)
 (import compiler-types handle_range project_module_id string_id)
 
 (import packed-flags packed-flags)
@@ -10,7 +11,7 @@
   (value boolean)
   (value string)
   (value syntax))
-(packed-record ValueId :bits 64 (member index std::uint32_t) (member kind @ValueKind))
+(packed-record ValueId :bits 64 (member index @UInt32) (member kind @ValueKind))
 
 (enum TokenKind
   (value symbol)

@@ -101,7 +101,7 @@
   (value UnavailableLevel)
   (value UnlockCycle))
 
-(export Team)
+(export Team EntityArchetype)
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/level_camera_definition.h"

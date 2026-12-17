@@ -2,7 +2,7 @@
 (import ioj-entity-type EntityType)
 (import ioj-levels Team)
 (import ioj-vectors Quaternion4fs Vectors3f)
-(import level-events LevelEventCount)
+(import level-events LevelEventCount LevelEntityRef)
 (import sandbox-types ioj_health points_change settings_nonnegative_float settings_nonnegative_int)
 
 (table ChangePointsEvents (column deltas @points_change) (column teams @Team))
@@ -13,7 +13,7 @@
   (column counts @LevelEventCount))
 
 (table LevelCapitalSpawnEvents
-  (column entity_indices ioj::sim::LevelEntityRef)
+  (column entity_indices @LevelEntityRef)
   (column locations @Vectors3f)
   (column rotations @Quaternion4fs)
   (column teams @Team)
@@ -22,7 +22,7 @@
   (column fighter_spawn_cooldowns @settings_nonnegative_float))
 
 (table LevelTurretSpawnEvents
-  (column entity_indices ioj::sim::LevelEntityRef)
+  (column entity_indices @LevelEntityRef)
   (column locations @Vectors3f)
   (column rotations @Quaternion4fs)
   (column teams @Team)

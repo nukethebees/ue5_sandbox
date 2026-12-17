@@ -1,4 +1,6 @@
-(import common-scalars Float32)
+(import ioj-levels Team EntityArchetype)
+(import expression-types ExprKind)
+(import common-scalars Float32 UInt32)
 (import sandbox-types
   catalog_paths
   finite_position
@@ -37,7 +39,7 @@
 
 (defmacro expression-kind
   (statement)
-  `(function type ioj::ExprKind :static true :constexpr true :body (,statement)))
+  `(function type @ExprKind :static true :constexpr true :body (,statement)))
 
 (logic-payload EntityDestroyedExpr
   (:tag "entity-destroyed")
@@ -68,9 +70,9 @@
   (expression-kind "return ExprKind::LatchedFalse;"))
 (logic-payload ChangePointsEffect
   (:tag "change-points")
-  (member team ioj::Team :default #cpp{}cpp#)
+  (member team @Team :default #cpp{}cpp#)
   (member delta @points_change :default #cpp{}cpp#))
-(logic-payload WinEffect (:tag "win") (member team ioj::Team :default #cpp{}cpp#))
+(logic-payload WinEffect (:tag "win") (member team @Team :default #cpp{}cpp#))
 (logic-payload StopEffect (:tag "stop"))
 (logic-payload SpawnEffect (:tag "spawn") (member group @spawn_group_index :default #cpp{}cpp#))
 (logic-payload StartTimerEffect
@@ -85,8 +87,8 @@
 (record EntitySpawnDefinition
   :comparison equality
   (member id @input_entity_id :default 'default)
-  (member archetype ioj::levels::EntityArchetype :default #cpp{EntityArchetype::PlayerFighter}cpp#)
-  (member team ioj::Team :default #cpp{}cpp#)
+  (member archetype @EntityArchetype :default #cpp{EntityArchetype::PlayerFighter}cpp#)
+  (member team @Team :default #cpp{}cpp#)
   (member position @ioj_vector_3f :default #cpp{}cpp#)
   (member rotation @ioj_rotator_3d :default 'default)
   (member spawn_time_seconds @nonnegative_double :default 0)
@@ -109,10 +111,10 @@
 (record Minefield
   :comparison equality
   (member position @ioj_vector_3f :default #cpp{}cpp#)
-  (member shape ioj::levels::MinefieldShape :default #cpp{}cpp#)
+  (member shape @MinefieldShape :default #cpp{}cpp#)
   (member half_extents @ioj_vector_3f :default 'default)
   (member radius @Float32 :default 0 :finite true)
-  (member count std::uint32_t :default 0)
+  (member count @UInt32 :default 0)
   (constructor position shape count)
   (projections (s7 :tag "minefield")))
 

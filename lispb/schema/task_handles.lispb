@@ -1,3 +1,4 @@
+(import common-scalars UInt32)
 (import packed-index-handle packed-index-handle)
 
 (packed-index-handle InstructionHandle)

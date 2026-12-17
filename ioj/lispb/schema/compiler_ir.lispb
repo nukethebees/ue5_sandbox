@@ -123,6 +123,8 @@
 
 (packed-record SymbolBindingFlags :bits 8 (packed-flags ambiguous overloaded))
 
+(export UnaryOperator BinaryOperator)
+
 (export-cpp
   (header "expr_kind.h" (namespace lispb::cpp ExprKind))
   (header "binary_operator.h" (namespace lispb::cpp BinaryOperator))

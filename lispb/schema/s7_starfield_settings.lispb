@@ -49,16 +49,18 @@
   (finite-float size_degrees 9.0f32 :positive true))
 (s7-settings-record Settings
   (:tag "starfield")
-  (member generation GenerationSettings :default #cpp{}cpp#)
-  (member star StarSettings :default #cpp{}cpp#)
-  (member galactic_band GalacticBandSettings :default #cpp{}cpp#)
-  (member stellar_cluster StellarClusterSettings :default #cpp{}cpp#)
-  (member dust_lane DustLaneSettings :default #cpp{}cpp#)
-  (member bright_star BrightStarSettings :default #cpp{}cpp#)
-  (member twinkle TwinkleSettings :default #cpp{}cpp#)
-  (member galactic_haze GalacticHazeSettings :default #cpp{}cpp#)
-  (member galactic_core GalacticCoreSettings :default #cpp{}cpp#)
-  (member nebular_knot NebularKnotSettings :default #cpp{}cpp#))
+  (member generation @GenerationSettings :default #cpp{}cpp#)
+  (member star @StarSettings :default #cpp{}cpp#)
+  (member galactic_band @GalacticBandSettings :default #cpp{}cpp#)
+  (member stellar_cluster @StellarClusterSettings :default #cpp{}cpp#)
+  (member dust_lane @DustLaneSettings :default #cpp{}cpp#)
+  (member bright_star @BrightStarSettings :default #cpp{}cpp#)
+  (member twinkle @TwinkleSettings :default #cpp{}cpp#)
+  (member galactic_haze @GalacticHazeSettings :default #cpp{}cpp#)
+  (member galactic_core @GalacticCoreSettings :default #cpp{}cpp#)
+  (member nebular_knot @NebularKnotSettings :default #cpp{}cpp#))
+
+(export Settings)
 
 (export-cpp
   (header "ioj/levels/include/ioj/gfx/starfield_settings.h"

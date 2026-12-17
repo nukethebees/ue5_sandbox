@@ -1,5 +1,88 @@
 (integer-scalar LeafDataIndex :bit-width 24)
 
+(external-type ioj_frame_change_kind)
+(external-type ioj_health)
+(external-type ioj_vector_3f (s7 :default #s7{#(0 0 0)}s7#))
+(external-type ioj_static_geometry_index)
+(external-type ioj_quaternion_4f)
+(external-type ioj_rotator_3d (s7 :default #s7{#(0 0 0)}s7#))
+(external-type ioj_rotator_3f)
+(external-type int_point (s7 :default #s7{:none}s7#))
+(external-type fighters_sim)
+(external-type player_sim)
+(external-type lasers_sim)
+(external-type capital_ships_sim)
+(external-type turrets_sim)
+(external-type player_spawn_data)
+(external-type ioj_flight_response)
+(external-type ioj_transform3f)
+(external-type ioj_campaign_id)
+(external-type ioj_entity_ids)
+(external-type ioj_level_ids)
+(external-type ioj_string)
+(external-type spark_scalar_range)
+(external-type srgb_colour)
+(external-type nonempty_string)
+(external-type ioj_cell_coord)
+(external-type turrets_thinking_inputs)
+(external-type turrets_resolution_inputs)
+(external-type fighters_thinking_inputs)
+(external-type fighters_action_inputs)
+(external-type fighters_resolution_inputs)
+(external-type fighters_resolution_commit_inputs)
+(external-type capital_ships_resolution_inputs)
+(external-type lasers_action_inputs)
+(external-type player_action_inputs)
+(external-type player_resolution_inputs)
+(external-type input_entity_id (s7 :default #s7{:none}s7#))
+(external-type input_level_id)
+(external-type input_optional_health (s7 :default #s7{:none}s7#))
+(external-type input_optional_nonnegative_int (s7 :default #s7{:none}s7#))
+(external-type input_optional_delay (s7 :default #s7{:none}s7#))
+(external-type nonnegative_double)
+(external-type input_optional_float (s7 :default #s7{:none}s7#))
+(external-type static_collision_boxes (s7 :default #s7{()}s7#))
+(external-type input_mines (s7 :default #s7{()}s7#))
+(external-type input_minefields (s7 :default #s7{()}s7#))
+(external-type input_entities (s7 :default #s7{()}s7#))
+(external-type input_camera (s7 :default #s7{:none}s7#))
+(external-type input_unlocks (s7 :default #s7{()}s7#))
+(external-type input_settings)
+(external-type settings_vector2f)
+(external-type catalog_paths (s7 :default #s7{()}s7#))
+(external-type settings_frequency)
+(external-type settings_positive_double)
+(external-type settings_positive_float)
+(external-type settings_positive_int)
+(external-type settings_unit_open_float)
+(external-type settings_nonnegative_float)
+(external-type hud_update_period)
+(external-type settings_nonnegative_int)
+(external-type settings_positive_health)
+(external-type settings_dot_product)
+(external-type settings_neighbour_threshold)
+(external-type capital_ships_resolution_commit_inputs)
+(external-type turrets_resolution_commit_inputs)
+(external-type lasers_resolution_commit_inputs)
+(external-type sim_clock)
+(external-type lasers_preparation_inputs)
+(external-type spawn_context)
+(external-type capital_spawn_view)
+(external-type turret_spawn_view)
+(external-type spawned_entity_span)
+(external-type input_logic (s7 :default #s7{(ioj-logic-record () () 0 () () ())}s7#))
+(external-type geometry_quaternion)
+(external-type geometry_launch_points)
+(external-type finite_position)
+(external-type profile_score_records)
+(external-type profile_timestamp)
+(external-type kill_count)
+(external-type points_change)
+(external-type timer_index)
+(external-type latch_index)
+(external-type spawn_group_index)
+(external-type input_point)
+
 (export LeafDataIndex ioj_frame_change_kind ioj_health ioj_vector_3f ioj_static_geometry_index
   ioj_quaternion_4f ioj_rotator_3d ioj_rotator_3f int_point fighters_sim player_sim lasers_sim
   capital_ships_sim turrets_sim player_spawn_data ioj_flight_response ioj_transform3f
@@ -24,15 +107,13 @@
   (map ioj_frame_change_kind "EntityFrameChangeKind"
     :header "ioj/sim/entities/entity_frame_change.h")
   (map ioj_health "::ioj::sim::Health" :header "ioj/sim/entities/health.h")
-  (map ioj_vector_3f "Vector3f" :header "ioj/math_types.h" (s7 :default #s7{#(0 0 0)}s7#))
+  (map ioj_vector_3f "Vector3f" :header "ioj/math_types.h")
   (map ioj_static_geometry_index "ioj::sim::collision::StaticGeometryIndex"
     :header "ioj/sim/collision/collision_types.h")
   (map ioj_quaternion_4f "ioj::Quaternion4f" :header "ioj/quaternion.h")
-  (map ioj_rotator_3d "ioj::Rotator3d" :header "ioj/rotator_types.h" (s7 :default #s7{#(0 0 0)}s7#))
+  (map ioj_rotator_3d "ioj::Rotator3d" :header "ioj/rotator_types.h")
   (map ioj_rotator_3f "Rotator3f" :header "ioj/rotator_types.h")
-  (map int_point "ioj::ScreenResolution"
-    :header "ioj/settings/screen_resolution.h"
-    (s7 :default #s7{:none}s7#))
+  (map int_point "ioj::ScreenResolution" :header "ioj/settings/screen_resolution.h")
   (map fighters_sim "Sim" :header "ioj/sim/fighters/sim.h")
   (map player_sim "Sim" :header "ioj/sim/player/sim.h")
   (map lasers_sim "Sim" :header "ioj/sim/lasers/sim.h")
@@ -62,44 +143,29 @@
   (map lasers_action_inputs "ActionInputs" :header "ioj/sim/lasers/phase_inputs.h")
   (map player_action_inputs "ActionInputs" :header "ioj/sim/player/phase_inputs.h")
   (map player_resolution_inputs "ResolutionInputs" :header "ioj/sim/player/phase_inputs.h")
-  (map input_entity_id "ioj::levels::EntityId"
-    :header "ioj/levels/identifiers.h"
-    (s7 :default #s7{:none}s7#))
+  (map input_entity_id "ioj::levels::EntityId" :header "ioj/levels/identifiers.h")
   (map input_level_id "ioj::levels::LevelId" :header "ioj/levels/identifiers.h")
   (map input_optional_health "std::optional<ioj::settings::PositiveHealth>"
-    :header "ioj/settings/simulation_constraints.h"
-    (s7 :default #s7{:none}s7#))
+    :header "ioj/settings/simulation_constraints.h")
   (map input_optional_nonnegative_int "std::optional<ioj::NonNegative<std::int32_t>>"
-    :header "ioj/constrained_numbers.h"
-    (s7 :default #s7{:none}s7#))
+    :header "ioj/constrained_numbers.h")
   (map input_optional_delay "std::optional<ioj::NonNegativeFinite<float>>"
-    :header "ioj/constrained_numbers.h"
-    (s7 :default #s7{:none}s7#))
+    :header "ioj/constrained_numbers.h")
   (map nonnegative_double "ioj::NonNegativeFinite<double>" :header "ioj/constrained_numbers.h")
-  (map input_optional_float "std::optional<float>" :header "optional" (s7 :default #s7{:none}s7#))
-  (map static_collision_boxes "std::vector<ioj::WorldAABB>"
-    :header "vector"
-    (s7 :default #s7{()}s7#))
-  (map input_mines "std::vector<ioj::levels::MinePlacement>"
-    :header "ioj/levels/mine_placements.h"
-    (s7 :default #s7{()}s7#))
+  (map input_optional_float "std::optional<float>" :header "optional")
+  (map static_collision_boxes "std::vector<ioj::WorldAABB>" :header "vector")
+  (map input_mines "std::vector<ioj::levels::MinePlacement>" :header "ioj/levels/mine_placements.h")
   (map input_minefields "std::vector<ioj::levels::Minefield>"
-    :header "ioj/levels/mine_placements.h"
-    (s7 :default #s7{()}s7#))
+    :header "ioj/levels/mine_placements.h")
   (map input_entities "std::vector<ioj::levels::EntitySpawnDefinition>"
-    :header "ioj/levels/entity_spawn_definition.h"
-    (s7 :default #s7{()}s7#))
+    :header "ioj/levels/entity_spawn_definition.h")
   (map input_camera "std::optional<ioj::levels::LevelCameraDefinition>"
-    :header "ioj/levels/level_camera_definition.h"
-    (s7 :default #s7{:none}s7#))
+    :header "ioj/levels/level_camera_definition.h")
   (map input_unlocks "std::vector<ioj::levels::authoring::UnlockInput>"
-    :header "ioj/levels/authoring/positional_inputs.h"
-    (s7 :default #s7{()}s7#))
+    :header "ioj/levels/authoring/positional_inputs.h")
   (map input_settings "ioj::settings::Settings" :header "ioj/settings/settings.h")
   (map settings_vector2f "ioj::Vector<float, 2>" :header "ioj/vector.h")
-  (map catalog_paths "std::vector<ioj::s7::ReadResult<std::string>>"
-    :header "ioj/s7/ast_result.h"
-    (s7 :default #s7{()}s7#))
+  (map catalog_paths "std::vector<ioj::s7::ReadResult<std::string>>" :header "ioj/s7/ast_result.h")
   (map settings_frequency "ioj::Frequency" :header "ioj/frequency.h")
   (map settings_positive_double "ioj::PositiveFinite<double>" :header "ioj/constrained_numbers.h")
   (map settings_positive_float "ioj::PositiveFinite<float>" :header "ioj/constrained_numbers.h")
@@ -131,9 +197,7 @@
   (map turret_spawn_view "ioj::sim::LevelTurretSpawnEvents::CompactConstView"
     :header "ioj/sim/levels/level_spawn_tables.h")
   (map spawned_entity_span "std::span<ioj::sim::EntityId const>" :header "span")
-  (map input_logic "ioj::levels::LogicDefinition"
-    :header "ioj/levels/logic_definition.h"
-    (s7 :default #s7{(ioj-logic-record () () 0 () () ())}s7#))
+  (map input_logic "ioj::levels::LogicDefinition" :header "ioj/levels/logic_definition.h")
   (map geometry_quaternion "ioj::Vector<float, 4>" :header "ioj/vector.h")
   (map geometry_launch_points "std::vector<ioj::settings::FighterLaunchPoint>"
     :header "ioj/settings/geometry_shapes.h")

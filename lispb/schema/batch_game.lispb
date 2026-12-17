@@ -1,3 +1,4 @@
+(import level-events LevelEntityRef)
 (import common-scalars Float32 Int16 Int32 UInt32 UInt8)
 (import fighter-navigation-types AvoidanceChoice NavigationRiskCode NavigationScanCount)
 (import ioj-entity-id EntityId)
@@ -66,7 +67,7 @@
   (column spawn_times @Float32))
 
 (table FighterSpawnQueue
-  (column entity_indices ioj::sim::LevelEntityRef)
+  (column entity_indices @LevelEntityRef)
   (column locations @Vectors3f)
   (column directions @Vectors3f)
   (column teams @Team))

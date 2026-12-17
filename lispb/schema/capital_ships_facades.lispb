@@ -1,3 +1,5 @@
+(import ioj-entity-death-info EntityFrameChanges)
+(import common-scalars Void)
 (import phase-interface phase-interface)
 (import sandbox-types
   capital_ships_resolution_commit_inputs
@@ -9,16 +11,16 @@
   spawned_entity_span)
 
 (phase-interface InitialisationInterface @capital_ships_sim
-  (method initialise void (parameter max_health @settings_positive_health)))
+  (method initialise @Void (parameter max_health @settings_positive_health)))
 
 (phase-interface ResolutionInterface @capital_ships_sim
-  (method resolve_damage_events void
-    (parameter inputs (type-ref @capital_ships_resolution_inputs :suffix " const"))))
+  (method resolve_damage_events @Void
+    (parameter inputs (type-ref @capital_ships_resolution_inputs :const true))))
 
 (phase-interface ResolutionCommitInterface @capital_ships_sim
-  (method remove_entities void
-    (parameter inputs (type-ref @capital_ships_resolution_commit_inputs :suffix " const")))
-  (method finish_action void))
+  (method remove_entities @Void
+    (parameter inputs (type-ref @capital_ships_resolution_commit_inputs :const true)))
+  (method finish_action @Void))
 
 (facade SpawnInterface @capital_ships_sim simulation_
   :bind-access private
@@ -27,9 +29,9 @@
   :friend-kind class
   :target-storage reference
   (method register_ships @spawned_entity_span
-    (parameter spawns (type-ref @capital_spawn_view :suffix " const"))
-    (parameter context (type-ref @spawn_context :suffix " const"))
-    (parameter changes "EntityFrameChanges&")))
+    (parameter spawns (type-ref @capital_spawn_view :const true))
+    (parameter context (type-ref @spawn_context :const true))
+    (parameter changes (type-ref @EntityFrameChanges :form reference))))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/capital_ships/phase_interface.h"

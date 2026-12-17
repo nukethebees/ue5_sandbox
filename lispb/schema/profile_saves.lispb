@@ -1,3 +1,7 @@
+(import common-scalars UInt32)
+(import ioj-simulation-enums RunEndReason)
+(import expression-types LevelOutcome)
+(import ioj-levels Team)
 (import sandbox-types
   kill_count
   nonempty_string
@@ -13,10 +17,9 @@
   (:tag "score")
   (member date @profile_timestamp :default #cpp{}cpp#)
   (member level_name @nonempty_string)
-  (member team ioj::Team :default #cpp{ioj::Team::White}cpp#)
-  (member outcome ioj::LevelOutcome :default #cpp{ioj::LevelOutcome::Defeat}cpp#)
-  (member end_reason ioj::sim::RunEndReason
-    :default #cpp{ioj::sim::RunEndReason::LevelCompleted}cpp#)
+  (member team @Team :default #cpp{ioj::Team::White}cpp#)
+  (member outcome @LevelOutcome :default #cpp{ioj::LevelOutcome::Defeat}cpp#)
+  (member end_reason @RunEndReason :default #cpp{ioj::sim::RunEndReason::LevelCompleted}cpp#)
   (member kills @kill_count :default #cpp{}cpp#)
   (member time_seconds @settings_nonnegative_float :default #cpp{}cpp#))
 
@@ -28,13 +31,13 @@
 
 (profile-record ProfileSnapshot
   (:tag "profile" :reader-includes ("ioj/profiles/score_record_reader.h"))
-  (member version std::uint32_t :default #cpp{ioj::profiles::save_version}cpp#)
-  (member metadata ioj::profiles::ProfileMetadata)
+  (member version @UInt32 :default #cpp{ioj::profiles::save_version}cpp#)
+  (member metadata @ProfileMetadata)
   (member score_records @profile_score_records :default #cpp{}cpp#))
 
 (profile-record ProfileSelection
   (:tag "selection")
-  (member version std::uint32_t :default #cpp{ioj::profiles::save_version}cpp#)
+  (member version @UInt32 :default #cpp{ioj::profiles::save_version}cpp#)
   (member active_profile_id @nonempty_string))
 
 (export-cpp

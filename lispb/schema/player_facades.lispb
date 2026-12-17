@@ -1,31 +1,45 @@
-(import common-scalars Float32)
+(import common-scalars Float32 Void)
 (import phase-interface phase-interface)
-(import sandbox-types player_action_inputs player_resolution_inputs player_sim player_spawn_data)
+(import sandbox-types
+  player_action_inputs
+  player_resolution_inputs
+  player_sim
+  player_spawn_data
+  sim_clock)
 
 (phase-interface InitialisationInterface @player_sim
-  (method initialise void
-    (parameter spawn (type-ref @player_spawn_data :suffix " const&"))
-    (parameter ledger "EntityLedger&")
-    (parameter tables "EntityTables&")
-    (parameter clock "SimClock const&")
+  (method initialise @Void
+    (parameter spawn (type-ref @player_spawn_data :const true :form reference))
+    (parameter ledger (type-ref @EntityLedger :form reference))
+    (parameter tables (type-ref @EntityTables :form reference))
+    (parameter clock (type-ref @sim_clock :const true :form reference))
     (parameter missile_cooldown @Float32)))
 
 (phase-interface PreparationInterface @player_sim
-  (method prepare_tick void (parameter dt "float const")))
+  (method prepare_tick @Void (parameter dt (type-ref @Float32 :const true))))
 
 (phase-interface ThinkingInterface @player_sim
-  (method think void (parameter dt "float const") (parameter events "PlayerEvents&"))
-  (method generate_fire_commands void))
+  (method think @Void
+    (parameter dt (type-ref @Float32 :const true))
+    (parameter events (type-ref @PlayerEvents :form reference)))
+  (method generate_fire_commands @Void))
 
 (phase-interface ActionInterface @player_sim
-  (method apply_movement void (parameter inputs (type-ref @player_action_inputs :suffix " const"))))
+  (method apply_movement @Void (parameter inputs (type-ref @player_action_inputs :const true))))
 
 (phase-interface ResolutionInterface @player_sim
-  (method resolve_damage_events void
-    (parameter inputs (type-ref @player_resolution_inputs :suffix " const"))
-    (parameter tables "EntityTables&")))
+  (method resolve_damage_events @Void
+    (parameter inputs (type-ref @player_resolution_inputs :const true))
+    (parameter tables (type-ref @EntityTables :form reference))))
+
+(external-type EntityLedger)
+(external-type EntityTables)
+(external-type PlayerEvents)
 
 (export-cpp
+  (map EntityLedger "EntityLedger")
+  (map EntityTables "EntityTables")
+  (map PlayerEvents "PlayerEvents")
   (header "ioj/simulation/include/ioj/sim/player/phase_interface.h"
     (namespace ioj::sim::player InitialisationInterface PreparationInterface ThinkingInterface
       ActionInterface ResolutionInterface)))

@@ -6,12 +6,14 @@ flowchart LR
     Closure --> Lexer --> Parser --> Forms
     Forms --> Evaluation["Expansion and classified bindings"]
     Evaluation --> Syntax["Classified declarations and checked properties"]
-    Syntax --> Analysis["Resolved declarations and enum domains"]
+    Syntax --> Analysis["Authored declarations and bindings"]
     Analysis --> Registration["Register type IDs by declaration keyword and row"]
     Registration --> Types["Bind occurrences and resolve fields, cases and table paths"]
     Types --> Order["Aggregate dependency order"]
     Order --> Layout["Widths, extents and complete packed layouts"]
-    Layout --> Dependencies["Definition order and forward declarations"]
+    Layout --> Dependencies["C++ export, definition order and forward declarations"]
+    Layout --> Scheme["Scheme and documentation"]
+    Analysis -->|export-cpp| Dependencies
     Dependencies --> Lowering --> IR["C++ files"]
     IR --> Generation --> Formatting --> Artifacts["Text artifacts"]
     Artifacts --> Comparison["Compare with files and inventories"]
@@ -24,8 +26,9 @@ flowchart LR
 | Parser | Sole constructor of source syntax from tokens. |
 | Evaluation | Bind local declarations and explicitly imported names per file. Collect output requests once per reachable file and exports. |
 | Schema analysis | Classify nested declarations while checking properties. Evaluate each initializer for its destination. |
-| Type graph | Bind names to typed IDs. Validate enum codes, tag coverage, reader requirements and generated names. Resolve C++ ownership and dependencies for emitted uses. |
+| Type graph | Resolve references to typed IDs. Validate enum codes, tag coverage and logical field paths. |
 | Layout | Consume acyclic aggregate order. Calculate widths before flattening and bind packed fields to validated placement ranges. |
+| C++ export | Resolve representations, ownership, generated names, includes, forward declarations and definition order. Build packed accessors and check reader requirements. |
 | Lowering | Traverse resolved declarations and ordered layout collections to build target IR. |
 | Generation | Render IR to text and own C++ literal syntax and suffixes. Resolve and validate documentation roots for the selected entry before rendering its reference. |
 | Publication | Record one compilation entry per output path. Reject competing claims across overlapping output roots and preserve other entries' files during partial rebuilds. |
@@ -42,8 +45,11 @@ flowchart TD
     Reset -->|Clear before each compile| Refresh
     Sources -->|Preserve overlays| Refresh
     Refresh --> Local["Compilation files, tokens, forms and evaluator"]
-    Local --> Semantic["Declarations, module bindings, C++ mappings, manifest and graph"]
-    Semantic --> IR["C++ IR"]
+    Local --> Manifest["Immutable declarations, module bindings and export requests"]
+    Manifest --> Semantic["Type graph and layouts"]
+    Manifest --> Export["C++ representations and emission decisions"]
+    Semantic --> Export
+    Export --> IR["C++ IR"]
     IR -->|Move out| Result["Caller owns artifacts and publication options"]
 ```
 

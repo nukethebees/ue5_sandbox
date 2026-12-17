@@ -1,3 +1,4 @@
+(import common-scalars UInt32)
 (import packed-index-handle packed-index-handle)
 
 (packed-index-handle LevelEntityRef)
@@ -24,7 +25,7 @@
   (member index @EventIndex)
   (member kind @EventKind))
 
-(export LevelEventCount)
+(export LevelEventCount LevelEntityRef)
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"

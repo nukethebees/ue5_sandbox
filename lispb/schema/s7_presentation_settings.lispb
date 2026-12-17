@@ -93,34 +93,32 @@
 
 (s7-settings-record FighterPresentation
   (:tag "fighters-presentation")
-  (member death_explosion ioj::settings::ExplosionEffect :default #cpp{}cpp#))
+  (member death_explosion @ExplosionEffect :default #cpp{}cpp#))
 
 (s7-settings-record CapitalPresentation
   (:tag "capital-ships-presentation")
-  (member n_small_explosions std::int32_t :default 18 :nonnegative true)
+  (member n_small_explosions @Int32 :default 18 :nonnegative true)
   (finite-float time_between_explosions (/ 0.5f32 17f32) :nonnegative true)
   (finite-float large_explosion_delay 0.15f32 :nonnegative true)
-  (member small_death_explosion ioj::settings::ExplosionEffect
-    :default #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
-  (member main_death_explosion ioj::settings::ExplosionEffect
-    :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#))
+  (member small_death_explosion @ExplosionEffect :default #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
+  (member main_death_explosion @ExplosionEffect :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#))
 
 (s7-settings-record PlayerPresentation
   (:tag "player-ship-presentation" :reader-includes ("ioj/s7/srgb_colour_reader.h"))
   (member engine_colour @srgb_colour :default #cpp{0, 0, 255}cpp#)
-  (member space_dust ioj::SpaceDustTuning :default #cpp{}cpp#)
-  (member death_explosion ioj::settings::ExplosionEffect :default #cpp{2500.f, 1.2f}cpp#)
+  (member space_dust @SpaceDustTuning :default #cpp{}cpp#)
+  (member death_explosion @ExplosionEffect :default #cpp{2500.f, 1.2f}cpp#)
   (finite-float boost_effect_colour_intensity 75f32))
 
 (s7-settings-record LaserPresentation
   (:tag "laser-projectiles-presentation")
-  (member impact_sparks ioj::presentation::SparkBurstStyle :default #cpp{}cpp#)
+  (member impact_sparks @SparkBurstStyle :default #cpp{}cpp#)
   (finite-float min_cull_distance 0f32)
   (finite-float max_cull_distance 50000f32))
 
 (s7-settings-record TurretPresentation
   (:tag "turrets-presentation")
-  (member death_explosion ioj::settings::ExplosionEffect :default #cpp{2000.f, 1.f}cpp#)
+  (member death_explosion @ExplosionEffect :default #cpp{2000.f, 1.f}cpp#)
   (member debug_status_text_offset @ioj_vector_3f :default #cpp{0.f, 0.f, 500.f}cpp# :finite true))
 
 (s7-settings-record SoftTarget
@@ -152,26 +150,28 @@
   (finite-float maximum_bar_scale 2f32)
   (finite-float inset_pixels 1f32)
   (finite-float maximum_inset_height_ratio 0.4f32)
-  (member soft_target ioj::settings::SoftTarget :default #cpp{}cpp#))
+  (member soft_target @SoftTarget :default #cpp{}cpp#))
 
 (packed-record DebugVisibility :bits 2 (packed-flags fighter_debug_locations turret_debug_entities))
 (s7-settings-record Presentation
   (:tag "presentation")
-  (member team_colours ioj::settings::TeamColours :default #cpp{}cpp#)
-  (member aiming_cursor ioj::settings::AimingCursor :default #cpp{}cpp#)
-  (member collision_visualization ioj::settings::CollisionVisualization :default #cpp{}cpp#)
-  (member gpu_sparks ioj::presentation::SparkRendererSettings :default #cpp{}cpp#)
-  (member player_ship ioj::settings::PlayerPresentation :default #cpp{}cpp#)
-  (member mine_explosion ioj::settings::ExplosionEffect :default #cpp{5000.f, 1.f}cpp#)
-  (member missile_explosion ioj::settings::ExplosionEffect :default #cpp{3000.f, 0.8f}cpp#)
-  (member laser_projectiles ioj::settings::LaserPresentation :default #cpp{}cpp#)
-  (member debug_visibility DebugVisibility :inline-members true :default #cpp{}cpp#)
-  (member turrets ioj::settings::TurretPresentation :default #cpp{}cpp#)
-  (member fighters ioj::settings::FighterPresentation :default #cpp{}cpp#)
-  (member capital_ships ioj::settings::CapitalPresentation :default #cpp{}cpp#)
-  (member entity_overlay ioj::settings::EntityOverlay :default #cpp{}cpp#))
+  (member team_colours @TeamColours :default #cpp{}cpp#)
+  (member aiming_cursor @AimingCursor :default #cpp{}cpp#)
+  (member collision_visualization @CollisionVisualization :default #cpp{}cpp#)
+  (member gpu_sparks @SparkRendererSettings :default #cpp{}cpp#)
+  (member player_ship @PlayerPresentation :default #cpp{}cpp#)
+  (member mine_explosion @ExplosionEffect :default #cpp{5000.f, 1.f}cpp#)
+  (member missile_explosion @ExplosionEffect :default #cpp{3000.f, 0.8f}cpp#)
+  (member laser_projectiles @LaserPresentation :default #cpp{}cpp#)
+  (member debug_visibility @DebugVisibility :inline-members true :default #cpp{}cpp#)
+  (member turrets @TurretPresentation :default #cpp{}cpp#)
+  (member fighters @FighterPresentation :default #cpp{}cpp#)
+  (member capital_ships @CapitalPresentation :default #cpp{}cpp#)
+  (member entity_overlay @EntityOverlay :default #cpp{}cpp#))
 
 (packed-record HudChanges :bits 3 (packed-flags entity_counts player_status player_flight))
+
+(export Presentation)
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"

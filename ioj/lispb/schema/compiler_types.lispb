@@ -1,3 +1,8 @@
+(external-type cpp_ir)
+(external-type string_id)
+(external-type project_module_id)
+(external-type handle_range)
+
 (export cpp_ir string_id project_module_id handle_range)
 
 (export-cpp

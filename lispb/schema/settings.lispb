@@ -1,4 +1,4 @@
-(import common-scalars Float32)
+(import common-scalars Float32 Int32)
 (import player-input FlightBindings)
 (import s7-settings-records s7-settings-record)
 (import sandbox-types int_point settings_positive_float)
@@ -31,8 +31,8 @@
 
 (record ScreenResolution
   :comparison equality
-  (member width std::int32_t :default 0 :positive true)
-  (member height std::int32_t :default 0 :positive true)
+  (member width @Int32 :default 0 :positive true)
+  (member height @Int32 :default 0 :positive true)
   (projections (s7 :tag "resolution" :positional true)))
 
 (record ObserverSettings
@@ -109,15 +109,15 @@
 
 (s7-settings-record GameSettingsState
   (:tag "user-settings")
-  (member video "VideoSettings" :default #cpp{}cpp#)
-  (member audio "AudioSettings" :default #cpp{}cpp#)
-  (member controls "ControlsSettings" :default #cpp{}cpp#))
+  (member video @VideoSettings :default #cpp{}cpp#)
+  (member audio @AudioSettings :default #cpp{}cpp#)
+  (member controls @ControlsSettings :default #cpp{}cpp#))
 
 (settings-module game_settings
   :header "ioj/levels/include/ioj/settings/game_settings.h"
   :source "ioj/levels/src/game_settings.cpp"
   :namespace ioj
-  :storage GameSettingsState
+  :storage @GameSettingsState
   (category video "Video")
   (category gameplay "Gameplay")
   (category audio "Audio")
