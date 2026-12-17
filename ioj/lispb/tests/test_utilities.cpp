@@ -55,7 +55,7 @@ auto lower_test_manifest(TestContext& ctx, Manifest manifest) -> ErrorOr<std::ve
     if (!graph_result) {
         return ioj::err<Result>(graph_result.error());
     }
-    auto const graph{(*graph_result)};
+    auto const& graph{*graph_result};
     return lower_modules(ctx.diagnostics, ctx.ir, manifest, graph);
 }
 auto parse_test_manifest(TestContext& ctx,

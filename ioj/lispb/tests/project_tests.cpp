@@ -43,9 +43,9 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsProjectAndOverlays) {
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
 
-    static_cast<void>(
-        compiler.sources().overlay(files.path("values.lispb"),
-                                   R"((schema values :header "Values.h" (record Unsaved
+    ASSERT_TRUE(compiler.sources().overlay(compiler.diagnostics(),
+                                           files.path("values.lispb"),
+                                           R"((schema values :header "Values.h" (record Unsaved
     (projections (cpp)))))"));
     EXPECT_TRUE(compile_text().contains("struct Unsaved"));
     EXPECT_EQ(project.module_name(target), "test");

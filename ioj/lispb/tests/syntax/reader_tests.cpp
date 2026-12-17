@@ -423,8 +423,15 @@ TEST(SemanticEvaluation, ComputedTypeErrorUsesEntireOperandSpan) {
         auto span = fixture.diagnostics.span(failed.error());
         EXPECT_EQ(span.offset, 5u);
         EXPECT_EQ(span.end_offset, 14u);
-        EXPECT_EQ(fixture.diagnostics.kind(failed.error()),
-                  DiagnosticKind::incompatible_operand_for);
+        ASSERT_EQ(fixture.diagnostics.kind(failed.error()),
+                  DiagnosticKind::incompatible_float64_operand);
+        DiagnosticReader reader{fixture.diagnostics};
+        reader.read<DiagnosticKind::incompatible_float64_operand>(
+            [](double operand, LanguageKeyword operation) {
+                EXPECT_EQ(operand, 4.0);
+                EXPECT_EQ(operation, LanguageKeyword::add);
+            });
+        reader.finish();
         EXPECT_TRUE(fixture.diagnostics.message(failed.error()).contains("4.0"));
     }
 }

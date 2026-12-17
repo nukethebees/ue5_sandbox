@@ -73,9 +73,8 @@ auto schemas() -> std::string {
           (column nested Child)))";
 }
 
-auto render(std::string_view declarations) -> lispb::ErrorOr<std::string> {
+auto render(TestContext& ctx, std::string_view declarations) -> lispb::ErrorOr<std::string> {
     using Result = lispb::ErrorOr<std::string>;
-    TestContext ctx;
     auto parsed{parse_test_manifest(ctx,
                                     R"((schema test :header "Test.h" :source "Test.cpp" )" +
                                         std::string{declarations} + ")")};
@@ -109,8 +108,9 @@ TEST(SingleAllocationSoa, AuthoredRowFunctionsSuppressAutomaticOverloads) {
                true,
                false}}) {
         SCOPED_TRACE(test.function);
+        TestContext ctx;
         auto const output{
-            render("(table Rows (column values float) " + std::string{test.function} + ")")
+            render(ctx, "(table Rows (column values float) " + std::string{test.function} + ")")
                 .value()};
         EXPECT_EQ(output.contains("OwnerRowOperations<"), test.owner_operations);
         EXPECT_EQ(output.contains("ViewRowOperations<"), test.view_operations);
@@ -126,7 +126,8 @@ auto changed(std::string_view from, std::string_view to) -> std::string {
 }
 
 TEST(SingleAllocationSoa, RejectsEmptyDeclaration) {
-    EXPECT_FALSE(render("(table Rows)"));
+    TestContext ctx;
+    EXPECT_FALSE(render(ctx, "(table Rows)"));
 }
 
 TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
@@ -149,9 +150,11 @@ TEST(SingleAllocationSoa, ParsesPopulatedAndEmptyAppendColumns) {
 class InvalidPartialAppend : public testing::TestWithParam<char const*> {};
 
 TEST_P(InvalidPartialAppend, RejectsDeclaration) {
-    EXPECT_FALSE(render(std::string{"(table Child (column xs float)) (table Rows (column values "
+    TestContext ctx;
+    EXPECT_FALSE(render(ctx,
+                        std::string{"(table Child (column xs float)) (table Rows (column values "
                                     "float) (column nested Child) "} +
-                        GetParam() + ")"));
+                            GetParam() + ")"));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -182,7 +185,8 @@ class InvalidSoaMember : public testing::TestWithParam<InvalidSoaMutation> {};
 TEST_P(InvalidSoaMember, RejectsDeclaration) {
     auto const& test{GetParam()};
     SCOPED_TRACE(test.to);
-    EXPECT_FALSE(render(changed(test.from, test.to)));
+    TestContext ctx;
+    EXPECT_FALSE(render(ctx, changed(test.from, test.to)));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -199,7 +203,8 @@ INSTANTIATE_TEST_SUITE_P(
 class InvalidSoaDeclaration : public testing::TestWithParam<std::string> {};
 
 TEST_P(InvalidSoaDeclaration, RejectsDeclaration) {
-    EXPECT_FALSE(render(GetParam()));
+    TestContext ctx;
+    EXPECT_FALSE(render(ctx, GetParam()));
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -212,18 +217,22 @@ INSTANTIATE_TEST_SUITE_P(
                     "(table FooBar (column value float)) (table Foo_Bar (column value float))"));
 
 TEST(SingleAllocationSoa, AllowsNonconflictingOwnerAndMemberNames) {
-    EXPECT_TRUE(render(schemas() + "(table RowsView (column value float))"));
+    auto const succeeds{[](std::string_view source) {
+        TestContext ctx;
+        return render(ctx, source).has_value();
+    }};
+    EXPECT_TRUE(succeeds(schemas() + "(table RowsView (column value float))"));
     auto source{schemas()};
     for (auto position{source.find("Child")}; position != std::string::npos;
          position = source.find("Child", position)) {
         source.replace(position, 5, "SingleRowsStorage");
         position += 17;
     }
-    EXPECT_TRUE(render(source));
-    EXPECT_TRUE(render(changed("(column ids std::int32_t)",
-                               "(column ids std::int32_t) (column layout_start std::int32_t)")));
-    EXPECT_TRUE(render(changed("(column ids std::int32_t)",
-                               "(column ids std::int32_t) (column col_layout std::int32_t)")));
+    EXPECT_TRUE(succeeds(source));
+    EXPECT_TRUE(succeeds(changed("(column ids std::int32_t)",
+                                 "(column ids std::int32_t) (column layout_start std::int32_t)")));
+    EXPECT_TRUE(succeeds(changed("(column ids std::int32_t)",
+                                 "(column ids std::int32_t) (column col_layout std::int32_t)")));
 }
 
 class ConflictingSoaModuleDeclaration : public testing::TestWithParam<char const*> {};
@@ -244,7 +253,8 @@ INSTANTIATE_TEST_SUITE_P(SingleAllocationSoa,
                          testing::Values("CompactView", "Pointers", "Columns"));
 
 TEST(SingleAllocationSoa, FlattensMultipleLevelsAndRepeatedNestedSchemas) {
-    auto const output{render(schemas() + R"(
+    TestContext ctx;
+    auto const output{render(ctx, schemas() + R"(
         (table Grandparent
           (column first Rows)
           (column second Rows)))")
