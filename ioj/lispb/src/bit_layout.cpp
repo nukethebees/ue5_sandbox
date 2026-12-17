@@ -83,7 +83,7 @@ class BitLayoutResolver {
                     {}, graph_.strings().view(graph_.name(type)));
             }
         }
-        RETURN_IF_ERROR(flatten(diagnostics, result, type, "", 0, {}, {}));
+        flatten(result, type, "", 0, {}, {});
 
         if (is_packed_projection(graph_, type)) {
             RETURN_IF_ERROR(validate_names(diagnostics, result, type));
@@ -135,7 +135,9 @@ class BitLayoutResolver {
         if (!bits || (*bits && count > std::numeric_limits<std::uint32_t>::max() / *bits)) {
             return {};
         }
-        return extents_[id.value - 1] = static_cast<std::uint32_t>(*bits * count);
+        auto const result{static_cast<std::uint32_t>(*bits * count)};
+        extents_[id.value - 1] = result;
+        return result;
     }
     auto width(Diagnostics& diagnostics, TypeId const type)
         -> ErrorOr<std::optional<std::uint32_t>> {
@@ -234,14 +236,12 @@ class BitLayoutResolver {
         }
         return ok<Result>(result);
     }
-    auto flatten_tagged(Diagnostics& diagnostics,
-                        BitLayout& result,
+    void flatten_tagged(BitLayout& result,
                         TypeId type,
                         std::string const& prefix,
                         std::uint32_t base,
                         BitPlacementId parent,
-                        std::vector<BitGuard> const& guards) -> DiagnosticId {
-        using Result = DiagnosticId;
+                        std::vector<BitGuard> const& guards) {
 
         auto const definition{graph_.definition(type)};
         auto const tag{defs_.tagged_unions.tag[definition]};
@@ -284,24 +284,20 @@ class BitLayoutResolver {
                                          .bits = *layouts_[payload_type.value].encoded_bits,
                                          .flags = lispb::BitPlacementFlags{false, true},
                                          .guards = case_guards})};
-            RETURN_IF_ERROR(flatten(
-                diagnostics, result, payload_type, path, base + tag_extent, index, case_guards));
+            flatten(result, payload_type, path, base + tag_extent, index, case_guards);
         }
-        return {};
     }
 
-    auto flatten(Diagnostics& diagnostics,
-                 BitLayout& result,
+    void flatten(BitLayout& result,
                  TypeId const type,
                  std::string const& prefix,
                  std::uint32_t const base,
                  BitPlacementId const parent,
-                 std::vector<BitGuard> const& guards) -> DiagnosticId {
-        using Result = DiagnosticId;
+                 std::vector<BitGuard> const& guards) {
 
         auto const definition{graph_.definition(type)};
         if (definition.kind() == TypeDefinitionKind::tagged_union) {
-            return flatten_tagged(diagnostics, result, type, prefix, base, parent, guards);
+            return flatten_tagged(result, type, prefix, base, parent, guards);
         }
         auto const msb{definition.kind() == TypeDefinitionKind::record &&
                        defs_.records.bit_order[definition] == lispb::LanguageKeyword::msb_first};
@@ -333,15 +329,9 @@ class BitLayoutResolver {
         }
         for (auto const index : direct) {
             auto const placement{result.placements[index.value]};
-            RETURN_IF_ERROR(flatten(diagnostics,
-                                    result,
-                                    placement.type,
-                                    placement.path,
-                                    placement.offset,
-                                    index,
-                                    placement.guards));
+            flatten(
+                result, placement.type, placement.path, placement.offset, index, placement.guards);
         }
-        return {};
     }
     auto validate_names(Diagnostics& diagnostics, BitLayout const& result, TypeId const type) const
         -> DiagnosticId {
